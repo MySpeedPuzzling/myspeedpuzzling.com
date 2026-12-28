@@ -709,7 +709,7 @@ readonly final class RevertPuzzleMergeRequestHandler
 
             // A moderator may have lowered the number after the merge
             if ($inside > $box->puzzlesCount) {
-                $box->change($box->name, EanList::fromStored($box->ean), $inside);
+                $box->change(EanList::fromStored($box->ean), $inside);
             }
 
             $this->puzzleBoxRepository->saveItem(new PuzzleBoxItem(

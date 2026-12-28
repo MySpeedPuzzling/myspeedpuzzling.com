@@ -1876,6 +1876,10 @@ puzzle_box:
         as_one: "Show as one box"
         lent: "Lent out: %count%"
         select: "Select the whole box %name%"
+    search:
+        found_in: "In the box"
+        boxes: "Boxes"
+        show_all: "{2}Show both boxes|[0,Inf[Show all %count% boxes"
     page:
         native_title: "Box"
         meta_title: "%name%: puzzles in the box"

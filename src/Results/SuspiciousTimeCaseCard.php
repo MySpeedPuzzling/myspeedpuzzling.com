@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\ExpectedTimeSource;
 use SpeedPuzzling\Web\Value\PuzzlingType;
+use SpeedPuzzling\Web\Value\SlowTimeBar;
 use SpeedPuzzling\Web\Value\SuspicionDirection;
 use SpeedPuzzling\Web\Value\SuspiciousTimeCaseOrigin;
 use SpeedPuzzling\Web\Value\SuspiciousTimeCaseStatus;
@@ -88,7 +89,37 @@ readonly final class SuspiciousTimeCaseCard
         public DatePrecision $datePrecision = DatePrecision::Day,
         /** @var list<string> photos 2-5 of the result, whether shown to others or not (docs/features/result-photos.md) */
         public array $extraPhotos = [],
+        public null|string $puzzlingTeamId = null,
+        // A moderator's bar for a hard puzzle while it is for the puzzle's piece count, and when it was set
+        public null|float $slowThreshold = null,
+        public null|DateTimeImmutable $slowThresholdSetAt = null,
     ) {
+    }
+
+    /**
+     * The bar in force for a time raised as too slow - null for every other case.
+     */
+    public function slowBar(): null|SlowTimeBar
+    {
+        return $this->direction === SuspicionDirection::Slow
+            ? SlowTimeBar::inForce($this->reasons, $this->slowThreshold, $this->slowThresholdSetAt)
+            : null;
+    }
+
+    /**
+     * The player answered the mark in force and waits: "The time is correct", or the entry changed ("Player replied" tab).
+     */
+    public function hasPlayerReply(): bool
+    {
+        return $this->status === SuspiciousTimeCaseStatus::Marked && ($this->playerEditedAt !== null || $this->openReplies() !== []);
+    }
+
+    /**
+     * Somebody decides it now: a pending case for the entry it was raised for, or a marked one with the player's reply.
+     */
+    public function isToBeDecided(): bool
+    {
+        return $this->hasPlayerReply() || ($this->status === SuspiciousTimeCaseStatus::Pending && $this->isEditedSinceScan() === false);
     }
 
     /**

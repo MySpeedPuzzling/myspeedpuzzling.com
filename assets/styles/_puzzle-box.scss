@@ -252,27 +252,20 @@
   }
 }
 
-// A full box in a collection (collections/_box_card.html.twig): one card, its puzzles' own cards wait behind it
-.collection-in-box:not(.is-open) {
+// A full box in a collection (collections/_box_card.html.twig): one card, its puzzles' own cards wait behind it. When the
+// filters leave only some of them the box is apart, and they stand alone
+.collection-in-box:not(.is-open),
+.collection-box.is-apart {
   display: none;
-}
-
-.collection-boxes-apart {
-  .collection-in-box {
-    display: block;
-  }
-
-  .collection-box {
-    display: none;
-  }
 }
 
 .collection-box-head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: .5rem;
   min-height: 2rem;
   margin-bottom: .375rem;
+  padding-top: .3125rem;
 
   // Beside the checkbox over the card's corner, not under it
   .collection-select-check + & {
@@ -280,20 +273,24 @@
   }
 }
 
+// All of the name, "Show one by one" beside its first line
 .collection-box-title {
   display: flex;
   flex: 1;
-  align-items: center;
+  align-items: baseline;
   gap: .5rem;
   min-width: 0;
   color: $ink;
   font-size: $font-size-sm;
   font-weight: 500;
 
+  > svg {
+    flex: none;
+  }
+
   > span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -707,5 +704,37 @@
 
   @include media-breakpoint-down(sm) {
     flex-direction: column;
+  }
+}
+
+// Boxes a search found by their name, above their puzzles (components/PuzzleSearch.html.twig): the same card
+.puzzle-search-boxes {
+  .collection-box > .card {
+    height: 100%;
+  }
+
+  // One on a phone, one row on a computer, the others on a tap (PuzzleSearch::BOXES_IN_A_ROW)
+  :not(.is-expanded) > .puzzle-rows > .collection-box {
+    @include media-breakpoint-down(lg) {
+      &:nth-child(n + 2) {
+        display: none;
+      }
+    }
+
+    &:nth-child(n + 4) {
+      display: none;
+    }
+  }
+
+  .is-expanded > .puzzle-search-boxes-rest {
+    display: none;
+  }
+
+  .show-rest {
+    border-bottom: 0;
+  }
+
+  @include media-breakpoint-up(lg) {
+    margin-bottom: 1rem;
   }
 }

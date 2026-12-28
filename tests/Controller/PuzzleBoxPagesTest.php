@@ -146,12 +146,13 @@ final class PuzzleBoxPagesTest extends WebTestCase
         // Refused, and what was typed stays
         $form = $page->selectButton('One box, different puzzles')->form();
         $values = $form->getPhpValues();
-        $refused = $this->browser->request('POST', $form->getUri(), [...$values, 'name' => 'Kept name', 'puzzles' => [self::A], 'answer' => 'one_box']);
+        $refused = $this->browser->request('POST', $form->getUri(), [...$values, 'names' => ['name' => 'Kept name', 'nameLanguage' => '', 'alternativeNames' => [['name' => 'Behalten', 'language' => 'de']]], 'puzzles' => [self::A], 'answer' => 'one_box']);
         self::assertResponseStatusCodeSame(422);
-        self::assertSame('Kept name', $refused->filter('#box-name')->attr('value'));
+        self::assertSame('Kept name', $refused->filter('#names_name')->attr('value'));
+        self::assertSame('Behalten', $refused->filter('input[name="names[alternativeNames][0][name]"]')->attr('value'));
         self::assertSame([self::A], $this->ticks($refused, true));
 
-        $this->browser->request('POST', $form->getUri(), [...$values, 'name' => 'Happy Days', 'label' => [self::A => '2', self::B => '1'], 'puzzles_count' => '', 'answer' => 'one_box']);
+        $this->browser->request('POST', $form->getUri(), [...$values, 'names' => ['name' => 'Happy Days'], 'label' => [self::A => '2', self::B => '1'], 'puzzles_count' => '', 'answer' => 'one_box']);
         self::assertResponseRedirects('/admin/puzzle-boxes/' . $second);
         [$box] = self::getContainer()->get(GetPuzzleBoxes::class)->ofPuzzle(self::A);
         self::assertSame([self::B, self::A], array_map(static fn ($puzzle): string => $puzzle->puzzleId, $box->puzzles), 'in the order of their numbers');
@@ -170,7 +171,7 @@ final class PuzzleBoxPagesTest extends WebTestCase
         // The box's editor, and the decision in the history of its puzzles
         $edit = $this->browser->request('GET', '/admin/puzzle-boxes/box/' . $box->boxId);
         self::assertSame([self::B, self::A], $this->ticks($edit->filter('form')->first(), true));
-        $this->browser->submitForm('Save the box', ['name' => 'Happier Days']);
+        $this->browser->submitForm('Save the box', ['names[name]' => 'Happier Days']);
         self::assertResponseRedirects();
         $history = $this->browser->request('GET', '/admin/puzzles/' . self::B . '/history');
         self::assertResponseIsSuccessful();
@@ -233,7 +234,7 @@ final class PuzzleBoxPagesTest extends WebTestCase
         $this->browser->submit($review->filter('#link-one-box')->form());
         self::assertResponseRedirects();
         $page = $this->browser->followRedirect();
-        $form = $page->selectButton('One box, different puzzles')->form(['name' => 'Happy Days']);
+        $form = $page->selectButton('One box, different puzzles')->form(['names[name]' => 'Happy Days']);
         $this->browser->submit($form);
 
         self::assertResponseRedirects('/admin/puzzle-merge-requests');
@@ -290,6 +291,46 @@ final class PuzzleBoxPagesTest extends WebTestCase
         $page = $this->browser->followRedirect();
         self::assertSame($boxId, $page->filter('input[name="box"]')->attr('value'));
         self::assertCount(1, $page->filter('[data-role="joins-box"]'));
+    }
+
+    public function testAModeratorGivesABoxItsNamesInOtherLanguages(): void
+    {
+        $boxId = PuzzleBoxSeeding::box($this->messageBus, [self::A, self::B], 'Snow Days');
+        TestingLogin::asPlayer($this->browser, self::MODERATOR);
+        $url = '/admin/puzzle-boxes/box/' . $boxId;
+        $form = $this->browser->request('GET', $url)->selectButton('Save the box')->form();
+        $save = fn (array $others): Crawler => $this->browser->request('POST', $url, [
+            ...$form->getPhpValues(),
+            'names' => ['name' => 'Snow Days', 'nameLanguage' => '', 'alternativeNames' => $others],
+            'answer' => 'save',
+        ]);
+
+        // The editor's own rules, said beside the row
+        $refused = $save([['name' => str_repeat('x', 256), 'language' => 'de']]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('check its names', $refused->filter('.alert-danger')->text());
+        self::assertSame(str_repeat('x', 256), $refused->filter('input[name="names[alternativeNames][0][name]"]')->attr('value'));
+        self::assertNull($this->database->fetchOne('SELECT alternative_names FROM puzzle_box'));
+
+        // A row without a name is no name, one that is the main name again neither
+        $save([['name' => 'Schneetage <b>', 'language' => 'de'], ['name' => ' ', 'language' => 'fr'], ['name' => 'snow days', 'language' => ''], ['name' => 'Sneeuwdagen', 'language' => '']]);
+        self::assertResponseStatusCodeSame(303);
+        $editor = $this->browser->request('GET', $url);
+        self::assertSame(['Schneetage <b>', 'Sneeuwdagen'], $editor->filter('[data-names-editor-target="rows"] [data-role="name"]')->extract(['value']));
+
+        // The box's page says them like a puzzle's: the reader's language under the name, all of them below
+        $page = $this->browser->request('GET', '/de/schachtel/' . $boxId);
+        self::assertSame('Schneetage <b>', $page->filter('h1 .puzzle-name-local')->text());
+        self::assertStringContainsString('Snow Days / Schneetage <b>', $page->filter('title')->text());
+        self::assertCount(2, $page->filter('[data-testid="box-other-names"] .puzzle-other-name'));
+        $page = $this->browser->request('GET', '/en/box/' . $boxId);
+        self::assertStringNotContainsString('Schneetage', $page->filter('title')->text());
+        self::assertStringContainsString('Schneetage <b> · German', $page->filter('[data-testid="box-other-names"]')->text());
+
+        // Taken away again
+        $save([]);
+        self::assertNull($this->database->fetchOne('SELECT alternative_names FROM puzzle_box'));
+        self::assertCount(0, $this->browser->request('GET', '/de/schachtel/' . $boxId)->filter('.puzzle-name-local, [data-testid="box-other-names"]'));
     }
 
     /**

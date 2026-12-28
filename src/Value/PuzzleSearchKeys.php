@@ -62,6 +62,15 @@ readonly final class PuzzleSearchKeys
     }
 
     /**
+     * The names of a box in one key (`puzzle_box.name_key`): names() and looseNames() together. Nothing ranks a box by it, so
+     * it needs no second column.
+     */
+    public static function boxNames(string $name, PuzzleNames $alternatives): string
+    {
+        return self::names($name, $alternatives) . ltrim(self::looseNames($name, $alternatives) ?? '', "\n");
+    }
+
+    /**
      * Every code, each once: `e:` lines are barcode numbers without leading zeros, `c:` lines brand codes (and
      * whatever in the EAN field is no number) as letters and digits only (SearchText::code()), then each brand code
      * with or without the EAN's check digit printed after it (BrandCodeCheckDigit) - so the code is found typed either

@@ -153,6 +153,19 @@
     }
 }
 
+// A time, its pencil, and under the time what changed since the last one
+.attempts-history-time {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    justify-items: end;
+}
+
+.attempts-history-changes {
+    grid-column: 1;
+    text-align: right;
+}
+
 // Large letters: a time that has no room beside its day goes under it, still at the right edge. An unfinished result's
 // facts always do - its day and its pencil share the first line
 .attempts-history-line {

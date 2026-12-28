@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Value\PuzzleNames;
+use SpeedPuzzling\Web\Value\PuzzleSearchKeys;
+
 /**
  * A box with several puzzles as anybody may see it: only puzzles that are not secret (GetPuzzleBoxes), so its numbers
  * never tell that one more is hidden.
@@ -28,7 +31,37 @@ readonly final class PuzzleBoxView
         public int $missing = 0,
         // How many the box holds. Only to be said together with $missing: alone it may tell of a hidden one
         public int $inside = 0,
+        public PuzzleNames $alternativeNames = new PuzzleNames(),
+        // Of the main name when it is not English
+        public null|string $nameLanguage = null,
     ) {
+    }
+
+    /**
+     * Every name folded, a line each - what the search field of a collection compares (search_fold.js)
+     */
+    public function searchNames(): string
+    {
+        return PuzzleSearchKeys::names($this->name, $this->alternativeNames);
+    }
+
+    /**
+     * The first of these boxes each puzzle is in, "all of them as one picture" too.
+     *
+     * @param list<self> $boxes
+     * @return array<string, self>
+     */
+    public static function byPuzzle(array $boxes): array
+    {
+        $byPuzzle = [];
+
+        foreach ($boxes as $box) {
+            foreach ([...$box->puzzles, ...$box->wholes] as $puzzle) {
+                $byPuzzle[$puzzle->puzzleId] ??= $box;
+            }
+        }
+
+        return $byPuzzle;
     }
 
     public function count(): int

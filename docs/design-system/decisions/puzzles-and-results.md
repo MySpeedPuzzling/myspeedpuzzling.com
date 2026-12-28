@@ -198,6 +198,26 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   flame for popular (Jan: nobody would know what it means).
 - **Use something else when:** people choose by the picture alone, as in a photo wall.
 
+### A puzzle found by the name of its box (28 December, decided by the coordinator and the designer)
+
+- **What:** a quiet line in the row with the box sign and the box's name, and the box's own card once above the puzzles. In a
+  collection a box stays one card while all of its puzzles pass the filters.
+- **The problem:** a search for a box listed puzzles with other names and no reason. A brand chosen in a collection turned a
+  whole box into single puzzles, although every one of them had the brand.
+- **Why this one:** the line is a fact, so it stays when the puzzle's own name has the word too, and the rows of one box look
+  alike. The card is the one people know from their collection. One card says "all of these", so it stands only while that is true.
+- **Turned down:** the boxes counted in "Total found" (it counts puzzles); every box above the puzzles (they waited below:
+  a phone shows one, a computer one row of three, the others on a tap).
+
+### A box's names in other languages (28 December, ours)
+
+- **What:** the same as on a puzzle: the name in the reader's language small under the main one, all names under "Also known as"
+  at the end of the box's page. A row found by another name of the box says which one.
+- **The problem:** the same box is sold under a different name in each country, and the search knew only one of them.
+- **Why this one:** people know it from the puzzle's page, and moderators fill in the same editor.
+- **Turned down:** the other names under the title (a list of up to twenty names above the puzzles); a field of its own for
+  each language (most boxes would have it empty).
+
 ### The hardest and easiest puzzles (28 December, decided by the coordinator)
 
 - **What:** one line above the list says what its two numbers are: "usual solo time" and "times solved solo", with the icons of the

@@ -55,6 +55,8 @@ use SpeedPuzzling\Web\Tests\OnlineStage\StageWatchScene;
 use SpeedPuzzling\Web\Tests\OnlineBroadcast\BroadcastWatchScene;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
+use SpeedPuzzling\Web\Tests\DataFixtures\SuspiciousTimesFixture;
+use SpeedPuzzling\Web\Message\GrantModeratorRole;
 
 /**
  * The read side has no chokepoint - every query is hand-written SQL - so nothing but a test can
@@ -79,6 +81,7 @@ final class BlocklistCanaryTest extends WebTestCase
     use HomeFeedSeeding;
     use OverridesFeatureFlagEnv;
     use InsightsLadderSeeding;
+    use ClonesSolvingTimes;
 
     private const string BLOCKER = PlayerFixture::PLAYER_WITH_FAVORITES;
     private const string BLOCKER_NAME = PlayerFixture::PLAYER_WITH_FAVORITES_NAME;
@@ -138,6 +141,24 @@ final class BlocklistCanaryTest extends WebTestCase
         if (array_key_exists($url, self::SOCIAL_PAGES)) {
             self::assertStringContainsString(self::SOCIAL_PAGES[$url], $content, 'The rows carry no applause + comments control - the canary does not cover it.');
         }
+    }
+
+    /**
+     * The other people's times beside a time raised as too slow (docs/features/suspicious-time-review.md) - moderation
+     * tooling: whom a moderator blocked for themselves is not missing from what they decide about.
+     */
+    public function testTheTimeVerificationPageShowsAModeratorSomebodyTheyBlocked(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new GrantModeratorRole(self::BLOCKER));
+        $this->cloneSolvingTime(SuspiciousTimesFixture::TIME_STEADY_TYPO, ['player_id' => self::BLOCKED, 'seconds_to_solve' => 7200]);
+        $this->block();
+
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $others = $browser->request('GET', '/admin/time-verification?tab=slow')->filter('#case-' . SuspiciousTimesFixture::CASE_PENDING_SLOW . ' [data-testid="slow-comparison"]');
+
+        self::assertStringContainsString(self::BLOCKED_NAME, $others->text());
+        self::assertStringContainsString('0 of 1 other person', $others->text());
     }
 
     /**

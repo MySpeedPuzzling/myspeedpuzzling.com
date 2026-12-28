@@ -203,7 +203,7 @@ export default class extends Controller {
             // - but behind its box's card it is shown, by the box
             return card === null || card.getClientRects().length > 0
                 || (card.classList.contains('row-waits') && card.style.display !== 'none')
-                || (card.matches('.collection-in-box') && this.element.matches('.collection-boxes-apart') === false);
+                || (card.matches('.collection-in-box') && card.style.display !== 'none');
         });
     }
 

@@ -1092,6 +1092,10 @@ loading_place:
     "as_one": "Mostrar como caja"
     "lent": "Prestados: %count%"
     "select": "Seleccionar la caja entera %name%"
+  "search":
+    "found_in": "En la caja"
+    "boxes": "Cajas"
+    "show_all": "{2}Mostrar las dos cajas|[0,Inf[Mostrar las %count% cajas"
   "page":
     "native_title": "Caja"
     "meta_title": "%name%: puzzles de la caja"

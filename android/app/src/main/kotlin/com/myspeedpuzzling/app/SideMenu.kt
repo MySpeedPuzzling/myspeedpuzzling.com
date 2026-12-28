@@ -24,6 +24,7 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
+import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -93,7 +94,7 @@ class SideMenu(private val activity: MainActivity, private val root: FrameLayout
         root.addView(layer, 0, match())
 
         dimming.background = GradientDrawable().apply {
-            setColor(Palette.color(root.context, R.attr.mspInk))
+            setColor(Palette.color(root.context, R.attr.mspDimming))
             cornerRadius = CORNERS_DP * density
         }
         dimming.visibility = View.GONE
@@ -114,6 +115,14 @@ class SideMenu(private val activity: MainActivity, private val root: FrameLayout
         if (width <= 0 || layer.layoutParams.width == width) return
         layer.layoutParams = FrameLayout.LayoutParams(width, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.START)
         if (isAside) place(progress)
+    }
+
+    /** The app's look changed (AppLook) */
+    fun repaint() {
+        layer.setBackgroundColor(Palette.color(activity, R.attr.mspMenuGround))
+        if (isAside) root.background = Palette.color(activity, R.attr.mspMenuGround).toDrawable()
+        (dimming.background as? GradientDrawable)?.setColor(Palette.color(activity, R.attr.mspDimming))
+        host?.takeIf { it.isReady() }?.navigator?.session?.webView?.let { activity.appLook?.tell(it) }
     }
 
     // The page
@@ -315,7 +324,8 @@ class SideMenu(private val activity: MainActivity, private val root: FrameLayout
                 focused.clearFocus()
             }
         }
-        root.setBackgroundColor(Palette.color(root.context, if (aside) R.attr.mspMenuGround else R.attr.mspPage))
+        // No ground of its own while the card covers it
+        root.background = if (aside) Palette.color(root.context, R.attr.mspMenuGround).toDrawable() else null
         layer.visibility = if (aside) View.VISIBLE else View.INVISIBLE
         dimming.visibility = if (aside) View.VISIBLE else View.GONE
         card.outlineProvider = if (aside) roundedCard else ViewOutlineProvider.BACKGROUND

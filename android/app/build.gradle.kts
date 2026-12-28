@@ -32,6 +32,10 @@ val storeBilling = ((findProperty("msp.storeBilling") as String?) ?: "true").toB
 // `side-menu` to the site and makes no sixth WebView - it is the app of before
 val sideMenu = ((findProperty("msp.sideMenu") as String?) ?: "false").toBoolean()
 
+// The dark look (AppLook.kt, dark-mode.md): off until the walk is done. Off, the app does not name `appearance` to the site, so
+// no page turns dark, and the app stays light on a dark phone
+val darkLook = ((findProperty("msp.darkLook") as String?) ?: "false").toBoolean()
+
 // Crash reporting (docs/features/mobile-apps/crash-reporting.md). A DSN only lets a build send events (it is inside
 // every binary, not a secret): release builds carry the android project's key, debug builds none - they send nothing.
 // -Pmsp.sentryDsn=<dsn> points any build at a DSN for a test (empty: a release build that sends nothing).
@@ -88,6 +92,7 @@ android {
         firebaseResources.forEach { (name, value) -> resValue("string", name, value) }
         buildConfigField("boolean", "STORE_BILLING", "$storeBilling")
         buildConfigField("boolean", "SIDE_MENU", "$sideMenu")
+        buildConfigField("boolean", "DARK_LOOK", "$darkLook")
         buildConfigField("boolean", "SENTRY_TEST_HOOKS", "$sentryTestHooks")
     }
 

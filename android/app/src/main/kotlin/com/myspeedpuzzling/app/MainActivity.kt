@@ -41,6 +41,14 @@ class MainActivity : HotwireActivity() {
     var sideMenu: SideMenu? = null
         private set
 
+    /** The dark look; null in a build without it: the app stays light */
+    var appLook: AppLook? = null
+        private set
+
+    /** Every navigator that has a page: the tabs' and the menu's */
+    fun navigators(): List<dev.hotwire.navigation.navigator.Navigator> =
+        navigatorConfigurations().mapNotNull { delegate.findNavigatorHost(it.navigatorHostId)?.takeIf { host -> host.isReady() }?.navigator }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Before super.onCreate: switches MspTheme.Starting -> MspTheme. On a launch kept until the first page is on
         // screen (FirstPaint), never longer than FirstPaint.MAX_HOLD_MS. Not on a recreation (a configuration change
@@ -50,11 +58,13 @@ class MainActivity : HotwireActivity() {
             FirstPaint.start()
             splash.setKeepOnScreenCondition { FirstPaint.keepSplash() }
         }
-        // Light only (MspTheme): dark status and navigation bar icons on a dark-mode phone too
+        // Light until the look says otherwise (AppLook): dark status and navigation bar icons on a dark-mode phone too
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         )
+        // Before the first view: also those a restored activity makes inside super.onCreate
+        if (BuildConfig.DARK_LOOK) appLook = AppLook(this).also { it.start() }
         super.onCreate(savedInstanceState)
 
         shownLanguage = resources.configuration.locales[0].language
@@ -66,6 +76,8 @@ class MainActivity : HotwireActivity() {
         SideInsets.applyToNavigatorHosts(card = findViewById(R.id.card), tabBar = findViewById(R.id.bottom_nav))
 
         if (BuildConfig.SIDE_MENU) sideMenu = SideMenu(this, findViewById(R.id.root), findViewById(R.id.card))
+
+        appLook?.paintBars()
 
         bottomNavigationController = HotwireBottomNavigationController(
             activity = this,
@@ -80,6 +92,7 @@ class MainActivity : HotwireActivity() {
             backToTheMenuOnceLeft(left = shownTab, shown = tab)
             shownTab = tab
             sideMenu?.close()
+            appLook?.follow()
             // Its page may be minutes old: it brings itself up to date (ShownAgain, native_page_refresh.js)
             tellShownAgain(tab)
             HeldBack.refreshAll()
@@ -216,6 +229,8 @@ class MainActivity : HotwireActivity() {
         // First: AppCompat remembers the language it finds here, and compares the next choice with it
         AppLanguage.keep(this)
         super.onConfigurationChanged(newConfig)
+        // The phone turned dark or light (`auto`)
+        appLook?.follow()
         val language = resources.configuration.locales[0].language
         if (language == shownLanguage) return
         shownLanguage = language

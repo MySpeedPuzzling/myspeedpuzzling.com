@@ -8,6 +8,9 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.StateListDrawable
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toDrawable
+import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.view.get
+import androidx.core.view.size
 import com.google.android.material.bottomnavigation.BottomNavigationView
 
 /**
@@ -26,6 +29,17 @@ object TabBarStyle {
         bottomNav.itemIconTintList = null
         bottomNav.isItemActiveIndicatorEnabled = false
         bottomNav.itemBackground = TabTileDrawable.itemBackground(bottomNav.context)
+    }
+
+    /** The app's look changed (AppLook): the bar's ground, words, tile and icons in the colours of now */
+    fun repaint(bottomNav: BottomNavigationView, context: Context) {
+        bottomNav.background = AppCompatResources.getDrawable(context, R.drawable.tab_bar_background)
+        bottomNav.itemTextColor = AppCompatResources.getColorStateList(context, R.color.tab_label)
+        bottomNav.itemBackground = TabTileDrawable.itemBackground(context)
+        context.mainTabs().forEachIndexed { index, tab ->
+            if (index < bottomNav.menu.size) bottomNav.menu[index].icon = AppCompatResources.getDrawable(context, tab.iconResId)
+        }
+        ProfileTabAvatar.repaint()
     }
 
     /**

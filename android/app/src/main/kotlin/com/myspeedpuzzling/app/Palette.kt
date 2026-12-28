@@ -1,8 +1,11 @@
 package com.myspeedpuzzling.app
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import androidx.annotation.AttrRes
 import androidx.annotation.ColorInt
+import androidx.core.graphics.ColorUtils
 import com.google.android.material.color.MaterialColors
 
 /**
@@ -12,5 +15,20 @@ import com.google.android.material.color.MaterialColors
  */
 object Palette {
     @ColorInt
-    fun color(context: Context, @AttrRes name: Int): Int = MaterialColors.getColor(context, name, "Palette")
+    fun color(context: Context, @AttrRes name: Int): Int = MaterialColors.getColor(host(context), name, "Palette")
+
+    /**
+     * The activity behind a view's context: Material wraps the contexts of some views with a copy of the theme, which stays
+     * as it was when the app's look changes (AppLook)
+     */
+    fun host(context: Context): Context {
+        var next: Context? = context
+        while (next is ContextWrapper) {
+            if (next is Activity) return next
+            next = next.baseContext
+        }
+        return context
+    }
+
+    fun isLight(context: Context): Boolean = ColorUtils.calculateLuminance(color(context, R.attr.mspPage)) > 0.5
 }

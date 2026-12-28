@@ -86,6 +86,10 @@ class MspApplication : Application() {
         if (BuildConfig.STORE_BILLING) {
             components += BridgeComponentFactory("store-subscription", ::StoreSubscriptionComponent) // = StoreBillingContract.COMPONENT_NAME
         }
+        // The dark look (AppLook.kt), off until the walk is done: its name makes the site dark
+        if (BuildConfig.DARK_LOOK) {
+            components += BridgeComponentFactory(AppearanceComponent.NAME, ::AppearanceComponent)
+        }
         // The menu under the card (SideMenu.kt), off until Jan has said yes to it on his own phone
         if (BuildConfig.SIDE_MENU) {
             components += BridgeComponentFactory(SideMenu.NAME, ::SideMenuCapability)

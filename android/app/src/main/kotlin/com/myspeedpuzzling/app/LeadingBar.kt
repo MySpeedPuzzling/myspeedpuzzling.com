@@ -31,7 +31,7 @@ object LeadingBar {
      */
     fun apply(toolbar: Toolbar, leading: NavButtons.Leading, onTap: (NavButtons.Button) -> Unit) {
         leading.navigation?.let { drawer ->
-            toolbar.navigationIcon = ContextCompat.getDrawable(toolbar.context, R.drawable.ic_nav_menu)
+            toolbar.navigationIcon = ContextCompat.getDrawable(Palette.host(toolbar.context), R.drawable.ic_nav_menu)
             toolbar.navigationContentDescription = drawer.title
             toolbar.setNavigationOnClickListener { onTap(drawer) }
         }
@@ -68,7 +68,7 @@ object LeadingBar {
     }
 
     private fun create(toolbar: Toolbar, button: NavButtons.Button): ImageButton {
-        val context = toolbar.context
+        val context = Palette.host(toolbar.context)
         val logo = button.style == "logo"
         return ImageButton(context).apply {
             tag = TAG

@@ -12,7 +12,7 @@ class PaletteTest {
     fun theLightColoursAreTheOnesThePlayersKnow() {
         assertEquals(
             mapOf(
-                "mspPage" to "FFFFFF", "mspMenuGround" to "F3F5F9", "mspInk" to "2B3445", "mspQuiet" to "7D879C", "mspLine" to "E3E9EF",
+                "mspPage" to "FFFFFF", "mspMenuGround" to "F3F5F9", "mspDimming" to "2B3445", "mspInk" to "2B3445", "mspQuiet" to "7D879C", "mspLine" to "E3E9EF",
                 "mspCoral" to "FE696A", "mspOnCoral" to "FFFFFF", "mspBarTint" to "FE696A", "mspBarIcon" to "4B566B",
                 "mspBarLift" to "F3F5F9", "mspBadge" to "FE696A", "mspTabIdle" to "4B566B", "mspTabSelected" to "E5484D",
                 "mspTabSelectedName" to "2B3445", "mspTabTile" to "FFE1E1", "mspTabRipple" to "1F2B3445",
@@ -23,10 +23,30 @@ class PaletteTest {
     }
 
     @Test
-    fun everyNameHasALightValue() {
+    fun theDarkColoursAreTheDesigns() {
+        assertEquals(
+            mapOf(
+                "mspPage" to "0F1526", "mspMenuGround" to "0B1020", "mspDimming" to "000000", "mspInk" to "EEF1F8", "mspQuiet" to "8F9AB3", "mspLine" to "2D3650",
+                "mspCoral" to "FE696A", "mspOnCoral" to "FFFFFF", "mspBarTint" to "FF8A8B", "mspBarIcon" to "CDD4E3",
+                "mspBarLift" to "1C243A", "mspBadge" to "FE696A", "mspTabIdle" to "CDD4E3", "mspTabSelected" to "EE5253",
+                "mspTabSelectedName" to "EEF1F8", "mspTabTile" to "472A3B", "mspTabRipple" to "1FEEF1F8", "mspSearchField" to "29324C",
+                "mspSearchHint" to "ABB5CA",
+            ),
+            dark(),
+        )
+    }
+
+    /** A name without a dark value would keep its light one on a dark page */
+    @Test
+    fun everyNameHasALightAndADarkValue() {
         val names = Regex("""<attr name="(msp\w+)"""").findAll(palette()).map { it.groupValues[1] }.toSet()
         assertEquals(names, light().keys)
+        assertEquals(names, dark().keys)
     }
+
+    /** Off until the walk is done: the app then neither names the look to the site nor leaves light */
+    @Test
+    fun theDarkLookIsOffInThisBuild() = org.junit.Assert.assertFalse(BuildConfig.DARK_LOOK)
 
     /** Black is a mask the code tints; the launcher's shortcuts and the widgets have their own colours */
     @Test
@@ -54,8 +74,12 @@ class PaletteTest {
         private fun palette() = File("src/main/res/values/palette.xml").readText()
 
         /** Name to value, without the # */
-        fun light(): Map<String, String> = Regex("""<item name="(msp\w+)">#([0-9A-Fa-f]{6,8})</item>""")
-            .findAll(palette())
+        fun light(): Map<String, String> = values("MspPalette")
+
+        fun dark(): Map<String, String> = values("MspPaletteDark")
+
+        private fun values(style: String): Map<String, String> = Regex("""<item name="(msp\w+)">#([0-9A-Fa-f]{6,8})</item>""")
+            .findAll(palette().substringAfter("<style name=\"$style\"").substringBefore("</style>"))
             .associate { it.groupValues[1] to it.groupValues[2] }
     }
 }

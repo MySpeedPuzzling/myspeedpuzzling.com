@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// Every colour the app paints itself, in one place (docs/features/mobile-apps/dark-mode.md). The names are the design's
-/// (dark blue, Jan 2026-12-27), so the dark value of each one is added here and nowhere else. Until then: light only.
+/// (dark blue, Jan 2026-12-27). The dark values show only in a build with the dark look (Appearance.swift).
 ///
 /// Not here: what the system colours by itself (`.label`, `.secondaryLabel`, alerts, menus), the launch screen's
 /// `LaunchBackground`, and the widgets (`WidgetBrand`), which follow the phone and not the app.
@@ -10,36 +10,41 @@ enum Palette {
     // MARK: Grounds
 
     /// The page's ground, and with it the bars', the sheets' and the blank screens'
-    static let page = colour(0xFFFFFF)
+    static let page = colour(0xFFFFFF, dark: 0x0F1526)
     /// Under the card, where the menu lies (SideMenu)
-    static let menuGround = colour(0xF3F5F9)
+    static let menuGround = colour(0xF3F5F9, dark: 0x0B1020)
     /// Laid over the page while the menu is open, and the shadow of the card
-    static let dimming = colour(0x2B3445)
+    static let dimming = colour(0x2B3445, dark: 0x000000)
 
     // MARK: Coral
 
     /// The site's $primary (assets/styles/_variables.scss): filled buttons, the round initials
-    static let coral = colour(0xFE696A)
+    static let coral = colour(0xFE696A, dark: 0xFE696A)
     /// Words and signs on coral
-    static let onCoral = colour(0xFFFFFF)
+    static let onCoral = colour(0xFFFFFF, dark: 0xFFFFFF)
     /// Words and signs in the bars and on the page in coral: Cancel, "Try again"
-    static let barTint = colour(0xFE696A)
+    static let barTint = colour(0xFE696A, dark: 0xFF8A8B)
     /// The ground of an unread count
-    static let badge = colour(0xFE696A)
+    static let badge = colour(0xFE696A, dark: 0xFE696A)
 
     // MARK: Tab bar
 
     /// $gray-700
-    static let tabIdle = colour(0x4B566B)
-    static let tabSelected = colour(0xE5484D)
-    static let tabSelectedName = colour(0xC22B2F)
+    static let tabIdle = colour(0x4B566B, dark: 0xCDD4E3)
+    static let tabSelected = colour(0xE5484D, dark: 0xEE5253)
+    static let tabSelectedName = colour(0xC22B2F, dark: 0xFF8A8B)
     /// The selected tab's marker, the site's $primary-tint, and the line around it
-    static let tabMarker = colour(0xFFEDED)
-    static let tabMarkerLine = colour(0xF2A19E)
+    static let tabMarker = colour(0xFFEDED, dark: 0x472A3B)
+    static let tabMarkerLine = colour(0xF2A19E, dark: 0xC4626B)
     /// Behind the glass, laid on with TabBarLook.plateOpacity
-    static let tabPlate = colour(0xFFFFFF)
+    static let tabPlate = colour(0xFFFFFF, dark: 0x29324C)
 
-    private static func colour(_ hex: UInt32) -> UIColor {
+    /// Follows the look of the view it is painted in. A picture or a `CGColor` made of it stays as it was
+    private static func colour(_ light: UInt32, dark: UInt32) -> UIColor {
+        UIColor { $0.userInterfaceStyle == .dark ? fixed(dark) : fixed(light) }
+    }
+
+    private static func fixed(_ hex: UInt32) -> UIColor {
         UIColor(
             red: CGFloat(hex >> 16 & 0xFF) / 255,
             green: CGFloat(hex >> 8 & 0xFF) / 255,

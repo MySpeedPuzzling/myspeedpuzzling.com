@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Every colour the app paints itself, as names the theme fills in (docs/features/mobile-apps/dark-mode.md). Drawables, layouts
      and the code (Palette.kt) ask for a name, so a second look is a second list of values here and nothing else. The names are the
-     design's (dark blue, Jan 2026-12-27). Until then: light only.
+     design's (dark blue, Jan 2026-12-27).
      Never as values-night or drawable-night: those follow the phone, not the app's look, and paint dark bars around a light page.
      Not here: the widgets (widget_colors.xml, they follow the phone), the icon's long-press menu (the launcher draws it) and
      msp_primary for what the system draws outside the app's theme (notifications). -->
 <resources>
     <attr name="mspPage" format="color" />
     <attr name="mspMenuGround" format="color" />
+    <attr name="mspDimming" format="color" />
     <attr name="mspInk" format="color" />
     <attr name="mspQuiet" format="color" />
     <attr name="mspLine" format="color" />
@@ -30,6 +31,8 @@
         <item name="mspPage">#FFFFFF</item>
         <!-- $gray-200: under the card, where the menu lies (SideMenu) -->
         <item name="mspMenuGround">#F3F5F9</item>
+        <!-- Laid over the page while the menu is open -->
+        <item name="mspDimming">#2B3445</item>
         <!-- $gray-900 -->
         <item name="mspInk">#2B3445</item>
         <!-- The site's secondary text grey -->
@@ -56,5 +59,28 @@
         <item name="mspTabRipple">#1F2B3445</item>
         <item name="mspSearchField">#F0F2F5</item>
         <item name="mspSearchHint">#7D879C</item>
+    </style>
+
+    <!-- The dark values, laid over the app's theme by AppLook.kt while the page in front is dark -->
+    <style name="MspPaletteDark" parent="">
+        <item name="mspPage">#0F1526</item>
+        <item name="mspMenuGround">#0B1020</item>
+        <item name="mspDimming">#000000</item>
+        <item name="mspInk">#EEF1F8</item>
+        <item name="mspQuiet">#8F9AB3</item>
+        <item name="mspLine">#2D3650</item>
+        <item name="mspCoral">#FE696A</item>
+        <item name="mspOnCoral">#FFFFFF</item>
+        <item name="mspBarTint">#FF8A8B</item>
+        <item name="mspBarIcon">#CDD4E3</item>
+        <item name="mspBarLift">#1C243A</item>
+        <item name="mspBadge">#FE696A</item>
+        <item name="mspTabIdle">#CDD4E3</item>
+        <item name="mspTabSelected">#EE5253</item>
+        <item name="mspTabSelectedName">#EEF1F8</item>
+        <item name="mspTabTile">#472A3B</item>
+        <item name="mspTabRipple">#1FEEF1F8</item>
+        <item name="mspSearchField">#29324C</item>
+        <item name="mspSearchHint">#ABB5CA</item>
     </style>
 </resources>

@@ -169,9 +169,11 @@ final class RequestsUndoTest extends WebTestCase
         self::assertSame([], $team());
 
         $undo = $page->filter(self::UNDO);
+        $notifications = $this->rows('notification');
         self::assertStringNotContainsString('Grandma', $undo->outerHtml());
         self::assertSame('It is back.', $this->said($this->submit($undo)));
         self::assertSame($before, $team());
+        self::assertSame($notifications, $this->rows('notification'), 'Nobody is told of the name again');
 
         // Somebody else signed in on this device: not theirs to bring back
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);

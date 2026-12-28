@@ -27136,6 +27136,7 @@ emails_stop:
 # The columns of a list of results on a computer (docs/features/result-row.md)
 result_row:
     you: "You"
+    best: "best %time%"
     column:
         picture: "Picture"
         who: "Who"

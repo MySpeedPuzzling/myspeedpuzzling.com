@@ -1,6 +1,7 @@
 // Back brings a long list back as far as it was opened: the request of the page says how many rows were shown,
 // so the first answer is complete and Turbo finds the old place in it (src/Services/RequestedKeptRows.php). A list that was
-// opened further says so on its element, `data-kept-rows` (src/Value/KeptRows.php); it is kept per history entry.
+// opened further says so on its element, `data-kept-rows` (src/Value/KeptRows.php); it is kept per history entry. So are the
+// filters that are private and never in the address: a page visited anew starts without them.
 //
 // In the apps too: their kept copy of a page is dropped by every action of a list, "Show more" included
 // (native_page_cache.js), so Back loads the page there as well. When there is a copy no request is made.

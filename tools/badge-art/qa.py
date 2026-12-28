@@ -9,7 +9,7 @@ Full gate, in order (any FAIL -> exit 1; WARNINGs never fail):
   golden      rebuild everything into a temporary directory; the committed public/img/badges/** and
               tools/badge-art/icons/svg/*.svg must be byte-identical to it (no missing, extra or changed file);
               likewise the last-piece reveal files (reveal/geometry.py: assets/last_piece_reveal/geometry.json,
-              assets/img/last-piece-reveal-tray.svg)
+              assets/img/last-piece-reveal-tray.svg and -tray-dark.svg)
   icons       the IK1 icon gate on every colourway of every registry icon (icons/gate.py: contract, centring,
               symmetry, outline width, dashes, slivers, 24 px legibility), tint integrity, jigsaw rule 5
   selftest    negative controls must FAIL their gate (proves the gate still catches defects)

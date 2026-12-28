@@ -39,6 +39,25 @@ final class KeptWordsScriptTest extends TestCase
         self::assertSame('What the server sent back', self::$facts['serverWins']);
     }
 
+    public function testEachFieldOfAFormKeepsItsOwnAndOnlyTheSentFormForgets(): void
+    {
+        self::assertSame(['Dark puzzles', '', ''], self::$facts['onlyTheTitle']);
+        self::assertSame(['Dark puzzles', 'I sort at night', ''], self::$facts['anotherThing'], 'A report of one thing never shows up at another');
+        self::assertSame(['', '', 'Rude words'], self::$facts['oneFormSent']);
+    }
+
+    /**
+     * A report holds words about somebody else: cleared exactly as a comment is
+     */
+    public function testAReportIsGoneWithTheSignOutAndForAnotherAccount(): void
+    {
+        self::assertSame(['fields' => ['', '', ''], 'left' => 0], self::$facts['reportAnotherAccount']);
+        self::assertSame(['', '', ''], self::$facts['reportBackToTheFirst']);
+        self::assertSame(0, self::$facts['reportSignedOutWeb']);
+        self::assertSame(['', '', ''], self::$facts['reportSignedInAgain']);
+        self::assertSame(0, self::$facts['reportSignedOutApp']);
+    }
+
     public function testAnAnswerToACommentStaysAnAnswerToIt(): void
     {
         self::assertSame(['words' => 'Thank you', 'parent' => 'c1', 'chip' => 'Replying to Ada', 'send' => true], self::$facts['reply']);

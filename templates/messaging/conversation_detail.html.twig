@@ -191,7 +191,8 @@
                     <div class="modal-body">
                         <div class="field">
                             {{ include('form/_label.html.twig', {words: 'messaging.report_reason'|trans, for: 'reportReason'}, with_context: false) }}
-                            <textarea name="reason" id="reportReason" class="form-control" rows="3" maxlength="500" required placeholder="{{ 'messaging.report_reason_placeholder'|trans }}"></textarea>
+                            <textarea name="reason" id="reportReason" class="form-control" rows="3" maxlength="500" required placeholder="{{ 'messaging.report_reason_placeholder'|trans }}"
+                                      data-controller="kept-words" data-kept-words-player-value="{{ logged_user.profile.playerId }}" data-kept-words-place-value="report-conversation-{{ conversation.id }}"></textarea>
                         </div>
                         {{ include('form/_end.html.twig', {main: 'messaging.report_submit'|trans, cancel: {words: 'messaging.cancel'|trans, attributes: {'data-bs-dismiss': 'modal'}}}, with_context: false) }}
                     </div>

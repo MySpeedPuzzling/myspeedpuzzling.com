@@ -461,8 +461,8 @@
     }
 
     &[aria-pressed="true"] &__mark {
-        background: $primary-ink;
-        border-color: $primary-ink;
+        background: $primary-ground;
+        border-color: $primary-ground;
 
         &::after {
             content: "";
@@ -647,8 +647,8 @@
         width: 16px;
 
         [aria-pressed="true"] > & {
-            background: $primary-ink;
-            border-color: $primary-ink;
+            background: $primary-ground;
+            border-color: $primary-ground;
 
             &::after {
                 border: solid $white;

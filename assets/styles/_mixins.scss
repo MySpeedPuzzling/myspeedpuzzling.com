@@ -61,7 +61,7 @@ $list-edge-gap: .5rem;
 
       @if $gap {
         border-radius: 0;
-        box-shadow: 0 #{$list-edge-gap} 0 $gray-200, 0 (-$list-edge-gap) 0 $gray-200;
+        box-shadow: 0 #{$list-edge-gap} 0 $back, 0 (-$list-edge-gap) 0 $back;
       }
     }
 
@@ -211,8 +211,8 @@ $focus-ring-color: var(--focus-ring, $gray-900) !default;
 @mixin green-button {
   --#{$prefix}btn-bg: #{$success-button};
   --#{$prefix}btn-border-color: #{$success-button};
-  --#{$prefix}btn-hover-bg: #{$success-ink};
-  --#{$prefix}btn-hover-border-color: #{$success-ink};
-  --#{$prefix}btn-active-bg: #{shade-color($success-ink, 15%)};
-  --#{$prefix}btn-active-border-color: #{shade-color($success-ink, 15%)};
+  --#{$prefix}btn-hover-bg: #{$success-ground};
+  --#{$prefix}btn-hover-border-color: #{$success-ground};
+  --#{$prefix}btn-active-bg: #{shade-color($success-ground, 15%)};
+  --#{$prefix}btn-active-border-color: #{shade-color($success-ground, 15%)};
 }

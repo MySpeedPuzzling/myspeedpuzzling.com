@@ -7,6 +7,7 @@
 // Grounds, from the page up: the nearer something is, the lighter
 $page:              #0f1526;
 $back:              $page;
+$top-strip:         $page;
 $card:              #1c243a;
 $raised:            #29324c;
 $field:             $page;
@@ -53,6 +54,7 @@ $info-tint:         #1c3352;
 $warning-ink:       #ffbd8a;
 $warning-tint:      #3c2d30;
 $danger-ink:        #ff8c80;
+$primary-ground:    #c8383c; // white words stay on these four, the other three keep their light value
 $accent:            #b3b8ff;
 $progress-fill:     #8f9ab3;
 $shape-bar:         $fill;
@@ -91,10 +93,29 @@ $btn-close-color:              #fff;
 $light:                        $card;
 $secondary:                    #29324c; // Bootstrap takes it apart into red, green and blue: see-through does not work
 $progress-bg:                  $track;
+$form-switch-bg:                $track; // switched off; the white knob has 9.5 : 1 on it
 $pagination-focus-bg:          $fill;
 $pagination-disabled-bg:       $card;
 $list-group-hover-bg:          $fill;
 $dropdown-link-hover-bg:       $fill;
+
+// The letter of somebody without a photo and a country: ground and word change places
+$lb-tints: (
+    (#b4383a, #fde2e2),
+    (#9a550b, #fdebd3),
+    (#3c7a2a, #e3f4dc),
+    (#1d6f6b, #d9f1f0),
+    (#2d5ba3, #dde9fb),
+    (#5842ad, #e7e2fb),
+    (#9d3780, #f8dff0),
+    (#6a5843, #ece7df),
+);
+
+// The viewer's own row in a public standing
+$active-player-ground:         #30355f;
+$active-player-ground-striped: $active-player-ground;
+$active-player-ground-hover:   #3a4070;
+$active-player-line:           $line;
 
 @import 'app';
 

@@ -34,7 +34,7 @@ $lb-tints: (
     (#e7e2fb, #5842ad),
     (#f8dff0, #9d3780),
     (#ece7df, #6a5843),
-);
+) !default;
 
 .lb-wrapper {
     // .table-responsive is gone on purpose: nothing in the table may be wider than the screen

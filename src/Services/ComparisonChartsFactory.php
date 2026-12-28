@@ -34,8 +34,8 @@ readonly final class ComparisonChartsFactory
     public const string COLOR_OTHER = '#c3c8d1';
     public const string COLOR_PARITY = '#7d879c';
 
-    /** One-hue indigo ramp of the head-to-head grid, light → dark; white text only on the two darkest steps */
-    public const array RAMP = ['#e9eafb', '#c9ccf3', '#a4a8ea', '#7c81dc', '#4e54c8'];
+    /** The steps of the head-to-head grid, the more wins the higher; their colours: .cmp-matrix-r1 … (_comparison-charts.scss) */
+    public const array RAMP = [1, 2, 3, 4, 5];
 
     /** Fewer compared puzzles (bars, dots, months with a value) than this: the chart is too thin to say anything */
     public const int MIN_POINTS = 3;

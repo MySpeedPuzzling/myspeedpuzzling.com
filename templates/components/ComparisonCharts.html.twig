@@ -56,8 +56,8 @@
                 </div>
                 <div class="cmp-matrix-ramp" aria-hidden="true" data-testid="comparison-chart-legend">
                     <span>{{ card.grid.rampLow }}</span>
-                    {% for color in card.grid.ramp %}
-                        <i style="background: {{ color }};"></i>
+                    {% for step in card.grid.ramp %}
+                        <i class="cmp-matrix-r{{ step }}"></i>
                     {% endfor %}
                     <span>{{ card.grid.rampHigh }}</span>
                 </div>

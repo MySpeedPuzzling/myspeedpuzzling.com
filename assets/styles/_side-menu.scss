@@ -2,6 +2,9 @@
 // it shares with the moderators' page (native/_menu_line.html.twig). Only the apps open them. The menu is 256 to 340 px
 // wide; its letters follow the phone's size.
 
+// The ground under the page's cards, the same the app paints before the page is there. The dark look has its own
+$menu-ground: $back !default;
+
 // One card with a line between its rows. A row grows with its words, none is cut
 .menu-lines {
     margin: 0;
@@ -108,9 +111,8 @@
     line-height: 1.3;
 }
 
-// The same ground the app paints before the page is there
 .side-menu-page {
-    background: $back;
+    background: $menu-ground;
 }
 
 .side-menu {

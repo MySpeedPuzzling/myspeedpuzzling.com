@@ -85,7 +85,6 @@ const EXCEPTIONS = {
     '_variables.scss': [['$offcanvas-bg-color', 'white', 'raised']],
     '_window.scss': [['.modal-dialog-scrollable .modal-body', 'white', 'raised'], ['.modal-dialog-scrollable .modal-body', 'gray-300', 'line']],
     'components/_field.scss': [['.field-choice--android.field-choice--switch > .form-check-input &:checked &::after', 'white', 'stays-white']],
-    'components/_forms.scss': [['.result-photos-edit', 'gray-900', 'stays-dark']],
     'components/_gallery.scss': [['.msp-photo-viewer-menu', 'white', 'raised']],
     'components/_image-editor.scss': [['.image-editor-frame', 'gray-900', 'stays-dark']],
     'participants_sheet/_core.scss': [

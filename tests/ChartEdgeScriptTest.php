@@ -23,6 +23,6 @@ final class ChartEdgeScriptTest extends TestCase
         $process->mustRun();
 
         // Chart.js alone would cut it: without that the test would prove nothing
-        self::assertSame(['before' => true, 'after' => false], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
+        self::assertSame(['without' => true, 'with' => false, 'noRoom' => true], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
     }
 }

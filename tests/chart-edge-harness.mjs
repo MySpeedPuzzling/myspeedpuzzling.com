@@ -1,5 +1,6 @@
 // The real Chart.js in jsdom with assets/controllers/comparison_chart_controller.js, for tests/ChartEdgeScriptTest.php: does
-// the chart cut what lies on the edge of its axes? Prints {before: bool, after: bool} (without and with our options).
+// the chart cut what lies on the edge of its axes? Prints whether it does without our options,
+// with them, and in a chart that asks for no room (`clip: 0`).
 
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
@@ -32,10 +33,10 @@ const { Chart } = await import('chart.js/auto');
 const { default: ComparisonChart } = await import('../assets/controllers/comparison_chart_controller.js');
 
 // The learning curve: the first solve on top, right on the end of the axis
-const config = () => ({
+const config = (more = {}) => ({
     type: 'line',
     data: { labels: ['1st', '2nd'], datasets: [{ data: [0, 10], pointRadius: 4 }] },
-    options: { responsive: false, animation: false, scales: { y: { min: 0, max: 10, reverse: true } }, plugins: { comparisonChart: { tooltips: [], ticks: {} } } },
+    options: { ...more, responsive: false, animation: false, scales: { y: { min: 0, max: 10, reverse: true } }, plugins: { comparisonChart: { tooltips: [], ticks: {} } } },
 });
 const cuts = (options) => {
     const chart = new Chart(canvas, options);
@@ -45,8 +46,12 @@ const cuts = (options) => {
     return !disabled && top === 0;
 };
 
-const ours = config();
-ComparisonChart.prototype._onPreConnect.call(null, { detail: { config: ours } });
+const ours = (more) => {
+    const chart = config(more);
+    ComparisonChart.prototype._onPreConnect.call(null, { detail: { config: chart } });
 
-process.stdout.write(JSON.stringify({ before: cuts(config()), after: cuts(ours) }));
+    return chart;
+};
+
+process.stdout.write(JSON.stringify({ without: cuts(config()), with: cuts(ours()), noRoom: cuts(ours({ clip: 0 })) }));
 process.exit(0);

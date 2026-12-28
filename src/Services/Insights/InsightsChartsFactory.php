@@ -390,7 +390,8 @@ readonly final class InsightsChartsFactory
             'scales' => [
                 'x' => $this->categoryAxis(),
                 // Down = faster: the first attempt on top, like the prototype
-                'y' => $this->linearAxis(0, $top) + ['reverse' => true],
+                // and its points stand on the axis itself: more room to the words
+                'y' => array_replace_recursive($this->linearAxis(0, $top), ['reverse' => true, 'ticks' => ['padding' => 10]]),
             ],
         ], [
             'tooltips' => [$youTooltips, $communityTooltips],

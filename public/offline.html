@@ -49,6 +49,16 @@
         }
         .btn:hover { background: #e55d5e; }
     </style>
+    <!-- The dark look: as the device, or as chosen here (cookie msp_look, docs/features/dark-mode.md) -->
+    <style id="dark" media="(prefers-color-scheme: dark)">
+        :root { color-scheme: dark; }
+        body { background: #0f1526; color: #cdd4e3; }
+        h1 { color: #eef1f8; }
+    </style>
+    <script>
+        var look = (/(?:^|; )msp_look=(light|dark)/.exec(document.cookie) || [])[1];
+        if (look) { document.getElementById('dark').media = look === 'dark' ? 'all' : 'not all'; }
+    </script>
 </head>
 <body>
     <div class="container">

@@ -62,7 +62,8 @@ carries the look:
 - a design of their own: `puzzled/story`, `organizer_guide`;
 - seen by nobody or only by us: `profile_link/preview` (meta tags for chat apps), `sandbox/gate`.
 
-The offline page of the service worker (`public/offline.html`) is a fixed file and light too.
+The offline page of the service worker (`public/offline.html`) is a fixed file that cannot ask the server. It follows the device
+by itself and a small script in it reads the cookie. It does not know `DARK_MODE`, so it came together with `everybody`.
 
 ## The choice
 

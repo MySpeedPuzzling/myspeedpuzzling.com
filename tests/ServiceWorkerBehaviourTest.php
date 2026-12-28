@@ -23,7 +23,7 @@ use Symfony\Component\Process\Process;
  * refresh replayed the copy stored by the previous one.
  *
  * One exception, on purpose (competition toolkit C6, R-review-and-plan.md §2.7): a live result entry URL whose network
- * request failed gets the data-free offline copy `live-shell-v7` stored for it - never a copy of the real page, and
+ * request failed gets the data-free offline copy `live-shell-v8` stored for it - never a copy of the real page, and
  * never while the network answers (the live entry scenarios below are fresh documents like any other).
  * ServiceWorkerLiveShellTest pins the copy itself.
  *

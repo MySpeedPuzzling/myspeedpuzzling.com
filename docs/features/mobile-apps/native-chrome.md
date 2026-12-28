@@ -1265,7 +1265,8 @@ already had both (R2-2 `NavBarPrefill.kt`, R2-1 white surfaces).
 ## The page's name in the bar (Jan 2026-12-28)
 
 On an inner page the bar says where you are once the page's heading has gone under it, and is empty again when the heading is
-back. This replaces "no title text anywhere in the bar" of 2 December. Bridge component `page-name`, both apps; without the
+back. This replaces "no title text anywhere in the bar" of 2 December: Jan picked `barname` a on 28 December, so that people
+know where they are after a long scroll. Bridge component `page-name`, both apps; without the
 name in the user agent nothing is rendered, so installed apps and the web stay as they are.
 
 - **One event, `state`, always whole**: `{"name": "Ravensburger 1000", "gone": true}`. Sent once when the page is there and at
@@ -1282,6 +1283,11 @@ name in the user agent nothing is rendered, so installed apps and the web stay a
   `gone: false`, so no name stays behind.
 - **Pages that send nothing**: a tab's first page (logo and ☰ stand there), sheets, the search screen, pages without a heading
   one can see (the result picture's editor), and until March 2027 the online events' own pages.
+- **A page with a strip of its own that shows the name sends nothing either** (the puzzle page's `.compact-bar`): the strip docks
+  right under the bar and has room for the whole name, and the same name twice, one above the other, helps nobody. A new strip
+  like it puts its page on the list in `native/_page_name.html.twig`. Where the heading itself stays in sight (the player pages'
+  small header, a chat, the participants sheet) no exception is needed: it is never gone.
+- The app clears the name when a new page starts: a page that sends nothing sends no empty message either.
 - The app must not let VoiceOver or TalkBack read the name twice: they have the page's `<title>` already.
 - Tests: `NativePageNameScriptTest`, `NativeChromeTest::testThePagesNameForShellsThatAdvertiseIt`.
 

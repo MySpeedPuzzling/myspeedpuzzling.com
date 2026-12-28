@@ -272,7 +272,7 @@ final class NativeChromeTest extends WebTestCase
         self::assertSame(1, $asks('/en/faq', self::android('button', 'auth-state', 'top-bar', 'page-name')));
         self::assertSame(0, $asks('/en/faq', self::ios('button', 'auth-state', 'top-bar')), 'the installed apps');
         self::assertSame(0, $asks('/en/faq', 'Mozilla/5.0'), 'the web');
-        self::assertSame(1, $asks('/en/puzzle/' . PuzzleFixture::PUZZLE_500_01, $app));
+        self::assertSame(0, $asks('/en/puzzle/' . PuzzleFixture::PUZZLE_500_01, $app), 'its own strip under the bar shows the name');
 
         foreach (['/native/en/welcome', '/en/puzzle', '/en/puzzlers', '/native/en/sign-in/add', '/native/en/sign-in/profile'] as $firstPage) {
             self::assertSame(0, $asks($firstPage, $app), $firstPage . ' (guest)');

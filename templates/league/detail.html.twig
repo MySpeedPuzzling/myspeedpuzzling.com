@@ -73,6 +73,8 @@
     {% if viewer_player_id %}
         {% set mine = '[data-league-players~="' ~ viewer_player_id ~ '"]' %}
         <style data-league-mine>{{ ('tr' ~ mine ~ '>td,li' ~ mine ~ '{background-color:#fff0f0!important}')|raw }}</style>
+        {% set dark = dark_sheet_media() %}{# the dark look's $primary-tint (dark.scss), AppearanceTest #}
+        {% if dark is not null %}<style media="{{ dark }}">{{ ('tr' ~ mine ~ '>td,li' ~ mine ~ '{background-color:#472a3b!important}')|raw }}</style>{% endif %}
     {% endif %}
 
     {% if preview %}

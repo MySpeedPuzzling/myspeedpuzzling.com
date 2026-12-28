@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use PHPUnit\Framework\Attributes\TestWith;
+use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
@@ -165,6 +166,26 @@ final class AppearanceTest extends WebTestCase
         }
 
         $this->assertCarries($browser, '/en/faq', '', $media);
+    }
+
+    /**
+     * A league's page colours the viewer's row in a <style> of its own, so its dark colour is typed there once more
+     */
+    public function testTheViewersRowInALeagueTurnsWithThePage(): void
+    {
+        $browser = $this->browser('everybody');
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $page = '/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG;
+
+        $crawler = $browser->request('GET', $page);
+        $styles = $crawler->filter('[data-league-mine], [data-league-mine] + style');
+        self::assertSame(['', self::FOLLOWS_THE_DEVICE], $styles->extract(['media']));
+
+        preg_match('~^\$primary-tint:\s+(#[0-9a-f]{6});~m', (string) file_get_contents(__DIR__ . '/../../assets/styles/dark.scss'), $tint);
+        self::assertStringContainsString('{background-color:' . ($tint[1] ?? '?') . '!important}', $styles->last()->text());
+
+        $browser->getCookieJar()->set(new Cookie('msp_look', 'light'));
+        self::assertCount(0, $browser->request('GET', $page)->filter('[data-league-mine] + style'));
     }
 
     public function testTheChoiceIsOneWordForAYearAndGoesNowhereElse(): void

@@ -261,6 +261,14 @@ $shelf-tiers: (
 );
 $shelf-count-ground:           rgba($page, .5);
 
+// A league's table: nothing may show through, the weeks scroll under the pinned columns
+$lg-stripe:                    mix(#d6e2ff, $card, 3.5%);
+$lg-hover:                     mix(#d6e2ff, $card, 8%);
+$lg-total-soft:                mix(#d6e2ff, $card, 7%);
+$lg-total-hover:               mix(#d6e2ff, $card, 12%);
+$lg-under:                     rgba($shadow-tone, .5);
+$rk-shadow:                    $shadow-card;
+
 // The viewer's own row in a public standing
 $active-player-ground:         #30355f;
 $active-player-ground-striped: $active-player-ground;

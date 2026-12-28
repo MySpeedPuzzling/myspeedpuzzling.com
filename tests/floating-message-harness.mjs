@@ -1,7 +1,8 @@
 // Runs the real floating message (assets/controllers/toast_controller.js, assets/floating_message.js) with the real
 // Stimulus in jsdom for tests/FloatingMessageTest.php: how long a message stays, what holds it, which one shows when
 // several come, and that Back never says it again. The clock is moved by hand. jsdom has no layout: where the message stands
-// is seen in a browser only. The kinds' markup (base.html.twig's <template>) on stdin, facts on stdout.
+// is seen in a browser only. The kinds' markup (base.html.twig's <template>) on stdin, the container's own
+// actions (base.html.twig) as the argument, facts on stdout.
 
 import { readFileSync } from 'node:fs';
 import { createRequire, registerHooks } from 'node:module';
@@ -17,7 +18,7 @@ registerHooks({
 });
 
 const kinds = readFileSync(0, 'utf8');
-const dom = new JSDOM(`<!doctype html><html><body data-controller="toast"><input id="field"><div id="toast-container" data-undo-failed="Not undone" data-toast-target="container" data-action="pointerdown->toast#swipeStart"></div><template id="floating-message-template">${kinds}</template></body></html>`, { pretendToBeVisual: true });
+const dom = new JSDOM(`<!doctype html><html><body data-controller="toast"><input id="field"><div id="toast-container" data-undo-failed="Not undone" data-toast-target="container" data-action="${process.argv[2]}"></div><template id="floating-message-template">${kinds}</template></body></html>`, { pretendToBeVisual: true });
 const { window } = dom;
 
 for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLFormElement', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent']) {
@@ -117,6 +118,56 @@ await pass(8000);
 facts.pressed = shown();
 await pointer(document.body, 'pointerup', 'mouse', 300);
 facts.afterPress = await stays();
+
+// A tap: anywhere on one without an action, never on one with - it might have missed Undo. Marked words are not a tap
+// (a mouse, the finger's events are the same; detail 0 = the keys)
+const tap = async (selector, detail = 1) => {
+    const target = document.querySelector(selector);
+    for (const type of detail === 0 ? [] : ['pointerdown', 'pointerup']) {
+        await pointer(target, type, 'mouse', 0);
+    }
+    target.dispatchEvent(new MouseEvent('click', { bubbles: true, detail }));
+    await pass(300);
+};
+await tell('Saved');
+await tap('[data-floating-message-text]');
+facts.tapped = [shown()];
+await append('Moved', link);
+await tap('[data-floating-message-text]');
+facts.tapped.push(shown());
+await tap('.floating-message-close');
+facts.tapped.push(shown());
+await tell('Saved');
+window.getSelection().selectAllChildren(document.querySelector('[data-floating-message-text]'));
+await tap('[data-floating-message-text]');
+facts.tapped.push(shown());
+window.getSelection().removeAllRanges();
+await tap('.floating-message-close .bi');
+facts.tapped.push(shown());
+// The pages of online events: as before, a tap only holds it
+document.getElementById('toast-container').classList.add('is-as-before');
+await tell('Saved');
+await tap('[data-floating-message-text]');
+facts.tapped.push(shown());
+document.getElementById('toast-container').classList.remove('is-as-before');
+await stays();
+
+// The × pressed with the keys: the focus goes back to where it was, or to what is on the screen when that is gone
+const page = document.body.insertAdjacentElement('beforeend', document.createElement('main'));
+page.innerHTML = '<a href="#" id="first">First</a><button id="removed">Remove</button>';
+facts.focusAfter = [];
+for (const from of ['field', 'removed']) {
+    await append('Moved', link);
+    document.getElementById(from).focus();
+    document.querySelector('.floating-message a').focus();
+    document.querySelector('.floating-message-close').focus();
+    if (from === 'removed') {
+        document.getElementById(from).remove();
+    }
+    await tap('.floating-message-close', 0);
+    facts.focusAfter.push(document.activeElement.id, shown().length);
+}
+page.remove();
 
 // Longer words, and the same said in Japanese, take longer to read
 await tell('The section is hidden. It stays here until you show it again.');

@@ -46,7 +46,8 @@ final readonly class OnlineEventPages
     }
 
     /**
-     * Whether the page never turns dark: the question of the look alone (PageAppearance, the apps' path configuration)
+     * Whether the page never turns dark: the question of the look alone (PageAppearance, the apps' path configuration, the
+     * floating message without its ×)
      *
      * @param string $route the canonical name, without the locale of a localized route
      */

@@ -17,6 +17,16 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **On a small phone** the button stays beside the words, which wrap; it goes under them only where they would get narrower than
   about 150 px.
 
+### Closing a message (28 December)
+
+- **What:** a × at the end of every message; one without an action also goes when it is tapped. The swipe stays.
+- **The problem:** Jan could not get rid of one: "it would be nice click to dismiss or X icon or something". There was only the swipe,
+  which nobody is told about, and nothing at all for a mouse.
+- **Why this one:** ours: the × is seen, the tap is what Jan asked for too, the swipe is what Android does. Google's own message has the ×
+  as a choice, for people who cannot swipe.
+- **Turned down:** ours: a tap that also closes one with an action. A tap that just misses Undo would throw the Undo away.
+- **Before:** without a × (23 December), reason not recorded.
+
 ### A message and what opens after it (26 December, live)
 
 - **What:** a menu or a window opened while a message shows lies over it. The message waits underneath and its time stands

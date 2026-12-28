@@ -4,6 +4,11 @@
    estimates (null|PersonalEstimates - set for every signed-in viewer: the one-line estimate is the card's time) #}
 {% set puzzle_full_name = (suggestion.manufacturerName is not null ? suggestion.manufacturerName ~ ' ' : '') ~ suggestion.puzzleName %}
 {% set is_authenticated = criteria.isAuthenticated %}
+{# Members only; non-members get no lock here, the one lock on the card is the prediction row. Not rated yet: the estimated
+   tier, dashed with "?" - as in the library and on the marketplace. The sign stands on the picture, its word with the pieces #}
+{% set estimate = criteria.insightsAllowed and estimates|default(null) is not null ? estimates.of(suggestion.puzzleId) : null %}
+{% set tier_estimated = not suggestion.hasDifficulty and estimate is not null and estimate.tierEstimated and estimate.tier is not null %}
+{% set tier = tier_estimated ? estimate.tier : (suggestion.hasDifficulty ? suggestion.difficultyTier : null) %}
 <div class="card card-body p-3 puzzle-picker-card">
     <div class="d-flex">
         <div class="flex-shrink-0 me-3" style="width: 90px;">
@@ -19,26 +24,23 @@
                     suggestion.puzzleImageRatio,
                     position == 1
                 ) }}
-                {# Members only; non-members get no lock here, the one lock on the card is the prediction row. Not rated yet:
-                   the estimated tier, dashed with "?" - as in the library and on the marketplace #}
-                {% if criteria.insightsAllowed %}
-                    {% set estimate = estimates|default(null) is not null ? estimates.of(suggestion.puzzleId) : null %}
-                    {% set tier_estimated = not suggestion.hasDifficulty and estimate is not null and estimate.tierEstimated and estimate.tier is not null %}
-                    {{ include('_difficulty_corner.html.twig', {tier: tier_estimated ? estimate.tier : (suggestion.hasDifficulty ? suggestion.difficultyTier : null), estimated: tier_estimated}, with_context = false) }}
-                {% endif %}
+                {% if criteria.insightsAllowed %}{{ include('_difficulty_corner.html.twig', {tier: tier, estimated: tier_estimated}, with_context = false) }}{% endif %}
             </a>
         </div>
 
         <div class="flex-grow-1">
             <div class="fs-sm text-muted">{{ suggestion.manufacturerName ?? '–' }}</div>
             <a class="h5 d-block mb-1 low-line-height text-decoration-none" href="{{ path('puzzle_detail', {puzzleId: suggestion.puzzleId}) }}">{{ suggestion.puzzleName }}</a>
-            <div class="fs-sm d-flex flex-wrap align-items-center gap-2">
-                <span>
+            <div class="fs-sm d-flex flex-wrap align-items-center">
+                <span class="me-2">
                     <span class="fw-bold">{{ 'pieces_count'|trans({'%count%': suggestion.piecesCount})|raw }}</span>
                     {% if suggestion.puzzleIdentificationNumber is not null %}
                         <span class="text-muted ms-1">{{ puzzle_brand_codes(suggestion.puzzleIdentificationNumber)|join(', ') }}</span>
                     {% endif %}
                 </span>
+                {% if criteria.insightsAllowed and tier is not null %}
+                    <span data-testid="picker-difficulty">{{ tier_estimated ? 'insights.estimate.tier_estimated'|trans({'%tier%': tier.translationKey|trans}) : tier.translationKey|trans }}</span>
+                {% endif %}
             </div>
             {% if is_authenticated and (suggestion.inMyCollection or suggestion.isBorrowed or suggestion.isLentOut) %}
                 <div class="mt-1">

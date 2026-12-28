@@ -41,7 +41,7 @@
             {% set names = result.players|filter(p => p.anonymousSlot is null)|map(p => player_display_name(p.playerName, p.playerCode)|lower) %}
             {% set team_name = names is empty or result.teamName|lower in names ? null : result.teamName %}
             <a class="pr-team-link" data-turbo-frame="_top" href="{{ path('puzzling_team_detail', {teamId: result.teamId}) }}">
-                {{ own_icon(result.membersCount == 2 ? 'pair' : 'team', 'line', 'bi') }}<span>{{ team_name ?? 'puzzle_result.team_page'|trans }}</span>
+                {{ own_icon(result.membersCount == 2 ? 'pair' : 'team', 'line', 'bi') }}<span>{{ team_name ?? (result.membersCount == 2 ? 'puzzling_team.pair_page' : 'puzzling_team.team_page')|trans }}</span>
             </a>
         {% endif %}
 

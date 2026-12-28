@@ -20,6 +20,7 @@ readonly final class PublicStandingTableView
         public PublicStandingTable $table,
         public string $roundRoute,
         public array $routeParams,
+        public bool $isOnline,
     ) {
     }
 }

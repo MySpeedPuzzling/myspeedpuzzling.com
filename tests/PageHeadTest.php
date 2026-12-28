@@ -39,6 +39,19 @@ final class PageHeadTest extends KernelTestCase
         self::assertCount(0, $head->filter('.page-head-more'));
     }
 
+    public function testAComputerHasRoomForOneMoreButton(): void
+    {
+        $head = $this->render("{{ include('_page_head.html.twig', {
+            title: 'Shelf',
+            buttons: [{label: 'Add', icon: ['plus'], url: '/add'}, {label: 'Edit', icon: ['edit'], url: '/edit'}],
+            on_computer: {label: 'History', icon: ['period'], url: '/history'},
+        }, with_context = false) }}");
+
+        self::assertSame(['/add', '/edit', '/history'], $head->filter('a.btn')->each(static fn (Crawler $button): string => (string) $button->attr('href')));
+        self::assertCount(1, $head->filter('.page-head-fold--computer:not(.page-head-fold--last) a[href="/history"]'));
+        self::assertCount(1, $head->filter('.page-head-fold--last:not(.page-head-fold--computer) a[href="/edit"]'), 'The last of the usual ones still gives way first on a phone');
+    }
+
     public function testOneMoreButtonStandsBesideTheTitleBeforeTheOthers(): void
     {
         $head = $this->render("{{ include('_page_head.html.twig', {

@@ -9,6 +9,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] After 28 February 2027: an unfinished result's PPM in a round's results gets two decimals like everywhere else -
   `decimals: 1` goes from `round_results/_official_row.html.twig` and `round_results/_player_times.html.twig`, then the
   parameter from `_unfinished_result_ppm.html.twig`
+- [ ] After 28 February 2027: a narrow list of an online event's round shows the PPM of an unfinished result too, also of somebody who
+  kept going - `is-not-narrow` goes from the same two templates and its rule from `assets/styles/_times.scss`
+- [ ] After 28 February 2027: the standings of an online event name the rounds not published yet on a phone too - `names_waiting`
+  goes from `standing/_public_table.html.twig` with `isOnline` of `PublicStandingHead` and `PublicStandingTableView`
 
 ## Large letters (`docs/features/mobile-apps/native-chrome.md` "Large letters: one place that knows them", 2026-12-28)
 

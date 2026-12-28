@@ -11431,7 +11431,6 @@ live_refresh:
 puzzle_result:
     meta_title: "Resultados en %puzzle%"
     close: "Cerrar"
-    team_page: "Página del equipo"
     best_time: "Mejor tiempo"
     chart:
         fastest: "El más rápido"
@@ -18138,6 +18137,7 @@ public_standing:
         no_result: "– = sin resultado en esa ronda."
         stages: "Ordenado por la fase alcanzada, la más lejana primero; (n.) = el puesto en esa ronda."
         dropped: "Tachado = no cuenta: solo se suman las mejores rondas de cada jugador o equipo."
+        waiting: "Aún sin publicar: %rounds%"
     organiser:
         not_published: "Sin publicar"
         publish: "Publicar"

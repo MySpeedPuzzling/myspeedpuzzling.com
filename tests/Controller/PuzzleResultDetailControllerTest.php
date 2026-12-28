@@ -169,7 +169,7 @@ final class PuzzleResultDetailControllerTest extends WebTestCase
         $this->nameTeamOf($timeId, 'JOHN Doe');
         $crawler = $this->modal($browser, $timeId);
         self::assertStringContainsString('John Doe', $crawler->filter('.lb-people')->text());
-        self::assertSame('Team page', $crawler->filter('.pr-team-link')->text());
+        self::assertSame('Pair page', $crawler->filter('.pr-team-link')->text());
     }
 
     public function testPrivatePlayerIsNotFoundForStrangersButShownToTheOwnerAndTheFriend(): void

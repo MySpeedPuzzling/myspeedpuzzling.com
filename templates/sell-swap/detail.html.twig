@@ -30,6 +30,7 @@
             {html: share, label: 'share'|trans, icon: is_android() ? 'bi-share' : 'bi-box-arrow-up'},
             {label: 'edit'|trans, icon: ['edit'], url: edit_path, attr: {'data-turbo': 'true', 'data-turbo-frame': 'modal-frame'}},
         ] : [],
+        on_computer: isOwnProfile ? {label: 'sell_swap_list.history.button'|trans, icon: ['period'], url: path('sold_swapped_history', {playerId: player.playerId})} : null,
         menu: isOwnProfile ? include('sell-swap/_more_menu.html.twig', {player_id: player.playerId, is_member: logged_user.profile.activeMembership}, with_context = false) : '',
     }, with_context = false) }}
 

@@ -27,7 +27,7 @@
         {%- if placed_in is not null and entry.puzzleChips is empty and round.minutesLimit is not null -%}
             {%- set kept_going = official.placedPastTheLimit(entry) -%}
             {%- if official.piecesCount is not null %}<span class="times-fact">{{ include('_unfinished_result_estimate.html.twig', {placed: entry.result.piecesPlaced, total: official.piecesCount, limit_seconds: placed_in, kept_going: kept_going}, with_context = false) }}</span>{% endif -%}
-            <span class="times-fact">{{ include('_unfinished_result_ppm.html.twig', {placed: entry.result.piecesPlaced, limit_seconds: placed_in, kept_going: kept_going, decimals: 1}, with_context = false) }}</span>
+            <span class="times-fact{{ event.isOnline ? ' is-not-narrow' }}">{{ include('_unfinished_result_ppm.html.twig', {placed: entry.result.piecesPlaced, limit_seconds: placed_in, kept_going: kept_going, decimals: 1}, with_context = false) }}</span>
         {%- endif -%}
     {%- endif -%}
 {%- endset -%}

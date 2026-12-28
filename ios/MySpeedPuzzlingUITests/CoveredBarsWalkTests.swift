@@ -33,8 +33,8 @@ final class CoveredBarsWalkTests: XCTestCase {
     }
 
     private func closeAtTheTop(_ name: String) {
-        // Where the bar's buttons were: the page's dark, it closes the window
-        at(0.09).tap()
+        // The page's dark closes the window. Not where the bar's buttons were: at the very top of a page the dark ends below them
+        at(0.2).tap()
         usleep(1_500_000)
         shot("\(name)-2-closed")
     }
@@ -42,16 +42,17 @@ final class CoveredBarsWalkTests: XCTestCase {
     func testAResultAtTheTopInTheMiddleAndAtTheEnd() {
         app.launch()
         XCTAssertTrue(app.navigationBars.buttons.firstMatch.waitForExistence(timeout: 30))
-        let everyone = app.webViews.links.matching(NSPredicate(format: "label CONTAINS 'everyone is puzzling'")).firstMatch
-        XCTAssertTrue(everyone.waitForExistence(timeout: 20))
-        while !everyone.isHittable { drag(0.8, 0.45) }
-        everyone.tap()
+        sleep(3)
+        app.tabBars.buttons["Community"].tap()
+        let latest = app.webViews.links.matching(NSPredicate(format: "label BEGINSWITH 'Latest times'")).firstMatch
+        XCTAssertTrue(latest.waitForExistence(timeout: 20))
+        latest.tap()
         sleep(4)
         openAResult("top"); closeAtTheTop("top")
         drag(0.8, 0.4); sleep(1)
         openAResult("middle")
         // Pulled a little and let go: it stays
-        drag(0.3, 0.38); sleep(1)
+        drag(0.62, 0.68); sleep(1)
         shot("middle-1b-pulled")
         closeAtTheTop("middle")
         for _ in 0..<14 { app.swipeUp(velocity: .fast) }

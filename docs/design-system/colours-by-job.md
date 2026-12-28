@@ -34,6 +34,7 @@ Ask what the place is.
 | the chosen tab | no ground: words `$ink`, under them 3 px `$primary` | |
 | **A word or an icon** | | |
 | names, titles, numbers | `$ink` | `$gray-900` |
+| a word on a ground in a word's colour (`$ink`, `$success-ink`: a pressed chip); that ground is light in the dark | `$on-ink` | white |
 | sentences | `$text` | `$gray-700` |
 | a small grey word | `$text-soft` | its own |
 | words in a locked field | `$text-soft` | its own |
@@ -49,7 +50,8 @@ Ask what the place is.
 | sets off a little from what lies under it: darker in the light, lighter in the dark | `rgba($veil, .07)` | `$gray-900` |
 | the page behind a window | `rgba($dim, $window-dim)` | `$gray-900` |
 | **The same in every look** | | |
-| a ground that has to stay white: a QR code, the knob of a switch | `$stays-white` | white |
+| a ground that has to stay white: a QR code, the knob of a switch, the white button on coral or on a picture | `$stays-white` | white |
+| the word on it | `$on-stays-white` | `$gray-800` |
 | a ground that is always our dark blue: the footer, the stage behind a picture; a dark word on orange, or on a white plate that stays white | `$stays-dark` | `$gray-900` |
 
 A part of a window has no ground or `$fill`; only what covers something that scrolls is `$raised`.
@@ -68,6 +70,12 @@ A part of a window has no ground or `$fill`; only what covers something that scr
 | `darken($line, 5%)`, a word or a line | `word-darken($line, 5%)` |
 | the edge of a filled button | the same sum as its ground: it stays |
 | `mix($primary, $white, 9%)`, a ground | `mix($primary, $card, 9%)` |
+
+## No custom properties yet
+
+A name is a Sass variable, not a `--name` in `app.css`, until after 28 February 2027: the pages of online events use the same file.
+**The one exception is `--chart-…`** (`_chart-colours.scss`): a chart is drawn on a canvas, which knows no Sass, and nothing but the chart
+script reads them, so no page can look different because of them (`ChartColourTest`).
 
 ## The guard
 

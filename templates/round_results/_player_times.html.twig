@@ -1,6 +1,7 @@
 {#
     The times puzzlers added for one puzzle of the round (GetRoundResults) - unofficial, no positions; or the organizer's
-    results (imported from their results sheet), the official ones: with their places, the cup for the first. Part of
+    results (imported from their results sheet), the official ones: with their places, the cup for the first, and after
+    them, under a line of their own, the times of who is not in them (addedBesideOrganizer). Part of
     round_results.html.twig, of round_results/_relay.html.twig, of the event page's "Latest results" and, below a round's
     published official results, of round_results/_official.html.twig. The rows are the list of times
     (docs/features/list-of-times.md "Results of a round"). Expects the page context plus puzzle and puzzle_results;
@@ -16,12 +17,14 @@
     <table class="times-table" role="table" style="--times-digits: {{ ranked_count|plain_number|length }}">
         {{ include('times/_head.html.twig', {explains: puzzle_results|filter(result => result.gap is not null and not result.gap.isNone) is not empty, ranked: with_rank, date: false, value: 'round_results.column_result'|trans}, with_context = false) }}
         <tbody role="rowgroup">
-        {% set previous_status = null %}
+        {% set previous_section = null %}
         {% for result in puzzle_results %}
-            {% if previous_status is not null and result.status != previous_status %}
-                <tr class="times-section" role="row"><td role="cell">{{ ('round_results.section.' ~ result.status.value)|trans }}</td></tr>
+            {#- Who is not in the organizer's results stands after them under one line, whatever the result -#}
+            {% set section = result.addedBesideOrganizer ? 'added_beside_organizer' : result.status.value %}
+            {% if previous_section is not null and section != previous_section %}
+                <tr class="times-section" role="row"><td role="cell">{{ ('round_results.section.' ~ section)|trans }}</td></tr>
             {% endif %}
-            {% set previous_status = result.status %}
+            {% set previous_section = section %}
             {% set unfinished = result.status.value == 'unfinished' %}
             {% set own = logged_user.profile is not null and result.containsPlayer(logged_user.profile.playerId) %}
             {% set unclaimed = result.players|filter(player => player.anonymousSlot is not null) %}

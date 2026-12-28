@@ -7,7 +7,7 @@ namespace SpeedPuzzling\Web\Exceptions;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /**
- * Undo of a person who left a list (docs/features/undo.md "People"): they could not be added there today either. The page says
+ * Undo (docs/features/undo.md) of something that could not be made today either, or that changed since. The page says
  * one sentence for every reason - which one it was may be somebody else's business (a block).
  */
 final class CanNotBePutBack extends ConflictHttpException

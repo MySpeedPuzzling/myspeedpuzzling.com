@@ -372,7 +372,7 @@ Badge("launch_week_team",     "team-spirit", D.team_spirit, SINGLE, "Launch Week
   - **A new registry line** only adds files (+ manifest).
   - **The bases are frozen.** Frame code changes do nothing until `freeze_bases.py --force <key>`, and that is a
     deliberate, reviewable act: every badge on that base changes.
-  - **The reveal files** (`assets/last_piece_reveal/geometry.json`, `assets/img/last-piece-reveal-tray.svg`)
+  - **The reveal files** (`assets/last_piece_reveal/geometry.json`, `assets/img/last-piece-reveal-tray.svg` and `…-tray-dark.svg`)
     change only through `reveal/geometry.py`.
 - **Toolchain:** `toolchain.json` records rsvg-convert, cairo, pango, cwebp + libsharpyuv, Python and the
   libraries (incl. Pillow's zlib-ng, shapely's GEOS, fonttools). The build warns loudly when the local versions
@@ -548,7 +548,8 @@ Two tiered badges added after v1: `muscle_memory` (the same 500-piece puzzle sol
 - **What it writes:** the badge reveal and the XP launch reveal use a 3 × 3 jigsaw cut. The script writes it as:
   - `assets/last_piece_reveal/geometry.json`: the piece outlines, bounding boxes, slots and centroids, the seams,
     and 3 confetti piece shapes;
-  - `assets/img/last-piece-reveal-tray.svg`: the unrevealed tray, i.e. the cut plus a Rubik 700 question mark.
+  - `assets/img/last-piece-reveal-tray.svg`: the unrevealed tray, i.e. the cut plus a Rubik 700 question mark;
+    `…-tray-dark.svg` is the same one with the four colours of the dark look.
 - **Command:** `$PY -B tools/badge-art/reveal/geometry.py` rewrites them (only when they change); `--check` only
   compares.
 - **Its self-check** (rule 5: one centred, identical connector per interior side; the pieces tile the square) goes to

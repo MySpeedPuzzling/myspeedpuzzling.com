@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Exceptions\NotAMemberOfPuzzlingTeam;
 use SpeedPuzzling\Web\Exceptions\PuzzlingTeamNotFound;
 use SpeedPuzzling\Web\Message\DeletePuzzlingTeam;
 use SpeedPuzzling\Web\Repository\PuzzlingTeamRepository;
+use SpeedPuzzling\Web\Value\PuzzlingTeamAsItWas;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -20,11 +21,13 @@ readonly final class DeletePuzzlingTeamHandler
     }
 
     /**
+     * @return PuzzlingTeamAsItWas what Undo puts back
+     *
      * @throws PuzzlingTeamNotFound
      * @throws NotAMemberOfPuzzlingTeam
      * @throws CanNotDeletePuzzlingTeamWithResults
      */
-    public function __invoke(DeletePuzzlingTeam $message): void
+    public function __invoke(DeletePuzzlingTeam $message): PuzzlingTeamAsItWas
     {
         $team = $this->puzzlingTeamRepository->get($message->teamId);
 
@@ -37,6 +40,9 @@ readonly final class DeletePuzzlingTeamHandler
             throw new CanNotDeletePuzzlingTeamWithResults();
         }
 
+        $was = $this->puzzlingTeamRepository->asItWas($team);
         $this->puzzlingTeamRepository->remove($team);
+
+        return $was;
     }
 }

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Query\GetManufacturers;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
+use SpeedPuzzling\Web\Value\SearchText;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
@@ -45,6 +46,7 @@ final class MultiscanBrandOptionsController extends AbstractController
                     ? $this->imageThumbnail->thumbnailUrl($manufacturer->manufacturerLogo, 'puzzle_small')
                     : null,
                 'eanPrefix' => $manufacturer->manufacturerEanPrefix ?? '',
+                'loose' => SearchText::withoutPunctuation([$manufacturer->manufacturerName]),
             ];
         }
 

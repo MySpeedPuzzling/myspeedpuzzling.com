@@ -219,6 +219,7 @@ final class StandingEmbedTest extends WebTestCase
                 'lg-hover' => '#f1f4f8',
                 'lg-pill' => '#eef0f4',
                 'lg-pill-ink' => '#4b5160',
+                'lg-under' => 'rgba(33, 37, 41, .14)',
                 'lg-muted' => '#5b616d',
                 'lg-total-hover' => '#e9edf3',
                 'lg-amber-ink' => '#6b4600',

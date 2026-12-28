@@ -69,8 +69,19 @@
                     {% for line in site_menu_lines(group, 'phone')|filter(line => line.route != 'progression_hub' or xp_system_visible()) %}
                         {{ include('native/_menu_line.html.twig', {href: path(line.route), icon: line.icon, label: line.label|trans}, with_context = false) }}
                     {% endfor %}
+                    {# Two names, no words to translate. They open outside the app, as before; a computer has them in its footer #}
+                    {% if group == 'help' %}
+                        {{ include('native/_menu_line.html.twig', {href: 'https://www.instagram.com/myspeedpuzzling/', icon: 'bi-instagram', label: 'Instagram', outside: true}, with_context = false) }}
+                        {{ include('native/_menu_line.html.twig', {href: 'https://github.com/MySpeedPuzzling/myspeedpuzzling.com', icon: 'bi-github', label: 'GitHub', outside: true}, with_context = false) }}
+                    {% endif %}
                 </ul>
             {% endfor %}
+
+            {% if appearance_offered() %}
+                <ul class="menu-lines side-menu-look" data-testid="side-menu-appearance">
+                    {{ include('native/_menu_line.html.twig', {href: path('settings_appearance'), icon: 'bi-circle-half', label: 'appearance.title'|trans, value: include('settings/_chosen_look.html.twig', with_context = false)}, with_context = false) }}
+                </ul>
+            {% endif %}
 
             <h2 class="side-menu-heading" id="side-menu-language">{{ 'native_app.menu.language'|trans }}</h2>
             {# Saves the choice (NativeLanguageController) and shows this menu in the new language; the page in front follows it (native_app_language_controller.js) #}

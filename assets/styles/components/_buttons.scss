@@ -25,12 +25,18 @@
   --#{$prefix}btn-active-color: #{$ink} !important;
   --#{$prefix}btn-disabled-color: #{$quiet};
 }
+// The white button lies on the coral band, on the camera's picture or on a navy sheet: white in every look
 .btn-light {
-  --#{$prefix}btn-border-color: #{$light} !important;
-  --#{$prefix}btn-hover-border-color: #{$light} !important;
-  --#{$prefix}btn-active-border-color: #{$light} !important;
-  --#{$prefix}btn-hover-bg: #{$light} !important;
-  --#{$prefix}btn-active-bg: #{$light} !important;
+  --#{$prefix}btn-color: #{$on-stays-white} !important;
+  --#{$prefix}btn-bg: #{$stays-white};
+  --#{$prefix}btn-hover-color: #{$stays-dark} !important;
+  --#{$prefix}btn-active-color: #{$stays-dark} !important;
+  --#{$prefix}btn-disabled-bg: #{$stays-white};
+  --#{$prefix}btn-border-color: #{$stays-white} !important;
+  --#{$prefix}btn-hover-border-color: #{$stays-white} !important;
+  --#{$prefix}btn-active-border-color: #{$stays-white} !important;
+  --#{$prefix}btn-hover-bg: #{$stays-white} !important;
+  --#{$prefix}btn-active-bg: #{$stays-white} !important;
 }
 
 
@@ -93,11 +99,14 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
   --#{$prefix}btn-bg: #{$button};
 }
 
+// Its quiet neighbour on the same grounds: white words in every look
 .btn-outline-light {
-  --#{$prefix}btn-hover-color: #{$ink-old};
-  --#{$prefix}btn-active-color: #{$ink-old};
-  --#{$prefix}btn-hover-bg: #{$light};
-  --#{$prefix}btn-active-bg: #{$light};
+  --#{$prefix}btn-color: #{$stays-white};
+  --#{$prefix}btn-border-color: #{rgba($stays-white, .35)};
+  --#{$prefix}btn-hover-color: #{$on-stays-white};
+  --#{$prefix}btn-active-color: #{$on-stays-white};
+  --#{$prefix}btn-hover-bg: #{$stays-white};
+  --#{$prefix}btn-active-bg: #{$stays-white};
 }
 
 
@@ -287,8 +296,8 @@ $focus-kept: ':where(:is(#{$focus-kept-pages}) *)';
 
 // A white button: a white line outside as well, seen on the camera's dark picture
 .btn-light:not(#{$focus-kept}):focus-visible {
-  --#{$prefix}btn-focus-box-shadow: 0 0 0 6px #{$behind};
-  box-shadow: 0 0 0 6px $behind;
+  --#{$prefix}btn-focus-box-shadow: 0 0 0 6px #{$stays-white};
+  box-shadow: 0 0 0 6px $stays-white;
 }
 
 // A <button> with a look of its own: the ring as well, unless it draws another one
@@ -358,7 +367,7 @@ button:where(:focus-visible:not(#{$focus-kept})) {
 }
 
 .btn-light#{$focus-kept}:not(#{$btn-kept}):focus-visible {
-  box-shadow: 0 0 0 .125rem $ink, 0 0 0 .25rem $behind;
+  box-shadow: 0 0 0 .125rem $stays-dark, 0 0 0 .25rem $stays-white;
 }
 
 

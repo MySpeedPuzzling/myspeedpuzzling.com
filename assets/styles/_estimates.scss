@@ -227,6 +227,31 @@ $est-faces: ((#e4e6fb, #3a3f9e), (#fde6ea, #a12a45), ($success-tint, #1d6b4f), (
             color: $est-mint-text;
             font-weight: 600;
         }
+
+        // Large letters: the time has the whole width, the place stands under the words, without the bolt (decoration)
+        @include any-large-letters {
+            flex-direction: column;
+            align-items: stretch;
+            gap: .25rem;
+
+            > .own-icon {
+                display: none;
+            }
+
+            // A time is never cut: "01:05:00" fits the box of the narrowest phone
+            b {
+                font-size: min(1.25rem, 10.5vw);
+            }
+
+            > .est-card__own-place {
+                align-items: flex-start;
+
+                .rank-share-bar {
+                    right: auto;
+                    left: 0;
+                }
+            }
+        }
     }
 
     &__own-time {

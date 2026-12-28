@@ -575,6 +575,22 @@ $you-edge-in-row: $primary !default;
             --pills-room: 4.25rem;
         }
 
+        // The narrowest phones: "Überprüfung erforderlich" and PPM have no room on one line, so PPM stays under the time
+        @media (max-width: 359.98px) {
+            &.result-row-paced:has(.result-pill):has(.result-pill-verification) {
+                --pills-room: 0px;
+
+                .result-row-pace {
+                    grid-row: 2;
+                    margin-top: .1rem;
+                }
+
+                .ps-puzzle-meta {
+                    padding-right: 4.25rem;
+                }
+            }
+        }
+
         &.result-row-paced:has(.result-pill):has(.result-row-rank, .result-row-best-time, .result-row-quiet, .result-row-mine),
         &:has(.result-pill):has(.result-row-best-time),
         &:has(.result-pill):has(.result-row-quiet):has(.social-compact) {

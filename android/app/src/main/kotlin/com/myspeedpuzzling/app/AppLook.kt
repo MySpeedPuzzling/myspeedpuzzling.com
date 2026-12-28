@@ -1,8 +1,10 @@
 package com.myspeedpuzzling.app
 
+import android.app.UiModeManager
 import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.webkit.WebView
@@ -143,7 +145,23 @@ class AppLook(private val activity: MainActivity) {
         if (setting == this.setting) return
         this.setting = setting
         store.edit().putString(KEY, setting?.word).apply()
+        tellTheNextLaunch()
         activity.navigators().forEach { (it.currentDestinationOrNull() as? HasPageLook)?.pageLook?.follow(setting) }
+    }
+
+    /**
+     * The start picture is drawn before our code runs, in the look of the phone. Android 12+ keeps the choice for it (and
+     * changes this app's configuration by it: `phoneIsDark` is the phone's own again once the choice is `auto`)
+     */
+    private fun tellTheNextLaunch() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        activity.getSystemService(UiModeManager::class.java).setApplicationNightMode(
+            when (setting) {
+                Look.Setting.AUTO -> UiModeManager.MODE_NIGHT_AUTO
+                Look.Setting.DARK -> UiModeManager.MODE_NIGHT_YES
+                Look.Setting.LIGHT, null -> UiModeManager.MODE_NIGHT_NO
+            }
+        )
     }
 
     /** A screen is about to make its view: in its own look, not in that of the page it covers */

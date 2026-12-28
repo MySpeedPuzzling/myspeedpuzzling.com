@@ -3,8 +3,10 @@ package com.myspeedpuzzling.app
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.graphics.drawable.Drawable
 import androidx.annotation.AttrRes
 import androidx.annotation.ColorInt
+import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import com.google.android.material.color.MaterialColors
 
@@ -29,6 +31,10 @@ object Palette {
         }
         return context
     }
+
+    /** The logo in the bar: over a dark ground the same drawing with a pale edge (tools/store-assets/icon/build_dark_logo.py) */
+    fun barLogo(context: Context): Drawable? =
+        ContextCompat.getDrawable(context, if (isLight(context)) R.drawable.bar_logo else R.drawable.bar_logo_dark)
 
     fun isLight(context: Context): Boolean = ColorUtils.calculateLuminance(color(context, R.attr.mspPage)) > 0.5
 }

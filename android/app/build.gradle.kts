@@ -159,7 +159,11 @@ android {
     }
 
     sourceSets {
-        named("main") { java { srcDirs("src/main/kotlin") } }
+        named("main") {
+            java { srcDirs("src/main/kotlin") }
+            // The dark start picture: chosen by the phone's own look, so only a build with the dark look may carry it
+            if (darkLook) res { srcDirs("src/main/res", "src/darkLook/res") }
+        }
         named("test") { java { srcDirs("src/test/kotlin") } }
         named("androidTest") { java { srcDirs("src/androidTest/kotlin") } }
     }

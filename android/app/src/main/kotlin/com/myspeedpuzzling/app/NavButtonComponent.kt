@@ -199,7 +199,7 @@ class NavButtonComponent(
             toolbar.setNavigationOnClickListener(null)
         }
         if (logo != null && NavButtons.takesNavigationIcon(logo, atTabRoot)) {
-            toolbar.navigationIcon = ContextCompat.getDrawable(context, R.drawable.bar_logo)
+            toolbar.navigationIcon = Palette.barLogo(context)
             toolbar.navigationContentDescription = logo.title
             toolbar.setNavigationOnClickListener { tap(logo) }
         }

@@ -4,7 +4,6 @@ import android.os.Handler
 import android.os.Looper
 import android.view.MenuItem
 import androidx.appcompat.widget.Toolbar
-import androidx.core.content.ContextCompat
 import java.util.WeakHashMap
 
 /**
@@ -84,7 +83,7 @@ object NavBarPrefill {
 
         plan.logo?.let { logo ->
             if (toolbar.navigationIcon == null) {
-                toolbar.navigationIcon = ContextCompat.getDrawable(context, R.drawable.bar_logo)
+                toolbar.navigationIcon = Palette.barLogo(context)
                 toolbar.navigationContentDescription = logo.title
                 toolbar.setNavigationOnClickListener { logo.tab?.let(onTabTap) }
             }

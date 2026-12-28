@@ -73,7 +73,7 @@ object LeadingBar {
         return ImageButton(context).apply {
             tag = TAG
             setTag(R.id.msp_leading_kind, button.style)
-            setImageDrawable(ContextCompat.getDrawable(context, if (logo) R.drawable.bar_logo else R.drawable.ic_nav_menu))
+            setImageDrawable(if (logo) Palette.barLogo(context) else ContextCompat.getDrawable(context, R.drawable.ic_nav_menu))
             scaleType = ImageView.ScaleType.CENTER
             minimumWidth = dp(toolbar, 48)
             minimumHeight = dp(toolbar, 48)

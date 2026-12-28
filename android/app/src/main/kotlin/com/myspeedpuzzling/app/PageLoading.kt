@@ -210,13 +210,16 @@ object PageLoading {
     private fun logoDrawable(view: ImageView) =
         if (ValueAnimator.areAnimatorsEnabled()) {
             runCatching {
-                val source = ImageDecoder.createSource(view.resources, R.raw.loading_sweep)
+                val moving = if (Palette.isLight(view.context)) R.raw.loading_sweep else R.raw.loading_sweep_dark
+                val source = ImageDecoder.createSource(view.resources, moving)
                 (ImageDecoder.decodeDrawable(source) as AnimatedImageDrawable)
                     .apply { repeatCount = AnimatedImageDrawable.REPEAT_INFINITE }
             }.getOrNull()
         } else {
             null
-        } ?: view.context.getDrawable(R.drawable.loading_sweep_static)
+        } ?: view.context.getDrawable(
+            if (Palette.isLight(view.context)) R.drawable.loading_sweep_static else R.drawable.loading_sweep_static_dark
+        )
 
     /**
      * The one web view of a tab moves to the next screen (a push, Back): a fade it may not have finished never leaves

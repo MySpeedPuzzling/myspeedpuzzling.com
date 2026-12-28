@@ -38,10 +38,10 @@ final class CoveredBarsComponent: BridgeComponent {
 final class CoverComponent: BridgeComponent {
     override class var name: String { "overlay" }
 
-    private struct Change: Decodable { let open: Bool? }
+    struct Change: Decodable { let cover: String? }
 
     override func onReceive(message: Message) {
-        guard message.event == "change", let change: Change = message.data(), change.open == false else { return }
+        guard message.event == "change", let change: Change = message.data(), change.cover == nil else { return }
         Task { @MainActor in
             (self.delegate?.destination as? MspWebViewController)?.coveredBars.end()
         }

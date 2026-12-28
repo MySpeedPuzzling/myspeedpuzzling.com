@@ -89,10 +89,13 @@ final class DarkLookWalkTests: XCTestCase {
         // Back to the page below, which was drawn before the choice, and the word on the menu's line
         app.navigationBars.buttons.firstMatch.tap()
         for moment in 0..<4 { XCTAssertGreaterThan(lightness(shot("dark-10-back-\(moment)")), 0.5, "Back, picture \(moment)") }
-        // The word is a text of its own beside the line's name
+        // The word is a text of its own beside the line's name on iOS 27, on iOS 26 it can be read a moment later
         openMenu("dark-10-menu")
-        XCTAssertTrue(app.webViews.staticTexts["Light"].exists, "the menu's line says the new choice")
-        XCTAssertFalse(app.webViews.staticTexts["Automatic"].exists, "and not the old one")
+        func word(_ word: String) -> XCUIElement {
+            app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label ENDSWITH %@", word)).firstMatch
+        }
+        XCTAssertTrue(word("Light").waitForExistence(timeout: 5), "the menu's line says the new choice: \(app.webViews.firstMatch.debugDescription)")
+        XCTAssertFalse(word("Automatic").exists, "and not the old one")
         app.terminate()
         app.launch()
         sleep(6)

@@ -200,12 +200,16 @@ with WebView 133 (emulator), each on a light and on a dark phone. Not tried: our
 - **Android:** `UiModeManager.setApplicationNightMode` (12+) changes the app's configuration, not the page, as long as the theme stays light.
   That is the way to tell the start picture in advance; the picture itself was not looked at.
 
-## As built on Android (off by default)
+## As built on Android
 
-In a build only with `-Pmsp.darkLook=true`. Without it the app does not name `appearance` and stays light, on a dark phone too. Walked on
+In every build from 1.4.0; `-Pmsp.darkLook=false` builds without it. Without it the app does not name `appearance` and stays light, on a dark phone too. Walked on
 an emulator with Android 16: launch, all tabs, sheets, search, menu, a question, the phone changing under the open app, a choice on the page Appearance and a new start right after it; no light frame
 in a recording of the cold start and the first tap on every tab. Not on an older Android or a real phone yet.
 
+- **The website decides.** Both names are in the app from 1.4.0 on, but a page only turns dark with the site's switch `DARK_MODE`. Until then
+  every page is silent and the app stays light, on a dark phone too. The start picture is the one exception: the
+  phone draws it before our code runs. Android 12+ is told to draw it light (`AppLook.start`), except at the very first start; older ones
+  follow the phone.
 - **Which look:** `Look.kt` holds the rules above, tested on their own; the same cases as the iPhone's. `AppLook.kt` keeps one `PageLook`
   for each screen with a page, and the whole app wears the look of the page in front of the tab in front.
 - **How it is worn:** the activity is never made anew, so the dark values (`MspDarkLook`) are laid over its theme, and what is already on

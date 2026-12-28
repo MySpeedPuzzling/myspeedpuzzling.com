@@ -132,7 +132,11 @@ class AppLook(private val activity: MainActivity) {
     private val expected get() = Look.of(Look.Page.Loading, addressIsLight = false, remembered = setting, phoneIsDark = phoneIsDark)
 
     /** Before the first view is made */
-    fun start() = wearTheme(expected)
+    fun start() {
+        wearTheme(expected)
+        // No page has ever spoken of a look (the site keeps it closed): the app is light, its next start picture too
+        if (setting == null) tellTheNextLaunch()
+    }
 
     /** After the first views are made: the bars in the look just started with */
     fun paintBars() {

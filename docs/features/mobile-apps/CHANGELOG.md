@@ -50,6 +50,10 @@ installed version.
   [native-chrome.md](native-chrome.md) "The card"
 - A window inside a sheet, like the terms over the sign-up form: its text scrolls, a pull no longer closes the sheet, and Back
   closes the window first, so what was typed stays *(Android)* - [rc-fixes.md](rc-fixes.md) "A window inside a sheet"
+- A question before something is removed or left has its own word on the button ("Remove", "Leave") instead of "OK", as on the
+  iPhone, and both words are easier to read *(Android)* - [native-chrome.md](native-chrome.md) "The verb on Android's questions"
+- "Delete - never happened!" on the page to edit a result asks with a red "Delete" instead of "OK", as every other question
+  does: its button stands outside the form *(iOS)*
 - The questions for the camera and the microphone name what online competitions use today: the camera for the live video
   of a solve and on the Stage, the microphone in the Lounge, on the Stage and in the microphone test. Both still named the live studio, which is
   retired; six languages, and the Notes for Review say the same (`ios/fastlane/metadata/review_information/notes.txt`).
@@ -74,7 +78,7 @@ installed version.
   it, not all five at once *(Android)* - [native-chrome.md](native-chrome.md) "Tab preload"
 - The "My puzzling" widget's Czech label for two to four puzzles is "složená puzzle", as on the iPhone *(Android)*
 - The dark look of the app itself: both bars, sheets, dialogs, the start picture and the loading logo follow the page in front
-  (Automatic, Light or Dark). Off in every build until it has been walked (`msp.darkLook`) *(Android)* -
+  (Automatic, Light or Dark). The website decides who gets it (`DARK_MODE`) *(Android)* -
   [dark-mode.md](dark-mode.md) "As built on Android"
 - The bundled path configuration says which addresses stay light in the dark look (`look: light`): online events, the Results
   desk, the participants sheet, the Puzzled story, printed sheets and the organisers' guide. Nothing reads it yet, and the dark look is closed on the website *(both)* -
@@ -114,8 +118,8 @@ installed version.
   English - no pull to refresh over what is typed there. The server's rules bring it to every installed version *(both)* -
   [private-profile-allow-list.md](../private-profile-allow-list.md)
 - The menu under the page: the ☰ on the left of a tab's first page, or a finger moving right, slides the whole app aside.
-  On Android the ☰ opens it, a finger to the left and Back close it. Off in every build until Jan has tried it on both phones
-  (`MSP_SIDE_MENU`, `-Pmsp.sideMenu=true`) *(both)* -
+  On Android the ☰ opens it, a finger to the left and Back close it. The website decides who gets it (`SIDE_MENU_IOS`,
+  `SIDE_MENU_ANDROID`) *(both)* -
   [native-chrome.md](native-chrome.md) "The menu under the card"
 - System Back on the first page of Puzzles, Add, Community or Me goes to Home, and from Home out of the app. Until now it left the
   app from every tab. An open window, unsaved words and a pushed page still come first *(Android)* -

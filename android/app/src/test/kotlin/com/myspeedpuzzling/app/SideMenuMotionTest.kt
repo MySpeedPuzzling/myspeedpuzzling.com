@@ -111,7 +111,7 @@ class SideMenuMotionTest {
         assertFalse(opens("https://www.instagram.com/myspeedpuzzling"))
     }
 
-    /** Off until Jan's yes */
+    /** The app names the menu to the site, whose switch decides who gets the ☰ that opens it */
     @Test
-    fun theMenuIsOffInThisBuild() = assertFalse(BuildConfig.SIDE_MENU)
+    fun theMenuIsInThisBuild() = assertTrue(BuildConfig.SIDE_MENU)
 }

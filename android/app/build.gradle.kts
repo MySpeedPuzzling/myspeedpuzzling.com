@@ -28,13 +28,13 @@ val releaseImagesUrl = (findProperty("msp.releaseImagesUrl") as String?) ?: "htt
 // no component is registered (so the user agent does not advertise it) and nothing creates a BillingClient.
 val storeBilling = ((findProperty("msp.storeBilling") as String?) ?: "true").toBoolean()
 
-// The menu under the card (SideMenu.kt): off until Jan has said yes to it on his own phone. Off, the app does not name
-// `side-menu` to the site and makes no sixth WebView - it is the app of before
-val sideMenu = ((findProperty("msp.sideMenu") as String?) ?: "false").toBoolean()
+// The menu under the card (SideMenu.kt), from 1.4.0; the site's switch SIDE_MENU_ANDROID decides who sees it.
+// -Pmsp.sideMenu=false builds without it: the app then does not name `side-menu` to the site and makes no sixth WebView
+val sideMenu = ((findProperty("msp.sideMenu") as String?) ?: "true").toBoolean()
 
-// The dark look (AppLook.kt, dark-mode.md): off until the walk is done. Off, the app does not name `appearance` to the site, so
-// no page turns dark, and the app stays light on a dark phone
-val darkLook = ((findProperty("msp.darkLook") as String?) ?: "false").toBoolean()
+// The dark look (AppLook.kt, dark-mode.md), from 1.4.0; the site's switch DARK_MODE decides who sees it. -Pmsp.darkLook=false
+// builds without it: the app then does not name `appearance` to the site, so no page turns dark, and it stays light
+val darkLook = ((findProperty("msp.darkLook") as String?) ?: "true").toBoolean()
 
 // Crash reporting (docs/features/mobile-apps/crash-reporting.md). A DSN only lets a build send events (it is inside
 // every binary, not a secret): release builds carry the android project's key, debug builds none - they send nothing.

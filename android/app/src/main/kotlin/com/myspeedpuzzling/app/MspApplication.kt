@@ -63,6 +63,8 @@ class MspApplication : Application() {
             BridgeComponentFactory("sheet-windows", ::SheetWindowsCapability), // = SheetWindowsCapability.NAME
             // Back asks before typed text is lost (LeaveGuardComponent.kt, native-chrome.md "Back over unsaved text")
             BridgeComponentFactory("leave-guard", ::LeaveGuardComponent), // = LeaveGuardComponent.NAME
+            // The verb on the button of a question of the page (QuestionButton.kt, native-chrome.md)
+            BridgeComponentFactory("question-button", ::QuestionButtonComponent), // = QuestionButtonComponent.NAME
             BridgeComponentFactory("app-settings", ::AppSettingsComponent), // = AppSettingsComponent.NAME
             // Google Play's rating window after a saved result (ReviewPromptComponent.kt, review-prompt.md)
             BridgeComponentFactory("review-prompt", ::ReviewPromptComponent), // = ReviewPromptComponent.NAME

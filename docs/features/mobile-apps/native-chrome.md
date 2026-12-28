@@ -1189,6 +1189,11 @@ older shells. Owner decisions untouched (tab bar C, top bar v5, coral badge, lig
   instead of "OK". The hint counts only for the same question within 3 s. Without the attributes the alert stays
   Cancel / OK, localized in 6 languages as before. No page sets the attributes yet (a server change, no binary needed
   then).
+- **The verb on Android's questions** (from 1.4.0) - `QuestionButton.kt`, bridge component `question-button`, event `asks`
+  {question, button}: a question of the page has its verb on the button ("Remove") instead of "OK", from the same attributes as
+  on the iPhone. The page stands still while the box is open, so `assets/question.js` sends the word first: on the tap, or in
+  `ask()`. It counts only for the same question within 3 s, else the button says OK. Colours as on the website: the verb in the
+  darker coral for words (`mspCoralWords`, 5.1:1), Cancel in the quiet grey. Hotwire's dialog had both in the brand's coral, 2.8:1.
 - **Sheets (R1-5b)** - `MspWebViewController`: a presented sheet shows the grabber where it can be swiped away (not
   when `modal_dismiss_gesture_enabled` is false). Half height for the menu sheet (and the Community scope sheet) needs only `modal_style: medium` in
   the path configuration: Hotwire 1.3.1 applies `[.medium(), .large()]` itself.
@@ -3007,11 +3012,11 @@ from the Add tab's root form (recap pushed), its "Add new time" (the form as roo
 of Add while the recap shows (the root form, no Back); the push permission card; the More page; a 404 error screen on
 both.
 
-## The menu under the card (step 3, 2026-12-28, off by default)
+## The menu under the card (1.4.0)
 
 The ☰ on the left of a tab's first page slides the whole app aside; the menu's page lies under it. On the iPhone a finger moving right
 opens it too. On Android only the ☰ does: a finger from the edge is the system's Back there.
-In a build only with `MSP_SIDE_MENU = YES` (iPhone) / `-Pmsp.sideMenu=true` (Android). Without it the app does not name
+In every build from 1.4.0; `MSP_SIDE_MENU = NO` (iPhone) / `-Pmsp.sideMenu=false` (Android) builds without it, which then does not name
 `side-menu` to the site, and the menu stays the sheet of before.
 
 **Who decides what.** The app names `side-menu`; the site then sends the ☰ as a `button` of the style `side-menu`. The app shows it

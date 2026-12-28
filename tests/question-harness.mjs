@@ -16,6 +16,7 @@ const page = (title) => `<!DOCTYPE html><html><head><title>${title}</title></hea
     <form id="delete" action="/delete" method="post" data-turbo-confirm="Delete “What?” from the list? Its photos go with it." ${RED}><button>x</button></form>
     <form id="onbutton" action="/discard" method="post"><button name="a" value="b" data-turbo-confirm="Discard it?" data-native-confirm-button="Discard">x</button></form>
     <form id="plain" action="/plain" method="post" data-turbo-confirm="Organiser?"><button>x</button></form>
+    <form id="apart" action="/apart" method="post" data-turbo-confirm="Delete the result?" ${RED}></form><p id="outside"><button form="apart">x</button></p>
     <p id="live"><button data-turbo-confirm="Delete Row A?" ${RED}>x</button></p>
     <form id="off" action="/off" method="post" data-turbo="false" data-turbo-confirm="Leave?" data-native-confirm-button="Leave"><button>x</button></form>
     <dialog id="question"><div>
@@ -367,11 +368,17 @@ const scenarios = {
             button.addEventListener('click', (event) => { event.preventDefault(); setTimeout(() => window.confirm('Discard it?'), 0); });
             press(button);
             await clock.advance(1);
+            const outside = $('#outside button');
+            outside.addEventListener('click', (event) => event.preventDefault());
+            press(outside);
+            await clock.advance(1);
             await ask('Reset it?', { yes: 'Reset' });
             await ask('Sure?');
             assert.deepEqual(order, [
                 ['question-button', 'asks', 'Discard it?', 'Discard'],
                 ['box', 'Discard it?'],
+                // A button that stands outside its form, as on the page to edit a result
+                ['question-button', 'asks', 'Delete the result?', 'Delete'],
                 ['question-button', 'asks', 'Reset it?', 'Reset'],
                 ['box', 'Reset it?'],
                 ['box', 'Sure?'],

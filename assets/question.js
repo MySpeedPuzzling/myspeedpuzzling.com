@@ -373,7 +373,9 @@ function tellTheAppOnTap() {
     // Here before the first tap: a file still on its way would come after the question
     import('@hotwired/hotwire-native-bridge').catch(() => {});
     document.addEventListener('click', (event) => {
-        const asks = event.target instanceof Element ? event.target.closest('[data-turbo-confirm]') : null;
+        const tapped = event.target instanceof Element ? event.target : null;
+        // A button can stand outside its form (`form="…"`)
+        const asks = tapped?.closest('[data-turbo-confirm]') ?? tapped?.closest('button, input')?.form?.closest('[data-turbo-confirm]');
         const button = asks?.getAttribute('data-native-confirm-button');
 
         if (button) {

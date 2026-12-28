@@ -608,6 +608,7 @@ async function keysScenario(item, form, application) {
             newPuzzleShown: !form.querySelector('[data-time-form-autocomplete-target="newPuzzle"]').classList.contains('d-none'),
             puzzleFetches: world.puzzleFetches,
             enterLeftToTheForm,
+            enterWaits: tom('puzzle').wrapper.classList.contains('ts-enter-waits'),
             time: form.querySelector('#time').value,
             suggestion: form.querySelector('.js-brand-suggestion-accept')?.textContent ?? null,
         });

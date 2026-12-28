@@ -345,7 +345,9 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 ### The cursor after a brand (28 December)
 
 - **What:** as soon as a brand is chosen the cursor is in Puzzle and its list shows the loading sign. Enter on a typed name waits
-  for the list. After 10 seconds the sign goes and Enter does nothing until the list has come or failed. A player who has gone on to another field stays there; the name they typed becomes the brand's
+  for the list. After 10 seconds that Enter is forgotten and a new one
+  does nothing; the sign turns until the list has come or failed. So long "Add as a new puzzle" is drawn as a row to tap, not as
+  the row Enter takes. A player who has gone on to another field stays there; the name they typed becomes the brand's
   puzzle only if exactly one has exactly that name (capitals and spaces aside, and the pieces if they are filled in).
 - **The problem:** the cursor stayed in Brand until the brand's puzzles were here. On a slow connection the puzzle's name was
   typed into Brand and became a new brand in place of the chosen one; and who was already typing the time was taken back to Puzzle.
@@ -354,6 +356,13 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **On a phone** the cursor moves only when it is in Brand, so no keyboard opens after a scan.
 - **When the list does not come** the typed name stays and nothing is added by itself; "Add as a new puzzle" is there to tap.
 - **Turned down:** Puzzle locked until the list is here (the typed letters would be lost); choosing the nearest name for the player.
+
+### A puzzle is found with a dot its name lacks (28 December)
+
+- **What:** in the puzzle pickers "mr. bean" finds "Mr Bean", as in the site's search. What is found without this comes first.
+- **The problem:** the picker found nothing and offered "Add as a new puzzle": the easy way to a second Mr Bean.
+- **Why this one:** ours, one rule for both searches: punctuation never decides whether a puzzle is found.
+- **Turned down:** single letters ("c.", "a-z"): they would list half the brand.
 
 ### Collections in the add form without a membership (`pcol`, 26 December, live)
 

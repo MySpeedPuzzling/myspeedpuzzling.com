@@ -899,7 +899,7 @@ final class AddFormListsScriptTest extends TestCase
 
         self::assertTrue($waiting['loading']);
         self::assertSame(['puzzle', 'Ravensburger', 'flower shop', ''], [$failed['cursor'], $failed['brand'], $failed['puzzleText'], $failed['puzzleValue']]);
-        self::assertSame([false, ['+flower shop']], [$failed['loading'], $failed['rows']]);
+        self::assertSame([false, false, ['+flower shop']], [$failed['loading'], $failed['enterWaits'], $failed['rows']]);
         self::assertSame(['Ravensburger', 'flower shop', true], [$again['brand'], $again['puzzleValue'], $again['newPuzzleShown']], 'Enter works as with any new puzzle');
     }
 
@@ -913,8 +913,8 @@ final class AddFormListsScriptTest extends TestCase
     }
 
     /**
-     * After ten seconds the loading sign goes and Enter does nothing, whether pressed before or after: it neither adds,
-     * nor chooses, nor sends the form. Once the list is here it works again
+     * After ten seconds Enter does nothing, whether pressed before or after: it neither adds, nor chooses, nor sends the
+     * form. The loading sign turns as long as that is so. Once the list is here Enter works again
      */
     public function testAfterTenSecondsEnterDoesNothingUntilTheListIsHere(): void
     {
@@ -922,10 +922,11 @@ final class AddFormListsScriptTest extends TestCase
 
         foreach ([$steps[2], $steps[3]] as $late) {
             self::assertSame(['puzzle', 'Ravensburger', 'flower', '', false], [$late['cursor'], $late['brand'], $late['puzzleText'], $late['puzzleValue'], $late['newPuzzleShown']]);
-            self::assertSame([false, ['+flower'], 0], [$late['loading'], $late['rows'], $late['enterLeftToTheForm']]);
+            self::assertSame([true, true, ['+flower'], 0], [$late['loading'], $late['enterWaits'], $late['rows'], $late['enterLeftToTheForm']]);
         }
 
         self::assertSame(['flower', '', ['Flower Shop', '+flower']], [$steps[4]['puzzleText'], $steps[4]['puzzleValue'], $steps[4]['rows']], 'the old Enter is forgotten');
+        self::assertSame([false, false], [$steps[4]['loading'], $steps[4]['enterWaits']]);
         self::assertSame(self::PUZZLE, $steps[5]['puzzleValue']);
     }
 

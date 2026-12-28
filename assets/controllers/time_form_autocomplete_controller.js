@@ -22,8 +22,8 @@ const isFromServer = (item) => typeof item.name === 'string';
 // answer is coming, a slow body gets LIST_TOTAL_TIMEOUT_MS in all (the brand list is ~80 KB compressed)
 const LIST_TIMEOUT_MS = 10000;
 const LIST_TOTAL_TIMEOUT_MS = 60000;
-// An Enter in Puzzle is remembered this long while the chosen brand's puzzles are on their way, and the loading sign shown.
-// The request itself goes on: a later answer is still taken
+// An Enter in Puzzle is remembered this long while the chosen brand's puzzles are on their way. The request and its loading
+// sign go on: a later answer is still taken
 const PUZZLE_WAIT_MS = 10000;
 // A missed scan asks Open Icecat (docs/features/barcode-scanner/missed-scan-suggestions.md): the server gives up after
 // 2.5 s, the page after this - and shows "Looking it up…" only when the answer is not there quickly
@@ -821,7 +821,6 @@ export default class extends Controller {
         wait.timer = setTimeout(() => {
             wait.enter = null;
             wait.late = true;
-            this._showPuzzlesLoading(false);
         }, PUZZLE_WAIT_MS);
         this._puzzleWait = wait;
         this._showPuzzlesLoading(true);
@@ -857,6 +856,8 @@ export default class extends Controller {
 
         puzzleTom.loading = loading ? 1 : 0;
         puzzleTom.wrapper.classList.toggle(puzzleTom.settings.loadingClass, loading);
+        // "Add as a new puzzle" is not what Enter takes now, so it is not drawn as chosen (_tom-select.scss)
+        puzzleTom.wrapper.classList.toggle('ts-enter-waits', loading);
 
         if (!loading && puzzleTom.isOpen) {
             puzzleTom.refreshOptions(false);

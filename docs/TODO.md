@@ -141,6 +141,7 @@ that would otherwise be forgotten. Newest section on top.
 
 ## A country's main time zone (`docs/features/player-timezone.md`, 2026-12-26)
 - [ ] `ImportedResult::zoneOf()` and `SantaClausAchievement` ask `CountryCode::defaultTimezone()`, which answers Prague for a country it does not name (Greenland): use `TimezoneIdentifier::mainOf()` as Home does.
+- [ ] The streak reads UTC's day (`ActivityCalendarStreakCalculator`), the calendar's marked day is the viewer's: on an American evening that day can hold a result while the flame still says "not today".
 
 ## List of times (`docs/features/list-of-times.md`, 2026-12-24)
 - [ ] `.lb-relax-row`, `.lb-relax-extras`, `.lb-relax-more`, `.lb-relax-heading`, `.lb-relax-note` and the `.lb-table` rules inside `.lb-relax` (`_leaderboard.scss`) have
@@ -1332,8 +1333,6 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Measure the results endpoint on production (Loki/Tempo): events + organizers fold in PHP per keystroke (`SiteSearchFolds` keeps the folds in a cache pool); move to a precomputed folded column if p95 grows
 - [ ] Words standing in for punctuation are not matched: `rock and roll` does not find "Rock & Roll" (#635 matches
       punctuation typed, spaced or dropped, not words) - a small synonym list (`&` = and/und/et/y) if players ask
-- [ ] Add-form picker (Tom Select): punctuation typed that the name lacks (`mr.` for "Mr Bean") finds nothing there -
-      the `loose` field holds only names that have punctuation; the site search handles it (`PuzzleTextSearch` variants)
 
 ## Events in a list (`docs/features/events-page/README.md` "Agenda row anatomy", 2026-12-24)
 - [ ] Idea: the number of a past event's results instead of the word ("48 results"). The index and the archive only know

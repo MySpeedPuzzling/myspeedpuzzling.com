@@ -60,6 +60,22 @@ final class PuzzlePickerRankingTest extends KernelTestCase
     }
 
     /**
+     * The other way round: punctuation typed that the name lacks. The name that has it as typed stays first, also when
+     * its title is much longer
+     */
+    public function testPunctuationTheNameLacksMayBeTyped(): void
+    {
+        [$dot, $whole, $dash, $code, $short, $only] = $this->search(['mr.', 'mr. bean', 'Bean - Holiday', 'rb-1000', 'c.', '...']);
+
+        self::assertSame(['bean-dot', 'bean'], array_column($whole, 'value'));
+        self::assertGreaterThan($whole[1]['score'], $whole[0]['score']);
+        self::assertSame(['bean', 'bean-dot'], array_column($dash, 'value'));
+        self::assertSame(['bean-dot'], array_column($code, 'value'));
+        self::assertSame(['bean-dot', 'bean'], array_column($dot, 'value'), 'also while it is being typed');
+        self::assertSame([[], []], [$short, $only], 'one letter or none is left: nothing to look for');
+    }
+
+    /**
      * @param list<string> $queries
      *
      * @return list<list<array{value: string, score: float|int}>>
@@ -74,6 +90,8 @@ final class PuzzlePickerRankingTest extends KernelTestCase
             self::puzzle('czech-title', 'Mušle a ulity'),
             self::puzzle('circle', 'Circle of Colors: Seashells', ['Kruh barev: Mušle'], piecesCount: 500),
             self::puzzle('spider', 'Spider-Man', ['Time: 10:30']),
+            self::puzzle('bean', 'Mr Bean', ['Bean Holiday']),
+            self::puzzle('bean-dot', 'Mr. Bean: Holiday on the Beach', code: 'RB 1000'),
         ], 'en');
 
         $node = new ExecutableFinder()->find('node');

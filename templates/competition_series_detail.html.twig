@@ -83,7 +83,7 @@
                 {{ include('series/_upcoming.html.twig') }}{% if event_collection %}{{ include('event_parts/_event_collection.html.twig') }}{% endif %}
                 {#- Organiser-written sections (docs/features/competitions-management/public-page.md): between Upcoming and
                     Past - nothing at all without them -#}
-                {% if page_sections is not empty %}{{ include('_page_sections.html.twig', {sections: page_sections}) }}{% endif %}
+                {% if page_sections is not empty %}{{ include('_page_sections.html.twig', {sections: page_sections, in_viewer: not series.isOnline}) }}{% endif %}
                 {{ include('series/_past.html.twig') }}
             </div>
             {{ include('series/_side.html.twig') }}

@@ -17,6 +17,7 @@ import { ownIconHtml } from '../own_icon.js';
  *   `data-add-url` win over the element's values - a page mixing results and uploads (an event's photos) gives each
  *   photo its own; an item's own report URL is used as it is (it names its photo already), an empty one hides the entry
  *   for that photo;
+ * - an item's `data-caption` stands under its photo;
  * - iOS app: swipe down or the round × closes it; Android app: system Back closes it first (the `overlay` bridge
  *   component, native_overlay_controller.js, sees `html.lg-on` and sends `msp:close-viewer` to the open viewer);
  * - over the result detail's Bootstrap modal it stands above it and borrows the focus (the modal's focus trap is paused
@@ -138,6 +139,7 @@ export default class extends Controller {
                 src: item.href,
                 thumb: item.dataset.thumb || item.href,
                 alt: item.dataset.alt || '',
+                subHtml: item.dataset.caption || '',
             })),
             plugins: [lgZoom],
             licenseKey: 'D4194FDD-48924833-A54AECA3-D6F8E646',

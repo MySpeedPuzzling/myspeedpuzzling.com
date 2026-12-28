@@ -508,7 +508,7 @@
                 {% if app.request.query.get('return_title') %}<input type="hidden" name="return_title" value="{{ app.request.query.get('return_title') }}">{% endif %}
                 <div class="modal-header">
                     <h5 class="modal-title">Reject Merge Request</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
@@ -538,7 +538,7 @@
                 <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Admin\\RevertPuzzleMergeRequestController::CSRF_TOKEN_ID')) }}">
                 <div class="modal-header">
                     <h5 class="modal-title">Revert this merge?</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body small">
                     <ul class="ps-3 mb-3">

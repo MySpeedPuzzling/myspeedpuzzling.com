@@ -109,7 +109,7 @@ final class EventOffersCardTest extends WebTestCase
         );
         self::assertSame('/en/marketplace?event=' . CompetitionSeriesFixture::EDITION_OFFLINE_1, $card->filter('.notice-actions a.btn')->attr('href'));
         self::assertSame(
-            'Going too? Click “I\'m going” and you can bring puzzles from your list.',
+            'Going too? Choose “I\'m going” and you can bring puzzles from your list.',
             $card->filter('[data-event-offers-own-line]')->text(),
         );
         self::assertCount(0, $card->filter('[data-event-offers-own-line] a'));
@@ -149,7 +149,7 @@ final class EventOffersCardTest extends WebTestCase
         self::assertStringContainsString('Nobody has marked puzzles for this event yet.', $card->filter('.notice-words > p:not([data-event-offers-own-line])')->text());
         // Not going: no button, "I'm going" first
         self::assertCount(0, $card->filter('a.btn'));
-        self::assertSame('Click “I\'m going” first, then choose what you\'ll bring.', $card->filter('[data-event-offers-own-line]')->text());
+        self::assertSame('Choose “I\'m going” first, then pick what you\'ll bring.', $card->filter('[data-event-offers-own-line]')->text());
     }
 
     /**

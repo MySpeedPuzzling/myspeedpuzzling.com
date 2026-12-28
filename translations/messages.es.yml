@@ -3649,9 +3649,9 @@ badges:
     <h2>1. Eliminar tu cuenta</h2>
     <ol>
         <li>Inicia sesión y abre <a href="%delete_link%">Ajustes → Eliminar cuenta</a> (encontrarás los ajustes en el menú de usuario).</li>
-        <li>¿Quieres conservar tus tiempos? Haz clic en <strong>Exportar mis datos</strong>: una vez eliminada la cuenta, ya no se podrán recuperar.</li>
-        <li>Haz clic en <strong>Enviarme el enlace</strong>. Lo enviamos a la dirección de correo de tu cuenta y es válido durante una hora.</li>
-        <li>Abre el enlace, marca <strong>Entiendo que esto es permanente y no se puede deshacer.</strong> y haz clic en <strong>Sí, eliminar mi cuenta de forma permanente</strong>.</li>
+        <li>¿Quieres conservar tus tiempos? Pulsa <strong>Exportar mis datos</strong>: una vez eliminada la cuenta, ya no se podrán recuperar.</li>
+        <li>Pulsa <strong>Enviarme el enlace</strong>. Lo enviamos a la dirección de correo de tu cuenta y es válido durante una hora.</li>
+        <li>Abre el enlace, marca <strong>Entiendo que esto es permanente y no se puede deshacer.</strong> y pulsa <strong>Sí, eliminar mi cuenta de forma permanente</strong>.</li>
     </ol>
     <p>Tu cuenta se elimina de inmediato. No hay plazo de espera ni vuelta atrás.</p>
     <h2>2. Qué se elimina</h2>
@@ -3673,7 +3673,7 @@ badges:
     <p>Los conservamos durante el tiempo que sean necesarios para estos fines o el que exija la ley. Los registros de tus pagos (pagos, facturas y recibos) los conserva Stripe, que procesa nuestros pagos en la web, o Apple o Google en el caso de una compra en la app, durante el tiempo que exige la normativa contable y fiscal. Nuestras copias de seguridad se sobrescriben en un plazo de 7 días, así que para entonces los datos eliminados también desaparecen de ellas.</p>
     <p>Además: tus entradas en eventos, si tienen resultados oficiales o las crearon los organizadores, permanecen en el evento con el nombre con el que se introdujeron, sin vínculo contigo; las fotos de estas entradas en competiciones online se conservan hasta que termina su plazo (30 días las fotos pequeñas, 12 meses las demás); las copias de los correos que te enviamos se conservan 90 días desde el envío; las fotos oficiales que publicaste para los organizadores de un evento pertenecen al evento y se quedan en él, sin vínculo contigo. Si compraste vales regalo, el registro de esa compra se conserva para que los vales sigan siendo válidos. Las copias sin nombres ni correos electrónicos de las cuentas con las que desarrollamos nuestros propios modelos se borran como máximo a los 12 meses.</p>
     <h2>4. Desconectar solo Google, Microsoft, Apple o Facebook</h2>
-    <p>Si quieres conservar tu cuenta y solo dejar de iniciar sesión con Google, Microsoft, Apple o Facebook, abre <a href="%security_link%">Ajustes → Inicio de sesión y seguridad</a> y haz clic en <strong>Desconectar</strong> junto al proveedor. El vínculo guardado (el identificador del proveedor, la dirección de correo en el momento de la vinculación, cuándo se vinculó y se usó por última vez y, con Apple, el token para revocar nuestro acceso) se elimina de inmediato. Si es tu única forma de iniciar sesión, añade primero una contraseña para no quedarte sin acceso.</p>
+    <p>Si quieres conservar tu cuenta y solo dejar de iniciar sesión con Google, Microsoft, Apple o Facebook, abre <a href="%security_link%">Ajustes → Inicio de sesión y seguridad</a> y pulsa <strong>Desconectar</strong> junto al proveedor. El vínculo guardado (el identificador del proveedor, la dirección de correo en el momento de la vinculación, cuándo se vinculó y se usó por última vez y, con Apple, el token para revocar nuestro acceso) se elimina de inmediato. Si es tu única forma de iniciar sesión, añade primero una contraseña para no quedarte sin acceso.</p>
     <h2>5. Quitar MySpeedPuzzling en el proveedor</h2>
     <p>Desconectar el proveedor en nuestra web no cambia nada en tu cuenta de Google, Microsoft, Apple o Facebook. Para retirarnos también el acceso allí, elimina MySpeedPuzzling en la configuración del proveedor:</p>
     <ul>
@@ -4869,7 +4869,7 @@ feature_requests:
     no_comments_yet: "Aún no hay comentarios."
     no_comments_yet_write: "Aún no hay comentarios. Escribe el primero."
     requested_by: "Sugerido por"
-    votes: "votos"
+    votes: "{1}voto|[0,Inf[votos"
     yours: "tuyo"
     edit_button: "Editar"
     edit_title: "Editar sugerencia"
@@ -7847,7 +7847,7 @@ newsletter:
         turned_on: "El correo mensual de novedades está activado. ¡Gracias!"
     check_inbox:
         headline: "Un paso más: revisa tu bandeja de entrada"
-        sent: "Haz clic en el enlace del correo que acabamos de enviarte y el newsletter es tuyo."
+        sent: "Abre el enlace del correo que acabamos de enviarte y el newsletter es tuyo."
         hint: "¿No ha llegado nada? Espera un minuto y mira también en la carpeta de spam. El enlace funciona durante %hours% horas."
         cta_homepage: "Explorar MySpeedPuzzling"
     confirm:
@@ -7858,7 +7858,7 @@ newsletter:
         cta_homepage: "Explorar MySpeedPuzzling"
     signup:
         title: "Ya casi está"
-        text: "Enviaremos un correo de confirmación a esta dirección. Haz clic en el enlace que contiene y el newsletter es tuyo."
+        text: "Enviaremos un correo de confirmación a esta dirección. Abre el enlace que contiene y el newsletter es tuyo."
         email_label: "Tu correo electrónico"
         send_button: "Enviar el correo de confirmación"
         cancel_button: "Cancelar"
@@ -10594,6 +10594,7 @@ participants_sheet_people:
     "all_countries": "Todos los países"
     "more_countries": "Más países…"
     "guessed": "Detectado según tu navegador"
+    "guessed_app": "Detectado según tu teléfono"
   "sheet":
     "title": "Países"
     "search_placeholder": "Buscar países"
@@ -11415,10 +11416,10 @@ live_refresh:
     status_paused: "Actualización automática en pausa"
     status_idle: "Actualización automática en pausa mientras no estabas"
     retrying: "Error al actualizar, reintentando en 1 segundo|Error al actualizar, reintentando en %count% segundos"
-    running: "Se actualiza cada minuto. Haz clic para pausar."
-    paused: "Actualizaciones en pausa. Haz clic para reanudar."
-    idle: "Actualizaciones en pausa mientras no estabas. Haz clic para reanudar."
-    failed: "No se pudo actualizar, lo intentaremos de nuevo en breve. Haz clic para reintentar ahora."
+    running: "Se actualiza cada minuto. Pulsa para pausar."
+    paused: "Actualizaciones en pausa. Pulsa para reanudar."
+    idle: "Actualizaciones en pausa mientras no estabas. Pulsa para reanudar."
+    failed: "No se pudo actualizar, lo intentaremos de nuevo en breve. Pulsa para reintentar ahora."
 
 puzzle_result:
     meta_title: "Resultados en %puzzle%"
@@ -13327,6 +13328,7 @@ player_timezone:
     help: "Permite que MySpeedPuzzling muestre tus tiempos según tu hora local. Solo tú la ves."
     placeholder: "Elige tu zona horaria"
     detected: "Detectada por tu navegador: se guarda cuando guardes tu perfil."
+    detected_app: "Detectada por tu teléfono: se guarda cuando guardes tu perfil."
     region:
         europe: "Europa"
         america: "América"
@@ -14296,7 +14298,7 @@ puzzles_needing_improvement:
         title: "Puzzles por mejorar - ayuda a completar la base de datos de puzzles"
     intro: "A estos puzzles les falta algo en nuestra base de datos. Si tienes alguno en casa o lo ves en una tienda, puedes completarlo."
     how_title: "Cómo funciona"
-    how_it_works: "La lista muestra puzzles sin EAN (el número de 13 dígitos bajo el código de barras de la caja) y puzzles cuya imagen es demasiado pequeña o borrosa. Haz clic en «Sugerir un cambio», escribe el EAN o añade una foto nítida del frente de la caja y un moderador lo revisará. Cada cambio aprobado te da karma."
+    how_it_works: "La lista muestra puzzles sin EAN (el número de 13 dígitos bajo el código de barras de la caja) y puzzles cuya imagen es demasiado pequeña o borrosa. Pulsa «Sugerir un cambio», escribe el EAN o añade una foto nítida del frente de la caja y un moderador lo revisará. Cada cambio aprobado te da karma."
     karma_link: "¿Qué es el karma?"
     order_explained: "Primero aparecen los puzzles para los que nadie ha sugerido nada todavía."
     open_picture: "Abrir la imagen"
@@ -16549,7 +16551,8 @@ unlisted_puzzles:
             brand_help: "Una marca que conocemos se usa tal cual. Una marca que no conocemos se añade como nueva y también espera la aprobación."
     only_you: "Solo tú los ves. No cuentan en estadísticas, gráficos ni clasificaciones hasta que los emparejes con un puzzle del catálogo."
     we_tell_you: "Te avisamos cuando alguno aparezca en el catálogo, y tú lo confirmas."
-    empty: "No tienes puzzles fuera del catálogo. Cuando un puzzle de tu hoja de cálculo no está en el catálogo, puedes guardarlo aquí."
+    empty: "No tienes puzzles fuera del catálogo."
+    empty_text: "Cuando un puzzle de tu hoja de cálculo no está en el catálogo, puedes guardarlo aquí."
     results: "Resultados: %number%"
     summary:
         puzzles: "Puzzles fuera del catálogo: %number%"

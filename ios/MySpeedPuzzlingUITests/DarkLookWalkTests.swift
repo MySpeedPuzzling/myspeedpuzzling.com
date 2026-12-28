@@ -14,6 +14,19 @@ final class DarkLookWalkTests: XCTestCase {
         app.launch()
         shot("dark-0-launch")
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 60))
+        try startFromAutomatic()
+    }
+
+    /// A walk that broke off leaves its choice on the phone: every test starts from Automatic, launched anew
+    private func startFromAutomatic() throws {
+        sleep(6)
+        guard lightness(shot("dark-0-start")) > 0.5 else { return }
+        openAppearance()
+        choose("Automatic")
+        app.terminate()
+        app.launch()
+        sleep(6)
+        try XCTSkipIf(lightness(shot("dark-0-start-again")) > 0.5, "Light on Automatic: the site or the build has no dark look")
     }
 
     override func tearDown() {
@@ -73,6 +86,13 @@ final class DarkLookWalkTests: XCTestCase {
         shot("dark-9-choose")
         choose("Light")
         XCTAssertGreaterThan(lightness(shot("dark-10-light-chosen")), 0.5)
+        // Back to the page below, which was drawn before the choice, and the word on the menu's line
+        app.navigationBars.buttons.firstMatch.tap()
+        for moment in 0..<4 { XCTAssertGreaterThan(lightness(shot("dark-10-back-\(moment)")), 0.5, "Back, picture \(moment)") }
+        XCTAssertTrue(openMenu().label.contains("Light"), "the menu's line says the new choice")
+        app.terminate()
+        app.launch()
+        sleep(6)
         app.tabBars.buttons["Community"].firstMatch.tap()
         for moment in 0..<4 { XCTAssertGreaterThan(lightness(shot("dark-11-other-tab-\(moment)")), 0.5, "another tab, picture \(moment)") }
         app.terminate()
@@ -84,15 +104,34 @@ final class DarkLookWalkTests: XCTestCase {
         XCTAssertLessThan(lightness(shot("dark-13-automatic")), 0.5)
     }
 
+    /// A page above another, Back, and the search: each waits on the dark ground
+    func testADeeperPageAndTheSearchAreDark() {
+        app.tabBars.buttons["Puzzles"].firstMatch.tap()
+        sleep(3)
+        let puzzle = app.webViews.links.matching(NSPredicate(format: "label CONTAINS %@", "Puzzle 1")).firstMatch
+        XCTAssertTrue(puzzle.waitForExistence(timeout: 20))
+        puzzle.tap()
+        for moment in 0..<6 { XCTAssertLessThan(lightness(shot("dark-14-deeper-\(moment)")), 0.5, "a deeper page, picture \(moment)") }
+        app.navigationBars.buttons.firstMatch.tap()
+        for moment in 0..<4 { XCTAssertLessThan(lightness(shot("dark-15-back-\(moment)")), 0.5, "Back, picture \(moment)") }
+        app.navigationBars.buttons["Search"].firstMatch.tap()
+        for moment in 0..<6 { XCTAssertLessThan(lightness(shot("dark-16-search-\(moment)")), 0.5, "search, picture \(moment)") }
+    }
+
     private func openAppearance() {
+        openMenu().tap()
+        sleep(5)
+    }
+
+    /// Opens the menu, scrolled to its line "Appearance"
+    private func openMenu() -> XCUIElement {
         app.navigationBars.buttons["Open navigation menu"].firstMatch.tap()
         let line = app.webViews.links.matching(NSPredicate(format: "label BEGINSWITH %@", "Appearance")).firstMatch
         XCTAssertTrue(line.waitForExistence(timeout: 20))
         for _ in 0..<6 where !line.isHittable { app.swipeUp() }
         sleep(1)
         shot("dark-9-menu")
-        line.tap()
-        sleep(5)
+        return line
     }
 
     /// A choice is a radio button or a button, whichever the page has

@@ -11,7 +11,7 @@ use Symfony\Component\Process\Process;
 /**
  * A page the browser brings back whole (its back/forward cache) is loaded again, so it is never stale - but not over
  * something typed and not sent: people look a time up on another site and come back to what they wrote
- * (assets/unsaved_typing.js, pwa_lifecycle_controller.js).
+ * (assets/unsaved_typing.js, pwa_lifecycle_controller.js). The same for a light page once a dark look was chosen.
  */
 final class UnsavedTypingTest extends TestCase
 {
@@ -31,6 +31,46 @@ final class UnsavedTypingTest extends TestCase
         $process->mustRun();
 
         self::assertSame($loadedAgain ? '1' : '0', $process->getOutput());
+    }
+
+    /**
+     * A light page has no dark sheet to turn with (the other way round it turns in place: KeptLookTest)
+     *
+     * @param array<string, mixed> $page
+     */
+    #[DataProvider('provideLightPages')]
+    public function testALightPageFromBeforeTheChoiceIsLoadedAgain(array $page, bool $loadedAgain): void
+    {
+        $foot = '<a class="footer-appearance"></a>';
+        $process = new Process(['node', __DIR__ . '/unsaved-typing-harness.mjs', json_encode($page + [
+            'html' => $foot . self::FORM,
+            'steps' => [],
+            'persisted' => false,
+            'type' => 'back_forward',
+            'cookie' => 'msp_look=dark',
+        ], JSON_THROW_ON_ERROR)]);
+        $process->mustRun();
+
+        self::assertSame($loadedAgain ? '1' : '0', $process->getOutput());
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, bool}>
+     */
+    public static function provideLightPages(): iterable
+    {
+        yield 'Back takes it from the cache, dark was chosen' => [[], true];
+        yield 'a tab that comes in front' => [['inFront' => true, 'type' => 'navigate'], true];
+        yield 'light is still chosen' => [['cookie' => 'msp_look=light'], false];
+        yield 'automatic, and the device is dark' => [['cookie' => 'msp_look=auto', 'isDark' => true], true];
+        yield 'automatic, and the device is light: it looks right' => [['cookie' => 'msp_look=auto'], false];
+        yield 'loaded again already: never a loop' => [['type' => 'reload'], false];
+        yield 'just loaded' => [['type' => 'navigate'], false];
+        yield 'something is typed' => [['steps' => [['input', 'textarea']]], false];
+        yield 'something is typed in the tab' => [['inFront' => true, 'steps' => [['input', 'textarea']]], false];
+        yield 'a page that never turns' => [['html' => self::FORM], false];
+        yield 'a page that turns by itself' => [['html' => '<meta name="theme-color" media="all"><a class="footer-appearance"></a>'], false];
+        yield 'a clock runs on it' => [['inFront' => true, 'html' => '<a class="footer-appearance"></a><div data-controller="stopwatch"></div>'], false];
     }
 
     /**

@@ -119,10 +119,21 @@ Any fault in the script leaves the server's day. Nothing is written to the profi
 - **Readers that compare with "today"** must expect UTC's tomorrow: `ActivityCalendarStreakCalculator` counts a streak
   that reached it as running.
 - Days saved before stay as they are.
-- The stopwatch saves through the same form. "Mark as solved" and scanning many boxes use the stored zone alone.
+- The stopwatch saves through the same form.
 
 Tests: `DatePickerScriptTest` (calendar and touch, five zones, clock change, wrong clock, a fault), `SolveDateTest`,
 `PuzzleAddControllerTest`, `ActivityCalendarStreakCalculatorTest`.
+
+## "Mark as solved", scanning many boxes, the activity calendar
+
+- **The latest day "Mark as solved" and scanning many boxes take** is today in the stored zone (`SolveDate::latestDayOf()`).
+  With no zone stored it is the latest day of the country's zones, without a country too the latest day that has begun anywhere
+  (UTC+14). A far-east morning's own day used to be refused as "in the future". The year they offer first follows the same day.
+- **The marked day of the activity calendar and its last month are the viewer's**, also on somebody else's calendar:
+  `HomeFeedReader::zoneOf()` (the stored zone, else the main zone of the country, else UTC). A link to a month still ahead shows
+  the viewer's own last month. The streak keeps its own rule (above).
+
+Tests: `SolveDateTest`, `MarkSelectedPuzzlesSolvedControllerTest`, `MultiscanTrayTest`, `ActivityCalendarControllerTest`.
 
 ## How to use it in a feature
 

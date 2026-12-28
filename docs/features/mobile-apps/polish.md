@@ -94,6 +94,26 @@ Only at the very top of a page: once the page was scrolled a little, the same sw
   the title or the space between sections. A native fix (a refresh layout that ignores mostly sideways drags) would keep
   that pull too, but needs a new build and an override of Hotwire's `hotwire_view.xml`; not needed for now.
 
+## A pull on a window over the app's own sheet (2026-12-28)
+
+Sign-in and sign-up are a native sheet in the iPhone app. A window of the page opens inside it (the terms over a half-filled
+sign-up). A finger that moved down on the window's head or on the dimmed page pulled the **native** sheet away: window, page
+and everything typed were gone. The window's text was safe: it scrolls, and `overscroll-behavior: contain` ends the pull there.
+
+- **Fix, server only** (every installed build gets it with the deploy): `assets/native_window_pull.js`, installed from `app.js`
+  for `nativePlatform === 'ios'`. While a Bootstrap window is open, a finger that lands where nothing scrolls up or down keeps
+  to the page: its `touchmove` is prevented from the first move on. Ten pixels later is too late: a pull that began on the ×
+  still took the sheet.
+- **A tap whose finger slips:** iOS makes no click of a finger that was held, so up to 10 px the script taps itself, once (the
+  touch's end is prevented first) and only where the finger is lifted on what it began on.
+- **Left alone:** what scrolls, a strip that is moved sideways, two fingers, a field, and the online events' pages
+  (`links-as-before`) until March 2027. It listens on the window itself, after everything inside it, and stops no event.
+- **Tried on iOS 26.1 and 27.2** (simulator, three pulls each on the head, the dimmed page, the text and from the ×): with it
+  12 of 12 held, without it 0 of 6 on the head and the dimmed page. `touch-action: none` alone (26.1): 0 of 6. A window that
+  scrolls as a whole holds by itself.
+- **Not covered:** a window that is a `<dialog>` and what is no Bootstrap window (the player card has a pull of its own).
+- Test: `NativeWindowPullScriptTest` (jsdom).
+
 ## Sheets look like sheets (2026-12-09)
 
 A tester sent a screenshot of "Suggest Puzzle Changes": "the pop-up for logging a time is not very pop-up like, the

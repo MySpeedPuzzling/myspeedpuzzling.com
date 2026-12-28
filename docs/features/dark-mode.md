@@ -39,6 +39,29 @@ not found is light for an admin as well: the site does not know yet who asks.
 
 Scripts never ask for the look at the start: they ask `matchMedia()` with the link's own `media` and listen to its change.
 
+## Pages with their own `<html>`
+
+They have nothing of `base.html.twig`, so each includes the parts of `_dark_look.html.twig` itself: signing in from the apps
+(`native/confirm_sign_in`, `native/auth_callback`, shown in the system browser, where the browser's cookie or the device decides, not
+the app's choice), a third-party app's consent (`oauth2/consent`), the apps' side menu (`native/side_menu`). Two small pages have no
+sheet of the site and take only the bars and the colours before the sheets: a one-time link used twice (`native/browser_ticket_used`)
+and `asset-recovery`, which has to work without any of our files.
+
+**Pages that stay light** on purpose - `DarkLookLayoutsTest` holds the same list with a reason for each, and a new layout is in it or
+carries the look:
+
+- printed: `collections/labels`, `league_manage/puzzle_plan_print`, `live_results/competition_tags`, `live_results/name_tags`,
+  `online_rounds/links_qr_sheet`, `print_round_tables`, `seating/print`;
+- venue screens and streams: `competition_display/display`, `competition_display/not_found`, `online_program/page`,
+  `online_program/gone`, `online_broadcast_seat/page`, `online_broadcast_seat/gone`, `analytics_studio/layout`;
+- frames on an organiser's website: `standing/embed`, `standing/embed_not_found`, `league/embed`, `league/embed_not_found`,
+  `league/ranking/embed`;
+- results entry at an event, as it is until March 2027: `live_results/_layout`;
+- a design of their own: `puzzled/story`, `organizer_guide`;
+- seen by nobody or only by us: `profile_link/preview` (meta tags for chat apps), `sandbox/gate`.
+
+The offline page of the service worker (`public/offline.html`) is a fixed file and light too.
+
 ## The choice
 
 `POST choose_appearance`, field `look` = `auto`, `light` or `dark`, `return` = the page to go back to (`ReturnUrl`). It sets the

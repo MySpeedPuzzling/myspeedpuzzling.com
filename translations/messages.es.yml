@@ -36,6 +36,7 @@
   "toggle_navigation": "Alternar navegación"
   "barcode_scanner": "Escanear código de barras"
   "actions_menu": "Acciones"
+  "messages_new": "Mensajes, nuevos para ti:"
   "notifications_about_you": "Notificaciones, nuevas para ti: %count%"
   "notifications_finishes": "Notificaciones, puzzles recién terminados"
 "navigation":

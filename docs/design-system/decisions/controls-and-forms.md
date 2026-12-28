@@ -314,6 +314,17 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Lost:** a name that just fills the field takes two lines also without the cursor. The pages of online events stay as they
   were until 28 February.
 
+### "Mark as solved" takes your today, and the calendar marks it (28 December, being built)
+
+- **What:** "Mark as solved" and scanning many boxes take today where the player is. The activity calendar marks the day it is
+  where the viewer is and ends with their month.
+- **The problem:** without a time zone in the profile a morning in New Zealand was "in the future" and refused. The calendar
+  marked the server's day: in the evening in America tomorrow, and on the last evening of a month already the next month.
+- **Why this one:** ours. Without a time zone the country says enough: the latest day it has there. Only without a country any day
+  that has begun somewhere is taken, because a wrong refusal is worse than a day one too late.
+- **Turned down:** the latest day anywhere for everybody without a time zone. On New Year's Eve it would offer next year to most
+  players in Europe and America.
+
 ### The day a new result starts with (27 December, live)
 
 - **What:** "Date completed" of a new result starts with today where the player is. The device decides, and the time zone in the

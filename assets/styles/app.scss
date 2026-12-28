@@ -63,6 +63,9 @@
 }
 
 .links-as-before {
+    // What asks for the size of the letters hears "normal" here (_letter_size.html.twig)
+    --letters: 1;
+
     // The grey 0 on the letter of the phone's header
     @media (max-width: 991.98px) {
         #messages-number[hidden] {

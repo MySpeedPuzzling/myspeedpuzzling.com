@@ -95,16 +95,14 @@
             display: flex;
 
             > svg {
-                max-width: 26px;
-                max-height: 26px;
+                max-width: var(--drawing, 26px);
+                max-height: var(--drawing, 26px);
                 margin: 0;
             }
         }
 
-        &.btn-xs .own-icon > svg {
-            max-width: 19px;
-            max-height: 19px;
-        }
+        &.btn-sm { --drawing: 1.3rem; }
+        &.btn-xs { --drawing: 1.2rem; }
     }
 }
 

@@ -137,7 +137,7 @@ const scenarios = {
         await open({ takes: 5000 });
         press($('#icon button'));
         await clock.advance(500);
-        assert.deepEqual([place('#icon'), $('#icon i').classList.contains('is-under-ring')], [[20, 14, 16], true]);
+        assert.deepEqual([place('#icon'), $('#icon i').classList.contains('is-under-ring'), ring('#icon').classList.contains('btn-ring--alone')], [[20, 14, 16], true, false]);
         await open({ takes: 5000 });
         press($('#narrow button'));
         await clock.advance(500);
@@ -290,6 +290,8 @@ const scenarios = {
         hidden = true;
         document.dispatchEvent(new window.Event('visibilitychange'));
         assert.equal(ring('#file'), null);
+        // Most pages are not kept, so Turbo does not put the ring away here
+        document.head.insertAdjacentHTML('beforeend', '<meta name="turbo-cache-control" content="no-cache">');
         press($('#top'));
         await clock.advance(500);
         assert.equal(document.querySelectorAll('.btn-ring').length, 0, 'a place on this page');

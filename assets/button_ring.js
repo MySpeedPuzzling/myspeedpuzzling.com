@@ -76,7 +76,10 @@ function drawRing(button, inMiddle) {
         ring.style.top = `${place.top}px`;
         ring.style.width = `${place.size}px`;
         ring.style.height = `${place.size}px`;
+        // 2 px, thicker only with very large letters
+        ring.style.borderWidth = `${Math.max(2, Math.round(place.size / 10))}px`;
         ring.style.color = place.color ?? '';
+        ring.classList.toggle('btn-ring--alone', place.alone === true);
         place.icon?.classList.add('is-under-ring');
         button.classList.toggle('is-only-ring', place.insteadOfWords === true);
     }
@@ -127,6 +130,7 @@ function placeOf(button, inMiddle) {
 
         return at(its.left + its.width / 2, its.top + its.height / 2, Math.max(12, Math.min(its.width, its.height, 1.5 * letter)), {
             icon,
+            alone: wordsOf(button) === null,
             // The coral icon of a white button
             color: window.getComputedStyle(icon).color,
         });

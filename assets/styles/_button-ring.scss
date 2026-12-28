@@ -1,5 +1,6 @@
 // The ring that turns in a button while what it started takes longer than a blink (assets/button_ring.js measures its place;
-// docs/design-system/buttons.md "While it works"). Whoever asked for less motion sees it stand still (_reduced-motion.scss)
+// docs/design-system/buttons.md "While it works"). It turns with less motion
+// too: the only sign that something is still happening (_reduced-motion.scss)
 
 .btn-ring {
     position: absolute;
@@ -9,6 +10,11 @@
     border-radius: 50%;
     pointer-events: none;
     animation: spinner-border .75s linear infinite;
+}
+
+// Alone on a white button it is all there is to see, so it is as dark as red words
+.btn-outline-primary > .btn-ring--alone {
+    color: $primary-ink !important;
 }
 
 // The icon whose place it takes

@@ -124,6 +124,9 @@ loading_place:
     failed: "読み込めませんでした。"
     again: "もう一度試す"
     action_lost: "接続が切れました。うまくいったか確認してください。"
+sending:
+    not_sent: "送信できませんでした。接続がありません。"
+    not_sent_words_kept: "送信できませんでした。接続がありません。入力した内容は残っています。"
 "show_less": "閉じる"
 "page_head":
   "show_all": "すべて表示"

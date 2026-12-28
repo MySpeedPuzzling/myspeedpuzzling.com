@@ -126,6 +126,9 @@ loading_place:
     failed: "This did not load."
     again: "Try again"
     action_lost: "The connection dropped. Check if it worked."
+sending:
+    not_sent: "Not sent, no connection."
+    not_sent_words_kept: "Not sent, no connection. Your words are still here."
 show_less: "Show less"
 page_head:
     show_all: "Show all"

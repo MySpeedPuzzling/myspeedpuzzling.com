@@ -299,7 +299,7 @@ best times side by side. → [puzzles-and-results.md](docs/design-system/puzzles
 
 **The One Button Rule.** One solid coral button per screen, for what most people came to do; the others are white with a grey line and dark
 words, and a way out that changes nothing is plain words. What deletes is white with `coral-ink` words, never solid red. The label says
-what happens, the ends are round, never a shadow. → [buttons.md](docs/design-system/buttons.md)
+what happens, the ends are round, never a shadow. While it works a ring turns beside its words. → [buttons.md](docs/design-system/buttons.md)
 
 **The Focus Rule.** Who uses the keyboard sees where they are: one dark ring with a white gap, the same for everything that can be
 pressed, never after a tap or a click, and nothing moves. No part draws a ring of its own.

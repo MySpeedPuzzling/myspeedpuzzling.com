@@ -15,6 +15,7 @@
  * A lost connection is said in the question, and the verb sends the form once more.
  */
 
+import { hideRing, showRing } from './button_ring.js';
 import { markTapped } from './tapped.js';
 
 // The second click of a double click: never an answer to a question that opened under it, nor a press on what lies under
@@ -218,11 +219,14 @@ class Question {
         this.part('no').textContent = this.part('no').dataset.questionNo;
 
         if (busy) {
+            showRing(this.part('yes'));
             this.part('failed').hidden = true;
             this.slow = setTimeout(() => {
                 this.part('no').textContent = this.part('no').dataset.questionClose;
                 this.part('no').disabled = false;
             }, SLOW_MS);
+        } else {
+            hideRing(this.part('yes'));
         }
     }
 
@@ -233,6 +237,7 @@ class Question {
 
         current = null;
         clearTimeout(this.slow);
+        hideRing(this.part('yes'));
         this.listeners.abort();
 
         if (this.box.open) {

@@ -1,0 +1,34 @@
+// The ring that turns in a button while what it started takes longer than a blink (assets/button_ring.js measures its place;
+// docs/design-system/buttons.md "While it works"). Whoever asked for less motion sees it stand still (_reduced-motion.scss)
+
+.btn-ring {
+    position: absolute;
+    box-sizing: border-box;
+    border: 2px solid currentcolor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: spinner-border .75s linear infinite;
+}
+
+// The icon whose place it takes
+.is-under-ring {
+    opacity: 0 !important;
+}
+
+// No room beside the words: they give their place to it. The colour stays, the ring is drawn in it
+.is-only-ring {
+    -webkit-text-fill-color: transparent;
+
+    > :not(.btn-ring) {
+        opacity: 0 !important;
+    }
+}
+
+// Switched off while it works, so a second press hits nothing - but it does not go pale
+.btn.btn[data-working] {
+    --#{$prefix}btn-disabled-opacity: 1;
+    --#{$prefix}btn-disabled-color: var(--#{$prefix}btn-color);
+    --#{$prefix}btn-disabled-bg: var(--#{$prefix}btn-bg);
+    --#{$prefix}btn-disabled-border-color: var(--#{$prefix}btn-border-color);
+}

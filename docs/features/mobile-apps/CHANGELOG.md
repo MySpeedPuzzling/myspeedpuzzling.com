@@ -101,6 +101,9 @@ installed version.
 - The bundled path configuration knows "Who can see my profile" and reserving a listing in all six languages, not only in
   English - no pull to refresh over what is typed there. The server's rules bring it to every installed version *(both)* -
   [private-profile-allow-list.md](../private-profile-allow-list.md)
+- System Back on the first page of Puzzles, Add, Community or Me goes to Home, and from Home out of the app. Until now it left the
+  app from every tab. An open window, unsaved words and a pushed page still come first *(Android)* -
+  [rc-fixes.md](rc-fixes.md) "Android: Back goes to Home first"
 
 ## 1.3.0 - public 2026-12-19 on Google Play (build 1693), 2026-12-20 on the App Store (build 1587)
 

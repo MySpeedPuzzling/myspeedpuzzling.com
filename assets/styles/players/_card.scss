@@ -105,6 +105,10 @@
     outline: none;
 }
 
+// Large letters: the width under which three times do not fit side by side, and four words not under their circles. The
+// puzzle's card has longer words there (_puzzle-card.scss)
+$card-large-letters: 15.5rem;
+
 // The card itself
 .players-card {
     position: relative;
@@ -112,6 +116,9 @@
     color: $text;
     font-size: .875rem;
     line-height: 1.45;
+
+    // The card's own width decides, not the screen's: it is a popover on a computer
+    container-type: inline-size;
 
     // Right under the handle (_sheet.scss)
     .native-app .is-sheet & {
@@ -230,6 +237,14 @@
             color: $quiet;
             font-size: 13px;
             line-height: 1;
+
+            // A letter of the last word, not a box after it: the arrow never stands alone on a line
+            &,
+            &::before {
+                @include large-letters($card-large-letters) {
+                    display: inline;
+                }
+            }
         }
     }
 }
@@ -300,6 +315,30 @@
     }
 }
 
+// Large letters: the round buttons are a list, a line each: the circle, its word, an arrow where another page opens
+@mixin card-button-line {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    padding: .25rem 0;
+    font-size: .9375rem;
+    line-height: 1.35;
+    text-align: left;
+}
+
+@mixin card-button-arrow {
+    content: "\F285"; // bi-chevron-right
+    margin-left: auto;
+    color: $quiet;
+    font-family: bootstrap-icons;
+    font-size: 14px;
+    line-height: 1;
+}
+
 // Three numbers (_numbers.html.twig)
 .players-card-numbers {
     margin-bottom: .875rem;
@@ -308,6 +347,25 @@
     .hf-when {
         color: inherit;
         font-size: inherit;
+    }
+}
+
+.players-card-numbers .numbers__grid {
+    @include large-letters($card-large-letters) {
+        grid-template-columns: minmax(0, 1fr);
+
+        > div {
+            display: flex;
+            flex-flow: row wrap;
+            align-items: center;
+            justify-content: space-between;
+            padding-right: .75rem;
+        }
+
+        // Under its word, where both do not fit in one line, it stays on the right
+        .numbers__value {
+            margin-left: auto;
+        }
     }
 }
 
@@ -454,10 +512,27 @@
             color: $primary-ink;
         }
     }
+
+    @include large-letters($card-large-letters) {
+        display: block;
+
+        a {
+            @include card-button-line;
+
+            &:not(:first-child) {
+                border-top: 1px solid $line;
+            }
+
+            &::after {
+                @include card-button-arrow;
+            }
+        }
+    }
 }
 
 .players-card-shortcut-icon {
     display: flex;
+    flex: none;
     align-items: center;
     justify-content: center;
     width: 44px;

@@ -128,6 +128,15 @@ $est-mint-text: $success-ink;
     }
 }
 
+// Large letters: a range too long for its line takes two
+.est-line .range-chip {
+    @include large-letters(14.5rem) {
+        flex-shrink: 1;
+        border-radius: .75rem;
+        white-space: normal;
+    }
+}
+
 // --- Puzzle page card ---------------------------------------------------------------------------------------------------
 
 // Our prediction inside the card about the viewer (_puzzle-me.scss)

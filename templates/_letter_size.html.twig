@@ -1,0 +1,39 @@
+{#
+    How large the player set the letters of their phone, for the styles of the two apps (docs/features/mobile-apps/native-chrome.md
+    "Sizes and text size"). There only the words grow: rem, and with it every media and container query, stays as it is, so no style
+    can see large letters by itself. A letter of 100 px says it on both phones. In the browser rem grows and nothing of this is
+    there.
+
+    <html> gets data-letters - the step that holds the size, 115, 130, 165 or 200, nothing at normal letters - and --letters, the
+    exact size (1.24). The styles ask with the mixin large-letters (_mixins.scss), which knows the same four steps.
+
+    First in the <body>, before anything is drawn: nothing moves while the page loads. The iPhone's size is set on the <body>, so
+    the probe stands inside it. A size changed while the page is open is heard by the observer. Turbo runs this again for each
+    new <body>; <html> keeps what it was told.
+#}
+<span class="letter-size" style="position:absolute;visibility:hidden;font-size:100px;line-height:1" aria-hidden="true">0</span>
+<script>
+    (function () {
+        var page = document.documentElement;
+        var probe = document.querySelector('.letter-size');
+
+        function read() {
+            var letters = probe.isConnected ? Math.round(probe.getBoundingClientRect().height) / 100 : 0;
+            if (letters === 0) { return; }
+            if (letters < 1.05) {
+                page.removeAttribute('data-letters');
+                page.style.removeProperty('--letters');
+                return;
+            }
+            page.setAttribute('data-letters', letters <= 1.15 ? '115' : (letters <= 1.3 ? '130' : (letters <= 1.65 ? '165' : '200')));
+            page.style.setProperty('--letters', letters);
+        }
+
+        read();
+        if (window.ResizeObserver) {
+            if (window.mspLetterSize) { window.mspLetterSize.disconnect(); }
+            window.mspLetterSize = new ResizeObserver(read);
+            window.mspLetterSize.observe(probe);
+        }
+    })();
+</script>

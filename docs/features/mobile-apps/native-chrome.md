@@ -432,6 +432,29 @@ puzzlers and artists are short only in Japanese - カレンダー, お気に入�
 mid-word; German "Kalender", since "Aktivitätskalender" did not fit a 360 dp tile), heading `native_app.menu.learn`.
 Checked in all 6 locales on iOS and in de / ja on Android.
 
+### Large letters: one place that knows them (2026-12-28)
+
+Measured in both real apps at 200 % (iPhone, iOS 26; Pixel, Android's `font_scale` 2.0):
+
+| | iPhone app | Android app | Browser, larger basic size |
+|---|---|---|---|
+| words, and every line height (px, rem or without a unit) | grow | grow | grow (a line height in px stays) |
+| `rem`, media and container queries in rem | stay | stay | grow |
+| `em`, container queries in `em` | grow | stay | grow |
+| computed font size of a 16 px element | 32 px | 32 px | 32 px |
+| a letter of `font-size: 100px; line-height: 1` | 200 px high | 200 px high | 100 px |
+| the size changed while the page is open | arrives at once | the page came up anew | - |
+
+So in the apps no style can see large letters by itself. `templates/_letter_size.html.twig` (apps only, first in the `<body>`, before
+anything is drawn) measures such a letter and tells `<html>`: `data-letters` = the step that holds the size (`115`, `130`, `165`,
+`200`; nothing at normal letters) and `--letters` = the exact size (`1.24`). Turbo runs it for each new page, an observer hears a
+change. The styles ask with one mixin for both worlds, `large-letters($limit)` in `_mixins.scss`: the container query in rem for the
+browser, and the same limit that many times wider for each step. So a narrow phone changes earlier than a wide one, there as here.
+A height in rem that has to hold words is `calc(… * var(--letters, 1))`. `LetterSizeScriptTest`.
+
+Also measured: `vh` is the whole screen in the iPhone app, the bars included (852 of 656 px seen); `dvh` and a height in per cent of
+something `fixed` are right.
+
 ## You page (Jan's pick 2026-12-05, "Variant C")
 
 Jan, 2026-12-05, after mockups of three ways to take the player's own items out of the ☰ (a "You" sheet from a bar

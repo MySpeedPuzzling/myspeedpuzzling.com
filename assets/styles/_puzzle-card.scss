@@ -1,7 +1,8 @@
 // The puzzle's card (templates/puzzle/_card.html.twig, docs/features/puzzle-card.md). Its frame, name, numbers, circles and
 // buttons are the player's card's (players/_card.scss) and the puzzle page's switches (_puzzle-page-head.scss); here is what
 // only a puzzle has. Every part has one height whatever stands in it: the card opens before its content comes. The heights are in
-// rem and only the least: with large letters the words wrap and the part grows.
+// rem and only the least: with large letters the words wrap and the part grows. In the apps rem stays, there --letters says how
+// much larger the words are (_letter_size.html.twig).
 
 $puzzle-card-narrow: '(max-width: 350px)';
 $puzzle-card-line: rgba($primary, .28);
@@ -16,14 +17,12 @@ $puzzle-card-line: rgba($primary, .28);
     }
 }
 
-// The card's own width decides, not the screen's: it is a popover on a computer
-.puzzle-card {
-    container-type: inline-size;
-}
+// Large letters: the width under which a word breaks under its circle. Just less than the card has on a phone of 320 px
+$puzzle-card-large-letters: 17.9rem;
 
 // Large letters: the picture and × stand above the name, so the words have the whole width and none breaks in the middle
 .puzzle-card-head {
-    @container (max-width: 15.5rem) {
+    @include large-letters($card-large-letters) {
         grid-template-columns: minmax(0, 1fr) auto;
 
         .players-card-who {
@@ -116,7 +115,7 @@ $puzzle-card-line: rgba($primary, .28);
     display: flex;
     align-items: center;
     gap: .25rem;
-    min-height: 1.1875rem;
+    min-height: calc(1.1875rem * var(--letters, 1));
     color: $ink;
 
     --diff-average: #{$difficulty-average-icon};
@@ -126,7 +125,7 @@ $puzzle-card-line: rgba($primary, .28);
 .puzzle-card-box {
     display: flex;
     flex-direction: column;
-    min-height: 3.875rem;
+    min-height: calc(3.875rem * var(--letters, 1));
     margin-bottom: .875rem;
     padding: 0 .75rem;
     border-radius: 8px;
@@ -141,7 +140,7 @@ $puzzle-card-line: rgba($primary, .28);
     }
 
     &.has-two-lines {
-        min-height: 5.875rem;
+        min-height: calc(5.875rem * var(--letters, 1));
     }
 
     @media #{$puzzle-card-narrow} {
@@ -160,14 +159,14 @@ $puzzle-card-line: rgba($primary, .28);
     padding-block: .25rem;
 
     &:not(:last-child) {
-        min-height: 3.6875rem;
+        min-height: calc(3.6875rem * var(--letters, 1));
     }
 }
 
 .puzzle-card-box-words {
     // With less room than this beside the time, the time goes under the words
     flex: 1 1 0;
-    min-width: min(100%, 7.5rem);
+    min-width: min(100%, 7.5rem * var(--letters, 1));
 
     > * {
         display: block;
@@ -183,14 +182,15 @@ $puzzle-card-line: rgba($primary, .28);
 .puzzle-card-box-words > .puzzle-card-box-with {
     display: flex;
 
-    // Large letters: the names go on to a second line
-    @container (max-width: 15.5rem) {
+    // Large letters: the names have lines of their own, whole
+    @include large-letters($puzzle-card-large-letters) {
         display: block;
 
         .text-truncate {
+            display: block;
             overflow: visible;
-            overflow-wrap: anywhere;
             white-space: normal;
+            @include long-name-wraps;
         }
     }
 }
@@ -255,14 +255,14 @@ $puzzle-card-line: rgba($primary, .28);
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 0 .5rem;
-    min-height: 2.1875rem;
+    min-height: calc(2.1875rem * var(--letters, 1));
     padding-block: .25rem;
     border-top: 1px solid $puzzle-card-line;
     color: $ink;
 
     .range-chip {
         font-size: .875rem;
-        line-height: 1.3125rem;
+        line-height: 1.5;
         white-space: nowrap;
     }
 
@@ -288,26 +288,11 @@ $puzzle-card-line: rgba($primary, .28);
     font-variant-numeric: tabular-nums;
 }
 
-// Large letters: three times do not fit side by side, each number gets a line
-.puzzle-card-numbers .numbers__grid {
-    @container (max-width: 15.5rem) {
-        grid-template-columns: minmax(0, 1fr);
-
-        > div {
-            display: flex;
-            flex-flow: row wrap;
-            align-items: baseline;
-            justify-content: space-between;
-            padding-right: .5rem;
-        }
-    }
-}
-
 // Nobody has a time yet: as high as the three numbers
 .puzzle-card-numbers.is-empty {
     display: grid;
     place-items: center;
-    min-height: 3.6625rem;
+    min-height: calc(3.6625rem * var(--letters, 1));
     margin: 0 0 .875rem;
     padding: .25rem .75rem;
     border-radius: 8px;
@@ -319,13 +304,13 @@ $puzzle-card-line: rgba($primary, .28);
 // While it loads (puzzle/_card_waiting.html.twig): its parts are the card's own, what is not known yet is a grey shape
 .puzzle-card-waiting {
     .puzzle-card-waiting-numbers {
-        min-height: 3.6625rem;
+        min-height: calc(3.6625rem * var(--letters, 1));
         margin-bottom: .875rem;
 
         // Three lines with large letters, as above; "Nobody has a time yet" has no numbers
         &:not(.is-empty) {
-            @container (max-width: 15.5rem) {
-                min-height: 7.4875rem;
+            @include large-letters($card-large-letters) {
+                min-height: calc(7.4875rem * var(--letters, 1));
             }
         }
     }
@@ -343,8 +328,7 @@ $puzzle-card-line: rgba($primary, .28);
 // Four places, always: the first two are drawn anew by a stream (puzzle/_card_switches.html.twig)
 .puzzle-card-toggles {
     display: grid;
-    // With large letters two by two, else the words break in the middle
-    grid-template-columns: repeat(auto-fit, minmax(min(max(4rem, 25% - .2rem), 50% - .2rem), 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     align-items: start;
     gap: .5rem .25rem;
     margin-bottom: .875rem;
@@ -358,6 +342,35 @@ $puzzle-card-line: rgba($primary, .28);
 
         .own-icon {
             opacity: .55;
+        }
+    }
+
+    @include large-letters($puzzle-card-large-letters) {
+        display: block;
+
+        .puzzle-status-toggle {
+            @include card-button-line;
+        }
+
+        .puzzle-status-toggle-disc {
+            flex: none;
+        }
+
+        .puzzle-status-toggle-word {
+            font-size: inherit;
+            letter-spacing: normal;
+            overflow-wrap: break-word;
+            text-wrap: wrap;
+        }
+
+        > .puzzle-status-toggle,
+        .puzzle-card-switches > * + * {
+            border-top: 1px solid $line;
+        }
+
+        // The stopwatch and the offers are pages, wishlist and collection open in place
+        > a.puzzle-status-toggle::after {
+            @include card-button-arrow;
         }
     }
 }

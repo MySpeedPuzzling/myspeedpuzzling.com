@@ -390,6 +390,7 @@ a.popular-event-link:hover .popular-event-name {
 // A puzzle in a list (_puzzle-row.scss) with its place in the chart on the picture. Two columns from lg (Bootstrap
 // columns: rows appended by "Show more" keep their places), one below.
 .popular-rows {
+    @include puzzle-list;
     --#{$prefix}gutter-x: 2.5rem;
     --#{$prefix}gutter-y: 0;
 

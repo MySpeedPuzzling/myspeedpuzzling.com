@@ -84,8 +84,11 @@ a phone and a popover beside the name from 576 px. It is the player's card's scr
 **The picture opens as large as the screen** (`photo_viewer_controller.js`). Closing it leads back to the card: the tap and the
 Escape that close the viewer never reach the card under it.
 
-**With large letters** the picture and × stand above the name, so the words have the whole width (container query, by the card's own
-width), and the names of the people go on to a second line. Everywhere else × is level with the first line of the name.
+**With large letters** the card is asked for its own width (the mixin `large-letters`, in the apps too). The picture and × stand above
+the name, the three numbers are three lines (word left, number right), the names of the people have lines of their own, and the time
+goes under the words it does not fit beside. The round buttons are a list, icon left and word right, a line each of at least 56 px, an
+arrow only where another page opens; that comes earlier than the rest, where "Wunschliste" no longer fits under its circle. The
+player's card has the same shape for its numbers and its four buttons. Everywhere else × is level with the first line of the name.
 
 **On a computer the card is 360 px wide**, the player's card too (one window, `.players-card-dialog`). A longer name of a partner is cut
 there, "+2 • solved 1×" stays whole.

@@ -149,7 +149,7 @@ export function installSending(doc = document) {
         doc.addEventListener('click', (event) => {
             const link = event.target instanceof win.Element ? event.target.closest('a.btn[href]') : null;
 
-            if (link === null || link.origin !== win.location.origin || !opensOutside(link) || isLeftAlone(link)) {
+            if (link === null || link.origin !== win.location.origin || isPlaceOnThisPage(link, win) || !opensOutside(link) || isLeftAlone(link)) {
                 return;
             }
 
@@ -196,6 +196,9 @@ function isInFrame(form) {
 
     return frame === null ? form.closest('turbo-frame') !== null : frame !== '_top';
 }
+
+// "Back to top"
+const isPlaceOnThisPage = (link, win) => link.hash !== '' && link.pathname === win.location.pathname && link.search === win.location.search;
 
 const opensOutside = (link) => link.hasAttribute('download')
     || link.getAttribute('target') === '_blank'

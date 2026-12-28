@@ -27,6 +27,7 @@ const page = (title) => `<!DOCTYPE html><html><head><title>${title}</title><styl
     <div data-controller="results-import-check"><form id="check" action="/check" method="post"><button class="btn">Check</button></form></div>
     <form id="browser" action="/browser" method="post" data-turbo="false"><button class="btn" data-box="0,0,358,44" data-words="150,12,58,20">Pay</button></form>
     <a id="file" class="btn" data-turbo="false" href="/export.csv" data-box="0,0,358,44" data-words="150,12,58,20">CSV</a>
+    <a id="top" class="btn" data-turbo="false" href="#top" data-box="0,0,358,44" data-words="150,12,58,20">Back to top</a>
     <a id="page" class="btn" href="/page" data-box="0,0,358,44" data-words="150,12,58,20">Page</a>
     <dialog id="question"></dialog>
     <div id="toast-container" data-working-text="Loading" data-not-sent="Not sent" data-not-sent-words="Words still here" data-lost-action="Check if it worked"></div>
@@ -289,6 +290,9 @@ const scenarios = {
         hidden = true;
         document.dispatchEvent(new window.Event('visibilitychange'));
         assert.equal(ring('#file'), null);
+        press($('#top'));
+        await clock.advance(500);
+        assert.equal(document.querySelectorAll('.btn-ring').length, 0, 'a place on this page');
         press($('#page'));
         await clock.advance(500);
         assert.equal(document.querySelectorAll('.btn-ring').length, 0, 'an ordinary link');

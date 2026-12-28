@@ -294,7 +294,7 @@ class NavButtonComponent(
     private fun searchField(context: Context, placeholder: String, onTap: () -> Unit): View =
         TextView(context).apply {
             text = placeholder
-            setTextColor(ContextCompat.getColor(context, R.color.msp_text_secondary))
+            setTextColor(Palette.color(context, R.attr.mspSearchHint))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_nav_search, 0, 0, 0)
             compoundDrawablePadding = dp(context, 8)
@@ -342,9 +342,9 @@ object Avatars {
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.color = ContextCompat.getColor(context, R.color.msp_primary)
+        paint.color = Palette.color(context, R.attr.mspCoral)
         canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
-        paint.color = 0xFFFFFFFF.toInt()
+        paint.color = Palette.color(context, R.attr.mspOnCoral)
         paint.textSize = size * 0.45f
         paint.typeface = Typeface.DEFAULT_BOLD
         paint.textAlign = Paint.Align.CENTER

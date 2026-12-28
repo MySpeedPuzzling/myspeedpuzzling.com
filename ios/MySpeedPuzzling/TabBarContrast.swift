@@ -14,9 +14,8 @@ struct TabBarLook: Equatable {
     /// iOS 26.1 (60 % gives 2.9:1). The line keeps the marker's shape where a warm picture shines through the bar
     static let soft = TabBarLook(
         plateOpacity: 0.65,
-        // The site's $primary-tint
-        markerFill: UIColor(red: 0xFF / 255, green: 0xED / 255, blue: 0xED / 255, alpha: 1),
-        lineColor: UIColor(red: 0xF2 / 255, green: 0xA1 / 255, blue: 0x9E / 255, alpha: 1),
+        markerFill: Palette.tabMarker,
+        lineColor: Palette.tabMarkerLine,
         lineWidth: 1
     )
 
@@ -70,7 +69,7 @@ final class TabBarContrast: NSObject {
     }
 
     func wear(_ look: TabBarLook) {
-        plate.backgroundColor = UIColor.white.withAlphaComponent(look.plateOpacity)
+        plate.backgroundColor = Palette.tabPlate.withAlphaComponent(look.plateOpacity)
         fill.backgroundColor = look.markerFill
         border.layer.borderWidth = look.lineWidth
         border.layer.borderColor = look.lineColor.cgColor

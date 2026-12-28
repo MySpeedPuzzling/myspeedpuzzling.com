@@ -30,7 +30,7 @@
         android:layout_height="48dp"
         android:importantForAccessibility="no"
         android:src="@drawable/ic_error_warning"
-        app:tint="@color/msp_primary" />
+        app:tint="?attr/mspBarTint" />
 
     <!-- While the shell checks whether the site's protection answered instead of the page (BlockCheck.kt),
          or finds out why nothing answered (LoadReason.kt) -->
@@ -39,7 +39,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:contentDescription="@string/msp_blocked_checking"
-        android:indeterminateTint="@color/msp_primary"
+        android:indeterminateTint="?attr/mspBarTint"
         android:visibility="gone" />
 
     <TextView

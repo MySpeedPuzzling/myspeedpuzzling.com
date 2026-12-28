@@ -18,8 +18,8 @@ class TabBarStyleTest {
             val checked = Regex("""state_checked="true"\s+android:drawable="@drawable/(\w+)"""").find(selector)?.groupValues?.get(1)
             assertEquals(tab, "ic_tab_${tab}_fill", checked)
             assertTrue(tab, selector.contains("""<item android:drawable="@drawable/ic_tab_${tab}_outline" />"""))
-            assertTrue(tab, File(res, "drawable/ic_tab_${tab}_outline.xml").readText().contains("#4B566B"))
-            assertTrue(tab, File(res, "drawable/ic_tab_${tab}_fill.xml").readText().contains("#E5484D"))
+            assertTrue(tab, File(res, "drawable/ic_tab_${tab}_outline.xml").readText().contains("\"?attr/mspTabIdle\""))
+            assertTrue(tab, File(res, "drawable/ic_tab_${tab}_fill.xml").readText().contains("\"?attr/mspTabSelected\""))
         }
     }
 
@@ -27,20 +27,18 @@ class TabBarStyleTest {
     fun addIsTheCoralDiscInBothStates() {
         val add = File(res, "drawable/ic_tab_add.xml").readText()
         assertTrue(add.startsWith("<?xml") && add.contains("<vector"))
-        assertTrue(add.contains("#FE696A"))
+        assertTrue(add.contains("\"?attr/mspCoral\""))
     }
 
     @Test
     fun colorsMeetWcag() {
-        val colors = Regex("""<color name="(\w+)">#([0-9A-Fa-f]{6})</color>""")
-            .findAll(File(res, "values/tab_bar.xml").readText())
-            .associate { it.groupValues[1] to it.groupValues[2] }
+        val colors = PaletteTest.light()
         val white = "FFFFFF"
         // Labels (text): 4.5:1
-        assertTrue(contrast(colors.getValue("msp_tab_idle"), white) >= 4.5)
-        assertTrue(contrast(colors.getValue("msp_tab_label_selected"), colors.getValue("msp_tab_tile")) >= 4.5)
+        assertTrue(contrast(colors.getValue("mspTabIdle"), white) >= 4.5)
+        assertTrue(contrast(colors.getValue("mspTabSelectedName"), colors.getValue("mspTabTile")) >= 4.5)
         // Icons (graphics, WCAG 1.4.11): 3:1
-        assertTrue(contrast(colors.getValue("msp_tab_selected"), colors.getValue("msp_tab_tile")) >= 3.0)
+        assertTrue(contrast(colors.getValue("mspTabSelected"), colors.getValue("mspTabTile")) >= 3.0)
     }
 
     @Test
@@ -82,11 +80,9 @@ class TabBarStyleTest {
 
     @Test
     fun theSelectedLabelMeetsAAOnTheTile() {
-        val colors = Regex("""<color name="(\w+)">#([0-9A-Fa-f]{6})</color>""")
-            .findAll(File(res, "values/tab_bar.xml").readText())
-            .associate { it.groupValues[1] to it.groupValues[2] }
+        val colors = PaletteTest.light()
         // Jan 2026-12-03: confirm the dark label on the tile (10.2:1)
-        assertTrue(contrast(colors.getValue("msp_tab_label_selected"), colors.getValue("msp_tab_tile")) >= 10.0)
+        assertTrue(contrast(colors.getValue("mspTabSelectedName"), colors.getValue("mspTabTile")) >= 10.0)
     }
 
     private fun contrast(a: String, b: String): Double {

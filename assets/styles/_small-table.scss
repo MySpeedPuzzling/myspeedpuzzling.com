@@ -112,7 +112,7 @@ $small-table-folds: 640px;
         @include edge-to-edge;
         border-block: 1px solid $border-color;
         border-radius: 0;
-        background: $page;
+        background: $row-ground-on-a-phone;
         box-shadow: none;
     }
 

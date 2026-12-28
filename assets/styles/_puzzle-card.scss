@@ -425,4 +425,9 @@ $puzzle-card-line: rgba($primary, .28);
     .result-row.is-on-its-card {
         background: $fill;
     }
+
+    // Keeps the line above it; one's own keeps its colour, as under the mouse
+    .times-row.is-on-its-card:not(.is-own) {
+        background-color: $fill;
+    }
 }

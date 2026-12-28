@@ -27,8 +27,8 @@ const STANDING = { attribute: 'data-standing-card', frame: 'player-card', name: 
 const KINDS = [PLAYER, PUZZLE, STANDING];
 const OPENS = KINDS.map(({ attribute }) => `[${attribute}]`).join(', ');
 // One puzzle's row: its picture and its name open the same card, which stands beside the name
-const ROW = '.puzzle-row, .result-row';
-const ROW_NAME = '.puzzle-row-name, .ps-puzzle-name';
+const ROW = '.puzzle-row, .result-row, .times-row, .cmp-puzzle';
+const ROW_NAME = '.puzzle-row-name, .ps-puzzle-name, .times-puzzle-name, .cmp-puzzle__name';
 // From this many letters on the name on the card is a size smaller (templates/puzzle/_card.html.twig)
 const LONG_NAME = 33;
 // The big picture (photo_viewer_controller.js) lies over the card: a tap or a key there is its own
@@ -193,7 +193,7 @@ export default class extends Controller {
     fillFromTheRow(anchor) {
         const part = (name) => this.frame.querySelector(`[data-waiting-${name}]`);
         const { cardName, cardFacts, cardBox } = anchor.dataset;
-        const picture = anchor.closest(ROW)?.querySelector(`[${PUZZLE.attribute}] img`);
+        const picture = this.pictureBeside(anchor);
         const box = part('box');
 
         part('name').textContent = cardName;
@@ -229,6 +229,11 @@ export default class extends Controller {
         });
         this.keepTheRowsAddress(anchor);
         this.leavesInFull();
+    }
+
+    // In what was tapped, else the row's: a link too, or lying under the name's link (puzzle/_row_compact.html.twig)
+    pictureBeside(anchor) {
+        return anchor.querySelector('img') ?? anchor.closest(ROW)?.querySelector(`[${PUZZLE.attribute}] img, .puzzle-row-picture img`);
     }
 
     markRow(row) {

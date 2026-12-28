@@ -67,15 +67,17 @@ SQL;
 
         $sql = <<<SQL
 {$items}
-SELECT i.kind, i.at, i.puzzle_id, i.puzzle_name, i.action
+SELECT i.kind, i.at, i.puzzle_id, i.puzzle_name, i.action, p.pieces_count, m.name AS brand_name
 FROM karma_items i
 JOIN player pl ON {$eligible}
+LEFT JOIN puzzle p ON p.id = i.puzzle_id
+LEFT JOIN manufacturer m ON m.id = p.manufacturer_id
 WHERE i.player_id = :playerId
 ORDER BY i.at DESC NULLS LAST, i.kind, i.puzzle_id
 LIMIT :limit OFFSET :offset
 SQL;
 
-        /** @var list<array{kind: string, at: null|string, puzzle_id: null|string, puzzle_name: null|string, action: null|string}> $rows */
+        /** @var list<array{kind: string, at: null|string, puzzle_id: null|string, puzzle_name: null|string, action: null|string, pieces_count: null|int|string, brand_name: null|string}> $rows */
         $rows = $this->database->executeQuery(
             $sql,
             ['karmaPlayerIds' => [$playerId], 'playerId' => $playerId, 'limit' => $limit, 'offset' => $offset],
@@ -88,6 +90,8 @@ SQL;
             puzzleId: $row['puzzle_id'],
             puzzleName: $row['puzzle_name'],
             action: $row['action'] !== null ? PuzzleModerationAction::tryFrom($row['action']) : null,
+            piecesCount: $row['pieces_count'] !== null ? (int) $row['pieces_count'] : null,
+            brandName: $row['brand_name'],
         ), $rows);
     }
 }

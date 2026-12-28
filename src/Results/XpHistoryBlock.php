@@ -31,6 +31,8 @@ readonly final class XpHistoryBlock
         public array $lines,
         // How exactly the solve day is known (date-precision.md): a day, or only its month or year
         public DatePrecision $datePrecision = DatePrecision::Day,
+        public null|int $piecesCount = null,
+        public null|string $brandName = null,
     ) {
     }
 

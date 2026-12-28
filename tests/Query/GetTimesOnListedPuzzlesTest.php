@@ -10,14 +10,15 @@ use SpeedPuzzling\Web\Query\GetTimesOnListedPuzzles;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Results\TimesOnListedPuzzle;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\PuzzleCardLines;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class GetTimesOnListedPuzzlesTest extends KernelTestCase
 {
     /**
-     * One statement for two questions, so it has to answer both like the two that are asked elsewhere - also about a time that
-     * waits for verification, an unboxed one, a picture still secret and a puzzle without a brand
+     * One statement for two questions, so it has to answer both like the two that are asked elsewhere, and a list that asks in
+     * its own statement (PuzzleCardLines::sqlListed()) gets the same - also about a time that waits for verification, an unboxed one, a picture still secret and a puzzle without a brand
      */
     public function testItAnswersAsTheOtherTwoDo(): void
     {
@@ -46,9 +47,14 @@ final class GetTimesOnListedPuzzlesTest extends KernelTestCase
             ksort($lines);
             ksort($expectedBest);
             ksort($expectedLines);
+            /** @var array<string, null|string> $listed */
+            $listed = $connection->fetchAllKeyValue('SELECT id, ' . PuzzleCardLines::sqlListed('puzzle.id') . ' FROM puzzle ORDER BY id', ['playerId' => $playerId, 'now' => TestClock::FROZEN_NOW]);
+            $linesInAList = array_filter(array_map(PuzzleCardLines::ofListed(...), $listed));
+            ksort($linesInAList);
 
             self::assertSame($expectedBest, $best);
             self::assertSame($expectedLines, $lines);
+            self::assertSame($expectedLines, $linesInAList);
 
             foreach ($lines as $line) {
                 $seen[$line->name] = true;

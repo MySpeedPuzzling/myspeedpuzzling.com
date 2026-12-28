@@ -208,6 +208,7 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
   Solo. `PuzzleTimes::populate()` reads both only after the kind is chosen, so it needs them read once, earlier - not one more statement
 - [ ] The row in a list and the puzzle page should say the same as the puzzle's card (`docs/features/puzzle-card.md`): an own best as
   fast as the prediction or faster says "You set the bar high!" on the card, the row still shows the slower range beside it.
+- [ ] "Your questions and tips" (`puzzle_qa/mine`) leads to the question, no puzzle's card there: only if somebody misses it
 
 ## A country's main time zone (`docs/features/player-timezone.md`, 2026-12-26)
 - [ ] `ImportedResult::zoneOf()` and `SantaClausAchievement` ask `CountryCode::defaultTimezone()`, which answers Prague for a country it does not name (Greenland): use `TimezoneIdentifier::mainOf()` as Home does.

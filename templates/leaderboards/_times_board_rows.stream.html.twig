@@ -9,6 +9,7 @@
     "Everywhere"); a guest's sign-in returns to the Records page, never to this endpoint -#}
 {%- set board_social = result_social_for(rows|map(r => r.timeId)) -%}
 {%- set board_return_url = path('records') -%}
+{%- set card_lines = puzzle_card_lines(rows|map(r => r.puzzleId)) -%}
 {%- set rows_html -%}
     {%- for solving_time in rows -%}
         {{ include('leaderboards/_times_board_row.html.twig', {

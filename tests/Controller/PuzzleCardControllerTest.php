@@ -447,7 +447,7 @@ final class PuzzleCardControllerTest extends WebTestCase
         self::assertSame([], $wrong);
     }
 
-    private static function shape(Crawler $card): string
+    public static function shape(Crawler $card): string
     {
         return match (true) {
             $card->filter('.puzzle-card-box')->count() === 0 => 'none',

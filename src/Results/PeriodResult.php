@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Value\PuzzleCardLines;
 
 /**
  * One result of a player in a digest period - solo, or a pair/team result the player is a registered member of.
@@ -37,6 +38,8 @@ readonly final class PeriodResult
         public null|int $secondsSpent = null,
         /** The time limit an unfinished result ran out of - never the time solved into the extra time */
         public null|int $timeLimitSeconds = null,
+        /** Every time of the player's on the puzzle, for its card (docs/features/puzzle-card.md "What a list says") */
+        public null|PuzzleCardLines $cardLines = null,
     ) {
     }
 
@@ -91,6 +94,7 @@ readonly final class PeriodResult
             piecesPlaced: $this->piecesPlaced,
             secondsSpent: $this->secondsSpent,
             timeLimitSeconds: $this->timeLimitSeconds,
+            cardLines: $this->cardLines,
         );
     }
 }

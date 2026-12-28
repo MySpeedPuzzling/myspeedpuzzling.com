@@ -125,6 +125,7 @@
                 add_to_gallery: 'none',
             }) }}
         </div>
+        {{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}
         {{ include('_page_numbers.html.twig', {page: page.number, pages: page.pages, route: 'photo_wall'}, with_context = false) }}
     {% else %}
         {{ include('_status_line.html.twig', {icon: 'photo', text: 'photo_wall.preview_empty'|trans, testid: 'photo-wall-preview-empty'}, with_context = false) }}

@@ -4,8 +4,10 @@
     puzzle lists below 992 px. Its rows are its own markup: the people are the same in every row, so they are not named, and
     the query knows no photos, place or applause.
     Inputs: results (list<PuzzlingTeamTime>), testid (string), category (null|'duo'|'team': on the team's own page - the
-    puzzle opens with its board; null for a guest's results)
+    puzzle opens with its board; null for a guest's results), card_lines (null|array<puzzleId, PuzzleCardLines>, optional: of
+    the VIEWER, where the page has them already). The page includes puzzle/_card_waiting_template.html.twig
 #}
+{%- set card_lines = card_lines ?? puzzle_card_lines(results|map(time => time.puzzleId)) -%}
 {%- set category = category|default(null) -%}
 <div class="result-rows mb-5">
     <table class="result-table" data-testid="{{ testid }}">
@@ -21,17 +23,18 @@
         <tbody>
             {% for time in results %}
                 {%- set puzzle_url = category is not null ? puzzle_path_from_result(time.puzzleId, category) : path('puzzle_detail', {puzzleId: time.puzzleId}) -%}
+                {%- set opens_card = puzzle_card(time.puzzleId, time.puzzleName, time.piecesCount, time.manufacturerName, lines: card_lines[time.puzzleId] ?? null) -%}
                 {%- set day = time.datePrecision.value == 'day' -%}
                 {#- Under the pill in the table, among the row's facts on phones (result/_row.html.twig) -#}
                 {%- set relay_total = time.isRelay ? 'relay_result.profile_total'|trans({'%count%': time.relayPuzzleCount, '%time%': time.relayTotalSeconds|puzzlingTime}) : null -%}
                 <tr class="result-row" data-controller="row-link" data-action="click->row-link#open">
                     <td class="result-row-picture">
                         <div class="position-relative diff-corner-host">
-                            <a href="{{ puzzle_url }}">{{ include('_puzzle_row_image.html.twig', {image: time.puzzleImage, alt: 'puzzle_img_alt'|trans({'%puzzle%': time.manufacturerName ~ ' ' ~ time.puzzleName}), position: loop.index, ratio: null}) }}</a>
+                            <a href="{{ puzzle_url }}"{{ opens_card|raw }}>{{ include('_puzzle_row_image.html.twig', {image: time.puzzleImage, alt: 'puzzle_img_alt'|trans({'%puzzle%': time.manufacturerName ~ ' ' ~ time.puzzleName}), position: loop.index, ratio: null}) }}</a>
                         </div>
                     </td>
                     <td class="result-row-puzzle">
-                        <a class="ps-puzzle-name" href="{{ puzzle_url }}" title="{{ time.puzzleName }}">{{ time.puzzleName }}</a>
+                        <a class="ps-puzzle-name" href="{{ puzzle_url }}"{{ opens_card|raw }} title="{{ time.puzzleName }}">{{ time.puzzleName }}</a>
                         <div class="ps-puzzle-meta">
                             <span class="result-row-maker">{{ include('_pieces_brand.html.twig', {pieces: time.piecesCount, brand: time.manufacturerName}, with_context = false) }}</span>
                             {#- -#}

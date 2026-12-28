@@ -1,9 +1,12 @@
 {# Image, name, pieces · brand of a compared puzzle; for members the difficulty tier sits on the image's corner.
-   Inputs: puzzle (ComparisonPuzzle), position (int, first rows load eagerly), solved_label (null|string) #}
+   Picture and name open the puzzle's card.
+   Inputs: puzzle (ComparisonPuzzle), position (int, first rows load eagerly), solved_label (null|string), card_lines (of the
+   list, by puzzle id: PuzzleCardLines of the viewer's times) #}
+{% set opens_card = puzzle_card(puzzle.puzzleId, puzzle.name, puzzle.piecesCount, puzzle.manufacturerName, lines: card_lines[puzzle.puzzleId] ?? null) %}
 {% set insight = this.insights is not null ? (this.insights.byPuzzle[puzzle.puzzleId] ?? null) : null %}
 <div class="cmp-puzzle">
     <div class="cmp-puzzle__image diff-corner-host">
-        <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" tabindex="-1" aria-hidden="true">
+        <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}"{{ opens_card|raw }} tabindex="-1" aria-hidden="true">
             {{- include('_puzzle_row_image.html.twig', {image: puzzle.image, alt: 'puzzle_img_alt'|trans({'%puzzle%': (puzzle.manufacturerName ~ ' ' ~ puzzle.name)|trim}), position: position, ratio: puzzle.imageRatio}) -}}
         </a>
         {% if this.insights is not null and this.insights.withDifficulty %}
@@ -11,7 +14,7 @@
         {% endif %}
     </div>
     <div class="cmp-puzzle__text">
-        <a class="cmp-puzzle__name" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" title="{{ puzzle.name }}">{{ puzzle.name }}</a>
+        <a class="cmp-puzzle__name" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}"{{ opens_card|raw }} title="{{ puzzle.name }}">{{ puzzle.name }}</a>
         <div class="cmp-puzzle__meta facts-line facts-line--auto">
             <span>{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</span>{% if puzzle.manufacturerName %}<span>{{ puzzle.manufacturerName }}</span>{% endif %}
         </div>

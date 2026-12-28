@@ -153,6 +153,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetPlayerPuzzleSolves.php' => self::OWN,
         'Query/GetPlayerPuzzleTimes.php' => self::OWN,
         'Query/GetTimesOnListedPuzzles.php' => self::OWN,
+        'Value/PuzzleCardLines.php' => self::OWN,
         'Query/GetPuzzleCardTimes.php' => self::OWN,
         'Query/GetPlayerReviewCounts.php' => self::OWN,
         'Query/GetPlayerSolvedPuzzles.php' => self::PER_PLAYER,

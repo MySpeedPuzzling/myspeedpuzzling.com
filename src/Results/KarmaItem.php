@@ -22,6 +22,8 @@ readonly final class KarmaItem
         public null|string $puzzleName,
         /** The decision a moderator made (KarmaKind::Decision only) */
         public null|PuzzleModerationAction $action,
+        public null|int $piecesCount = null,
+        public null|string $brandName = null,
     ) {
     }
 

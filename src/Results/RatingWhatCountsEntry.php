@@ -16,6 +16,7 @@ readonly final class RatingWhatCountsEntry
     public function __construct(
         public string $puzzleId,
         public string $puzzleName,
+        public int $piecesCount,
         public null|string $puzzleImage,
         public null|string $brandName,
         public RatingPortfolio $portfolio,

@@ -383,6 +383,31 @@ const scenarios = {
         await answer('discard');
         await isClosed();
     },
+    async 'the window: after "Keep editing" the focus is back on ×, its ring only for the keyboard'() {
+        await inWindow();
+        type('12');
+        const cross = field('cross');
+        const focused = [];
+        cross.addEventListener('focus', () => focused.push('focus'));
+        const { focus } = window.HTMLElement.prototype;
+        cross.focus = (options) => { focused.push(options); focus.call(cross, options); };
+        const presses = {
+            tap: { press: (on) => on.dispatchEvent(new Event('pointerdown', { bubbles: true })), options: { preventScroll: true, focusVisible: false } },
+            key: { press: (on) => on.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })), options: { preventScroll: true } },
+        };
+        for (const [by, { press, options }] of Object.entries(presses)) {
+            focus.call(cross);
+            press(cross);
+            click(cross);
+            await shown();
+            focus.call(question().querySelector('[data-leave-question-keep]'));
+            focused.length = 0;
+            press(document.activeElement);
+            await answer('keep');
+            assert.equal(document.activeElement, cross, by);
+            assert.deepEqual(focused, [options, 'focus'], by);
+        }
+    },
     async 'the window: back closes the question, not the form'() {
         await inWindow();
         type('12');

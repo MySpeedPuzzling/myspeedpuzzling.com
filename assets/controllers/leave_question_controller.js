@@ -3,6 +3,7 @@ import { Controller } from '@hotwired/stimulus';
 import { Modal } from 'bootstrap';
 import { askBeforeBack } from '../back_question.js';
 import { valuesOf } from '../form_set_aside.js';
+import { giveFocus } from '../give_focus.js';
 import { disposeBootstrapInstance } from '../left_page_release.js';
 import { ignoreSecondClick } from '../question.js';
 import { isPageAsBefore } from '../sheet_pull.js';
@@ -193,7 +194,7 @@ export default class extends Controller {
             if (this.asking === question) {
                 this.asking = null;
                 this.leave = null;
-                opener?.isConnected && opener !== document.body && opener.focus({ preventScroll: true });
+                opener?.isConnected && opener !== document.body && giveFocus(opener);
             }
         });
 

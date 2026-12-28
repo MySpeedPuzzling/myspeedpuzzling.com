@@ -374,6 +374,16 @@ const scenarios = {
         says('turbo:load', { url: HERE });
         assert.equal(shell.held, true);
     },
+    async 'after a redirect only the address is corrected, the page stays: a window opened there is held'() {
+        const shell = await page(WINDOWS + MODAL);
+        begins();
+        says('turbo:load', { url: NEXT });
+        await open();
+        assert.equal(shell.held, true);
+        shell.back();
+        await settle(20);
+        assert.deepEqual([$('.modal.show'), shell.held, shell.left], [null, false, 0]);
+    },
     async 'the iPhone does not answer: the visit still goes, and nothing holds Back while it waits'() {
         const shell = await page(WINDOWS + MODAL);
         const visits = [];

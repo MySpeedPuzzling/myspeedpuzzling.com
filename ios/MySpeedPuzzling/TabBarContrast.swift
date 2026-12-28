@@ -83,12 +83,13 @@ final class TabBarContrast: NSObject {
     private static var style: UIUserInterfaceStyle { Appearance.shared.bars.style }
 
     func wear(_ look: TabBarLook) {
-        plate.backgroundColor = UIColor { traits in
-            Palette.tabPlate.resolvedColor(with: traits).withAlphaComponent(look.opacity(dark: traits.userInterfaceStyle == .dark))
-        }
-        fill.backgroundColor = look.markerFill
+        let style = Self.style
+        let traits = UITraitCollection(userInterfaceStyle: style)
+        plate.backgroundColor = Palette.tabPlate.resolvedColor(with: traits).withAlphaComponent(look.opacity(dark: style == .dark))
+        // A plain colour, never one that follows the look by itself: the glass lays the system's grey over such a view
+        // (27.2 always, 26.1 from the launch to the first tap)
+        fill.backgroundColor = look.markerFill?.resolvedColor(with: traits)
         border.layer.borderWidth = look.lineWidth
-        let traits = UITraitCollection(userInterfaceStyle: Self.style)
         border.layer.borderColor = look.lineColor.resolvedColor(with: traits).cgColor
     }
 

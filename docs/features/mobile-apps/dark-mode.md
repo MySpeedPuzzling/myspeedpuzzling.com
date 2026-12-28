@@ -183,8 +183,8 @@ Open points:
 
 In a build only with `MSP_DARK_LOOK = YES` (`ios/Config/*.xcconfig`; `UIUserInterfaceStyle` follows from it: `Light` without the
 flag, `Automatic` with it). Without it the app does not name `appearance` and stays light everywhere, on a dark phone too. Walked on
-a simulator with iOS 26.1 (`DarkLookWalkTests`): launch, the first tap on every tab, a sheet, the menu, the phone changing under
-the open app. No light frame. Not on iOS 27 or on a real phone yet.
+the simulators with iOS 26.1 and 27.2 (`DarkLookWalkTests`): launch, the first tap on every tab, a sheet, the menu, the phone changing under
+the open app. No light frame. Not below iOS 26 or on a real phone yet.
 
 - **Which look:** `Look.swift` holds the rules above without any UIKit, tested on their own. `Appearance.swift` keeps one
   `PageLook` for each screen with a page and puts the look on that screen (`overrideUserInterfaceStyle`: the page, its web view, the
@@ -200,8 +200,9 @@ the open app. No light frame. Not on iOS 27 or on a real phone yet.
   (`refreshImages`): the glass bar shows an image that holds both looks always in its light one.
 - **Never load a screen's view early** (`paintGround`): a sheet's page gets its web view before it is presented, and `viewDidLoad`
   decides whether it is a sheet and gets the close button.
-- **Known on 26.1:** from the launch to the first tap on a tab the marker is lighter than it should be (#695270 instead of
-  #472A3B). Hiding the system's own marker under ours helped only in part.
+- **The marker and the plate of the tab bar get plain colours**, set anew when the bars change (`TabBarContrast.wear`). With a colour that
+  follows the look by itself the glass laid the system's grey over the marker: #684E67 instead of #472A3B, on 27.2 always, on
+  26.1 from the launch to the first tap; in the light the same.
 - **The logo** has a second picture, `public/img/speedpuzzling-logo-dark.svg`: the same drawing over one pale edge `#dfe5f2`. The bar, the
   start picture and the moving loading logo come from it (`tools/store-assets/icon/build_dark_logo.py`). In the bar the picture keeps
   its outer size, so nothing moves when the look changes; the start picture's drawing is as large as the light one.

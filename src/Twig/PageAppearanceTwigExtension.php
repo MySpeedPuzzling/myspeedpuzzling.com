@@ -12,7 +12,8 @@ use Twig\TwigFunction;
 /**
  * The dark look (docs/features/dark-mode.md): `dark_sheet_media()` - null when this page has no dark sheet, else the
  * `media` it has everywhere (its link, the first-paint colours, `theme-color`), `all` when the browser's owner chose
- * Dark. `appearance_told_to_shell()` and `page_never_turns()` are for native/_appearance.html.twig.
+ * Dark. `appearance_told_to_shell()` and `page_never_turns()` are for native/_appearance.html.twig, the others for the page
+ * Appearance (settings/appearance.html.twig), what leads there and the message of the first dark page.
  */
 final class PageAppearanceTwigExtension extends AbstractExtension
 {
@@ -30,6 +31,10 @@ final class PageAppearanceTwigExtension extends AbstractExtension
             new TwigFunction('dark_sheet_media', $this->darkSheetMedia(...)),
             new TwigFunction('appearance_told_to_shell', $this->pageAppearance->isToldToShell(...)),
             new TwigFunction('page_never_turns', $this->pageAppearance->neverTurns(...)),
+            new TwigFunction('appearance_offered', $this->pageAppearance->isOffered(...)),
+            new TwigFunction('appearance_link_at_foot', $this->pageAppearance->isLinkedAtFoot(...)),
+            new TwigFunction('appearance_may_tell', $this->pageAppearance->mayTellThatItFollows(...)),
+            new TwigFunction('appearance_setting', fn (): string => $this->pageAppearance->setting()->value),
         ];
     }
 

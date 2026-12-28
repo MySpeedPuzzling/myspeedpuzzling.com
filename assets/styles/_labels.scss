@@ -52,8 +52,10 @@
     }
 }
 
+$you-edge: $primary-on-dark !default;
+
 .label-pill--you {
-    border-color: $primary-on-dark;
+    border-color: $you-edge;
     color: $primary-ink;
 }
 

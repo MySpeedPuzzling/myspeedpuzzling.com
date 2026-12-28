@@ -68,7 +68,7 @@
                                             <span class="fw-bold" style="font-size: 0.95rem; line-height: 1.2;">{{ fr.voteCount }}</span>
                                         </div>
                                     {% elseif this.votesUsedThisMonth < 3 %}
-                                        <form method="post" action="{{ path('feature_request_vote', {'featureRequestId': fr.id}) }}" data-turbo="false">
+                                        <form method="post" action="{{ path('feature_request_vote', {'featureRequestId': fr.id}) }}" data-turbo-action="replace">
                                             <button type="submit" class="btn btn-outline-primary btn-sm d-flex flex-column align-items-center rounded-4 py-1 px-2" style="min-width: 44px;">
                                                 <i class="bi bi-caret-up-fill" style="font-size: 1rem; line-height: 1;"></i>
                                                 <span class="fw-bold" style="font-size: 0.95rem; line-height: 1.2;">{{ fr.voteCount }}</span>

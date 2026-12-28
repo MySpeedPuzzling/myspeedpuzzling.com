@@ -34,6 +34,7 @@ Ask what the place is.
 | the chosen tab | no ground: words `$ink`, under them 3 px `$primary` | |
 | **A word or an icon** | | |
 | names, titles, numbers | `$ink` | `$gray-900` |
+| a word on a ground in a word's colour (`$ink`, `$success-ink`: a pressed chip); that ground is light in the dark | `$on-ink` | white |
 | sentences | `$text` | `$gray-700` |
 | a small grey word | `$text-soft` | its own |
 | words in a locked field | `$text-soft` | its own |
@@ -68,6 +69,12 @@ A part of a window has no ground or `$fill`; only what covers something that scr
 | `darken($line, 5%)`, a word or a line | `word-darken($line, 5%)` |
 | the edge of a filled button | the same sum as its ground: it stays |
 | `mix($primary, $white, 9%)`, a ground | `mix($primary, $card, 9%)` |
+
+## No custom properties yet
+
+A name is a Sass variable, not a `--name` in `app.css`, until after 28 February 2027: the pages of online events use the same file.
+**The one exception is `--chart-…`** (`_chart-colours.scss`): a chart is drawn on a canvas, which knows no Sass, and nothing but the chart
+script reads them, so no page can look different because of them (`ChartColourTest`).
 
 ## The guard
 

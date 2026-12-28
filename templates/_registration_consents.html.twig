@@ -1,11 +1,9 @@
 {# The two boxes of every sign-up (the e-mail form renders the same ones through RegistrationFormType):
    the terms are required (checked by the controller - the forms have novalidate, so the error shows
    under the box, translated), the newsletter starts unticked - its legal basis is consent (privacy
-   policy §10). The links open in a new tab so the page stays put. #}
+   policy §10). #}
 {% set terms_missing = terms_missing|default(false) %}
-{% set terms_words -%}
-    {{ 'auth.register.terms'|trans({'%terms_url%': path('terms_of_service'), '%privacy_url%': path('privacy_policy')})|raw }}
-{%- endset %}
+{% set terms_words = include('_registration_terms.html.twig') %}
 {{ include('form/_choice.html.twig', {
     id: id_prefix ~ '-terms',
     name: 'terms',

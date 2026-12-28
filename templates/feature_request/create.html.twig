@@ -14,7 +14,7 @@
     <p class="text-muted">{{ 'feature_requests.create_help'|trans }}</p>
 
     {% form_theme form 'form/fields.html.twig' %}
-    {{ form_start(form) }}
+    {{ form_start(form, {attr: is_native_app() ? {'data-turbo-action': 'replace'} : {}}) }}
         {% embed 'form/_section.html.twig' %}
             {% block fields %}
                 {{ form_row(form.title) }}

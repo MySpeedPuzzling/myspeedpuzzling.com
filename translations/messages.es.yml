@@ -24621,7 +24621,7 @@ settings:
         not_saved: "Sin guardar"
         discard: "Descartar"
         leave_title: "¿Salir sin guardar?"
-        leave_text: "Los cambios de tu perfil aún no están guardados."
+        leave_text: "Tus cambios aún no están guardados."
         keep_editing: "Seguir editando"
         preview: "Cómo te ven los demás"
     profile_link:

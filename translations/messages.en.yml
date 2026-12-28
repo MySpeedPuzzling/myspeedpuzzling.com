@@ -24878,7 +24878,7 @@ settings:
         not_saved: "Not saved yet"
         discard: "Discard"
         leave_title: "Leave without saving?"
-        leave_text: "Your changes to your profile are not saved yet."
+        leave_text: "Your changes are not saved yet."
         keep_editing: "Keep editing"
         preview: "How others see you"
     profile_link:

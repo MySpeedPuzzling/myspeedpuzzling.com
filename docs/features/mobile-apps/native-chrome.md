@@ -608,7 +608,8 @@ asks too, with the page's own window - one question everywhere, no texts in the 
 - **The page decides** (`leave-guard`, `native_leave_guard_controller.js`): its own controller sets `held` while something is
   not saved, on Edit profile from `isUnsaved()` (`profile_form_controller.js`). Not `mspHasUnsavedWork()`: that guess is good
   enough to keep a tab where it is, a wrong yes here would hold Back on every form. Another page joins by putting the
-  controller on its element, setting `data-native-leave-guard-held-value` and answering `native-leave-guard:back`.
+  controller on its element, setting `data-native-leave-guard-held-value` and answering `native-leave-guard:back`. Five forms
+  do since 2026-12-28 (`leave_question_controller.js`, `docs/design-system/windows.md` "Leaving with something not saved").
 - **The shell holds Back only while `held`**, so an untouched page keeps the system's swipe and predictive Back.
   - iOS (`LeaveGuardComponent.swift`): `backAction` on the bar's Back; the stack's swipes are off and a swipe from the edge
     asks instead; the long press of Back has no menu of the screens below (choosing one popped past `backAction`).

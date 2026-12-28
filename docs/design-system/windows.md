@@ -86,3 +86,17 @@ system's box. Whether to ask at all or to offer Undo: [undo.md](../features/undo
 - A question with a count, a small choice or a third answer stays a window of the page and looks the same, in the apps too (28px
   corners there): `_question_window.html.twig`. Three answers stand under each other everywhere: the main one, the other one
   outlined, Cancel. An answer that loses something is never the quiet Cancel ("Discard" is outlined).
+
+### Leaving with something not saved
+
+A form that starts empty keeps its words quietly (`assets/kept_words.js`) and asks nothing. A form that changes something already
+saved asks "Leave without saving?" (`_leave_question.html.twig`, `leave_question_controller.js`): editing a result, a hidden result,
+an offer, the offers' settings, an artist's page. Edit profile asks the same with its own script.
+
+- "Keep editing" is the coral one, "Discard" white with red words. Back and a tap beside it keep editing. The same window in the
+  apps, not the system's box.
+- **Leaving with changes asks, only a button that says Discard does not.** So Cancel asks too, and in a window its ×, Escape and
+  a tap beside it. Nothing changed (or changed back): nobody is asked.
+- Never at Save, nor after Delete, which has a question of its own. A form that came back refused is not saved: it asks.
+- It stands over the form's window, which stays as it is under it. Closing the tab and a reload ask in the browser's own words.
+- What it does not catch: a second tap on the same tab of the apps, a push message, the app closed by the phone.

@@ -24618,7 +24618,7 @@ settings:
         not_saved: "Noch nicht gespeichert"
         discard: "Verwerfen"
         leave_title: "Ohne Speichern verlassen?"
-        leave_text: "Die Änderungen an deinem Profil sind noch nicht gespeichert."
+        leave_text: "Deine Änderungen sind noch nicht gespeichert."
         keep_editing: "Weiter bearbeiten"
         preview: "So sehen dich andere"
     profile_link:

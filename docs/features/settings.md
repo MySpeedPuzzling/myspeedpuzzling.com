@@ -38,7 +38,8 @@ the apps have their own Back (`web-back`).
   ended, when there is no way back (`settings_ask_controller.js`). Private needs a membership: the server refuses to turn it
   on without one, turning it off is always allowed.
 - **Edit profile never loses typed text in silence**: Save sticks to the bottom with "Not saved yet" and Discard, a link and
-  the browser's Back ask "Leave without saving?", a reload asks the browser's own question (`profile_form_controller.js`).
+  the browser's Back ask "Leave without saving?", a reload asks the browser's own question (`profile_form_controller.js`;
+  other forms: `docs/design-system/windows.md` "Leaving with something not saved").
   Back changes the address before anybody is asked: the script listens before Turbo does (browsers call the window's
   listeners in the order they were added, capture or not), puts the address back and then asks. The apps' own Back asks
   from 1.2.1 (`leave-guard`, `docs/features/mobile-apps/native-chrome.md` "Back over unsaved text").

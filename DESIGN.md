@@ -342,7 +342,8 @@ real links that keep their place from page to page. → [long-lists.md](docs/des
 view. A window's own stylesheet sets no corners, shadow or place. → [windows.md](docs/design-system/windows.md)
 
 **The Question Rule.** Before something is gone the website asks in its own small window: the question as the title, what happens
-as the text, the button says what it does ("Delete", never "OK"). The apps ask with the system's box.
+as the text, the button says what it does ("Delete", never "OK"). The apps ask with the system's box. "Leave without saving?" is the
+page's own window everywhere, and only over something already saved.
 → [windows.md](docs/design-system/windows.md#questions-before-something-is-gone)
 
 **The Message Rule.** What the site says after you did something stands *at the place* when the thing is on the screen; *floats*, short and

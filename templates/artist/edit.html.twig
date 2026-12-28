@@ -24,7 +24,9 @@
             <p class="text-muted">{{ 'artists.edit.intro'|trans }}</p>
             <p><a class="text-decoration-none" href="{{ path('artist_detail', {slug: artist.slug}) }}">{{ 'artists.edit.view_page'|trans }}</a></p>
 
-            <div class="card my-3">
+            {% import '_leave_question.html.twig' as leave_question %}
+            <div class="card my-3" {{ leave_question.guard(true) }}>
+                {{ leave_question.window() }}
                 <div class="card-body">
                     {% form_theme form 'form/fields.html.twig' %}
                     {{ form_start(form) }}

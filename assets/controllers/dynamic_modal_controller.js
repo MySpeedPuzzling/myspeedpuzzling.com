@@ -509,6 +509,11 @@ export default class extends Controller {
             this.pendingOpen = false;
         }
 
+        // It stays: what is in it asks first (leave_question_controller.js)
+        if (event.defaultPrevented) {
+            return;
+        }
+
         this.transition = 'hiding';
     };
 

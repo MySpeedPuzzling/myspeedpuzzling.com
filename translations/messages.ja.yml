@@ -24610,7 +24610,7 @@ settings:
         not_saved: "まだ保存されていません"
         discard: "破棄"
         leave_title: "保存せずに移動しますか？"
-        leave_text: "プロフィールの変更はまだ保存されていません。"
+        leave_text: "変更はまだ保存されていません。"
         keep_editing: "編集を続ける"
         preview: "他の人からの見え方"
     profile_link:

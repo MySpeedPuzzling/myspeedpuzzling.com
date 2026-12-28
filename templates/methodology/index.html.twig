@@ -219,7 +219,7 @@ skill_score = weighted_median(weighted_percentiles, age_weights)
                     <div class="col-6 col-md-3 col-lg">
                         <div class="text-center">
                             <span class="badge badge-skill-{{ tier.key }} methodology-tier w-100 py-2 text-wrap">
-                                <svg class="rank-icon" width="24" height="24" style="color: var(--cz-white)"><use href="/rank-icons-sprite.svg#rank-{{ tier.key }}"/></svg>
+                                <svg class="rank-icon" width="24" height="24"><use href="/rank-icons-sprite.svg#rank-{{ tier.key }}"/></svg>
                                 {{ ('puzzle_intelligence.skill.tiers.' ~ tier.key)|trans }}
                             </span>
                             <div class="fs-sm text-muted mt-1">{{ tier.top is null ? 'puzzle_intelligence.methodology.tier_bottom'|trans({'%percent%': 0.25|format_percent_number}) : 'puzzle_intelligence.skill.percentile_label'|trans({'%percent%': (tier.top / 100)|format_percent_number}) }}</div>

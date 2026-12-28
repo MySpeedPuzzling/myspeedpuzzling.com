@@ -5,8 +5,9 @@
  * know them until the events of February 2027 are over: the whole list goes after 28 Feb 2027 (docs/TODO.md), and with it
  * this file and the class.
  *
- * Two things there have a colour of their own that this never touches: the stage's "Leave?" (.online-stage-leave) and the
- * panels of the compete page (.compete-…-backdrop).
+ * Three things have a colour of their own that nothing here touches, before or after: the organisers' question
+ * (`dialog.question`, _question.scss), the stage's "Leave?" (.online-stage-leave) and the compete page's panels
+ * (.compete-…-backdrop).
  */
 const PAGES_AS_BEFORE = 'body.links-as-before, [data-controller~="results-desk"], [data-controller~="participants-sheet"]';
 const WINDOWS_AS_BEFORE = '[data-online-control-target="endDialog"], [data-advance-qualified-target="modal"]';

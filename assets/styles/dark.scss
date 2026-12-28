@@ -342,7 +342,10 @@ $ins-ref-soft:                 $active-player-ground;
 .bg-white,
 .bg-light,
 .bg-body { background-color: $card !important; }
-.text-dark { color: $ink !important; }
+.text-dark,
+.link-dark,
+.link-dark:hover,
+.link-dark:focus { color: $ink !important; }
 .text-light { color: #fff !important; } // words on coral
 
 // A sheet of its own that comes after this one (live_refresh.scss): the countdown over a list

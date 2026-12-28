@@ -499,6 +499,7 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
     }
 
     override fun onDestroyView() {
+        windowIsOver = false
         firstPageLimit.stop()
         errorState.viewGone()
         ShellTrail.sheet(opened = false, tab = navigator.configuration.name, location = location)
@@ -512,6 +513,27 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
         val sheet = dialog as? BottomSheetDialog ?: return
         sheet.behavior.skipCollapsed = true
         sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        sheet.behavior.isDraggable = !windowIsOver
+    }
+
+    private var windowIsOver = false
+
+    /**
+     * The page opened a window over itself, or closed it (OverlayComponent). A sheet's page is as tall as its content and
+     * the sheet scrolls it, so a window over it was as tall too: its text could not scroll, and every move pulled the
+     * sheet. While one is open, the page is as tall as what shows of it and the sheet keeps still
+     */
+    fun windowOver(open: Boolean) {
+        if (windowIsOver == open) return
+        windowIsOver = open
+        view?.findViewById<SheetScrollView>(dev.hotwire.navigation.R.id.hotwire_webView_container)?.windowIsOver = open
+        (dialog as? BottomSheetDialog)?.behavior?.isDraggable = !open
+    }
+
+    /** A new page, or none: nothing of the old one is open any more */
+    private fun nothingIsOver() {
+        HeldBack.releaseFor(this)
+        windowOver(false)
     }
 
     override fun onWebViewAttached(webView: HotwireWebView) {
@@ -534,6 +556,7 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
 
     // A sign-in / sign-out in a sheet starts in front: its report counts even after a quick switch of tab
     override fun onVisitStarted(location: String) {
+        nothingIsOver()
         (activity as? MainActivity)?.visitStarted(navigator)
         ShellTrail.visitStarted(navigator.configuration.name, location, coldBoot = false)
         super.onVisitStarted(location)
@@ -543,6 +566,7 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
     }
 
     override fun onColdBootPageStarted(location: String) {
+        nothingIsOver()
         (activity as? MainActivity)?.visitStarted(navigator)
         ShellTrail.visitStarted(navigator.configuration.name, location, coldBoot = true)
         super.onColdBootPageStarted(location)
@@ -572,6 +596,7 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
         errorState.retry(showsErrorScreen, online) { refresh(displayProgress = true) }
 
     override fun onVisitErrorReceived(location: String, error: VisitError) {
+        nothingIsOver()
         firstPageLimit.stop()
         failedLocation = location
         showsErrorScreen = true

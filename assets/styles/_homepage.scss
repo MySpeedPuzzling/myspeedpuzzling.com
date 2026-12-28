@@ -10,7 +10,7 @@
 .home-hero {
     position: relative;
     overflow: hidden;
-    background: $card;
+    background: $page;
 }
 
 .home-hero-container {
@@ -70,7 +70,7 @@
     gap: .625rem;
     padding: .5rem 1.125rem .5rem .5625rem;
     border-radius: 999px;
-    background: $card;
+    background: $raised;
     box-shadow: $shadow-pill;
     font-size: .9375rem;
     line-height: 1.3;
@@ -98,7 +98,7 @@
 
 // No covers yet (a young catalogue, dev): the blush ground the hero always had
 .home-hero--plain {
-    background-image: linear-gradient(180deg, $card 0%, $primary-tint 100%);
+    background-image: linear-gradient(180deg, $page 0%, $primary-tint 100%);
 }
 
 // Today in the community: lifted onto the hero's fade
@@ -322,8 +322,8 @@
 
     .btn-outline-light:hover {
         color: $primary;
-        background: $card;
-        border-color: $behind;
+        background: $stays-white;
+        border-color: $stays-white;
     }
 }
 

@@ -89,6 +89,20 @@ final class NativeSideMenuTest extends WebTestCase
         }
     }
 
+    public function testInstagramAndGitHubCloseHelp(): void
+    {
+        $help = $this->menu($this->browser())->filter('[data-testid="side-menu-help"] a.menu-line');
+
+        self::assertSame(['Instagram', 'GitHub'], array_slice($help->each(static fn (Crawler $line): string => $line->text()), -2));
+        self::assertSame([
+            'https://www.instagram.com/myspeedpuzzling/',
+            'https://github.com/MySpeedPuzzling/myspeedpuzzling.com',
+        ], array_slice($help->each(static fn (Crawler $line): string => (string) $line->attr('href')), -2));
+        // The sign of a way out of the app, on these two only
+        self::assertCount(2, $help->filter('.bi-box-arrow-up-right:last-child'));
+        self::assertCount($help->count() - 2, $help->filter('.bi-chevron-right'));
+    }
+
     public function testOnlyModeratorsOpenThePageModeration(): void
     {
         $browser = $this->browser(PlayerFixture::PLAYER_REGULAR);

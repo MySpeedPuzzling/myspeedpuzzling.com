@@ -106,7 +106,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Home still starts at the top.** **Why:** ours: it comes back with its first few cards and what came meanwhile on top of
   them, so the old place would be another card or the footer.
 
-### After editing a result you are where you were (`editback`, 27 December, being built)
+### After editing a result you are where you were (`editback`, 27 December, live)
 
 - **What:** you edit a result in the window over a list. The window closes, the list stands at the same height with the rows
   you had opened, and "Edited information has been saved." floats over it. The same after deleting it in the window, and after
@@ -114,6 +114,9 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The problem:** the list started at the top again and was short again. From Recent activity you ended on another page.
 - **Why this one:** Jan's choice, his reason is not recorded. Ours for the window: the list stays under it, so no address has to
   travel along.
+- **Delete in the "…" menu of a row** keeps the place too. It led to the top of your results, without your filters.
+- **A row of My data opens the window on a phone too**, not only from the wide table. **Why:** a page could only lead back to the
+  top of the list. The page is still there for a new tab.
 - **When your filter leaves the result out now**, the message says that instead: "Saved. Your filter now hides this result."
   Else a changed result would just be gone. **Turned down:** that sentence after the usual message, four lines on a small phone.
 - **When the order moves it**, the page stays where it is and does not go after the row.
@@ -238,7 +241,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** grey boxes with the words inside (long words cut, grey can look locked); words on the left (long words and
   long answers fight for one line; right for the lists of Settings).
 
-### No empty line in a field (27 December, being built)
+### No empty line in a field (27 December, live)
 
 - **What:** "Who can see it?" of a new collection in the add form offers its answers only, "Only me" is chosen. The line under
   the countries a seller ships to says "Search".
@@ -311,7 +314,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Lost:** a name that just fills the field takes two lines also without the cursor. The pages of online events stay as they
   were until 28 February.
 
-### The day a new result starts with (27 December, being built)
+### "Mark as solved" takes your today, and the calendar marks it (28 December, being built)
+
+- **What:** "Mark as solved" and scanning many boxes take today where the player is. The activity calendar marks the day it is
+  where the viewer is and ends with their month.
+- **The problem:** without a time zone in the profile a morning in New Zealand was "in the future" and refused. The calendar
+  marked the server's day: in the evening in America tomorrow, and on the last evening of a month already the next month.
+- **Why this one:** ours. Without a time zone the country says enough: the latest day it has there. Only without a country any day
+  that has begun somewhere is taken, because a wrong refusal is worse than a day one too late.
+- **Turned down:** the latest day anywhere for everybody without a time zone. On New Year's Eve it would offer next year to most
+  players in Europe and America.
+
+### The day a new result starts with (27 December, live)
 
 - **What:** "Date completed" of a new result starts with today where the player is. The device decides, and the time zone in the
   profile is the first guess. A date somebody typed or picked is never changed.
@@ -323,7 +337,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   date: empty means "I do not remember the date", and today would undo that answer.
 - **Lost:** right after midnight the form offers the new day, also for a puzzle finished ten minutes before.
 
-### The event list while you type (27 December, being built)
+### The event list while you type (27 December, live)
 
 - **What:** the events that match stay in the order of the whole list: live now, just over, coming up. The dates of a series
   come after them.
@@ -440,3 +454,13 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 
 - **What:** its button is white. **Why this one:** ours: it often stood under another coral button that does the same (14).
   The bar is still always there.
+
+### Light or dark (`appr`, `dsw`, 28 December, behind `DARK_MODE`)
+
+- **What:** a small page "Appearance" for everybody: Automatic, Light, Dark, big marks one under another, saved at once. The way
+  there is at the foot of every page beside the language, in the apps' menu above "Language" and in Settings. Dark comes by
+  itself with the phone, and the first dark page says so once, with "Change".
+- **Why this one:** Jan's picks. The choice belongs to the phone and not to the account, so it needs no sign-in.
+- **Ours:** "phone" only on a phone, "device" on everything wider: on a computer or an iPad "your phone" would be wrong. The quiet
+  word before the arrow in the menu is there whole or not at all, because a cut word says nothing. No link at the foot of a page
+  that never turns, where the choice would seem broken.

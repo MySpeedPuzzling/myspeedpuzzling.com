@@ -74,7 +74,8 @@
         min-height: 1.25rem;
     }
 
-    > .bi-chevron-right {
+    > .bi-chevron-right,
+    > .bi-box-arrow-up-right {
         flex: none;
         color: $quiet;
         font-size: .75rem;
@@ -84,6 +85,46 @@
             display: none;
         }
     }
+
+    // It leaves the app
+    > .bi-box-arrow-up-right {
+        font-size: 1rem;
+    }
+}
+
+// A card without a heading of its own
+.side-menu-look,
+.native-menu-look {
+    margin-top: 1.25rem;
+}
+
+// How it is set now, quietly before the arrow. It has only the room the words leave: a word that does not fit goes to a
+// second line nobody sees, so it is there whole or not at all
+.menu-line-value {
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    min-width: 0;
+    height: 1.3em;
+    overflow: hidden;
+    color: $text-soft;
+    font-size: .875rem;
+    white-space: nowrap;
+
+    &::before {
+        content: "";
+        width: 0;
+        height: 1.3em;
+    }
+
+    .has-large-letters & {
+        display: none;
+    }
+}
+
+.menu-line-words:has(+ .menu-line-value) {
+    flex: 0 1 auto;
 }
 
 .menu-line-words {

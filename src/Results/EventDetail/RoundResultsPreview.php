@@ -15,7 +15,8 @@ use SpeedPuzzling\Web\Results\RoundResult;
  * event page"): on an event or edition page with two or more rounds the latest finished round, on a series page the
  * latest finished edition's. The same rows, in the same order and with the same rules, as the round results page shows
  * first - the organiser's published official results when there are some, else the round's results (GetRoundResults:
- * blocked players hidden, private players masked by the partial, suspicious times left out, anonymous teams kept).
+ * blocked players hidden, private players masked by the partial, suspicious times left out, anonymous teams kept). Where
+ * the organizer's results were imported only they are shown, also when they are fewer than three.
  */
 readonly final class RoundResultsPreview
 {

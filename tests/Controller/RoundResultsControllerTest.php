@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionSeriesFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\SeriesEditionScenario;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\RoundCategory;
@@ -94,6 +95,27 @@ final class RoundResultsControllerTest extends WebTestCase
 
         self::assertCount(2, $rows);
         self::assertSame(['2025-03-04'], $rows->filter('time.times-fact')->each(static fn ($time): null|string => $time->attr('datetime')));
+    }
+
+    /**
+     * The organizer's only result is the slower one: it is the first row with the place 1, the other time follows under a
+     * line that says why it has none
+     */
+    public function testATimeBesideTheOrganizersResultsStandsUnderItsOwnLine(): void
+    {
+        $browser = self::createClient();
+        $this->startQualificationRound();
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE puzzle_solving_time SET created_via = 'event_import' WHERE id = :id",
+            ['id' => PuzzleSolvingTimeFixture::TIME_09],
+        );
+
+        $crawler = $browser->request('GET', self::QUALIFICATION_URL);
+
+        $this->assertResponseIsSuccessful();
+        self::assertSame(["Added by puzzlers, not in the organiser's results"], $crawler->filter('.times-section')->each(static fn ($row): string => trim($row->text())));
+        self::assertSame(['1', ''], $crawler->filter('[data-round-result-rank]')->each(static fn ($cell): string => trim($cell->text())));
+        self::assertCount(1, $crawler->filter('.times-section + [data-round-result-status="finished"]'));
     }
 
     public function testLocalizedUrl(): void

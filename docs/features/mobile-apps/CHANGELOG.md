@@ -48,6 +48,8 @@ installed version.
   dark theme: `Palette.swift` and `res/values/palette.xml`. Nothing looks different *(both)*
 - The whole app lies on one card that can be moved aside, the groundwork for the new menu. Nothing looks different *(iOS)* -
   [native-chrome.md](native-chrome.md) "The card"
+- A window inside a sheet, like the terms over the sign-up form: its text scrolls, a pull no longer closes the sheet, and Back
+  closes the window first, so what was typed stays *(Android)* - [rc-fixes.md](rc-fixes.md) "A window inside a sheet"
 - The questions for the camera and the microphone name what online competitions use today: the camera for the live video
   of a solve and on the Stage, the microphone in the Lounge, on the Stage and in the microphone test. Both still named the live studio, which is
   retired; six languages, and the Notes for Review say the same (`ios/fastlane/metadata/review_information/notes.txt`).
@@ -72,8 +74,8 @@ installed version.
 - The dark look of the app itself: both bars, sheets, dialogs, the start picture and the loading logo follow the page in front
   (Automatic, Light or Dark). Off in every build until it has been walked (`msp.darkLook`) *(Android)* -
   [dark-mode.md](dark-mode.md) "As built on Android"
-- The bundled path configuration says which addresses stay light in the dark look (`look: light`): online events, the Puzzled
-  story, printed sheets and the organisers' guide. Nothing reads it yet, and the dark look is closed on the website *(both)* -
+- The bundled path configuration says which addresses stay light in the dark look (`look: light`): online events, the Results
+  desk, the participants sheet, the Puzzled story, printed sheets and the organisers' guide. Nothing reads it yet, and the dark look is closed on the website *(both)* -
   [dark-mode.md](../dark-mode.md) "What the apps are told"
 - The bundled path configuration knows the Broadcast's director page - no pull to refresh while it is on air. Hosts run it
   on a computer; the server's rules bring it to every installed version already *(both)* -

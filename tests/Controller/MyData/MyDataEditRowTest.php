@@ -527,12 +527,12 @@ final class MyDataEditRowTest extends WebTestCase
 
         self::assertSame('/en/my-data/cell/result/' . $timeId, $row->attr('data-cell-url'));
         self::assertSame('/en/my-data/result/' . $timeId . '?return=' . $here, rawurldecode((string) $row->attr('data-row-url')));
-        // From the table the sheet opens in the modal, from the phone's list as a page
+        // From the table and from the phone's list the sheet opens in the modal, so the list stays where it is
         self::assertSame($row->attr('data-row-url'), $row->filter('[data-testid="my-data-open-row"]')->attr('href'));
         self::assertSame('modal-frame', $row->filter('[data-testid="my-data-open-row"]')->attr('data-turbo-frame'));
         $item = $crawler->filter('[data-testid="my-data-item"][data-row-id="' . $timeId . '"]');
         self::assertSame($row->attr('data-row-url'), $item->attr('href'));
-        self::assertNull($item->attr('data-turbo-frame'));
+        self::assertSame('modal-frame', $item->attr('data-turbo-frame'));
 
         $cells = [];
 

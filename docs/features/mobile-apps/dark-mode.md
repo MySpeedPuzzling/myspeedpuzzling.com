@@ -173,10 +173,10 @@ Open points:
 - **A tab bar shared by all tabs** takes the look of the page in front. A light event page over a dark tab changes it for as long
   as it is in front.
 - **Which addresses get `look: "light"`:** the routes of `Services\OnlineEventPages` (#1906), the one place that also sets the body
-  class `links-as-before`, and the small layouts named above. As whole-path patterns (`NativePathConfiguration::exactPatternsFor()`):
-  `patternsFor()` matches by the fixed beginning, so the printed labels of a collection (`/en/collection/{id}/labels`) would keep
-  every page of a collection light, the printed puzzle plan every page of managing a league, and the same with the display
-  editor. The website's pull request brings it with both bundled copies. Not in it yet, decided later: the analytics
+  class `links-as-before`, there also the Results desk and the participants sheet (`routesStayingLight()`: light, without that
+  class), and the small layouts named above. As whole-path patterns (`NativePathConfiguration::exactPatternsFor()`):
+  `patternsFor()` matches by the fixed beginning, and `series_online_timing` begins with `/en/series`, so every series page
+  would stay light. The website's pull request brings it with both bundled copies. Not in it yet, decided later: the analytics
   studio, start and stop of the organisers' round stopwatch, `competitor_pages_live_results`
 
 ## What the trial showed
@@ -202,8 +202,9 @@ with WebView 133 (emulator), each on a light and on a dark phone. Not tried: our
 
 ## As built on Android (off by default)
 
-In a build only with `-Pmsp.darkLook=true`. Without it the app does not name `appearance` and stays light, on a dark phone too. Not tried
-on a phone yet.
+In a build only with `-Pmsp.darkLook=true`. Without it the app does not name `appearance` and stays light, on a dark phone too. Walked on
+an emulator with Android 16: launch, all tabs, sheets, search, menu, a question, the phone changing under the open app; no light frame
+in a recording of the cold start and the first tap on every tab. Not on an older Android or a real phone yet.
 
 - **Which look:** `Look.kt` holds the rules above, tested on their own; the same cases as the iPhone's. `AppLook.kt` keeps one `PageLook`
   for each screen with a page, and the whole app wears the look of the page in front of the tab in front.
@@ -211,6 +212,10 @@ on a phone yet.
   the screen is painted again: the signs of the system bars, the tab bar, the top bar, the menu. A screen, sheet, dialog or menu made
   later takes the theme as it is then. Colours are read from the activity's theme (`Palette.host`): Material wraps some views
   in a copy of the theme that stays as it was.
+  What Material and Hotwire draw black by themselves is coloured by us in the dark: ← and ✕ (`AppLook.paintWayOut`), a word in the top
+  bar such as "Sign in" (`Palette.barWords`).
+- **While a question is open** (`confirm()`), the page stands still: when the phone changes then, the bars turn at once and the page
+  after the answer.
 - **The page** is told by `webView.dispatchConfigurationChanged` after the theme changed (`AppLook.tell`).
 - **The wait** before a silent page counts as light is 1.5 s after it has rendered (`PageLook.WAIT_MS`), a guess until it is measured in
   our own shell.

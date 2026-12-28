@@ -77,7 +77,9 @@ Tests: `ResultRowNumbersTest`.
 3. The people of a pair or team: two, then "+2".
 4. Pills and facts: first the pills (needs verification, 1st try, Unboxed, Solved N×, the team, the camera) with PPM at the end of
    the line, on the next line the place, the best time or the estimated finish time. **Applause and comments stand at the bottom right in every
-   row**, beside the last line: the facts leave them the room and wrap.
+   row**, beside the last line. PPM takes its room from the pills alone, applause and ⋯ theirs from the last words
+   alone; every line between them is as wide as the row, so "best 00:30:00 · #32 of 34 · top 94.2%" needs two lines at 360 px, not three. In a row without pills
+   (Recent activity) only the day leaves them the room.
 
 What keeps it short:
 

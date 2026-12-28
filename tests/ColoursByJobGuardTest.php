@@ -28,14 +28,16 @@ final class ColoursByJobGuardTest extends TestCase
 
     public function testNewStylesSayWhatAColourIsFor(): void
     {
+        /** @var array{unused: list<string>, changes: array<string, list<array{line: int, property: string, from: string, to: string, hint: null|string}>>, left: array<string, list<array{line: int, property: string, from: string}>>} $found */
+        $found = self::node([self::ROOT . '/assets/build/colours-by-job.js', '--json', self::ROOT]);
+
         if (!is_file(self::LEFT)) {
-            self::expectNotToPerformAssertions();
+            // The renaming has places it would get wrong and knows them by their selector: one that moved is said here, before it
+            self::assertSame([], $found['unused'], 'EXCEPTIONS in assets/build/colours-by-job.js that find no place any more');
 
             return;
         }
 
-        /** @var array{changes: array<string, list<array{line: int, property: string, from: string, to: string, hint: null|string}>>, left: array<string, list<array{line: int, property: string, from: string}>>} $found */
-        $found = self::node([self::ROOT . '/assets/build/colours-by-job.js', '--json', self::ROOT]);
         /** @var array<string, int> $allowed */
         $allowed = json_decode((string) file_get_contents(self::LEFT), true, flags: JSON_THROW_ON_ERROR);
         $problems = [];
@@ -94,7 +96,10 @@ final class ColoursByJobGuardTest extends TestCase
         yield 'a custom property' => ['.a { --#{$prefix}btn-bg: #{$white}; }', '.a { --#{$prefix}btn-bg: #{$button}; }'];
         yield 'a name of the file' => ['$lg-ink: $gray-900 !default;', '$lg-ink: $ink !default;'];
         yield 'a comment' => ["// color: \$gray-900\n/* color: \$gray-900; */", "// color: \$gray-900\n/* color: \$gray-900; */"];
-        yield 'white words stay white' => ['.a { color: $white; }', '.a { color: $white; }'];
+        yield 'white words, rings and ticks stay white' => [
+            '.a { color: $white; outline: 2px solid $white; } .b { border: solid $white; border-width: 0 2px 2px 0; }',
+            '.a { color: $white; outline: 2px solid $white; } .b { border: solid $white; border-width: 0 2px 2px 0; }',
+        ];
         yield 'the greys themselves' => ['$gray-900: #2b3445 !default;', '$gray-900: #2b3445 !default;'];
     }
 
@@ -113,6 +118,20 @@ final class ColoursByJobGuardTest extends TestCase
         self::assertSame([['line' => 3, 'property' => 'background', 'from' => '$white']], $result['left']);
     }
 
+    public function testAnExceptionKnowsItsPlaceByTheSelector(): void
+    {
+        $exceptions = [['.menu', 'white', 'raised'], ['.row &__line', 'gray-300', 'line']];
+
+        self::assertSame(
+            '.menu { color: $ink; background: $raised; .card { background: $card; } } .big-menu { background: $card; }',
+            self::rename('.menu { color: $gray-900; background: $white; .card { background: $white; } } .big-menu { background: $white; }', $exceptions)['source'],
+        );
+        self::assertSame(
+            '.row { background: $track; &__line { background: $line; } }',
+            self::rename('.row { background: $gray-300; &__line { background: $gray-300; } }', $exceptions)['source'],
+        );
+    }
+
     public function testASecondRunChangesNothing(): void
     {
         foreach (self::places() as [, $after]) {
@@ -121,12 +140,14 @@ final class ColoursByJobGuardTest extends TestCase
     }
 
     /**
+     * @param list<array{string, string, string}> $exceptions
+     *
      * @return array{source: string, changes: list<array<string, mixed>>, left: list<array<string, mixed>>}
      */
-    private static function rename(string $scss): array
+    private static function rename(string $scss, array $exceptions = []): array
     {
         /** @var array{source: string, changes: list<array<string, mixed>>, left: list<array<string, mixed>>} $result */
-        $result = self::node([__DIR__ . '/colours-by-job-harness.mjs'], $scss);
+        $result = self::node([__DIR__ . '/colours-by-job-harness.mjs'], json_encode(['scss' => $scss, 'exceptions' => $exceptions], JSON_THROW_ON_ERROR));
 
         return $result;
     }

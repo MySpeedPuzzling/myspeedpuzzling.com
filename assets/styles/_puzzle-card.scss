@@ -291,6 +291,13 @@ $puzzle-card-line: rgba($primary, .28);
     .puzzle-card-waiting-numbers {
         min-height: 3.6625rem;
         margin-bottom: .875rem;
+
+        // Three lines with large letters, as above; "Nobody has a time yet" has no numbers
+        &:not(.is-empty) {
+            @container (max-width: 15.5rem) {
+                min-height: 7.4875rem;
+            }
+        }
     }
 
     .puzzle-status-toggle-disc {

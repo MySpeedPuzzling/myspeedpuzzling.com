@@ -25,9 +25,9 @@ const HANDLE = '<template id="sheet-handle"><button type="button" class="sheet-h
 const shell = (id, attributes, inside) => `<div class="modal fade" id="${id}" tabindex="-1" ${attributes}><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">${inside}</div></div></div>`;
 const { window } = new JSDOM(`<!doctype html><html><body data-controller="players-card">
     <a id="anna" href="/anna" data-player-card="/card/anna">Anna</a><a id="tom" href="/tom" data-player-card="/card/tom">Tom</a>
-    <div class="puzzle-row" id="harbour"><a id="harbour-picture" href="/harbour?people=2" data-opens-puzzle-card="/card/harbour" data-card-name="Harbour" data-card-facts="500 pieces" data-card-box="two"><img id="harbour-box"></a>
+    <div class="puzzle-row" id="harbour"><img id="somebody" src="/somebody.jpg"><a id="harbour-picture" href="/harbour?people=2" data-opens-puzzle-card="/card/harbour" data-card-name="Harbour" data-card-facts="500 pieces" data-card-box="two"><img id="harbour-box" src="/box.jpg"></a>
         <a id="harbour-name" class="puzzle-row-name" href="/harbour?people=2" data-opens-puzzle-card="/card/harbour" data-card-name="Harbour" data-card-facts="500 pieces" data-card-box="two">Harbour</a></div>
-    <div class="puzzle-row"><a id="lake-name" class="puzzle-row-name" href="/lake" data-opens-puzzle-card="/card/lake" data-card-name="A lake with a name that needs a smaller size" data-card-facts="1000 pieces" data-card-box="under">Lake</a></div>
+    <div class="puzzle-row"><a id="lake-name" class="puzzle-row-name" href="/lake" data-opens-puzzle-card="/card/lake" data-card-name="A lake with a name that needs a smaller size" data-card-facts="1000 pieces" data-card-box="under"><img id="lake-box" src="/img/placeholder-puzzle.jpg">Lake</a></div>
     <div class="puzzle-row"><a id="moon-name" class="puzzle-row-name" href="/moon" data-opens-puzzle-card="/card/moon" data-card-name="Moon" data-card-facts="99 pieces" data-card-box="none">Moon</a></div>
     <template id="puzzle-card-waiting"><div class="waits"><span data-waiting-picture></span><h2 id="puzzle-card-name"><a href="#" data-puzzle-card-page><span data-waiting-name></span></a></h2><span data-waiting-facts></span><i data-waiting-box></i><i data-waiting-numbers></i></div></template>
     <template id="player-card-waiting"><div>shapes</div></template>${HANDLE}
@@ -268,7 +268,7 @@ const scenarios = {
         native(false);
         // jsdom loads no picture
         for (const [property, value] of Object.entries({ complete: true, naturalWidth: 400, naturalHeight: 300, currentSrc: 'https://msp.test/box.jpg' })) {
-            Object.defineProperty($('#harbour-box'), property, { value });
+            ['#somebody', '#harbour-box', '#lake-box'].forEach((image) => Object.defineProperty($(image), property, { value: property === 'currentSrc' ? $(image).src : value }));
         }
         const parts = () => [...$('#puzzle-card').querySelectorAll('[data-waiting-box], [data-waiting-numbers]')].map((part) => (part.dataset.waitingBox === undefined ? 'numbers' : `box${part.className && ` ${part.className}`}`));
         await click($('#harbour-picture'));
@@ -296,9 +296,10 @@ const scenarios = {
         await click($('#harbour-name'));
         facts.sameRow = [cardIsOpen(), document.activeElement.id];
         await click($('#lake-name'));
-        facts.under = [parts(), $('#puzzle-card h2').classList.contains('is-long')];
+        // The one of a puzzle without a picture is none
+        facts.under = [parts(), $('#puzzle-card h2').classList.contains('is-long'), $('[data-waiting-picture] img')];
         await click($('#moon-name'));
-        facts.none = [parts(), $('#puzzle-card h2').classList.contains('is-long'), document.querySelectorAll('#puzzle-card').length];
+        facts.none = [parts(), $('[data-waiting-numbers]').className, $('#puzzle-card h2').classList.contains('is-long'), document.querySelectorAll('#puzzle-card').length];
         // One card at a time, of a person too
         await click($('#anna'));
         facts.person = [cardIsOpen(), $('#puzzle-card'), $('#player-card').getAttribute('src'), $('.players-card-dialog').getAttribute('aria-labelledby')];

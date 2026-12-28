@@ -136,8 +136,8 @@ final class SheetPullScriptTest extends TestCase
             'underTheViewer' => true,
             'focusAfterTheViewer' => 'Big',
             'sameRow' => [false, 'harbour-picture'],
-            'under' => [['numbers', 'box'], true],
-            'none' => [['numbers'], false, 1],
+            'under' => [['numbers', 'box'], true, null],
+            'none' => [['numbers'], 'is-empty', false, 1],
             'person' => [true, null, '/card/anna', 'players-card-name'],
         ], $puzzle);
         self::assertSame([

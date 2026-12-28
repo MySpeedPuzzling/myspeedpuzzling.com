@@ -42,6 +42,8 @@ const NAME_WIDTH = 220;
 // As large as the picture on the puzzle's card may be (_puzzle-card.scss)
 const PICTURE_WIDTH = 72;
 const PICTURE_HEIGHT = 66;
+// What a list shows for a puzzle without a picture (LazyImageTwigExtension)
+const NO_PICTURE = '/placeholder-puzzle.jpg';
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export default class extends Controller {
@@ -177,15 +179,15 @@ export default class extends Controller {
     fillFromTheRow(anchor) {
         const part = (name) => this.frame.querySelector(`[data-waiting-${name}]`);
         const { cardName, cardFacts, cardBox } = anchor.dataset;
-        const picture = anchor.closest(ROW)?.querySelector('img');
+        const picture = anchor.closest(ROW)?.querySelector(`[${PUZZLE.attribute}] img`);
         const box = part('box');
 
         part('name').textContent = cardName;
         part('name').closest('h2').classList.toggle('is-long', [...cardName].length >= LONG_NAME);
         part('facts').textContent = cardFacts;
 
-        // Only one the browser has already: a new one would come later than the card
-        if (picture?.complete && picture.naturalWidth > 0) {
+        // Only one the browser has already: a new one would come later than the card. A puzzle without one has the icon there
+        if (picture?.complete && picture.naturalWidth > 0 && !picture.src.endsWith(NO_PICTURE)) {
             const copy = document.createElement('img');
             const scale = Math.min(PICTURE_WIDTH / picture.naturalWidth, PICTURE_HEIGHT / picture.naturalHeight);
             copy.alt = '';
@@ -200,6 +202,7 @@ export default class extends Controller {
         if (box !== null) {
             if (cardBox === 'none') {
                 box.remove();
+                part('numbers').classList.add('is-empty');
             } else if (cardBox === 'under') {
                 part('numbers').after(box);
             } else {

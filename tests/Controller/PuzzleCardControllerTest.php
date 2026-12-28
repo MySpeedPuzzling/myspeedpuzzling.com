@@ -14,10 +14,12 @@ use SpeedPuzzling\Web\MessageHandler\RecalculatePuzzleStatisticsOnSolvingTimeCha
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
 use SpeedPuzzling\Web\Tests\ComparisonSeeding;
+use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\PuzzleCardShape;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -381,6 +383,73 @@ final class PuzzleCardControllerTest extends WebTestCase
             $lines = $statuses->byPlayerId(self::FREE)->puzzleCardLines[$puzzle] ?? null;
             self::assertSame($twoLines, $lines?->areTwo(predictionsOff: false) ?? false, $case);
         }
+    }
+
+    /**
+     * docs/features/puzzle-card.md "What a list says": on every page that opens the card a row says the shape the card then has,
+     * and what stands there until it comes is on the page once
+     */
+    public function testEveryPageSaysTheShapeOfTheCards(): void
+    {
+        $browser = self::createClient();
+        $pages = static fn (string $owner): array => [
+            'library' => '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC,
+            'solved' => '/en/solved-puzzles/' . $owner,
+            'unsolved' => '/en/unsolved-puzzles/' . $owner,
+            'wishlist' => '/en/wish-list/' . $owner,
+            'lent' => '/en/lend-borrow-list/' . $owner,
+            'profile' => '/en/player-profile/' . $owner,
+            'results' => '/en/player-results/' . $owner,
+            'recent activity' => '/en/recent-activity',
+        ];
+        $this->database()->executeStatement(<<<SQL
+            UPDATE player SET solved_puzzles_visibility = 'public', unsolved_puzzles_visibility = 'public',
+                wish_list_visibility = 'public', lend_borrow_list_visibility = 'public'
+            SQL);
+        $rowsOf = $shapes = $wrong = [];
+
+        foreach ([self::FREE => self::MEMBER, self::MEMBER => self::FREE] as $viewer => $owner) {
+            TestingLogin::asPlayer($browser, $viewer);
+            $cards = [];
+
+            foreach ($pages($owner) as $name => $address) {
+                $page = $browser->request('GET', $address);
+                self::assertResponseIsSuccessful($name);
+                $rows = $page->filter('[data-opens-puzzle-card]');
+                $rowsOf[$name] = ($rowsOf[$name] ?? 0) + $rows->count();
+
+                if ($rows->count() > 0) {
+                    self::assertCount(1, $page->filter('template#puzzle-card-waiting'), $name);
+                }
+
+                foreach ($rows as $row) {
+                    self::assertInstanceOf(\DOMElement::class, $row);
+                    $card = $row->getAttribute('data-opens-puzzle-card');
+                    $says = $row->getAttribute('data-card-box');
+                    $cards[$card] ??= self::shape($browser->request('GET', $card, server: ['HTTP_TURBO_FRAME' => 'puzzle-card']));
+                    $shapes[$says] = true;
+
+                    if ($cards[$card] !== $says) {
+                        $wrong[$name . ' ' . $card] = $says . ', not ' . $cards[$card];
+                    }
+                }
+            }
+        }
+
+        self::assertSame([], array_keys($rowsOf, 0, true), 'Every page has rows that open a card');
+        self::assertCount(count(PuzzleCardShape::cases()), $shapes);
+        // The doc's table: his only time on this one is with others, and somebody else's results know his best alone only
+        self::assertSame(['results /en/puzzle-card/' . PuzzleFixture::PUZZLE_1000_01 => 'under, not one'], $wrong);
+    }
+
+    private static function shape(Crawler $card): string
+    {
+        return match (true) {
+            $card->filter('.puzzle-card-box')->count() === 0 => 'none',
+            $card->filter('.puzzle-card-numbers ~ .puzzle-card-box')->count() === 1 => 'under',
+            $card->filter('.puzzle-card-box.has-two-lines')->count() === 1 => 'two',
+            default => 'one',
+        };
     }
 
     public function testTheHeartAndTheCollectionAreDrawnAnewByTheAnswerOfATap(): void

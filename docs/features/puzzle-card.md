@@ -89,7 +89,10 @@ width).
 `puzzle/_card_waiting.html.twig` has the card's parts at their heights. The tapped row gives it the name, the facts and the picture,
 and says where the viewer's box stands (`PuzzleCardShape`, `data-card-box`): `two` or `one` line above the numbers, one line `under`
 them (what is for members), or `none`. `PuzzleCardShape::expected()` is what the list knows, `of()` the card itself;
-`PuzzleCardBoxTest::testTheListSaysTheShapeOfTheCard()` holds them together in every mix.
+`PuzzleCardBoxTest::testTheListSaysTheShapeOfTheCard()` holds them together in every mix,
+`PuzzleCardControllerTest::testEveryPageSaysTheShapeOfTheCards()` on every page that opens the card. Measured at 320, 340 and 390 px in
+four languages: every part stands within 1 px of its place. With letters of 200 % the words of the box wrap as they come, so there
+the card still grows by a line or two.
 
 What a list cannot know, where something moves when the card arrives:
 

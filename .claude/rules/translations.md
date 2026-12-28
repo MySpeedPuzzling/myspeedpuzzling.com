@@ -13,7 +13,9 @@ exists in all six before the PR / feature request is done (skill `missing-transl
 letters ("du", "dein"), the imperative as people say it ("suche", never "such"). Two people and more (a pair, a team, a
 league's players) are "ihr" / "vy". Czech avoids forms that depend on the reader's gender ("puzzle, která máš složená", not
 "jsi složil"); another player's action has both ("půjčil(a)"). **Organisers are spoken to the same way** (Jan, 2026-12-26):
-they are puzzlers too, and most of their pages said "ty" already. **Formal stay** ("Sie" / "vy") only e-mails and legal texts.
+they are puzzlers too, and most of their pages said "ty" already. **E-mails too** (Jan, 2026-12-28), to one reader and without
+gendered forms ("díky za vyzkoušení", never "že jsi to vyzkoušel/a"; `OrganisersInformalTest`). **Formal stay** ("Sie" / "vy")
+only legal texts.
 "Sie" and "Ihr" often mean "they" and "their": read the sentence, never search and replace. "Odhlásilo tě to", never "Byli jste
 odhlášeni" (no gender).
 **French says "vous"**, to players too, also in what one player sends another in their own name (`*.chat.*`); a

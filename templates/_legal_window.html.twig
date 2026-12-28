@@ -1,0 +1,21 @@
+{#
+    Terms, privacy policy and data deletion in the shared window, over a half-filled sign-up in the iPhone app
+    (_registration_terms.html.twig): as a page they took the sign-up's place there. The three pages extend this instead of
+    base.html.twig. A link from one of them to another stays in the window. A link to any other page of ours is plain words
+    here (an <a> without its address): that page would take the sign-up's place, and what was typed with it.
+#}
+{% set text = block('content') %}
+{% set leaving = {} %}
+{% for route in ['contact', 'edit_profile', 'settings_security', 'settings_delete_account'] %}
+    {% set leaving = leaving|merge({(' href="' ~ path(route) ~ '"'): ''}) %}
+{% endfor %}
+<turbo-frame id="modal-frame">
+    <div data-modal-size="modal-lg" data-modal-scrollable>
+        <div class="modal-header">
+            <h2 class="modal-title">{% block native_title %}{% endblock %}</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+        </div>
+        {# Its own heading says the same as the window's title #}
+        <div class="modal-body legal-window">{{ text|replace(leaving)|raw }}</div>
+    </div>
+</turbo-frame>

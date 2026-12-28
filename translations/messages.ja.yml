@@ -36,6 +36,7 @@
   "toggle_navigation": "ナビゲーション切替"
   "barcode_scanner": "バーコードスキャン"
   "actions_menu": "操作"
+  "messages_new": "メッセージ、あなたへの新着:"
   "notifications_about_you": "通知、あなたへの新着: %count%件"
   "notifications_finishes": "通知、新しい完成記録"
 "navigation":

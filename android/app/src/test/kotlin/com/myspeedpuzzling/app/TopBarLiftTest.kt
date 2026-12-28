@@ -25,7 +25,7 @@ class TopBarLiftTest {
         assertEquals("F3F5F9", PaletteTest.light()["mspBarLift"])
     }
 
-    /** A docked strip takes the bar's grey (the web's `html.native-top-bar-lift`): both are the site's $gray-200, there by its job `$fill` */
+    /** A docked strip takes the bar's grey (the web's `html.native-top-bar-lift`): both are the site's $gray-200, there by its job `$fill`, in the strip by `$bar-lifted` */
     @Test
     fun theDockedStripIsTheSameGreyAsTheLiftedBar() {
         val grey = "#" + PaletteTest.light().getValue("mspBarLift")
@@ -34,7 +34,9 @@ class TopBarLiftTest {
         val native = File("../../assets/styles/_native-app.scss").readText()
         assertTrue("the strip CSS keys off the shell's capability", native.contains("html.native-top-bar-lift"))
         val strip = native.substringAfter("html.native-top-bar-lift {").substringBefore("}")
-        assertTrue(strip.contains("background: \$fill;"))
+        assertTrue(strip.contains("background: \$bar-lifted;"))
+        // Its own name, so the dark look can give it another grey; in the light it is the site's $fill
+        assertTrue(Regex("""\${'$'}bar-lifted:\s+\${'$'}fill\b""").containsMatchIn(native))
         val jobs = File("../../assets/styles/_colours.scss").readText()
         assertTrue(Regex("""\${'$'}fill:\s+\${'$'}gray-200\b""").containsMatchIn(jobs))
     }

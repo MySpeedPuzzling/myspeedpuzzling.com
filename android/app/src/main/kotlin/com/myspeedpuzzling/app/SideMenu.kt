@@ -323,6 +323,9 @@ class SideMenu(private val activity: MainActivity, private val root: FrameLayout
                 (activity.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.hideSoftInputFromWindow(focused.windowToken, 0)
                 focused.clearFocus()
             }
+            // The page stays loaded and visible to itself: what can have changed since (the chosen look's word) it reads again now
+            host?.takeIf { it.isReady() }?.navigator?.session?.webView
+                ?.evaluateJavascript("document.dispatchEvent(new Event('msp:menu-opened'))", null)
         }
         // No ground of its own while the card covers it
         root.background = if (aside) Palette.color(root.context, R.attr.mspMenuGround).toDrawable() else null

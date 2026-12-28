@@ -8,9 +8,21 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetManufacturers;
 use SpeedPuzzling\Web\Results\ManufacturerOverview;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
+use SpeedPuzzling\Web\Value\SearchText;
 
 readonly final class BrandChoicesBuilder
 {
+    /**
+     * Tom Select's `searchField` for these options. Never `text`: that one is markup, so typing "img" or a puzzle count
+     * matched brands. `loose` = the name without its punctuation: "dtoys" finds "D-Toys", and a typed "cobble-hill" finds
+     * "Cobble Hill" (assets/tom_select_punctuation.js). It weighs next to nothing: what the name itself finds keeps its order.
+     */
+    public const array SEARCH_FIELDS = [
+        ['field' => 'name', 'weight' => 1],
+        ['field' => 'eanPrefix', 'weight' => 1],
+        ['field' => 'loose', 'weight' => 0.01],
+    ];
+
     public function __construct(
         private GetManufacturers $getManufacturers,
         private ImageThumbnailTwigExtension $imageThumbnail,
@@ -25,7 +37,7 @@ readonly final class BrandChoicesBuilder
      * @param null|string $secretPuzzlesOfCompetitionId the add-to-round form: also the brands of this competition's
      *                                                 secret round puzzles (GetManufacturers::allIncludingUnapproved())
      *
-     * @return array<array{value: string, text: string, name: string, eanPrefix: string}>
+     * @return array<array{value: string, text: string, name: string, eanPrefix: string, loose: string}>
      */
     public function build(null|string $secretPuzzlesOfCompetitionId = null, null|string $secretPuzzlesAddedByPlayerId = null): array
     {
@@ -42,7 +54,7 @@ readonly final class BrandChoicesBuilder
      * The one option of the brand the add form opens with (a puzzle given, a refused submit) - the rest of the list is
      * fetched by the page (AddFormBrandsController). Nothing for a typed name or a brand the list leaves out.
      *
-     * @return list<array{value: string, text: string, name: string, eanPrefix: string}>
+     * @return list<array{value: string, text: string, name: string, eanPrefix: string, loose: string}>
      */
     public function selected(null|string $brandId): array
     {
@@ -60,7 +72,7 @@ readonly final class BrandChoicesBuilder
     }
 
     /**
-     * @return array{value: string, text: string, name: string, eanPrefix: string}
+     * @return array{value: string, text: string, name: string, eanPrefix: string, loose: string}
      */
     private function choice(ManufacturerOverview $manufacturer): array
     {
@@ -89,6 +101,7 @@ HTML;
             'text' => $html,
             'name' => $manufacturer->manufacturerName,
             'eanPrefix' => $manufacturer->manufacturerEanPrefix ?? '',
+            'loose' => SearchText::withoutPunctuation([$manufacturer->manufacturerName]),
         ];
     }
 }

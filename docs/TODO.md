@@ -65,6 +65,7 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
       place and karma are easy to hit (48 px on Android)
 - [ ] Home's chips row on a real iPhone, best one with a 120 Hz screen (measured in the simulator only): scroll slowly, fling down and back to the top, pull to refresh - the row stands still, no line above it, and the page does not move sideways
 - [ ] A real photo upload in both apps, on the add form and on the edit form: the bar on the photo's tile and under the box photo moves, the result is saved with its photo
+- [ ] The message after a form that leads back (`docs/features/mobile-apps/native-chrome.md` "A message after a form", 2026-12-28), seen on the simulator and the emulator only: one look on a real iPhone, also on a slow network - change the password, the notice stands there once; does it blink?
 - [ ] A lost save in both apps, on the add form with a photo picked (turn on airplane mode, tap Save): the message stands right above Save with everything still filled in, and back online the save goes through once
 - [ ] A lost search in both apps (`assets/live_lost_request.js`): turn on airplane mode while a puzzle search waits - one message, never together with the apps' "no connection" page; back online, typing on brings the rows
 - [ ] The question about phone notifications in both apps, freshly installed (after a saved time, after a sent message): "Allow notifications" brings the phone's own permission question, "Not now" closes the window and it does not come again; once with the phone's larger text
@@ -3697,6 +3698,7 @@ Design + survey: [`features/brand-duplicates.md`](features/brand-duplicates.md).
 - [x] Hardening: every brand picker lists unapproved brands too (2026-10-03)
 - [ ] Hardening: approval queue suggests unapproved twins and refuses "approve" for a same-key approved brand
 - [x] Hardening: brand picker's client-side match compares the plain name (exact, else a single prefix match), not `includes()` on the option HTML (2026-10-03)
+- [x] Brand pickers find a brand typed with other punctuation, and do not add it again (2026-12-28)
 - [ ] Hardening: no brand may sit unapproved without anyone being asked (queue shows brands without a pending puzzle)
 - [x] Internal API: delete an empty brand (`POST /internal-api/manufacturers/{id}/delete`, 2026-10-03)
 

@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\BrowserKit\Cookie;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\WebpackEncoreBundle\Asset\EntrypointLookup;
@@ -118,6 +119,36 @@ final class AppearanceTest extends WebTestCase
             self::assertSame($expected, $crawler->filter('head style[media]')->extract(['media']), $look);
             self::assertSame($hasSheet ? $expected : [], $crawler->filter('link[href="/build/dark.test.css"]')->extract(['media']), $look);
             self::assertSame($hasSheet ? $expected : [], $crawler->filter('picture > source[srcset="/img/speedpuzzling-logo-dark.svg"]')->extract(['media']), $look);
+        }
+    }
+
+    /**
+     * Our drawings have a white ground: a page that turns gets the file without it (docs/design-system/dark-drawings)
+     */
+    public function testTheDrawingsTurnWithThePage(): void
+    {
+        $browser = $this->browser('everybody');
+        $public = dirname(__DIR__, 2) . '/public';
+
+        foreach (['light' => null, 'dark' => 'all', 'auto' => self::FOLLOWS_THE_DEVICE] as $look => $media) {
+            $browser->getCookieJar()->set(new Cookie('msp_look', $look));
+
+            foreach (['/' => 5, '/_error/403' => 1, '/_error/404' => 1, '/_error/500' => 1] as $page => $drawings) {
+                $sources = $browser->request('GET', $page)->filter('main picture > source[srcset$="-dark.webp"]:first-child');
+
+                self::assertSame($media === null ? [] : array_fill(0, $drawings, $media), $sources->extract(['media']), "$page, $look");
+
+                foreach ($sources->each(static fn (Crawler $source): string => (string) $source->attr('srcset')) as $file) {
+                    self::assertFileExists($public . $file);
+                }
+            }
+        }
+
+        // The apps' pages for a guest: Add and Me
+        foreach (['/native/en/sign-in/add', '/native/en/sign-in/profile', '/native/en/sign-in-required'] as $page) {
+            $sources = $browser->request('GET', $page, server: ['HTTP_USER_AGENT' => self::APP])->filter('main picture > source[srcset$="-dark.webp"]:first-child');
+
+            self::assertSame([self::FOLLOWS_THE_DEVICE], $sources->extract(['media']), $page);
         }
     }
 

@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Last-piece reveal geometry: the 3 x 3 jigsaw cut used by the badge reveal and the XP launch reveal.
 
-    tools/badge-art/.venv/bin/python -B tools/badge-art/reveal/geometry.py            # (re)write the two files
+    tools/badge-art/.venv/bin/python -B tools/badge-art/reveal/geometry.py            # (re)write the three files
     tools/badge-art/.venv/bin/python -B tools/badge-art/reveal/geometry.py --check    # exit 1 if they would change
 
-Writes (both committed, read by assets/last_piece_reveal/reveal.js and the reveal templates/CSS):
+Writes (all committed, read by assets/last_piece_reveal/reveal.js and the reveal templates/CSS):
   assets/last_piece_reveal/geometry.json   piece outlines + seams + confetti shapes (slim, compact JSON)
   assets/img/last-piece-reveal-tray.svg    the unrevealed tray: the cut + a Rubik 700 question mark
+  assets/img/last-piece-reveal-tray-dark.svg    the same for the dark look, only its four colours differ (DARK)
 Self-check report and a visual check: tools/badge-art/work/reveal-geometry-report.txt + reveal-geometry-check.svg.
 
 Moved from the badge lab without changing the geometry (2026-10-10): poc/P2-last-piece-reveal/recipe/geometry.py
@@ -42,6 +43,10 @@ FONT = pathlib.Path(__file__).resolve().parent / "fonts" / "Rubik[wght].ttf"
 FONT_SHA256 = "1b3a7437ba2af80e465e773ed60c5036d1ba6ace492d89046dbcf18fb31e4e88"   # Rubik v2.300 (Google Fonts)
 OUT_JSON = paths.REPO / "assets" / "last_piece_reveal" / "geometry.json"
 OUT_TRAY = paths.REPO / "assets" / "img" / "last-piece-reveal-tray.svg"
+OUT_TRAY_DARK = OUT_TRAY.with_name("last-piece-reveal-tray-dark.svg")
+
+# ground, lines, question mark, the shade at the top -> $raised, $edge, $text-soft and black of assets/styles/dark.scss
+DARK = {"#eef2f9": "#29324c", "#cfd9e8": "#4a5676", "#b9c6dc": "#abb5ca", "#2b3445": "#000"}
 
 S = 300.0          # puzzle side in units (the page maps 1 unit = 1 CSS px at the default 300 px stage)
 N = 3              # 3 x 3
@@ -312,7 +317,10 @@ def build():
     full, report, check_svg = full_geometry()
     g = json.loads(json.dumps(full, indent=1))     # the lab chain: P2 wrote this JSON, RV2 read it back
     geometry_json, tray = app_files(g, FONT)
-    return {OUT_JSON: geometry_json.encode(), OUT_TRAY: tray.encode()}, report, check_svg
+    dark = tray
+    for light_colour, dark_colour in DARK.items():
+        dark = dark.replace(light_colour, dark_colour)
+    return {OUT_JSON: geometry_json.encode(), OUT_TRAY: tray.encode(), OUT_TRAY_DARK: dark.encode()}, report, check_svg
 
 
 def main(argv):

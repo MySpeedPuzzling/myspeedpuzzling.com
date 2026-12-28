@@ -1841,6 +1841,24 @@ telling Turbo) and Block in a player's ⋯, whose page is gone afterwards.
 None of these pages is a tab's first screen (`NativeTabController`): a tab that starts on a list with such filters must not
 replace it, Android goes blank ("The add flow"). The puzzle database and the own profile filter without a visit.
 
+## A message after a form (2026-12-28)
+
+"Saved" was lost in both apps wherever a form leads back to the screen it was opened from (seen on editing a hidden result
+from the puzzle's page). Turbo follows the redirect itself, so the answer is rendered - and takes the flash message out of
+the session - before the shell decides where it goes. Its address is the screen before: the shell goes back, throws the
+answer away and loads the page again. The change is there, the message is not. Android starts one visit, the way back. iOS
+starts two at once (`NavigationHierarchyController.navigate`): one with the answer, for a screen that never appears, then
+the pop's restore visit without it.
+
+`assets/native_handed_message.js`, in the apps only and for every form: the answer of a redirected form is kept for the
+next visit. A visit that brings no answer of its own, to exactly that address and begun within 5 s, is that second load: the
+page gets the answer's messages (the floating ones and the notices above the content, with their Undo), when it was rendered
+for the same viewer (`data-msp-viewer`: signed out or another account in between, nothing is said). A visit with the answer
+says them itself; only one that begins at most 1 s after its load still gets them (iOS). Any other visit forgets them, so
+nothing is said on another page or twice. On the server nothing changed: it cannot know which answer a shell shows.
+Pin: `NativePageCacheScriptTest::testAMessageAfterAFormReachesThePageThatComesBack`, on the real Turbo.
+Not covered: a form with `data-turbo="false"` (the app loads its answer itself).
+
 ## Navigation timing (2026-12-05)
 
 Step 2 of the no-blip proposal (research outside the repo, 2026-12-05): until now every number about how long an app
@@ -2977,6 +2995,10 @@ without that button cannot be moved aside.
 most. It loads in the background 4 s after the first ☰, after the tabs' own pages. It is loaded again after a sign-in, a sign-out or
 a change of language, when the menu was not seen for about 10 minutes, and at the next opening after the phone ran short of memory
 and it was let go.
+
+**Told that it is shown.** The menu's page stays loaded and visible to itself, so the app tells it: `msp:menu-opened` on `document`, the
+moment the menu starts to show, by a tap or a finger. The page brings what can have changed meanwhile up to date (the word on the line
+Appearance). Not `msp:shown-again`: that one also refreshes and reconnects a page.
 
 **A tapped line.** A page of ours opens under the card on the tab in front, at once and without its own animation, while the card
 slides back over it. A sheet and the browser wait for the closed card, as they would come over the page.

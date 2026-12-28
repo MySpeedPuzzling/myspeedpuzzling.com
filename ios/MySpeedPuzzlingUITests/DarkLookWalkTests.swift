@@ -1,0 +1,94 @@
+import XCTest
+
+/// The dark look on a phone that is dark (docs/features/mobile-apps/dark-mode.md): a walk with pictures, by hand only
+/// (`MSP_DARK_LOOK_WALK=1`, a build with `MSP_DARK_LOOK = YES`, a server with `DARK_MODE=everybody`). The assertions look for
+/// light where nothing light may be: a frame with a light middle is a flash.
+final class DarkLookWalkTests: XCTestCase {
+    private let app = XCUIApplication()
+    private let environment = ProcessInfo.processInfo.environment
+
+    override func setUpWithError() throws {
+        try XCTSkipUnless(environment["MSP_DARK_LOOK_WALK"] == "1", "A walk by hand: MSP_DARK_LOOK_WALK=1")
+        continueAfterFailure = true
+        XCUIDevice.shared.appearance = .dark
+        app.launch()
+        shot("dark-0-launch")
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 60))
+    }
+
+    override func tearDown() {
+        XCUIDevice.shared.appearance = .light
+    }
+
+    func testNoTabComesUpLight() {
+        // The hidden tabs have loaded by now, in no window: they answered "light" until they are shown
+        sleep(8)
+        shot("dark-1-home")
+        for tab in ["Puzzles", "Community", "Me", "Add", "Home"] {
+            app.tabBars.buttons[tab].firstMatch.tap()
+            for moment in 0..<4 {
+                let light = lightness(shot("dark-2-\(tab)-\(moment)"))
+                XCTAssertLessThan(light, 0.5, "\(tab), picture \(moment)")
+            }
+            sleep(3)
+            XCTAssertLessThan(lightness(shot("dark-3-\(tab)")), 0.5, "\(tab), settled")
+        }
+    }
+
+    func testASheetAndTheMenuAreDark() {
+        sleep(6)
+        app.navigationBars.buttons["Sign in"].firstMatch.tap()
+        for moment in 0..<3 { XCTAssertLessThan(lightness(shot("dark-4-sheet-\(moment)")), 0.5, "sheet, picture \(moment)") }
+        sleep(3)
+        XCTAssertLessThan(lightness(shot("dark-4-sheet")), 0.5, "sheet, settled")
+        app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Close", "close"])).firstMatch.tap()
+        sleep(2)
+        let menu = app.navigationBars.buttons["Open navigation menu"].firstMatch
+        guard menu.waitForExistence(timeout: 5) else { return }
+        menu.tap()
+        sleep(1)
+        shot("dark-5-menu")
+    }
+
+    /// The phone turns light and dark again under the open app: the page and the bars follow
+    func testThePhoneChangesWhileTheAppIsOpen() {
+        sleep(6)
+        app.tabBars.buttons["Puzzles"].firstMatch.tap()
+        sleep(3)
+        XCUIDevice.shared.appearance = .light
+        sleep(2)
+        XCTAssertGreaterThan(lightness(shot("dark-6-now-light")), 0.5)
+        XCUIDevice.shared.appearance = .dark
+        sleep(2)
+        XCTAssertLessThan(lightness(shot("dark-7-dark-again")), 0.5)
+        // A tab that was hidden meanwhile
+        app.tabBars.buttons["Community"].firstMatch.tap()
+        XCTAssertLessThan(lightness(shot("dark-8-hidden-tab")), 0.5)
+    }
+
+    // MARK: -
+
+    /// The middle of the screen's left edge, where every page shows its ground: 0 black, 1 white
+    private func lightness(_ screenshot: XCUIScreenshot) -> CGFloat {
+        guard let image = screenshot.image.cgImage,
+              let strip = image.cropping(to: CGRect(x: 2, y: Int(Double(image.height) * 0.45), width: 6, height: image.height / 10)) else { return 1 }
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        context?.interpolationQuality = .medium
+        context?.draw(strip, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return (CGFloat(pixel[0]) + CGFloat(pixel[1]) + CGFloat(pixel[2])) / 765
+    }
+
+    @discardableResult
+    private func shot(_ name: String) -> XCUIScreenshot {
+        let screenshot = app.screenshot()
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        if let directory = environment["MSP_WALK_SCREENSHOTS"] {
+            try? screenshot.pngRepresentation.write(to: URL(fileURLWithPath: directory).appendingPathComponent("\(name).png"))
+        }
+        return screenshot
+    }
+}

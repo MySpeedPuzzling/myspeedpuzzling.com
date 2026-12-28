@@ -48,6 +48,18 @@ try {
     facts.empty = sitePathOf('');
     facts.notString = sitePathOf(null);
     facts.otherPort = sitePathOf('https://myspeedpuzzling.test:8443/x.jpg');
+
+    // The library comes while the first message waits for it: the second one may not overtake it. After them one leaves at once
+    const { web } = window.HotwireNative;
+    delete window.HotwireNative;
+    sent.length = 0;
+    const first = sendToNative('share', 'first');
+    window.HotwireNative = { web };
+    const second = sendToNative('share', 'second');
+    facts.whileWaiting = sent.length;
+    await Promise.all([first, second]);
+    sendToNative('share', 'third');
+    facts.order = sent.map((message) => message.event);
 } catch (error) {
     facts.crashed = String(error?.stack ?? error);
 }

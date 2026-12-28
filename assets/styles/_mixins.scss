@@ -150,6 +150,21 @@ $letter-steps: 115, 130, 165, 200;
   }
 }
 
+// One of our own icons in a circle, which stays as it is while the letters grow: at most 60 % of it. 26 px in 44, else `--drawing`
+@mixin drawing-in-a-circle {
+  @include any-large-letters {
+    .own-icon {
+      display: flex;
+
+      > svg {
+        max-width: var(--drawing, 26px);
+        max-height: var(--drawing, 26px);
+        margin: 0;
+      }
+    }
+  }
+}
+
 // Every step, whatever room there is
 @mixin any-large-letters {
   @media (max-width: 19.98rem) {

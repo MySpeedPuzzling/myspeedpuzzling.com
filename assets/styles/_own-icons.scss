@@ -90,17 +90,9 @@
 .puzzle-status-toggle-disc,
 .players-card-shortcut-icon,
 .btn-icon {
+    @include drawing-in-a-circle;
+
     @include any-large-letters {
-        .own-icon {
-            display: flex;
-
-            > svg {
-                max-width: var(--drawing, 26px);
-                max-height: var(--drawing, 26px);
-                margin: 0;
-            }
-        }
-
         &.btn-sm { --drawing: 1.3rem; }
         &.btn-xs { --drawing: 1.2rem; }
     }

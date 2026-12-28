@@ -161,6 +161,8 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
                 margin-right: 0 !important;
             }
 
+            @include drawing-in-a-circle;
+
             > span {
                 @include visually-hidden;
             }

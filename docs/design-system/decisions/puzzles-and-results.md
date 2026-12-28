@@ -38,8 +38,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 
 ### The place on one's own finish, the brand on a big moment (28 December, decided by the coordinator)
 
-- **What:** one's own row in the feed always says its place ("#90 of 2,000 on this puzzle", from three people on), a pair's or
-  team's too. A big moment names the puzzle's brand behind its facts.
+- **What:** one's own row in the feed says its place ("#90 of 2,000 on this puzzle", from three people on), a pair's or team's
+  too, except on a row with several times of one puzzle ("×3"), which has no facts. A big moment names the puzzle's brand behind its facts.
 - **Why:** both were lost when the rows and the big card were made. Jan, 28 December: useful details are not removed. The place
   is what one looks for on one's own result, and the big card has the room for the brand.
 - **Turned down:** the place on everybody's row and the brand on the rows: the rows stay quiet, a tap says both.

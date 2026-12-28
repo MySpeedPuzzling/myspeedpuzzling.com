@@ -1286,8 +1286,9 @@ card.
   pieces, a milestone, the pills and facts; right the time, the viewer's own, "15 min ⋯". Under it, from the text's
   edge, what every finish has: comment, event, footer.
 - **Left out:** the brand, and on others' finishes an ordinary place ("#90 of 2,000") - the puzzle page says both. A place among
-  the first three of at least ten stays. **On the viewer's own finish, a pair's or team's too, the place always stands** (from three
-  people on, as on a card with photos): 2026-12-28, it is what one looks for on one's own result.
+  the first three of at least ten stays. **On the viewer's own finish, a pair's or team's too, the place stands** (from three
+  people on, as on a card with photos; not on a row with several times of one puzzle, it has no facts): 2026-12-28, it is what
+  one looks for on one's own result.
 - **Below 360 px** the time, the own time and "15 min ⋯" go under the text.
 - **Other kinds** (photos, groups, listings, "faster than you", questions, round results) keep their card from 460 px.
   Below it the page is white from edge to edge (the grey band is gone) and they are blocks between two hairlines.

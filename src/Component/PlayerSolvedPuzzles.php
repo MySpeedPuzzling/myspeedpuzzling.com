@@ -150,7 +150,8 @@ final class PlayerSolvedPuzzles
     /**
      * The owner's own collections (the owner alone - a visitor's page never reads, offers or applies them):
      * COLLECTION_MAIN, COLLECTION_NONE ("not in any of my collections") or a custom collection's id (members).
-     * Private, so never in the page's address, unlike the other filters - the same for the own fields below
+     * Private, so never in the page's address, unlike the other filters - the same for the own fields below. Back brings
+     * both again (getKeptRows())
      */
     #[LiveProp(writable: true)]
     public null|string $collection = null;
@@ -323,7 +324,8 @@ final class PlayerSolvedPuzzles
         $this->personalBests = new PersonalBests();
     }
 
-    // Back: as many rows as were shown. Another list (keepTheShownRowsOfTheSameList()) starts from its top
+    // Back: as many rows as were shown and the private filters - populate() checks them like those of a tap. Another list
+    // (keepTheShownRowsOfTheSameList()) starts from its top
     #[PostMount(priority: 30)]
     public function openAsItWasLeft(): void
     {
@@ -332,15 +334,21 @@ final class PlayerSolvedPuzzles
         if ($kept !== null) {
             $this->pagedList = $kept->list;
             $this->limit = max(self::PAGE_SIZE, $kept->rows);
+            $this->collection = $kept->collection;
+            $this->own = $kept->ownFields;
         }
     }
 
     /**
-     * What Back asks for again, null while nothing more was shown (assets/kept_rows.js)
+     * What Back asks for again, null while nothing more was shown and no private filter is on (assets/kept_rows.js)
      */
     public function getKeptRows(): null|string
     {
-        return $this->limit > self::PAGE_SIZE ? new KeptRows($this->pagedList, $this->limit)->attribute('results') : null;
+        if ($this->limit === self::PAGE_SIZE && $this->collection === null && $this->own === []) {
+            return null;
+        }
+
+        return new KeptRows($this->pagedList, $this->limit, collection: $this->collection, ownFields: $this->own)->attribute('results');
     }
 
     /**

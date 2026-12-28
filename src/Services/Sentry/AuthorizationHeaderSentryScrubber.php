@@ -16,12 +16,14 @@ use Sentry\Event;
  * `Authorization` and `Proxy-Authorization` (any case) are withheld in `request.headers` of every event and transaction,
  * and in `headers` / `request.headers` of a breadcrumb's metadata when one carries them. The header's name stays, so an
  * event still shows that the request was authenticated.
+ *
+ * The same for what Back asks for again (RequestedKeptRows): it names private filters of the player's own list.
  */
 final readonly class AuthorizationHeaderSentryScrubber
 {
     public const string WITHHELD = '[withheld]';
 
-    private const array SECRET_HEADERS = ['authorization', 'proxy-authorization'];
+    private const array SECRET_HEADERS = ['authorization', 'proxy-authorization', 'x-kept-rows'];
 
     public function scrub(Event $event): Event
     {

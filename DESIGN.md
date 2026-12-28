@@ -320,6 +320,10 @@ another way is the switch, right over what it changes; the two never look alike.
 open on hover and on a click, never as a panel from the side, and the open page has its word lit.
 → [top-bar.md](docs/design-system/top-bar.md)
 
+**The Phone Bar Rule.** On a phone the website has the apps' five places at the bottom: Home, Puzzles, Add, Community, Me. The bar never
+moves, only the keyboard takes it away, and what stands at the end of the screen stands above it.
+→ [phone-bar.md](docs/design-system/phone-bar.md)
+
 **The Shortcuts Rule.** The places that belong to a tab are one row on its first screen, icon above the word, the most used first; it slides
 sideways. Not where the computer's top bar has them. → [shortcuts.md](docs/design-system/shortcuts.md)
 

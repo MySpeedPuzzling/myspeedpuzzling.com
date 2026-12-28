@@ -1,0 +1,16 @@
+{#
+    What the header of a phone gave away with the bar (docs/design-system/phone-bar.md), in the list its ☰ opens: first a
+    guest's "Create an account", at the end the moderators' page, Membership, feedback and the languages. Only until the ☰ opens the apps'
+    menu (docs/TODO.md). A computer has all of it in its own bar, so it stands on phones only.
+#}
+{% if logged_user.profile is null %}
+    <li class="nav-item phone-only phone-first"><a class="nav-link" href="{{ path('register') }}"><i class="bi bi-person-plus me-1" aria-hidden="true"></i><span>{{ 'native_app.welcome.create_account'|trans }}</span></a></li>
+{% endif %}
+{% if is_granted('PUZZLE_MODERATION_ACCESS') %}
+    <li class="nav-item phone-only"><a class="nav-link" lang="en" href="{{ path('native_moderation') }}">{{ own_icon('shield', 'line', 'bi me-1') }}<span>Waiting for a moderator</span></a></li>
+{% endif %}
+<li class="nav-item phone-only"><a class="nav-link{{ currentRoute == 'membership' ? ' active' }}" href="{{ path('membership') }}">{{ own_icon('gem', 'line', 'bi me-1') }}<span>{{ 'menu.membership'|trans }}</span></a></li>
+<li class="nav-item phone-only"><a class="nav-link" rel="nofollow" href="{{ path('feedback', private_address|default(false) ? {} : {'url': app.request.uri}) }}"{% if logged_user.profile is not null %} data-turbo-frame="modal-frame"{% endif %}>{{ own_icon('mail', 'line', 'bi me-1') }}<span>{{ 'menu.feedback'|trans }}</span></a></li>
+<li class="nav-item phone-only">
+    <ul class="phone-languages" aria-label="{{ 'footer.language'|trans }}" data-controller="locale-preference">{{ include('desk_bar/_languages.html.twig', {class: 'phone-language'}) }}</ul>
+</li>

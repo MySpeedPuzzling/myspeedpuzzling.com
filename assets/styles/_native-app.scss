@@ -207,6 +207,10 @@ html.native-app {
         display: none !important;
     }
 
+}
+
+// The website has the Me page too (MeController, _phone-bar.scss). `:root` weighs as much as `.native-app`: nothing else changes
+html:root {
     // The menu (native/more.html.twig - the ☰ sheet and the older builds' More page; Jan's "Variant 1", 2026-12-04):
     // the player, then two columns of compact tiles, chips, the language row, small help and legal links, Log out.
     // Compact to the eye, never to the thumb: every tap target is at least 44 pt tall (a chip's hit area reaches past
@@ -255,10 +259,13 @@ html.native-app {
 
     // The player: one row, the whole row opens the own profile
     .native-menu-me {
+        position: relative;
         display: flex;
+        // With very large letters the name goes under the picture
+        flex-wrap: wrap;
         align-items: center;
         gap: .75rem;
-        padding: .75rem .875rem;
+        padding: .75rem 2.375rem .75rem .875rem;
         border: 1px solid rgba($veil, .06);
         border-radius: 1rem;
         background: $card;
@@ -273,20 +280,22 @@ html.native-app {
             transition: none;
         }
 
-        > .lb-avatar {
-            width: 3rem;
-            height: 3rem;
+        // On the website with the level ring around it (XpRing)
+        > .lb-avatar,
+        > .xp-avatar-ring > .lb-avatar {
+            width: 48px;
+            height: 48px;
             margin: 0;
 
             .lb-avatar-img {
-                font-size: 1.25rem;
+                font-size: 20px;
             }
         }
     }
 
     .native-menu-me-text {
         display: flex;
-        flex: 1;
+        flex: 1 1 6em;
         flex-direction: column;
         gap: .125rem;
         min-width: 0;
@@ -325,7 +334,10 @@ html.native-app {
     }
 
     .native-menu-me-go {
-        flex: none;
+        position: absolute;
+        top: 50%;
+        right: 1rem;
+        transform: translateY(-50%);
         font-size: .875rem;
         color: $text-soft;
     }
@@ -429,6 +441,12 @@ html.native-app {
             word-break: auto-phrase;
         }
 
+        // "Trial" under the word, never beside it
+        .native-menu-tile-pill {
+            display: block;
+            margin-top: .125rem;
+        }
+
         // The admin menu's queue count at the tile's end, as next to the web shield menu's links
         // (_admin_menu_macros.html.twig) - a badge, not a label: no line clamp, never shrinks
         > .native-menu-tile-badge {
@@ -444,6 +462,11 @@ html.native-app {
         .native-menu-tiles,
         .native-menu-guest-actions {
             grid-template-columns: minmax(0, 1fr);
+        }
+
+        .native-menu-me-name {
+            overflow-wrap: anywhere;
+            white-space: normal;
         }
     }
 

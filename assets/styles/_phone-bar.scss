@@ -1,0 +1,346 @@
+// The website's bar with the five places at the bottom of a phone, and the header that goes with it (docs/design-system/phone-bar.md):
+// templates/phone_bar/. Up to 575.98 px and only on a page that has it (`body.has-phone-bar`, PhoneBar). The first of these
+// rules stand in phone_bar/_critical.html.twig as well: what moves here moves there.
+//
+// Places are in px. The words grow with the reader's letters as far as all five fit (window.fitPhoneBar), the marks do not.
+
+$phone-bar-height: 56px;
+$phone-bar-ground: $card !default;
+$phone-bar-lit-line: #f2a19e !default;
+$phone-bar-room: calc(#{$phone-bar-height} + env(safe-area-inset-bottom, 0px));
+
+// As a length of its own a script reads "90px" from it and not the sum (library_order_controller.js)
+@property --page-end {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 0px;
+}
+
+.phone-only,
+.phone-bar,
+.phone-bar-letters {
+    display: none;
+}
+
+@media screen and (max-width: 575.98px) {
+    // The bar has the room of the home indicator in it, so nothing else keeps it (app.scss "The end of the screen")
+    :root:has(.has-phone-bar) {
+        --page-bar: #{$phone-bar-room};
+        --page-safe: 0px;
+        --page-end: #{$phone-bar-room};
+
+        // A field reached with Tab does not stop under it
+        scroll-padding-bottom: calc(#{$phone-bar-room} + .5rem);
+    }
+
+    // The keyboard is up (assets/phone_bar.js): the bar is away, so what stands at the end stands there. The page keeps its
+    // room below: without it a field at its end could not be scrolled above the keyboard
+    :root.is-typing:has(.has-phone-bar) {
+        --page-bar: 0px;
+        --page-safe: env(safe-area-inset-bottom, 0px);
+        --page-end: env(safe-area-inset-bottom, 0px);
+
+        .phone-bar {
+            display: none;
+        }
+    }
+
+    .has-phone-bar {
+        padding-bottom: $phone-bar-room;
+    }
+
+    .phone-only {
+        display: block;
+    }
+
+    .phone-bar {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: $zindex-sticky;
+        display: flex;
+        height: $phone-bar-room;
+        padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+        background: $phone-bar-ground;
+        box-shadow: 0 -1px 0 $line;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+
+    // As high as 100 px of the reader's letters, for window.fitPhoneBar
+    .phone-bar-letters {
+        position: absolute;
+        display: block;
+        visibility: hidden;
+        font-size: 6.25rem;
+        line-height: 1;
+        pointer-events: none;
+    }
+
+    .phone-bar-place {
+        --phone-bar-word: 12px;
+
+        @media (max-width: 359.98px) {
+            --phone-bar-word: 11px;
+
+            // "Hinzufügen" beside "Community", "コミュニティ" beside "マイページ"
+            .lang-de &,
+            .lang-ja & {
+                --phone-bar-word: 10px;
+            }
+        }
+
+        position: relative;
+        z-index: 0;
+        display: flex;
+        flex: 1 1 0;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1px;
+        min-width: max-content;
+        color: $text;
+        text-decoration: none;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+
+        &::before {
+            content: "";
+            position: absolute;
+            z-index: -1;
+            inset: 3px 0;
+            border: 1px solid transparent;
+            border-radius: 14px;
+        }
+
+        &:hover {
+            color: $text;
+        }
+
+        &:active::before {
+            background: $fill;
+        }
+
+        &:focus-visible {
+            outline: 0;
+
+            &::before {
+                @include focus-ring($inside: true);
+            }
+        }
+
+        &[aria-current] {
+            color: $primary-ink;
+
+            &::before {
+                border-color: $phone-bar-lit-line;
+                background: $primary-tint;
+            }
+
+            svg {
+                color: $icon-on;
+            }
+        }
+    }
+
+    .phone-bar-mark {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 30px;
+
+        svg {
+            display: block;
+            overflow: visible;
+        }
+
+        // The player's face, the level ring 4 px outside it (XpRing): 30 px together
+        .lb-avatar,
+        .lb-avatar-img {
+            width: 22px;
+            height: 22px;
+            margin: 0;
+            font-size: 12px;
+        }
+    }
+
+    // Never lit another way than the rest, but always coral: the one place that does something
+    .phone-bar-add {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: $primary;
+
+        .phone-bar-place & > svg {
+            color: #fff;
+        }
+    }
+
+    .phone-bar-word {
+        font-size: calc(var(--phone-bar-word) * var(--phone-bar-letters, 1));
+        font-weight: $font-weight-medium;
+        line-height: 1.17;
+        white-space: nowrap;
+    }
+
+    // The header: ☰ on the left as in the apps, logo, search, messages and bell - or a guest's "Sign in"
+
+    // The class of the computer's bar only for its weight: `.navbar .navbar-brand.d-lg-none` and the like stand against it
+    .has-phone-bar > .sticky-top.has-desk-bar {
+        // As solid as the bar below, nothing of the page shines through
+        background: $phone-bar-ground !important;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+
+        .topbar,
+        .navbar-toolbar > .navbar-tool:not(:first-child, .desk-shared, .phone-sign-in) {
+            display: none !important;
+        }
+
+        .navbar {
+            height: auto;
+            min-height: $phone-bar-height;
+            padding: 0;
+            background: none !important;
+        }
+
+        .navbar > .container {
+            flex-wrap: wrap;
+            justify-content: flex-start;
+            min-height: $phone-bar-height;
+            padding: 0 6px;
+        }
+
+        .navbar-toggler {
+            order: -1;
+            width: 44px;
+            height: 44px;
+            // The row stays as high once the list is open under it
+            margin: 6px 0;
+            padding: 14px 10px;
+        }
+
+        .navbar-brand {
+            margin: 0 auto 0 2px !important;
+            padding: 0;
+
+            img {
+                width: auto;
+                height: 36px;
+            }
+        }
+
+        // Its children stand in the header's own row, beside the ☰
+        .navbar-toolbar {
+            display: contents !important;
+        }
+
+        .navbar-tool {
+            margin: 0 !important;
+        }
+
+        .navbar-tool-icon-box {
+            width: 44px;
+            height: 44px;
+            background: none !important;
+            line-height: 44px;
+        }
+
+        // Places in px: with large letters only the words grow
+        .navbar-tool-icon {
+            font-size: 20px;
+            line-height: 44px;
+        }
+
+        .navbar-tool-label {
+            top: 3px;
+            right: 2px;
+            width: auto;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 4px;
+            border-radius: 9px;
+            box-shadow: none;
+            font-size: 11px;
+            font-weight: $font-weight-semibold;
+            line-height: 18px;
+
+            // New finishes only: a dot
+            &.navbar-tool-label-dot {
+                top: 8px;
+                right: 9px;
+                min-width: 9px;
+                height: 9px;
+                padding: 0;
+            }
+        }
+
+        .phone-sign-in {
+            min-height: 40px;
+            margin: 0 4px 0 2px !important;
+            padding: 0 14px;
+            border: 1px solid $edge;
+            border-radius: 50rem;
+            color: $ink;
+
+            .navbar-tool-icon-box {
+                display: none;
+            }
+
+            .navbar-tool-text {
+                display: block;
+                margin: 0 !important;
+                padding: 0;
+                font-size: min(.9375rem, 22px);
+                font-weight: $font-weight-medium;
+
+                > small {
+                    font-size: inherit;
+                }
+            }
+        }
+
+        // A guest's "Create an account"
+        .navbar-nav > .phone-first {
+            order: -1;
+        }
+
+        // Longer than the screen with what the header gave away: it ends above the bar and scrolls by itself, the page behind it
+        // does not come along
+        .navbar-collapse {
+            max-height: calc(100vh - #{$phone-bar-height} - #{$phone-bar-room});
+            max-height: calc(100dvh - #{$phone-bar-height} - #{$phone-bar-room});
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+    }
+
+    .phone-languages {
+        display: flex;
+        flex-wrap: wrap;
+        margin: 0;
+        padding: 0 .5rem .5rem;
+        list-style: none;
+    }
+
+    .phone-language {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 .625rem;
+        color: $text;
+        text-decoration: none;
+
+        &:not([href]) {
+            color: $primary-ink;
+            font-weight: $font-weight-medium;
+        }
+    }
+}

@@ -15,6 +15,8 @@ $footer-rule-color:    rgba($white, .12);
 
 .site-footer {
   margin-top: 3rem;
+  // With very large letters a word wider than its column breaks. A page wider than the phone would take the bar at its end along
+  overflow-wrap: anywhere;
   background-color: $footer-bg;
   box-shadow: $footer-edge;
   color: $footer-muted-color;

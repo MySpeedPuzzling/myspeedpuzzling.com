@@ -230,6 +230,20 @@ final class SuspiciousTimeClassifier
     }
 
     /**
+     * From how many times slower the slow rule behind this trigger raises a time - before a puzzle's own threshold.
+     * Null for a reason that raises nothing slow.
+     */
+    public static function slowRuleRatio(SuspiciousTimeReasonCode $trigger): null|float
+    {
+        return match ($trigger) {
+            SuspiciousTimeReasonCode::SlowerThanPredicted => self::SLOW_PREDICTION_RAISE_RATIO,
+            SuspiciousTimeReasonCode::SlowerThanUsual => self::SLOW_USUAL_RAISE_RATIO,
+            SuspiciousTimeReasonCode::BelowSlowFloor => 1 / self::SLOW_FLOOR_SHARE,
+            default => null,
+        };
+    }
+
+    /**
      * The bar of a slow rule for this time: the rule's own ratio, or the puzzle's slow threshold when a moderator set
      * a higher one.
      */

@@ -73,6 +73,7 @@ final class DatePrecisionCoverageTest extends TestCase
         'Query/GetSolveXpDisplayInfo.php' => self::ORDER . ' XP of a result solved before the launch is the history formula whatever its day.',
         'Query/GetSuspicionEntryFacts.php' => self::ORDER . ' "The same day" evidence is GetSuspiciousTimeEvidence, which asks for two real days.',
         'Query/GetSuspiciousTimeCandidates.php' => self::ORDER,
+        'Query/GetSuspiciousTimeComparisons.php' => self::ORDER,
         'Query/SearchComparisonTeams.php' => self::FIRST_LAST,
         'Query/GetYearRecapCommunityFacts.php' => 'Puzzled\'s community totals (docs/features/puzzled-2026.md): only whether a result is of the year - a result known to its month or year is in its year on any day of it. Its day facts come from YearRecapPersonResults, which names the precision.',
         'Services/Insights/GroupCoordinationFitter.php' => self::ORDER,

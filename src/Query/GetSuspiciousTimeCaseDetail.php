@@ -152,6 +152,9 @@ readonly final class GetSuspiciousTimeCaseDetail
                 baselines: $baselines[$row['player_id']] ?? [],
                 sameDay: $sameDay[$row['case_id']] ?? [],
                 notices: $notices[$row['case_id']] ?? [],
+                puzzlingTeamId: $row['puzzling_team_id'],
+                slowThreshold: $row['slow_threshold'] !== null ? (float) $row['slow_threshold'] : null,
+                slowThresholdSetAt: self::moment($row['slow_threshold_set_at']),
             );
         }
 
@@ -168,7 +171,7 @@ readonly final class GetSuspiciousTimeCaseDetail
 
     /**
      * @param list<string> $caseIds
-     * @return list<array{case_id: string, status: string, origin: string, direction: null|string, tier: null|string, score: null|float|string, reasons: string, expected_seconds: null|int, expected_source: null|string, detector_version: null|int, fingerprint: string, current_fingerprint: string, detected_at: string, decided_at: null|string, decided_by_name: null|string, decided_by_code: null|string, reasons_shown: string, moderator_note: null|string, marked_at: null|string, player_edited_at: null|string, time_id: string, seconds_to_solve: null|int, finished_at: null|string, finished_at_precision: null|string, tracked_at: string, puzzling_type: string, puzzlers_count: int, puzzling_team_id: null|string, comment: null|string, finished_puzzle_photo: null|string, extra_photos: null|string, first_attempt: bool, unboxed: bool, suspicious: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, solved_times_solo_count: null|int, median_time_solo: null|int, fastest_time_solo: null|int, solved_times_duo_count: null|int, median_time_duo: null|int, fastest_time_duo: null|int, solved_times_team_count: null|int, median_time_team: null|int, fastest_time_team: null|int, difficulty_score: null|float|string, player_id: string, player_name: null|string, player_code: string, is_private: bool, competition_name: null|string, round_name: null|string, ahead: null|int|string}>
+     * @return list<array{case_id: string, status: string, origin: string, direction: null|string, tier: null|string, score: null|float|string, reasons: string, expected_seconds: null|int, expected_source: null|string, detector_version: null|int, fingerprint: string, current_fingerprint: string, detected_at: string, decided_at: null|string, decided_by_name: null|string, decided_by_code: null|string, reasons_shown: string, moderator_note: null|string, marked_at: null|string, player_edited_at: null|string, time_id: string, seconds_to_solve: null|int, finished_at: null|string, finished_at_precision: null|string, tracked_at: string, puzzling_type: string, puzzlers_count: int, puzzling_team_id: null|string, comment: null|string, finished_puzzle_photo: null|string, extra_photos: null|string, first_attempt: bool, unboxed: bool, suspicious: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, solved_times_solo_count: null|int, median_time_solo: null|int, fastest_time_solo: null|int, solved_times_duo_count: null|int, median_time_duo: null|int, fastest_time_duo: null|int, solved_times_team_count: null|int, median_time_team: null|int, fastest_time_team: null|int, difficulty_score: null|float|string, slow_threshold: null|float|string, slow_threshold_set_at: null|string, player_id: string, player_name: null|string, player_code: string, is_private: bool, competition_name: null|string, round_name: null|string, ahead: null|int|string}>
      */
     private function caseRows(array $caseIds, bool $isAdmin): array
     {
@@ -188,6 +191,8 @@ SELECT
     ps.solved_times_duo_count, ps.median_time_duo, ps.fastest_time_duo,
     ps.solved_times_team_count, ps.median_time_team, ps.fastest_time_team,
     pd.difficulty_score,
+    -- A moderator's bar for a hard puzzle, for its current piece count (SuspiciousTimeClassifier::slowBar())
+    CASE WHEN conf.pieces_count = p.pieces_count THEN conf.slow_threshold END AS slow_threshold, conf.confirmed_at AS slow_threshold_set_at,
     pl.id AS player_id, pl.name AS player_name, pl.code AS player_code, pl.is_private,
     -- A series-level time (a series pick without an edition) names its series
     COALESCE(comp.name, pick_series.name) AS competition_name, cr.name AS round_name,
@@ -199,6 +204,7 @@ JOIN player pl ON pl.id = pst.player_id
 LEFT JOIN manufacturer m ON m.id = p.manufacturer_id
 LEFT JOIN puzzle_statistics ps ON ps.puzzle_id = p.id
 LEFT JOIN puzzle_difficulty pd ON pd.puzzle_id = p.id
+LEFT JOIN suspicious_time_puzzle_confirmation conf ON conf.puzzle_id = p.id
 LEFT JOIN player decider ON decider.id = c.decided_by_id
 LEFT JOIN competition comp ON comp.id = pst.competition_id
 LEFT JOIN competition_series pick_series ON pick_series.id = pst.competition_series_id
@@ -217,7 +223,7 @@ LEFT JOIN LATERAL (
 WHERE c.id IN (:caseIds) AND {$trackerShown}
 SQL;
 
-        /** @var list<array{case_id: string, status: string, origin: string, direction: null|string, tier: null|string, score: null|float|string, reasons: string, expected_seconds: null|int, expected_source: null|string, detector_version: null|int, fingerprint: string, current_fingerprint: string, detected_at: string, decided_at: null|string, decided_by_name: null|string, decided_by_code: null|string, reasons_shown: string, moderator_note: null|string, marked_at: null|string, player_edited_at: null|string, time_id: string, seconds_to_solve: null|int, finished_at: null|string, finished_at_precision: null|string, tracked_at: string, puzzling_type: string, puzzlers_count: int, puzzling_team_id: null|string, comment: null|string, finished_puzzle_photo: null|string, extra_photos: null|string, first_attempt: bool, unboxed: bool, suspicious: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, solved_times_solo_count: null|int, median_time_solo: null|int, fastest_time_solo: null|int, solved_times_duo_count: null|int, median_time_duo: null|int, fastest_time_duo: null|int, solved_times_team_count: null|int, median_time_team: null|int, fastest_time_team: null|int, difficulty_score: null|float|string, player_id: string, player_name: null|string, player_code: string, is_private: bool, competition_name: null|string, round_name: null|string, ahead: null|int|string}> $rows */
+        /** @var list<array{case_id: string, status: string, origin: string, direction: null|string, tier: null|string, score: null|float|string, reasons: string, expected_seconds: null|int, expected_source: null|string, detector_version: null|int, fingerprint: string, current_fingerprint: string, detected_at: string, decided_at: null|string, decided_by_name: null|string, decided_by_code: null|string, reasons_shown: string, moderator_note: null|string, marked_at: null|string, player_edited_at: null|string, time_id: string, seconds_to_solve: null|int, finished_at: null|string, finished_at_precision: null|string, tracked_at: string, puzzling_type: string, puzzlers_count: int, puzzling_team_id: null|string, comment: null|string, finished_puzzle_photo: null|string, extra_photos: null|string, first_attempt: bool, unboxed: bool, suspicious: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, solved_times_solo_count: null|int, median_time_solo: null|int, fastest_time_solo: null|int, solved_times_duo_count: null|int, median_time_duo: null|int, fastest_time_duo: null|int, solved_times_team_count: null|int, median_time_team: null|int, fastest_time_team: null|int, difficulty_score: null|float|string, slow_threshold: null|float|string, slow_threshold_set_at: null|string, player_id: string, player_name: null|string, player_code: string, is_private: bool, competition_name: null|string, round_name: null|string, ahead: null|int|string}> $rows */
         $rows = $this->database->fetchAllAssociative(
             $query,
             ['caseIds' => $caseIds, 'slow' => SuspicionDirection::Slow->value],

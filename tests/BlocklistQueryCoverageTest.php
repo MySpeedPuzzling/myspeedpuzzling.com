@@ -169,6 +169,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetStoredFileReferences' => 'Storage housekeeping - reads which file keys rows point at, never who.',
         'GetSubscribedPlayers' => self::BACKGROUND,
         'GetSuspiciousTimeCaseDetail' => self::ADMIN,
+        'GetSuspiciousTimeComparisons' => self::ADMIN,
         'GetSuspiciousTimeQueue' => self::ADMIN,
         'GetSuspiciousTimesOverview' => self::ADMIN,
         'GetTableLayoutForRound' => self::ORGANISER,

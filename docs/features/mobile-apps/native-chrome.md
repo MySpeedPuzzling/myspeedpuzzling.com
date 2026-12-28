@@ -1833,6 +1833,7 @@ page gets the answer's messages (the floating ones and the notices above the con
 for the same viewer (`data-msp-viewer`: signed out or another account in between, nothing is said). Any other visit forgets
 them, so nothing is said on another page or twice. On the server nothing changed: it cannot know which answer a shell shows.
 Pin: `NativePageCacheScriptTest::testAMessageAfterAFormReachesThePageThatComesBack`, on the real Turbo.
+Not covered: a form with `data-turbo="false"` (the app loads its answer itself). Walked on Android 2026-12-28; iOS is still to be looked at.
 
 ## Navigation timing (2026-12-05)
 

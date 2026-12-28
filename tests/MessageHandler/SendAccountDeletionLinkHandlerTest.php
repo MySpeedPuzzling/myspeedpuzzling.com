@@ -36,7 +36,7 @@ final class SendAccountDeletionLinkHandlerTest extends KernelTestCase
 
         $email = $this->theOnlySentEmail();
         self::assertSame($userAccount->email, $email->getTo()[0]->getAddress());
-        self::assertSame('Potvrďte smazání svého účtu na MySpeedPuzzling', $email->getSubject());
+        self::assertSame('Potvrď smazání svého účtu na MySpeedPuzzling', $email->getSubject());
 
         $body = (string) $email->getHtmlBody();
         self::assertStringContainsString('/delete-account/' . $token->toString(), $body);

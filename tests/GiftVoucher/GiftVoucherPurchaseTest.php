@@ -98,7 +98,7 @@ final class GiftVoucherPurchaseTest extends KernelTestCase
         self::assertQueuedEmailCount(1);
         $email = self::getMailerMessage(0);
         self::assertNotNull($email);
-        self::assertEmailHeaderSame($email, 'Subject', 'Vaše 2 dárkové poukazy MySpeedPuzzling');
+        self::assertEmailHeaderSame($email, 'Subject', 'Tvoje 2 dárkové poukazy MySpeedPuzzling');
 
         foreach ($this->voucherPurchaseRepository->vouchersOf($purchase) as $voucher) {
             self::assertEmailHtmlBodyContains($email, $voucher->code);

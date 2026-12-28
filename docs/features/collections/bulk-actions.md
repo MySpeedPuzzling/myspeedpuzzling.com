@@ -159,7 +159,8 @@ Jan's calls:
   streak, a calendar day, a weekday, "this week" or today's community numbers. Left empty = no date (`finished_at`
   null) - like a relax result typed without one today, which the readers that need a day take as the day it was
   logged (`COALESCE(finished_at, tracked_at)`): an undated backlog does count as solved today for streaks, the
-  calendar and the statistics. Not in the future (the player's today, in their time zone).
+  calendar and the statistics. Not in the future (the player's today, in their time zone;
+  [none stored](../player-timezone.md): the day that has begun somewhere).
 - **Quiet:** the results are `created_via = bulk` (`SolvingTimeSource::Bulk`, a string column - no migration) and
   `NotifyWhenPuzzleSolved` returns early for them: no bell row, no push. They count everywhere else: statistics, XP,
   achievements, "solved" on cards and filters, the wishlist lets them go (`RemoveFromWishListWhenPuzzleSolved`). Like a

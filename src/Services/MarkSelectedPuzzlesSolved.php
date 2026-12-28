@@ -55,8 +55,11 @@ readonly final class MarkSelectedPuzzlesSolved
         $month = mb_substr($request->request->getString('when_month'), 0, 2);
         $day = mb_substr($request->request->getString('when_day'), 0, 2);
 
+        $latestDay = SolveDate::latestDayOf($this->clock->now(), $player->timezone);
+        $latestYear = (int) $latestDay->format('Y');
+
         if ($request->request->getBoolean('confirm') === false || $selection->canMark() === false) {
-            return new MarkSolvedAttempt($selection, $year, $month, $day);
+            return new MarkSolvedAttempt($selection, $year, $month, $day, $latestYear);
         }
 
         if ($this->csrfTokenManager->isTokenValid(new CsrfToken(PuzzleSelection::CSRF_TOKEN_ID, $request->request->getString('_token'))) === false) {
@@ -64,9 +67,9 @@ readonly final class MarkSelectedPuzzlesSolved
         }
 
         try {
-            $when = SolveDate::fromParts($year, $month, $day, SolveDate::todayOf($this->clock->now(), $player->timezone));
+            $when = SolveDate::fromParts($year, $month, $day, $latestDay);
         } catch (InvalidSolveDate $invalid) {
-            return new MarkSolvedAttempt($selection, $year, $month, $day, error: $invalid->reason);
+            return new MarkSolvedAttempt($selection, $year, $month, $day, $latestYear, error: $invalid->reason);
         }
 
         $outcome = $this->messageBus
@@ -86,6 +89,6 @@ readonly final class MarkSelectedPuzzlesSolved
             $toast .= ' ' . $this->translator->trans('puzzle_selection.done.skipped', ['%count%' => $selection->unavailable]);
         }
 
-        return new MarkSolvedAttempt($selection, $year, $month, $day, toast: $toast, outcome: $outcome);
+        return new MarkSolvedAttempt($selection, $year, $month, $day, $latestYear, toast: $toast, outcome: $outcome);
     }
 }

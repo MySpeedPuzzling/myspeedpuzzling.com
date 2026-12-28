@@ -106,6 +106,29 @@ final class SolveDateTest extends TestCase
         self::assertSame($day . 'T00:00:00+00:00', $stored->format('c'));
     }
 
+    /**
+     * @return iterable<string, array{string, null|string, string}>
+     */
+    public static function latestDays(): iterable
+    {
+        yield 'Auckland in the morning' => ['2026-10-14 20:00:00', 'Pacific/Auckland', '2026-10-15'];
+        yield 'Los Angeles in the evening: not the server\'s tomorrow' => ['2026-10-15 03:30:00', 'America/Los_Angeles', '2026-10-14'];
+        yield 'no zone known, a day that has begun somewhere' => ['2026-10-14 10:00:00', null, '2026-10-15'];
+        yield 'no zone known, no day has begun anywhere yet' => ['2026-10-14 09:59:59', null, '2026-10-14'];
+        yield 'a zone nobody knows is no zone' => ['2026-10-14 10:00:00', 'Not/AZone', '2026-10-15'];
+    }
+
+    #[DataProvider('latestDays')]
+    public function testOnlyADayThatHasNotBegunForThePlayerIsRefused(string $now, null|string $timezone, string $latest): void
+    {
+        $today = SolveDate::latestDayOf(new DateTimeImmutable($now, new DateTimeZone('UTC')), $timezone);
+        self::assertSame($latest, $today->format('Y-m-d'));
+
+        $next = $today->modify('+1 day');
+        $this->expectException(InvalidSolveDate::class);
+        SolveDate::fromParts($next->format('Y'), $next->format('m'), $next->format('d'), $today);
+    }
+
     private static function today(): DateTimeImmutable
     {
         return new DateTimeImmutable(self::TODAY);

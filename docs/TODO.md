@@ -2484,9 +2484,10 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 - [ ] Post-launch (~2026-11-09): how often players use S1 (typing an edition), the open short list and "change";
   how many new series-level times stay unmatched per series.
 - [ ] The player's day outside the add form (the form itself: 2026-12-27, `docs/features/player-timezone.md` "The day a new
-  result starts with"): "Mark as solved" and scanning many boxes refuse today's day in a far-east morning when no time zone
-  is stored; API v1 stores a public result without a day undated, so it counts on its UTC day (a hidden one already gets the
-  player's); the calendar's "today" mark and its last month follow UTC.
+  result starts with"): API v1 stores a public result without a day undated, so it counts on its UTC day (a hidden one already
+  gets the player's) - a change of a public contract, Jan decides.
+- [ ] API v1 `PUT /me/solving-times/{timeId}` without `finished_at` removes the stored day, also one the player chose (the API
+  docs say so since 2026-12-28). Should it keep the day? Then leaving the field out can no longer remove one.
 
 ## Organizations and drafts (`docs/features/organizations/README.md`, PR #252)
 

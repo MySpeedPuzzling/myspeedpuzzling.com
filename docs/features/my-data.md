@@ -232,8 +232,9 @@ result" (no notification to the team, no recalculation).
 
 A refused save answers **422** with what was typed still in the form and the reason at the field; a saved one answers
 a 303 back to the table in its state (`?return=`, checked by `ReturnUrl::tryFrom()` - anything that leaves the site
-falls back to `/my-data`), in the modal a Turbo Stream that closes the modal and refreshes the table under it
-(`my_data/_row_saved_stream.html.twig`, the edit-time modal's answer).
+falls back to `/my-data`), in the modal a Turbo Stream that closes the modal and refreshes the table under it in its place
+(`my_data/_row_saved_stream.html.twig`, the edit-time modal's answer). "Open the full form" opens in the same modal. When the
+table's filters leave the saved result out, the message says so (`GetMyDataResults::isLeftOut()`).
 
 ### The edit form's checks
 

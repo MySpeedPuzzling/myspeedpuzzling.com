@@ -38,6 +38,24 @@ final class FormSetAsideScriptTest extends TestCase
     }
 
     /**
+     * A result edited in the window over a list loads the list again (stay_in_place.js): in the same history entry, so one
+     * press of Back is the form, and what was typed there is still there
+     */
+    public function testAResultEditedOnTheWayLeavesTheFormAlone(): void
+    {
+        $facts = $this->scenario('a result edited on the way');
+
+        self::assertSame(['again' => true, 'title' => '/en/player-results', 'added' => 0], $facts['edited']);
+        self::assertSame(['Add', 'typed', 'id-1'], [self::page($facts)['title'], self::page($facts)['comment'], self::page($facts)['id']]);
+        self::assertSame(0, $facts['saves']);
+
+        $facts = $this->scenario('saved, then a result edited');
+        self::assertSame(['again' => true, 'title' => '/en/player-results', 'added' => 0], $facts['edited']);
+        self::assertSame('/en/time-added/1', self::page($facts, 'saved')['title']);
+        self::assertSame(1, $facts['saves']);
+    }
+
+    /**
      * @return iterable<string, array{string}>
      */
     public static function freshForms(): iterable
@@ -46,6 +64,7 @@ final class FormSetAsideScriptTest extends TestCase
         yield 'a form only a script filled in' => ['never touched'];
         yield 'after a save' => ['back after saving'];
         yield 'after a save, from the page of another new form' => ['save and add another'];
+        yield 'after a save and an edited result' => ['saved, then a result edited'];
         yield 'left while the save was on its way' => ['left while saving'];
         yield 'left before Save tries again by itself' => ['left before the second try'];
         yield 'another player, membership or release' => ['another mark'];

@@ -57,6 +57,7 @@ installCursorRoom();
 import { leftLiveEntryCleanup } from './live_entry_device.js';
 import { installBackOnTheWeb } from './back_in_place.js';
 import { installKeptRows } from './kept_rows.js';
+import { installStayInPlace } from './stay_in_place.js';
 import { keepScrollRestorationManualInApps } from './native_scroll_restoration.js';
 import { installNativeAddFormScroll } from './native_add_form_scroll.js';
 import { installNativePageCache } from './native_page_cache.js';
@@ -64,6 +65,8 @@ import { installNativeLanguage } from './native_language.js';
 import { installNativePageRefresh } from './native_page_refresh.js';
 import { installNativeUnsavedWork } from './native_unsaved_work.js';
 import { installNativeVisitLimit } from './native_visit_limit.js';
+import { installNativeWindowDim } from './native_window_dim.js';
+import { installNativeWindowStrips } from './native_window_strips.js';
 import { installNativeTabFront } from './native_tab_front.js';
 import { installNativeHorizontalScroll } from './native_horizontal_scroll.js';
 import { installNativeWindowPull } from './native_window_pull.js';
@@ -113,6 +116,9 @@ if (!window.isNativeApp) {
 
 // Back to the add form finds what was typed, on the web and in the apps (form_set_aside.js)
 installFormSetAside(Turbo.session, app);
+
+// A page loaded again after a change in a window over it stays in its place (stay_in_place.js)
+installStayInPlace(Turbo.session);
 
 // After Turbo morph/render, cached images lose the "loaded" class.
 // Re-check all lazy images and mark already-complete ones as loaded.
@@ -196,6 +202,9 @@ if (window.isNativeApp) {
     // The Android tab shown tells the other tabs' pages they are behind - a scanner there gives the camera back
     // (native_tab_front.js)
     installNativeTabFront(document);
+    // One dim behind every window; on the iPhone the strips behind the glass bars dim with it (native_window_strips.js)
+    installNativeWindowDim(document);
+    installNativeWindowStrips(window);
 }
 
 // The apps keep one WebView per tab: publish whether this page was rendered signed in (meta `msp-native-auth`, apps

@@ -170,7 +170,7 @@
 
     <p class="form-text mb-0 mt-3">
         {% if editable %}
-            <a href="{{ path('edit_time', {timeId: time.timeId}) }}" data-turbo-frame="_top" data-testid="my-data-row-full-form">{{ 'my_data.row.full_form'|trans }}</a>
+            <a href="{{ path('edit_time', {timeId: time.timeId}) }}" data-turbo-frame="modal-frame" data-testid="my-data-row-full-form">{{ 'my_data.row.full_form'|trans }}</a>
             {{ 'my_data.row.full_form_help'|trans }}
         {% endif %}
         {% if my_fields.fields is empty %}

@@ -240,6 +240,17 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(FEED_QA)', '0');
     $parameters->set('feedQa', '%env(bool:FEED_QA)%');
 
+    // The dark look (docs/features/feature_flags.md "DARK_MODE"): nobody | admins | everybody, any other word = nobody
+    $parameters->set('env(DARK_MODE)', 'nobody');
+    $parameters->set('darkMode', '%env(string:DARK_MODE)%');
+
+    // The apps' menu that lies under the page (docs/features/feature_flags.md "SIDE_MENU_IOS, SIDE_MENU_ANDROID"), one switch per
+    // phone: nobody | admins | everybody, any other word = nobody
+    $parameters->set('env(SIDE_MENU_IOS)', 'nobody');
+    $parameters->set('sideMenuIos', '%env(string:SIDE_MENU_IOS)%');
+    $parameters->set('env(SIDE_MENU_ANDROID)', 'nobody');
+    $parameters->set('sideMenuAndroid', '%env(string:SIDE_MENU_ANDROID)%');
+
     // The candidate prediction model's rows (docs/features/feature_flags.md): live and by the backfill cron only while 1.
     $parameters->set('predictionCandidateRows', '%env(bool:PREDICTION_CANDIDATE_ROWS)%');
 
@@ -293,6 +304,9 @@ return static function (ContainerConfigurator $configurator): void {
         // Puzzled 2026 share cards (PuzzledCardRenderer): the personality emblems, drawn from public/ like the web uses them
         ->bind('$puzzledEmblemDirectory', '%kernel.project_dir%/public/img/puzzled/personality')
         ->bind('$feedQa', '%feedQa%')
+        ->bind('$darkMode', '%darkMode%')
+        ->bind('$sideMenuIos', '%sideMenuIos%')
+        ->bind('$sideMenuAndroid', '%sideMenuAndroid%')
         ->bind('$resultReviewEmailsPerRun', '%result_review_emails_per_run%')
         ->bind('$resultReviewEmailsPerDay', '%result_review_emails_per_day%')
         ->bind('$resultReviewEmailSpacingSeconds', '%result_review_email_spacing_seconds%')

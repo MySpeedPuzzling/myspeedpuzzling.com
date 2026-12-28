@@ -37,7 +37,7 @@
 
 .players-search-result {
     & + & {
-        border-top: 1px solid $gray-300;
+        border-top: 1px solid $line;
     }
 
     .players-person {
@@ -46,7 +46,7 @@
 
     a.players-person:hover,
     a.players-person:focus-visible {
-        background: $gray-200;
+        background: $fill;
     }
 }
 

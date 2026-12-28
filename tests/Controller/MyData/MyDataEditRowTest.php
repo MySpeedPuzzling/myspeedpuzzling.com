@@ -420,7 +420,7 @@ final class MyDataEditRowTest extends WebTestCase
         self::assertStringStartsWith('text/vnd.turbo-stream.html', (string) $browser->getResponse()->headers->get('Content-Type'));
         $stream = (string) $browser->getResponse()->getContent();
         self::assertStringContainsString('<turbo-stream action="update" target="modal-frame">', $stream);
-        self::assertStringContainsString('<turbo-stream action="refresh">', $stream);
+        self::assertStringContainsString('<turbo-stream action="refresh" scroll="preserve">', $stream);
         self::assertSame('From the modal', $this->stored($timeId)['comment']);
     }
 

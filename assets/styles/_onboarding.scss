@@ -87,7 +87,7 @@
     > i:first-child {
         flex-shrink: 0;
         font-size: 1rem;
-        color: $gray-500;
+        color: $pale;
     }
 
     &.is-done {
@@ -173,7 +173,7 @@
 
     &.is-done {
         color: $white;
-        background: $success-ink;
+        background: $success-ground;
     }
 }
 

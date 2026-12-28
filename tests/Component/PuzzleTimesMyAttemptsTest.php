@@ -44,7 +44,7 @@ final class PuzzleTimesMyAttemptsTest extends WebTestCase
         self::assertMatchesRegularExpression('/^latest \d{1,2} \w+/', $card->filter('[data-testid="my-latest"]')->text());
         self::assertStringNotContainsString('00:28:20', $card->filter('[data-testid="my-latest"]')->text());
         // Only a gap is written short
-        self::assertStringContainsString('-3:20', $card->filter('.attempts-history-list')->text());
+        self::assertStringContainsString('−3:20', $card->filter('.attempts-history-list')->text());
         self::assertStringContainsString('All my times (3)', $html);
         self::assertStringContainsString('Jump to me', $html);
         self::assertStringContainsString('leaderboard-row-', $html);

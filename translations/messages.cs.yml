@@ -8157,8 +8157,8 @@ comparison_charts:
             none: "%tier%: žádné společné puzzle"
     form:
         title: "Forma v čase"
-        summary: "Měsíční medián tempa oproti mediánu sestavy, %from% – %to%. Nad nulou rychleji."
-        axis_start: "% rychleji než medián sestavy"
+        summary: "Měsíční medián tempa oproti mediánu sestavy, %from% – %to%. Čím výš, tím rychleji."
+        axis_start: "↑ rychleji · ↓ pomaleji než medián"
         axis_end: "%from% – %to%"
         takeaway:
             gained: "%name%: oproti sestavě o %count% bod lépe než na začátku (%month%)|%name%: oproti sestavě o %count% body lépe než na začátku (%month%)|%name%: oproti sestavě o %count% bodů lépe než na začátku (%month%)"
@@ -13537,6 +13537,13 @@ insights:
     loading: "Načítám…"
     see_why: "Proč? Podívej se do svých postřehů"
     percent: "%value% %"
+    # Times: less = faster = minus, on the left of a horizontal axis
+    direction:
+        sideways: "← rychleji · pomaleji →"
+        upwards: "↑ rychleji · ↓ pomaleji"
+    pill:
+        faster: "o %percent% % rychleji · %verdict%"
+        slower: "o %percent% % pomaleji · %verdict%"
     none_in_selection: "V tomto výběru nic"
     empty:
         title: "Postřehy začínají od %count% výsledků"
@@ -13698,7 +13705,7 @@ insights:
             median: "Tvůj měsíční medián"
             band: "Prostřední polovina tvých výsledků"
             usual: "Tvoje obvyklé tempo"
-        note: "Měří se tvůj čas proti mediánu sólo času každého puzzle, takže měsíc těžkých puzzle nevypadá jako špatný měsíc. Nahoru znamená rychleji."
+        note: "Měří se tvůj čas proti mediánu sólo času každého puzzle, takže měsíc těžkých puzzle nevypadá jako špatný měsíc."
     skills:
         question: "Kde jsou mé silné stránky? Kde se můžu zlepšit?"
         title: "Silné a slabší stránky"
@@ -13711,8 +13718,8 @@ insights:
             title: "Uvidíš všechny silné a slabší stránky"
             text: "{0}Značky, velikosti, obtížnost, akce, přestávky a typy puzzle, u každé s tím, jak moc si jsme jistí.|{1}1 jasné zjištění napříč značkami, velikostmi, obtížností, situacemi a typy puzzle, u každého s tím, jak moc si jsme jistí.|[2,4]%count% jasná zjištění napříč značkami, velikostmi, obtížností, situacemi a typy puzzle, u každého s tím, jak moc si jsme jistí.|[5,Inf[%count% jasných zjištění napříč značkami, velikostmi, obtížností, situacemi a typy puzzle, u každého s tím, jak moc si jsme jistí."
         axis:
-            slower: "← pomaleji než obvykle"
-            faster: "rychleji →"
+            slower: "pomaleji →"
+            faster: "← rychleji než obvykle"
             results: "výsledky"
         pieces: "%count% dílků"
         unrated: "Zatím bez hodnocení"
@@ -13852,7 +13859,7 @@ insights:
             title: "Zpomalí tě pauza?"
             text: "{0}Tvoje tempo po pauzách, v jednotlivé dny a podle denní doby.|{1}Tvoje tempo po pauzách, v jednotlivé dny a podle denní doby - 1 tvůj výsledek přišel po pauze dvou a více týdnů.|[2,4]Tvoje tempo po pauzách, v jednotlivé dny a podle denní doby - %count% tvoje výsledky přišly po pauze dvou a více týdnů.|[5,Inf[Tvoje tempo po pauzách, v jednotlivé dny a podle denní doby - %count% tvých výsledků přišlo po pauze dvou a více týdnů."
         note_logged: "Denní doba je chvíle zápisu, pokud je výsledek zapsaný ve stejný den, kdy bylo puzzle složené."
-        note_baseline: "0 % je tvoje vlastní obvyklé tempo, ne ostatní puzzleři: stejné srovnání jako u silných a slabších stránek. + znamená rychleji než obvykle, − pomaleji."
+        note_baseline: "0 % je tvoje vlastní obvyklé tempo, ne ostatní puzzleři: stejné srovnání jako u silných a slabších stránek. Minus znamená méně času, tedy rychleji než obvykle, plus pomaleji."
         note_no_zone: "Nastav si časové pásmo a uvidíš své tempo podle denní doby."
         set_zone: "Nastavit časové pásmo"
     break:

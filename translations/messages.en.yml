@@ -8582,8 +8582,8 @@ comparison_charts:
             none: "%tier%: no puzzle both solved"
     form:
         title: "Form over time"
-        summary: "Monthly median pace against the line-up median, %from% to %to%. Above zero is faster."
-        axis_start: "% faster than the line-up median"
+        summary: "Monthly median pace against the line-up median, %from% to %to%. The higher the line, the faster."
+        axis_start: "↑ faster · ↓ slower than the median"
         axis_end: "%from% – %to%"
         takeaway:
             gained: "%name% gained %count% point on the line-up since %month%|%name% gained %count% points on the line-up since %month%"
@@ -13781,6 +13781,13 @@ insights:
     loading: "Loading…"
     see_why: "See why in your insights"
     percent: "%value%%"
+    # Times: less = faster = minus, on the left of a horizontal axis
+    direction:
+        sideways: "← faster · slower →"
+        upwards: "↑ faster · ↓ slower"
+    pill:
+        faster: "%percent%% faster · %verdict%"
+        slower: "%percent%% slower · %verdict%"
     none_in_selection: "None in this selection"
     empty:
         title: "Insights start at %count% results"
@@ -13942,7 +13949,7 @@ insights:
             median: "Your monthly median"
             band: "Middle half of your results"
             usual: "Your usual"
-        note: "Measured as your time against each puzzle's median solo time, so a month of hard puzzles does not look like a bad month. Up means faster."
+        note: "Measured as your time against each puzzle's median solo time, so a month of hard puzzles does not look like a bad month."
     skills:
         question: "What are my strengths? Where can I improve?"
         title: "Strengths and weak spots"
@@ -13955,8 +13962,8 @@ insights:
             title: "See every strength and weak spot"
             text: "{0}Brands, sizes, difficulty, events, breaks and puzzle types, each with how sure we are.|{1}1 clear finding across brands, sizes, difficulty, situations and puzzle types, each with how sure we are.|]1,Inf[%count% clear findings across brands, sizes, difficulty, situations and puzzle types, each with how sure we are."
         axis:
-            slower: "← slower than your usual"
-            faster: "faster →"
+            slower: "slower →"
+            faster: "← faster than your usual"
             results: "results"
         pieces: "%count% pieces"
         unrated: "Not rated yet"
@@ -14096,7 +14103,7 @@ insights:
             title: "Does a break slow you down?"
             text: "{0}Your pace after breaks, on each weekday and by the time of day.|{1}Your pace after breaks, on each weekday and by the time of day - 1 of your results came after a break of two weeks or more.|]1,Inf[Your pace after breaks, on each weekday and by the time of day - %count% of your results came after a break of two weeks or more."
         note_logged: "The time of day is when you logged a result on the day you solved it."
-        note_baseline: "0% is your own usual, not other puzzlers: the same comparison as in strengths and weak spots. + means faster than your usual there, − slower."
+        note_baseline: "0% is your own usual, not other puzzlers: the same comparison as in strengths and weak spots. A minus means less time, so faster than your usual there; a plus means slower."
         note_no_zone: "Set your time zone to see your pace by the time of day."
         set_zone: "Set your time zone"
     break:

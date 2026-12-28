@@ -8149,8 +8149,8 @@ comparison_charts:
             none: "%tier% : aucun puzzle en commun"
     form:
         title: "Forme au fil du temps"
-        summary: "Rythme médian mensuel par rapport à la médiane de la sélection, de %from% à %to%. Au-dessus de zéro, c'est plus rapide."
-        axis_start: "% plus rapide que la médiane de la sélection"
+        summary: "Rythme médian mensuel par rapport à la médiane de la sélection, de %from% à %to%. Plus la ligne est haute, plus c'est rapide."
+        axis_start: "↑ plus rapide · ↓ plus lent que la médiane"
         axis_end: "%from% – %to%"
         takeaway:
             gained: "%name% : %count% point gagné sur la sélection depuis %month%|%name% : %count% points gagnés sur la sélection depuis %month%"
@@ -13533,6 +13533,13 @@ insights:
     loading: "Chargement…"
     see_why: "Pourquoi ? Regardez dans vos analyses"
     percent: "%value% %"
+    # Times: less = faster = minus, on the left of a horizontal axis
+    direction:
+        sideways: "← plus rapide · plus lent →"
+        upwards: "↑ plus rapide · ↓ plus lent"
+    pill:
+        faster: "%percent% % plus rapide · %verdict%"
+        slower: "%percent% % plus lent · %verdict%"
     none_in_selection: "Aucun dans cette sélection"
     empty:
         title: "Les analyses commencent à %count% résultats"
@@ -13694,7 +13701,7 @@ insights:
             median: "Votre médiane mensuelle"
             band: "Moitié centrale de vos résultats"
             usual: "Votre rythme habituel"
-        note: "Mesuré par votre temps face au temps solo médian de chaque puzzle, pour qu'un mois de puzzles difficiles ne ressemble pas à un mauvais mois. Vers le haut = plus rapide."
+        note: "Mesuré par votre temps face au temps solo médian de chaque puzzle, pour qu'un mois de puzzles difficiles ne ressemble pas à un mauvais mois."
     skills:
         question: "Quels sont mes points forts ? Où puis-je progresser ?"
         title: "Points forts et points faibles"
@@ -13707,8 +13714,8 @@ insights:
             title: "Voir tous vos points forts et faibles"
             text: "{0}Marques, tailles, difficulté, événements, pauses et types de puzzle, chacun avec notre degré de certitude.|{1}1 constat net parmi les marques, tailles, difficulté, situations et types de puzzle, avec notre degré de certitude.|]1,Inf[%count% constats nets parmi les marques, tailles, difficulté, situations et types de puzzle, chacun avec notre degré de certitude."
         axis:
-            slower: "← plus lent que d'habitude"
-            faster: "plus rapide →"
+            slower: "plus lent →"
+            faster: "← plus rapide que d'habitude"
             results: "résultats"
         pieces: "%count% pièces"
         unrated: "Pas encore évalué"
@@ -13848,7 +13855,7 @@ insights:
             title: "Une pause vous ralentit-elle ?"
             text: "{0}Votre rythme après les pauses, chaque jour de la semaine et selon le moment de la journée.|{1}Votre rythme après les pauses, chaque jour de la semaine et selon le moment de la journée - 1 de vos résultats est venu après une pause de deux semaines ou plus.|]1,Inf[Votre rythme après les pauses, chaque jour de la semaine et selon le moment de la journée - %count% de vos résultats sont venus après une pause de deux semaines ou plus."
         note_logged: "Le moment de la journée est celui où vous avez enregistré un résultat le jour même où vous l'avez fait."
-        note_baseline: "0 % correspond à votre propre rythme habituel, pas à celui des autres puzzleurs : la même comparaison que pour les points forts et faibles. + veut dire plus rapide que d'habitude, − plus lent."
+        note_baseline: "0 % correspond à votre propre rythme habituel, pas à celui des autres puzzleurs : la même comparaison que pour les points forts et faibles. Un signe moins veut dire moins de temps, donc plus rapide que d'habitude ; un signe plus, plus lent."
         note_no_zone: "Réglez votre fuseau horaire pour voir votre rythme selon le moment de la journée."
         set_zone: "Régler le fuseau horaire"
     break:

@@ -322,6 +322,65 @@ final class InsightsComponentTest extends WebTestCase
         self::assertSame($sides, $section->filter('[data-testid="insights-histogram-table"] tbody th')->each(static fn (Crawler $cell): string => trim($cell->text())));
     }
 
+    /**
+     * The rest of the page keeps the same rule: a strip or bar left of the middle is faster, and only there stands a minus
+     */
+    public function testFasterIsAMinusOnTheLeftInTheStripsAndBars(): void
+    {
+        $client = $this->client(player: PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->growResults($client, PlayerFixture::PLAYER_WITH_STRIPE, 60);
+
+        /** @var Connection $connection */
+        $connection = $client->getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            "UPDATE puzzle_solving_time SET seconds_to_solve = CASE WHEN p.pieces_count <= 500 THEN 2000 ELSE 2700 END + (EXTRACT(DAY FROM tracked_at)::int % 7) * 10
+             FROM puzzle p WHERE p.id = puzzle_solving_time.puzzle_id AND player_id = :player AND puzzling_type = 'solo'",
+            ['player' => PlayerFixture::PLAYER_WITH_STRIPE],
+        );
+
+        $component = $this->createLiveComponent('Insights', ['period' => 'all'], $client);
+        $component->setRouteLocale('en');
+        $page = $component->render()->crawler();
+        $seen = [];
+
+        $page->filter('#insights-skills .ins-srow')->each(static function (Crawler $row) use (&$seen): void {
+            $pill = $row->filter('.ins-stag__long');
+
+            if ($pill->count() === 0) {
+                return;
+            }
+
+            $dot = $row->filter('.ins-strip__dot')->attr('style') ?? '';
+            self::assertMatchesRegularExpression('/^\d+% (faster · Strength|slower · Weak spot)$/', $pill->text());
+            $faster = str_contains($pill->text(), 'faster');
+            self::assertSame($faster, (float) substr($dot, strlen('left: ')) < 50.0, $row->text());
+            $seen[$faster ? 'strength' : 'weak spot'] = true;
+        });
+
+        $bars = $page->filter('[data-testid="insights-breaks"] li')->each(static function (Crawler $row): bool {
+            $bar = $row->filter('.ins-pace__bar');
+            $value = trim($row->filter('.ins-pace__value')->text());
+
+            if ($bar->count() === 0 || $value === '0%') {
+                return false;
+            }
+
+            self::assertStringStartsWith(str_starts_with($value, '−') ? 'right: 50%' : 'left: 50%', $bar->attr('style') ?? '', $value);
+
+            return true;
+        });
+
+        self::assertEqualsCanonicalizing(['strength', 'weak spot'], array_keys($seen));
+        self::assertContains(true, $bars);
+
+        /** @var array{options: array{plugins: array{comparisonChart: array{ticks: array{y: list<array{int, string}>}}}}} $form */
+        $form = json_decode((string) $page->filter('#insights-form canvas')->attr('data-symfony--ux-chartjs--chart-view-value'), true, flags: JSON_THROW_ON_ERROR);
+
+        foreach ($form['options']['plugins']['comparisonChart']['ticks']['y'] as [$height, $label]) {
+            self::assertSame($height === 0 ? 'median' : ($height > 0 ? '−' : '+') . abs($height) . '%', $label, 'getting better climbs, and it is less time');
+        }
+    }
+
     private function client(string $player): KernelBrowser
     {
         $client = self::createClient();

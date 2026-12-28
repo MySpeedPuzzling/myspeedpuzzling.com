@@ -8077,8 +8077,8 @@ comparison_charts:
             none: "%tier%: kein gemeinsames Puzzle"
     form:
         title: "Form im Zeitverlauf"
-        summary: "Monatliches Median-Tempo im Vergleich zum Median der Aufstellung, %from% bis %to%. Über null ist schneller."
-        axis_start: "% schneller als der Median der Aufstellung"
+        summary: "Monatliches Median-Tempo im Vergleich zum Median der Aufstellung, %from% bis %to%. Je höher die Linie, desto schneller."
+        axis_start: "↑ schneller · ↓ langsamer als der Median"
         axis_end: "%from% – %to%"
         takeaway:
             gained: "%name% hat seit %month% %count% Punkt gegenüber der Aufstellung gutgemacht|%name% hat seit %month% %count% Punkte gegenüber der Aufstellung gutgemacht"
@@ -13538,6 +13538,13 @@ insights:
     loading: "Wird geladen…"
     see_why: "Warum? Sieh in deine Einblicke"
     percent: "%value% %"
+    # Times: less = faster = minus, on the left of a horizontal axis
+    direction:
+        sideways: "← schneller · langsamer →"
+        upwards: "↑ schneller · ↓ langsamer"
+    pill:
+        faster: "%percent% % schneller · %verdict%"
+        slower: "%percent% % langsamer · %verdict%"
     none_in_selection: "Keine in dieser Auswahl"
     empty:
         title: "Einblicke beginnen ab %count% Ergebnissen"
@@ -13699,7 +13706,7 @@ insights:
             median: "Dein Monatsmedian"
             band: "Mittlere Hälfte deiner Ergebnisse"
             usual: "Dein übliches Tempo"
-        note: "Gemessen als deine Zeit gegenüber der mittleren Solozeit jedes Puzzles, damit ein Monat mit schweren Puzzles nicht wie ein schlechter Monat aussieht. Nach oben heißt schneller."
+        note: "Gemessen als deine Zeit gegenüber der mittleren Solozeit jedes Puzzles, damit ein Monat mit schweren Puzzles nicht wie ein schlechter Monat aussieht."
     skills:
         question: "Was sind meine Stärken? Wo kann ich mich verbessern?"
         title: "Stärken und Schwachstellen"
@@ -13712,8 +13719,8 @@ insights:
             title: "Alle Stärken und Schwachstellen sehen"
             text: "{0}Marken, Größen, Schwierigkeit, Events, Pausen und Puzzle-Typen, jeweils mit unserer Sicherheit.|{1}1 klare Erkenntnis über Marken, Größen, Schwierigkeit, Situationen und Puzzle-Typen, jeweils mit unserer Sicherheit.|]1,Inf[%count% klare Erkenntnisse über Marken, Größen, Schwierigkeit, Situationen und Puzzle-Typen, jeweils mit unserer Sicherheit."
         axis:
-            slower: "← langsamer als üblich"
-            faster: "schneller →"
+            slower: "langsamer →"
+            faster: "← schneller als üblich"
             results: "Ergebnisse"
         pieces: "%count% Teile"
         unrated: "Noch nicht bewertet"
@@ -13853,7 +13860,7 @@ insights:
             title: "Bremst dich eine Pause?"
             text: "{0}Dein Tempo nach Pausen, an jedem Wochentag und nach Tageszeit.|{1}Dein Tempo nach Pausen, an jedem Wochentag und nach Tageszeit - 1 deiner Ergebnisse kam nach einer Pause von zwei Wochen oder mehr.|]1,Inf[Dein Tempo nach Pausen, an jedem Wochentag und nach Tageszeit - %count% deiner Ergebnisse kamen nach einer Pause von zwei Wochen oder mehr."
         note_logged: "Die Tageszeit ist der Zeitpunkt, an dem du ein Ergebnis am selben Tag eingetragen hast, an dem du es gelegt hast."
-        note_baseline: "0 % ist dein eigenes übliches Tempo, nicht das anderer Puzzler: derselbe Vergleich wie bei Stärken und Schwachstellen. + heißt schneller als sonst, − langsamer."
+        note_baseline: "0 % ist dein eigenes übliches Tempo, nicht das anderer Puzzler: derselbe Vergleich wie bei Stärken und Schwachstellen. Minus heißt weniger Zeit, also schneller als sonst, Plus langsamer."
         note_no_zone: "Stell deine Zeitzone ein, um dein Tempo nach Tageszeit zu sehen."
         set_zone: "Zeitzone einstellen"
     break:

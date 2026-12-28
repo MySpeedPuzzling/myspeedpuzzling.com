@@ -8078,8 +8078,8 @@ comparison_charts:
             none: "%tier%: ningún puzzle en común"
     form:
         title: "Forma a lo largo del tiempo"
-        summary: "Ritmo mediano mensual frente a la mediana de la selección, de %from% a %to%. Por encima del cero, más rápido."
-        axis_start: "% más rápido que la mediana de la selección"
+        summary: "Ritmo mediano mensual frente a la mediana de la selección, de %from% a %to%. Cuanto más alta la línea, más rápido."
+        axis_start: "↑ más rápido · ↓ más lento que la mediana"
         axis_end: "%from% – %to%"
         takeaway:
             gained: "%name%: %count% punto ganado frente a la selección desde %month%|%name%: %count% puntos ganados frente a la selección desde %month%"
@@ -13538,6 +13538,13 @@ insights:
     loading: "Cargando…"
     see_why: "¿Por qué? Míralo en tu análisis"
     percent: "%value% %"
+    # Times: less = faster = minus, on the left of a horizontal axis
+    direction:
+        sideways: "← más rápido · más lento →"
+        upwards: "↑ más rápido · ↓ más lento"
+    pill:
+        faster: "%percent% % más rápido · %verdict%"
+        slower: "%percent% % más lento · %verdict%"
     none_in_selection: "Ninguno en esta selección"
     empty:
         title: "El análisis empieza con %count% resultados"
@@ -13699,7 +13706,7 @@ insights:
             median: "Tu mediana mensual"
             band: "Mitad central de tus resultados"
             usual: "Tu ritmo habitual"
-        note: "Se mide tu tiempo frente al tiempo individual mediano de cada puzzle, para que un mes de puzzles difíciles no parezca un mal mes. Hacia arriba significa más rápido."
+        note: "Se mide tu tiempo frente al tiempo individual mediano de cada puzzle, para que un mes de puzzles difíciles no parezca un mal mes."
     skills:
         question: "¿Cuáles son mis puntos fuertes? ¿Dónde puedo mejorar?"
         title: "Puntos fuertes y débiles"
@@ -13712,8 +13719,8 @@ insights:
             title: "Ve todos tus puntos fuertes y débiles"
             text: "{0}Marcas, tamaños, dificultad, eventos, pausas y tipos de puzzle, cada uno con lo seguros que estamos.|{1}1 hallazgo claro entre marcas, tamaños, dificultad, situaciones y tipos de puzzle, con lo seguros que estamos.|]1,Inf[%count% hallazgos claros entre marcas, tamaños, dificultad, situaciones y tipos de puzzle, cada uno con lo seguros que estamos."
         axis:
-            slower: "← más lento que tu ritmo habitual"
-            faster: "más rápido →"
+            slower: "más lento →"
+            faster: "← más rápido que lo habitual"
             results: "resultados"
         pieces: "%count% piezas"
         unrated: "Aún sin valorar"
@@ -13853,7 +13860,7 @@ insights:
             title: "¿Te frena una pausa?"
             text: "{0}Tu ritmo tras las pausas, cada día de la semana y según el momento del día.|{1}Tu ritmo tras las pausas, cada día de la semana y según el momento del día - 1 de tus resultados llegó tras una pausa de dos semanas o más.|]1,Inf[Tu ritmo tras las pausas, cada día de la semana y según el momento del día - %count% de tus resultados llegaron tras una pausa de dos semanas o más."
         note_logged: "El momento del día es cuando registraste un resultado el mismo día en que lo armaste."
-        note_baseline: "0 % es tu propio ritmo habitual, no el de otros puzzleros: la misma comparación que en puntos fuertes y débiles. + significa más rápido que lo habitual, − más lento."
+        note_baseline: "0 % es tu propio ritmo habitual, no el de otros puzzleros: la misma comparación que en puntos fuertes y débiles. Un signo menos significa menos tiempo, es decir, más rápido que lo habitual; un signo más, más lento."
         note_no_zone: "Configura tu zona horaria para ver tu ritmo según el momento del día."
         set_zone: "Configurar la zona horaria"
     break:

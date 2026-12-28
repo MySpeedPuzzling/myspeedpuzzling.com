@@ -62,6 +62,14 @@ final class PageWindowScriptTest extends TestCase
             // Its content came after the shapes: Back closes it all the same
             'slowResult' => $result,
             'slowResultBack' => $gone,
+            // One frame: the shapes go as the content comes, and the window has its size
+            'contentIsIn' => $open('Large') + ['large' => true],
+            'contentLoaded' => $open('Large') + ['large' => true],
+            'shapesAgain' => $open('shapes'),
+            'shapesTooLate' => ['window' => null, 'pressed' => ['link'], 'busy' => ['link']],
+            'shapesTooLateLoaded' => $open('Large'),
+            'closedBeforeLoaded' => ['window' => null, 'pressed' => [], 'busy' => []],
+            'innerFrame' => 'its own',
             // [the shapes, the failure, the content, closed]: a sheet from the start, or an ordinary window all the way
             'sheetResult' => ['look', 'look', 'look', null],
             'sheetForm' => [null, null, null, null],

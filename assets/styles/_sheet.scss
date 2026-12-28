@@ -17,7 +17,7 @@ $sheet-leaves: .18s; // SLIDE_MS in sheet_pull.js
     height: $sheet-handle-height;
     padding: 0;
     border: 0;
-    background: $white;
+    background: $raised;
     touch-action: none;
 
     &::before {
@@ -27,7 +27,7 @@ $sheet-leaves: .18s; // SLIDE_MS in sheet_pull.js
         margin: 10px auto auto;
         border-radius: 9px;
         // 3 : 1 on white: it is a button
-        background: $gray-600;
+        background: $quiet;
         content: '';
     }
 
@@ -50,6 +50,11 @@ $sheet-leaves: .18s; // SLIDE_MS in sheet_pull.js
 }
 
 @media (prefers-reduced-motion: no-preference) {
+    // Even, so the iPhone's strips stay close behind it (native_window_strips.js)
+    .native-app .is-sheet .players-card-scrim {
+        animation-timing-function: linear;
+    }
+
     .players-card-layer.is-leaving {
         .players-card-dialog {
             transform: translateY(100%);
@@ -177,7 +182,7 @@ $sheet-leaves: .18s; // SLIDE_MS in sheet_pull.js
         // Bootstrap waits for a transition of the dim before the window comes: an animation lets them start together
         html.native-app body.sheet-coming > .modal-backdrop {
             transition: none;
-            animation: sheet-dim .2s linear; // even, so the iPhone's strips stay close behind it (native_window_strips.js)
+            animation: sheet-dim .2s linear; // like the card's
         }
 
         html.native-app body > .modal-backdrop.is-leaving {

@@ -401,6 +401,9 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The handle is a button:** ours. Who cannot pull, or uses a screen reader, closes it with a tap.
 - **The dim stays while the finger pulls** and goes with the slide. Apple's own gets lighter with the finger; here the iPhone would
   have to colour the strips behind its bars again in every frame of the pull.
+- **Only the handle stays while a result scrolls:** ours. Its head has three lines and would take about 100px of a small phone.
+- **The grey shapes are as high as what comes:** ours. They answer the tap at once, and the sheet comes up once. As high as an
+  ordinary window's they made a result jump up, and a player's card step down.
 - **Before:** no handle, because these windows could not be dragged (polish.md, 9 December). Now they can.
 
 ### Titles (`ttl`, 23 December, live)

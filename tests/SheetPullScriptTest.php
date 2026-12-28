@@ -107,6 +107,14 @@ final class SheetPullScriptTest extends TestCase
         self::assertSame(['handles' => 0, 'atOnce' => true, 'pulled' => [false, false], 'gone' => true], $browser, 'The website stays as it was');
     }
 
+    public function testAShortResultGoesDownFromTheHeightOfItsShapesInOneMovement(): void
+    {
+        self::assertSame(
+            [['lower' => ['704px', '425px', 180], 'same' => null, 'higher' => null, 'wide' => null, 'still' => null]],
+            $this->scenarios(['settles']),
+        );
+    }
+
     public function testThePagesSayWhichWindowsAreSheets(): void
     {
         self::assertStringContainsString(' data-sheet="look">', $this->read('templates/puzzle_result/_modal.html.twig'));

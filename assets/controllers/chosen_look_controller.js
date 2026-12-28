@@ -4,9 +4,9 @@ import { chosenAppearance } from '../native_appearance.js';
 
 /*
  * Shows the look chosen on this phone (cookie `msp_look`): the mark on the page Appearance and the word on the lines that
- * lead there. The server draws both; this reads the cookie again whenever the page is shown, because the apps' menu stays
- * loaded behind the page and Back brings a page kept from before the choice. The app puts the focus into its menu when it
- * opens, which is the only sign of that.
+ * lead there. The server draws both; this reads the cookie again whenever the page is shown, because Back brings a page kept
+ * from before the choice. The apps' menu stays loaded behind the page and visible to itself: the shell tells it when it
+ * starts to show (`msp:menu-opened`, docs/features/mobile-apps/native-chrome.md "Told that it is shown").
  */
 export default class extends Controller {
     static targets = ['choice', 'word'];
@@ -17,7 +17,7 @@ export default class extends Controller {
         const show = () => this.show();
 
         document.addEventListener('visibilitychange', show, { signal });
-        document.addEventListener('focusin', show, { signal });
+        document.addEventListener('msp:menu-opened', show, { signal });
         window.addEventListener('pageshow', show, { signal });
         this.show();
     }

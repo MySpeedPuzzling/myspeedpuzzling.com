@@ -29,6 +29,7 @@ use SpeedPuzzling\Web\Value\PuzzleSearchKeys;
 use SpeedPuzzling\Web\Value\Puzzler;
 use SpeedPuzzling\Web\Value\SearchText;
 use SpeedPuzzling\Web\Value\ShowAll;
+use SpeedPuzzling\Web\Services\EditedResultInList;
 use SpeedPuzzling\Web\Services\EventsPage\EventsPageDates;
 use SpeedPuzzling\Web\Services\PersonalBests;
 use SpeedPuzzling\Web\Services\PuzzlesSorter;
@@ -310,6 +311,7 @@ final class PlayerSolvedPuzzles
         readonly private TranslatorInterface $translator,
         readonly private EventsPageDates $dates,
         readonly private RequestedKeptRows $requestedKeptRows,
+        readonly private EditedResultInList $editedResultInList,
         readonly private GetPlayerBestSoloTimes $getPlayerBestSoloTimes,
     ) {
         $this->personalBests = new PersonalBests();
@@ -638,6 +640,7 @@ final class PlayerSolvedPuzzles
         $this->teamResultsCount = $this->resultsCount($this->teamSolvedPuzzles);
 
         $this->keepTheShownRowsOfTheSameList();
+        $this->sayWhenTheEditedResultIsLeftOut();
 
         // Ranks only for the rows on screen - a solo row shows its rank, pair/team rows none (_player_solvings)
         $shownPuzzleIds = [];
@@ -653,6 +656,27 @@ final class PlayerSolvedPuzzles
 
         // Under "first tries only" / "unboxed only" the rows show those attempts, so they rank on that board
         $this->ranking = $this->getRanking->forPuzzles($playerId, $shownPuzzleIds, firstTries: $this->onlyFirstTries, unboxed: $this->onlyUnboxed);
+    }
+
+    /**
+     * Back from the edit window: a result that is still the player's, but not one of what the filters leave
+     */
+    private function sayWhenTheEditedResultIsLeftOut(): void
+    {
+        $edited = $this->editedResultInList->timeId();
+        $isEdited = static fn (SolvedPuzzle $result): bool => $result->timeId === $edited;
+
+        if ($edited === null || array_any([...$this->allSoloPuzzles, ...$this->allDuoPuzzles, ...$this->allTeamPuzzles], $isEdited) === false) {
+            return;
+        }
+
+        foreach ([...array_values($this->soloSolvedPuzzles), ...array_values($this->duoSolvedPuzzles), ...array_values($this->teamSolvedPuzzles)] as $row) {
+            if (array_any($row, $isEdited)) {
+                return;
+            }
+        }
+
+        $this->editedResultInList->leftOutByFilter();
     }
 
     /**

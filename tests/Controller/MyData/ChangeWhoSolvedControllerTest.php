@@ -51,7 +51,7 @@ final class ChangeWhoSolvedControllerTest extends WebTestCase
 
         $browser->request('POST', self::URL, ['_token' => 'csrf-token', 'confirm' => '1', 'timeIds' => [self::TIME], 'group_players' => ['Nicole <b>K</b>']], [], self::FRAME);
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('<turbo-stream action="refresh">', (string) $browser->getResponse()->getContent());
+        self::assertStringContainsString('<turbo-stream action="refresh" scroll="preserve">', (string) $browser->getResponse()->getContent());
         self::assertSame('duo', $this->typeOf($browser));
         self::assertSelectorTextContains('body', '1 result changed.', $browser->request('GET', '/en/my-data')->text());
 

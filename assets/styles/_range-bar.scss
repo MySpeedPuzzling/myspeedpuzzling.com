@@ -23,13 +23,23 @@ $rb-wow-word: $rb-word !default;
     position: relative;
     // Its layers stay inside: the puzzle page's button over the whole prediction (.est-card__more) would lie under the box
     isolation: isolate;
-    height: calc(var(--box) + 21px);
     margin: .75rem 0 .5rem;
     font-variant-numeric: tabular-nums;
 
+    // The bar says how wide it is, this is what goes by it (large letters, below)
+    &__inside {
+        position: relative;
+        height: calc(var(--box) + 21px);
+    }
+
     // No limits to show
-    &--plain {
+    &--plain &__inside {
         height: var(--box);
+    }
+
+    // Large letters only
+    &__words {
+        display: none;
     }
 
     &--timed {
@@ -232,6 +242,165 @@ $rb-wow-word: $rb-word !default;
 
         &--xl {
             font-size: .8125rem;
+        }
+    }
+}
+
+// Large letters: the parts stand under each other. The player's time in words, "Our prediction", the range in its box, then the
+// bar without words - the prediction's own place white with the green edge - and what stood on it as a list with the colours
+$rb-large-letters: 15rem;
+
+.range-bar:not(.range-bar--rough) > .range-bar__inside {
+    @include large-letters($rb-large-letters) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        height: auto;
+
+        .range-bar__flag,
+        .range-bar__label,
+        .range-bar__range,
+        .range-bar__words {
+            position: static;
+            grid-column: 1;
+        }
+
+        .range-bar__flag {
+            flex-wrap: wrap;
+            justify-self: start;
+            margin-bottom: .5rem;
+            transform: none;
+            line-height: 1.35;
+            white-space: normal;
+        }
+
+        // Its two parts are the grid's own now, its place on the bar is drawn after them
+        .range-bar__box {
+            display: contents;
+
+            &::after {
+                position: relative;
+                z-index: 2;
+                grid-row: 4;
+                grid-column: 1;
+                left: calc(var(--from) * 1%);
+                width: calc(var(--share) * 1%);
+                height: var(--track);
+                border: 2px solid $rb-ring;
+                border-radius: 16px;
+                background: $card;
+                box-shadow: $ring-white;
+                content: '';
+            }
+        }
+
+        .range-bar__label {
+            grid-row: 2;
+            font-size: .8125rem;
+            letter-spacing: normal;
+            line-height: 1.4;
+        }
+
+        .range-bar__range {
+            grid-row: 3;
+            justify-self: start;
+            margin: .125rem 0 .75rem;
+            padding: 0 .75rem;
+            border: 2px solid $rb-ring;
+            border-radius: 1.25rem;
+            background: $card;
+            color: $rb-ink;
+            font-size: 1.125rem;
+            letter-spacing: normal;
+            line-height: 1.5;
+        }
+
+        .range-bar__zone {
+            position: relative;
+            top: 0;
+            grid-row: 4;
+            grid-column: 1;
+            font-size: 0;
+        }
+
+        .range-bar__limit {
+            display: none;
+        }
+
+        // On the bar, in the zone of the player's time
+        .range-bar__stem {
+            position: relative;
+            z-index: 3;
+            top: -6px;
+            grid-row: 4;
+            grid-column: 1;
+            width: 4px;
+            height: calc(var(--track) + 12px);
+            margin: 0 0 -12px -2px;
+            border-radius: 2px;
+        }
+
+        .range-bar__words {
+            display: flex;
+            flex-wrap: wrap;
+            grid-row: 5;
+            gap: .125rem 1rem;
+            margin-top: .5rem;
+            color: $rb-ink;
+            font-size: .8125rem;
+            line-height: 1.4;
+        }
+
+        .range-bar__word {
+            display: flex;
+            align-items: baseline;
+            gap: .375rem;
+
+            &::before {
+                flex: none;
+                width: 12px;
+                height: 12px;
+                border-radius: 3px;
+                background: $rb-within;
+                content: '';
+            }
+
+            &--wow::before {
+                background: $rb-wow;
+            }
+
+            &--great::before {
+                background: $rb-great;
+            }
+
+            &--long::before {
+                background: $rb-long;
+            }
+        }
+    }
+}
+
+.range-bar--timed > .range-bar__inside {
+    // The room over the bar was for the flag
+    @include large-letters($rb-large-letters) {
+        margin-top: -2.25rem;
+    }
+}
+
+.range-bar--rough > .range-bar__inside {
+    @include large-letters($rb-large-letters) {
+        height: auto;
+
+        .range-bar__box {
+            width: fit-content;
+            max-width: 100%;
+            height: auto;
+            padding-block: .375rem;
+            white-space: normal;
+        }
+
+        .range-bar__label,
+        .range-bar__range {
+            line-height: 1.35;
         }
     }
 }

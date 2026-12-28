@@ -1125,3 +1125,65 @@ a.pr-team-link {
         object-fit: cover;
     }
 }
+
+// --- Large letters: the place under the time, each attempt on two lines, your buttons under each other ----------------
+
+// Just less than a line has in the window of a phone of 320 px
+$pr-large-letters: 15.5rem;
+
+.pr-top,
+.pr-main {
+    @include large-letters-container(pr-part);
+}
+
+.pr-figures {
+    @include large-letters($pr-large-letters, pr-part) {
+        display: block;
+
+        .pr-place {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 0 .5rem;
+            margin: .25rem 0 0;
+            text-align: left;
+        }
+    }
+}
+
+// The day and the pills have the whole width, the time and the applause (or your ⋯) the line under them
+.pr-attempt:not(.is-only) > .pr-attempt-line.pr-attempt-line {
+    @include large-letters($pr-large-letters, pr-part) {
+        grid-template-columns: minmax(0, 1fr) auto;
+
+        .pr-attempt-what {
+            display: block;
+            grid-column: 1 / -1;
+        }
+
+        .pr-attempt-result {
+            grid-row: 2;
+            grid-column: 1;
+            text-align: left;
+        }
+
+        .pr-attempt-end {
+            grid-row: 2;
+            grid-column: 2;
+            width: auto;
+            min-width: 3.25rem;
+        }
+    }
+}
+
+.pr-buttons {
+    @include large-letters($pr-large-letters, pr-part) {
+        flex-direction: column;
+
+        > .btn {
+            flex: none;
+            white-space: normal;
+        }
+    }
+}

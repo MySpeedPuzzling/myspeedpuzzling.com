@@ -76,3 +76,4 @@
 "loading.slow" = "Das dauert länger als sonst";
 "error.mail.subject" = "Eine Seite in der MySpeedPuzzling-App lädt nicht";
 "error.mail.intro" = "Hallo, eine Seite in der MySpeedPuzzling-App lädt nicht. Die Details stehen unten.";
+"menu.close" = "Menü schließen";

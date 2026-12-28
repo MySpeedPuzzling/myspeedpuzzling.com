@@ -15,7 +15,10 @@ final class PurchaseIntentRouter {
     nonisolated static let openPath = "native/membership/open"
     nonisolated static let tab = "profile"
 
-    private var pending: URL?
+    /// Handed over by the scene (SceneController), as PushNotifications gets it: the window's root is not the tab bar
+    weak var tabBarController: HotwireTabBarController?
+
+    private(set) var pending: URL?
     private var sceneObserver: NSObjectProtocol?
 
     /// The URL an intent for `productId` opens: the plan only for one of our products, else the membership page alone.
@@ -38,10 +41,10 @@ final class PurchaseIntentRouter {
     /// the scene to become active.
     private func openPending() {
         guard let url = pending else { return }
-        guard let controller = Self.tabBarController() else {
+        guard let controller = tabBarController else {
             if sceneObserver == nil {
-                sceneObserver = NotificationCenter.default.addObserver(forName: UIScene.didActivateNotification, object: nil, queue: .main) { _ in
-                    MainActor.assumeIsolated { PurchaseIntentRouter.shared.openPending() }
+                sceneObserver = NotificationCenter.default.addObserver(forName: UIScene.didActivateNotification, object: nil, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.openPending() }
                 }
             }
             return
@@ -52,14 +55,5 @@ final class PurchaseIntentRouter {
             self.sceneObserver = nil
         }
         controller.openIncoming(url, fallbackTab: Self.tab)
-    }
-
-    private static func tabBarController() -> HotwireTabBarController? {
-        UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .flatMap(\.windows)
-            .lazy
-            .compactMap { $0.rootViewController as? HotwireTabBarController }
-            .first
     }
 }

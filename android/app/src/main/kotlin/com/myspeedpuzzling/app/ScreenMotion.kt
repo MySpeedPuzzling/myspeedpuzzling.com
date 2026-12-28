@@ -94,6 +94,16 @@ object ScreenMotion {
     /** Navigator name -> the next screen's entry */
     private val pending = mutableMapOf<String, Pending>()
 
+    /** Navigators whose next page comes without motion: it opens under the card, which moves itself (SideMenu) */
+    private val still = mutableMapOf<String, Long>()
+
+    fun standStill(navigatorName: String) {
+        still[navigatorName] = SystemClock.uptimeMillis()
+    }
+
+    private fun standsStill(navigatorName: String): Boolean =
+        still.remove(navigatorName)?.let { SystemClock.uptimeMillis() - it < PENDING_MILLIS } == true
+
     private const val PENDING_MILLIS = 2_000L
 
     /** Hotwire's options without its tweens: the fragments' transitions run instead */
@@ -113,9 +123,10 @@ object ScreenMotion {
         action: VisitAction,
     ): NavOptions {
         val motion = planFor(currentLocation, currentProperties, newLocation, newProperties, action)
+        val stands = standsStill(navigatorName)
         when (motion) {
             Motion.AXIS_X, Motion.AXIS_Y -> {
-                fragment.exitTransition = sharedAxis(motion, forward = true)
+                fragment.exitTransition = if (stands) null else sharedAxis(motion, forward = true)
                 fragment.reenterTransition = sharedAxis(motion, forward = false)
             }
             // Replaced: it goes without motion. Hotwire 1.4.1 never refreshes a screen in place through here - every visit
@@ -129,7 +140,7 @@ object ScreenMotion {
             }
             Motion.DIALOG, Motion.NO_SCREEN -> Unit
         }
-        announce(navigatorName, newLocation, motion)
+        announce(navigatorName, newLocation, if (stands && motion != Motion.DIALOG && motion != Motion.NO_SCREEN) Motion.NONE else motion)
         return withoutTweens
     }
 

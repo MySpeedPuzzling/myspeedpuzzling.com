@@ -69,4 +69,5 @@
     <string name="msp_loading_slow">Trvá to déle než obvykle</string>
     <string name="msp_reason_mail_subject">Stránka v aplikaci MySpeedPuzzling se nenačítá</string>
     <string name="msp_reason_mail_intro">Dobrý den, v aplikaci MySpeedPuzzling se mi nenačítá stránka. Podrobnosti jsou níže.</string>
+    <string name="side_menu_close">Zavřít menu</string>
 </resources>

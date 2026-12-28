@@ -200,6 +200,39 @@ with WebView 133 (emulator), each on a light and on a dark phone. Not tried: our
 - **Android:** `UiModeManager.setApplicationNightMode` (12+) changes the app's configuration, not the page, as long as the theme stays light.
   That is the way to tell the start picture in advance; the picture itself was not looked at.
 
+## As built on Android
+
+In every build from 1.4.0; `-Pmsp.darkLook=false` builds without it. Without it the app does not name `appearance` and stays light, on a dark phone too. Walked on
+an emulator with Android 16: launch, all tabs, sheets, search, menu, a question, the phone changing under the open app, a choice on the page Appearance and a new start right after it; no light frame
+in a recording of the cold start and the first tap on every tab. Not on an older Android or a real phone yet.
+
+- **The website decides.** Both names are in the app from 1.4.0 on, but a page only turns dark with the site's switch `DARK_MODE`. Until then
+  every page is silent and the app stays light, on a dark phone too. The start picture is the one exception: the
+  phone draws it before our code runs. Android 12+ is told to draw it light (`AppLook.start`), except at the very first start; older ones
+  follow the phone.
+- **Which look:** `Look.kt` holds the rules above, tested on their own; the same cases as the iPhone's. `AppLook.kt` keeps one `PageLook`
+  for each screen with a page, and the whole app wears the look of the page in front of the tab in front.
+- **How it is worn:** the activity is never made anew, so the dark values (`MspDarkLook`) are laid over its theme, and what is already on
+  the screen is painted again: the signs of the system bars, the tab bar, the top bar, the menu. A screen, sheet, dialog or menu made
+  later takes the theme as it is then. Colours are read from the activity's theme (`Palette.host`): Material wraps some views
+  in a copy of the theme that stays as it was.
+  What Material and Hotwire draw black by themselves is coloured by us in the dark: ← and ✕ (`AppLook.paintWayOut`), a word in the top
+  bar such as "Sign in" (`Palette.barWords`).
+- **The choice is the phone's, not the page's** (`Look.newest`): a page heard before the newest choice, in another tab or below in a
+  stack, goes by the newest. The site keeps it in a cookie, which Android writes to the disk only now and then, so the app asks for it
+  at once (`AppLook.remember`): without that, an app closed within seconds of the choice started with the old one.
+- **While a question is open** (`confirm()`), the page stands still: when the phone changes then, the bars turn at once and the page
+  after the answer.
+- **The page** is told by `webView.dispatchConfigurationChanged` after the theme changed (`AppLook.tell`).
+- **The wait** before a silent page counts as light is 1.5 s after it has rendered (`PageLook.WAIT_MS`), a guess until it is measured in
+  our own shell.
+- **The logo** has a second picture, `public/img/speedpuzzling-logo-dark.svg`: the same drawing over one pale edge `#dfe5f2`
+  (`tools/store-assets/icon/build_dark_logo.py`). The bar and the loading logo pick theirs by the app's look (`bar_logo_dark`,
+  `loading_sweep_dark`).
+- **The start picture** is drawn before our code runs. Its dark ground and logo lie in `src/darkLook/res` with the `-night` ending and are
+  only in a build with the flag. Android 12+ is told the choice in advance (`setApplicationNightMode`), older ones follow the phone.
+- **An empty page** (EmptyPage) counts the dark ground as empty too, but not black: that is a video before its first picture.
+
 ## Checklist for 1.4.0
 
 - [ ] Online event pages: light bars and no dark flash, also on the way in and on Back

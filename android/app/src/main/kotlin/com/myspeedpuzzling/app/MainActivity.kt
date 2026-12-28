@@ -37,6 +37,14 @@ class MainActivity : HotwireActivity() {
     // Push notifications: the Android 13+ prompt's launcher must exist before the activity starts (PushNotifications)
     val pushPermission = PushPermission(this)
 
+    /** The menu under the card; null in a build without it */
+    var sideMenu: SideMenu? = null
+        private set
+
+    /** The dark look; null in a build without it: the app stays light */
+    var appLook: AppLook? = null
+        private set
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Before super.onCreate: switches MspTheme.Starting -> MspTheme. On a launch kept until the first page is on
         // screen (FirstPaint), never longer than FirstPaint.MAX_HOLD_MS. Not on a recreation (a configuration change
@@ -46,11 +54,13 @@ class MainActivity : HotwireActivity() {
             FirstPaint.start()
             splash.setKeepOnScreenCondition { FirstPaint.keepSplash() }
         }
-        // Light only (MspTheme): dark status and navigation bar icons on a dark-mode phone too
+        // Light until the look says otherwise (AppLook): dark status and navigation bar icons on a dark-mode phone too
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         )
+        // Before the first view: also those a restored activity makes inside super.onCreate
+        if (BuildConfig.DARK_LOOK) appLook = AppLook(this).also { it.start() }
         super.onCreate(savedInstanceState)
 
         shownLanguage = resources.configuration.locales[0].language
@@ -59,20 +69,37 @@ class MainActivity : HotwireActivity() {
         ProfileTabAvatar.forget()
         TabBarStyle.apply(findViewById(R.id.bottom_nav))
         findViewById<View>(R.id.root).applyDefaultImeWindowInsets()
-        SideInsets.applyToNavigatorHosts(findViewById(R.id.root), tabBar = findViewById(R.id.bottom_nav))
+        SideInsets.applyToNavigatorHosts(card = findViewById(R.id.card), tabBar = findViewById(R.id.bottom_nav))
+
+        if (BuildConfig.SIDE_MENU) {
+            sideMenu = SideMenu(this, findViewById(R.id.root), findViewById(R.id.card))
+            // Restored with the activity it would load at once, beside the page in front: it comes again after the tabs
+            if (savedInstanceState != null) sideMenu?.letGo()
+        }
+
+        appLook?.paintBars()
 
         bottomNavigationController = HotwireBottomNavigationController(
             activity = this,
             view = findViewById<BottomNavigationView>(R.id.bottom_nav),
             lazyLoadTabs = true
         )
+        savedInstanceState?.let { holdHiddenTabs(front = it.getInt(SELECTED_TAB).coerceIn(tabs.indices)) }
         bottomNavigationController.load(tabs, savedInstanceState?.getInt(SELECTED_TAB) ?: 0)
         var shownTab = bottomNavigationController.currentTab
+        val backToHome = BackToHome { goHome() }
+        backToHome.tabShown(shownTab.configuration.name)
+        onBackPressedDispatcher.addCallback(backToHome)
         // Back is held only for the page of the tab in front (HeldBack)
         bottomNavigationController.setOnTabSelectedListener { _, tab ->
             ShellTrail.tabSelected(tab.configuration.name)
+            // First: until then a tab held back has no navigator for anything below
+            letGo(tab)
             backToTheMenuOnceLeft(left = shownTab, shown = tab)
             shownTab = tab
+            sideMenu?.close()
+            appLook?.follow()
+            backToHome.tabShown(tab.configuration.name)
             // Its page may be minutes old: it brings itself up to date (ShownAgain, native_page_refresh.js)
             tellShownAgain(tab)
             HeldBack.refreshAll()
@@ -120,6 +147,8 @@ class MainActivity : HotwireActivity() {
         AppLanguage.keep(this)
         RenderProcessWatch.cameToFront()
         super.onStart()
+        sideMenu?.onStart()
+        sideMenu?.refreshUnseen()
         // Back in front: the tab in front's page brings itself up to date (ShownAgain) - never the hidden tabs' pages
         if (::bottomNavigationController.isInitialized) tellShownAgain(bottomNavigationController.currentTab)
         resetPendingReporter?.let { reporter ->
@@ -166,7 +195,14 @@ class MainActivity : HotwireActivity() {
     override fun onDestroy() {
         startOverHandler.removeCallbacksAndMessages(null)
         preloadHandler.removeCallbacksAndMessages(null)
+        sideMenu?.onDestroy()
         super.onDestroy()
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // The menu's page goes first when the phone runs short of memory behind the app
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) sideMenu?.letGo()
     }
 
     override fun onResume() {
@@ -200,9 +236,12 @@ class MainActivity : HotwireActivity() {
         // First: AppCompat remembers the language it finds here, and compares the next choice with it
         AppLanguage.keep(this)
         super.onConfigurationChanged(newConfig)
+        // The phone turned dark or light (`auto`)
+        appLook?.follow()
         val language = resources.configuration.locales[0].language
         if (language == shownLanguage) return
         shownLanguage = language
+        sideMenu?.languageChanged()
         if (AppCompatDelegate.getApplicationLocales().isEmpty) {
             recreate()
             return
@@ -313,6 +352,7 @@ class MainActivity : HotwireActivity() {
      */
     private fun openInTab(index: Int, tab: String, url: String) {
         val root = findViewById<View>(R.id.root)
+        sideMenu?.close()
         root.post {
             val current = tabs.indexOf(bottomNavigationController.currentTab)
             if (IncomingRouting.needsTabSelection(current, index)) {
@@ -382,6 +422,7 @@ class MainActivity : HotwireActivity() {
             resetPendingSignedOut = resetPendingSignedOut || signedOut
             return
         }
+        sideMenu?.contentsChanged()
 
         val current = bottomNavigationController.currentTab
         val plan = TabStartOver.plan(
@@ -599,6 +640,10 @@ class MainActivity : HotwireActivity() {
         // A chain already runs for this tab: wait for it
         startingOver[name]?.let { it.add(then); return }
 
+        // Held back after a restore: its old pages must not come back later, so it starts now, to be started over
+        if (name in heldTabs) {
+            if (hostOf(tab)?.childFragmentManager?.fragments.isNullOrEmpty()) letGo(tab) else preloadTab(name)
+        }
         val host = delegate.findNavigatorHost(tab.configuration.navigatorHostId) ?: return then()
         val navigator = host.navigator
         val step = TabStartOver.step(
@@ -661,10 +706,44 @@ class MainActivity : HotwireActivity() {
     }
 
     // TabPreload: the plan of this activity, its timer (dies with the activity) and the tabs it started
-    private val preloadPlan = TabPreload.Plan()
+    private var preloadPlan = TabPreload.Plan()
     private val preloadHandler = Handler(Looper.getMainLooper())
     private val preloadedTabs = mutableSetOf<String>()
     private val preloadSelected = mutableSetOf<String>()
+
+    // Restored tabs that wait for the page in front (holdHiddenTabs). Until it is let go the delegate does not know a
+    // tab's host: findNavigatorHost() answers null
+    private val heldTabs = mutableSetOf<String>()
+
+    private fun hostOf(tab: dev.hotwire.navigation.tabs.HotwireBottomTab) =
+        supportFragmentManager.findFragmentById(tab.configuration.navigatorHostId) as? dev.hotwire.navigation.navigator.NavigatorHost
+
+    /**
+     * After an activity recreation (Android ended the app behind another one, a new font size) every tab comes back with its
+     * pages and would load them at once, the page in front among them. The hidden ones stay below "started" - no view, no
+     * visit - until the page in front has rendered (TabPreload lets them go one by one) or the player opens them.
+     * The limit is saved with the host, so the tab in front gets its own back: it may have been held the last time.
+     */
+    private fun holdHiddenTabs(front: Int) {
+        val transaction = supportFragmentManager.beginTransaction()
+        tabs.forEachIndexed { index, tab ->
+            val host = hostOf(tab) ?: return@forEachIndexed
+            transaction.setMaxLifecycle(host, if (index == front) Lifecycle.State.RESUMED else Lifecycle.State.CREATED)
+            if (index != front) heldTabs += tab.configuration.name
+        }
+        transaction.commitNow()
+
+        val home = tabs.first { it.configuration.name == TabPreload.HOME }
+        preloadPlan = TabPreload.Plan(TabPreload.afterRestore(homeHasPages = hostOf(home)?.childFragmentManager?.fragments?.isNotEmpty() == true))
+    }
+
+    /** A held tab starts now: its host registers with the delegate, which builds its graph when it is the current one */
+    private fun letGo(tab: dev.hotwire.navigation.tabs.HotwireBottomTab) {
+        if (!heldTabs.remove(tab.configuration.name)) return
+        val host = hostOf(tab) ?: return
+        // State loss is no loss here: every restore sets the limits anew
+        supportFragmentManager.beginTransaction().setMaxLifecycle(host, Lifecycle.State.RESUMED).commitNowAllowingStateLoss()
+    }
 
     /** Whether [navigator] belongs to the tab in front (selected), whatever its readiness */
     fun isFrontNavigator(navigator: dev.hotwire.navigation.navigator.Navigator): Boolean =
@@ -703,8 +782,8 @@ class MainActivity : HotwireActivity() {
         webView.evaluateJavascript(ShownAgain.SCRIPT, null)
     }
 
-    /** Whether a report of a page in [navigator]'s tab counts - not one the app loaded in a hidden tab by itself */
-    fun reportCounts(navigator: dev.hotwire.navigation.navigator.Navigator): Boolean = AuthStateTracker.counts(
+    /** Whether a report of a page in [navigator]'s tab counts - not one the app loaded in a hidden tab by itself, nor the menu's page */
+    fun reportCounts(navigator: dev.hotwire.navigation.navigator.Navigator): Boolean = navigator.configuration.name != SideMenu.NAME && AuthStateTracker.counts(
         inFront = isFrontNavigator(navigator),
         appLoadedHidden = navigator.configuration.name in loadedHidden
     )
@@ -731,13 +810,13 @@ class MainActivity : HotwireActivity() {
     private fun runPreload() {
         val tick = preloadPlan.tick { name ->
             val tab = tabs.firstOrNull { it.configuration.name == name }
-            val host = tab?.let { delegate.findNavigatorHost(it.configuration.navigatorHostId) }
+            val host = tab?.let { hostOf(it) }
             if (tab == null || host == null) {
                 TabPreload.Step.SKIP
             } else {
                 TabPreload.step(
                     inFront = tab == bottomNavigationController.currentTab,
-                    started = host.navigator.isReady() || host.childFragmentManager.fragments.isNotEmpty(),
+                    started = name !in heldTabs && (host.navigator.isReady() || host.childFragmentManager.fragments.isNotEmpty()),
                     canNavigate = canNavigate(),
                     frontShowsError = (delegate.currentNavigator?.currentDestination as? ShowsErrorScreen)?.showsErrorScreen == true
                 )
@@ -796,8 +875,17 @@ class MainActivity : HotwireActivity() {
         preloadedTabs += name
         loadedHidden += name
         delegate.setCurrentNavigator(tab.configuration)
+        letGo(tab)
         delegate.setCurrentNavigator(front.configuration)
         HeldBack.refreshAll()
+    }
+
+    /** Back on another tab's first page (BackToHome): Home as it was left, a page opened there included */
+    private fun goHome() {
+        val home = tabs.indexOfFirst { it.configuration.name == BackToHome.HOME }
+        if (IncomingRouting.needsTabSelection(tabs.indexOf(bottomNavigationController.currentTab), home)) {
+            bottomNavigationController.selectTab(home)
+        }
     }
 
     /** The top bar's logo goes Home (TopBar.kt): that tab, back on its first screen (the Hub) */
@@ -823,7 +911,8 @@ class MainActivity : HotwireActivity() {
         outState.putInt(SELECTED_TAB, tabs.indexOf(bottomNavigationController.currentTab))
     }
 
-    override fun navigatorConfigurations() = tabs.navigatorConfigurations
+    override fun navigatorConfigurations() =
+        if (BuildConfig.SIDE_MENU) tabs.navigatorConfigurations + SideMenu.configuration else tabs.navigatorConfigurations
 
     private val storeBilling get() = (application as MspApplication).storeBilling
 

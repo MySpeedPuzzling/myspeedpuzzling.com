@@ -841,6 +841,21 @@ Walked in the simulator (iOS 27.2) by ending the graphics process three times, t
 `EndedTabsWalkTests` (the page in front twice in a row; hidden tabs opened before and never opened). With the story's own guard
 both show, one after the other: calm story, this error screen, Try again, the story's plain page, its Try again, calm story. Android is unchanged: no such loop was seen there.
 
+## The card (step 1 of the menu "the page slides aside", 2026-12-28)
+
+Everything of the app - top bar, page, tab bar - lies on one view, the **card**, so that a menu can come under it and the whole
+app moves aside as one piece. Today nothing lies under it and nothing moves: a player sees no difference.
+
+- **iPhone:** the window's root is `RootController`, the tab bar controller is its child. Two views lie between them: `card` is
+  moved and carries the shadow, `clip` cuts the corners (one view cannot do both). At rest neither does anything. The content is
+  moved, never resized: its insets and the page's height stay. Tried in a throwaway build on iOS 26.1 and 27.2: the glass of
+  both bars survives the movement with corners and shadow.
+- **What asks the window for the screen in front has to look through the container**, and gets no error if it does not:
+  `MspWebViewController.isInFront` (stuck pages, ended pages, waiting taps on bar buttons) and `PurchaseIntentRouter`, which gets the
+  tab bar controller from the scene like `PushNotifications` and `RevealedPage`. New code never takes the window's
+  `rootViewController` for the tab bar. A sheet is presented by the container now; `tabBarController.presentedViewController` still
+  names it (UIKit answers for the ancestors too). Pinned by `RootControllerTests`.
+
 ## Tab bar (Jan's pick 2026-12-03, proposal C)
 
 Jan: "i like coral disc and i like own user avatar". Research and mockups (outside the repo): the tab bar research
@@ -1202,6 +1217,11 @@ older shells. Owner decisions untouched (tab bar C, top bar v5, coral badge, lig
   instead of "OK". The hint counts only for the same question within 3 s. Without the attributes the alert stays
   Cancel / OK, localized in 6 languages as before. No page sets the attributes yet (a server change, no binary needed
   then).
+- **The verb on Android's questions** (from 1.4.0) - `QuestionButton.kt`, bridge component `question-button`, event `asks`
+  {question, button}: a question of the page has its verb on the button ("Remove") instead of "OK", from the same attributes as
+  on the iPhone. The page stands still while the box is open, so `assets/question.js` sends the word first: on the tap, or in
+  `ask()`. It counts only for the same question within 3 s, else the button says OK. Colours as on the website: the verb in the
+  darker coral for words (`mspCoralWords`, 5.1:1), Cancel in the quiet grey. Hotwire's dialog had both in the brand's coral, 2.8:1.
 - **Sheets (R1-5b)** - `MspWebViewController`: a presented sheet shows the grabber where it can be swiped away (not
   when `modal_dismiss_gesture_enabled` is false). Half height for the menu sheet (and the Community scope sheet) needs only `modal_style: medium` in
   the path configuration: Hotwire 1.3.1 applies `[.medium(), .large()]` itself.
@@ -1713,8 +1733,7 @@ Android had `lazyLoadTabs = true` and no preload, so every tab's first tap was a
   graph built while it stays hidden - `setCurrentNavigator` to it and straight back to the tab in front, the same move
   `TabStartOver` makes for a restored tab - so it loads its own start location (`/native/tab/<name>`, whatever page the
   server answers there: the Profile tab's coming "You" page needs no app change). No URL is hard-coded.
-- **Skipped / waits**: a tab in front or already started (opened by the player, a link, a push, the widget, or restored
-  with its pages after an activity recreation) is skipped and never loaded later. While the activity is stopped or
+- **Skipped / waits**: a tab in front or already started (opened by the player, a link, a push or the widget) is skipped and never loaded later. While the activity is stopped or
   its state saved (background) or the page in front shows an error screen, the plan waits and goes on from the next
   page rendered in front / the next `onStart`. Each tab loads at most once per activity; the timer dies with the
   activity (`onStop` / `onDestroy`). Like iOS: no rule for metered or slow connections and none for guests (their
@@ -1734,13 +1753,21 @@ Android had `lazyLoadTabs = true` and no preload, so every tab's first tap was a
   preloaded or restarted tab's page - maybe requested before a sign-in or sign-out finished (a cold start by a sign-in
   link signs in while the tabs load as a guest) - can't flip the state back, start the tabs over again (with a jump to
   Home on a "signed out") or reset the Profile tab's picture; every other page counts wherever it connects - a
-  sign-out from the ☰ sheet or a sign-in from the sheet followed by a quick tap on another tab, a tab restored after a
-  recreation (review of #593: a first version counted only the tab in front when the report arrived, and such a
-  sign-out left every tab on the old account). The same rule keeps such a page's bar out of the cross-tab pre-fill
+  sign-out from the ☰ sheet or a sign-in from the sheet followed by a quick tap on another tab (review of #593: a
+  first version counted only the tab in front when the report arrived, and such a sign-out left every tab on the old account).
+  A hidden tab restored after a recreation is loaded by the app too, so it is marked the same way (since 1.4.0). The same rule keeps such a page's bar out of the cross-tab pre-fill
   (`NavBarPrefill.remember(shared = false)`) and its counts out of `NavBadgeStore`. A tab the preload started but whose
   page is not attached yet starts over once ready (`TabStartOver.step(preloading = true)` → build-then-reset). The
   "late hidden guest report" itself was not reproduced: in both sign-in-by-link runs the hidden guest page reported
   first. iOS has the same rule since #594 ("Auth state: the reporting tab" below).
+- **Reopened after Android ended it** (or recreated for a font size, language or density change; 1.4.0): the activity comes back
+  with every tab's pages, and all of them loaded at once - up to five full page loads, the one the player looks at among them.
+  Now the hidden tabs wait: `MainActivity.holdHiddenTabs` keeps their navigator hosts at most `CREATED`, so they have no view and
+  start no visit. The page in front loads alone; once it has rendered, this plan lets Home, Puzzles, Community and Me go one by one
+  (`TabPreload.afterRestore`), with the pages they had. Add waits for its first tap: a form. A tapped tab goes at
+  once, never by its turn, and a tab that has to start over (signed out) is let go first, so its old pages cannot come back.
+  `HotwireActivityDelegate.findNavigatorHost()` answers null for a held tab: its host registers only with its view. The
+  limit is saved with the host, so every restore sets it anew for all five.
 - **A failed preload** (offline at that moment): the tab's first selection reloads it at once, as "Try again" would,
   instead of showing the old error screen (walked: server stopped during the preload, started, Puzzles tapped).
 - **Cost**: 3 more page loads per cold start (also counted by activity analytics as views of those tab roots), the
@@ -3012,3 +3039,38 @@ since the polish stream Android no longer re-selects it (the reselect listener's
 from the Add tab's root form (recap pushed), its "Add new time" (the form as root, no Back), a second save, a re-tap
 of Add while the recap shows (the root form, no Back); the push permission card; the More page; a 404 error screen on
 both.
+
+## The menu under the card (1.4.0)
+
+The ☰ on the left of a tab's first page slides the whole app aside; the menu's page lies under it. On the iPhone a finger moving right
+opens it too. On Android only the ☰ does: a finger from the edge is the system's Back there.
+In every build from 1.4.0; `MSP_SIDE_MENU = NO` (iPhone) / `-Pmsp.sideMenu=false` (Android) builds without it, which then does not name
+`side-menu` to the site, and the menu stays the sheet of before.
+
+**Who decides what.** The app names `side-menu`; the site then sends the ☰ as a `button` of the style `side-menu`. The app shows it
+only on a tab's first page and never in Add (its form holds typed words), and opens the menu itself: no tap goes to the page. A page
+without that button cannot be moved aside.
+
+**The menu's page** is `/native/side-menu`, in a web view of its own, exactly as wide as the menu: 80 % of the screen, 340 points at
+most. It loads in the background 4 s after the first ☰, after the tabs' own pages. It is loaded again after a sign-in, a sign-out or
+a change of language, when the menu was not seen for about 10 minutes, and at the next opening after the phone ran short of memory
+and it was let go.
+
+**Told that it is shown.** The menu's page stays loaded and visible to itself, so the app tells it: `msp:menu-opened` on `document`, the
+moment the menu starts to show, by a tap or a finger. The page brings what can have changed meanwhile up to date (the word on the line
+Appearance). Not `msp:shown-again`: that one also refreshes and reconnects a page.
+
+**A tapped line.** A page of ours opens under the card on the tab in front, at once and without its own animation, while the card
+slides back over it. A sheet and the browser wait for the closed card, as they would come over the page.
+
+**The finger** (`SideMenuMotion`, pure and tested on both phones; opening and what slides sideways are the iPhone's part):
+
+- A movement counts as sideways when it is 1.4 times flatter than high. An open card takes only a finger to the left, a closed one
+  (iPhone) only to the right.
+- What slides sideways by itself keeps its finger: a row of pills, a wide table, a slider, a text field, the tab bar.
+- Let go: above 350 points (dp) a second the card goes where it was thrown, else to the nearer end.
+
+**Closing:** a tap on the strip of the page still seen, a finger to the left, VoiceOver's escape, Android's Back, a tapped tab, and anything that
+opens from outside (a push, a link, a quick action).
+
+`side-menu` joins the pinned names (`NativeContractTest`) once the website sends the button: that test wants a name on both sides.

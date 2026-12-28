@@ -69,4 +69,5 @@
     <string name="msp_loading_slow">Cela prend plus de temps que d’habitude</string>
     <string name="msp_reason_mail_subject">Une page de l’application MySpeedPuzzling ne se charge pas</string>
     <string name="msp_reason_mail_intro">Bonjour, une page de l’application MySpeedPuzzling ne se charge pas. Les détails sont ci-dessous.</string>
+    <string name="side_menu_close">Fermer le menu</string>
 </resources>

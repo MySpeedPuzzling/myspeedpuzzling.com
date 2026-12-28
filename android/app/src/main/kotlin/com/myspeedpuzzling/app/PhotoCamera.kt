@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.webkit.JsResult
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient.FileChooserParams
 import android.webkit.WebView
@@ -119,7 +120,7 @@ class PhotoCameraCapability(
     }
 }
 
-/** Hotwire's chrome client with WebPhotoCamera in front of its file picker */
+/** Hotwire's chrome client with WebPhotoCamera in front of its file picker, and the page's own verb on a question */
 class MspWebChromeClient(session: Session, private val camera: WebPhotoCamera) : HotwireWebChromeClient(session) {
     override fun onShowFileChooser(
         webView: WebView,
@@ -127,6 +128,12 @@ class MspWebChromeClient(session: Session, private val camera: WebPhotoCamera) :
         fileChooserParams: FileChooserParams
     ): Boolean = camera.show(session, filePathCallback, fileChooserParams) { callback, params ->
         super.onShowFileChooser(webView, callback, params)
+    }
+
+    override fun onJsConfirm(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
+        if (view == null || result == null) return super.onJsConfirm(view, url, message, result)
+        QuestionButton.ask(view.context, message.orEmpty(), result)
+        return true
     }
 }
 

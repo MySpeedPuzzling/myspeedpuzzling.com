@@ -69,6 +69,13 @@ A shell that can do this has the name `sheet-windows` in its user agent; the sit
 (`_registration_terms.html.twig`). `vh` is 0 in such a sheet, `%` of a fixed box is not: the dim behind a window has its height
 in percent on Android (`_native-app.scss`), with Bootstrap's `100vh` nothing was dimmed.
 
+## Android: Back goes to Home first (1.4.0)
+
+System Back on the first page of another tab than Home shows Home, and only from there it leaves the app, as Android's own apps with a
+bottom bar do. `BackToHome.kt` is the last one asked: before it come what is open over the page or unsaved (`HeldBack`) and Hotwire's
+pushed pages. The callback asked first is the one added last, so it is added in `onCreate` **without a lifecycle owner**; with one it
+would be added again at every start, after Hotwire's, and a pushed page would jump to Home. The tab left behind stays as it was.
+
 ## iOS: the page text follows Dynamic Type (#5)
 
 `PageTextSize.swift`: every web view (`Hotwire.config.makeCustomWebView`) gets a document-start script that puts

@@ -71,4 +71,5 @@
     <string name="msp_loading_slow">This is taking longer than usual</string>
     <string name="msp_reason_mail_subject">A page in the MySpeedPuzzling app doesn\'t load</string>
     <string name="msp_reason_mail_intro">Hi, a page in the MySpeedPuzzling app doesn\'t load. The details are below.</string>
+    <string name="side_menu_close">Close the menu</string>
 </resources>

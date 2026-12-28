@@ -76,3 +76,4 @@
 "loading.slow" = "通常より時間がかかっています";
 "error.mail.subject" = "MySpeedPuzzlingアプリのページが読み込まれません";
 "error.mail.intro" = "こんにちは。MySpeedPuzzlingアプリのページが読み込まれません。詳細は以下のとおりです。";
+"menu.close" = "メニューを閉じる";

@@ -94,8 +94,10 @@ final class NavButtonComponent: BridgeComponent {
         NavBarPrefill.remember(data, from: viewController)
 
         let atTabRoot = viewController.navigationController?.viewControllers.first === viewController
-        let visible = NavBarPrefill.visibleButtons(data.buttons, atTabRoot: atTabRoot)
+        let inAdd = SideMenu.shared?.isAdd(viewController.navigationController) == true
+        let visible = NavBarPrefill.visibleButtons(data.buttons, atTabRoot: atTabRoot, inAdd: inAdd)
         let title = data.title ?? viewController.title ?? item.title
+        SideMenu.shared?.bar(of: viewController, showsMenu: visible.contains(where: \.opensSideMenu))
 
         // The page answers from here on: a tap made while there was none (its process had ended) is made now
         let page = viewController as? MspWebViewController
@@ -130,7 +132,7 @@ final class NavButtonComponent: BridgeComponent {
 
         // The bar shows these buttons already (a pre-fill, or the page connecting again on Back): keep every item - no
         // redraw, no blink - and only take the new labels and counts
-        if let shown, NavBarPrefill.sameBar(shown: shown.data, incoming: data, atTabRoot: atTabRoot) {
+        if let shown, NavBarPrefill.sameBar(shown: shown.data, incoming: data, atTabRoot: atTabRoot, inAdd: inAdd) {
             shown.adopt(data, visible: visible, title: title)
             shown.onTap = { [weak self] button in self?.tapped(button) }
             shown.showBadges()
@@ -158,6 +160,10 @@ final class NavButtonComponent: BridgeComponent {
 
     /// A button naming a tab switches to it natively (the logo → Home); every other one the page handles
     @MainActor private func tapped(_ button: Button) {
+        if button.opensSideMenu {
+            SideMenu.shared?.open()
+            return
+        }
         if let tab = button.tab, let viewController = delegate?.destination as? UIViewController {
             NavBarItems.switchTab(tab, from: viewController)
             return
@@ -209,6 +215,9 @@ final class NavButtonComponent: BridgeComponent {
         var dot: Bool? = nil
         /// The spoken label with the dot
         var dotLabel: String? = nil
+
+        /// The ☰ of the menu under the card (SideMenu): the app opens it itself, the page hears of no tap
+        var opensSideMenu: Bool { style == "side-menu" }
     }
 
     struct BadgesData: Decodable {

@@ -69,4 +69,5 @@
     <string name="msp_loading_slow">通常より時間がかかっています</string>
     <string name="msp_reason_mail_subject">MySpeedPuzzlingアプリのページが読み込まれません</string>
     <string name="msp_reason_mail_intro">こんにちは。MySpeedPuzzlingアプリのページが読み込まれません。詳細は以下のとおりです。</string>
+    <string name="side_menu_close">メニューを閉じる</string>
 </resources>

@@ -340,7 +340,9 @@ final class MspWebViewController: HotwireWebViewController {
         if top === stack {
             return true
         }
-        return stack.presentingViewController == nil && top === stack.tabBarController && stack.tabBarController?.selectedViewController === stack
+        // Nothing is presented: the window's root holds the tab bar controller (RootController)
+        guard let tabBar = stack.tabBarController, tabBar === top || tabBar.parent === top else { return false }
+        return stack.presentingViewController == nil && tabBar.selectedViewController === stack
     }
 
     private func reportStuck(waited: TimeInterval) {

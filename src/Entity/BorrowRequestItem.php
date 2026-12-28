@@ -109,6 +109,22 @@ class BorrowRequestItem
         return $this->close(BorrowRequestItemStatus::Withdrawn, $now);
     }
 
+    /**
+     * Withdrawn while it waited for an answer: Undo makes it wait again.
+     */
+    public function canWaitAgain(): bool
+    {
+        return $this->status === BorrowRequestItemStatus::Withdrawn && $this->answeredAt === null;
+    }
+
+    public function waitAgain(): void
+    {
+        if ($this->canWaitAgain()) {
+            $this->status = BorrowRequestItemStatus::Waiting;
+            $this->closedAt = null;
+        }
+    }
+
     public function expire(DateTimeImmutable $now): bool
     {
         return $this->close(BorrowRequestItemStatus::Expired, $now);

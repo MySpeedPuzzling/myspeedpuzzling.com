@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\ListingRequest;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Exceptions\RequestAnsweredMeanwhile;
 use SpeedPuzzling\Web\Message\WithdrawListingRequest;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\UndoOffer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -24,6 +28,7 @@ final class WithdrawListingRequestController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
+        readonly private CsrfTokenManagerInterface $csrfTokenManager,
     ) {
     }
 
@@ -51,9 +56,32 @@ final class WithdrawListingRequestController extends AbstractController
         $itemId = $request->request->getString('itemId');
 
         // Anybody but the buyer gets a 404 (ListingRequestNotFound)
-        $this->messageBus->dispatch(new WithdrawListingRequest($requestId, $viewer->playerId, $itemId !== '' ? $itemId : null));
+        // `answered`: the page showed the yes and asked first
+        $asked = $request->request->getBoolean('answered');
 
-        $this->addFlash('success', $this->translator->trans('listing_request.flash.withdrawn'));
+        try {
+            $waited = $this->messageBus->dispatch(new WithdrawListingRequest($requestId, $viewer->playerId, $itemId !== '' ? $itemId : null, evenAfterYes: $asked))->last(HandledStamp::class)?->getResult();
+        } catch (RequestAnsweredMeanwhile) {
+            $this->addFlash('warning', $this->translator->trans('listing_request.flash.answered_meanwhile'));
+
+            return $this->redirectToRoute('listing_request_detail', ['requestId' => $requestId], Response::HTTP_SEE_OTHER);
+        }
+
+        $message = $this->translator->trans('listing_request.flash.withdrawn');
+
+        if ($asked === false && is_array($waited) && $waited !== []) {
+            $undo = new UndoOffer(
+                $this->generateUrl('listing_request_withdraw_undo', ['requestId' => $requestId]),
+                $viewer->playerId,
+                [
+                    '_token' => $this->csrfTokenManager->getToken(SendListingRequestsController::CSRF_TOKEN_ID)->getValue(),
+                    'items' => array_values(array_filter($waited, is_string(...))),
+                ],
+            );
+            $this->addFlash(UndoOffer::FLASH, $undo->flash($message));
+        } else {
+            $this->addFlash('success', $message);
+        }
 
         return $this->redirectToRoute('listing_request_detail', ['requestId' => $requestId], Response::HTTP_SEE_OTHER);
     }

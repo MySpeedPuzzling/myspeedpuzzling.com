@@ -69,6 +69,12 @@ A part of a window has no ground or `$fill`; only what covers something that scr
 | the edge of a filled button | the same sum as its ground: it stays |
 | `mix($primary, $white, 9%)`, a ground | `mix($primary, $card, 9%)` |
 
+## No custom properties yet
+
+A name is a Sass variable, not a `--name` in `app.css`, until after 28 February 2027: the pages of online events use the same file.
+**The one exception is `--chart-…`** (`_chart-colours.scss`): a chart is drawn on a canvas, which knows no Sass, and nothing but the chart
+script reads them, so no page can look different because of them (`ChartColourTest`).
+
 ## The guard
 
 `ColoursByJobGuardTest` reads the site's own sheet (`app.scss` and what it imports). It says the line and the name to write.

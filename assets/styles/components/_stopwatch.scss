@@ -339,6 +339,8 @@
     }
 }
 
+$stopwatch-stop: $danger-button !default; // the sign and its ring, on a card
+
 // Thumb-sized row buttons: Continue / Stop and a quiet delete (red only in its question)
 .stopwatch-round-btn {
     display: inline-flex;
@@ -352,8 +354,8 @@
     box-shadow: none !important;
 
     &.btn-outline-danger {
-        --#{$prefix}btn-color: #{$danger-button};
-        --#{$prefix}btn-border-color: #{$danger-button};
+        --#{$prefix}btn-color: #{$stopwatch-stop};
+        --#{$prefix}btn-border-color: #{$stopwatch-stop};
         --#{$prefix}btn-hover-bg: #{$danger-button};
         --#{$prefix}btn-hover-border-color: #{$danger-button};
         --#{$prefix}btn-active-bg: #{shade-color($danger-button, 15%)};

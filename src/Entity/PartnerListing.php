@@ -200,6 +200,24 @@ class PartnerListing
     }
 
     /**
+     * Undo of what the owner closed themselves ("Found my partner", "Remove") - never of a listing the event or the
+     * player's leaving closed.
+     */
+    public function canOpenAgain(): bool
+    {
+        return in_array($this->closedReason, [PartnerListingClosedReason::Found, PartnerListingClosedReason::Withdrawn], true);
+    }
+
+    public function openAgain(DateTimeImmutable $now): void
+    {
+        if ($this->canOpenAgain()) {
+            $this->closedAt = null;
+            $this->closedReason = null;
+            $this->updatedAt = $now;
+        }
+    }
+
+    /**
      * The "Still looking?" reminder was handled - the first moment stays.
      */
     public function markReminded(DateTimeImmutable $now): void

@@ -1,6 +1,9 @@
 // Player card (stream S1): templates/players/_card.html.twig in the layer of players_card_controller.js - a popover
 // from 576 px up, a bottom sheet below - and on the card's own page.
 
+$players-card-scrim: rgba(31, 38, 51, .42) !default;
+$players-card-bar: $primary-on-dark !default;
+
 // The layer covers the viewport without catching clicks; only the card (and the sheet's scrim) does. Under the
 // Bootstrap modal (1050+), so the members modal opened from the card sits on top of it.
 .players-card-layer {
@@ -20,7 +23,7 @@
     display: none;
     position: absolute;
     inset: 0;
-    background: rgba(31, 38, 51, .42);
+    background: $players-card-scrim;
     pointer-events: auto;
 
     .is-sheet & {
@@ -105,9 +108,11 @@
     outline: none;
 }
 
-// Large letters: the width under which three times do not fit side by side, and four words not under their circles. The
-// puzzle's card has longer words there (_puzzle-card.scss)
+// Large letters: the width under which three times do not fit side by side
 $card-large-letters: 15.5rem;
+// … and four words not under their circles, on both cards ("Bibliothèque", "Chronomètre"). Just less than the card has on a
+// phone of 320 px
+$card-large-letters-buttons: 17.9rem;
 
 // The card itself
 .players-card {
@@ -385,7 +390,7 @@ $card-large-letters: 15.5rem;
         display: block;
         min-height: 2px;
         border-radius: 3px 3px 0 0;
-        background: $primary-on-dark;
+        background: $players-card-bar;
     }
 }
 
@@ -425,7 +430,7 @@ $card-large-letters: 15.5rem;
     padding: .3rem .75rem;
     border: 0;
     border-radius: 99px;
-    background: $card;
+    background: $raised;
     box-shadow: $shadow-pill;
     color: $text-soft;
     font-size: .8125rem;
@@ -517,7 +522,7 @@ $card-large-letters: 15.5rem;
         }
     }
 
-    @include large-letters($card-large-letters) {
+    @include large-letters($card-large-letters-buttons) {
         display: block;
 
         a {
@@ -530,6 +535,11 @@ $card-large-letters: 15.5rem;
             &::after {
                 @include card-button-chevron;
             }
+        }
+
+        // With the letters in a browser, as on the puzzle's card. Only here: on a computer a rem is 18 px
+        .players-card-shortcut-icon {
+            font-size: 1.1875rem;
         }
     }
 }
@@ -544,7 +554,7 @@ $card-large-letters: 15.5rem;
     border-radius: 50%;
     background: $fill;
     color: $ink;
-    font-size: 1.1875rem;
+    font-size: 19px;
     line-height: 1;
 }
 
@@ -611,7 +621,7 @@ $card-large-letters: 15.5rem;
 
 .players-card-chip-locked {
     border: 1px dashed $edge;
-    background: $card;
+    background: $button;
     color: $text-soft;
 
     &:hover {

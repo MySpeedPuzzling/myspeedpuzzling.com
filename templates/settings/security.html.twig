@@ -54,7 +54,7 @@
             <div class="ns-group">
                 {% for identity in connected_oauth_identities %}
                     {% set provider = identity.provider.value %}
-                    <form class="ns-row ns-row-static ns-row-action" method="post" action="{{ path('social_unlink', {provider: provider}) }}">
+                    <form class="ns-row ns-row-static ns-row-action" method="post" action="{{ path('social_unlink', {provider: provider}) }}" data-turbo-confirm="{{ (is_web() ? 'edit_profile.social.disconnect_question' : 'edit_profile.social.disconnect_question_app')|trans({'%provider%': identity.provider.displayName}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'edit_profile.social.disconnect'|trans }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('social_unlink_' ~ provider) }}">
                         <span class="social-identity-badge social-identity-badge-{{ provider }}">
                             {{- include('_social_provider_logo.html.twig', {provider: provider, class: 'social-identity-logo'}) -}}

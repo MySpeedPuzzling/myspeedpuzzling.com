@@ -11,8 +11,10 @@
 
 // $info's hue (210°), lightness 70 % → 40 %: 5.81:1 on white, 5.38:1 on its tint, 5.00:1 on the own row
 $result-pill-first-try-ink: $info-ink;
+$result-pill-first-try-edge: $info !default;
 // $warning's hue (24°), lightness 70 % → 36 %: 5.56:1 on white, 5.21:1 on its tint, 4.79:1 on the own row
 $result-pill-unboxed-ink: $warning-ink;
+$result-pill-unboxed-edge: $warning !default;
 
 .result-pill {
     display: inline-flex;
@@ -53,13 +55,13 @@ a.result-pill:focus-visible {
 }
 
 .result-pill-first-try {
-    border-color: $info;
+    border-color: $result-pill-first-try-edge;
     background: mix($info, $card, 10%);
     color: $result-pill-first-try-ink;
 }
 
 .result-pill-unboxed {
-    border-color: $warning;
+    border-color: $result-pill-unboxed-edge;
     background: mix($warning, $card, 10%);
     color: $result-pill-unboxed-ink;
 }

@@ -469,3 +469,13 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 
 - **What:** its button is white. **Why this one:** ours: it often stood under another coral button that does the same (14).
   The bar is still always there.
+
+### Light or dark (`appr`, `dsw`, 28 December, behind `DARK_MODE`)
+
+- **What:** a small page "Appearance" for everybody: Automatic, Light, Dark, big marks one under another, saved at once. The way
+  there is at the foot of every page beside the language, in the apps' menu above "Language" and in Settings. Dark comes by
+  itself with the phone, and the first dark page says so once, with "Change".
+- **Why this one:** Jan's picks. The choice belongs to the phone and not to the account, so it needs no sign-in.
+- **Ours:** "phone" only on a phone, "device" on everything wider: on a computer or an iPad "your phone" would be wrong. The quiet
+  word before the arrow in the menu is there whole or not at all, because a cut word says nothing. No link at the foot of a page
+  that never turns, where the choice would seem broken.

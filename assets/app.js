@@ -29,6 +29,7 @@ import './styles/live_refresh.scss';
 
 // start the Stimulus application
 import { app } from './bootstrap';
+import { installChartColours } from './chart_colours.js';
 
 // Bootstrap - selective JS imports via named exports (tree-shakes unused components)
 import { Modal, Dropdown, Collapse, Tab } from 'bootstrap';
@@ -145,6 +146,9 @@ document.addEventListener('turbo:morph-element', function (event) {
         img.classList.add('loaded');
     }
 });
+
+// The charts' colours in the light and in the dark look (chart_colours.js)
+installChartColours(app);
 
 // register zoom plugin only when a chart initializes (lazy-loaded)
 document.addEventListener('chartjs:init', function (event) {

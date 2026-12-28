@@ -64,6 +64,29 @@
     margin: -.125em;
 }
 
+// Large letters in the apps: Android's line grows but not its `em`, so the drawing slid to the lower end of the line and of its
+// circle. `ex` grows on both phones: the drawing's middle stays at the middle of the words. The class bi brings the font of the
+// glyphs, which has an `ex` of its own
+[data-letters] body:not(.links-as-before) .own-icon {
+    font-family: $font-family-base !important;
+
+    > svg {
+        // The drawing itself says -.125em
+        vertical-align: calc(.66ex - .5em) !important;
+    }
+}
+
+// A result's pills: more than their 3 px between the drawing and the word where letters are large, in the apps and in a browser
+[data-letters] body:not(.links-as-before) .result-pill {
+    gap: calc(3px * var(--letters));
+}
+
+@media (max-width: 19.98rem) {
+    body:not(.links-as-before) .result-pill {
+        gap: .1875rem;
+    }
+}
+
 // The one gap between an icon and the word after it, in text and in buttons: `me-1` on the icon and no blank behind it. The
 // drawing is an eighth wider than its box on this side, which would come off the gap of a wide one (the door, the eye with a
 // person). Not in a menu: there a glyph of the icon fonts may stand one line above, and the words keep one edge.

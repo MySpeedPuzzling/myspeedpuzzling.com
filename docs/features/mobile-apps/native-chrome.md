@@ -453,6 +453,9 @@ anything is drawn) measures such a letter and tells `<html>`: `data-letters` = t
 change. The styles ask with one mixin for both worlds, `large-letters($limit)` in `_mixins.scss`: the container query in rem for the
 browser, and the same limit that many times wider for each step. So a narrow phone changes earlier than a wide one, there as here.
 A height in rem that has to hold words is `calc(… * var(--letters, 1))`. `LetterSizeScriptTest`.
+A drawing beside words is placed in `ex`, not `em`: Android's `em` stays while the line around it grows (`_own-icons.scss`).
+What it asks has to be a container: `large-letters-container($name)` makes it one only while letters are large, because in older
+browsers a container frames the fixed menus inside it.
 
 Also measured: `vh` is the whole screen in the iPhone app, the bars included (852 of 656 px seen); `dvh` and a height in per cent of
 something `fixed` are right.

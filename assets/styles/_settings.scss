@@ -732,7 +732,7 @@ form.ns-row-action {
         margin-left: -$spacer;
         padding: .625rem $spacer calc(.625rem + env(safe-area-inset-bottom));
         border-top: 1px solid $line;
-        background: rgba($white, .96);
+        background: rgba($page, .96);
         backdrop-filter: blur(8px);
     }
 }
@@ -852,6 +852,8 @@ html.native-keyboard-up .set-save.is-stuck {
     resize: none;
 }
 
+$settings-rare-ground: $gray-600 !default; // under a white icon
+
 // --- iOS: grouped rows, a field's name on the left and its value on the right ----------------------------------------------
 .ns-ios {
     .settings-me .ns-row-help {
@@ -864,7 +866,7 @@ html.native-keyboard-up .set-save.is-stuck {
     }
 
     .ns-row-rare .ns-row-icon {
-        background: $gray-600;
+        background: $settings-rare-ground;
         color: $white;
     }
 
@@ -1096,7 +1098,7 @@ html.native-keyboard-up .set-save.is-stuck {
             z-index: 1;
             margin: 0;
             padding: 0 .25rem;
-            background: $card;
+            background: $page;
             font-size: .75rem;
             color: $text;
         }
@@ -1106,7 +1108,7 @@ html.native-keyboard-up .set-save.is-stuck {
     .set-fields .form-select,
     .set-social {
         min-height: 3.5rem;
-        border-color: #79747e;
+        border-color: $ns-android-outline;
         border-radius: .25rem;
     }
 

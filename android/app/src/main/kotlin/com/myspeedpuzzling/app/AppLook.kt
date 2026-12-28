@@ -4,13 +4,16 @@ import android.app.UiModeManager
 import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
+import android.graphics.Color
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.webkit.WebView
 import androidx.appcompat.content.res.AppCompatResources
+import androidx.appcompat.widget.Toolbar
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.WindowCompat
+import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import dev.hotwire.core.bridge.BridgeComponent
 import dev.hotwire.core.bridge.BridgeDelegate
@@ -168,6 +171,12 @@ class AppLook(private val activity: MainActivity) {
     fun screenComes(screen: HasPageLook, navigator: Navigator) {
         if (activity.isFrontNavigator(navigator)) wearTheme(screen.pageLook.look(this))
         screen.pageLook.painted = theme
+    }
+
+    /** Hotwire's ← and ✕ are black pictures: in the dark they take the colour of the bar's other signs */
+    fun paintWayOut(toolbar: Toolbar?) {
+        val colour = if (theme == Look.DARK) Palette.color(activity, R.attr.mspBarIcon) else Color.BLACK
+        (toolbar as? MaterialToolbar)?.setNavigationIconTint(colour)
     }
 
     /** The page in front changed, or its look, or the phone's */

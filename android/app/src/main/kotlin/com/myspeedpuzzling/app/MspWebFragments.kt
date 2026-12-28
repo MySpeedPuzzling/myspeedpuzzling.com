@@ -125,7 +125,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen, HasPageLook {
             TopBarLift.rest(bar)
             attachedWebView?.let { TopBarLift.sync(bar, it) }
         }
-        if (hasBack) (toolbar as? com.google.android.material.appbar.MaterialToolbar)?.setNavigationIconTint(Palette.color(context, R.attr.mspBarIcon))
+        if (hasBack) (activity as? MainActivity)?.appLook?.paintWayOut(toolbar)
         navButtons?.repaint()
     }
 
@@ -252,6 +252,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen, HasPageLook {
         if (navigator.configuration.name == SideMenu.NAME) appBar?.isVisible = false
         // Once: while a sheet or the drawer is open over it, a tab's first screen does not count as one
         hasBack = !navigator.isAtStartDestination()
+        if (hasBack) (activity as? MainActivity)?.appLook?.paintWayOut(toolbarForNavigation())
         nameBack()
         // The tab's last known actions until this page sends its own (R2-2)
         toolbarForNavigation()?.let { toolbar ->
@@ -478,6 +479,7 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
         ShellTrail.sheet(opened = true, tab = navigator.configuration.name, location = location)
         // Hotwire's ✕ has no name for TalkBack
         toolbarForNavigation()?.navigationContentDescription = getString(R.string.nav_close)
+        (activity as? MainActivity)?.appLook?.paintWayOut(toolbarForNavigation())
         // Too little room with the keyboard up (a phone in landscape): the top bar steps aside until it goes down
         val appBar = view.findViewById<View>(dev.hotwire.navigation.R.id.app_bar) ?: return
         val handle = view.findViewById<View>(R.id.msp_sheet_handle)

@@ -12,18 +12,18 @@
         .box{max-width:32rem;padding:2rem 1.25rem;text-align:center}
         h1{margin:0 0 .75rem;font-size:1.375rem;font-weight:500;color:#373f50}
         p{margin:0 0 1rem}
-        .status{font-weight:500;color:#c7393b}
+        .status{font-weight:500}
         a{color:#c7393b}
     </style>
     {# The dark look's inline colours, never its sheet. .text-dark is one of them #}
     {{ include('_dark_look.html.twig', {part: 'bars'}) }}{{ include('_dark_look.html.twig', {part: 'first_paint'}) }}
-    {% if dark_sheet_media() is not null %}<style media="{{ dark_sheet_media() }}">.status{color:#ff8a8b}</style>{% endif %}
 </head>
 <body>
     <div class="box">
         <h1 class="text-dark">Repairing MySpeedPuzzling</h1>
         <p>Clearing out the stored files your browser is holding. This takes a few seconds.</p>
-        <p class="status" id="status">Working…</p>
+        {# An <a> without an address: the colour of the links, in the dark look too #}
+        <p class="status"><a id="status">Working…</a></p>
         <p><a class="text-decoration-none" id="manual" href="{{ path('homepage', {'_locale': app.request.locale}) }}" hidden>Continue to MySpeedPuzzling</a></p>
     </div>
 

@@ -46,6 +46,8 @@ installed version.
   [referral-program.md](../referral-program.md) "In the apps"
 - The colours the apps draw themselves (bars, badges, error screens) are kept in one place per app, the groundwork for the
   dark theme: `Palette.swift` and `res/values/palette.xml`. Nothing looks different *(both)*
+- A question before something is removed or left has its own word on the button ("Remove", "Leave") instead of "OK", as on the
+  iPhone, and both words are easier to read *(Android)* - [native-chrome.md](native-chrome.md) "The verb on Android's questions"
 - The questions for the camera and the microphone name what online competitions use today: the camera for the live video
   of a solve and on the Stage, the microphone in the Lounge, on the Stage and in the microphone test. Both still named the live studio, which is
   retired; six languages, and the Notes for Review say the same (`ios/fastlane/metadata/review_information/notes.txt`).

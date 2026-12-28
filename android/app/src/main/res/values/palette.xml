@@ -12,6 +12,7 @@
     <attr name="mspLine" format="color" />
     <attr name="mspCoral" format="color" />
     <attr name="mspOnCoral" format="color" />
+    <attr name="mspCoralWords" format="color" />
     <attr name="mspBarTint" format="color" />
     <attr name="mspBarIcon" format="color" />
     <attr name="mspBarLift" format="color" />
@@ -35,6 +36,8 @@
         <!-- Brand red of the site ($primary in assets/styles/_variables.scss) -->
         <item name="mspCoral">#FE696A</item>
         <item name="mspOnCoral">#FFFFFF</item>
+        <!-- A word in coral on a dialog: the site's darker coral for words, 5.1:1 on white (brand coral is 2.8:1) -->
+        <item name="mspCoralWords">#C7393B</item>
         <!-- Words and signs in coral, on the page and in the bars -->
         <item name="mspBarTint">#FE696A</item>
         <item name="mspBarIcon">#4B566B</item>

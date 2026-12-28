@@ -349,6 +349,39 @@ const scenarios = {
         await send('off');
         assert.deepEqual([browser.asked, sent(), isOpen()], [['Delete it? Gone.', 'Leave?'], ['/off'], false]);
     },
+    // Android: the page stands still while the box is open, so the verb has to be with the app before confirm()
+    async 'an app that takes the verb has it before its box opens'() {
+        await open();
+        window.isNativeApp = true;
+        document.documentElement.dataset.bridgeComponents = 'question-button';
+        const order = [];
+        window.HotwireNative = { web: { send: ({ component, event, data }) => order.push([component, event, data.question, data.button]) } };
+        const confirm = window.confirm;
+        window.confirm = (question) => { order.push(['box', question]); return true; };
+
+        try {
+            installQuestion({ config: { forms: {} } });
+            await clock.advance(0);
+            // Turbo asks by itself: a stand-in for its confirm(), as late as a browser sends the form after the tap
+            const button = $('#onbutton button');
+            button.addEventListener('click', (event) => { event.preventDefault(); setTimeout(() => window.confirm('Discard it?'), 0); });
+            press(button);
+            await clock.advance(1);
+            await ask('Reset it?', { yes: 'Reset' });
+            await ask('Sure?');
+            assert.deepEqual(order, [
+                ['question-button', 'asks', 'Discard it?', 'Discard'],
+                ['box', 'Discard it?'],
+                ['question-button', 'asks', 'Reset it?', 'Reset'],
+                ['box', 'Reset it?'],
+                ['box', 'Sure?'],
+            ]);
+        } finally {
+            window.confirm = confirm;
+            delete window.HotwireNative;
+            delete document.documentElement.dataset.bridgeComponents;
+        }
+    },
 };
 
 const results = {};

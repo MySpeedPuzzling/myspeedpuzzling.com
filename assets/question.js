@@ -1,7 +1,8 @@
 /**
  * The site's own question before something is done, in place of the browser's OK / Cancel box
  * (templates/_question.html.twig, DESIGN.md "The Question Rule"). On the web only: the apps keep the system's box, and the iOS app
- * finds its red verb by the exact text of `confirm()` (ios/MySpeedPuzzling/FrameGuard.swift ConfirmHints).
+ * finds its red verb by the exact text of `confirm()` (ios/MySpeedPuzzling/FrameGuard.swift ConfirmHints). The Android app is told
+ * the verb from here, just before the box opens: the page stands still while it is open (QuestionButton.kt).
  *
  * A form (or the button pressed) carries `data-turbo-confirm` = the question, `data-native-confirm-button` = the verb and
  * `data-native-confirm-style="destructive"` where something is gone afterwards - the same attributes the iOS app reads.
@@ -15,7 +16,11 @@
  * A lost connection is said in the question, and the verb sends the form once more.
  */
 
+import { hasNativeBridgeComponent, sendToNative } from './native_bridge.js';
 import { markTapped } from './tapped.js';
+
+// The bridge component of an app that takes the verb for its box
+const APP_BUTTON = 'question-button';
 
 // The second click of a double click: never an answer to a question that opened under it, nor a press on what lies under
 // one that has just closed
@@ -49,7 +54,9 @@ export function ask(message, { yes = null, danger = false, opener = null, form =
     const box = isApp() || !yes ? null : document.getElementById('question');
 
     if (typeof box?.showModal !== 'function') {
-        return Promise.resolve(window.confirm(message));
+        return yes && hasNativeBridgeComponent(APP_BUTTON)
+            ? tellTheApp(message, yes).then(() => window.confirm(message))
+            : Promise.resolve(window.confirm(message));
     }
 
     if (current !== null) {
@@ -356,11 +363,32 @@ export function askFirstOnClick(event) {
     });
 }
 
+/** Without an answer from the app its box says OK, as before: never a reason not to ask */
+function tellTheApp(question, button) {
+    return sendToNative(APP_BUTTON, 'asks', { question, button }).catch(() => false);
+}
+
+// Turbo asks by itself in the apps, right after the tap: the verb goes first
+function tellTheAppOnTap() {
+    // Here before the first tap: a file still on its way would come after the question
+    import('@hotwired/hotwire-native-bridge').catch(() => {});
+    document.addEventListener('click', (event) => {
+        const asks = event.target instanceof Element ? event.target.closest('[data-turbo-confirm]') : null;
+        const button = asks?.getAttribute('data-native-confirm-button');
+
+        if (button) {
+            tellTheApp(asks.getAttribute('data-turbo-confirm'), button);
+        }
+    }, { capture: true, passive: true });
+}
+
 export function installQuestion(Turbo) {
     window.askFirst = askFirst;
     window.askFirstOnClick = askFirstOnClick;
 
     if (!isApp()) {
         Turbo.config.forms.confirm = confirmForTurbo;
+    } else if (hasNativeBridgeComponent(APP_BUTTON)) {
+        tellTheAppOnTap();
     }
 }

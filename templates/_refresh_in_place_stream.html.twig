@@ -1,0 +1,5 @@
+{# Close the window and load the page under it again: it stays where it was, with the rows that were shown
+   (assets/stay_in_place.js). A success flash comes with it as the floating message (base.html.twig). #}
+{{ include('_modal_close_stream.html.twig') }}
+
+<turbo-stream action="refresh" scroll="preserve"></turbo-stream>

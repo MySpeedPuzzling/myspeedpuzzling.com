@@ -198,7 +198,10 @@ $desk-field: $fill;
             margin: calc(var(--icon) - 26px) 0 -1px;
             line-height: 0;
 
+            // A block also where no ring is around it (a player who turned XP off): as an inline box it was only as wide
+            // as its letter
             .lb-avatar {
+                display: block;
                 width: 26px;
                 height: 26px;
                 margin: 0;

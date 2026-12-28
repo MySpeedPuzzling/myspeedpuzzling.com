@@ -1779,6 +1779,7 @@ competition_referees:
   "time_deleted": "Smazali jsme veškeré důkazy. Nikdo se nikdy nedozví, co se právě stalo!"
   "profile_saved": "Změna profilu uložena!"
   "time_edited": "Upravené údaje jsme uložili."
+  "time_edited_left_out": "Uloženo. Tvůj filtr teď tento výsledek skrývá."
   "player_not_found": "Hráč, kterého hledáš, u nás není!"
   "puzzle_not_found": "Puzzle, které hledáš, u nás nejsou!"
   "puzzler_added_to_favorites": "Tohoto puzzlera teď sleduješ."

@@ -134,6 +134,11 @@ function applyOptions(options) {
 
     options.scales = options.scales || {};
 
+    // The server's axes end at a tick, and a value may lie right on it (the first solve of the learning curve): Chart.js
+    // would cut its point in half there. Room for the biggest point (Insights, "Worth solving again"), not no cut at all:
+    // without one the browser smooths every line a little differently
+    options.clip = 16;
+
     // Tooltips: the server's lines; points without any (the parity line) never show one
     const tooltip = options.plugins.tooltip || {};
     tooltip.filter = (item) => tooltipEntry(item.chart, item.datasetIndex, item.dataIndex) !== null;

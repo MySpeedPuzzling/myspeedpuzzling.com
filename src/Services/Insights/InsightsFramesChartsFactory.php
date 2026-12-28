@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Services\PredictionWindowFormatter;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
 use SpeedPuzzling\Web\Value\ChartColour;
 use SpeedPuzzling\Web\Value\RatingForecastScenario;
+use SpeedPuzzling\Web\Value\SignedNumber;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
 use Symfony\UX\Chartjs\Model\Chart;
@@ -376,7 +377,7 @@ readonly final class InsightsFramesChartsFactory
             $lines = [$this->trans('frames.chart.rating', ['%rating%' => $rating])];
 
             if ($day->change !== null && abs($day->change) >= 0.5) {
-                $lines[] = $this->trans('frames.chart.rating_change', ['%change%' => sprintf('%+d', (int) round($day->change))]);
+                $lines[] = $this->trans('frames.chart.rating_change', ['%change%' => SignedNumber::format((int) round($day->change))]);
             }
 
             $tooltips[] = ['title' => $this->dates->format($day->date, 'yMMMd'), 'lines' => $lines];

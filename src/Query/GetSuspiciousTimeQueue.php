@@ -144,6 +144,7 @@ SELECT
     m.name AS manufacturer_name,
     pd.difficulty_score,
     CASE WHEN conf.pieces_count = p.pieces_count THEN conf.slow_threshold END AS slow_threshold,
+    conf.confirmed_at AS slow_threshold_set_at,
     COUNT(DISTINCT pe.player_id) AS players,
     COALESCE(ps.solved_times_solo_count, 0) AS solo_results,
     ps.median_time_solo,
@@ -170,11 +171,11 @@ LEFT JOIN manufacturer m ON m.id = p.manufacturer_id
 LEFT JOIN puzzle_difficulty pd ON pd.puzzle_id = p.id
 LEFT JOIN puzzle_statistics ps ON ps.puzzle_id = p.id
 LEFT JOIN suspicious_time_puzzle_confirmation conf ON conf.puzzle_id = p.id
-GROUP BY p.id, m.name, pd.difficulty_score, conf.pieces_count, conf.slow_threshold, ps.solved_times_solo_count, ps.median_time_solo, ps.fastest_time_solo
+GROUP BY p.id, m.name, pd.difficulty_score, conf.pieces_count, conf.slow_threshold, conf.confirmed_at, ps.solved_times_solo_count, ps.median_time_solo, ps.fastest_time_solo
 ORDER BY COUNT(DISTINCT pe.player_id) DESC, p.name, p.id
 SQL;
 
-        /** @var list<array{puzzle_id: string, puzzle_name: string, pieces_count: int, image: null|string, manufacturer_name: null|string, difficulty_score: null|float|string, slow_threshold: null|float|string, players: int|string, solo_results: int|string, median_time_solo: null|int, fastest_time_solo: null|int, cases: string}> $rows */
+        /** @var list<array{puzzle_id: string, puzzle_name: string, pieces_count: int, image: null|string, manufacturer_name: null|string, difficulty_score: null|float|string, slow_threshold: null|float|string, slow_threshold_set_at: null|string, players: int|string, solo_results: int|string, median_time_solo: null|int, fastest_time_solo: null|int, cases: string}> $rows */
         $rows = $this->database->fetchAllAssociative($query, $this->pendingParameters($direction));
 
         return array_map(static function (array $row) use ($direction): SuspiciousTimePuzzleCard {
@@ -194,6 +195,7 @@ SQL;
                 medianSolo: $row['median_time_solo'],
                 fastestSolo: $row['fastest_time_solo'],
                 direction: $direction,
+                slowThresholdSetAt: $row['slow_threshold_set_at'] !== null ? new \DateTimeImmutable($row['slow_threshold_set_at']) : null,
                 cases: array_map(static fn (array $case): SuspiciousTimePuzzleCardCase => new SuspiciousTimePuzzleCardCase(
                     caseId: $case['case_id'],
                     timeId: $case['time_id'],

@@ -58,6 +58,8 @@ use SpeedPuzzling\Web\Tests\OnlineBroadcast\BroadcastWatchScene;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
+use SpeedPuzzling\Web\Tests\DataFixtures\SuspiciousTimesFixture;
+use SpeedPuzzling\Web\Message\GrantModeratorRole;
 
 /**
  * A private player is shown to the players on their allow list and to NOBODY else
@@ -86,6 +88,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
     use InsightsLadderSeeding;
     use HomeFeedSeeding;
     use LiveVideoTesting;
+    use ClonesSolvingTimes;
 
     private const string OWNER = PlayerFixture::PLAYER_PRIVATE;
     private const string OWNER_NAME = 'Jane Smith';
@@ -97,6 +100,31 @@ final class PrivateProfileCanaryTest extends WebTestCase
         'member' => PlayerFixture::PLAYER_WITH_STRIPE,
         'admin' => PlayerFixture::PLAYER_ADMIN,
     ];
+
+    /**
+     * The other people's times beside a time raised as too slow: hers are for admins only, like her own cases
+     * (TimeVerificationPrivacy) - a moderator gets neither her line nor a count she is in, not even a friend of hers.
+     */
+    public function testTheTimeVerificationPageShowsHerTimesToAdminsOnly(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new GrantModeratorRole(self::FRIEND));
+        $this->cloneSolvingTime(SuspiciousTimesFixture::TIME_STEADY_TYPO, ['player_id' => self::OWNER, 'seconds_to_solve' => 7200]);
+        $others = static function (string $viewer) use ($browser): Crawler {
+            TestingLogin::asPlayer($browser, $viewer);
+
+            return $browser->request('GET', '/admin/time-verification?tab=slow')->filter('#case-' . SuspiciousTimesFixture::CASE_PENDING_SLOW . ' [data-testid="slow-comparison"]');
+        };
+
+        $moderator = $others(self::FRIEND);
+        self::assertSame("Nobody else's time here to compare with yet.", $moderator->text());
+        self::assertStringNotContainsString(self::OWNER, (string) $browser->getResponse()->getContent());
+
+        $admin = $others(PlayerFixture::PLAYER_ADMIN);
+        self::assertStringContainsString(self::OWNER_NAME, $admin->text());
+        self::assertStringContainsString('(private profile)', $admin->text());
+        self::assertStringContainsString('0 of 1 other person', $admin->text());
+    }
 
     /**
      * Messages of an online round (venue-parts.md §2): the hosts' list names a private player who wrote to them by the

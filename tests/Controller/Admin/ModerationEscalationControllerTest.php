@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\Admin;
 
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Message\GrantModeratorRole;
 use SpeedPuzzling\Web\Query\GetModerationEscalations;
+use SpeedPuzzling\Web\Repository\SuspiciousTimeNoticeRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleReportFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SuspiciousTimesFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Value\SuspiciousTimeResponse;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -143,6 +147,42 @@ final class ModerationEscalationControllerTest extends WebTestCase
         $escalation = self::getContainer()->get(GetModerationEscalations::class)->latestOf(EscalationSubject::TimeCase, SuspiciousTimesFixture::CASE_PENDING_FAST);
         self::assertNotNull($escalation);
         self::assertTrue($escalation->isOpen());
+    }
+
+    public function testAPlayersReplyIsPassedOnFromItsCard(): void
+    {
+        $notice = self::getContainer()->get(SuspiciousTimeNoticeRepository::class)->get(SuspiciousTimesFixture::NOTICE_MARKED);
+        $notice->respond(SuspiciousTimeResponse::SaysCorrect, 'I timed it twice.', self::getContainer()->get(ClockInterface::class)->now());
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $cardId = '#case-' . SuspiciousTimesFixture::CASE_MARKED;
+
+        TestingLogin::asPlayer($this->browser, self::MODERATOR);
+        // Only where the reply is answered
+        self::assertCount(0, $this->browser->request('GET', '/admin/time-verification?tab=marked')->filter($cardId . ' [data-role="not-sure"]'));
+        $card = $this->browser->request('GET', '/admin/time-verification?tab=replied')->filter($cardId);
+        self::assertCount(1, $card->filter('[data-role="not-sure"]'));
+        $this->submitNotSure($card, 'He may be right');
+        self::assertResponseRedirects('/admin/time-verification?tab=replied');
+
+        // Still on the tab with the reply, read-only for moderators - on "Needs verification" as well
+        foreach (['replied', 'marked'] as $tab) {
+            $card = $this->browser->request('GET', '/admin/time-verification?tab=' . $tab)->filter($cardId);
+            self::assertStringContainsString('He may be right', $card->filter('[data-role="with-the-team"]')->text());
+            self::assertStringContainsString('I timed it twice.', $card->text());
+            self::assertCount(0, $card->filter('form'));
+        }
+
+        // The team's list opens the one case with the reply and both answers
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $list = $this->browser->request('GET', '/admin/escalations');
+        $link = $list->filter('a.btn-primary[href="/admin/time-verification?case=' . SuspiciousTimesFixture::CASE_MARKED . '"]');
+        self::assertCount(1, $link);
+        $card = $this->browser->click($link->link())->filter($cardId);
+        self::assertStringContainsString('He may be right', $card->text());
+        self::assertStringContainsString('I timed it twice.', $card->text());
+        self::assertCount(1, $card->filter('form[action$="/keep"]'));
+        self::assertCount(1, $card->filter('form[action$="/trust"]'));
+        self::assertCount(0, $card->filter('[data-role="not-sure"]'));
     }
 
     public function testAModeratorOpensOnlyACasePassedToTheTeamOnItsOwn(): void

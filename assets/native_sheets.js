@@ -6,9 +6,8 @@
  * `look` - nothing to send in it, so no × either. Without the word a window is as before, the exceptions too. How it looks and
  * moves: _sheet.scss.
  */
-import { SheetPull, sheetHandle } from './sheet_pull.js';
+import { PHONE, SheetPull, sheetHandle } from './sheet_pull.js';
 
-const PHONE = '(max-width: 575.98px)';
 // The one window whose content comes from the server: what it holds next may be a sheet
 const SHARED = '#dynamic-modal-container';
 const prepared = new WeakSet();
@@ -69,8 +68,10 @@ function prepare(modal, Modal, active, win) {
         }
     }
 
-    // Android: a pull on the sheet never loads the page behind it again
-    content.setAttribute('data-native-prevent-pull-to-refresh', '');
+    // Android: a pull on the sheet never loads the page behind it again. Not on an ordinary window, which the shared one may be next
+    const holdThePage = () => content.toggleAttribute('data-native-prevent-pull-to-refresh', modal.hasAttribute('data-sheet'));
+    holdThePage();
+    new win.MutationObserver(holdThePage).observe(modal, { attributes: true, attributeFilter: ['data-sheet'] });
 
     new SheetPull(content, {
         win,

@@ -129,6 +129,16 @@
     flex-direction: column;
     min-height: 29rem;
 
+    // In the apps' sheet, under its handle: a card with one line ("6 puzzles for sale"), each line more or less is 44px
+    .native-app .is-sheet & {
+        min-height: 25rem;
+    }
+
+    // The MSP Rating card with its chart
+    .native-app .is-sheet .is-rating & {
+        min-height: 30rem;
+    }
+
     > .ls,
     .ls-shapes {
         display: flex;

@@ -18,6 +18,8 @@ export const FLICK_MIN = 24;
 export const SLOP = 8;
 // As long as a sheet goes down or springs back ($sheet-leaves, _sheet.scss)
 export const SLIDE_MS = 180;
+// Wider than this a window is no sheet (_sheet.scss)
+export const PHONE = '(max-width: 575.98px)';
 
 const GRIP = '.sheet-handle, [data-sheet-grip]';
 // Moved by a finger itself; `data-sheet-still` for whatever this cannot see
@@ -50,6 +52,9 @@ export function keepsItsFinger(target, sheet, scroller, win = window) {
 
     return false;
 }
+
+/** The pages of online events: their windows and the player card come and go as before until March 2027 (docs/TODO.md) */
+export const isPageAsBefore = (doc = document) => doc.body.classList.contains('links-as-before');
 
 export class SheetPull {
     /**
@@ -169,13 +174,25 @@ export function sheetHandle(doc = document) {
 }
 
 /**
+ * The content that took the place of the grey shapes is lower or higher than they were: the sheet goes to its height in one
+ * movement
+ */
+export function settleHeight(sheet, before, win = window) {
+    const after = sheet.offsetHeight;
+
+    if (after !== before && win.matchMedia(PHONE).matches && !isStill(win)) {
+        sheet.animate([{ height: `${before}px` }, { height: `${after}px` }], { duration: SLIDE_MS, easing: 'ease-out' });
+    }
+}
+
+/**
  * Whether a window from this address will be a sheet: a result, whose address the handle's template has. Not on the pages of
- * online events, which load as before until March 2027 (docs/TODO.md)
+ * online events (isPageAsBefore())
  */
 export function bringsASheet(url, doc = document) {
     const result = doc.getElementById('sheet-handle')?.dataset.result;
 
-    if (!url || !result || doc.body.classList.contains('links-as-before')) {
+    if (!url || !result || isPageAsBefore(doc)) {
         return false;
     }
 

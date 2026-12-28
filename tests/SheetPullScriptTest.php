@@ -82,13 +82,13 @@ final class SheetPullScriptTest extends TestCase
             'refused' => [true, '', false],
         ], $window);
 
-        self::assertSame(['handles' => 0, 'moved' => '', 'kept' => false, 'open' => true, 'wide' => ['', true]], $asBefore, 'Without the word, and on a wide screen, a window is as before');
+        self::assertSame(['handles' => 0, 'moved' => '', 'kept' => false, 'open' => true, 'shared' => [false, true, false], 'wide' => ['', true]], $asBefore, 'Without the word, and on a wide screen, a window is as before');
         self::assertSame([true, false, false], $closedWhileComing, 'The way in of a sheet is over with it: the next ordinary window has the dim of before');
     }
 
     public function testThePlayerCardGoesDownHoweverItIsClosed(): void
     {
-        [$card, $under, $browser] = $this->scenarios(['card', 'under', 'browser']);
+        [$card, $under, $onlineEvent, $browser] = $this->scenarios(['card', 'under', 'cardOfAnOnlineEvent', 'browser']);
 
         self::assertSame([
             'first' => ['sheet-handle', 'Close'],
@@ -104,7 +104,19 @@ final class SheetPullScriptTest extends TestCase
             'still' => true,
         ], $card);
         self::assertSame(['closed' => [false, true], 'dim' => true, 'after' => true, 'cardClosed' => true], $under, 'A pull closes only the upper one');
+        self::assertSame(['handle' => true, 'beside' => true, 'escape' => true, 'pull' => false, 'pulled' => true], $onlineEvent, 'The pages of online events stay as they are until 28 February 2027: only a pull slides');
         self::assertSame(['handles' => 0, 'atOnce' => true, 'pulled' => [false, false], 'gone' => true], $browser, 'The website stays as it was');
+    }
+
+    public function testTheSheetGoesFromTheHeightOfItsShapesToItsOwnInOneMovement(): void
+    {
+        self::assertSame(
+            [
+                ['lower' => ['704px', '425px', 180], 'same' => null, 'higher' => ['428px', '472px', 180], 'wide' => null, 'still' => null],
+                ['app' => ['Anna', [['428px', '384px']], 'its own'], 'browser' => ['Anna', [], 'its own'], 'onlineEvent' => ['Anna', [], 'its own']],
+            ],
+            $this->scenarios(['settles', 'cardSettles']),
+        );
     }
 
     public function testThePagesSayWhichWindowsAreSheets(): void
@@ -157,6 +169,17 @@ final class SheetPullScriptTest extends TestCase
         ], $links);
     }
 
+    public function testThePuzzlesCardIsPulledLikeThePlayersCard(): void
+    {
+        self::assertSame([[
+            'handle' => 'sheet-handle',
+            'short' => true,
+            'pulled' => ['translateY(97px)', false, false],
+            'gone' => [true, null, false],
+            'settles' => [['428px', '472px']],
+        ]], $this->scenarios(['puzzlePulled']));
+    }
+
     public function testTheStyleGoesAsLongAsTheScript(): void
     {
         $style = $this->read('assets/styles/_sheet.scss');
@@ -164,6 +187,7 @@ final class SheetPullScriptTest extends TestCase
         self::assertSame(1, preg_match('/const SLIDE_MS = (\d+);/', $this->read('assets/sheet_pull.js'), $script));
         self::assertSame(1, preg_match('/^\$sheet-leaves: \.(\d+)s;/m', $style, $leaves));
         self::assertSame((int) $script[1], (int) $leaves[1] * 10);
+        self::assertDoesNotMatchRegularExpression('/\d[sl]?vh\b/', $style, 'In the iPhone app it counts what lies behind the bars: a tall sheet had its handle there');
         self::assertStringContainsString('$sheets-have-a-cross: false !default;', $style, 'The one switch that brings the × back on every sheet');
     }
 

@@ -16,8 +16,11 @@ final readonly class LegalTextParts
     /** The photos of online rounds go to the online media's own bucket in the EU (OnlineMediaStores::isDedicatedInCloudflareEu()) */
     public const string CLOUDFLARE_STORAGE = 'cloudflare_storage';
 
+    /** The cookie with the chosen look, once everybody can choose (DarkModeAudience, docs/features/dark-mode.md) */
+    public const string DARK_LOOK = 'dark_look';
+
     /** @var list<string> */
-    public const array NAMES = [self::TIMELAPSE, self::CLOUDFLARE_STORAGE];
+    public const array NAMES = [self::TIMELAPSE, self::CLOUDFLARE_STORAGE, self::DARK_LOOK];
 
     /**
      * @param list<string> $on the names switched on

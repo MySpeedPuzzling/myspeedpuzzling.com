@@ -488,6 +488,20 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   `0`: the section, the card, the guest view and the rows disappear at once; routing stops; data stays
 - **Remove when:** a few weeks after on for everybody
 
+## The apps' menu under the page (`SIDE_MENU_IOS`, `SIDE_MENU_ANDROID`)
+
+- **Feature:** the ☰ on the left of a tab's first page that slides the page aside and shows the menu under it
+  (`docs/features/mobile-apps/side-menu.md`)
+- **Flags:** one env var per phone → parameters `sideMenuIos` / `sideMenuAndroid` (`config/services.php`, **no `.env`
+  line**) → `NativeSideMenu::isOffered()`, Twig `native_side_menu_is_on()`. Values `nobody` | `admins` | `everybody`
+  (`SideMenuAudience`); any other word = `nobody`
+- **Default:** `nobody`: today's ☰ and menu. An app without the name `side-menu` in its user agent keeps them whatever the
+  switch says. The menu's own addresses answer always, nothing links them
+- **Before `everybody`:** the shortcuts on Puzzles and Community are live - `WAITS_FOR_THE_SHORTCUTS` in
+  `NativeSideMenuTest` is empty. Until then some pages of today's menu have no way in
+- **Kill switch:** `nobody`; the next page an app opens has today's ☰ again
+- **Remove when:** no supported version of the apps is older than the first one with the menu
+
 ## Times boards: the shared snapshot (`TIMES_BOARD_SNAPSHOT`) and the guest cache (`TIMES_BOARD_GUEST_CACHE`)
 
 - **Feature:** the ladder's Times boards (`GetFastestPlayers` / `GetFastestPairs` / `GetFastestGroups::window()`,
@@ -763,7 +777,7 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **Switch:** `PageAppearance::isOffered()` - `DARK_MODE` (`config/services.php`, default `nobody`): `nobody`, `admins` or `everybody`; any other word means `nobody`, every page asks it. On top of it the build must have the sheet `dark` and an app must carry the bridge component `appearance`
 - **Status: nobody.** The sheet does not exist yet, so the switch alone turns nothing
 - **While closed:** every page is the same as before to the byte, `choose_appearance` answers 404, the apps are told nothing
-- **Before `everybody`:** the privacy policy names the cookie `msp_look`, as it names the others (6 languages)
+- **With `everybody`** the privacy policy (section 14) names the cookie `msp_look` by itself, in 6 languages (`legal_text_parts`, passage `dark_look`): move `PrivacyPolicyController::UPDATED_ON` to that day in the same change
 - **Remove when:** it has been open for everybody for a few weeks; the check for the bridge component goes once `NATIVE_APP_MIN_VERSION_*` is at least 1.4.0
 
 ## The streak widget among the members' benefits (`STREAK_WIDGET_PUBLIC`)

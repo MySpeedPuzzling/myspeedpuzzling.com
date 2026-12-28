@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { SheetPull, SLIDE_MS, isStill, sheetHandle } from '../sheet_pull.js';
+import { SheetPull, SLIDE_MS, isPageAsBefore, isStill, settleHeight, sheetHandle } from '../sheet_pull.js';
 
 /**
  * The player's card (docs/features/players-page/README.md "The player card") and the puzzle's (docs/features/puzzle-card.md
@@ -75,6 +75,7 @@ export default class extends Controller {
         this.onKeydown = this.onKeydown.bind(this);
         this.onViewportChange = this.onViewportChange.bind(this);
         this.onScroll = this.onScroll.bind(this);
+        this.onBeforeRender = this.onBeforeRender.bind(this);
         this.onFrameLoad = this.onFrameLoad.bind(this);
         this.onFrameMissing = this.onFrameMissing.bind(this);
         this.onViewerClosed = this.onViewerClosed.bind(this);
@@ -162,9 +163,11 @@ export default class extends Controller {
         const frame = document.createElement('turbo-frame');
         frame.id = kind.frame;
         frame.className = 'players-card-frame ls-now';
+        frame.classList.toggle('is-rating', anchor.hasAttribute('data-rating-card'));
         // A load that takes long or fails says so with "Try again" (loading_place_controller.js)
         frame.setAttribute('data-controller', 'loading-place');
         frame.append(document.getElementById(kind.waiting).content.cloneNode(true));
+        frame.addEventListener('turbo:before-frame-render', this.onBeforeRender);
         frame.addEventListener('turbo:frame-load', this.onFrameLoad);
         frame.addEventListener('turbo:frame-missing', this.onFrameMissing);
         this.dialog.appendChild(frame);
@@ -280,8 +283,8 @@ export default class extends Controller {
         return this.anchor !== null && this.anchor.isConnected ? this.anchor : null;
     }
 
-    /** `slides`: the sheet goes down first - always after a pull, in the apps however it is closed */
-    close({ restoreFocus = true, slides = window.isNativeApp === true } = {}) {
+    /** `slides`: the sheet goes down first - always after a pull, in the apps however it is closed (movesAsASheet()) */
+    close({ restoreFocus = true, slides = this.movesAsASheet() } = {}) {
         // Not isOpen(): a layer that went away with its page still has its listeners
         if (this.layer === null || this.layer.hidden) {
             return;
@@ -398,10 +401,16 @@ export default class extends Controller {
             return;
         }
 
+        this.frame.removeEventListener('turbo:before-frame-render', this.onBeforeRender);
         this.frame.removeEventListener('turbo:frame-load', this.onFrameLoad);
         this.frame.removeEventListener('turbo:frame-missing', this.onFrameMissing);
         this.frame.remove();
         this.frame = null;
+    }
+
+    /** In the apps, but not yet on the pages of online events: there only a pull moves it */
+    movesAsASheet() {
+        return window.isNativeApp === true && !isPageAsBefore();
     }
 
     isSheet() {
@@ -504,6 +513,20 @@ export default class extends Controller {
 
         this.applyMode();
         this.place();
+    }
+
+    /** In the apps the sheet goes from the height of the grey shapes to that of the card, a line more or less, without a jump */
+    onBeforeRender(event) {
+        if (event.target !== this.frame || !this.movesAsASheet() || !this.isSheet()) {
+            return;
+        }
+
+        const { render } = event.detail;
+        event.detail.render = (current, next) => {
+            const before = this.dialog.offsetHeight;
+            render(current, next);
+            settleHeight(this.dialog, before);
+        };
     }
 
     onFrameLoad() {

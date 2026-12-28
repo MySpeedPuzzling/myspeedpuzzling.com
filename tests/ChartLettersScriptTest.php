@@ -24,13 +24,13 @@ final class ChartLettersScriptTest extends TestCase
         $process->setTimeout(60);
         $process->mustRun();
 
-        /** @var array{own: string, withoutSheet: bool, before: array<string, string>, after: array<string, string>, ready: array<string, string>} $facts */
+        /** @var array{withoutSheet: bool, before: array<string, string>, after: array<string, string>, ready: array<string, string>} $facts */
         $facts = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
         $page = ['axis' => 'Rubik, sans-serif', 'tooltip' => 'Rubik, sans-serif'];
 
         self::assertTrue($facts['withoutSheet']);
         self::assertSame($page, $facts['ready'], 'the letters are there');
-        self::assertSame(['axis' => $facts['own'], 'tooltip' => $facts['own']], $facts['before'], 'the letters are on their way');
+        self::assertSame(['axis' => 'sans-serif', 'tooltip' => 'sans-serif'], $facts['before'], 'on their way: what the page has until then');
         self::assertSame($page, $facts['after'], 'they have arrived');
     }
 

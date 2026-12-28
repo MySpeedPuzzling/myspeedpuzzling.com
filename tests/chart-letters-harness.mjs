@@ -61,5 +61,5 @@ document.fonts = { check: (font) => font === '12px Rubik, sans-serif' };
 useLettersOfThePage(Chart);
 const ready = draw();
 
-console.log(JSON.stringify({ own, withoutSheet, before, after, ready: letters(ready) }));
+console.log(JSON.stringify({ withoutSheet, before, after, ready: letters(ready) }));
 process.exit(0);

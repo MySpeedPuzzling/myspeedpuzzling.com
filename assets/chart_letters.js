@@ -2,8 +2,8 @@
 //
 // Our letters are `font-display: optional` (base.html.twig): the page decides in its first moment whether it has them, and a
 // canvas draws what the page draws, so letters that come late never change a chart. Only a chart made inside that first
-// moment would keep the wrong ones: it stays with Chart.js's default and is laid out again as soon as they are there. (Not
-// with our letters at once: Chart.js remembers how wide a word is per name of the letters.)
+// moment would keep the wrong ones: it starts in the letters the page has until then and is laid out again when ours are
+// there. (Not with our name at once: Chart.js remembers how wide a word is per name of the letters.)
 //
 // For the charts of ux-chartjs (`chartjs:init`, app.js) and for a controller that builds its own - the same module.
 export function useLettersOfThePage(Chart, doc = document) {
@@ -19,6 +19,9 @@ export function useLettersOfThePage(Chart, doc = document) {
         Chart.defaults.font.family = letters;
         return;
     }
+
+    // `Rubik, sans-serif` without its first name
+    Chart.defaults.font.family = letters.replace(/^[^,]*,\s*/, '');
 
     const then = () => {
         Chart.defaults.font.family = letters;

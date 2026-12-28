@@ -79,9 +79,14 @@ export function installNativeRefreshHold(win = window) {
     CHANGES.forEach((type) => doc.addEventListener(type, update));
     LEAVES.forEach((type) => doc.addEventListener(type, release));
     win.addEventListener('pagehide', release);
-    // After Hotwire's own on `document`, which has just taken the answer back
-    win.addEventListener('touchend', () => {
+    // All three after Hotwire's own on `document`. It has just answered for this finger: that answer stands until the finger is
+    // gone, also when a window ends its way out meanwhile
+    win.addEventListener('touchstart', () => {
+        held = false;
+    }, { passive: true });
+    // Hotwire has just taken its answer back. After a cancel it does not: said again, so that closing takes it back
+    ['touchend', 'touchcancel'].forEach((type) => win.addEventListener(type, () => {
         held = false;
         update();
-    }, { passive: true });
+    }, { passive: true }));
 }

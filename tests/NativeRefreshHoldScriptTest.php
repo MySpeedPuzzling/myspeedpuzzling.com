@@ -56,6 +56,18 @@ final class NativeRefreshHoldScriptTest extends TestCase
         ]], $this->scenarios(['leaves']));
     }
 
+    public function testTwoSheetsALostFingerAndAnEarlyOne(): void
+    {
+        self::assertSame([[
+            // [window open, card closed, held for the card, the window's mark, held once both are closed]
+            'two' => [false, false, true, false, false],
+            // [closed, held, held after Back]
+            'cancel' => [false, true, false],
+            // [the finger's own answer while the window goes, after it, a touch on the page]
+            'early' => [true, false, false],
+        ]], $this->scenarios(['edges']));
+    }
+
     public function testEverythingElseIsAsBefore(): void
     {
         [$others, $onlineEvent, $otherApps] = $this->scenarios(['others', 'onlineEvent', 'otherApps']);

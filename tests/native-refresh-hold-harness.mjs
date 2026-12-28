@@ -283,6 +283,39 @@ const scenarios = {
         return facts;
     },
 
+    async edges() {
+        const facts = {};
+        // A window over the card: it closes, the card is still there
+        await tap($('#anna'));
+        window_('look').show();
+        await clock.advance(50);
+        await flick($('#look-text'));
+        facts.two = [$('#look').classList.contains('show'), card().hidden, app.noRefresh, $('#look').hasAttribute(ATTRIBUTE)];
+        escape();
+        await wait();
+        facts.two.push(app.noRefresh);
+        // The phone takes the finger away in the middle of a flick: the card stays, then Back
+        await tap($('#anna'));
+        touch('touchstart', $('.players-card-dialog .sheet-handle'), 100, 1000);
+        touch('touchmove', $('.players-card-dialog .sheet-handle'), 140, 1010);
+        touch('touchcancel', $('.players-card-dialog .sheet-handle'), 140, 1020);
+        facts.cancel = [card().hidden, app.noRefresh];
+        escape();
+        await wait();
+        facts.cancel.push(app.noRefresh);
+        // The finger is on something of the page that scrolls by itself while the window still goes away: that answer stands
+        window_('look').show();
+        await clock.advance(50);
+        window_('look').hide();
+        touch('touchstart', $('#lines'), 100, 1000);
+        await wait();
+        facts.early = [app.noRefresh];
+        touch('touchend', $('#lines'), 100, 1500);
+        facts.early.push(app.noRefresh, touches($('#page')));
+
+        return facts;
+    },
+
     // An app without the channel, and one that fails: the card opens and closes as ever
     async otherApps() {
         const facts = {};

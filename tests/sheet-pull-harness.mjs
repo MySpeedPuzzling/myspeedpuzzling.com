@@ -277,6 +277,32 @@ const scenarios = {
         return facts;
     },
 
+    // The card's content is 44px lower than its grey shapes: in the apps the sheet goes down, in a browser it is as before
+    async cardSettles() {
+        const settles = async (app) => {
+            native(app);
+            await click($('#anna'));
+            const dialog = $('.players-card-dialog');
+            const frame = $('#player-card');
+            const moved = [];
+            Object.defineProperty(dialog, 'offsetHeight', { configurable: true, get: () => (frame.textContent === 'Anna' ? 384 : 428) });
+            dialog.animate = ([from, to]) => moved.push([from.height, to.height]);
+            const newFrame = document.createElement('turbo-frame');
+            newFrame.innerHTML = 'Anna<turbo-frame id="inner"></turbo-frame>';
+            const detail = { newFrame, render: (current, next) => current.replaceChildren(...next.childNodes) };
+            frame.dispatchEvent(new window.CustomEvent('turbo:before-frame-render', { bubbles: true, detail }));
+            detail.render(frame, newFrame);
+            const inner = { render: 'its own' };
+            $('#inner').dispatchEvent(new window.CustomEvent('turbo:before-frame-render', { bubbles: true, detail: inner }));
+            await click($('.players-card-scrim'));
+            await clock.advance(400);
+
+            return [frame.textContent, moved, inner.render];
+        };
+
+        return { app: await settles(true), browser: await settles(false) };
+    },
+
     async under() {
         native(true);
         await click($('#anna'));
@@ -303,7 +329,7 @@ const scenarios = {
 
             return moved;
         };
-        const facts = { lower: step(704, 425), same: step(704, 704), higher: step(200, 704) };
+        const facts = { lower: step(704, 425), same: step(704, 704), higher: step(428, 472) };
         phone = false;
         facts.wide = step(704, 425);
         phone = true;

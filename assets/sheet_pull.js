@@ -171,13 +171,13 @@ export function sheetHandle(doc = document) {
 }
 
 /**
- * The content that took the place of the grey shapes is lower than they were: the sheet goes down to its height in one
- * movement. Never up, the shapes of a sheet are as high as it can be (_sheet.scss)
+ * The content that took the place of the grey shapes is lower or higher than they were: the sheet goes to its height in one
+ * movement
  */
 export function settleHeight(sheet, before, win = window) {
     const after = sheet.offsetHeight;
 
-    if (after < before && win.matchMedia(PHONE).matches && !isStill(win)) {
+    if (after !== before && win.matchMedia(PHONE).matches && !isStill(win)) {
         sheet.animate([{ height: `${before}px` }, { height: `${after}px` }], { duration: SLIDE_MS, easing: 'ease-out' });
     }
 }

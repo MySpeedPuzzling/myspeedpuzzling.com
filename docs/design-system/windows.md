@@ -45,7 +45,7 @@ card has it by itself. `assets/sheet_pull.js`, `assets/native_sheets.js`, `_shee
   finger pulls the dim stays. With reduced motion nothing slides.
 - **Grey shapes first**, so the tap is answered at once. Those of a result are as high as a sheet can be, those of a card as high as
   a card with one line (the MSP Rating card: with its chart); the content takes their place in one frame (`dynamic_modal_controller.js` `handleBeforeRender()`). A
-  result that is lower goes down to its height in one movement (`settleHeight()`).
+  result or a card of another height goes there in one movement of 0.18s (`settleHeight()`).
 
 ## A sheet from the bottom
 

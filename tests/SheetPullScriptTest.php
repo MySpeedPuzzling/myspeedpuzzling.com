@@ -107,11 +107,14 @@ final class SheetPullScriptTest extends TestCase
         self::assertSame(['handles' => 0, 'atOnce' => true, 'pulled' => [false, false], 'gone' => true], $browser, 'The website stays as it was');
     }
 
-    public function testAShortResultGoesDownFromTheHeightOfItsShapesInOneMovement(): void
+    public function testTheSheetGoesFromTheHeightOfItsShapesToItsOwnInOneMovement(): void
     {
         self::assertSame(
-            [['lower' => ['704px', '425px', 180], 'same' => null, 'higher' => null, 'wide' => null, 'still' => null]],
-            $this->scenarios(['settles']),
+            [
+                ['lower' => ['704px', '425px', 180], 'same' => null, 'higher' => ['428px', '472px', 180], 'wide' => null, 'still' => null],
+                ['app' => ['Anna', [['428px', '384px']], 'its own'], 'browser' => ['Anna', [], 'its own']],
+            ],
+            $this->scenarios(['settles', 'cardSettles']),
         );
     }
 

@@ -538,7 +538,7 @@ async function sharedCodeScenario(item, form, application) {
 
 // A brand chosen like a person does it and then keys, wherever the cursor is, while the brand's puzzles are on their way
 // (`puzzleDelayMs`): `steps` = {choose: name, by: 'tap'|'enter'} | {into: 'brand'|'puzzle'} | {keys: text} | {pieces} | {brandCode} | {press: key} | {wait: ms} | {tap: 'time'} | {leave: true} (to no field) |
-// {scanBrands: [{id, name}]} | {tapRow: true} (the first brand in the open list) | {viewport: height} | {again: 'list'|'field'}
+// {scanBrands: [{id, name}]} | {tapRow: true} (the first brand in the open list) | {viewport: height} | {again: 'list'|'field'} | {toAgain: true} (Tab to it)
 async function keysScenario(item, form, application) {
     const tom = (name) => form.querySelector(`[name="puzzle_add_form[${name}]"]`).tomselect;
     const CODES = { Enter: 13, Backspace: 8, ArrowDown: 40, Escape: 27, Tab: 9 };
@@ -597,6 +597,7 @@ async function keysScenario(item, form, application) {
         if (step.brandCode) { form.querySelector('input[name*="[puzzleBrandCodes]"]').value = step.brandCode; }
         if (step.press) { press(step.press); }
         if (step.again) { form.querySelector(step.again === 'list' ? '.ts-dropdown > .ts-list-failed button' : '[data-testid="list-failed"] button').click(); }
+        if (step.toAgain) { form.querySelector('[data-testid="list-failed"] button').focus(); }
         if (step.leave) { window.document.activeElement.blur(); }
         if (step.tap) { form.querySelector(`#${step.tap}`).focus(); }
         await wait(step.wait ?? 20);

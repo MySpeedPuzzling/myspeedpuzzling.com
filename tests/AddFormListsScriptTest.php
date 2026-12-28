@@ -987,6 +987,16 @@ final class AddFormListsScriptTest extends TestCase
         self::assertSame([['Flower Shop'], 0, 3], [$steps[6]['rows'], $steps[6]['failedLines'], $steps[6]['puzzleFetches']]);
     }
 
+    /**
+     * Tab from Puzzle goes to the button under it, and leaving creates the typed puzzle: the button must still be there
+     */
+    public function testLeavingWithATypedNameKeepsTheVeryButton(): void
+    {
+        $steps = $this->typed([['choose' => 'Rav', 'wait' => 400], ['keys' => 'flower shop', 'wait' => 400], ['toAgain' => true, 'wait' => 400]], ['puzzleAnswers' => [['status' => 500]]]);
+
+        self::assertSame(['BUTTON', 'flower shop', 2], [$steps[2]['cursor'], $steps[2]['puzzleValue'], $steps[2]['failedLines']]);
+    }
+
     public function testAnotherBrandTakesTheFailedLineAway(): void
     {
         $steps = $this->typed([['choose' => 'Rav', 'wait' => 400], ['choose' => 'Tre', 'wait' => 100], ['wait' => 1500]], ['puzzleAnswers' => [['status' => 500], ['results' => [self::puzzle(self::PUZZLE, 'Flower Shop', 500)], 'delayMs' => 1000]]]);
@@ -1000,9 +1010,10 @@ final class AddFormListsScriptTest extends TestCase
     #[DataProvider('provideNoFailedLine')]
     public function testNoFailedLine(array $scenario): void
     {
-        $steps = $this->typed([['choose' => 'Rav', 'wait' => 1500]], $scenario);
+        $steps = $this->typed([['choose' => 'Rav', 'wait' => 1500], ['tap' => 'time'], ['into' => 'puzzle', 'wait' => 400]], $scenario);
 
         self::assertSame([1, 0], [$steps[0]['puzzleFetches'], $steps[0]['failedLines']]);
+        self::assertSame([1, 0, false], [$steps[2]['puzzleFetches'], $steps[2]['failedLines'], $steps[2]['loading']], 'nothing is asked for again');
     }
 
     /**

@@ -31,9 +31,16 @@ const line = (words, again, busy) => {
     return box;
 };
 
+const underTheField = (tomSelect) => Array.from(tomSelect.wrapper.parentElement?.children ?? [])
+    .find((element) => element.classList.contains('ts-list-failed'));
+
 export const hideListFailed = (tomSelect) => {
-    tomSelect?.dropdown.querySelector('.ts-list-failed')?.remove();
-    tomSelect?.wrapper.parentElement?.querySelector(':scope > .ts-list-failed')?.remove();
+    if (!tomSelect) {
+        return;
+    }
+
+    tomSelect.dropdown.querySelector('.ts-list-failed')?.remove();
+    underTheField(tomSelect)?.remove();
 };
 
 /**
@@ -46,11 +53,15 @@ export const showListFailed = (tomSelect, again, busy = false) => {
         return;
     }
 
+    // Says so already: never drawn anew, Tab may be on its way to the button (leaving the field creates the typed puzzle)
+    if (underTheField(tomSelect)?.getAttribute('role') === (busy ? 'status' : 'alert')) {
+        return;
+    }
+
     hideListFailed(tomSelect);
 
     const underField = line(words, again, busy);
     underField.dataset.testid = 'list-failed';
-
     underField.setAttribute('role', busy ? 'status' : 'alert');
 
     if (!busy) {

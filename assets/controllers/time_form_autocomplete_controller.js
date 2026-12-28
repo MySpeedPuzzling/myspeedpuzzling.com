@@ -239,9 +239,9 @@ export default class extends Controller {
             });
         } else if (event.target === this.puzzleTarget) {
             event.detail?.tomSelect?.wrapper.addEventListener('keydown', (key) => this._holdEnter(key), true);
-            // Asked for again by coming back, as the brands are
+            // Asked for again by coming back, as the brands are - only where the failure is said (add and edit form)
             event.detail?.tomSelect?.on('focus', () => {
-                if (this._puzzlesFailed && this._puzzleWait === null) {
+                if (this.puzzleTarget.dataset.listFailed && this._puzzlesFailed && this._puzzleWait === null) {
                     this._loadPuzzlesAgain();
                 }
             });

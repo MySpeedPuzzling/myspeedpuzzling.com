@@ -4,6 +4,6 @@
      screens' bar has no line since F14 - it lifts to a grey on scroll instead (TopBarLift) -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:gravity="bottom" android:height="1dp">
-        <color android:color="@color/msp_tab_hairline" />
+        <color android:color="?attr/mspLine" />
     </item>
 </layer-list>

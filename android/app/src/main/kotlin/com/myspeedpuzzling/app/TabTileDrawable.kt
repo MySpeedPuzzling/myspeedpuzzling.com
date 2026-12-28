@@ -11,7 +11,6 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.RippleDrawable
-import androidx.core.content.ContextCompat
 
 /**
  * The selected tab's tile (docs/features/mobile-apps/native-chrome.md "Tab bar"): behind icon and label, 71 x 52 dp
@@ -94,10 +93,10 @@ class TabTileDrawable private constructor(private val state: TileState) : Drawab
         /** The items' background: the tile when checked, inside a ripple of the same shape */
         fun itemBackground(context: Context): Drawable {
             val density = context.resources.displayMetrics.density
-            val tile = TileState(ContextCompat.getColor(context, R.color.msp_tab_tile), density, always = false)
+            val tile = TileState(Palette.color(context, R.attr.mspTabTile), density, always = false)
             val mask = TileState(0xFFFFFFFF.toInt(), density, always = true)
             return RippleDrawable(
-                ColorStateList.valueOf(ContextCompat.getColor(context, R.color.msp_tab_ripple)),
+                ColorStateList.valueOf(Palette.color(context, R.attr.mspTabRipple)),
                 tile.newDrawable(),
                 mask.newDrawable(),
             )

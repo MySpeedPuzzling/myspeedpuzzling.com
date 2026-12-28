@@ -108,6 +108,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetMyDataResults' => '"My data" (docs/features/my-data.md): the signed-in player\'s own results; the people named are the co-puzzlers of their own pair/team results, kept like the profile\'s own results keep them - HiddenPlayers::sqlExcludeTeam() never drops a result the viewer took part in, so there is nothing to exclude; a private teammate is masked through PrivateProfileAccess.',
         'GetPersonalEstimates' => 'The viewer\'s own estimates: their own attempts, paces and ratios; other players only as aggregates (difficulty, the community\'s median pace by piece count) - returns no identity.',
         'GetPlayerKarma' => self::OWN_DATA,
+        'GetPuzzleCardTimes' => 'The viewer\'s own box on the puzzle\'s card (docs/features/puzzle-card.md): their own best result together and whom it was with - their own history, kept like the profile\'s own results keep it.',
         'GetProgressionDrift' => 'Nightly safety net (cron, no viewer): player ids whose stored progression disagrees with their records - nothing is shown to anybody.',
         'GetProposerTrackRecords' => 'Review queues: the proposer of a request a moderator is deciding, by id, with no identity - their karma and accepted/declined counts.',
         'GetRatingLadderThisWeek' => 'Candidates cached for everybody (RatingLadderThisWeek): the viewer\'s hidden players are left out per request with HiddenPlayers::isHidden() before a tile is shown.',

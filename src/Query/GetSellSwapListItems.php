@@ -346,13 +346,20 @@ SQL;
         }, $data);
     }
 
+    /**
+     * How many offers of the puzzle the viewer finds behind the link the number stands on: without those of a seller they
+     * blocked, as on the marketplace itself
+     */
     public function countByPuzzleId(string $puzzleId): int
     {
+        $notHidden = $this->hiddenPlayers->sqlExclude('sell_swap_list_item.player_id');
+
         $query = <<<SQL
 SELECT COUNT(*) as item_count
 FROM sell_swap_list_item
 WHERE puzzle_id = :puzzleId
 AND published_on_marketplace = true
+{$notHidden}
 SQL;
 
         $result = $this->database

@@ -1,0 +1,28 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The puzzle's card as a page of its own: its URL opened directly (a new tab, no JavaScript). The puzzle's page is the one to
+    index.
+#}
+
+{% block title %}{{ 'puzzle_card.meta_title'|trans({'%name%': card.name}) }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
+
+{% block canonical %}
+    <link rel="canonical" href="{{ url('puzzle_detail', {puzzleId: card.puzzleId}) }}">
+{% endblock %}
+
+{% block hreflang %}{% endblock %}
+
+{% block content %}
+    <div class="players-card-page">
+        {{ include('_back_button.html.twig', {url: path('puzzles'), title: 'puzzle_detail.breadcrumb.database'|trans}, with_context = false) }}
+
+        <h1 class="page-title players-card-page-title">{{ 'puzzle_card.title'|trans }}</h1>
+
+        <turbo-frame id="puzzle-card">
+            {{ include('puzzle/_card.html.twig') }}
+        </turbo-frame>
+    </div>
+{% endblock %}

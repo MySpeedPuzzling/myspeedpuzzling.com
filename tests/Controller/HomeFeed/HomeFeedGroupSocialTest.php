@@ -151,6 +151,45 @@ final class HomeFeedGroupSocialTest extends WebTestCase
         self::assertSame('', trim($row->filter('[data-rx-count="applause"]')->text()), 'The slower time\'s applause is summed into the best one\'s');
     }
 
+    /**
+     * A session of one puzzle only is one finish with all its times: nothing to open, and the applause and comments of
+     * its fastest time, read in the statements the page's finishes have anyway
+     */
+    public function testOnePuzzleFinishedAgainAndAgainIsOneRowWithItsTimes(): void
+    {
+        $browser = self::createClient();
+        $container = self::getContainer();
+        $times = [];
+
+        foreach ([2400, 2000, 2600, 2800, 2700, 2900, 3000] as $index => $seconds) {
+            $times[$seconds] = self::insertFeedTime($container, PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_01, $seconds, 40 - 5 * $index);
+        }
+
+        self::backfillHomeFeed($container);
+        $this->applaud($times[2000], PlayerFixture::PLAYER_ADMIN);
+        $this->applaud($times[2400], PlayerFixture::PLAYER_ADMIN);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $card = $browser->request('GET', '/en/hub')->filter('.hf-card-busy');
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $card);
+        self::assertCount(0, $card->filter('details, turbo-frame, .hf-thumbs'), 'There is something to open');
+        self::assertStringEndsWith('×7', $card->filter('.hf-puzzle-name')->text());
+        self::assertSame(['00:33:20', '00:40:00', '00:43:20', '00:45:00'], $card->filter('.hf-line-time')->each(static fn (Crawler $time): string => $time->text()));
+        self::assertSame('+3', $card->filter('.hf-line-times-rest')->text());
+        self::assertStringContainsString($times[2400], (string) $card->filter('.hf-line-time')->eq(1)->attr('href'));
+        self::assertStringContainsString($times[2000], (string) $card->filter('.hf-card-link')->attr('href'));
+        self::assertCount(1, $card->filter('.rx-row'));
+        self::assertSame('1', $card->filter('.rx-' . $times[2000] . ' [data-rx-count="applause"]')->text());
+        self::assertCount(1, $card->filter('.post-comments'));
+
+        // A guest: the hands sign in; the player's own: counts only
+        $browser->getCookieJar()->clear();
+        self::assertStringContainsString('return=/en/hub', (string) $browser->request('GET', '/en/hub')->filter('.hf-card-busy a.rx-clap')->attr('href'));
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        self::assertCount(0, $browser->request('GET', '/en/hub')->filter('.hf-card-busy button.rx-clap'));
+    }
+
     public function testNothingForAViewerWhoHidBoth(): void
     {
         $browser = self::createClient();

@@ -20,13 +20,15 @@
     }
 })();
 
+// Safari before 16 has no form.requestSubmit(): before everything that hears a click or a submit
+import './request_submit.js';
 // Before Turbo: a page with something unsaved hears Back first
 import './back_question.js';
 import './styles/app.scss';
 import './styles/live_refresh.scss';
 
 // start the Stimulus application
-import './bootstrap';
+import { app } from './bootstrap';
 
 // Bootstrap - selective JS imports via named exports (tree-shakes unused components)
 import { Modal, Dropdown, Collapse, Tab } from 'bootstrap';
@@ -39,6 +41,7 @@ import * as Turbo from '@hotwired/turbo';
 import './turbo-stream-actions.js'
 import { installQuestion } from './question.js';
 import { installWindowKeyboard } from './window_keyboard.js';
+import { installFormSetAside } from './form_set_aside.js';
 import { installActionLists } from './action_list.js';
 import { installClearedFilters } from './cleared_filters.js';
 import { installCreateOptionLabels } from './tom_select_create_option.js';
@@ -106,6 +109,9 @@ if (!window.isNativeApp) {
     installBackOnTheWeb(Turbo.session.history);
     installKeptRows(Turbo.session);
 }
+
+// Back to the add form finds what was typed, on the web and in the apps (form_set_aside.js)
+installFormSetAside(Turbo.session, app);
 
 // After Turbo morph/render, cached images lose the "loaded" class.
 // Re-check all lazy images and mark already-complete ones as loaded.

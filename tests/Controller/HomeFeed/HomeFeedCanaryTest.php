@@ -31,7 +31,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * - a blocked player is nowhere for the blocker - Home, every chip's page, the new-items fragment, an earlier day -
  *   while a bystander who follows them sees them (else the page proves nothing); the same with the block the other way;
  * - "Someone was faster than you": blocked, private, muted players and players faster before never make a card;
- * - a private member of somebody else's pair is masked, with no id;
+ * - a private member of somebody else's pair is masked, with no id - also when the pair finished one puzzle again and again;
  * - a draft event's round is gone (shown while public);
  * - a private player is named only to the player on her allow list; for anybody else neither her name nor her id is
  *   anywhere in the HTML (memory: masked rows carry no player id);
@@ -599,6 +599,47 @@ final class HomeFeedCanaryTest extends WebTestCase
             self::assertStringNotContainsString(self::PRIVATE_NAME, $content, "{$url}: a private pair member is named.");
             self::assertStringNotContainsString(self::PRIVATE, $content, "{$url}: a private pair member's id is in the page.");
         }
+    }
+
+    /**
+     * One puzzle finished again and again by the same pair names both (cards/_same_puzzle.html.twig): a private partner is
+     * masked with no id, code or name, and a partner the viewer blocks takes the whole card away
+     */
+    public function testAPairsSessionOfOnePuzzleMasksAPrivatePartnerAndGoesWithABlock(): void
+    {
+        $browser = self::createClient();
+        $container = self::getContainer();
+        $database = $container->get(Connection::class);
+        $tracker = self::BYSTANDER;
+        $stranger = PlayerFixture::PLAYER_WITH_STRIPE;
+        /** @var string $puzzle */
+        $puzzle = $database->fetchOne('SELECT puzzle_id FROM puzzle_solving_time ORDER BY id LIMIT 1');
+
+        foreach ([2500, 2600, 2700] as $index => $seconds) {
+            self::insertFeedTime($container, $tracker, $puzzle, $seconds, 20 + 10 * $index, [$tracker, self::PRIVATE]);
+        }
+
+        self::backfillHomeFeed($container);
+
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        $card = $browser->request('GET', '/en/hub')->filter('.hf-card-row.hf-card-busy');
+        self::assertCount(1, $card, 'No session of one puzzle - no canary.');
+        self::assertStringContainsString(self::PRIVATE_NAME, $card->html(), 'Her friend does not see her name - no canary.');
+
+        TestingLogin::asPlayer($browser, $stranger);
+        $card = $browser->request('GET', '/en/hub')->filter('.hf-card-row.hf-card-busy');
+        self::assertCount(1, $card, 'The stranger does not see the card - no canary.');
+        self::assertCount(2, $card->filter('.hf-person'));
+        self::assertStringNotContainsString(self::PRIVATE_NAME, $card->outerHtml(), 'A private partner is named.');
+        self::assertStringNotContainsString(self::PRIVATE, $card->outerHtml(), 'A private partner\'s id is in the card.');
+        self::assertStringNotContainsStringIgnoringCase('player2', $card->outerHtml(), 'A private partner\'s code is in the card.');
+
+        $database->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::FRIEND, 'blocked' => self::PRIVATE],
+        );
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        self::assertCount(0, $browser->request('GET', '/en/hub')->filter('.hf-card-row.hf-card-busy'), 'The blocker is shown a session with a player they blocked.');
     }
 
     /**

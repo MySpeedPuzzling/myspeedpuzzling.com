@@ -13,7 +13,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         GlassTopBar.applyAppearance()
         UITabBar.appearance().scrollEdgeAppearance = .init()
         // The brand colour on bar buttons, the tab bar's colours (TabBar.swift; the app is light only - UIUserInterfaceStyle)
-        UIView.appearance(whenContainedInInstancesOf: [UINavigationBar.self]).tintColor = Brand.primaryUIColor
+        UIView.appearance(whenContainedInInstancesOf: [UINavigationBar.self]).tintColor = Palette.barTint
         TabBarStyle.applyAppearance()
         configureHotwire()
         // Pictures shared an hour ago or earlier

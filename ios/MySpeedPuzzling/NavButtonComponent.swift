@@ -278,11 +278,11 @@ final class AvatarButton: UIButton {
 
     private static func initialsImage(_ initials: String) -> UIImage {
         UIGraphicsImageRenderer(size: CGSize(width: size, height: size)).image { _ in
-            Brand.primaryUIColor.setFill()
+            Palette.coral.setFill()
             UIBezierPath(ovalIn: CGRect(x: 0, y: 0, width: size, height: size)).fill()
             let text = NSAttributedString(string: String(initials.prefix(1)), attributes: [
                 .font: UIFont.systemFont(ofSize: 15, weight: .semibold),
-                .foregroundColor: UIColor.white,
+                .foregroundColor: Palette.onCoral,
             ])
             let textSize = text.size()
             text.draw(at: CGPoint(x: (size - textSize.width) / 2, y: (size - textSize.height) / 2))

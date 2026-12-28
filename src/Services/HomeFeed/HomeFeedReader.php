@@ -145,7 +145,7 @@ readonly final class HomeFeedReader
         $candidates = $this->getHomeFeedRows->candidates($query, firstPage: false)['rows'];
         $context = $this->planContext($viewer, $preferences, $followedIds);
         $planned = $this->planner->plan($candidates, $context)->cards;
-        $merged = $this->mergeGrownSessions($planned, $candidates, $viewer, $preferences, $after, $mark);
+        $merged = $this->mergeGrownSessions($planned, $candidates, $viewer, $preferences, $after, $mark, $context);
         $cards = [...$merged['cards'], ...$this->hydrate($merged['planned'], $query, null, $context)];
 
         // Ids the merged cards replace, so the controller can take the old ones off the list
@@ -206,7 +206,7 @@ readonly final class HomeFeedReader
      * @param list<FeedCandidate> $newRows
      * @return array{planned: list<FeedPlannedCard>, cards: list<FeedCard>, replaces: list<string>}
      */
-    private function mergeGrownSessions(array $planned, array $newRows, null|PlayerProfile $viewer, FeedPreferences $preferences, FeedCursor $after, string $mark): array
+    private function mergeGrownSessions(array $planned, array $newRows, null|PlayerProfile $viewer, FeedPreferences $preferences, FeedCursor $after, string $mark, FeedPlanContext $context): array
     {
         $personal = array_filter($planned, static fn (FeedPlannedCard $card): bool => in_array($card->type, [FeedCard::FINISH, FeedCard::BUSY], true) && $card->actorId !== null);
 
@@ -311,6 +311,7 @@ readonly final class HomeFeedReader
                 at: $sessionRows[0]->occurredAt,
                 rows: $sessionRows,
                 reason: $session['reason'],
+                extra: FeedAssembler::viewerSecondsOfSession($sessionRows, $context->viewerId, $context->sets),
             );
         }
 
@@ -566,6 +567,7 @@ readonly final class HomeFeedReader
                 at: $first->occurredAt,
                 rows: $cardRows,
                 reason: $type === FeedCard::MORE ? '' : $card->reason,
+                extra: $type === FeedCard::BUSY ? FeedAssembler::viewerSecondsOfSession($cardRows, $context->viewerId, $context->sets) : [],
             );
         }
 

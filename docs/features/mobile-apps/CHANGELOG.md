@@ -115,6 +115,9 @@ installed version.
   On Android the ☰ opens it, a finger to the left and Back close it. Off in every build until Jan has tried it on both phones
   (`MSP_SIDE_MENU`, `-Pmsp.sideMenu=true`) *(both)* -
   [native-chrome.md](native-chrome.md) "The menu under the card"
+- System Back on the first page of Puzzles, Add, Community or Me goes to Home, and from Home out of the app. Until now it left the
+  app from every tab. An open window, unsaved words and a pushed page still come first *(Android)* -
+  [rc-fixes.md](rc-fixes.md) "Android: Back goes to Home first"
 - The bundled path configuration knows sharing a collection, a league's settings, rating a transaction and a hidden result
   (its form and its new time) - no pull to refresh over what is typed there. The server's rules bring it to every installed
   version *(both)*

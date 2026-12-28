@@ -86,6 +86,9 @@ class MainActivity : HotwireActivity() {
         )
         bottomNavigationController.load(tabs, savedInstanceState?.getInt(SELECTED_TAB) ?: 0)
         var shownTab = bottomNavigationController.currentTab
+        val backToHome = BackToHome { goHome() }
+        backToHome.tabShown(shownTab.configuration.name)
+        onBackPressedDispatcher.addCallback(backToHome)
         // Back is held only for the page of the tab in front (HeldBack)
         bottomNavigationController.setOnTabSelectedListener { _, tab ->
             ShellTrail.tabSelected(tab.configuration.name)
@@ -93,6 +96,7 @@ class MainActivity : HotwireActivity() {
             shownTab = tab
             sideMenu?.close()
             appLook?.follow()
+            backToHome.tabShown(tab.configuration.name)
             // Its page may be minutes old: it brings itself up to date (ShownAgain, native_page_refresh.js)
             tellShownAgain(tab)
             HeldBack.refreshAll()
@@ -832,6 +836,14 @@ class MainActivity : HotwireActivity() {
         delegate.setCurrentNavigator(tab.configuration)
         delegate.setCurrentNavigator(front.configuration)
         HeldBack.refreshAll()
+    }
+
+    /** Back on another tab's first page (BackToHome): Home as it was left, a page opened there included */
+    private fun goHome() {
+        val home = tabs.indexOfFirst { it.configuration.name == BackToHome.HOME }
+        if (IncomingRouting.needsTabSelection(tabs.indexOf(bottomNavigationController.currentTab), home)) {
+            bottomNavigationController.selectTab(home)
+        }
     }
 
     /** The top bar's logo goes Home (TopBar.kt): that tab, back on its first screen (the Hub) */

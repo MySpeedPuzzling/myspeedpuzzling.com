@@ -5,11 +5,11 @@
 
 // The theme's colours, plus the few the prototype needs that Bootstrap does not name. Text colours keep 4.5:1 on
 // white.
-$ev-ink: $gray-900;
-$ev-ink-2: $gray-700;
+$ev-ink: $ink;
+$ev-ink-2: $text;
 $ev-muted: $text-soft;
-$ev-line: $gray-300;
-$ev-sunken: $gray-200;
+$ev-line: $line;
+$ev-sunken: $fill;
 // The site's one coral for buttons, table heads and marks, its darker one for words (DESIGN.md)
 $ev-coral: $primary;
 $ev-coral-ink: $primary-ink;
@@ -30,7 +30,7 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
 .ev-page,
 .ev-detail {
     --#{$prefix}link-color: #{$ev-coral-ink};
-    --#{$prefix}link-hover-color: #{darken($ev-coral-ink, 8%)};
+    --#{$prefix}link-hover-color: #{word-darken($ev-coral-ink, 8%)};
 
     .text-primary {
         color: $ev-coral-ink !important;
@@ -224,7 +224,7 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     gap: .5rem;
     margin: 0;
     padding: .5625rem 0 .375rem;
-    background: $white;
+    background: $card;
     @include ev-small-title;
     transition: top .2s ease;
 
@@ -261,7 +261,7 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
 
     @include media-breakpoint-up(lg) {
         &:hover:not(.ev-row-going) {
-            background: $gray-200;
+            background: $fill;
         }
     }
 }
@@ -433,7 +433,7 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     min-height: 32px;
     padding: 0 .625rem;
     border-radius: 999px;
-    background: $white;
+    background: $card;
     box-shadow: inset 0 0 0 1px $edge;
     color: $ev-ink;
     font-size: .8125rem;
@@ -481,7 +481,7 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
 .ev-row-going,
 .ev-round-own-now {
     .ev-leaf {
-        background: $white;
+        background: $card;
     }
 }
 
@@ -748,7 +748,7 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
 // On a phone the rows go from edge to edge: so does the month's name while it stands over them
 @media (max-width: 575.98px) {
     .ev-month-header {
-        box-shadow: 0 0 0 1rem $white;
+        box-shadow: 0 0 0 1rem $behind;
         clip-path: inset(0 -1rem);
     }
 }

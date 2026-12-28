@@ -10,7 +10,7 @@
   margin-bottom: .75rem;
   font-size: $font-size-sm;
   font-weight: $font-weight-medium;
-  color: $gray-700;
+  color: $text;
 }
 
 // The time against what was expected - the first thing to read on every card
@@ -30,7 +30,7 @@
     margin-bottom: .125rem;
     font-size: .8125rem;
     font-weight: $font-weight-medium;
-    color: $gray-700;
+    color: $text;
   }
 
   dd {
@@ -42,7 +42,7 @@
     font-size: $font-size-xl * .8;
     font-weight: $font-weight-medium;
     line-height: 1.2;
-    color: $gray-900;
+    color: $ink;
     font-variant-numeric: tabular-nums;
 
     @include media-breakpoint-up(sm) {
@@ -64,8 +64,8 @@
   width: 3.5rem;
   height: 3.5rem;
   border-radius: $border-radius;
-  background-color: $gray-200;
-  color: $gray-600;
+  background-color: $fill;
+  color: $quiet;
   font-size: 1.5rem;
 
   img {
@@ -79,7 +79,7 @@
 .tv-case {
   // A case decided inside a puzzle card - a quieter card in the card
   &.tv-case-nested {
-    border-color: $gray-300;
+    border-color: $line;
     box-shadow: none;
   }
 
@@ -87,7 +87,7 @@
     margin-bottom: .5rem;
     font-size: .8125rem;
     font-weight: $font-weight-medium;
-    color: $gray-700;
+    color: $text;
   }
 
   // What the player and the puzzle usually do - supporting facts, set apart from the reasons
@@ -95,7 +95,7 @@
     height: 100%;
     padding: .75rem 1rem;
     border-radius: $border-radius;
-    background-color: $gray-200;
+    background-color: $fill;
     font-size: $font-size-sm;
   }
 
@@ -113,7 +113,7 @@
   .tv-hint {
     display: flex;
     gap: .5rem;
-    color: $gray-700;
+    color: $text;
 
     > .bi {
       flex-shrink: 0;
@@ -135,7 +135,7 @@
     border-left: 3px solid $info;
     border-radius: 0 $border-radius $border-radius 0;
     background-color: rgba($info, .1);
-    color: $gray-900;
+    color: $ink;
   }
 }
 
@@ -143,7 +143,7 @@
 .tv-decide {
   margin-top: 1rem;
   padding-top: 1rem;
-  border-top: 1px solid $gray-300;
+  border-top: 1px solid $line;
 }
 
 .tv-actions {
@@ -159,7 +159,7 @@
 .tv-action {
   .form-text {
     margin-top: .25rem;
-    color: $gray-700;
+    color: $text;
   }
 }
 
@@ -174,7 +174,7 @@
   width: fit-content;
   margin-bottom: .5rem;
   list-style: none;
-  color: $gray-900;
+  color: $ink;
   font-size: $font-size-sm;
   text-decoration: underline dotted;
   text-underline-offset: .2em;
@@ -205,7 +205,7 @@
   margin: 1rem 0 0;
   padding: .75rem 1rem;
   border-radius: $border-radius;
-  background-color: $gray-200;
+  background-color: $fill;
   font-size: $font-size-sm;
 
   > div {
@@ -224,7 +224,7 @@
 
   dt {
     font-weight: $font-weight-medium;
-    color: $gray-900;
+    color: $ink;
   }
 
   dd {
@@ -247,9 +247,9 @@
   flex-direction: column;
   height: 100%;
   padding: .875rem 1rem;
-  border: 1px solid $gray-300;
+  border: 1px solid $line;
   border-radius: $border-radius;
-  background-color: $white;
+  background-color: $card;
   font-size: $font-size-sm;
 
   .tv-option-title {
@@ -259,7 +259,7 @@
     margin-bottom: .375rem;
     font-size: $font-size-base;
     font-weight: $font-weight-medium;
-    color: $gray-900;
+    color: $ink;
   }
 
   .tv-option-action {

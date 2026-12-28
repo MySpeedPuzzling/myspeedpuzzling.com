@@ -112,6 +112,7 @@ final class SettingsPagesTest extends WebTestCase
             '/en/settings/features',
             '/en/notification-settings',
             '/en/settings/security',
+            '/en/appearance',
             '/en/custom-fields',
             '/en/settings/developers',
             '/en/settings/delete-account',

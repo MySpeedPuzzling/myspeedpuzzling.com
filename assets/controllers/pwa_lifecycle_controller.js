@@ -194,7 +194,7 @@ export default class extends Controller {
                 height: ${INDICATOR_SIZE}px;
                 margin-left: -${INDICATOR_SIZE / 2}px;
                 border-radius: 50%;
-                background: #e9ecef;
+                background: var(--ptr-ground, #e9ecef);
                 box-shadow: 0 1px 6px rgba(0,0,0,.16);
                 display: flex;
                 align-items: center;
@@ -216,7 +216,7 @@ export default class extends Controller {
             .pwa-ptr-arrow {
                 width: 20px;
                 height: 20px;
-                color: #555;
+                color: var(--ptr-sign, #555);
                 transition: transform .15s ease;
             }
             .pwa-ptr-spinner {
@@ -226,7 +226,7 @@ export default class extends Controller {
             }
             .pwa-ptr-spinner circle {
                 fill: none;
-                stroke: #555;
+                stroke: var(--ptr-sign, #555);
                 stroke-width: 2.5;
                 stroke-linecap: round;
                 stroke-dasharray: 40, 60;

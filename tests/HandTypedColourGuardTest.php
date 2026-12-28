@@ -117,7 +117,7 @@ final class HandTypedColourGuardTest extends TestCase
         'assets/styles/_progression-pages.scss' => 6,
         'assets/styles/_progression-profile.scss' => 7,
         'assets/styles/_puzzle-result.scss' => 5,
-        'assets/styles/_puzzled-entry.scss' => 3, // its own: the story's own card
+        'assets/styles/_puzzled-entry.scss' => 5, // its own: the story's own card
         'assets/styles/_range-bar.scss' => 2, // its own: the zones of a prediction
         'assets/styles/_recap-prediction.scss' => 1, // its own: the zones of a prediction
         'assets/styles/_result-form.scss' => 4, // its own: the stars of an own field

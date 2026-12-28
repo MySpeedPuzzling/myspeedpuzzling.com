@@ -3452,7 +3452,9 @@ recap_progress:
         <li><strong>Cookies stránky pro příchod na online akci:</strong> když na vlastní stránce online akce potvrdíte příchod bez účtu, prohlížeč si na 60 dní zapamatuje váš osobní odkaz (<code>msp_venue</code>), aby vás stránka poznala, až se vrátíte. Zatímco čekáte, až vás organizátor pustí dovnitř, pamatuje si 1 den váš příchod (<code>msp_venue_wait</code>). Když organizátorům pošlete svůj čas po kole, pamatuje si to 60 dní (<code>msp_unofficial</code>), abyste viděli jejich odpověď a mohli čas opravit. Používají je jen stránky pro příchod dané organizace; tlačítko „Nejste to vy?“ tam první dvě smaže.</li>
         <li><strong>Cookie pro zadávání výsledků:</strong> pokud jako organizátor nebo rozhodčí zadáváte výsledky akce, prohlížeč si na 30 dní zapamatuje, který hráč to na tomto zařízení dělá (<code>msp_live_player</code>), aby stránka mohla ukázat výsledky uložené v zařízení i bez připojení. Při odhlášení se smaže.</li>[[dark_look]]
         <li><strong>Cookie pro vzhled</strong> (<code>msp_look</code>): když si vyberete, jak mají stránky vypadat (automaticky, světle nebo tmavě), prohlížeč si vaši volbu pamatuje 1 rok. Cookie obsahuje jen tuto volbu a ke sledování ji nepoužíváme.</li>[[/dark_look]]
+        <li><strong>Cookies pro vaše volby</strong> (<code>msp_share_format</code>, <code>msp_compare_aside</code>) si 1 rok pamatují, jaký tvar obrázku s výsledkem jste si vybrali a že jste odsunuli tlačítko Porovnat ke kraji.</li>
         <li><strong>Soutěžní stránka online kola:</strong> váš prohlížeč uchovává fotky, klepnutí a zprávy, které se ještě neodeslaly, dokud se neodešlou, a vaše nastavení stránky a identifikátor zařízení (bod 22), dokud nesmažete data prohlížeče. Fotky, které se nepodařilo odeslat do 7 dní, se smažou při dalším otevření stránky.</li>
+        <li><strong>Co si pro vás pamatuje prohlížeč:</strong> text, který jste ještě neodeslali, například rozepsaný komentář, vaše poslední hledání, puzzle a nabídky, které si právě vybíráte, místo na stránce, kde jste skončili, a drobné volby, například řazení seznamu. Něco z toho po krátké době zmizí samo, zbytek zůstává, dokud nesmažete data prohlížeče. K nám se dostane jen to, co odešlete nebo znovu použijete, například když komentář odešlete nebo hledání zopakujete. Klepnutí na stopky a výsledky zadané bez připojení se nám odešlou, jakmile se připojení obnoví.</li>
         <li><strong>Cookies Google Analytics</strong> (<code>_ga</code>, <code>_ga_*</code>) počítají návštěvy; ukládají se až na 2 roky.</li>
     </ul>
     <p>Cookies můžete kdykoli smazat nebo zablokovat v nastavení prohlížeče; zablokováním nezbytných cookies ale přestane fungovat přihlášení.</p>
@@ -13823,6 +13825,10 @@ insights:
         takeaway:
             second: "Tvůj druhý pokus je <b>o %percent% % rychlejší</b> než první (všichni puzzleři: %community% %)."
             fourth: "Čtvrtý je <b>o %percent% % rychlejší</b>."
+            first_hard_to_beat: "Tvoje první pokusy se těžko překonávají, dokonce i tobě."
+            but_fourth: "Ale čtvrtý už je <b>o %percent% % rychlejší</b>."
+            as_fast: "Tvůj druhý pokus je stejně rychlý jako první."
+            joy: "A opakování je taky pro radost."
             selection: "{1}V tomto výběru je 1 puzzle složené víckrát.|[2,4]V tomto výběru jsou %count% puzzle složená víckrát.|[0,Inf[V tomto výběru je %count% puzzlí složených víckrát."
         chart_label: "Tvůj čas v každém pokusu proti prvnímu, ty a všichni puzzleři"
         legend:
@@ -13935,6 +13941,9 @@ insights:
             first: "První pokus"
             first_short: "1."
             faster: "O %percent% % rychleji než první pokus"
+            same: "Stejně rychle jako první pokus"
+            longer: "O %percent% % déle než první pokus"
+            axis: "↑ déle · ↓ rychleji"
     rating:
         ask: "Kde můžu získat body ratingu?"
         question: "Kde můžu získat body MSP Ratingu?"

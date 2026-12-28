@@ -41,7 +41,7 @@ final readonly class ApnsClient
     ) {
     }
 
-    public function send(string $token, PushEnvironment $environment, PushMessage $message, DateTimeImmutable $expiresAt, string $deviceId): PushDeliveryResult
+    public function send(string $token, PushEnvironment $environment, PushMessage $message, DateTimeImmutable $expiresAt, string $deviceId, null|int $iconNumber = null): PushDeliveryResult
     {
         if ($this->credentials->hasApns() === false) {
             return PushDeliveryResult::NotConfigured;
@@ -63,7 +63,7 @@ final readonly class ApnsClient
                     // At most 64 bytes; a newer push with the same id replaces the shown one
                     'apns-collapse-id' => substr($message->threadId, 0, 64),
                 ],
-                'json' => self::payload($message),
+                'json' => self::payload($message, $iconNumber),
             ]);
 
             $status = $response->getStatusCode();
@@ -110,10 +110,11 @@ final readonly class ApnsClient
 
     /**
      * What the phone gets: the alert, the thread it groups under, and where a tap leads (the shells read `path`/`tab`).
+     * `badge` = the number on the app's icon, only where IconNumber has one (0 takes it away).
      *
      * @return array<string, mixed>
      */
-    public static function payload(PushMessage $message): array
+    public static function payload(PushMessage $message, null|int $iconNumber = null): array
     {
         return [
             'aps' => [
@@ -123,6 +124,7 @@ final readonly class ApnsClient
                 ],
                 'sound' => 'default',
                 'thread-id' => $message->threadId,
+                ...($iconNumber !== null ? ['badge' => $iconNumber] : []),
             ],
             'path' => $message->path,
             'tab' => $message->tab(),

@@ -360,8 +360,9 @@ modal on the web, never in a kept page.
   UI languages + the asker's country language when it is another, preselected from the page locale; questions and
   tips), the counter, the button, the muted lines (the routing line for a question; the public line for every writer;
   the private line for a private player), and **after them** the "Already asked" links (up to 3 questions in the asker's
-  language - the cheapest de-duplication) - so the links never push the field under the keyboard. An unsent draft is
-  kept per puzzle and kind in `sessionStorage` (try/catch; restored when the form opens again, cleared on success).
+  language - the cheapest de-duplication) - so the links never push the field under the keyboard. Words not
+  sent yet are kept like the other words (since 2026-12-28, `kept-words` on the field, per player, puzzle and kind, an
+  answer per question; [feedback-screenshots.md](../feedback-screenshots.md) "Words not sent yet"); an edit keeps none.
 - **Web** (phone and desktop): the site modal (`modal-frame`, explicit `action:` on `form_start` - CLAUDE.md gotcha 1);
   the field sits at the top, so the phone keyboard leaves it in view. Success with the `Turbo-Frame: modal-frame` header:
   a stream that replaces the section (and the entry line) and closes the modal; for a question the section then shows
@@ -375,7 +376,7 @@ modal on the web, never in a kept page.
   `/refresh_historical_location` - the modal closes and the page below (puzzle page or Q&A page, both class B) refreshes
   in place and shows the new tip / the asker's question with its state line; nothing is pushed twice (no puzzle →
   puzzle stack). Not `FORM_RESULT_ROUTES` (that list belongs to the Add tab's flow). Swipe-down / Back closes the modal;
-  the `sessionStorage` draft stands in for a "discard changes?" prompt.
+  the kept words stand in for a "discard changes?" prompt.
 - **Tip rule**: only a player who solved the puzzle (the routing's "solved" rule, checked in the handler - the button's
   visibility comes from `puzzle_statuses`, already loaded, and is a hint only) ([D-tip-solved](#decisions)).
   One live tip per player per puzzle: the form edits it when it exists. **Checked when written, not re-checked when

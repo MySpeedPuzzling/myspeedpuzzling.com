@@ -88,6 +88,21 @@ final class UpdateSolvingTimeEndpointTest extends WebTestCase
         ));
     }
 
+    public function testAnUpdateWithoutADayNeverPutsInToday(): void
+    {
+        $browser = self::createClient();
+        $this->authenticate($browser);
+
+        $this->putTime($browser, PuzzleSolvingTimeFixture::TIME_01, ['time' => '00:25:00']);
+
+        self::assertResponseIsSuccessful();
+        // As documented: left out, the stored day is removed - today's day is for a new result only
+        self::assertNull($this->database()->fetchOne(
+            'SELECT finished_at FROM puzzle_solving_time WHERE id = :id',
+            ['id' => PuzzleSolvingTimeFixture::TIME_01],
+        ));
+    }
+
     public function testUpdateKeepsCompetitionAndRoundLink(): void
     {
         // The PUT payload carries no event information; the processor must carry the time's current

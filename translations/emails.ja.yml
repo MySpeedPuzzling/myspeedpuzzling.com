@@ -355,7 +355,7 @@ free_trial_started:
         <p><b>%trialEndsAt%</b>まで、メンバー向けのすべての機能をご利用いただけます。カード不要、解約手続きも不要 - 自動的に終了します。</p>
         <p>まずはここから：</p>
         <ul>
-            <li><a href="%profileUrl%">プロフィールのインサイト</a> - スキルレベル、パズルの難易度、タイム予測</li>
+            <li><a href="%profileUrl%">プロフィールのインサイト</a> - スキルティア、パズルの難易度、タイム予測</li>
             <li><a href="%statisticsUrl%">詳しい統計とグラフ</a> - タイムの推移</li>
             <li><a href="%pickerUrl%">次は何を組む？</a> - メンバー専用フィルター付き</li>
             <li><a href="%collectionsUrl%">自分だけのコレクション</a> - タイムと予測も一緒に</li>

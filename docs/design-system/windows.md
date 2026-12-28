@@ -40,9 +40,11 @@ card has it by itself. `assets/sheet_pull.js`, `assets/native_sheets.js`, `_shee
   page: `$sheets-have-a-cross` in `_sheet.scss` brings it back on all of them.
 - **One tool** at most stands right of the name, 44px (Android 48): the star on the card, ⋯ on the result.
 - **The pull:** from the strip, and from whatever stays on top (`data-sheet-grip`), at any time; from the content only at its top.
-  96px or a flick closes, less springs back. The limits are those the player card has always had: do not change them.
+  96px or a flick closes, less springs back. A flick is measured over its last 100ms until the finger lifts, so one that rests
+  first is none; the filters' and the achievement's own pull ask the same `isFlick()` (`sheet_pull.js`). The limits are those the player card has always had: do not change them.
 - **At most 85 %** of what is to be seen (a card), or all but 3.5rem (a window): `--native-viewport-height` or per cent, never
-  `vh`. In the iPhone app that counts the part behind the glass bars too, and the handle of a tall sheet stood up there.
+  `vh`. In the iPhone app that counts the part behind the glass bars too, and the handle of a tall sheet stood up there. A sheet
+  that is no `.modal` says `@include app-sheet-height(.85)` (`_window.scss`; `BottomSheetEdgeTest`).
 - **Never moved by a finger on** something that scrolls sideways or is dragged itself: a chart, a row of photos, tiles to sort, a
   range, the field someone types in, the list behind ⋯. What the script cannot see says `data-sheet-still`.
 - **Coming and going** are one movement for all, 0.22s up and 0.18s down, however it is closed, and the dim goes with it. While a

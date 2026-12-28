@@ -60,7 +60,7 @@
 "top_bar":
   "label": "Menú principal"
   "your_puzzling": "Tu actividad"
-  "your_puzzles": "Tus puzles"
+  "your_puzzles": "Tus puzzles"
   "account": "Cuenta"
   "help": "Ayuda"
   "take_part": "Participa"
@@ -2806,7 +2806,7 @@ badges:
         "text": "Cuánto debería llevarte un puzzle, solo o con tu pareja o equipo, y si lo has superado al añadir tu tiempo."
       "statistics":
         "title": "Estadísticas con gráficos y filtros"
-        "text": "Tus puzles día a día, mes a mes: mejores marcas, tiempos medios, récords, cómo los hiciste y puzles, piezas, tiempo y días frente al periodo anterior, con filtros por tamaño, marca, primeros intentos, eventos, tus propias fechas o tus propios campos."
+        "text": "Tus puzzles día a día, mes a mes: mejores marcas, tiempos medios, récords, cómo los hiciste y puzzles, piezas, tiempo y días frente al periodo anterior, con filtros por tamaño, marca, primeros intentos, eventos, tus propias fechas o tus propios campos."
         "short": "Gráficos, mejores marcas y filtros"
       "leaderboard_chart":
         "title": "Dónde estás en cada puzzle"
@@ -3374,7 +3374,9 @@ badges:
         <li><strong>Cookies de entrada a eventos online:</strong> si entras sin cuenta en la página propia de un evento online, tu navegador recuerda tu enlace personal durante 60 días (<code>msp_venue</code>), para que la página te reconozca cuando vuelvas. Mientras esperas a que un organizador te deje entrar, recuerda tu solicitud durante 1 día (<code>msp_venue_wait</code>). Si después de una ronda envías tu tiempo a los organizadores, lo recuerda durante 60 días (<code>msp_unofficial</code>), para que puedas ver su respuesta y cambiar el tiempo. Solo usan estas cookies las páginas de entrada de esa organización; «¿No eres tú?» borra allí las dos primeras.</li>
         <li><strong>Cookie para introducir resultados:</strong> si introduces los resultados de un evento como organizador o árbitro, tu navegador recuerda durante 30 días qué jugador lo hace en este dispositivo (<code>msp_live_player</code>), para que la página pueda mostrar los resultados guardados en él sin conexión. Se borra al cerrar la sesión.</li>[[dark_look]]
         <li><strong>Cookie de apariencia</strong> (<code>msp_look</code>): si eliges cómo se ven las páginas (automático, claro u oscuro), tu navegador recuerda tu elección durante 1 año. La cookie solo contiene esa elección y no la usamos para rastrearte.</li>[[/dark_look]]
+        <li><strong>Cookies de tus elecciones</strong> (<code>msp_share_format</code>, <code>msp_compare_aside</code>): recuerdan durante 1 año qué formato de imagen del resultado elegiste y que apartaste el botón Comparar.</li>
         <li><strong>Página de competición de una ronda online:</strong> tu navegador guarda las fotos, los toques y los mensajes que aún no se han enviado hasta que se envían, y tus ajustes de la página y el identificador de tu dispositivo (sección 22) hasta que borres los datos del navegador. Las fotos que no se pudieron enviar en 7 días se borran la próxima vez que se abre la página.</li>
+        <li><strong>Lo que tu navegador recuerda por ti:</strong> los textos que aún no has enviado, como un comentario a medio escribir, tus últimas búsquedas, los puzzles y las ofertas que estás eligiendo, tu lugar en una página y pequeñas elecciones, como el orden de una lista. Una parte desaparece sola al poco tiempo; el resto permanece hasta que borres los datos del navegador. Solo recibimos lo que envías o vuelves a usar, por ejemplo, cuando publicas el comentario o repites la búsqueda. Los toques del cronómetro y los resultados introducidos sin conexión se nos envían en cuanto vuelve la conexión.</li>
         <li><strong>Cookies de Google Analytics</strong> (<code>_ga</code>, <code>_ga_*</code>): cuentan las visitas y se guardan hasta 2 años.</li>
     </ul>
     <p>Puedes eliminar o bloquear las cookies en cualquier momento en la configuración de tu navegador; si bloqueas las necesarias, dejará de funcionar el inicio de sesión.</p>
@@ -13332,8 +13334,8 @@ player_timezone:
     label: "Zona horaria"
     help: "Permite que MySpeedPuzzling muestre tus tiempos según tu hora local. Solo tú la ves."
     placeholder: "Elige tu zona horaria"
-    detected: "Detectada por tu navegador: se guarda cuando guardes tu perfil."
-    detected_app: "Detectada por tu teléfono: se guarda cuando guardes tu perfil."
+    detected: "Detectada por tu navegador: se guardará cuando guardes tu perfil."
+    detected_app: "Detectada por tu teléfono: se guardará cuando guardes tu perfil."
     region:
         europe: "Europa"
         america: "América"
@@ -13824,6 +13826,10 @@ insights:
         takeaway:
             second: "Tu segundo intento es <b>un %percent% % más rápido</b> que el primero (todos los puzzlers: %community% %)."
             fourth: "En el cuarto eres <b>un %percent% % más rápido</b>."
+            first_hard_to_beat: "Tus primeros intentos son difíciles de superar, incluso para ti."
+            but_fourth: "Pero el cuarto es <b>un %percent% % más rápido</b>."
+            as_fast: "Tu segundo intento es tan rápido como el primero."
+            joy: "Y un puzzle también se repite por puro gusto."
             selection: "{1}1 puzzle armado más de una vez en esta selección.|[0,Inf[%count% puzzles armados más de una vez en esta selección."
         chart_label: "Tu tiempo en cada intento frente al primero, tú y todos los puzzlers"
         legend:
@@ -13936,6 +13942,9 @@ insights:
             first: "Primer intento"
             first_short: "1.º"
             faster: "Un %percent% % más rápido que el primer intento"
+            same: "Tan rápido como el primer intento"
+            longer: "Un %percent% % más de tiempo que en el primer intento"
+            axis: "↑ más tiempo · ↓ más rápido"
     rating:
         ask: "¿Dónde puedo ganar puntos de rating?"
         question: "¿Dónde puedo ganar puntos de MSP Rating?"
@@ -14829,7 +14838,7 @@ sandbox_gate:
     image_alt: "Piezas de puzle jugando en un arenero junto a un cartel de zona de pruebas"
 player_country:
     placeholder: "Elige tu país"
-    suggested: "Creemos que eres de: %country%. Si no, cámbialo: se guarda cuando guardes tu perfil."
+    suggested: "Creemos que eres de: %country%. Si no, cámbialo: se guardará cuando guardes tu perfil."
 
 event_result_claim:
     button: "Este era mi equipo"

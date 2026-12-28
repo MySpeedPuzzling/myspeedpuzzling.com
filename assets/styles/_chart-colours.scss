@@ -12,7 +12,7 @@ $chart-grid-compare:     #eef0f4 !default;
 $chart-grid-plain:       rgba(0, 0, 0, .1) !default;        // Chart.js's own
 $chart-zero:             $pale !default;                    // the zero line, a step stronger than the grid
 $chart-surface:          $card !default;                    // the gap round a point, in the colour of what is behind it
-$chart-you:              #e8484b !default;                  // the reader's own line and bars in Insights
+$chart-you:              #e8484b !default;                  // the reader's own line and bars, in every chart (Jan, 28 December)
 $chart-you-soft:         rgba($chart-you, .45) !default;    // the quieter of two own lines, the slower bars
 $chart-other:            $accent !default;                  // the one compared with: your usual, everybody, the other player
 $chart-other-area:       rgba($accent, .12) !default;

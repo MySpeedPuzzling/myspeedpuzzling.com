@@ -1,14 +1,13 @@
 {#- The ask / tip / edit form (docs/features/home-feed/phase-5-puzzle-qa.md "Asking and tipping"): the textarea first
     (autofocus), the language ("Written in"), the counter, the button right under them (in view with the keyboard up),
-    then the muted lines and, after them, "Already asked" (so nothing pushes the field under the keyboard). An unsent draft
-    is kept per puzzle and kind in sessionStorage (puzzle_qa_form_controller.js). In the apps the page is a native modal:
+    then the muted lines and, after them, "Already asked" (so nothing pushes the field under the keyboard). Words not
+    sent yet are kept per puzzle and kind (kept_words_controller.js), over a saved text never. In the apps the page is a native modal:
     `native_modal` makes the POST answer /refresh_historical_location. -#}
 {#- What is wrong with the words stands under them, everything else (a question still open, too many in a short time) above -#}
 {%- set text_wrong = error in ['puzzle_qa.error.empty', 'puzzle_qa.error.too_long'] -%}
 {%- set field_label = is_edit ? ('puzzle_qa.form.edit_label.' ~ kind)|trans : ('puzzle_qa.form.label.' ~ kind)|trans -%}
 <form method="post" action="{{ action }}" class="qa-form" data-controller="puzzle-qa-form"
-      data-puzzle-qa-form-max-value="{{ max_length }}" data-puzzle-qa-form-draft-key-value="{{ is_edit ? '' : 'qa-' ~ kind ~ '-' ~ puzzle.puzzleId }}"
-      data-action="turbo:submit-end->puzzle-qa-form#submitted"{% if in_modal|default(false) %} data-turbo-frame="modal-frame"{% endif %}>
+      data-puzzle-qa-form-max-value="{{ max_length }}"{% if in_modal|default(false) %} data-turbo-frame="modal-frame"{% endif %}>
     <input type="hidden" name="_token" value="{{ csrf_token('puzzle_qa') }}">
     {% if native_modal %}<input type="hidden" name="native_modal" value="1">{% endif %}
     {% if error is not null and not text_wrong %}
@@ -25,7 +24,8 @@
     {{ include('form/_label.html.twig', {words: field_label, for: 'qa-form-text'}, with_context: false) }}
     <textarea class="form-control qa-field{{ text_wrong ? ' is-invalid' }}" id="qa-form-text" name="text" rows="4" maxlength="{{ max_length }}" autofocus
               aria-describedby="{{ text_wrong ? 'qa-form-error ' }}qa-form-counter qa-form-lines"{% if text_wrong %} aria-invalid="true"{% endif %}
-              data-puzzle-qa-form-target="field" data-action="input->puzzle-qa-form#input keydown->puzzle-qa-form#keydown">{{ text }}</textarea>
+              {% if not is_edit %}data-controller="kept-words" data-kept-words-player-value="{{ logged_user.profile.playerId }}" data-kept-words-place-value="qa-{{ kind }}-{{ puzzle.puzzleId }}" {% endif -%}
+              data-puzzle-qa-form-target="field" data-action="input->puzzle-qa-form#update kept-words:back->puzzle-qa-form#update keydown->puzzle-qa-form#keydown">{{ text }}</textarea>
     {% if text_wrong %}
         {{ include('form/_error.html.twig', {words: error|trans({'%max%': max_length}), id: 'qa-form-error', attributes: {role: 'alert'}}, with_context: false) }}
     {% endif %}

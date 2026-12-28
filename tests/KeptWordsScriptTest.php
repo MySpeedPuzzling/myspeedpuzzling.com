@@ -90,6 +90,13 @@ final class KeptWordsScriptTest extends TestCase
         self::assertSame(['left' => 0], self::$facts['feedbackWaited'], 'Then it goes by itself');
     }
 
+    public function testAQuestionAboutAPuzzleComesBackWithItsCounter(): void
+    {
+        self::assertSame(['words' => 'Is the sky all one?', 'counter' => '19 / 20'], self::$facts['question']);
+        self::assertSame(['words' => '', 'counter' => ''], self::$facts['questionOtherPuzzle']);
+        self::assertSame(0, self::$facts['questionSignedOut']);
+    }
+
     public function testAnotherAccountNeverSeesThem(): void
     {
         self::assertSame(['words' => '', 'left' => 0], self::$facts['anotherAccount']);

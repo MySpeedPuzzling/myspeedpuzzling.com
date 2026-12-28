@@ -3444,7 +3444,9 @@ competition_referees:
         <li><strong>Cookies d'entrée aux événements en ligne :</strong> si vous entrez sans compte sur la page propre à un événement en ligne, votre navigateur mémorise votre lien personnel pendant 60 jours (<code>msp_venue</code>), afin que la page vous reconnaisse à votre retour. Pendant que vous attendez qu'un organisateur vous fasse entrer, il mémorise votre demande pendant 1 jour (<code>msp_venue_wait</code>). Si vous envoyez votre temps aux organisateurs après une manche, il le mémorise pendant 60 jours (<code>msp_unofficial</code>), afin que vous puissiez voir leur réponse et modifier le temps. Seules les pages d'entrée de cette organisation utilisent ces cookies ; « Ce n'est pas vous ? » y supprime les deux premiers.</li>
         <li><strong>Cookie de saisie des résultats :</strong> si vous saisissez les résultats d'un événement en tant qu'organisateur ou arbitre, votre navigateur mémorise pendant 30 jours quel joueur le fait sur cet appareil (<code>msp_live_player</code>), afin que la page puisse montrer sans connexion les résultats qui y sont enregistrés. Il est supprimé lorsque vous vous déconnectez.</li>[[dark_look]]
         <li><strong>Cookie d'apparence</strong> (<code>msp_look</code>) : si vous choisissez l'apparence des pages (automatique, claire ou sombre), votre navigateur mémorise votre choix pendant 1 an. Le cookie ne contient que ce choix et nous ne l'utilisons pas pour vous suivre.</li>[[/dark_look]]
+        <li><strong>Cookies de vos choix</strong> (<code>msp_share_format</code>, <code>msp_compare_aside</code>) : ils mémorisent pendant 1 an le format d'image de résultat que vous avez choisi et le fait que vous avez écarté le bouton Comparer.</li>
         <li><strong>Page de compétition d'une manche en ligne :</strong> votre navigateur garde les photos, les appuis et les messages qui ne sont pas encore envoyés jusqu'à leur envoi, et vos réglages de la page ainsi que l'identifiant de votre appareil (section 22) jusqu'à ce que vous effaciez les données du navigateur. Les photos qui n'ont pas pu être envoyées dans les 7 jours sont supprimées à la prochaine ouverture de la page.</li>
+        <li><strong>Ce que votre navigateur retient pour vous :</strong> les textes que vous n'avez pas encore envoyés, par exemple un commentaire commencé, vos dernières recherches, les puzzles et les offres que vous êtes en train de choisir, votre place sur une page et de petits choix, comme l'ordre d'une liste. Une partie disparaît d'elle-même au bout de peu de temps, le reste est conservé jusqu'à ce que vous effaciez les données du navigateur. Nous ne recevons que ce que vous envoyez ou utilisez à nouveau, par exemple lorsque vous publiez le commentaire ou relancez la recherche. Les appuis sur le chronomètre et les résultats saisis sans connexion nous sont envoyés dès que la connexion est rétablie.</li>
         <li><strong>Les cookies Google Analytics</strong> (<code>_ga</code>, <code>_ga_*</code>) comptent les visites ; ils sont conservés jusqu'à 2 ans.</li>
     </ul>
     <p>Vous pouvez supprimer ou bloquer les cookies à tout moment dans les paramètres de votre navigateur ; si vous bloquez les cookies nécessaires, la connexion ne fonctionnera plus.</p>
@@ -13819,6 +13821,10 @@ insights:
         takeaway:
             second: "Votre deuxième essai est <b>%percent% % plus rapide</b> que le premier (tous les puzzleurs : %community% %)."
             fourth: "Au quatrième, vous êtes <b>%percent% % plus rapide</b>."
+            first_hard_to_beat: "Vos premiers essais sont difficiles à battre, même pour vous."
+            but_fourth: "Mais au quatrième, vous êtes <b>%percent% % plus rapide</b>."
+            as_fast: "Votre deuxième essai est aussi rapide que le premier."
+            joy: "Et refaire un puzzle, c'est aussi pour le plaisir."
             selection: "[0,1]%count% puzzle fait plus d'une fois dans cette sélection.|]1,Inf[%count% puzzles faits plus d'une fois dans cette sélection."
         chart_label: "Votre temps à chaque essai face au premier, vous et tous les puzzleurs"
         legend:
@@ -13931,6 +13937,9 @@ insights:
             first: "Premier essai"
             first_short: "1er"
             faster: "%percent% % plus rapide que le premier essai"
+            same: "Aussi rapide que le premier essai"
+            longer: "%percent% % plus long que le premier essai"
+            axis: "↑ plus long · ↓ plus rapide"
     rating:
         ask: "Où gagner des points de rating ?"
         question: "Où puis-je gagner des points de MSP Rating ?"

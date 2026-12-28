@@ -1,3 +1,4 @@
+import HotwireNative
 @testable import MySpeedPuzzling
 import XCTest
 
@@ -7,6 +8,7 @@ final class PaletteTests: XCTestCase {
     @MainActor func testEveryColourHasItsLightAndItsDarkValue() {
         let expected: [(name: String, colour: UIColor, light: String, dark: String)] = [
             ("page", Palette.page, "#FFFFFF", "#0F1526"),
+            ("menuGround", Palette.menuGround, "#F3F5F9", "#0B1020"),
             ("coral", Palette.coral, "#FE696A", "#FE696A"),
             ("onCoral", Palette.onCoral, "#FFFFFF", "#FFFFFF"),
             ("barTint", Palette.barTint, "#FE696A", "#FF8A8B"),
@@ -24,9 +26,23 @@ final class PaletteTests: XCTestCase {
         }
     }
 
-    /// Until the switch-on the whole app is held light, on a dark phone too
-    func testTheAppIsHeldLight() {
-        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "UIUserInterfaceStyle") as? String, "Light")
+    /// The app can turn dark, and says so to the site; whether a page does is the site's switch (LookTests: silent = light)
+    @MainActor func testTheDarkLookIsInThisBuild() {
+        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "UIUserInterfaceStyle") as? String, "Automatic")
+        XCTAssertTrue(Environment.darkLookEnabled)
+        XCTAssertTrue(Hotwire.config.userAgent.contains("appearance"))
+    }
+
+    /// Pictures drawn in code are drawn once for each look, whatever the phone says
+    func testDrawnPicturesHaveBothLooks() {
+        var drawnFor: [UIUserInterfaceStyle] = []
+        UITraitCollection(userInterfaceStyle: .dark).performAsCurrent {
+            _ = LookPicture.draw {
+                drawnFor.append(UITraitCollection.current.userInterfaceStyle)
+                return UIImage()
+            }
+        }
+        XCTAssertEqual(drawnFor, [.dark, .light])
     }
 
     private func hexOf(_ colour: UIColor) -> String {

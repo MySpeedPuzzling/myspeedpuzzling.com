@@ -502,7 +502,7 @@
                 {% endif %}
 
                 {% if this.resolveError %}
-                    <div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'problem', inside: true, text: this.resolveError|trans}, with_context = false) }}</div>
+                    <div class="mb-3" role="alert" data-multiscan-refusal>{{ include('_notice.html.twig', {kind: 'problem', inside: true, text: this.resolveError|trans}, with_context = false) }}</div>
                 {% endif %}
 
                 {% if not this.quickAddOpen %}

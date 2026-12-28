@@ -106,7 +106,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Home still starts at the top.** **Why:** ours: it comes back with its first few cards and what came meanwhile on top of
   them, so the old place would be another card or the footer.
 
-### After editing a result you are where you were (`editback`, 27 December, being built)
+### After editing a result you are where you were (`editback`, 27 December, live)
 
 - **What:** you edit a result in the window over a list. The window closes, the list stands at the same height with the rows
   you had opened, and "Edited information has been saved." floats over it. The same after deleting it in the window, and after
@@ -241,7 +241,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** grey boxes with the words inside (long words cut, grey can look locked); words on the left (long words and
   long answers fight for one line; right for the lists of Settings).
 
-### No empty line in a field (27 December, being built)
+### No empty line in a field (27 December, live)
 
 - **What:** "Who can see it?" of a new collection in the add form offers its answers only, "Only me" is chosen. The line under
   the countries a seller ships to says "Search".
@@ -314,7 +314,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Lost:** a name that just fills the field takes two lines also without the cursor. The pages of online events stay as they
   were until 28 February.
 
-### The day a new result starts with (27 December, being built)
+### The day a new result starts with (27 December, live)
 
 - **What:** "Date completed" of a new result starts with today where the player is. The device decides, and the time zone in the
   profile is the first guess. A date somebody typed or picked is never changed.
@@ -326,7 +326,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   date: empty means "I do not remember the date", and today would undo that answer.
 - **Lost:** right after midnight the form offers the new day, also for a puzzle finished ten minutes before.
 
-### The event list while you type (27 December, being built)
+### The event list while you type (27 December, live)
 
 - **What:** the events that match stay in the order of the whole list: live now, just over, coming up. The dates of a series
   come after them.

@@ -175,7 +175,7 @@ final class SheetPullScriptTest extends TestCase
     /**
      * @param list<string> $scenarios
      *
-     * @return list<array<string, mixed>>
+     * @return list<array<array-key, mixed>>
      */
     private function scenarios(array $scenarios): array
     {
@@ -188,7 +188,7 @@ final class SheetPullScriptTest extends TestCase
         $process->setTimeout(90);
         $process->mustRun();
 
-        /** @var list<array<string, mixed>> $facts */
+        /** @var list<array<array-key, mixed>> $facts */
         $facts = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
         self::assertCount(count($scenarios), $facts);

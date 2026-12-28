@@ -81,7 +81,6 @@ Jan does not type design commands: pick the step by the size of the change and j
 - A phone browser's keyboard lies over the window's end: `assets/window_keyboard.js` gives it that much room (`docs/features/mobile-apps/keyboard.md`).
 - One that has to be a `<dialog>` (over a form, over another window): `<dialog class="modal">` around the same inside, `showModal()`.
   It never has `.show`: a script asks for `dialog[open]` too. Its `.bottom-edge` for the iPhone app stands inside it.
-- The apps' dim is `--window-dim`, laid once; a new sheet from the bottom joins `SHEET_DIMS` (`assets/native_window_strips.js`).
 - `modal-dialog-scrollable` = only the body scrolls; without it the `.modal` scrolls and nothing inside is clipped (pickers' lists).
 
 ## The list behind ⋯ (`templates/action_list/`, `assets/action_list.js`, DESIGN.md "The List Rule")

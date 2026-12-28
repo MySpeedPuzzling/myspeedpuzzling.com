@@ -112,7 +112,7 @@
         {# The period - a choice of two, sent at once. A new choice is a new list, so neither this form nor the
            filters under it carry the revealed rows (limit, below) #}
         {% if tab.hasKarmaFilters() or tab.showsLevel() %}
-            <form method="get" class="lb-board-filters" data-turbo="false" data-controller="auto-submit" data-action="change->auto-submit#submit">
+            <form method="get" class="lb-board-filters"{{ is_native_app() ? ' data-turbo-action="replace"' }} data-controller="auto-submit" data-action="change->auto-submit#submit turbo:before-cache@document->auto-submit#asLoaded">
                 {% for name in ['kind', 'country', 'favorites']|filter(name => list_params[name] is not null) %}<input type="hidden" name="{{ name }}" value="{{ list_params[name] }}">{% endfor %}
                 {% if tab.hasKarmaFilters() %}
                     {{ include('leaderboards/_segmented.html.twig', {

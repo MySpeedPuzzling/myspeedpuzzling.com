@@ -159,6 +159,13 @@ android {
     }
 }
 
+// Some unit tests read the site's styles and the iPhone app's sources: a change there runs them again. Without this Gradle
+// answers from its cache and a test that no longer fits stays green
+tasks.withType<Test>().configureEach {
+    inputs.dir(rootProject.file("../assets/styles")).withPropertyName("siteStyles").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(rootProject.file("../ios/MySpeedPuzzling")).withPropertyName("iosSources").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)

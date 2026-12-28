@@ -176,6 +176,7 @@ loading_place:
   "section":
     "unfinished": "No terminaron dentro del límite de tiempo"
     "over_limit": "Fuera del límite de tiempo"
+    "added_beside_organizer": "Añadidos por puzzleros, no están en los resultados del organizador"
   official:
     heading: "Resultados oficiales"
     source: "La clasificación de la ronda según el organizador."

@@ -341,7 +341,7 @@ final class ProgressionPagesTest extends WebTestCase
         $sheet = $crawler->filter('#board-filters form');
         self::assertSame('/en/ladder/karma', $sheet->attr('action'));
         self::assertSame(['period' => '12m', 'kind' => 'fixes', 'country' => 'cz', 'favorites' => '1'], $sheet->form()->getValues());
-        self::assertSame(['kind' => 'fixes', 'country' => 'cz', 'favorites' => '1', 'period' => '12m'], $crawler->filter('form.lb-board-filters')->form()->getValues());
+        self::assertSame(['kind' => 'fixes', 'country' => 'cz', 'favorites' => '1', 'period' => '12m'], $crawler->filter('form.lb-board-filters:not([data-turbo])')->form()->getValues());
         // Nobody fits: the one "Clear all" in view stands in the empty list (the sheet has its own), it keeps the period
         $clear = $crawler->filter('main a, main button')->reduce(static fn (Crawler $link): bool => trim($link->text()) === 'Clear all' && $link->closest('#board-filters') === null);
         self::assertCount(1, $clear);

@@ -4242,7 +4242,7 @@ After 28 February 2027 (a live online event uses these pages until then), with `
   - [ ] the text of a transaction's rating, without the stars
   - [ ] "The time is correct": the message, per result
 - [ ] Forms of many fields or over a saved text ask before leaving instead (`assets/back_question.js`, `assets/organizer_leave_guard.js`), a change of its own: a listing and the list's settings, editing a result and a hidden result (its handlers stay as they are), the artist page's editing, the request for API access
-- As they are, on purpose: the short notes (asking to borrow, the partner finder), a collection, a gallery, lending, the moderators' notes. Questions and tips keep a draft of their own, the add form has its own way, organiser pages and the profile ask already. The online events' own pages: not before 28 February 2027
+- As they are, on purpose: the short notes (asking to borrow, the partner finder), a collection, a gallery, lending, the moderators' notes. The add form has its own way, organiser pages and the profile ask already. The online events' own pages: not before 28 February 2027
 
 ## Ask only when something is lost (`docs/features/undo.md`, 2026-12-26)
 

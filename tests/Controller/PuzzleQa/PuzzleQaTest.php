@@ -175,6 +175,41 @@ final class PuzzleQaTest extends WebTestCase
         self::assertNotNull($tips[0]['edited_at']);
     }
 
+    /**
+     * Words not sent yet stay on the device (assets/kept_words.js), per puzzle and kind or per question - never over a
+     * saved text
+     */
+    public function testTheFormsKeepTheirWords(): void
+    {
+        $question = $this->seed('question', PlayerFixture::PLAYER_REGULAR, 'Hard?');
+        $puzzle = '/en/puzzle/' . self::PUZZLE;
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $places = [
+            $puzzle . '/questions/ask' => 'qa-question-' . self::PUZZLE,
+            $puzzle . '/tip' => 'qa-tip-' . self::PUZZLE,
+            $puzzle . '/questions/' . $question => 'qa-answer-' . $question,
+        ];
+
+        foreach ($places as $address => $place) {
+            $field = $this->browser->request('GET', $address)->filter('textarea[data-controller="kept-words"]');
+
+            self::assertCount(1, $field, $address);
+            self::assertSame($place, $field->attr('data-kept-words-place-value'));
+            self::assertSame(PlayerFixture::PLAYER_WITH_STRIPE, $field->attr('data-kept-words-player-value'));
+            self::assertStringContainsString('kept-words:back->puzzle-qa-form#update', (string) $field->attr('data-action'));
+        }
+
+        $tip = $this->seed('tip', PlayerFixture::PLAYER_WITH_STRIPE, 'Start with the border.');
+
+        foreach ([$puzzle . '/tip', '/en/puzzle-qa/' . $tip . '/edit'] as $address) {
+            $field = $this->browser->request('GET', $address)->filter('#qa-form-text');
+
+            self::assertSame('Start with the border.', $field->text());
+            self::assertNull($field->attr('data-controller'), $address);
+        }
+    }
+
     public function testATextTooLongIsRefusedWithTheTextKept(): void
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);

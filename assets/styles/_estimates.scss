@@ -252,6 +252,10 @@ $est-faces: ((#e4e6fb, #3a3f9e), (#fde6ea, #a12a45), ($success-tint, #1d6b4f), (
         // Two short lines, one of them only sometimes: room for a finger around them, nothing to see
         &:is(a) {
             @include button-hit-area;
+
+            :where(html.platform-android) & {
+                --btn-circle: 48px;
+            }
         }
 
         &:is(a):hover {

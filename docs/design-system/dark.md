@@ -51,3 +51,8 @@ not only what some page shows, and asks: do its lines come out in the same order
 on every element of every page.
 
     node assets/build/check-dark.js .
+
+It also asks whether the words can still be read (`assets/build/dark-words.js`): a rule whose word on its ground has 3 : 1 in the light
+and less in the dark turns the run red, in every state, also one no test page shows. What stays on purpose is listed there with its
+reason (`KNOWN`), and a line that is found no longer must go from the list. It does not see a ground that comes from a parent, a
+picture or a custom property, nor a library's own sheet: those need a look at the page.

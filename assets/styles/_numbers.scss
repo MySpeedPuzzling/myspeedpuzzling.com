@@ -58,11 +58,21 @@ $numbers-own:   $numbers-down !default; // the words on the pale coral of your o
             width: 15px;
             font-size: 15px;
             line-height: 1;
+
+            // As large as its drawing, which grows with the word
+            @include any-large-letters {
+                min-width: max-content;
+            }
         }
 
         // Median and average have the statistics' own signs, not an icon of our set
         > svg {
             flex: none;
+
+            @include any-large-letters {
+                width: 2.404ex;
+                height: 2.404ex;
+            }
         }
 
         > span,

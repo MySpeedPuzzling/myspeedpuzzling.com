@@ -18,6 +18,10 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
   | from 560 px | gaps and time in columns, under them the facts, applause and comments, the date |
   | from 835 px | everything in its column, one line per person; the names of the columns stay under the menu while you scroll |
 
+- **Large letters on a phone** (from 165 % at 390 px, 130 % at 360 px, 115 % at 320 px) make two storeys of a row, as in a player's
+  results: the place, the puzzle's picture and the time on top; under them the names, each on lines of its own and whole, the puzzle, the
+  date, facts and gaps; applause and comments always at the end on the right. The boards of players: place and number on top, the name
+  under them. The results of a round keep their rows, names wrap there anyway.
 - On a phone it runs from edge to edge (`list-edge-room`); on a wider screen it is a white card. In our iPhone app the lines
   between the rows start at the face.
 - **Behind**: the crown = behind the fastest, the arrow up = behind the one above, on every list the same

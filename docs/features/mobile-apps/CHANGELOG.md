@@ -88,6 +88,8 @@ installed version.
 - The dark look of the app itself: both bars, sheets, dialogs, the start picture and the loading logo follow the page in front
   (Automatic, Light or Dark). The website decides who gets it (`DARK_MODE`) *(Android)* -
   [dark-mode.md](dark-mode.md) "As built on Android"
+- In the dark look the phone's own calendar, "Set date and time" and the menu of a long press can be read: their words were nearly
+  black on dark blue *(Android)* - [dark-mode.md](dark-mode.md) "As built on Android"
 - The bundled path configuration says which addresses stay light in the dark look (`look: light`): online events, the Results
   desk, the participants sheet, the Puzzled story, printed sheets and the organisers' guide. Nothing reads it yet, and the dark look is closed on the website *(both)* -
   [dark-mode.md](../dark-mode.md) "What the apps are told"

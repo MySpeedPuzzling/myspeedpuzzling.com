@@ -36,6 +36,9 @@ not found is light for an admin as well: the site does not know yet who asks.
 - `theme-color` and, for the scrollbars and the browser's own fields, `color-scheme`;
 - the logo in the header and the footer (`_logo_by_look.html.twig`): a `<picture>` with `img/speedpuzzling-logo-dark.svg`, our logo with one
   clean pale edge (the apps use the same file). A light page has the plain `<img>`;
+- our drawings (`_dark_drawing.html.twig`, the first `<source>` of a `<picture>`): the light files have a white ground, the dark ones
+  (`…-dark.webp`) are the same drawings without it. `docs/design-system/dark-drawings/cut.py` makes them; run it again after a drawing
+  has changed. The mascot has a see-through ground of its own and is the same file in both looks;
 - a colour in a page's own `<style>`, once more for the dark: the viewer's row in a league (`league/_viewer_rows_style.html.twig`,
   `AppearanceTest`).
 

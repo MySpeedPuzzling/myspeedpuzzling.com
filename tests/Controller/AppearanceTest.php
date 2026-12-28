@@ -121,6 +121,36 @@ final class AppearanceTest extends WebTestCase
         }
     }
 
+    /**
+     * Our drawings have a white ground: a page that turns gets the file without it (docs/design-system/dark-drawings)
+     */
+    public function testTheDrawingsTurnWithThePage(): void
+    {
+        $browser = $this->browser('everybody');
+        $public = dirname(__DIR__, 2) . '/public';
+
+        foreach (['light' => null, 'dark' => 'all', 'auto' => self::FOLLOWS_THE_DEVICE] as $look => $media) {
+            $browser->getCookieJar()->set(new Cookie('msp_look', $look));
+
+            foreach (['/' => 5, '/_error/403' => 1, '/_error/404' => 1, '/_error/500' => 1] as $page => $drawings) {
+                $sources = $browser->request('GET', $page)->filter('main picture > source[srcset$="-dark.webp"]:first-child');
+
+                self::assertSame($media === null ? [] : array_fill(0, $drawings, $media), $sources->extract(['media']), "$page, $look");
+
+                foreach ($sources->extract(['srcset']) as $file) {
+                    self::assertFileExists($public . $file);
+                }
+            }
+        }
+
+        // The apps' pages for a guest: Add and Me
+        foreach (['/native/en/sign-in/add', '/native/en/sign-in/profile', '/native/en/sign-in-required'] as $page) {
+            $sources = $browser->request('GET', $page, server: ['HTTP_USER_AGENT' => self::APP])->filter('main picture > source[srcset$="-dark.webp"]:first-child');
+
+            self::assertSame([self::FOLLOWS_THE_DEVICE], $sources->extract(['media']), $page);
+        }
+    }
+
     public function testThePagesOfOnlineEventsAndTheAdminStayLight(): void
     {
         $browser = $this->browser('everybody');

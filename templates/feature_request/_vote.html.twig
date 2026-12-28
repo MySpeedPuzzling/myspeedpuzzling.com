@@ -11,9 +11,9 @@
     <div class="fs-sm text-muted lh-sm">{{ 'feature_requests.votes'|trans({'%count%': count}) }}</div>
     {% if may == 'vote' %}
         <form class="mt-2" method="post" action="{{ path('feature_request_vote', {'featureRequestId': request_id}) }}"{% if in_list|default(false) %} data-turbo-action="replace"{% endif %}>
-            <button type="submit" class="btn btn-outline-primary btn-sm btn-hit">{{ 'feature_requests.vote_button'|trans }}</button>
+            <button type="submit" class="btn btn-outline-primary btn-xs btn-hit">{{ 'feature_requests.vote_button'|trans }}</button>
         </form>
     {% elseif may == 'members' %}
-        <button type="button" class="btn btn-outline-secondary btn-sm btn-hit mt-2" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">{{ 'feature_requests.vote_button'|trans }}</button>
+        <button type="button" class="btn btn-outline-secondary btn-xs btn-hit mt-2" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">{{ 'feature_requests.vote_button'|trans }}</button>
     {% endif %}
 </div>

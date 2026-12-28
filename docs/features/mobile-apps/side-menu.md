@@ -2,7 +2,7 @@
 
 Jan's pick, 2026-12-27: "The page slides aside". The ☰ on the left of a tab's first page pushes the page to the right and
 shows the menu that lies under it; a tap on the page, a push back or system Back closes it. This is the website's half: the
-page of the menu, its ☰ and the switch. Off for everybody until the apps with it are out (`feature_flags.md`
+page of the menu, its ☰ and the switch. For admins only until the apps with it are out (`feature_flags.md`
 "SIDE_MENU_IOS, SIDE_MENU_ANDROID"). Every other app keeps the ☰ and the sheet or drawer it has (`native-chrome.md`).
 
 ## What the app and the website agree on
@@ -27,6 +27,10 @@ use up an announcement shown once and hold one more live connection. `NativeSide
 
 It turns dark with the site ([dark-mode.md](../dark-mode.md)): the same dark sheet in its head and the same word to the shell about the
 chosen look, both only while the look is open for the person. Its ground is `$menu-ground` (`_side-menu.scss`): `#f3f5f9`, in the dark `#0b1020`.
+
+**Large letters:** it measures them by itself (`_letter_size.html.twig`, native-chrome.md "Large letters: one place that knows them"). The
+languages then stand two in a row or one under another, at least 44 / 48 px high, the lines lose their arrow and their glyphs stay
+as large as our icons. Looked at from 256 to 329 px, 115 to 200 %, in six languages.
 
 ## What is in it
 

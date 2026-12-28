@@ -127,11 +127,11 @@ competition_submitted:
     button: "Ausstehende Veranstaltungen prüfen"
 
 competition_approved:
-    subject: "Ihre Veranstaltung wurde genehmigt!"
+    subject: "Deine Veranstaltung wurde genehmigt!"
     preheader: "%competitionName% ist jetzt öffentlich auf MySpeedPuzzling sichtbar."
-    title: "Ihre Veranstaltung wurde genehmigt!"
+    title: "Deine Veranstaltung wurde genehmigt!"
     content: |
-        <p>Tolle Neuigkeiten! Ihre Veranstaltung <strong>%competitionName%</strong> wurde genehmigt und ist jetzt öffentlich auf MySpeedPuzzling sichtbar.</p>
+        <p>Tolle Neuigkeiten! Deine Veranstaltung <strong>%competitionName%</strong> wurde genehmigt und ist jetzt öffentlich auf MySpeedPuzzling sichtbar.</p>
         <p><a href="%eventUrl%">Veranstaltungsseite anzeigen</a></p>
 
 moderator_role_granted:
@@ -219,13 +219,13 @@ competition_registration:
         content: "<p>Gute Nachrichten! Der Veranstalter von <strong>%competitionName%</strong> hat dir einen Platz gegeben – du bist von der Warteliste nachgerückt und dein Platz ist jetzt reserviert.</p>\n"
 
 competition_rejected:
-    subject: "Ihre Veranstaltung wurde nicht genehmigt"
-    preheader: "%competitionName% wurde nicht genehmigt – den Grund finden Sie in der E-Mail."
+    subject: "Deine Veranstaltung wurde nicht genehmigt"
+    preheader: "%competitionName% wurde nicht genehmigt – den Grund findest du in der E-Mail."
     title: "Veranstaltung nicht genehmigt"
     content: |
-        <p>Leider wurde Ihre Veranstaltung <strong>%competitionName%</strong> nicht genehmigt.</p>
+        <p>Leider wurde deine Veranstaltung <strong>%competitionName%</strong> nicht genehmigt.</p>
         <p><strong>Grund:</strong> %reason%</p>
-        <p>Bei Fragen oder wenn Sie dies besprechen möchten, kontaktieren Sie uns unter <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
+        <p>Bei Fragen oder wenn du dies besprechen möchtest, kontaktiere uns unter <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
 
 feature_request_completed:
     subject: "Dein Feature-Wunsch wurde veröffentlicht: %title%"
@@ -255,11 +255,11 @@ feature_request_completed:
         title: "Etwas Neues ist da!"
         content: |
             <p>Gute Nachrichten! Der Funktionsvorschlag <a href="%featureRequestUrl%" class="link-underline">%featureRequestTitle%</a> wurde veröffentlicht und ist jetzt auf MySpeedPuzzling verfügbar.</p>
-            <p>Sie erhalten diese E-Mail, weil Sie allen Funktionsvorschlägen folgen.</p>
+            <p>Du erhältst diese E-Mail, weil du allen Funktionsvorschlägen folgst.</p>
         admin_comment: |
             <p><strong>Kommentar vom Team:</strong> %adminComment%</p>
         github_note: |
-            <p>Da wir öffentlich entwickeln und zu 100 % transparent sind: Wenn Sie der Code und die technischen Details hinter dieser Änderung interessieren, <a href="%githubUrl%" class="link-underline">schauen Sie gerne auf GitHub vorbei</a>. Ansonsten ignorieren Sie das einfach :)</p>
+            <p>Da wir öffentlich entwickeln und zu 100 % transparent sind: Wenn dich der Code und die technischen Details hinter dieser Änderung interessieren, <a href="%githubUrl%" class="link-underline">schau gerne auf GitHub vorbei</a>. Ansonsten ignoriere das einfach :)</p>
 
 feature_request_declined:
     subject: "Dein Feature-Wunsch wurde abgelehnt: %title%"
@@ -285,7 +285,7 @@ feature_request_declined:
         title: "Ein Funktionsvorschlag wurde abgelehnt"
         content: |
             <p>Der Funktionsvorschlag <a href="%featureRequestUrl%" class="link-underline">%featureRequestTitle%</a> wurde abgelehnt.</p>
-            <p>Sie erhalten diese E-Mail, weil Sie allen Funktionsvorschlägen folgen.</p>
+            <p>Du erhältst diese E-Mail, weil du allen Funktionsvorschlägen folgst.</p>
         admin_comment: |
             <p><strong>Kommentar vom Team:</strong> %adminComment%</p>
 
@@ -436,22 +436,22 @@ organization_submitted:
     button: "Ausstehende Organisationen prüfen"
 
 organization_approved:
-    subject: "Ihre Organisation wurde genehmigt!"
+    subject: "Deine Organisation wurde genehmigt!"
     preheader: "%organizationName% wurde auf MySpeedPuzzling genehmigt."
-    title: "Ihre Organisation wurde genehmigt!"
+    title: "Deine Organisation wurde genehmigt!"
     content: |
-        <p>Tolle Neuigkeiten! Ihre Organisation <strong>%organizationName%</strong> wurde genehmigt.</p>
-        <p>Serien und Veranstaltungen, die Ihr Team ihr hinzufügt, brauchen keine weitere Genehmigung – sie erscheinen, sobald Sie sie veröffentlichen.</p>
+        <p>Tolle Neuigkeiten! Deine Organisation <strong>%organizationName%</strong> wurde genehmigt.</p>
+        <p>Serien und Veranstaltungen, die dein Team ihr hinzufügt, brauchen keine weitere Genehmigung – sie erscheinen, sobald du sie veröffentlichst.</p>
     button: "Seite der Organisation anzeigen"
 
 organization_rejected:
-    subject: "Ihre Organisation wurde nicht genehmigt"
-    preheader: "%organizationName% wurde nicht genehmigt – den Grund finden Sie in der E-Mail."
+    subject: "Deine Organisation wurde nicht genehmigt"
+    preheader: "%organizationName% wurde nicht genehmigt – den Grund findest du in der E-Mail."
     title: "Organisation nicht genehmigt"
     content: |
-        <p>Leider wurde Ihre Organisation <strong>%organizationName%</strong> nicht genehmigt.</p>
+        <p>Leider wurde deine Organisation <strong>%organizationName%</strong> nicht genehmigt.</p>
         <p><strong>Grund:</strong> %reason%</p>
-        <p>Bei Fragen oder wenn Sie dies besprechen möchten, kontaktieren Sie uns unter <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
+        <p>Bei Fragen oder wenn du dies besprechen möchtest, kontaktiere uns unter <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
     button: "„Veranstaltungen verwalten“ öffnen"
 
 activity_digest:
@@ -543,9 +543,9 @@ activity_digest:
 
 feature_request_emails:
     opt_out:
-        author: "Sie erhalten diese E-Mail, weil Sie diese Funktion vorgeschlagen haben. <a href=\"%settingsUrl%\">E-Mail-Einstellungen</a> · <a href=\"%unsubscribeUrl%\">Keine E-Mails mehr zu Funktionsvorschlägen</a>"
-        upvoter: "Sie erhalten diese E-Mail, weil Sie diese Funktion unterstützt haben. <a href=\"%settingsUrl%\">E-Mail-Einstellungen</a> (dort können Sie auch allen Vorschlägen folgen) · <a href=\"%unsubscribeUrl%\">Keine E-Mails mehr zu Funktionsvorschlägen</a>"
-        follower: "Sie erhalten diese E-Mail, weil Sie allen Funktionsvorschlägen folgen. <a href=\"%settingsUrl%\">E-Mail-Einstellungen</a> · <a href=\"%unsubscribeUrl%\">Keine E-Mails mehr zu Funktionsvorschlägen</a>"
+        author: "Du erhältst diese E-Mail, weil du diese Funktion vorgeschlagen hast. <a href=\"%settingsUrl%\">E-Mail-Einstellungen</a> · <a href=\"%unsubscribeUrl%\">Keine E-Mails mehr zu Funktionsvorschlägen</a>"
+        upvoter: "Du erhältst diese E-Mail, weil du diese Funktion unterstützt hast. <a href=\"%settingsUrl%\">E-Mail-Einstellungen</a> (dort kannst du auch allen Vorschlägen folgen) · <a href=\"%unsubscribeUrl%\">Keine E-Mails mehr zu Funktionsvorschlägen</a>"
+        follower: "Du erhältst diese E-Mail, weil du allen Funktionsvorschlägen folgst. <a href=\"%settingsUrl%\">E-Mail-Einstellungen</a> · <a href=\"%unsubscribeUrl%\">Keine E-Mails mehr zu Funktionsvorschlägen</a>"
 partner_request:
     subject: "%sender% möchte bei %event% mit dir puzzeln"
     preheader: "Jemand hat deinen Eintrag in der Partnersuche gesehen - antworte auf MySpeedPuzzling."
@@ -691,11 +691,11 @@ lifetime_store_billing:
         <p>Dein Gutschein hat dich zum lebenslangen Mitglied von MySpeedPuzzling gemacht. Danke, dass du Teil der Community bist!</p>
         <p>Deine Mitgliedschaft wurde über Google Play abgerechnet, und das läuft weiter, bis du sie dort kündigst – wir können das nicht für dich beenden. Bitte kündige sie in deinen <a href="%manageUrl%">Google Play-Abos</a>; deine lebenslange Mitgliedschaft bleibt davon unberührt.</p>
 gift_vouchers_purchased:
-    subject: "Ihr MySpeedPuzzling-Geschenkgutschein|Ihre %count% MySpeedPuzzling-Geschenkgutscheine"
-    preheader: "Vielen Dank! Ihr Geschenkgutschein ist bereit zum Drucken oder Versenden.|Vielen Dank! Ihre Geschenkgutscheine sind bereit zum Drucken oder Versenden."
-    title: "Ihr Geschenkgutschein ist bereit!|Ihre Geschenkgutscheine sind bereit!"
-    intro: "Danke, dass Sie eine MySpeedPuzzling-Mitgliedschaft verschenken! Hier ist Ihr Gutschein für %monthsText% Mitgliedschaft.|Danke, dass Sie eine MySpeedPuzzling-Mitgliedschaft verschenken! Hier sind Ihre %count% Gutscheine, jeder für %monthsText% Mitgliedschaft."
-    forward: "Sie können diese E-Mail der beschenkten Person einfach weiterleiten oder den Gutschein in Ihrer Lieblingsfarbe ausdrucken.|Sie können diese E-Mail den Beschenkten einfach weiterleiten oder jeden Gutschein in Ihrer Lieblingsfarbe ausdrucken."
+    subject: "Dein MySpeedPuzzling-Geschenkgutschein|Deine %count% MySpeedPuzzling-Geschenkgutscheine"
+    preheader: "Vielen Dank! Dein Geschenkgutschein ist bereit zum Drucken oder Versenden.|Vielen Dank! Deine Geschenkgutscheine sind bereit zum Drucken oder Versenden."
+    title: "Dein Geschenkgutschein ist bereit!|Deine Geschenkgutscheine sind bereit!"
+    intro: "Danke, dass du eine MySpeedPuzzling-Mitgliedschaft verschenkst! Hier ist dein Gutschein für %monthsText% Mitgliedschaft.|Danke, dass du eine MySpeedPuzzling-Mitgliedschaft verschenkst! Hier sind deine %count% Gutscheine, jeder für %monthsText% Mitgliedschaft."
+    forward: "Du kannst diese E-Mail der beschenkten Person einfach weiterleiten oder den Gutschein in deiner Lieblingsfarbe ausdrucken.|Du kannst diese E-Mail den Beschenkten einfach weiterleiten oder jeden Gutschein in deiner Lieblingsfarbe ausdrucken."
     voucher: "MySpeedPuzzling-Geschenkgutschein"
     voucher_value: "%monthsText% Mitgliedschaft"
     code: "Gutscheincode"
@@ -709,8 +709,8 @@ gift_vouchers_purchased:
     how_to_redeem: |
         <p>Die beschenkte Person scannt den QR-Code auf dem Gutschein oder meldet sich auf <a href="%claimUrl%">myspeedpuzzling.com</a> an und gibt den Code ein. Ist sie schon Mitglied, kommen die Monate nach der laufenden Mitgliedschaft dazu.</p>
         <p>Der Gutschein kann bis <b>%validUntil%</b> eingelöst werden.</p>
-    buyer_note: "Für die kaufende Person: Ihre Gutscheine und ob sie eingelöst wurden, sehen Sie jederzeit auf <a href=\"%membershipUrl%\" style=\"color: #6b7488;\">Ihrer Mitgliedschaftsseite</a>."
-    thanks: "Danke, dass Sie MySpeedPuzzling unterstützen - und die Freude am Puzzeln teilen!"
+    buyer_note: "Für die kaufende Person: Deine Gutscheine und ob sie eingelöst wurden, siehst du jederzeit auf <a href=\"%membershipUrl%\" style=\"color: #6b7488;\">deiner Mitgliedschaftsseite</a>."
+    thanks: "Danke, dass du MySpeedPuzzling unterstützt - und die Freude am Puzzeln teilst!"
 
 online_join_link:
     subject: "Dein Link zu %event%"

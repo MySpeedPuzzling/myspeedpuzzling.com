@@ -58,7 +58,7 @@ form only. A new setting goes to the page of its topic, never back to Edit profi
 
 ## The dark look
 
-Design of record: `docs/features/dark-mode.md`. Closed for everybody (`DARK_MODE`, `feature_flags.md`).
+Design of record: `docs/features/dark-mode.md`. Open for admins only (`DARK_MODE`, `feature_flags.md`).
 
 - **`PageAppearance` alone decides** (page never turns → open for this person → the app can → the cookie). Templates ask
   `dark_sheet_media()`; nothing else reads the cookie `msp_look`, the flag or the bridge component.

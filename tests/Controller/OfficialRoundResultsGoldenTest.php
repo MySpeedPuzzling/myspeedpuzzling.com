@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\GoldenFile;
+use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -23,6 +24,19 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class OfficialRoundResultsGoldenTest extends WebTestCase
 {
     use GoldenFile;
+    use OverridesFeatureFlagEnv;
+
+    protected function setUp(): void
+    {
+        // The entrant is an admin, whose pages carry the dark look: the files guard the round's content, not the look
+        $this->overrideFeatureFlagEnvValue('DARK_MODE', 'nobody');
+    }
+
+    protected function tearDown(): void
+    {
+        $this->restoreFeatureFlagEnv();
+        parent::tearDown();
+    }
 
     /**
      * @return iterable<string, array{string, null|string, bool}>

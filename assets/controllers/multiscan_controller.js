@@ -66,6 +66,8 @@ export default class extends Controller {
         this.creating = false;
         // The sheet's error line as last seen ("" = none, or the next one is news even with the same words)
         this.refusal = '';
+        // What the sheet shows: a barcode, its search or its form ('' = closed)
+        this.sheet = '';
         // This page has shown scanned rows (its own or restored) - only then may an empty tray clear the saved copy
         this.heldRows = false;
 
@@ -308,6 +310,7 @@ export default class extends Controller {
     onRendered() {
         this.saveToStorage();
         this.syncPhotos();
+        this.startSheet();
         this.showRefusal();
 
         const tray = this.trayTarget;
@@ -374,6 +377,33 @@ export default class extends Controller {
                 break;
             default:
                 break;
+        }
+    }
+
+    /**
+     * The sheet opens at its top, the search and the form in turn too: the same element stays, scrolled as it was. No
+     * `autofocus` on the search - the browser scrolled the words above it away. A phone gets no cursor, it brought no keyboard
+     */
+    startSheet() {
+        const { multiscanSheetOpen, multiscanSheetEan, multiscanQuickAddOpen } = this.trayTarget.dataset;
+        const sheet = multiscanSheetOpen === '1' ? `${multiscanSheetEan} ${multiscanQuickAddOpen}` : '';
+
+        if (sheet === this.sheet) {
+            return;
+        }
+
+        this.sheet = sheet;
+        // The tray draws its hidden list of actions first, that one scrolls in a part of the same class
+        const body = this.trayTarget.querySelector('[data-multiscan-resolve]');
+
+        if (sheet === '' || body === null) {
+            return;
+        }
+
+        body.scrollTop = 0;
+
+        if (window.matchMedia('(hover: hover)').matches) {
+            body.querySelector('#multiscan-resolve-query')?.focus({ preventScroll: true });
         }
     }
 

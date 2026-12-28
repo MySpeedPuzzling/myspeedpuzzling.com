@@ -17,6 +17,7 @@
  */
 
 import { hideRing, showRing } from './button_ring.js';
+import { giveFocus } from './give_focus.js';
 import { hasNativeBridgeComponent, sendToNative } from './native_bridge.js';
 import { markTapped } from './tapped.js';
 
@@ -268,7 +269,7 @@ function backTo(opener) {
         ? opener
         : menu?.parentElement?.querySelector('[data-bs-toggle="dropdown"]') ?? opener.closest('details')?.querySelector('summary');
 
-    target?.focus({ preventScroll: true });
+    giveFocus(target);
 }
 
 function isVisible(element) {

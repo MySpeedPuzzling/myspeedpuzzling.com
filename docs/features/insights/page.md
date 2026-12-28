@@ -51,7 +51,7 @@ morphing it. The skill map strips, the profile bars and the pace bars are plain 
 | 4 | Form | `form` | yes - the criteria limit free players to 3 / 6 months | any period |
 | 5 | Strengths and weak spots | `skillMap` | takeaway with the top strength + weak spot by name; lock: "N clear findings" | every row with its range; tap = drill-down (`toggleDrill`, the row's `drillDown` + one `GetInsightsPuzzles::byIds()` for puzzles the first response did not hydrate) |
 | 6 | Expected vs. actual | `expectedVsActual`, `predictionAccuracy` | lock: "N puzzles went better than expected" | scatter, better / slower lists that say why (words with dots between them), "your margin", the hit rate of the likely window and of the 80 % range (calibrated predictions, model ≥ 3, from 10 each; a hit is judged against the window as shown - 3c's `PredictionWindow::rounded()`, so it agrees with the recap) |
-| 7 | You against the median solver | `histogram` | the histogram + takeaway; lock: "N outliers found" | + the outliers both ways |
+| 7 | You against the median solver | `histogram` | the histogram (faster on the left, with a minus: less time) + takeaway; lock: "N outliers found" | + the outliers both ways |
 | 8 | Close calls | `closeCalls` | yes (places only, nobody named) | yes |
 | 9-10 | Rating opportunities + forecast | lazy frame `insights_rating` (`RatingOpportunities` + `RatingForecast` from one `RatingModel`) | one lock each: "N moves found, worth up to +X points" / "N entries leave your rating within 2 months" | moves (most points / per hour), portfolio strips, pending puzzles, the path onto the ladder (near the ladder only), forecast chart + milestones |
 | 10b | Try next from your shelf | lazy frame `insights_shelf` (`ShelfPicks`) | lock: "N unsolved puzzles on your shelf" | up to 12 picks: stream 6c's estimate line (the likely range, tier chip, the shared sheet), share of solvers beaten |
@@ -260,8 +260,11 @@ shown only as the likely window (`RatingMove::window()` / `ResolveCandidate::win
 
 ## Phone layout notes
 
-- The strips' axis (`.ins-saxis`, skill map) shows from md up only: in a phone's narrow strip column its labels were
-  cut off (6a), and every row's tag says faster or slower in words. The pairs section has no strips since step 6 of the
+- Faster is less time: a minus, and on the left of every strip and bar (Jan, 2026-12-28). The strips' axis (`.ins-saxis`,
+  skill map) has its words at both ends from md up; on a phone, and above both pace lists, the short line "← faster ·
+  slower →" (`.ins-dir`) is centred on the zero line. The pill of a row says it without a sign ("6 % faster · Strength"),
+  on a phone only the verdict. In the form chart getting better still climbs, so the minus stands above the zero line.
+  The pairs section has no strips since step 6 of the
   pair/team predictions: "How you do together" is text rows (`.ins-row--together`) whose verdict wraps under the percent.
 - The questions are one line, "Questions this page answers 15" (`insights/_questions.html.twig`, the shared `_fold.html.twig`;
   Jan's pick, 2026-12-25). Closed at first on every width, it stays open when a filter changes and after a tap on a question.

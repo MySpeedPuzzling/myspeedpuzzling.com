@@ -417,6 +417,17 @@ final class ComparisonChartsFactoryTest extends KernelTestCase
         self::assertSame(['title' => 'August 2026', 'lines' => ['You: 10% faster than the line-up median']], self::at($plugin, 'tooltips', 0, 9));
         self::assertNull(self::at($plugin, 'tooltips', 0, 10));
 
+
+        // ... and less time: a minus above the zero line
+        $ticks = self::arrayAt($plugin, 'ticks', 'y');
+        $lowest = self::at($ticks, 0, 1);
+        $highest = self::at($ticks, count($ticks) - 1, 1);
+        self::assertIsString($lowest);
+        self::assertIsString($highest);
+        self::assertStringStartsWith('+', $lowest);
+        self::assertStringStartsWith('−', $highest);
+        self::assertSame('↑ faster · ↓ slower than the median', $card->axisStart);
+
         self::assertSame('You lost 10 points on the line-up since August 2026', $card->takeaway);
         self::assertSame('Nov 2025 – Oct 2026', $card->axisEnd);
         self::assertSame(['line', 'line'], array_column($card->legend, 'shape'));

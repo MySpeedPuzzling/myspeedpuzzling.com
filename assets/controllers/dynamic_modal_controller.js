@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { Modal } from 'bootstrap';
 import { disposeBootstrapInstance } from '../left_page_release.js';
+import { giveFocus } from '../give_focus.js';
 import { bringsASheet, isPageAsBefore, settleHeight } from '../sheet_pull.js';
 
 // A response faster than this opens the modal straight with its content; a slower one shows grey shapes first. What was
@@ -562,7 +563,7 @@ export default class extends Controller {
         const trigger = this.trigger;
         this.trigger = null;
         if (trigger && trigger.isConnected && typeof trigger.focus === 'function') {
-            trigger.focus({ preventScroll: true });
+            giveFocus(trigger);
         }
     };
 
@@ -839,7 +840,7 @@ export default class extends Controller {
     focusDialog() {
         // The dialog itself (tabindex="-1", labelled by the title) - screen readers announce it,
         // the next Tab reaches the close button
-        this.element.focus({ preventScroll: true });
+        giveFocus(this.element);
     }
 
     findTrigger() {

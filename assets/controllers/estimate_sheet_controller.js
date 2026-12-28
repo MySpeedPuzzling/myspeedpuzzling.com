@@ -1,6 +1,7 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 import { Modal } from 'bootstrap';
+import { giveFocus } from '../give_focus.js';
 
 /**
  * A personal time estimate on a list row (templates/insights/estimate/_line.html.twig) opens the page's one estimate
@@ -51,7 +52,7 @@ export default class extends Controller {
         this.loadChoices(sheet);
 
         // Bootstrap gives the focus back only to a data-bs-toggle trigger - this one is not
-        sheet.addEventListener('hidden.bs.modal', () => this.element.focus(), { once: true });
+        sheet.addEventListener('hidden.bs.modal', () => giveFocus(this.element), { once: true });
         Modal.getOrCreateInstance(sheet).show(this.element);
     }
 

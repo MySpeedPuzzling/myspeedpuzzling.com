@@ -82,7 +82,7 @@ final class MspRatingCardControllerTest extends WebTestCase
         $new = $this->card($browser, PlayerFixture::PLAYER_ADMIN);
         self::assertSame('Best place', $new->filter('.players-card-numbers dt')->eq(2)->text());
         self::assertCount(0, $new->filter('canvas, .msp-days-switch'));
-        self::assertStringContainsString('after a second day on the ladder', $new->filter('.msp-story-note')->text());
+        self::assertStringContainsString('after a second day on the leaderboard', $new->filter('.msp-story-note')->text());
     }
 
     /**
@@ -155,7 +155,7 @@ final class MspRatingCardControllerTest extends WebTestCase
         $this->rateWithHistory(PlayerFixture::PLAYER_ADMIN);
         $new = $this->card($browser, PlayerFixture::PLAYER_ADMIN, self::PROFILE_FRAME);
         self::assertCount(0, $new->filter('canvas, .msp-days-switch'));
-        self::assertStringContainsString('after a second day on the ladder', $new->filter('.msp-story-note')->text());
+        self::assertStringContainsString('after a second day on the leaderboard', $new->filter('.msp-story-note')->text());
     }
 
     public function testAPlayerOffTheLadderHasNoCard(): void

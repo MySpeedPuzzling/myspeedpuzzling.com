@@ -94,4 +94,6 @@ place and colours stay as walked, also in the Android app (`$btn-kept` in `compo
 - Links, buttons and folds have it by themselves (`components/_buttons.scss`). A part that needs it elsewhere takes `@include focus-ring`
   (`$inside: true` where it would be cut off) or `focus-ring-white` for what can stand on coral or on a photo (`_mixins.scss`), in
   `:focus-visible` only. It is a real `outline`, so nothing moves and it stays in the high contrast colours of Windows.
+- Never after a tap: a window or list that opens or closes moves the focus by `giveFocus()` (`assets/give_focus.js`), never by a bare
+  `focus()`, which Safari takes for the keyboard's. The focus goes there for everybody, a screen reader needs it.
 - The organiser pages and those of a live online round follow in March 2027 (`docs/TODO.md`).

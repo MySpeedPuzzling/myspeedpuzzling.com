@@ -195,8 +195,10 @@ something:
 
 ### Organisers are spoken to like players (`tone`, 26 December, live)
 
-- **What:** informal in Czech and German on every page. E-mails and legal texts stay formal, French stays "vous".
-- **Why this one:** ours: most pages did it already and a few mixed both. **Turned down:** formal for organisers.
+- **What:** informal in Czech and German on every page and, since 28 December, in every e-mail (Jan). Only legal texts stay
+  formal, French stays "vous".
+- **Why this one:** ours: most pages did it already and a few mixed both; the e-mails mixed both too, and the site and
+  its mails are one voice. **Turned down:** formal for organisers, formal in e-mails.
 
 ### Adding what you solved (`wrd` addtime, 26 December, live)
 

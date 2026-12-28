@@ -45,7 +45,7 @@ const form = ({ place, seen, y = 1000, focused = true, shown = true, belowIt = t
             scrollTo(to) { state.y = to.top; state.moves.push(to); },
             style: { setProperty: (name, value) => state.anchor.push(value), removeProperty: () => state.anchor.push('back') },
         },
-        defaultView: { innerWidth: 390, innerHeight: 800, requestAnimationFrame: (run) => run() },
+        defaultView: { innerWidth: 390, innerHeight: 800, requestAnimationFrame: (run) => run(), setTimeout: () => {}, ResizeObserver: class { constructor(run) { state.grown = () => state.stopped || run(); } observe() {} disconnect() { state.stopped = true; } } },
     };
     const picker = { top: place, ownerDocument: page, parentElement: page.body, contains: () => false, compareDocumentPosition: () => (belowIt ? 4 : 2), getBoundingClientRect: () => box(picker, 50) };
 
@@ -63,6 +63,21 @@ const scenarios = {
         const { state, picker, moves } = form({ place: 1200, seen: 1700 });
         holdStill(picker, moves(-500));
         assert.deepEqual(state.moves, [{ top: 500, behavior: 'instant' }]);
+    },
+    'the picture of the chosen puzzle that comes later moves nothing either'() {
+        const { state, picker, moves } = form({ place: 1200, seen: 1500 });
+        holdStill(picker, moves(-100));
+        moves(17)();
+        state.grown();
+        assert.deepEqual(state.moves.map(({ top }) => top), [900, 917]);
+    },
+    'who scrolled meanwhile is not pulled back'() {
+        const { state, picker, moves } = form({ place: 1200, seen: 1500 });
+        holdStill(picker, moves(-100));
+        state.y = 700;
+        moves(17)();
+        state.grown();
+        assert.deepEqual([state.moves.length, state.y, state.stopped], [1, 700, true]);
     },
     'nobody in a field and the place in sight: the page is not touched'() {
         const { state, picker, moves } = form({ place: 1200, seen: 1500, focused: false });

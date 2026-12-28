@@ -295,6 +295,7 @@ function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', 
                 data-time-form-autocomplete-target="puzzle">
             <div class="d-none" data-time-form-autocomplete-target="newPuzzle">
                 <input type="text" id="pieces" name="puzzle_add_form[puzzlePiecesCount]">
+                <input type="text" name="puzzle_add_form[puzzleEans][0]">
                 <input type="text" name="puzzle_add_form[puzzleBrandCodes][0]">
                 ${scan.ean}
                 <select name="puzzle_add_form[alternativeNames][0][language]"><option value="en" selected>en</option></select>
@@ -537,7 +538,7 @@ async function sharedCodeScenario(item, form, application) {
 }
 
 // A brand chosen like a person does it and then keys, wherever the cursor is, while the brand's puzzles are on their way
-// (`puzzleDelayMs`): `steps` = {choose: name, by: 'tap'|'enter'} | {into: 'brand'|'puzzle'} | {keys: text} | {pieces} | {brandCode} | {press: key} | {wait: ms} | {tap: 'time'} | {leave: true} (to no field) |
+// (`puzzleDelayMs`): `steps` = {choose: name, by: 'tap'|'enter'} | {into: 'brand'|'puzzle'} | {keys: text} | {pieces} | {brandCode} | {typedEan} | {press: key} | {wait: ms} | {tap: 'time'} | {leave: true} (to no field) |
 // {scanBrands: [{id, name}]} | {tapRow: true} (the first brand in the open list) | {viewport: height} | {again: 'list'|'field'} | {toAgain: true} (Tab to it)
 async function keysScenario(item, form, application) {
     const tom = (name) => form.querySelector(`[name="puzzle_add_form[${name}]"]`).tomselect;
@@ -595,6 +596,7 @@ async function keysScenario(item, form, application) {
         if (step.keys) { keys(step.keys); }
         if (step.pieces) { form.querySelector('input[name$="[puzzlePiecesCount]"]').value = step.pieces; }
         if (step.brandCode) { form.querySelector('input[name*="[puzzleBrandCodes]"]').value = step.brandCode; }
+        if (step.typedEan) { form.querySelector('input[name*="[puzzleEans]"]').value = step.typedEan; }
         if (step.press) { press(step.press); }
         if (step.again) { form.querySelector(step.again === 'list' ? '.ts-dropdown > .ts-list-failed button' : '[data-testid="list-failed"] button').click(); }
         if (step.toAgain) { form.querySelector('[data-testid="list-failed"] button').focus(); }

@@ -1001,6 +1001,7 @@ final class AddFormListsScriptTest extends TestCase
         yield 'two of that name' => [[$shop, self::puzzle(self::OTHER_PUZZLE, 'Flower Shop', 1000)], ['wait' => 20]];
         yield 'other pieces' => [[$shop], ['pieces' => '1000']];
         yield 'a brand code typed' => [[$shop], ['brandCode' => '12345']];
+        yield 'a barcode typed' => [[$shop], ['typedEan' => '4005556147090']];
     }
 
     public function testComingBackToPuzzleAsksForAFailedListAgain(): void

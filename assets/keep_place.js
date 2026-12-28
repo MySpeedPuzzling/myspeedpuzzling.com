@@ -51,6 +51,8 @@ export function putBack(frame, place) {
     }
 }
 
+const LATE_PICTURE_MS = 3000;
+
 const scrollerOf = (element) => {
     const { ownerDocument: page } = element;
 
@@ -99,12 +101,30 @@ export function holdStill(place, change) {
     scroller.style.setProperty('overflow-anchor', 'none');
     change();
 
-    const moved = seen.getBoundingClientRect().top - before;
+    const putItBack = () => {
+        const moved = seen.getBoundingClientRect().top - before;
 
-    // Gone with the change = nothing to hold on to
-    if (Math.abs(moved) >= 1 && seen.isConnected && seen.getClientRects().length > 0) {
-        scroller.scrollTo({ top: scroller.scrollTop + moved, behavior: 'instant' });
-    }
+        // Gone with the change = nothing to hold on to
+        if (Math.abs(moved) >= 1 && seen.isConnected && seen.getClientRects().length > 0) {
+            scroller.scrollTo({ top: scroller.scrollTop + moved, behavior: 'instant' });
+        }
+    };
+    putItBack();
+
+    // A chosen puzzle's picture has no height until it is here. Told before the page is drawn; who scrolls is left alone
+    let left = scroller.scrollTop;
+    const watcher = new view.ResizeObserver(() => {
+        if (Math.abs(scroller.scrollTop - left) > 1) {
+            watcher.disconnect();
+
+            return;
+        }
+
+        putItBack();
+        left = scroller.scrollTop;
+    });
+    watcher.observe(place);
+    view.setTimeout(() => watcher.disconnect(), LATE_PICTURE_MS);
 
     view.requestAnimationFrame(() => view.requestAnimationFrame(() => scroller.style.removeProperty('overflow-anchor')));
 }

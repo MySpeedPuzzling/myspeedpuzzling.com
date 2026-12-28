@@ -223,7 +223,7 @@ $skill-advanced: #5a8ec8 !default;
 $skill-expert: #4a53b0 !default;
 $skill-master: #be3a30 !default;
 $skill-legend: #1a1a2e !default;
-$skill-word: $white !default; // on a badge in the colour of the level
+$skill-word: $page !default; // on a badge in the colour of the level: white, dark in the dark
 
 :root {
   --rank-locked: #999;

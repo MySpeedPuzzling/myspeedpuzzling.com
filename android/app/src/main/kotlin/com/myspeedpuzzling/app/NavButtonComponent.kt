@@ -252,6 +252,8 @@ class NavButtonComponent(
             }
         }
         showBadges()
+        // After the buttons on the left, which may be new
+        (delegate.destination as? MspWebFragment)?.pageName?.place(toolbar)
 
         // Tapped before the page connected: now the page can answer
         prefill?.pendingTap?.let { id -> buttons.firstOrNull { it.id == id }?.let { tap(it) } }

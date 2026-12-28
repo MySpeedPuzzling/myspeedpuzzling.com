@@ -1,0 +1,50 @@
+import { askNative } from './native_bridge.js';
+
+/*
+ * "Back is free" and "open the next page" said in one moment: the iPhone may open the page first, then gives its swipe back
+ * in the middle of the change of screens, and the swipe stays dead on the new one (docs/features/mobile-apps/native-chrome.md
+ * "Leaving a page that held Back"). So a visit proposed right after "Back is free" waits for the answer to a question asked in
+ * between - the app takes both in turn. The website and Android never wait.
+ */
+
+// No answer: the visit goes anyway, a link is never dead. As long as the app itself waits for a page (LeaveGuardState.patience)
+export const PATIENCE_MS = 1000;
+
+let asking = null;
+
+/** Called by the leave guard once it has said that Back is free */
+export function visitsWaitUntilBackIsFree() {
+    const adapter = window.Turbo?.session?.adapter;
+
+    if (window.nativePlatform !== 'ios' || typeof adapter?.visitProposedToLocation !== 'function') {
+        return;
+    }
+
+    asking?.goOn();
+    let visit = null;
+    const mine = {
+        goOn() {
+            if (asking !== mine) {
+                return;
+            }
+
+            asking = null;
+            clearTimeout(limit);
+            // The app's own again, it stands on the prototype
+            delete adapter.visitProposedToLocation;
+
+            if (visit !== null) {
+                adapter.visitProposedToLocation(...visit);
+            }
+        },
+    };
+    // With all it came with: a redirect after a form brings its page along. Two taps: the later one
+    adapter.visitProposedToLocation = (...proposal) => {
+        visit = proposal;
+    };
+    const limit = setTimeout(() => mine.goOn(), PATIENCE_MS);
+    asking = mine;
+
+    // Copies nothing: without a picture the app only answers. No answer: the limit
+    askNative('image-actions', 'copy', {}, PATIENCE_MS).then(() => mine.goOn(), () => {});
+}

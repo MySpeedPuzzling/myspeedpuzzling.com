@@ -117,6 +117,8 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
 - [ ] After 28 February: the pages of online events, the Results desk and the participants sheet get the dim of all others: `assets/native_window_dim.js`,
   `dim-as-before` in `_native-app.scss` (a second window makes those pages darker until then) / `_window.scss` / `native_window_strips.js` and its test go.
   With it `PAGES_AS_BEFORE`, which `assets/give_focus.js` asks too: no ring after a tap on those pages either
+- [ ] After 28 February: a page of an online event that held Back and leaves waits for the iPhone too, else its swipe back can stay dead on the next page:
+  `isPageAsBefore()` in `native_leave_guard_controller.js` goes (stage, control room, the panels of the compete page)
 - [ ] After 28 February: the Results desk and the participants sheet turn dark with the site: `OnlineEventPages::STAYS_LIGHT` goes, both bundled path
   configurations are written anew; first the light colours typed in `_results-desk.scss` and the sheet move and both pages get a look in the dark
 - [ ] Results overview and Results desk (table, folds, filter pills, part titles): after 28 February, together with the pages of

@@ -617,6 +617,15 @@ asks too, with the page's own window - one question everywhere, no texts in the 
 - **Never a dead Back**: the page says `asked` at once. Without it the shell leaves after a second (the page's process ended,
   it hangs); a new visit or an error screen releases Back on Android at once. A question nobody answered never stays
   waiting (`giveUp`), else it would swallow every later Back.
+- **Leaving a page that held Back** (2026-12-28, web only): after "Discard" the swipe back was dead on the next page of the
+  iPhone, a second swipe too (the arrow worked). "Back is free" and "open the next page" left the page in one moment;
+  `LeaveGuardComponent.swift` handles the first in a `Task`, so the new screen could come first, and a swipe given back in the
+  middle of the change of screens stays dead. So the guard says "Back is free" before the visit (`turbo:before-visit`) and
+  `native_way_out.js` holds the visit back until the app has answered a question asked in between (`image-actions` `copy`
+  without a picture: `failed`, nothing is copied; in every iPhone app since 1.1.0, the hold only since 1.2.1). The app takes
+  both in turn, so its answer says that Back is free. No answer within a second: the visit goes anyway. A page needs nothing
+  for it: end the hold, then visit. The website and Android leave at once, as before; so do the pages of online events until
+  March 2027 (`body.links-as-before`).
 - A second tap on Me still goes to the menu (above) - no question there.
 - **The host on air** (2026-12-22, web only): the stage page and the control room with its call open hold Back the same way
   while the host is seen or heard ("You're on air." - `on_air_guard.js`, venue-parts.md §3 "As built: the host stays on

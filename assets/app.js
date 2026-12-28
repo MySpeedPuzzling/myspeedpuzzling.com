@@ -66,6 +66,7 @@ import { installNativeUnsavedWork } from './native_unsaved_work.js';
 import { installNativeVisitLimit } from './native_visit_limit.js';
 import { installNativeTabFront } from './native_tab_front.js';
 import { installNativeHorizontalScroll } from './native_horizontal_scroll.js';
+import { installNativeWindowPull } from './native_window_pull.js';
 import { installViewerLockRelease } from './viewer_lock.js';
 import { installStaleScrollLockRelease } from './stale_scroll_lock.js';
 import { installLeftPageRelease } from './left_page_release.js';
@@ -173,6 +174,11 @@ installLeftPageRelease(document, [Modal, Dropdown, Collapse, Tab]);
 // page (native_horizontal_scroll.js) - Hotwire Android only spares vertical scrollers
 if (window.nativePlatform === 'android') {
     installNativeHorizontalScroll(window);
+}
+
+// A finger on a window's head or on the dim never pulls away the iPhone app's own sheet under it (native_window_pull.js)
+if (window.nativePlatform === 'ios') {
+    installNativeWindowPull(window);
 }
 
 // The apps' page cache (class A pages, NativeSnapshotPolicy): the rules that keep Turbo's copies honest - Hotwire iOS

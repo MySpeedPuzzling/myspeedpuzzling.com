@@ -21,6 +21,8 @@ page behind is dimmed in our dark blue.
   A question keeps its buttons in view there too: it has no ×, so a text that ends at its lower edge would show no way out.
   A form folded away in a `<details data-holds-the-form>` takes the buttons with it until it is opened.
 - Where only the content scrolls, a line shows under the title as soon as something lies under it, and one above the buttons.
+- Over one of the iPhone app's own sheets (sign-in, sign-up) a finger that moves down on the head or on the dimmed page stays in
+  the window: a pull moves only what lies on top, never the sheet under it ([polish.md](../features/mobile-apps/polish.md#a-pull-on-a-window-over-the-apps-own-sheet-2026-12-28)).
 - What does not work or was refused stands first, right under the head: above the buttons a tall window would hide it.
 
 ## A sheet from the bottom

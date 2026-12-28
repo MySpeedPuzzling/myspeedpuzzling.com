@@ -287,6 +287,7 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
     override func visitableDidRender() {
         super.visitableDidRender()
         loading.pageRendered(in: visitableView.webView)
+        PageName.rendered(visitableView.webView?.url, on: navigationItem)
         pageLook.rendered()
         pageCoversGround()
         NotificationCenter.default.post(name: Self.didRender, object: self)

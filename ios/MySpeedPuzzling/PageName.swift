@@ -11,7 +11,7 @@ final class PageNameComponent: BridgeComponent {
         guard message.event == "state", let state: PageName.State = message.data() else { return }
         Task { @MainActor in
             guard let screen = self.delegate?.destination as? UIViewController else { return }
-            PageName.show(PageName.text(state), on: screen.navigationItem)
+            PageName.show(PageName.text(state), of: message.metadata?.url, on: screen.navigationItem)
         }
     }
 }
@@ -25,7 +25,13 @@ enum PageName {
         let gone: Bool?
     }
 
-    private static let names = NSMapTable<UINavigationItem, NSString>.weakToStrongObjects()
+    private final class Shown {
+        let name: String?
+        let page: String?
+        init(name: String?, page: String?) { (self.name, self.page) = (name, page) }
+    }
+
+    private static let names = NSMapTable<UINavigationItem, Shown>.weakToStrongObjects()
 
     /// Pure: what the bar shows for a state, nil = the empty middle
     nonisolated static func text(_ state: State) -> String? {
@@ -33,12 +39,28 @@ enum PageName {
         return name
     }
 
-    static func of(_ item: UINavigationItem) -> String? { names.object(forKey: item) as String? }
+    static func of(_ item: UINavigationItem) -> String? { names.object(forKey: item)?.name }
 
-    static func show(_ name: String?, on item: UINavigationItem) {
-        guard of(item) != name else { return }
-        names.setObject(name as NSString?, forKey: item)
+    /// `page`: the address of the page that says it
+    static func show(_ name: String?, of page: String?, on item: UINavigationItem) {
+        let before = of(item)
+        names.setObject(Shown(name: name, page: page), forKey: item)
+        guard before != name else { return }
         (item.titleView as? BarMiddle)?.show(name, animated: true)
+    }
+
+    /// A page is on the screen: the name of another one before it goes. A page without a name sends nothing at all; one that has
+    /// one may have sent it before this
+    static func rendered(_ page: URL?, on item: UINavigationItem) {
+        guard let shown = names.object(forKey: item), shown.name != nil, !samePage(shown.page, page?.absoluteString) else { return }
+        names.removeObject(forKey: item)
+        (item.titleView as? BarMiddle)?.show(nil, animated: false)
+    }
+
+    /// Pure: the same page, whatever its anchor
+    nonisolated static func samePage(_ one: String?, _ other: String?) -> Bool {
+        guard let one, let other else { return false }
+        return one.prefix { $0 != "#" } == other.prefix { $0 != "#" }
     }
 }
 

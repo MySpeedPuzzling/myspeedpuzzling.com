@@ -13,7 +13,7 @@ final class PageNameAndIconNumberTests: XCTestCase {
     /// The page may speak before its buttons come, and after them
     func testTheNameSurvivesTheButtonsComingLater() throws {
         let item = UINavigationItem()
-        PageName.show("Puzzle 1", on: item)
+        PageName.show("Puzzle 1", of: "https://a.test/en/puzzle/1", on: item)
         let bar = NavBarItems(data: .init(layout: "no-title", title: "Puzzle 1", searchPlaceholder: nil, buttons: []), title: "Puzzle 1")
         bar.install(on: item)
         let middle = try XCTUnwrap(item.titleView as? BarMiddle)
@@ -21,8 +21,18 @@ final class PageNameAndIconNumberTests: XCTestCase {
         XCTAssertEqual(middle.accessibilityLabel, "Puzzle 1", "said once, by the middle")
         XCTAssertGreaterThan(middle.intrinsicContentSize.width, 40)
 
-        PageName.show(nil, on: item)
+        PageName.show(nil, of: "https://a.test/en/puzzle/1", on: item)
         XCTAssertNil(middle.shownName)
+    }
+
+    /// A page without a name sends nothing: the name of the page before it must not stay
+    func testAnotherPageInTheSameScreenTakesTheNameAway() {
+        let item = UINavigationItem()
+        PageName.show("Puzzle 1", of: "https://a.test/en/puzzle/1", on: item)
+        PageName.rendered(URL(string: "https://a.test/en/puzzle/1#comments"), on: item)
+        XCTAssertEqual(PageName.of(item), "Puzzle 1", "the page that said it")
+        PageName.rendered(URL(string: "https://a.test/en/puzzle/2"), on: item)
+        XCTAssertNil(PageName.of(item))
     }
 
     func testTheIconCountsMessagesAndNews() {

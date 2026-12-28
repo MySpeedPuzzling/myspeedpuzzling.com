@@ -32,6 +32,22 @@
   "for_organizers": "主催者向け"
   "feature_requests": "機能リクエスト"
   "community": "コミュニティ"
+"appearance":
+  "title": "外観"
+  "auto": "自動"
+  "light": "ライト"
+  "dark": "ダーク"
+  "follows":
+    "phone": "スマホの設定に合わせます"
+    "device": "端末の設定に合わせます"
+  "only":
+    "browser": "このブラウザだけの設定です。"
+    "phone": "このスマホだけの設定です。"
+    "device": "この端末だけの設定です。"
+  "now_follows":
+    "phone": "スマホに合わせてダーク表示になりました。"
+    "device": "端末に合わせてダーク表示になりました。"
+  "change": "変更"
 "accessibility":
   "toggle_navigation": "ナビゲーション切替"
   "barcode_scanner": "バーコードスキャン"

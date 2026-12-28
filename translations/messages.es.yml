@@ -32,6 +32,22 @@
   "for_organizers": "Para organizadores"
   "feature_requests": "Sugerencias"
   "community": "Comunidad"
+"appearance":
+  "title": "Apariencia"
+  "auto": "Automático"
+  "light": "Claro"
+  "dark": "Oscuro"
+  "follows":
+    "phone": "Como en tu móvil"
+    "device": "Como en tu dispositivo"
+  "only":
+    "browser": "Solo en este navegador."
+    "phone": "Solo en este móvil."
+    "device": "Solo en este dispositivo."
+  "now_follows":
+    "phone": "Ahora en oscuro, como tu móvil."
+    "device": "Ahora en oscuro, como tu dispositivo."
+  "change": "Cambiar"
 "accessibility":
   "toggle_navigation": "Alternar navegación"
   "barcode_scanner": "Escanear código de barras"

@@ -567,7 +567,8 @@
             <div hidden data-controller="announcement-modal" data-announcement-modal-url-value="{{ path('claim_announcement_modal', {_locale: app.request.locale, modal: announcement.value}) }}"></div>
         {% endif %}
 
-        {{ include('membership/_members_only_window.html.twig') }}
+        {{ include('membership/_members_only_window.html.twig') }}{% if not native_modal_page and appearance_may_tell() %}{{ include('_dark_notice.html.twig') }}{% endif %}
+
 
         {# The one sheet of the personal time estimates on list rows (docs/features/insights/estimates.md) - members only #}{% if logged_user.profile is not null and logged_user.profile.activeMembership %}{{ include('insights/estimate/_sheet.html.twig') }}{# the line-up sheet: for a member with line-ups, and on the puzzle page for everybody (its Pair / Team tab offers "Choose people…" to a member without line-ups too) #}{% if is_web() and not logged_user.profile.timePredictionsOptedOut and (logged_user.profile.hasLineUps or app.request.attributes.get('_canonical_route', currentRoute) == 'puzzle_detail') %}{{ include('insights/line_up/_sheet.html.twig') }}{% endif %}{% endif %}{% if old_global_search %}<div class="global-search-overlay" data-global-search-target="overlay"></div>{% endif %}{% if site_search_web and currentRoute != 'site_search' %}{{ include('site_search/_overlay.html.twig') }}{% endif %}
 

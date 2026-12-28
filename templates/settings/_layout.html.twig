@@ -19,12 +19,14 @@
 {% block settings_title %}{% endblock %}
 
 {% block content %}
-    <div class="settings{{ is_web() ? ' settings-web' }}">
-        {% if is_web() %}
+    {# settings_alone: a page also for people without an account, who have no other settings #}
+    {% set has_list = is_web() and not settings_alone|default(false) %}
+    <div class="settings{{ has_list ? ' settings-web' }}">
+        {% if has_list %}
             {{ include('settings/_nav.html.twig', {current: settings_page}, with_context = false) }}
         {% endif %}
         <div class="settings-main">
-            <p class="web-back settings-back{{ settings_parent.always|default(false) ? ' is-always' }}"><a class="text-decoration-none" href="{{ settings_parent.url|default(path('settings')) }}"><i class="bi bi-chevron-left" aria-hidden="true"></i>{{ settings_parent.label|default('settings.title'|trans) }}</a></p>
+            {% if not settings_alone|default(false) %}<p class="web-back settings-back{{ settings_parent.always|default(false) ? ' is-always' }}"><a class="text-decoration-none" href="{{ settings_parent.url|default(path('settings')) }}"><i class="bi bi-chevron-left" aria-hidden="true"></i>{{ settings_parent.label|default('settings.title'|trans) }}</a></p>{% endif %}
             <div class="ns ns-{{ ns_platform }}{{ settings_wide|default(false) ? ' ns-wide' }}" data-testid="settings-{{ settings_page }}"
                  data-controller="settings-page"{% block settings_page_attributes %}{% endblock %}>
                 <h1 class="page-title ns-title">{{ block('settings_title') }}</h1>

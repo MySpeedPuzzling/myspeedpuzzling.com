@@ -32,6 +32,22 @@
   "for_organizers": "Für Veranstalter"
   "feature_requests": "Feature-Vorschläge"
   "community": "Community"
+"appearance":
+  "title": "Darstellung"
+  "auto": "Automatisch"
+  "light": "Hell"
+  "dark": "Dunkel"
+  "follows":
+    "phone": "Wie auf deinem Handy"
+    "device": "Wie auf deinem Gerät"
+  "only":
+    "browser": "Nur in diesem Browser."
+    "phone": "Nur auf diesem Handy."
+    "device": "Nur auf diesem Gerät."
+  "now_follows":
+    "phone": "Jetzt dunkel, wie dein Handy."
+    "device": "Jetzt dunkel, wie dein Gerät."
+  "change": "Ändern"
 "accessibility":
   "toggle_navigation": "Navigation umschalten"
   "barcode_scanner": "Barcode scannen"

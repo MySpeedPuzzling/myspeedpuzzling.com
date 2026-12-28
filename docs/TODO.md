@@ -17,6 +17,12 @@ that would otherwise be forgotten. Newest section on top.
 
 - [ ] Players' reports have no number: neither in the moderators' list (`_admin_menu_items.html.twig` "Reports") nor in "Waiting for a moderator" (`AdminQueueCounts::waitingFor()`). An admin can read that nothing waits while a report does.
 
+## The page "Appearance" (`docs/features/dark-mode.md` "The page", 2026-12-28)
+On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandbox with `admins`):
+- [ ] The word before the arrow in the apps' menu after a change and Back (the menu stays loaded behind the page)
+- [ ] The message on the first dark page: not in a tab nobody looks at, and above the tab bar
+- [ ] "Change" in the message, tapped while a sheet had been open
+
 ## Safari 15 (`.claude/rules/frontend.md` "Scripts run in Safari 15", 2026-12-27)
 - [ ] A few windows of the organiser pages open with `showModal()`, which Safari before 15.4 does not have (participants sheet, `round_common.js`, `league_puzzle_plan_controller.js`): the window does not open there
 

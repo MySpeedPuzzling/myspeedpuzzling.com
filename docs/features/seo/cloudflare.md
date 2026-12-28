@@ -18,7 +18,7 @@ Status: **deferred** (2026-07). DNS is already on Cloudflare; all traffic curren
 | Concern | What to check |
 |---|---|
 | **Mercure SSE** (`/.well-known/mercure`) | Cloudflare buffers/limits long-lived connections on some plans. Options: keep HTML host proxied but route Mercure via a grey-cloud subdomain (e.g. `mercure.myspeedpuzzling.com`), or verify SSE passes through (Cloudflare supports SSE, but idle timeout ~100s — Mercure reconnects handle this if heartbeats are configured). Test stopwatch/live features end-to-end. |
-| **HTML caching** | Do NOT edge-cache HTML initially — responses are `Cache-Control: private` anyway (anonymous sessions). Assets only. |
+| **HTML caching** | Do NOT edge-cache HTML initially — responses are `Cache-Control: private` anyway (anonymous sessions). Assets only. (Since then guests' pages say `public, s-maxage=60`. Before any of them is stored, requests with the cookies `PHPSESSID`, `REMEMBERME` or `msp_look` must go past the store: `docs/features/dark-mode.md`.) |
 | **imgproxy host** (`img.myspeedpuzzling.com`) | Also worth proxying (34.5k puzzle photos). Verify the duplicate Cache-Control/Vary headers noted in the image audit don't confuse edge caching; fix headers first. |
 | **Real client IPs** | FrankenPHP/Caddy must be configured to trust Cloudflare's IP ranges (`CF-Connecting-IP`) or logs/rate-limits in the app see Cloudflare IPs. |
 | **ACME/TLS** | Origin certs: switch to Cloudflare origin certificate or keep Let's Encrypt with DNS-01 (HTTP-01 breaks behind proxy unless configured). |

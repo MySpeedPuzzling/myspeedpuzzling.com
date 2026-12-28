@@ -88,24 +88,7 @@ Encore
     .enableIntegrityHashes(Encore.isProduction())
 
     .enablePostCssLoader((options) => {
-        options.postcssOptions = {
-            plugins: [
-                // Replace font-display:block with swap for faster text rendering
-                {
-                    postcssPlugin: 'font-display-swap',
-                    Declaration: {
-                        'font-display': (decl) => {
-                            if (decl.value === 'block') {
-                                decl.value = 'swap';
-                            }
-                        },
-                    },
-                },
-                // Hover styles only where something hovers: a tap on a touch screen left :hover stuck (assets/build/postcss-hover-only.js)
-                require('./assets/build/postcss-hover-only.js'),
-                require('autoprefixer'),
-            ],
-        };
+        options.postcssOptions = { plugins: require('./assets/build/postcss-plugins.js')() };
     })
 
     // The video SDK gets a `navigator` of its own that knows no device names (assets/build/realtimekit-navigator-loader.js)

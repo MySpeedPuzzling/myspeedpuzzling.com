@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\Native;
 
 use SpeedPuzzling\Web\Controller\Native\NativeShortcutController;
+use SpeedPuzzling\Web\Services\OnlineEventPages;
 use SpeedPuzzling\Web\Value\Platform;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouterInterface;
@@ -142,6 +143,18 @@ final readonly class NativePathConfiguration
         'result_picture',
         // The month recap's editor: pages are swiped and dragged (docs/features/month-recap.md)
         'month_recap',
+    ];
+
+    /**
+     * Pages with a layout of their own that keeps its one look: the year's story, paper and the organisers' guide. No
+     * dark sheet there and nothing told to the shell - the address says it (property `look`).
+     */
+    public const array LIGHT_LAYOUT_ROUTES = [
+        'puzzled_story',
+        'puzzled_public',
+        'collection_labels',
+        'league_puzzle_plan_print',
+        'organizer_guide',
     ];
 
     /**
@@ -496,6 +509,7 @@ final readonly class NativePathConfiguration
     public function __construct(
         private RouterInterface $router,
         private NativeAppLinks $appLinks,
+        private OnlineEventPages $onlineEventPages,
     ) {
     }
 
@@ -565,6 +579,8 @@ final readonly class NativePathConfiguration
                     'properties' => ['open_externally' => true],
                 ],
                 ['patterns' => $this->linkMenuOffPatterns(), 'properties' => ['link_menu' => false]],
+                // The whole address, never patternsFor(): `/en/collection/{id}/labels` would keep every collection light
+                ['patterns' => $this->exactPatternsFor($this->lightRoutes()), 'properties' => ['look' => 'light']],
                 ...$this->tabRules(),
             ],
         ];
@@ -585,6 +601,31 @@ final readonly class NativePathConfiguration
             ...$this->exactPatternsFor(array_keys(self::DOWNLOAD_QUERIES), self::DOWNLOAD_QUERIES),
             self::LINK_MENU_SECRET_QUERY,
         ]));
+    }
+
+    /**
+     * Property `look: light` (docs/features/dark-mode.md): the addresses that never turn dark, so a shell paints its bars
+     * light before the page has loaded. Only pages: a form's own address or what a script reads is never opened.
+     *
+     * @return list<string> canonical names
+     */
+    private function lightRoutes(): array
+    {
+        $routes = [...self::LIGHT_LAYOUT_ROUTES, ...$this->onlineEventPages->routes()];
+        $pages = [];
+
+        foreach ($this->router->getRouteCollection()->all() as $name => $route) {
+            $canonicalName = $route->getDefault('_canonical_route');
+            $canonicalName = is_string($canonicalName) ? $canonicalName : $name;
+
+            $isPage = ($route->getMethods() === [] || in_array('GET', $route->getMethods(), true)) && !str_starts_with($route->getPath(), '/api/');
+
+            if ($isPage && in_array($canonicalName, $routes, true)) {
+                $pages[] = $canonicalName;
+            }
+        }
+
+        return array_values(array_unique($pages));
     }
 
     /**

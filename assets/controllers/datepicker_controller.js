@@ -79,7 +79,11 @@ export default class extends Controller {
     // Its calendar on <body> and its listeners on the document go with the fields (a Live re-render or a closed
     // modal takes the controller's element away)
     disconnect() {
-        this.element.querySelectorAll('.date-picker').forEach((picker) => picker._flatpickr?.destroy());
+        this.element.querySelectorAll('.date-picker').forEach((picker) => {
+            picker._flatpickr?.destroy();
+            // flatpickr leaves its mark on the field: with it a form that comes back (form_set_aside.js) gets no new one
+            delete picker._flatpickr;
+        });
     }
 }
 

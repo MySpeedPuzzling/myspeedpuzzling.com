@@ -4,11 +4,11 @@
 // cards on the white page always carry the soft shadow; nothing is stretched to equal heights.
 //
 
-$pstats-ink: $gray-900;
-$pstats-ink-2: $gray-700;
+$pstats-ink: $ink;
+$pstats-ink-2: $text;
 $pstats-muted: $text-soft;
-$pstats-line: $gray-300;
-$pstats-track: $gray-200;
+$pstats-line: $line;
+$pstats-track: $fill;
 $pstats-soft: $primary-tint;
 
 .pstats {
@@ -55,7 +55,7 @@ $pstats-soft: $primary-tint;
     height: 36px;
     border: 1px solid $pstats-line;
     border-radius: 50%;
-    background: $white;
+    background: $card;
     color: $pstats-ink;
 
     &:disabled {
@@ -71,7 +71,7 @@ $pstats-soft: $primary-tint;
     padding: 0 .875rem;
     border: 1px solid $pstats-line;
     border-radius: 999px;
-    background: $white;
+    background: $card;
     color: $pstats-ink;
     font-weight: $font-weight-medium;
     font-size: .9375rem;
@@ -107,7 +107,7 @@ $pstats-soft: $primary-tint;
     padding: 0 .75rem;
     border: 1px solid $pstats-line;
     border-radius: 999px;
-    background: $white;
+    background: $card;
     color: $pstats-ink-2;
     font-size: .8125rem;
 
@@ -180,7 +180,7 @@ $pstats-soft: $primary-tint;
         color: $white;
 
         &::after {
-            background: $white;
+            background: $card;
         }
     }
 

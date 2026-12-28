@@ -61,7 +61,7 @@ $list-edge-gap: .5rem;
 
       @if $gap {
         border-radius: 0;
-        box-shadow: 0 #{$list-edge-gap} 0 $gray-200, 0 (-$list-edge-gap) 0 $gray-200;
+        box-shadow: 0 #{$list-edge-gap} 0 $line-pale, 0 (-$list-edge-gap) 0 $line-pale;
       }
     }
 
@@ -106,7 +106,7 @@ $list-edge-gap: .5rem;
 @mixin white-card {
   border: 0;
   border-radius: $card-border-radius;
-  background: $white;
+  background: $card;
   box-shadow: $shadow-card;
 }
 
@@ -130,7 +130,7 @@ $list-edge-gap: .5rem;
 // A quiet part inside a card or a form: light grey, flat, no card in a card
 @mixin grey-tile {
   border-radius: 10px;
-  background: $gray-200;
+  background: $fill;
   box-shadow: none;
 }
 
@@ -167,7 +167,7 @@ $list-edge-gap: .5rem;
 }
 
 @mixin picture-light-shadow {
-  box-shadow: 0 2px 10px rgba($gray-900, .2);
+  box-shadow: 0 2px 10px rgba($shadow-tone, .2);
 }
 
 // Something chosen that has a 1 px edge of its own: with the line inside it the 2 px of $line-chosen
@@ -194,7 +194,7 @@ $list-edge-gap: .5rem;
 // Where the keyboard is (DESIGN.md "The Focus Rule"): one ring for everything that is pressed, only in :focus-visible. Inside
 // where it would be cut off or lie over a neighbour. A real outline, so it stays in the high contrast colours of Windows
 
-$focus-ring-color: var(--focus-ring, $gray-900) !default;
+$focus-ring-color: var(--focus-ring, $ink) !default;
 
 @mixin focus-ring($inside: false) {
   outline: 2px solid $focus-ring-color;
@@ -204,7 +204,7 @@ $focus-ring-color: var(--focus-ring, $gray-900) !default;
 // A button that can stand on coral, on dark or on a photo: a white line between it and the ring, seen there by itself
 @mixin focus-ring-white {
   @include focus-ring;
-  box-shadow: 0 0 0 2px $white;
+  box-shadow: 0 0 0 2px $behind;
 }
 
 // The green button that says yes or starts something (your own stopwatch, the moderators' pages): dark enough for its white words
@@ -214,5 +214,5 @@ $focus-ring-color: var(--focus-ring, $gray-900) !default;
   --#{$prefix}btn-hover-bg: #{$success-ink};
   --#{$prefix}btn-hover-border-color: #{$success-ink};
   --#{$prefix}btn-active-bg: #{shade-color($success-ink, 15%)};
-  --#{$prefix}btn-active-border-color: #{shade-color($success-ink, 15%)};
+  --#{$prefix}btn-active-border-color: #{word-shade($success-ink, 15%)};
 }

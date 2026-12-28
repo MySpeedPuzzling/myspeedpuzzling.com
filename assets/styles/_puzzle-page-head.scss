@@ -2,8 +2,8 @@
 // name, "500 pieces · Brand", one line of facts, the buttons in one row and the chips - one centred column. From 992 px the
 // same column (340 px) stands left of the rankings.
 
-$puzzle-head-text: $gray-700;
-$puzzle-head-chip-ground: $gray-200;
+$puzzle-head-text: $text;
+$puzzle-head-chip-ground: $fill;
 // From the box to the name under it
 $puzzle-head-gap: .75rem;
 
@@ -89,7 +89,7 @@ $puzzle-head-gap: .75rem;
     line-height: 1;
 
     &:hover {
-        color: $gray-900;
+        color: $ink;
     }
 }
 
@@ -124,7 +124,7 @@ $puzzle-head-gap: .75rem;
     font-size: 1.375rem;
     font-weight: 500;
     line-height: 1.2;
-    color: $gray-900;
+    color: $ink;
     text-wrap: balance;
 }
 
@@ -187,7 +187,7 @@ $puzzle-head-gap: .75rem;
     }
 
     @at-root a#{&}:hover {
-        color: $gray-900;
+        color: $ink;
         text-decoration: underline;
     }
 
@@ -278,12 +278,12 @@ $puzzle-head-gap: .75rem;
     }
 
     &.is-on {
-        color: $gray-900;
+        color: $ink;
         font-weight: 500;
     }
 
     &:hover {
-        color: $gray-900;
+        color: $ink;
     }
 
     &:focus-visible {
@@ -311,7 +311,7 @@ $puzzle-head-gap: .75rem;
     transition: transform .1s;
 
     .is-on > & {
-        background: $white;
+        background: $card;
         box-shadow: $shadow-chosen;
     }
 }
@@ -484,7 +484,7 @@ $puzzle-head-gap: .75rem;
     border: 0;
     border-radius: 50rem;
     background: $puzzle-head-chip-ground;
-    color: $gray-900;
+    color: $ink;
     font: inherit;
     font-size: .875rem;
     font-weight: 500;
@@ -505,8 +505,8 @@ $puzzle-head-gap: .75rem;
     }
 
     &:hover {
-        background: $gray-300;
-        color: $gray-900;
+        background: $track;
+        color: $ink;
     }
 
     .own-icon {

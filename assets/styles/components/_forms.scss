@@ -132,7 +132,7 @@ input[type="search"]::-webkit-search-results-decoration {
   }
   &.status-success {
     background-color: rgba($success, .1);
-    color: darken($success, 10%);
+    color: word-darken($success, 10%);
   }
   &.status-error {
     background-color: rgba($danger, .1);
@@ -231,7 +231,7 @@ input[type="search"]::-webkit-search-results-decoration {
   .file-drop-icon {
     display: block;
     margin-bottom: 4px;
-    color: $gray-500;
+    color: $pale;
     font-size: $font-size-xl;
     line-height: 100%;
 
@@ -268,7 +268,7 @@ input[type="search"]::-webkit-search-results-decoration {
   }
 
   &:hover {
-    border-color: darken($input-border-color, 7%);
+    border-color: word-darken($input-border-color, 7%);
   }
 }
 
@@ -329,7 +329,7 @@ input[type="search"]::-webkit-search-results-decoration {
   overflow: hidden;
   border: 1px solid $border-color;
   border-radius: $border-radius;
-  background: $gray-200;
+  background: $fill;
   color: $text-soft;
 
   img {
@@ -393,7 +393,7 @@ input[type="search"]::-webkit-search-results-decoration {
   border: 0;
   border-radius: 50%;
   background: rgba($white, .9);
-  color: $gray-900;
+  color: $ink;
   font-size: .75rem;
   line-height: 22px;
   text-align: center;
@@ -438,9 +438,9 @@ input[type="search"]::-webkit-search-results-decoration {
   width: 22px;
   height: 22px;
   padding: 0;
-  border: 3px solid $white;
+  border: 3px solid $behind;
   border-radius: 50%;
-  background-color: $gray-200;
+  background-color: $fill;
   background-size: 8px;
   opacity: 1;
   z-index: 2;

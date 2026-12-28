@@ -1,0 +1,1706 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+                        <title>How XP &amp; Levels work – MySpeedPuzzling</title>
+
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+
+                                                                                                                                        
+        <meta name="description" content="Join the world&#039;s largest speed puzzling community. Track jigsaw puzzle solve times, climb global leaderboards, and find competitions near you.">
+        <meta name="format-detection" content="telephone=no">
+        <meta name="turbo-cache-control" content="no-cache">
+                <meta name="turbo-prefetch" content="false">
+
+                <meta name="robots" content="index, follow">
+                <script>
+        (function () {
+            var MAX_HEALS = 2;
+            var MAX_REPORTS = 3;
+
+            function read(key) {
+                try { return window.sessionStorage.getItem(key); } catch (e) { return undefined; }
+            }
+
+            function write(key, value) {
+                try { window.sessionStorage.setItem(key, value); return true; } catch (e) { return false; }
+            }
+
+                        var storedHeals = read('msp-asset-heal');
+            var heals = storedHeals === undefined ? null : (parseInt(storedHeals || '0', 10) || 0);
+            var reportedBefore = read('msp-asset-reported') === '1';
+            var reloadedByUs = false;
+            try { reloadedByUs = !!(window.history.state && window.history.state.mspAssetHeal); } catch (e) {}
+
+            var mayHeal = heals !== null && heals < MAX_HEALS && !!window.caches && !!window.fetch
+                && !(reloadedByUs && heals === 0);
+
+            var failures = [];
+            var seen = {};
+            var sent = 0;
+            var healing = false;
+
+            function verdicts() {
+                try { return JSON.parse(read('msp-asset-refetch') || '{}') || {}; } catch (e) { return {}; }
+            }
+
+            function send(failure, isHealing, verdict) {
+                if (failure.sent || sent >= MAX_REPORTS || !navigator.sendBeacon) return;
+                failure.sent = true;
+                sent++;
+
+                var meta = document.querySelector('meta[name="msp-rendered-at"]');
+                try {
+                    navigator.sendBeacon('/-/asset-load-failure', JSON.stringify({
+                        v: 2,
+                        url: failure.url,
+                        page: window.location.pathname,
+                        controlled: !!(navigator.serviceWorker && navigator.serviceWorker.controller),
+                        retry: heals !== null && heals > 0,
+                        healing: isHealing,
+                        refetch: verdict || '',
+                        rendered: meta ? parseInt(meta.getAttribute('content'), 10) || 0 : 0,
+                        webdriver: navigator.webdriver === true
+                    }));
+                } catch (e) {}
+            }
+
+                        function refetch(failure) {
+                return Promise.race([download(failure), new Promise(function (resolve) {
+                    window.setTimeout(function () { resolve('timeout'); }, 10000);
+                })]);
+            }
+
+            function download(failure) {
+                return window.fetch(failure.url, { cache: 'reload', credentials: 'same-origin' }).then(function (response) {
+                    var subtle = window.crypto && window.crypto.subtle;
+                    if (!response.ok) return 'http-' + response.status;
+                    if (!subtle || !window.btoa || !window.Uint8Array || failure.integrity.indexOf('sha384-') !== 0) return 'fetched';
+
+                    return response.arrayBuffer().then(function (body) {
+                        return subtle.digest('SHA-384', body);
+                    }).then(function (digest) {
+                        var bytes = new Uint8Array(digest);
+                        var binary = '';
+                        for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+                        return failure.integrity.split(/\s+/).indexOf('sha384-' + window.btoa(binary)) === -1 ? 'corrupt' : 'intact';
+                    });
+                }, function () {
+                    return 'unreachable';
+                }).then(null, function () {
+                    return 'fetched';
+                });
+            }
+
+            function reload() {
+                                try {
+                    var state = window.history.state;
+                    var marked = {};
+                    if (state && typeof state === 'object') {
+                        for (var key in state) {
+                            if (Object.prototype.hasOwnProperty.call(state, key)) marked[key] = state[key];
+                        }
+                    }
+                    marked.mspAssetHeal = heals + 1;
+                    window.history.replaceState(marked, '');
+                } catch (e) {
+                    return;
+                }
+                window.location.reload();
+            }
+
+                        function heal() {
+                if (healing) return;
+                healing = true;
+
+                if (!write('msp-asset-heal', String(heals + 1))) {
+                    mayHeal = false;
+                    for (var i = 0; i < failures.length; i++) send(failures[i], false, '');
+                    return;
+                }
+
+                window.caches.keys().then(function (cacheNames) {
+                    return Promise.all(cacheNames.map(function (cacheName) {
+                        return window.caches.open(cacheName).then(function (cache) {
+                            return cache.keys().then(function (requests) {
+                                return Promise.all(requests.filter(function (cachedRequest) {
+                                    return cachedRequest.url.indexOf('/build/') !== -1;
+                                }).map(function (cachedRequest) {
+                                    return cache.delete(cachedRequest);
+                                }));
+                            });
+                        });
+                    }));
+                }).then(null, function () {}).then(function () {
+                    var batch = failures.slice(0, MAX_REPORTS);
+
+                    return Promise.all(batch.map(refetch)).then(function (results) {
+                        var stored = verdicts();
+                        for (var i = 0; i < batch.length; i++) {
+                            stored[batch[i].url] = results[i];
+                            send(batch[i], true, results[i]);
+                        }
+                        write('msp-asset-refetch', JSON.stringify(stored));
+                    });
+                }).then(null, function () {}).then(function () {
+                    for (var i = 0; i < failures.length; i++) send(failures[i], true, '');
+                    reload();
+                });
+            }
+
+            function fail(assetUrl, integrity) {
+                if (!assetUrl || assetUrl.indexOf('/build/') === -1 || seen[assetUrl]) return;
+                seen[assetUrl] = true;
+
+                var failure = { url: assetUrl, integrity: integrity || '', sent: false };
+                failures.push(failure);
+
+                if (mayHeal) {
+                    heal();
+                } else if (!reportedBefore) {
+                                        send(failure, false, verdicts()[assetUrl]);
+                    write('msp-asset-reported', '1');
+                }
+            }
+
+            window.addEventListener('error', function (event) {
+                var element = event.target;
+                if (!element || !element.tagName) return;
+                if (element.tagName !== 'SCRIPT' && element.tagName !== 'LINK') return;
+                fail(element.src || element.href || '', element.getAttribute('integrity'));
+            }, true);
+
+                        window.addEventListener('load', function () {
+                var links = document.querySelectorAll('link[rel="stylesheet"]');
+
+                for (var i = 0; i < links.length; i++) {
+                    var href = links[i].href || '';
+                    if (href.indexOf('/build/') === -1) continue;
+
+                    var sheet;
+                    try { sheet = links[i].sheet; } catch (e) { continue; }
+                    if (sheet === null || sheet === undefined) { fail(href, links[i].getAttribute('integrity')); continue; }
+
+                                        try { if (sheet.cssRules.length === 0) fail(href, links[i].getAttribute('integrity')); } catch (e) {}
+                }
+            });
+        })();
+        </script>
+
+                <meta name="msp-rendered-at" content="1798415898">        <script>
+        (function () {
+            var STALE_AFTER_SECONDS = 300;
+
+            try {
+                if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+                if (!window.fetch || !window.performance || !performance.getEntriesByType) return;
+
+                var meta = document.querySelector('meta[name="msp-rendered-at"]');
+                var renderedAt = meta ? parseInt(meta.getAttribute('content'), 10) : 0;
+                if (!renderedAt) return;
+
+                var navigation = performance.getEntriesByType('navigation')[0];
+                if (!navigation || (navigation.type !== 'navigate' && navigation.type !== 'reload')) return;
+
+                if (Date.now() / 1000 - renderedAt < STALE_AFTER_SECONDS) return;
+
+                fetch('/service-worker.js', { method: 'HEAD', cache: 'no-store' }).then(function (response) {
+                    var serverNow = Date.parse(response.headers.get('Date') || '') / 1000;
+                    var age = Math.round(serverNow - renderedAt);
+                    if (!(age >= STALE_AFTER_SECONDS)) return;
+
+                    var healed;
+                    try { healed = window.sessionStorage.getItem('msp-stale-heal') === '1'; }
+                    catch (e) { return; }
+
+                    if (navigator.sendBeacon) {
+                        navigator.sendBeacon('/-/stale-document', JSON.stringify({
+                            page: window.location.pathname,
+                            age: age,
+                            type: navigation.type,
+                            delivery: navigation.deliveryType || '',
+                            transferSize: navigation.transferSize,
+                            throughWorker: navigation.workerStart > 0,
+                            discarded: document.wasDiscarded === true,
+                            retry: healed
+                        }));
+                    }
+
+                    if (healed || !window.caches) return;
+                    try { window.sessionStorage.setItem('msp-stale-heal', '1'); } catch (e) { return; }
+
+                    // Drop this URL from every cache first, or a worker that
+                    // answers from one would hand the same copy straight back.
+                    window.caches.keys().then(function (cacheNames) {
+                        return Promise.all(cacheNames.map(function (cacheName) {
+                            return window.caches.open(cacheName).then(function (cache) {
+                                return cache.delete(window.location.href);
+                            });
+                        }));
+                    }).then(function () {
+                        window.location.reload();
+                    }, function () {
+                        window.location.reload();
+                    });
+                }, function () {});
+            } catch (e) {}
+        })();
+        </script><script>
+        (function () {
+            function madeBeforeSignOut() {
+                try {
+                    var signedOut = document.cookie.match(/(?:^|; )msp_signed_out=(\d+)/);
+                    var rendered = document.querySelector('meta[name="msp-rendered-at"]');
+
+                    return signedOut !== null && rendered !== null && parseInt(rendered.content, 10) <= parseInt(signedOut[1], 10);
+                } catch (e) {
+                    return false;
+                }
+            }
+
+            function askTheServer() {
+                document.documentElement.style.visibility = 'hidden';
+                window.location.reload();
+            }
+
+            var navigation = window.performance && performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+
+            // Turbo runs this in a document that is complete, before it swapped the meta: only real page loads count
+            if (document.readyState === 'loading' && navigation && navigation.type !== 'reload' && madeBeforeSignOut()) {
+                askTheServer();
+            }
+
+            window.addEventListener('pageshow', function (event) {
+                if (event.persisted && madeBeforeSignOut()) askTheServer();
+            });
+        })();
+        </script>
+
+
+        <meta property="og:title" content="How XP &amp; Levels work – MySpeedPuzzling">
+        <meta property="og:description" content="Join the world&#039;s largest speed puzzling community. Track jigsaw puzzle solve times, climb global leaderboards, and find competitions near you.">
+        <meta property="og:type" content="website">
+        <meta property="og:image" content="http://localhost/img/speedpuzzling-logo.png">
+        <meta property="og:url" content="http://localhost/en/how-xp-works">
+                <meta property="og:site_name" content="MySpeedPuzzling">
+        <meta property="og:locale" content="en_US">
+                                    <meta property="og:locale:alternate" content="cs_CZ">
+                                                                    <meta property="og:locale:alternate" content="es_ES">
+                                                <meta property="og:locale:alternate" content="ja_JP">
+                                                <meta property="og:locale:alternate" content="fr_FR">
+                                                <meta property="og:locale:alternate" content="de_DE">
+                            <meta name="twitter:card" content="summary">
+        <meta name="twitter:title" content="How XP &amp; Levels work – MySpeedPuzzling">
+        <meta name="twitter:description" content="Join the world&#039;s largest speed puzzling community. Track jigsaw puzzle solve times, climb global leaderboards, and find competitions near you.">
+        <meta name="twitter:image" content="http://localhost/img/speedpuzzling-logo.png">
+
+                <link rel="preconnect" href="http://localhost:19100" crossorigin>
+        <link rel="dns-prefetch" href="http://localhost:19100">
+
+                        <link rel="preload" href="/fonts/rubik/rubik-latin.woff2" as="font" type="font/woff2" crossorigin>
+        <link rel="preload" href="/fonts/rubik/rubik-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2">
+        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2">
+        <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=2">
+        <link rel="manifest" href="/site.webmanifest?v=2">
+        <link rel="mask-icon" href="/safari-pinned-tab.svg?v=2" color="#2d89ef">
+        <link rel="shortcut icon" href="/favicon.ico?v=2">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
+        <meta name="msapplication-TileColor" content="#2d89ef">
+        <meta name="theme-color" content="#fe696a">
+
+        <link type="text/plain" rel="author" href="/humans.txt">
+
+                                    <link rel="canonical" href="http://localhost/en/how-xp-works">
+                    
+                        <style>@font-face{font-family:Rubik;font-style:normal;font-weight:300 700;font-display:optional;src:url(/fonts/rubik/rubik-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:Rubik;font-style:normal;font-weight:300 700;font-display:optional;src:url(/fonts/rubik/rubik-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-display:swap;font-family:cartzilla-icons;font-style:normal;font-weight:400;src:url(/build/fonts/cartzilla-icons.74540593.woff) format("woff")}@font-face{font-display:swap;font-family:bootstrap-icons;src:url(/build/fonts/bootstrap-icons.b7bcc075.woff2) format("woff2"),url(/build/fonts/bootstrap-icons.39795c0b.woff) format("woff")}[class^=ci-],[class*=" ci-"]{font-family:cartzilla-icons!important;speak:never;font-style:normal;font-weight:400;font-variant:normal;text-transform:none;line-height:1;-webkit-font-smoothing:antialiased}.ci-search:before{content:"\e972"}.ci-sign-in:before{content:"\e99e"}.ci-user:before{content:"\e98d"}.ci-add:before{content:"\e903"}.ci-bell:before{content:"\e912"}.ci-mail:before{content:"\e956"}.ci-user-circle:before{content:"\e98c"}.ci-key:before{content:"\e94c"}.ci-time:before{content:"\e986"}.ci-calendar:before{content:"\e9de"}.bi{font-family:bootstrap-icons!important;speak:never;font-style:normal;font-weight:400;font-variant:normal;text-transform:none;line-height:1;-webkit-font-smoothing:antialiased}.bi-house-door::before{content:"\f423"}.bi-shop::before{content:"\f543"}.bi-trophy::before{content:"\f5e7"}.bi-people::before{content:"\f4d0"}.bi-patch-question::before{content:"\f4be"}*,::after,::before{box-sizing:border-box}html{font-size:100%}@media(min-width:768px){html{font-size:106.25%}}@media(min-width:1200px){html{font-size:112.5%}}body{margin:0;font-family:Rubik,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:.9375rem;line-height:1.5;color:#4b566b;background:#fff;display:flex;flex-direction:column;min-height:100vh}a{color:#c7393b;text-decoration:none}img{max-width:100%;height:auto}small{font-size:.875rem}:root{--header-height:101px}@media(min-width:992px){:root{--header-height:97px}}main{flex-grow:1}.css-loading footer{visibility:hidden}.css-loading main{opacity:0;transition:opacity .1s}.row{display:flex;flex-wrap:wrap}.col-lg-6{width:100%}@media(min-width:992px){.col-lg-6{flex:0 0 auto;width:50%}}.mt-4{margin-top:1.5rem!important}.mt-5{margin-top:3rem!important}.pt-2{padding-top:.5rem!important}.mb-0{margin-bottom:0!important}.h3{font-size:1.375rem;font-weight:500}.h4{font-size:1.1875rem;font-weight:500}.table{width:100%;margin-bottom:1rem;vertical-align:top;border-color:#dee2e6}.table>:not(caption)>*>*{padding:.5rem}.nav-link{display:block;padding:.5rem 1rem;color:#4b566b}.placeholder-glow .placeholder{animation:placeholder-glow 2s ease-in-out infinite}.placeholder{display:inline-block;min-height:1em;vertical-align:middle;cursor:wait;background-color:currentcolor;opacity:.5;border-radius:.25rem}@keyframes placeholder-glow{50%{opacity:.2}}.tab-content>.tab-pane{display:none}.tab-content>.active{display:block}.fade:not(.show){opacity:0}.custom-table-wrapper{border-radius:8px 8px 0 0;box-shadow:rgba(0,0,0,.25) 0 0 10px 0}.text-center{text-align:center!important}.text-end{text-align:right!important}.d-sm-none{display:none!important}@media(max-width:575.98px){.d-sm-none{display:block!important}.d-none.d-sm-table-cell{display:none!important}}.table-responsive{overflow-x:auto}.fixed-top{position:fixed;top:0;right:0;left:0;z-index:1030}.sticky-top{position:sticky;top:0;z-index:1030}.shadow-sm{box-shadow:0 .125rem .25rem rgba(0,0,0,.075)}header.sticky-top{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}.topbar{display:flex;align-items:center;justify-content:space-between;padding:.1875rem 0;font-size:.875rem}.topbar-light{background:rgba(246,249,252,.7)}.topbar-text,.topbar-link{display:inline-block;text-decoration:none!important;color:rgba(75,86,107,.9)}.topbar-link>i,.topbar-text>i{margin-right:.375rem;font-size:1.15em;vertical-align:middle;color:#fe696a}.navbar{background:rgba(255,255,255,.66);padding:2px 0}.navbar>.container{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}.container{width:100%;padding-right:.75rem;padding-left:.75rem;margin-right:auto;margin-left:auto}@media(min-width:576px){.container{max-width:540px}}@media(min-width:768px){.container{max-width:720px}}@media(min-width:992px){.container{max-width:960px}}@media(min-width:1200px){.container{max-width:1140px}}@media(min-width:1400px){.container{max-width:1320px}}.d-flex{display:flex!important}.d-none{display:none!important}.align-items-center{align-items:center!important}.text-nowrap{white-space:nowrap!important}.ms-1{margin-left:.25rem!important}.ms-2{margin-left:.5rem!important}.me-1{margin-right:.25rem!important}.me-2{margin-right:.5rem!important}.me-n1{margin-right:-.25rem!important}.me-auto{margin-right:auto!important}.ms-n3{margin-left:-1rem!important}.position-relative{position:relative!important}@media(min-width:576px){.ms-sm-3{margin-left:1rem!important}.me-sm-3{margin-right:1rem!important}}@media(min-width:992px){.d-lg-block{display:block!important}.d-lg-none{display:none!important}.d-lg-flex{display:flex!important}.d-lg-inline{display:inline!important}.flex-lg-column{flex-direction:column!important}.align-items-lg-center{align-items:center!important}.text-lg-center{text-align:center!important}.order-lg-1{order:1!important}.order-lg-2{order:2!important}.order-lg-3{order:3!important}.ms-lg-0{margin-left:0!important}.ms-lg-3{margin-left:1rem!important}.me-lg-2{margin-right:.5rem!important}.me-lg-3{margin-right:1rem!important}}.visually-hidden-focusable:not(:focus):not(:focus-within){position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}:where(header) ul,:where(header) ol{margin:0;padding:0;list-style:none}.navbar-brand{display:inline-flex;align-items:center;padding:.25rem 0;margin-right:0!important}.navbar-tool{display:flex;align-items:center;position:relative}.navbar-tool-icon-box{width:2.875rem;height:2.875rem;border-radius:50%;text-align:center;line-height:2.625rem}.navbar-tool-icon{font-size:1.25rem;line-height:2.875rem;color:#4b566b}.navbar-tool-text{display:none;flex-shrink:0;padding-left:.875rem;font-size:.875rem;white-space:nowrap}@media(min-width:992px){.navbar-tool-text{display:block}}.navbar-tool-label{box-shadow:0 0 0 2px #fff;position:absolute;top:1.6rem;right:-.1rem;width:1.25rem;height:1.25rem;border-radius:50%;background-color:#c8383c;color:#fff;font-size:.75rem;font-weight:500;text-align:center;line-height:1.25rem}.navbar-tool-label-dot{top:1.85rem;right:.2rem;width:.6875rem;height:.6875rem}.navbar-tool-label[hidden]{display:none}.navbar-tool-label.bg-secondary{background:#e3e9ef!important}.text-dark{color:#373f50!important}.dropdown{position:relative}.dropdown-toggle::after{display:inline-block;margin-left:.255em;vertical-align:.255em;content:"";border-top:.3em solid;border-right:.3em solid transparent;border-left:.3em solid transparent}.dropdown-toggle.navbar-tool::after{color:#4b566b!important;margin-left:-7px}@media(min-width:992px){.dropdown-toggle.navbar-tool::after{margin-left:4px}}.no-caret::after{display:none!important}.navbar-toggler{border:none;background:transparent;width:50px;height:50px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;cursor:pointer;padding:18px 14px}.toggler-bar{display:block;width:100%;height:2px;background-color:#4b566b;border-radius:2px}.collapse:not(.show){display:none}.navbar-nav{display:flex;flex-direction:column;padding-left:0;margin-bottom:0;list-style:none}.navbar-light .nav-item{background:transparent!important;margin-bottom:0}.nav-link{display:block;padding:.5rem 1rem;color:#4b566b;font-weight:500;text-decoration:none}@media(min-width:992px){.navbar-expand-lg{flex-wrap:nowrap}.navbar-expand-lg .navbar-collapse{display:flex!important;flex-basis:auto}.navbar-expand-lg .navbar-toggler{display:none}.navbar-expand-lg .navbar-nav{flex-direction:row}.navbar-nav .nav-link{line-height:1.2;padding-top:.25rem!important;padding-bottom:.25rem!important}.navbar-nav .nav-link>i{font-size:1.15rem;height:23px;line-height:23px}.navbar-nav .nav-link>small{font-size:.8rem}}.bg-secondary{background-color:#f3f5f9!important}.fi{display:inline-block;width:1.333em;height:1em;line-height:1em}.global-search{opacity:0;pointer-events:none;position:fixed;z-index:1015}.global-search-overlay{opacity:0;pointer-events:none;position:fixed;top:0;left:0;width:100%;height:100%;z-index:1014}.modal{display:none}.fade:not(.show){opacity:0}.dropdown-menu{display:none;position:absolute}.badge{display:inline-block;padding:.35em .65em;font-size:.75em;font-weight:500;line-height:1;text-align:center;white-space:nowrap;vertical-align:baseline;border-radius:.25rem}.bg-primary{background-color:#fe696a!important;color:#fff}</style><style>.desk-only,.desk-panel{display:none}@media(min-width:992px){:root:has(.has-desk-bar):not(.desk-off){--header-height:64px}:root:not(.desk-off) .has-desk-bar :is(.topbar,.navbar-collapse,.navbar-toggler,.navbar-toolbar>.navbar-tool:not(.desk-shared)){display:none!important}:root:not(.desk-off) .has-desk-bar .navbar{padding:0}:root:not(.desk-off) .has-desk-bar .navbar>.container{position:relative;flex-wrap:nowrap;justify-content:flex-start;max-width:none;height:64px;padding:0 max(20px,50vw - 720px)!important}:root:not(.desk-off) .has-desk-bar .navbar-toolbar{display:contents!important}:root:not(.desk-off) .has-desk-bar .navbar-brand{order:0!important}:root:not(.desk-off) .has-desk-bar :is(.desk-words,.desk-word,.desk-search,.desk-button){display:flex}:root:not(.desk-off) .has-desk-bar .desk-word{flex-direction:column;align-items:center;justify-content:center;height:64px}:root:not(.desk-off) .has-desk-bar .own-icon{width:24px;height:24px}}</style>
+
+        <link rel="stylesheet" href="/build/vendors-node_modules_hotwired_turbo_dist_turbo_es2017-esm_js-node_modules_symfony_stimulus-br-60558f.css" data-turbo-track="reload"><link rel="stylesheet" href="/build/app.css" data-turbo-track="reload">
+                
+                                            <link rel="alternate" hreflang="cs" href="http://localhost/jak-funguji-xp">
+                <link rel="alternate" hreflang="en" href="http://localhost/en/how-xp-works">
+                <link rel="alternate" hreflang="es" href="http://localhost/es/como-funciona-xp">
+                <link rel="alternate" hreflang="ja" href="http://localhost/ja/xp%E3%81%AE%E4%BB%95%E7%B5%84%E3%81%BF">
+                <link rel="alternate" hreflang="fr" href="http://localhost/fr/comment-fonctionne-xp">
+                <link rel="alternate" hreflang="de" href="http://localhost/de/wie-xp-funktioniert">
+                                    <link rel="alternate" hreflang="x-default" href="http://localhost/en/how-xp-works">
+                                    
+        <script src="/build/runtime.js" defer data-turbo-track="reload"></script><script src="/build/vendors-node_modules_hotwired_turbo_dist_turbo_es2017-esm_js-node_modules_symfony_stimulus-br-60558f.js" defer data-turbo-track="reload"></script><script src="/build/app.js" defer data-turbo-track="reload"></script>
+
+        <!-- JSON-LD Structured Data -->
+                <script type="application/ld+json">
+        {
+            "@context": "https://schema.org",
+            "@graph": [
+                {
+                    "@type": "Organization",
+                    "@id": "https://myspeedpuzzling.com/#organization",
+                    "name": "MySpeedPuzzling",
+                    "url": "http:\/\/localhost\/",
+                    "logo": "http:\/\/localhost\/img\/speedpuzzling-logo.png",
+                    "description": "Join the world\u0027s largest speed puzzling community. Track jigsaw puzzle solve times, climb global leaderboards, and find competitions near you.",
+                    "sameAs": [
+                        "https://www.instagram.com/myspeedpuzzling/",
+                        "https://github.com/MySpeedPuzzling/myspeedpuzzling.com"
+                    ],
+                    "contactPoint": {
+                        "@type": "ContactPoint",
+                        "email": "support@myspeedpuzzling.com",
+                        "contactType": "customer service"
+                    },
+                    "founder": [
+                        {
+                            "@type": "Person",
+                            "name": "Simona Mikešová"
+                        },
+                        {
+                            "@type": "Person",
+                            "name": "Jan Mikeš",
+                            "url": "https://janmikes.cz"
+                        }
+                    ]
+                },
+                {
+                    "@type": "WebSite",
+                    "@id": "https://myspeedpuzzling.com/#website",
+                    "url": "http:\/\/localhost\/",
+                    "name": "MySpeedPuzzling",
+                    "alternateName": ["My Speed Puzzling", "Speed Puzzling"],
+                    "publisher": {"@id": "https://myspeedpuzzling.com/#organization"},
+                    "inLanguage": "en"
+                }
+            ]
+        }
+        </script>
+            </head>
+                        <body class="lang-en has-comparison-launcher"
+          data-controller="pwa-lifecycle players-card gallery file-drop-area datepicker site-search-overlay toast"
+           data-datepicker-clear="Clear">
+        <a href="#main-content" class="visually-hidden-focusable">Skip to content</a>
+                                                <header class="sticky-top shadow-sm has-desk-bar" data-controller="header-height desk-menu">
+                        <div class="topbar topbar-light">
+                <div class="container">
+                    <div class="topbar-text text-nowrap">
+                                                
+                                                <a data-turbo="true" rel="nofollow" class="topbar-link" href="/en/feedback?url=http://localhost/en/how-xp-works" data-turbo-frame="modal-frame">
+                            <i class="ci-mail"></i> <span class="topbar-feedback-label">Send feedback</span>
+                        </a>
+
+                        <a class="ms-2 ms-sm-3 topbar-link" href="/en/membership">
+                            <i class="ci-user-circle"></i> Membership
+                                                    </a>
+
+                        <a class="ms-2 ms-sm-3 topbar-link d-none d-md-inline" href="/en/feature-requests">
+                            <i class="ci-idea"></i> Feature Requests
+                        </a>
+                                            </div>
+
+                                        <div class="text-nowrap">
+                        <div class="topbar-text dropdown disable-autohide">
+                            <a class="topbar-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                                <span class="fi shadow-custom fi-us shadow-custom me-1"></span>
+                                EN
+                            </a>
+
+                            <ul class="dropdown-menu dropdown-menu-end" data-controller="locale-preference">
+    
+            <li>
+            <a class="dropdown-item pb-1" href="/de/wie-xp-funktioniert" data-action="click->locale-preference#save" data-locale-preference-locale-param="de">
+                <span class="fi shadow-custom fi-de me-1"></span> Deutsch
+            </a>
+        </li>
+    
+            <li>
+            <a class="dropdown-item pb-1" href="/jak-funguji-xp" data-action="click->locale-preference#save" data-locale-preference-locale-param="cs">
+                <span class="fi shadow-custom fi-cz me-1"></span> Čeština
+            </a>
+        </li>
+    
+            <li>
+            <a class="dropdown-item pb-1" href="/fr/comment-fonctionne-xp" data-action="click->locale-preference#save" data-locale-preference-locale-param="fr">
+                <span class="fi shadow-custom fi-fr me-1"></span> Français
+            </a>
+        </li>
+    
+            <li>
+            <a class="dropdown-item pb-1" href="/es/como-funciona-xp" data-action="click->locale-preference#save" data-locale-preference-locale-param="es">
+                <span class="fi shadow-custom fi-es me-1"></span> Español
+            </a>
+        </li>
+    
+            <li>
+            <a class="dropdown-item pb-1" href="/ja/xp%E3%81%AE%E4%BB%95%E7%B5%84%E3%81%BF" data-action="click->locale-preference#save" data-locale-preference-locale-param="ja">
+                <span class="fi shadow-custom fi-jp me-1"></span> 日本語
+            </a>
+        </li>
+    </ul>
+
+                        </div>
+                    </div>
+                                    </div>
+            </div>
+            
+            <div class="navbar navbar-expand-lg navbar-light">
+                <div class="container">
+                                        <a class="navbar-brand d-none d-lg-block order-lg-1" href="/">
+                        <img width="50" height="44" src="/img/speedpuzzling-logo.svg" alt="MySpeedPuzzling.com"/>
+                    </a>
+
+                    <a class="navbar-brand d-lg-none me-2" href="/">
+                        <img width="50" height="44" src="/img/speedpuzzling-logo.svg" alt="MySpeedPuzzling.com"/>
+                    </a>
+                    <nav class="desk-only desk-words" aria-label="Main menu"><a class="desk-word" href="/en/hub"><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M12 3.25L3.75 10v9a2 2 0 0 0 2 2h12.5a2 2 0 0 0 2-2v-9z"/><path class="own-icon__in" d="M9.5 21v-6h5v6"/></svg></i><span>Home</span></a><a class="desk-word" href="/en/puzzle"><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/></svg></i><span>Puzzles</span></a><a class="desk-word" href="/en/marketplace"><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M4.5 3.5h15l2 5.75a2.5 2.5 0 0 1-4.75.8 2.6 2.6 0 0 1-4.75 0 2.6 2.6 0 0 1-4.75 0 2.5 2.5 0 0 1-4.75-.8z"/><path d="M4.5 11.45v9.3h15v-9.3M9.75 20.75V15.5h4.5v5.25"/></svg></i><span>Marketplace</span></a><a class="desk-word" href="/en/puzzlers"><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="6.75" r="3.25"/><circle class="own-icon__tone" cx="4.6" cy="10.5" r="2.1"/><circle class="own-icon__tone" cx="19.4" cy="10.5" r="2.1"/><path class="own-icon__tone" d="M6.5 20c0-3.7 2-5.75 5.5-5.75s5.5 2.05 5.5 5.75z"/><path d="M4.25 18.5H1.5c0-2 .9-3.2 2.75-3.5M19.75 18.5h2.75c0-2-.9-3.2-2.75-3.5"/></svg></i><span>Community</span></a><a class="desk-word" href="/en/msp-rating"><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M6.75 3h10.5v6a5.25 5.25 0 0 1-10.5 0z"/><path class="own-icon__tone" d="M8 21c0-1.9 1.5-3 4-3s4 1.1 4 3z"/><path d="M6.75 5H3.5v1.5A3.75 3.75 0 0 0 7.1 10.25M17.25 5h3.25v1.5a3.75 3.75 0 0 1-3.6 3.75M12 14.25V18"/></svg></i><span>Leaderboards</span></a><a class="desk-word" href="/en/events"><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><rect class="own-icon__tone" x="2.75" y="4.5" width="18.5" height="16.75" rx="2.5"/><path d="M7.5 2.5v4M16.5 2.5v4"/><path class="own-icon__in" d="M12 9.05L13.2 11.69L16.09 12.02L13.95 13.98L14.53 16.83L12 15.4L9.47 16.83L10.05 13.98L7.91 12.02L10.8 11.69z" stroke-width="1.25"/></svg></i><span>Events</span></a><button type="button" class="desk-word" aria-expanded="false" aria-controls="desk-more" data-desk-menu-target="word" data-action="pointerenter->desk-menu#enter pointerleave->desk-menu#leave desk-menu#toggle"><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></i><span>More<i class="bi bi-chevron-down" aria-hidden="true"></i></span></button><div class="desk-panel" id="desk-more" data-desk-menu-target="panel" data-desk-menu-place="start" data-action="pointerenter->desk-menu#enter pointerleave->desk-menu#leave click->desk-menu#chosen"><div class="desk-panel-box"><div class="desk-menu-columns desk-menu-columns--3">
+            <div><h2 class="desk-menu-head">Discover</h2>
+    <ul class="desk-menu-lines"><li><a class="desk-menu-line" href="/en/compare" rel="nofollow"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M5.75 6.5l-3 7a3.1 3.1 0 0 0 6 0zM18.25 6.5l-3 7a3.1 3.1 0 0 0 6 0z"/><path d="M12 3.5v17M7.5 20.5h9M4 6.5h16"/></svg></i><span>Compare</span></a></li><li><a class="desk-menu-line" href="/en/partner-finder"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="9.5" cy="7.75" r="3.75"/><path class="own-icon__tone" d="M2.75 20.25c0-3.5 2.9-6 6.75-6s6.75 2.5 6.75 6z"/><path d="M19 8.25v5.5M16.25 11h5.5"/></svg></i><span>Partner finder</span></a></li><li><a class="desk-menu-line" href="/en/recent-activity"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25" stroke="none"/><path d="M4.4 6.7A9.25 9.25 0 1 1 2.8 13M4 2.75V7h4.25"/><path class="own-icon__in" d="M12 7v5.25l3.5 2"/></svg></i><span>Latest times</span></a></li><li><a class="desk-menu-line" href="/en/puzzle/brands"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M3.4 3.4h7.7a2 2 0 0 1 1.4.6l8 8a2 2 0 0 1 0 2.8l-5.7 5.7a2 2 0 0 1-2.8 0l-8-8a2 2 0 0 1-.6-1.4z"/><circle class="own-icon__in" cx="8" cy="8" r="1.4"/></svg></i><span>Brands</span></a></li><li><a class="desk-menu-line" href="/en/puzzle/artists"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M12 2.75a9.25 9.25 0 0 0 0 18.5c1.7 0 2.4-1.1 2-2.5-.6-2.1.5-3.5 2.4-3.5h1.85c2 0 3-1.2 3-3.25 0-5.2-4.1-9.25-9.25-9.25z"/><circle class="own-icon__in" cx="7.3" cy="12.4" r=".7" fill="currentColor"/><circle class="own-icon__in" cx="9.6" cy="7.9" r=".7" fill="currentColor"/><circle class="own-icon__in" cx="14.7" cy="7.6" r=".7" fill="currentColor"/></svg></i><span>Puzzle artists</span></a></li><li><a class="desk-menu-line" href="/en/multiscan" rel="nofollow"><i class="bi bi-upc-scan" aria-hidden="true"></i><span>Scanning</span></a></li></ul></div>
+            <div><h2 class="desk-menu-head">Help</h2>
+    <ul class="desk-menu-lines"><li><a class="desk-menu-line" href="/en/getting-started"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M5 4h12l3 2.75-3 2.75H5zM19 12H7l-3 2.6 3 2.65h12z"/><path d="M12 2.5V4M12 9.5V12M12 17.25v4.25"/></svg></i><span>Getting started</span></a></li><li><a class="desk-menu-line" href="/en/guides"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M12 6.25C10 4.6 7 4 3.25 4v14c3.75 0 6.75.6 8.75 2.25 2-1.65 5-2.25 8.75-2.25V4C17 4 14 4.6 12 6.25z"/><path class="own-icon__in" d="M12 6.25v14"/></svg></i><span>Guides</span></a></li><li><a class="desk-menu-line" href="/en/faq"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M12 3.5c-5 0-9 3.3-9 7.6 0 2.3 1.15 4.3 3 5.7L5.25 21l4.3-2.55c.8.15 1.6.25 2.45.25 5 0 9-3.3 9-7.6s-4-7.6-9-7.6z"/><path class="own-icon__in" d="M10 9.4a2.05 2.05 0 1 1 3.1 1.75c-.7.4-1.1.75-1.1 1.45"/><circle class="own-icon__in" cx="12" cy="14.95" r=".35" fill="currentColor"/></svg></i><span>FAQ</span></a></li><li><a class="desk-menu-line" href="/en/contact"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><path class="own-icon__in" d="M9.25 9.5a2.75 2.75 0 1 1 4.15 2.4c-.9.5-1.4 1.05-1.4 2"/><circle class="own-icon__in" cx="12" cy="16.8" r=".35" fill="currentColor"/></svg></i><span>Help and support</span></a></li></ul></div>
+            <div><h2 class="desk-menu-head">Take part</h2>
+    <ul class="desk-menu-lines"><li><a class="desk-menu-line" href="/en/feedback?url=http://localhost/en/how-xp-works" rel="nofollow" data-turbo="true" data-turbo-frame="modal-frame"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M5.75 3.75h12.5a3 3 0 0 1 3 3v7.5a3 3 0 0 1-3 3H11.5L6.75 21v-3.75h-1a3 3 0 0 1-3-3v-7.5a3 3 0 0 1 3-3z"/><path class="own-icon__in" d="M7.5 9h9M7.5 12.25h5.5"/></svg></i><span>Send feedback</span></a></li><li><a class="desk-menu-line" href="/en/feature-requests"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M12 2.75a6.75 6.75 0 0 0-4 12.2c.7.55 1 1.2 1 2.05h6c0-.85.3-1.5 1-2.05a6.75 6.75 0 0 0-4-12.2z"/><path d="M9.75 20.75h4.5"/></svg></i><span>Feature requests</span></a></li><li><a class="desk-menu-line" href="/en/puzzles-needing-improvement" rel="nofollow"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M20.5 7.25a5.25 5.25 0 0 1-7 5L7 18.75a2.15 2.15 0 0 1-3-3l6.5-6.5a5.25 5.25 0 0 1 6.5-6.25l-3 3 .5 3 3 .5 3-3c0 .25 0 .5 0 .75z"/></svg></i><span>Help improve puzzles</span></a></li><li><a class="desk-menu-line" href="/en/for-organizers"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><rect class="own-icon__tone" x="2.75" y="4.5" width="18.5" height="16.75" rx="2.5"/><path d="M7.5 2.5v4M16.5 2.5v4"/><path class="own-icon__in" d="M12 9.75v6.5M8.75 13h6.5"/></svg></i><span>For organizers</span></a></li><li><a class="desk-menu-line" href="/en/for-artists"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M15.75 4.25a2.3 2.3 0 0 1 3.25 0l.75.75a2.3 2.3 0 0 1 0 3.25L8.5 19.5l-5 1 1-5z"/><path class="own-icon__in" d="M13.5 6.5l4 4"/></svg></i><span>For artists</span></a></li><li><a class="desk-menu-line" href="/en/for-developers"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path d="M8 6.5L2.75 12 8 17.5M16 6.5l5.25 5.5L16 17.5M13.75 4.25l-3.5 15.5"/></svg></i><span>For developers</span></a></li></ul></div>
+        </div><div class="desk-menu-foot"><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="9.75" r="7"/><path d="M12 16.75v4.25M8.25 21h7.5"/><path class="own-icon__in" d="M5 9.75h14M12 2.75c1.9 1.9 2.75 4.25 2.75 7s-.85 5.1-2.75 7c-1.9-1.9-2.75-4.25-2.75-7s.85-5.1 2.75-7z"/></svg></i><ul class="desk-languages" aria-label="Language" data-controller="locale-preference"><li><a class="desk-language" lang="en" aria-current="true"><span>English</span></a></li><li><a class="desk-language" lang="cs" hreflang="cs" href="/jak-funguji-xp" data-action="locale-preference#save" data-locale-preference-locale-param="cs"><span>Čeština</span></a></li><li><a class="desk-language" lang="de" hreflang="de" href="/de/wie-xp-funktioniert" data-action="locale-preference#save" data-locale-preference-locale-param="de"><span>Deutsch</span></a></li><li><a class="desk-language" lang="fr" hreflang="fr" href="/fr/comment-fonctionne-xp" data-action="locale-preference#save" data-locale-preference-locale-param="fr"><span>Français</span></a></li><li><a class="desk-language" lang="es" hreflang="es" href="/es/como-funciona-xp" data-action="locale-preference#save" data-locale-preference-locale-param="es"><span>Español</span></a></li><li><a class="desk-language" lang="ja" hreflang="ja" href="/ja/xp%E3%81%AE%E4%BB%95%E7%B5%84%E3%81%BF" data-action="locale-preference#save" data-locale-preference-locale-param="ja"><span>日本語</span></a></li></ul>
+            </div></div></div></nav>
+
+                    
+                    <!-- Toolbar -->
+                    <div class="navbar-toolbar d-flex align-items-center order-lg-3 ms-lg-3">
+                        <a class="navbar-tool ms-1 ms-lg-0 me-n1 me-lg-2" data-action="click->site-search-overlay#open" href="/en/search" aria-keyshortcuts="/ Control+K Meta+K" aria-label="Search">
+                            <div class="navbar-tool-icon-box">
+                                <i class="navbar-tool-icon ci-search" aria-hidden="true"></i>
+                            </div>
+                            <div class="navbar-tool-text ms-n3"><small>Search</small></div>
+                        </a><a class="desk-only desk-search" data-action="site-search-overlay#open" href="/en/search" aria-keyshortcuts="/ Control+K Meta+K" title="Search"><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle cx="10.75" cy="10.75" r="7"/><path d="M15.7 15.7L21 21"/></svg></i><span>Search</span></a><a class="desk-only btn btn-primary desk-button desk-button--add" rel="nofollow" href="/en/puzzle-add" title="Add"><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path d="M12 4.75v14.5M4.75 12h14.5"/></svg></i><span>Add</span></a>
+    <a class="desk-only desk-tool" rel="nofollow" href="/en/stopwatch" title="Stopwatch" aria-label="Stopwatch"><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="13.5" r="7.75"/><path d="M9.5 2.75h5M12 2.75v3M17.5 8l1.9-1.9"/><path class="own-icon__in" d="M12 9.25v4.25H8.5"/></svg></i></a>
+
+                                                    <div class="navbar-tool dropdown ms-1 ms-lg-0 me-n1 me-lg-2">
+                                <a class="dropdown-toggle navbar-tool navbar-avatar-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="My profile">
+                                                                        <div class="navbar-tool-icon-box navbar-avatar-box">
+                                        
+                    <span class="xp-avatar-ring xp-avatar-ring-nav xp-level-band-1" style="--xp-progress: 0"><span class="lb-avatar lb-avatar-lg"><span class="lb-avatar-img lb-avatar-initial lb-tint-5" aria-hidden="true">S</span></span>
+</span>
+                                        </div>
+                                    <div class="navbar-tool-text ms-n3 no-caret"><small>My profile</small></div>
+                                </a>
+
+                                <ul class="dropdown-menu">
+                                                                        <li>
+                                        <a class="dropdown-item " href="/en/my-profile">
+                                            <i class="bi bi-person me-1"></i> My profile
+                                        </a>
+                                    </li>
+                                                                        <li>
+                                        <a class="dropdown-item " rel="nofollow" href="/en/player-statistics/018d0000-0000-0000-0000-000000000005">
+                                            <i class="bi bi-bar-chart-line me-1" aria-hidden="true"></i> Statistics <span class="label-pill label-pill--new ms-1"><span>New</span></span>
+
+                                        </a>
+                                    </li>
+                                                                        <li>
+                                            <a class="dropdown-item " href="/en/insights" data-testid="menu-insights">
+                                                <i class="bi bi-lightbulb me-1" aria-hidden="true"></i> Insights <span class="label-pill label-pill--new ms-1"><span>New</span></span>
+
+                                               
+                                            </a>
+                                        </li>
+                                    <li>
+                                        <a class="dropdown-item " href="/en/puzzled/2026" data-testid="menu-puzzled" data-turbo="false">
+                                            <i class="bi bi-calendar-heart me-1" aria-hidden="true"></i> Puzzled 2026
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item " href="/en/activity-calendar/018d0000-0000-0000-0000-000000000005">
+                                            <i class="bi bi-calendar-event me-1" aria-hidden="true"></i> Activity calendar
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item " href="/en/player-favorites/018d0000-0000-0000-0000-000000000005">
+                                            <i class="bi me-1 own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M12 2.9l2.85 5.8 6.4.9-4.65 4.5 1.1 6.4L12 17.5l-5.7 3 1.1-6.4L2.75 9.6l6.4-.9z"/></svg></i> People you follow
+                                        </a>
+                                    </li>
+                                                                                                                                                    <li>
+                                            <a class="dropdown-item " href="/en/player-achievements/018d0000-0000-0000-0000-000000000005">
+                                                <i class="bi bi-award me-1" aria-hidden="true"></i> My achievements
+                                               
+                                            </a>
+                                        </li>
+                                                                                                                <li>
+                                            <a class="dropdown-item " href="/en/my/xp-history">
+                                                <i class="bi bi-receipt me-1" aria-hidden="true"></i> My XP history
+                                               
+                                            </a>
+                                        </li>
+                                                                        <li>
+                                        <a class="dropdown-item " href="/en/how-progress-works?return=/en/how-xp-works" rel="nofollow">
+                                            <i class="bi bi-question-circle me-1" aria-hidden="true"></i> How progress works
+                                           
+                                        </a>
+                                    </li>
+                                                                        <li>
+                                        <a class="dropdown-item " href="/en/you-organize" data-testid="menu-organize">
+                                            <i class="bi me-1 own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><rect class="own-icon__tone" x="2.75" y="4.5" width="18.5" height="16.75" rx="2.5"/><path d="M7.5 2.5v4M16.5 2.5v4"/><path class="own-icon__in" d="M12 9.05L13.2 11.69L16.09 12.02L13.95 13.98L14.53 16.83L12 15.4L9.47 16.83L10.05 13.98L7.91 12.02L10.8 11.69z" stroke-width="1.25"/></svg></i> Manage events
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item " href="/en/pairs-and-teams">
+                                            <i class="bi bi-people me-1" aria-hidden="true"></i> Pairs &amp; teams
+                                           
+                                        </a>
+                                    </li>
+
+                                    <li><hr class="dropdown-divider"></li>
+
+                                    <li>
+                                        <a class="dropdown-item " href="/en/puzzle-library/018d0000-0000-0000-0000-000000000005">
+                                            <i class="bi bi-collection me-1" aria-hidden="true"></i> Puzzle library
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item " href="/en/my-galleries" data-testid="menu-my-galleries">
+                                            <i class="bi bi-images me-1" aria-hidden="true"></i> My galleries
+                                        </a>
+                                    </li><li>
+                                        <a class="dropdown-item " href="/en/what-to-solve-next">
+                                            <i class="bi bi-shuffle me-1" aria-hidden="true"></i> What next?
+                                           
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item " href="/en/my-data" data-testid="menu-my-data">
+                                            <i class="bi bi-table me-1" aria-hidden="true"></i> My data
+                                        </a>
+                                    </li>
+                                                                                                            <li>
+                                        <a class="dropdown-item " href="/en/import" data-testid="menu-import">
+                                            <i class="bi bi-file-earmark-spreadsheet me-1" aria-hidden="true"></i> Import a spreadsheet
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item " href="/en/export-puzzler-data/018d0000-0000-0000-0000-000000000005">
+                                            <i class="bi bi-download me-1" aria-hidden="true"></i> Export data
+                                        </a>
+                                    </li>
+                                                                        <li>
+                                        <a class="dropdown-item " href="/en/referral-program">
+                                            <i class="bi bi-megaphone me-1"></i> Referral Program
+                                        </a>
+                                    </li>
+                                                                        <li>
+                                        <a class="dropdown-item " href="/en/settings">
+                                            <i class="bi bi-gear me-1" aria-hidden="true"></i> Settings
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item " href="/en/getting-started">
+                                            <i class="bi bi-signpost-2 me-1" aria-hidden="true"></i> Getting started
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item text-danger" href="/logout">
+                                            <i class="bi me-2 own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M15 7.75V5a2 2 0 0 0-2-2H5.25a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2H13a2 2 0 0 0 2-2v-2.75z" stroke="none"/><path d="M15 7.75V5a2 2 0 0 0-2-2H5.25a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2H13a2 2 0 0 0 2-2v-2.75M15 12h6.25M17.5 8.25L21.25 12 17.5 15.75"/><path class="own-icon__in" d="M8.25 12H15"/></svg></i>Log out
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        
+
+                                                <a class="navbar-tool ms-1 ms-lg-0 me-n1 me-lg-2 " rel="nofollow" href="/en/puzzle-add" aria-label="Add">
+                            <div class="navbar-tool-icon-box">
+                                <i class="bi navbar-tool-icon own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path d="M12 4.75v14.5M4.75 12h14.5"/></svg></i>
+                            </div>
+                            <div class="navbar-tool-text ms-n3"><small>Add</small></div>
+                        </a>
+                        
+                                                                                <div class="navbar-tool ms-1 ms-lg-0 me-1 me-lg-3 desk-shared"><i class="desk-only own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M5.5 7.75h7.75a2.75 2.75 0 0 1 2.75 2.75v4.25a2.75 2.75 0 0 1-2.75 2.75H8.5l-3.5 3v-3a2.5 2.5 0 0 1-2.25-2.75V10.5A2.75 2.75 0 0 1 5.5 7.75z"/><path d="M8.25 4.5a2.75 2.75 0 0 1 1.75-.75h8.5a2.75 2.75 0 0 1 2.75 2.75v5.25a2.75 2.75 0 0 1-2 2.65"/></svg></i>
+                                <div id="unread-badge-container">
+    <a class="navbar-tool " href="/en/messages" aria-label="Messages">
+        <div class="navbar-tool-icon-box bg-secondary">
+            <span class="navbar-tool-label ">1</span>
+            <i class="navbar-tool-icon ci-mail" aria-hidden="true"></i>
+        </div>
+        <div class="navbar-tool-text ms-n3 d-none"><small>Messages</small></div>
+    </a>
+</div>
+
+                            </div>
+                        
+                                                
+                                                                                                            <div class="navbar-tool dropdown ms-1 ms-lg-0 me-1 me-lg-2 desk-shared" data-controller="notifications-dropdown" data-notifications-dropdown-src-value="/en/notifications-dropdown" data-notifications-dropdown-counts-url-value="/native/unread-counts" data-notifications-dropdown-labels-value="{&quot;none&quot;:&quot;Notifications&quot;,&quot;finishes&quot;:&quot;Notifications, new finishes&quot;,&quot;about_you&quot;:&quot;Notifications, new for you: __COUNT__&quot;}">
+                                <data hidden id="notifications-unread-count" value="0" data-notifications-dropdown-target="unread"></data>
+
+                                <a class="navbar-tool " rel="nofollow" href="/en/notifications" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" data-turbo-prefetch="false" aria-label="Notifications" data-notifications-dropdown-target="toggle">
+                                    <div class="navbar-tool-icon-box " data-notifications-dropdown-target="box">
+                                                                                <span class="navbar-tool-label  navbar-tool-label-dot" aria-hidden="true" data-notifications-dropdown-target="count" hidden></span>
+                                        <i class="navbar-tool-icon ci-bell" aria-hidden="true"></i><i class="desk-only own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M12 3a6 6 0 0 0-6 6v3.5l-1.75 3.25a.75.75 0 0 0 .65 1.1h14.2a.75.75 0 0 0 .65-1.1L18 12.5V9a6 6 0 0 0-6-6z"/><path d="M9.75 20c.5.7 1.3 1.1 2.25 1.1s1.75-.4 2.25-1.1"/></svg></i>
+                                    </div>
+                                </a>
+                                <div class="dropdown-menu dropdown-menu-end notifications-dropdown p-0">
+                                    <div class="notifications-dropdown-header d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
+                                        <span class="fw-medium">Notifications</span>
+                                        <span class="ms-auto me-2" role="status">
+                                            <button type="button" class="btn btn-sm btn-outline-secondary btn-hit notifications-dropdown-fresh" data-notifications-dropdown-target="fresh" data-action="notifications-dropdown#showNew" hidden>Show new</button>
+                                        </span>
+                                        <button type="button" class="btn-close" aria-label="Close" data-action="notifications-dropdown#close"></button>
+                                    </div>
+                                    <div class="notifications-dropdown-body" tabindex="-1">
+                                        <turbo-frame id="notifications-dropdown" class="ls-now" target="_top" data-controller="loading-place" data-notifications-dropdown-target="frame">
+                                                                                        <div class="ls" data-loading-place-target="shapes">
+    <span class="visually-hidden">Loading</span>    <div class="ls-shapes" aria-hidden="true"><div class="ls-person"><i class="ls-face"></i><span><i class="ls-bar" style="width: 58%"></i><i class="ls-bar" style="width: 36%"></i></span></div><div class="ls-person"><i class="ls-face"></i><span><i class="ls-bar" style="width: 44%"></i><i class="ls-bar" style="width: 36%"></i></span></div></div>
+    <p class="ls-words ls-slow">This takes longer than usual. <button type="button" class="ls-again" data-action="loading-place#retry">Try again</button></p>
+    <template><p class="ls-words">This did not load. <button type="button" class="ls-again" data-action="loading-place#retry">Try again</button></p></template>
+</div>
+
+                                        </turbo-frame>
+                                    </div>
+                                                                        <a class="notifications-dropdown-footer d-block text-center fs-sm fw-medium px-3 py-2 border-top" href="/en/notifications" data-notifications-dropdown-target="all">Show all</a>
+                                </div>
+                            </div>
+                        <button type="button" class="desk-only desk-word desk-word--me" aria-expanded="false" aria-controls="desk-me" data-desk-menu-target="word" data-action="pointerenter->desk-menu#enter pointerleave->desk-menu#leave desk-menu#toggle"><span class="desk-face">
+                    <span class="xp-avatar-ring xp-avatar-ring-nav xp-level-band-1" style="--xp-progress: 0"><span class="lb-avatar"><span class="lb-avatar-img lb-avatar-initial lb-tint-5" aria-hidden="true">S</span></span>
+</span>
+    </span><span>Me<i class="bi bi-chevron-down" aria-hidden="true"></i></span></button><div class="desk-panel" id="desk-me" data-desk-menu-target="panel" data-desk-menu-place="bar" data-action="pointerenter->desk-menu#enter pointerleave->desk-menu#leave click->desk-menu#chosen"><div class="desk-panel-box"><a class="desk-me-head" href="/en/my-profile">
+        <span class="desk-face desk-face--big"><span class="lb-avatar"><span class="lb-avatar-img lb-avatar-initial lb-tint-5" aria-hidden="true">S</span></span>
+</span>
+        <span class="desk-me-who"><b>Sarah Williams</b><small>View profile</small></span>
+        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+    </a>
+    <div class="desk-menu-columns desk-menu-columns--2">
+        <div><h2 class="desk-menu-head">Your puzzling</h2>
+    <ul class="desk-menu-lines"><li><a class="desk-menu-line" href="/en/player-results/018d0000-0000-0000-0000-000000000005"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><path class="own-icon__in" d="M7.75 12.25l3 3 5.5-6" stroke-width="1.9"/></svg></i><span>Results</span></a></li><li><a class="desk-menu-line" href="/en/player-statistics/018d0000-0000-0000-0000-000000000005" rel="nofollow"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M3.5 14h4v6.5h-4zM10 9.5h4v11h-4zM16.5 4h4v16.5h-4z"/></svg></i><span>Statistics</span><span class="label-pill label-pill--new"><span>New</span></span>
+</a></li><li><a class="desk-menu-line" href="/en/insights"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path d="M2.75 18.25l6.25-6.5 4.25 4.25 8-9.75M15 5.5h6.5V12"/></svg></i><span>Insights</span><span class="label-pill label-pill--new"><span>New</span></span>
+</a></li><li><a class="desk-menu-line" href="/en/activity-calendar/018d0000-0000-0000-0000-000000000005"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><rect class="own-icon__tone" x="3.25" y="4.75" width="17.5" height="16" rx="2.5"/><path d="M8 2.75v4M16 2.75v4"/><circle cx="8" cy="13.25" r=".4" fill="currentColor"/><circle cx="12" cy="13.25" r=".4" fill="currentColor"/><circle cx="16" cy="13.25" r=".4" fill="currentColor"/><circle cx="8" cy="17" r=".4" fill="currentColor"/><circle cx="12" cy="17" r=".4" fill="currentColor"/><path class="own-icon__in" d="M3.25 9.5h17.5"/></svg></i><span>Calendar</span></a></li><li><a class="desk-menu-line" href="/en/player-achievements/018d0000-0000-0000-0000-000000000005"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="8.75" r="6"/><path d="M8 13.25l-1.25 8L12 18.75l5.25 2.5-1.25-8"/></svg></i><span>Achievements</span></a></li><li><a class="desk-menu-line" href="/en/pairs-and-teams"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="7" cy="8.75" r="3"/><circle class="own-icon__tone" cx="17" cy="8.75" r="3"/><path class="own-icon__tone" d="M1.75 19.25c0-3 2-4.75 5.25-4.75 2 0 3.9.8 5 2.2 1.1-1.4 3-2.2 5-2.2 3.25 0 5.25 1.75 5.25 4.75z"/></svg></i><span>Pairs &amp; teams</span></a></li><li><a class="desk-menu-line" href="/en/player-favorites/018d0000-0000-0000-0000-000000000005"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M12 2.9l2.85 5.8 6.4.9-4.65 4.5 1.1 6.4L12 17.5l-5.7 3 1.1-6.4L2.75 9.6l6.4-.9z"/></svg></i><span>People you follow</span></a></li><li><a class="desk-menu-line" href="/en/puzzled/2026" data-turbo="false"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><rect class="own-icon__tone" x="3.25" y="4.75" width="17.5" height="16" rx="2.5"/><path d="M8 2.75v4M16 2.75v4"/><path class="own-icon__in" d="M12 17.75l-3-2.9a1.85 1.85 0 0 1 3-2.15 1.85 1.85 0 0 1 3 2.15z"/><path class="own-icon__in" d="M3.25 9.25h17.5"/></svg></i><span>Puzzled 2026</span></a></li></ul></div>
+        <div><h2 class="desk-menu-head">Your puzzles</h2>
+    <ul class="desk-menu-lines"><li><a class="desk-menu-line" href="/en/puzzle-library/018d0000-0000-0000-0000-000000000005"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><rect class="own-icon__tone" x="2.75" y="9.25" width="18.5" height="11.5" rx="2.25"/><path d="M4.75 6.25h14.5M7 3.25h10"/></svg></i><span>Library</span></a></li><li><a class="desk-menu-line" href="/en/my-galleries"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><rect class="own-icon__tone" x="2.75" y="7" width="15" height="13.75" rx="2.5"/><path d="M7 3.25h11.25a3 3 0 0 1 3 3V16.5"/><path class="own-icon__in" d="M2.75 18.25l4.5-4.5 3 3 2.25-2.25 5.25 3.75"/></svg></i><span>Galleries</span></a></li><li><a class="desk-menu-line" href="/en/what-to-solve-next"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path d="M3 7h2.75c1.5 0 2.7.7 3.5 1.9l4.5 6.2c.8 1.2 2 1.9 3.5 1.9H21M3 17h2.75c1.5 0 2.7-.7 3.5-1.9l.6-.85M13.15 9.75l.6-.85c.8-1.2 2-1.9 3.5-1.9H21M18 4l3 3-3 3M18 14l3 3-3 3"/></svg></i><span>What to solve next</span></a></li></ul><h2 class="desk-menu-head">Account</h2>
+    <ul class="desk-menu-lines"><li><a class="desk-menu-line" href="/en/membership"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M7 4h10l4.5 5.5L12 20.5 2.5 9.5z"/><path class="own-icon__in" d="M2.5 9.5h19M12 20.5l-3.75-11L12 4l3.75 5.5z"/></svg></i><span>Membership</span></a></li><li><a class="desk-menu-line" href="/en/you-organize"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><rect class="own-icon__tone" x="2.75" y="4.5" width="18.5" height="16.75" rx="2.5"/><path d="M7.5 2.5v4M16.5 2.5v4"/><path class="own-icon__in" d="M12 9.05L13.2 11.69L16.09 12.02L13.95 13.98L14.53 16.83L12 15.4L9.47 16.83L10.05 13.98L7.91 12.02L10.8 11.69z" stroke-width="1.25"/></svg></i><span>Manage events</span></a></li><li><a class="desk-menu-line" href="/en/my-data"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><rect class="own-icon__tone" x="3.25" y="4" width="17.5" height="16" rx="2.25"/><path class="own-icon__in" d="M3.25 9.25h17.5M3.25 14.6h17.5M9.25 9.25V20"/></svg></i><span>My data</span></a></li><li><a class="desk-menu-line" href="/en/referral-program"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M4.75 12.25h14.5V19a2 2 0 0 1-2 2H6.75a2 2 0 0 1-2-2z"/><rect class="own-icon__tone" x="3" y="7.75" width="18" height="4.5" rx="1.25"/><path d="M12 7.75C8.5 7.75 6.75 6.5 6.75 5a2.25 2.25 0 0 1 2.25-2.25c1.75 0 3 1.75 3 5 0-3.25 1.25-5 3-5A2.25 2.25 0 0 1 17.25 5c0 1.5-1.75 2.75-5.25 2.75z"/><path class="own-icon__in" d="M12 7.75V21"/></svg></i><span>Referrals</span></a></li><li><a class="desk-menu-line" href="/en/settings"><i class="bi bi-gear" aria-hidden="true"></i><span>Settings</span></a></li></ul></div>
+    </div>
+    <div class="desk-menu-foot desk-menu-foot--end"><a class="desk-menu-line" href="/logout"><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M15 7.75V5a2 2 0 0 0-2-2H5.25a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2H13a2 2 0 0 0 2-2v-2.75z" stroke="none"/><path d="M15 7.75V5a2 2 0 0 0-2-2H5.25a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2H13a2 2 0 0 0 2-2v-2.75M15 12h6.25M17.5 8.25L21.25 12 17.5 15.75"/><path class="own-icon__in" d="M8.25 12H15"/></svg></i><span>Log out</span></a></div></div></div>
+                        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-expanded="false" aria-controls="navbarCollapse" aria-label="Toggle navigation">
+                            <span class="toggler-bar"></span>
+                            <span class="toggler-bar"></span>
+                            <span class="toggler-bar"></span>
+                        </button>
+                    </div>
+
+                    <div class="collapse navbar-collapse me-auto order-lg-2" id="navbarCollapse">
+                        <hr class="d-lg-none my-2">
+                        <ul class="navbar-nav">
+                                                        <li class="nav-item">
+                                <a class="nav-link text-lg-center d-lg-flex flex-lg-column align-items-lg-center " href="/en/hub">
+                                    <i class="me-1 me-lg-0 bi bi-house-door"></i>
+                                    <small class="d-none d-lg-block">Hub</small>
+                                    <span class="d-lg-none">Hub</span>
+                                </a>
+                            </li>
+                                                                                    <li class="nav-item">
+                                <a class="nav-link text-lg-center d-lg-flex flex-lg-column align-items-lg-center " href="/en/puzzle">
+                                    <i class="me-1 me-lg-0 bi" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/></svg></i>
+                                    <small class="d-none d-lg-block">Puzzle</small>
+                                    <span class="d-lg-none">Puzzle</span>
+                                </a>
+                            </li>
+                                                        <li class="nav-item">
+                                <a class="nav-link text-lg-center d-lg-flex flex-lg-column align-items-lg-center " href="/en/marketplace">
+                                    <i class="me-1 me-lg-0 bi bi-shop"></i>
+                                    <small class="d-none d-lg-block">Marketplace</small>
+                                    <span class="d-lg-none">Marketplace</span>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-lg-center d-lg-flex flex-lg-column align-items-lg-center " href="/en/msp-rating">
+                                    <i class="me-1 me-lg-0 bi bi-trophy"></i>
+                                    <small class="d-none d-lg-block">Leaderboards</small>
+                                    <span class="d-lg-none">Leaderboards</span>
+                                </a>
+                            </li>
+                                                        <li class="nav-item">
+                                <a class="nav-link text-lg-center d-lg-flex flex-lg-column align-items-lg-center " href="/en/puzzlers">
+                                    <i class="me-1 me-lg-0 bi bi-people"></i>
+                                    <small class="d-none d-lg-block">Community</small>
+                                    <span class="d-lg-none">Community</span>
+                                </a>
+                            </li>
+                                                        <li class="nav-item">
+                                <a class="nav-link text-lg-center d-lg-flex flex-lg-column align-items-lg-center " href="/en/events">
+                                    <i class="me-1 me-lg-0 ci-calendar"></i>
+                                    <small class="d-none d-lg-block">Events</small>
+                                    <span class="d-lg-none">Events</span>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a rel="nofollow" class="nav-link text-lg-center d-lg-flex flex-lg-column align-items-lg-center " href="/en/stopwatch">
+                                    <i class="me-1 me-lg-0 ci-time"></i>
+                                    <small class="d-none d-lg-block">Stopwatch</small>
+                                    <span class="d-lg-none">Stopwatch</span>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-lg-center d-lg-flex flex-lg-column align-items-lg-center " href="/en/faq">
+                                    <i class="me-1 me-lg-0 bi bi-patch-question"></i>
+                                    <small class="d-none d-lg-block">FAQ</small>
+                                    <span class="d-lg-none">FAQ</span>
+                                </a>
+                            </li>
+                            <li class="nav-item d-lg-none">
+                                <a class="nav-link text-lg-center d-lg-flex flex-lg-column align-items-lg-center " href="/en/feature-requests">
+                                    <i class="me-1 bi bi-lightbulb"></i>
+                                    <span class="d-lg-none">Feature Requests</span>
+                                </a>
+                            </li>
+                                                    </ul>
+                    </div>
+                </div>
+            </div>
+        </header><script>
+    window.fitDeskBar = function () {
+        var page = document.documentElement;
+        var steps = ['desk-tight', 'desk-tighter', 'desk-tightest', 'desk-off'];
+        var bar = document.querySelector('.has-desk-bar > .navbar > .container');
+        if (!bar || !window.matchMedia('(min-width: 992px)').matches) { return; }
+        page.classList.remove.apply(page.classList, steps);
+        page.classList.add('desk-measuring');
+        var last = bar.querySelector('.desk-word--me, .btn-primary:not(.desk-button--add)');
+        var fits = function () {
+            var end = bar.getBoundingClientRect().right - parseFloat(getComputedStyle(bar).paddingRight) - parseFloat(getComputedStyle(last).marginRight);
+            return end + 1 >= last.getBoundingClientRect().right;
+        };
+        for (var i = 0; last && i < steps.length && !fits(); i++) {
+            page.classList.add(steps[i]);
+        }
+        void bar.offsetWidth;
+        page.classList.remove('desk-measuring');
+    };
+    window.fitDeskBar();
+</script>
+
+                
+        <main id="main-content">
+            
+                                                                                                                                                                                                                                                                                    
+                            <section class="container px-3 pt-2 pt-md-3 pt-lg-4 mb-4">
+                        <div class="col-lg-8 mx-auto">
+        <div class="page-crumbs">        <a class="page-crumbs-back web-back" href="/en/how-progress-works" aria-label="Back to How progress works" title="Back to How progress works"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+    <nav class="page-crumbs-trail" aria-label="Breadcrumb">
+        <ol>            <li><a href="/en/how-progress-works">How progress works</a></li>        </ol>
+    </nav>
+</div><script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [        {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "How progress works",
+            "item": "http:\/\/localhost\/en\/how-progress-works"
+        },        {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "How XP \u0026 Levels work"
+        }
+    ]
+}
+</script>
+        <h1 class="page-title mb-2">How XP &amp; Levels work</h1>
+        <p class="page-intro">XP (experience points) rewards puzzling itself: every puzzle you log earns XP, and your level grows with it from 1 all the way to 50. XP measures how much you puzzle — being fast only adds a small bonus.</p>
+
+        <div class="card border-0 mb-4">
+            <div class="card-body">
+                <h2 class="part-title mb-3">Only puzzling counts</h2>
+                <p>XP and levels measure how much you puzzle, free for everyone. Achievements, MSP Rating, skill tier and karma are separate, and none of them adds XP. <a href="/en/how-progress-works?return=/en/how-xp-works&amp;return_title=How%20XP%20%26%20Levels%20work" rel="nofollow">How progress works</a></p>
+                <p>XP can never be bought — no paid boosts, no shortcuts. Ever.</p>
+                <p class="mb-0">Levels unlock nothing functional; they&#039;re your visual puzzling identity.</p>
+            </div>
+        </div>
+
+                                                        
+        <div class="card border-0 mb-4">
+            <div class="card-body">
+                <h2 class="part-title mb-3">How a solve turns into XP</h2>
+                <p>After every solve you see where each XP came from, and your XP history keeps every line. A solve&#039;s XP is made of these parts:</p>
+
+                <h3 class="part-title mt-4 mb-2">What the puzzle is worth</h3>
+                <ul class="list-unstyled mb-0">
+                    <li class="mb-2"><strong>Base</strong>: 1 XP for every 100 pieces, rounded — 500 pieces earn 5 XP, 1000 pieces 10 XP. At least 1 XP, at most 60 XP.</li>
+                    <li class="mb-2">
+                        <strong>Difficulty bonus</strong>: a share of the base on top, by how difficult the puzzle is. The difficulty comes from the times the community logged on the puzzle; members see it on every puzzle.
+                        <table class="small-table small-table-numbers small-table-tight w-auto xp-explainer-difficulty mt-2 mb-0">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Difficulty</th>
+                                    <th scope="col">Bonus</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                                                                                        <tr data-difficulty-tier="1" data-bonus-percent="0">
+                                        <td><svg class="diff-icon" width="20" height="20" style="color: var(--diff-very-easy)"><use href="/difficulty-icons-sprite.svg#diff-very-easy"/></svg> Very Easy</td>
+                                        <td class="text-wrap">no bonus</td>
+                                    </tr>
+                                                                                                        <tr data-difficulty-tier="2" data-bonus-percent="0">
+                                        <td><svg class="diff-icon" width="20" height="20" style="color: var(--diff-easy)"><use href="/difficulty-icons-sprite.svg#diff-easy"/></svg> Easy</td>
+                                        <td class="text-wrap">no bonus</td>
+                                    </tr>
+                                                                                                        <tr data-difficulty-tier="3" data-bonus-percent="15">
+                                        <td><svg class="diff-icon" width="20" height="20" style="color: var(--diff-average)"><use href="/difficulty-icons-sprite.svg#diff-average"/></svg> Average</td>
+                                        <td class="text-wrap">+15% of the base</td>
+                                    </tr>
+                                                                                                        <tr data-difficulty-tier="4" data-bonus-percent="30">
+                                        <td><svg class="diff-icon" width="20" height="20" style="color: var(--diff-challenging)"><use href="/difficulty-icons-sprite.svg#diff-challenging"/></svg> Challenging</td>
+                                        <td class="text-wrap">+30% of the base</td>
+                                    </tr>
+                                                                                                        <tr data-difficulty-tier="5" data-bonus-percent="40">
+                                        <td><svg class="diff-icon" width="20" height="20" style="color: var(--diff-hard)"><use href="/difficulty-icons-sprite.svg#diff-hard"/></svg> Hard</td>
+                                        <td class="text-wrap">+40% of the base</td>
+                                    </tr>
+                                                                                                        <tr data-difficulty-tier="6" data-bonus-percent="50">
+                                        <td><svg class="diff-icon" width="20" height="20" style="color: var(--diff-very-hard)"><use href="/difficulty-icons-sprite.svg#diff-very-hard"/></svg> Very Hard</td>
+                                        <td class="text-wrap">+50% of the base</td>
+                                    </tr>
+                                                            </tbody>
+                        </table>
+                    </li>
+                    <li class="mb-0"><strong>Unboxed bonus</strong>: +20% of the base and the difficulty bonus together, when you solved the puzzle without looking at the picture on the box.</li>
+                </ul>
+
+                <h3 class="part-title mt-4 mb-1">Bonuses for this solve</h3>
+                <p class="fs-sm text-body-secondary mb-2">Counted from the base, the difficulty bonus and the unboxed bonus together:</p>
+                <ul class="list-unstyled mb-0">
+                    <li class="mb-2"><strong>Speed bonus</strong> (solo, with a time): faster than half of the puzzle's solo times +5%, in the fastest quarter +10%, in the fastest tenth +15%. The puzzle needs times from at least 3 puzzlers.</li>
+                    <li class="mb-0"><strong>Weekly boost</strong>: +20% for each of your first 5 solves of the week (Monday to Sunday).</li>
+                </ul>
+
+                <h3 class="part-title mt-4 mb-2">When a solve earns less</h3>
+                <ul class="list-unstyled mb-0">
+                    <li class="mb-2"><strong>Pairs and teams</strong>: every registered member earns 75% of the base, and the bonuses counted from it shrink with it. The speed bonus is for solo solves only.</li>
+                    <li class="mb-0"><strong>Repeat solves</strong>: your 2nd solve of the same puzzle earns 50% of the base, the 3rd and every later one 25% — the bonuses counted from the base shrink with it. A relax solve (without a time) earns 50% when it is your first solve of the puzzle, and nothing after that.</li>
+                </ul>
+
+                <p class="fs-sm text-body-secondary mt-3 mb-0">Every bonus you qualify for is worth at least 1 XP, even on a small puzzle.</p>
+            </div>
+        </div>
+
+        <div class="card border-0 mb-4">
+            <div class="card-body">
+                <h2 class="part-title mb-3">Worked example</h2>
+                <p>Your first solve of a 1000-piece puzzle rated <span class="text-nowrap"><svg class="diff-icon" width="20" height="20" style="color: var(--diff-challenging)"><use href="/difficulty-icons-sprite.svg#diff-challenging"/></svg> Challenging</span>: alone, with a time, without the box picture, faster than half of the puzzle's solo times — and one of your first 5 solves of the week.</p>
+                <table class="small-table small-table-numbers xp-explainer-example mb-2">
+                    <tbody>
+                                                    <tr data-xp-example-line="base" data-xp="10">
+                                <td class="text-wrap">
+                                    <span class="fw-semibold">Base</span>
+                                    <span class="small-table-words d-block fs-sm text-body-secondary">1000 pieces ÷ 100</span>
+                                </td>
+                                <td>10 XP</td>
+                            </tr>
+                                                    <tr data-xp-example-line="difficulty" data-xp="3">
+                                <td class="text-wrap">
+                                    <span class="fw-semibold">Difficulty bonus</span>
+                                    <span class="small-table-words d-block fs-sm text-body-secondary">Challenging: 30% of the base 10 XP</span>
+                                </td>
+                                <td>+3 XP</td>
+                            </tr>
+                                                    <tr data-xp-example-line="unboxed" data-xp="3">
+                                <td class="text-wrap">
+                                    <span class="fw-semibold">Unboxed bonus</span>
+                                    <span class="small-table-words d-block fs-sm text-body-secondary">20% of 13 XP (base + difficulty bonus) = 2.6</span>
+                                </td>
+                                <td>+3 XP</td>
+                            </tr>
+                                                    <tr data-xp-example-line="speed" data-xp="1">
+                                <td class="text-wrap">
+                                    <span class="fw-semibold">Speed bonus</span>
+                                    <span class="small-table-words d-block fs-sm text-body-secondary">faster than half: 5% of 15.6 XP = 0.78</span>
+                                </td>
+                                <td>+1 XP</td>
+                            </tr>
+                                                    <tr data-xp-example-line="weekly" data-xp="3">
+                                <td class="text-wrap">
+                                    <span class="fw-semibold">Weekly boost</span>
+                                    <span class="small-table-words d-block fs-sm text-body-secondary">20% of 15.6 XP = 3.12</span>
+                                </td>
+                                <td>+3 XP</td>
+                            </tr>
+                                            </tbody>
+                    <tfoot>
+                                                <tr>
+                            <th scope="row">Total</th>
+                            <th data-xp-example-total="20">20 XP</th>
+                        </tr>
+                    </tfoot>
+                </table>
+                <p class="fs-sm text-body-secondary mb-0">Every line is rounded to whole XP, and a bonus is never less than 1 XP. The speed bonus and the weekly boost are counted from the three parts before rounding: 10 + 3 + 2.6 = 15.6 XP.</p>
+            </div>
+        </div>
+
+        <div class="card border-0 mb-4">
+            <div class="card-body">
+                <h2 class="part-title mb-3">Puzzles without a difficulty yet</h2>
+                <p class="mb-0">A new puzzle has no difficulty until enough puzzlers have logged times on it. You get the base XP right away, and the difficulty bonus is added to your XP by itself once the puzzle is rated. The speed bonus is added the same way once at least 3 puzzlers have a time on the puzzle.</p>
+            </div>
+        </div>
+
+        <div class="card border-0 mb-4">
+            <div class="card-body">
+                <h2 class="part-title mb-3">Achievements and XP are separate</h2>
+                <p class="mb-0">Achievements earn Achievement Points (AP), never XP. Your level grows only from the puzzles you log. <a href="/en/achievements">Browse all achievements</a></p>
+            </div>
+        </div>
+
+        <div class="card border-0 mb-4">
+            <div class="card-body">
+                <h2 class="part-title mb-3">Levels</h2>
+                <p>Level 50 is the summit — 7000 XP in total, about 1300 logged puzzles. Your XP keeps growing past it.</p>
+                <details class="fold fold--wide fold--ends-card">
+    <summary class="fold-line">
+                <span class="fold-title">Show all 50 levels</span>
+                <svg class="fold-arrow" viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6"/></svg>
+            </summary>
+    <div class="fold-body">                    <div class="row row-cols-2 row-cols-sm-3 row-cols-md-5 gx-4 gy-3 mb-3">
+                                                    <div class="col">
+                                <table class="small-table small-table-numbers small-table-tight">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Level</th>
+                                            <th scope="col">XP in total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                                                                    <tr>
+                                                <td>1</td>
+                                                <td>0</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>2</td>
+                                                <td>5</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>3</td>
+                                                <td>23</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>4</td>
+                                                <td>41</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>5</td>
+                                                <td>60</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>6</td>
+                                                <td>79</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>7</td>
+                                                <td>100</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>8</td>
+                                                <td>122</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>9</td>
+                                                <td>147</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>10</td>
+                                                <td>173</td>
+                                            </tr>
+                                                                            </tbody>
+                                </table>
+                            </div>
+                                                    <div class="col">
+                                <table class="small-table small-table-numbers small-table-tight">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Level</th>
+                                            <th scope="col">XP in total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                                                                    <tr>
+                                                <td>11</td>
+                                                <td>202</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>12</td>
+                                                <td>234</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>13</td>
+                                                <td>269</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>14</td>
+                                                <td>308</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>15</td>
+                                                <td>351</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>16</td>
+                                                <td>398</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>17</td>
+                                                <td>449</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>18</td>
+                                                <td>506</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>19</td>
+                                                <td>568</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>20</td>
+                                                <td>635</td>
+                                            </tr>
+                                                                            </tbody>
+                                </table>
+                            </div>
+                                                    <div class="col">
+                                <table class="small-table small-table-numbers small-table-tight">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Level</th>
+                                            <th scope="col">XP in total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                                                                    <tr>
+                                                <td>21</td>
+                                                <td>709</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>22</td>
+                                                <td>789</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>23</td>
+                                                <td>876</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>24</td>
+                                                <td>969</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>25</td>
+                                                <td>1070</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>26</td>
+                                                <td>1179</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>27</td>
+                                                <td>1296</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>28</td>
+                                                <td>1421</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>29</td>
+                                                <td>1555</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>30</td>
+                                                <td>1698</td>
+                                            </tr>
+                                                                            </tbody>
+                                </table>
+                            </div>
+                                                    <div class="col">
+                                <table class="small-table small-table-numbers small-table-tight">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Level</th>
+                                            <th scope="col">XP in total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                                                                    <tr>
+                                                <td>31</td>
+                                                <td>1851</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>32</td>
+                                                <td>2013</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>33</td>
+                                                <td>2186</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>34</td>
+                                                <td>2369</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>35</td>
+                                                <td>2563</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>36</td>
+                                                <td>2767</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>37</td>
+                                                <td>2984</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>38</td>
+                                                <td>3212</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>39</td>
+                                                <td>3453</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>40</td>
+                                                <td>3706</td>
+                                            </tr>
+                                                                            </tbody>
+                                </table>
+                            </div>
+                                                    <div class="col">
+                                <table class="small-table small-table-numbers small-table-tight">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Level</th>
+                                            <th scope="col">XP in total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                                                                    <tr>
+                                                <td>41</td>
+                                                <td>3971</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>42</td>
+                                                <td>4250</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>43</td>
+                                                <td>4543</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>44</td>
+                                                <td>4850</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>45</td>
+                                                <td>5170</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>46</td>
+                                                <td>5506</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>47</td>
+                                                <td>5856</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>48</td>
+                                                <td>6222</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>49</td>
+                                                <td>6603</td>
+                                            </tr>
+                                                                                    <tr>
+                                                <td>50</td>
+                                                <td>7000</td>
+                                            </tr>
+                                                                            </tbody>
+                                </table>
+                            </div>
+                                            </div>
+                </div>
+</details>
+            </div>
+        </div>
+
+        <div class="card border-0 mb-4">
+            <div class="card-body">
+                <h2 class="part-title mb-3">Can I lose XP?</h2>
+                <p class="mb-0">Only when a solve changes: deleting it takes its XP away, editing it counts its XP again, and a time awaiting verification earns nothing until it is confirmed. Nothing else ever takes XP away.</p>
+            </div>
+        </div>
+
+        <div class="card border-0 mb-4">
+            <div class="card-body">
+                <h2 class="part-title mb-3">FAQ</h2>
+
+                <h3 class="part-title mb-2">Do old solves count?</h3>
+                <p>Yes. Every puzzle you logged before XP started earned its base, difficulty bonus and unboxed bonus. The speed bonus and the weekly boost count only for solves logged since then — they reward what you do from now on.</p>
+
+                <h3 class="part-title mt-4 mb-2">I don&#039;t want any of this.</h3>
+                <p>Understood — switch off “XP and levels” in Settings → Features, and your level, XP and celebrations disappear from view.</p>
+
+                <h3 class="part-title mt-4 mb-2">Why did my friend get more XP for the same puzzle?</h3>
+                <p>Repeat discounts, the weekly boost and the speed and unboxed bonuses depend on your own solve, so two solves of the same puzzle rarely earn the same. <a href="/en/my/xp-history">Your XP history</a> shows every line of every solve.</p>
+
+                <h3 class="part-title mt-4 mb-2">How is this kept fair?</h3>
+                <p class="mb-0">A few quiet, automatic guardrails keep the numbers honest — read all about them on the <a href="/en/fair-play-xp">Fair play &amp; trust</a> page.</p>
+            </div>
+        </div>
+    </div>
+                </section>
+                    </main>
+
+                                <footer class="site-footer">
+            
+            <div class="container px-3 footer-main">
+    <nav class="footer-columns" aria-label="Site links">
+        <div>
+            <h2 class="footer-heading">Discover</h2>
+            <ul class="footer-links">
+                <li><a href="/en/puzzle">Puzzle database</a></li>
+                <li><a href="/en/puzzle/artists">Puzzle artists</a></li>
+                <li><a href="/en/msp-rating">Leaderboards</a></li>
+                                    <li><a href="/en/achievements">Achievements</a></li>
+                                <li><a href="/en/puzzlers">Community</a></li>
+                <li><a href="/en/recent-activity">Latest Puzzle Times</a></li>
+                <li><a href="/en/events">Events</a></li>
+                <li><a href="/en/partner-finder">Partner finder</a></li>
+                <li><a href="/en/marketplace">Marketplace</a></li>
+            </ul>
+        </div>
+
+        <div>
+            <h2 class="footer-heading">Track</h2>
+            <ul class="footer-links">
+                <li><a rel="nofollow" href="/en/puzzle-add">Add puzzle</a></li>
+                <li><a rel="nofollow" href="/en/stopwatch">Stopwatch</a></li>
+                <li><a rel="nofollow" href="/en/multiscan">Scanning</a></li>
+                                <li><a href="/en/import-your-spreadsheet">Import a spreadsheet</a></li>
+                <li><a href="/en/what-to-solve-next">What should I solve next?</a></li>
+                <li><a rel="nofollow" href="/en/pairs-and-teams">Pairs &amp; teams</a></li>
+                <li><a rel="nofollow" href="/en/compare">Compare</a></li>
+            </ul>
+        </div>
+
+        <div>
+            <h2 class="footer-heading">Learn</h2>
+            <ul class="footer-links">
+                                    <li><a href="/en/how-progress-works">How progress works</a></li>
+                                <li><a href="/en/getting-started">Getting started</a></li>
+                <li><a href="/en/guides">Speed Puzzling Guides</a></li>
+                <li><a href="/en/faq">FAQ</a></li>
+                <li><a href="/en/methodology">Difficulty &amp; Rating Methodology</a></li>
+                <li><a href="/en/world-jigsaw-puzzle-championship">World Jigsaw Puzzle Championship</a></li>
+            </ul>
+        </div>
+
+        <div>
+            <h2 class="footer-heading">MySpeedPuzzling</h2>
+            <ul class="footer-links">
+                <li><a href="/en/puzzle-tracker-app">Puzzle Tracker App</a></li>
+                <li><a rel="nofollow" href="/en/membership">Membership</a></li>
+                <li><a href="/en/feature-requests">Feature Requests</a></li>
+                <li><a rel="nofollow" href="/en/puzzles-needing-improvement">Help improve puzzles</a></li>
+                <li><a rel="nofollow" href="/en/feedback?url=http://localhost/en/how-xp-works" data-turbo-frame="modal-frame">Send feedback</a></li>
+                <li><a href="/en/for-organizers">For Organizers</a></li>
+                <li><a href="/en/for-artists">For Artists</a></li>
+                <li><a href="/en/for-developers">For Developers</a></li>
+            </ul>
+        </div>
+    </nav>
+
+        <div class="footer-brand">
+        <a class="footer-logo" href="/">
+                        <img src="/img/email-logo.png" alt="" width="40" height="36" loading="lazy">
+            MySpeedPuzzling
+        </a>
+        <p class="footer-tagline">MySpeedPuzzling is the world&#039;s largest speed puzzling platform and jigsaw puzzle time tracker.</p>
+        <p class="footer-social">
+            <a href="https://www.instagram.com/myspeedpuzzling/" target="_blank" rel="noopener" title="Instagram" aria-label="Instagram"><i class="bi-instagram" aria-hidden="true"></i></a>
+            <a href="https://github.com/MySpeedPuzzling/myspeedpuzzling.com" target="_blank" rel="noopener" title="GitHub" aria-label="GitHub"><i class="bi-github" aria-hidden="true"></i></a>
+        </p>
+    </div>
+</div>
+
+
+
+<div class="footer-bar">
+    <div class="container px-3 footer-bar-inner">
+        <p class="footer-copy">© 2026 MySpeedPuzzling</p>
+
+        <ul class="footer-legal">
+            <li><a href="/en/terms-of-service">Terms of service</a></li>
+            <li><a href="/en/privacy-policy">Privacy policy</a></li>
+            <li><a href="/en/data-deletion">Data deletion</a></li>
+        </ul>
+
+        <div class="footer-language dropup">
+            <button class="footer-language-toggle dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Language: English">
+                <i class="bi-globe" aria-hidden="true"></i>
+                English
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end" data-controller="locale-preference">
+    
+            <li>
+            <a class="dropdown-item pb-1" href="/de/wie-xp-funktioniert" data-action="click->locale-preference#save" data-locale-preference-locale-param="de">
+                <span class="fi shadow-custom fi-de me-1"></span> Deutsch
+            </a>
+        </li>
+    
+            <li>
+            <a class="dropdown-item pb-1" href="/jak-funguji-xp" data-action="click->locale-preference#save" data-locale-preference-locale-param="cs">
+                <span class="fi shadow-custom fi-cz me-1"></span> Čeština
+            </a>
+        </li>
+    
+            <li>
+            <a class="dropdown-item pb-1" href="/fr/comment-fonctionne-xp" data-action="click->locale-preference#save" data-locale-preference-locale-param="fr">
+                <span class="fi shadow-custom fi-fr me-1"></span> Français
+            </a>
+        </li>
+    
+            <li>
+            <a class="dropdown-item pb-1" href="/es/como-funciona-xp" data-action="click->locale-preference#save" data-locale-preference-locale-param="es">
+                <span class="fi shadow-custom fi-es me-1"></span> Español
+            </a>
+        </li>
+    
+            <li>
+            <a class="dropdown-item pb-1" href="/ja/xp%E3%81%AE%E4%BB%95%E7%B5%84%E3%81%BF" data-action="click->locale-preference#save" data-locale-preference-locale-param="ja">
+                <span class="fi shadow-custom fi-jp me-1"></span> 日本語
+            </a>
+        </li>
+    </ul>
+
+        </div>
+
+        
+        <p class="footer-credit">
+            Created with love for puzzles and code by <a href="mailto:support@myspeedpuzzling.com">Simona&nbsp;Mikešová</a> and <a href="https://janmikes.cz">Jan&nbsp;Mikeš</a>
+        </p>
+    </div>
+</div>
+
+        </footer>
+                
+                    <div class="comparison-launcher"
+     data-controller="comparison-launcher"
+     data-comparison-launcher-cookie-value="msp_compare_aside"
+     data-comparison-launcher-remember-url-value="/compare/launcher-aside"
+     data-nosnippet>
+    <a class="comparison-launcher-link" href="/en/compare?kind=pairs"
+       aria-label="Open comparison, 3 in your line-up"
+       data-comparison-launcher-target="pill">
+        <span class="comparison-launcher-faces" aria-hidden="true"><span class="comparison-launcher-face comparison-launcher-face-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="7" cy="8.75" r="3"/><circle class="own-icon__tone" cx="17" cy="8.75" r="3"/><path class="own-icon__tone" d="M1.75 19.25c0-3 2-4.75 5.25-4.75 2 0 3.9.8 5 2.2 1.1-1.4 3-2.2 5-2.2 3.25 0 5.25 1.75 5.25 4.75z"/></svg></i></span>                    <span class="comparison-launcher-face"><span class="lb-avatar">        <span class="lb-avatar-img lb-avatar-flag fi fis fi-cz"></span></span>
+</span>                    <span class="comparison-launcher-face"><span class="lb-avatar">        <span class="lb-avatar-img lb-avatar-flag fi fis fi-cz"></span></span>
+</span></span>
+        <span class="comparison-launcher-text">Compare</span>
+        <span class="comparison-launcher-count" aria-hidden="true">3</span>
+    </a>
+    <button type="button" class="comparison-launcher-aside" data-action="comparison-launcher#putAside"
+            aria-label="Move the Compare button aside" title="Move the Compare button aside"
+            data-comparison-launcher-target="asideButton">
+        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+    </button>
+    <button type="button" class="comparison-launcher-tab" data-action="comparison-launcher#bringBack"
+            aria-label="Show the Compare button, 3 in your line-up"
+            data-comparison-launcher-target="tab">
+        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        <span class="comparison-launcher-count" aria-hidden="true">3</span>
+    </button>
+</div>
+
+        
+                        
+        <div class="modal fade" tabindex="-1" role="dialog" id="membersExclusiveModal">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Exclusive Feature for Members</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>This is one of the extras for members. A membership also gives you:</p>
+                <ul class="membership-checks">
+            <li><span class="membership-tick" aria-hidden="true"><i class="bi bi-check-lg"></i></span> Difficulty and your predicted time on every puzzle</li>
+            <li><span class="membership-tick" aria-hidden="true"><i class="bi bi-check-lg"></i></span> Detailed statistics, charts and achievements</li>
+            <li><span class="membership-tick" aria-hidden="true"><i class="bi bi-check-lg"></i></span> Your own collections, multiscan, selling and lending</li>
+    </ul>
+
+
+                            </div>
+            <div class="modal-footer">
+                                                        <div class="form-end">
+                <a class="btn btn-primary form-end-main" href="/en/membership"><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M7 4h10l4.5 5.5L12 20.5 2.5 9.5z"/><path class="own-icon__in" d="M2.5 9.5h19M12 20.5l-3.75-11L12 4l3.75 5.5z"/></svg></i>Become member</a>
+                                <button class="btn form-end-cancel" type="button" data-bs-dismiss="modal">No, thanks!</button>
+                </div>
+
+                            </div>
+        </div>
+    </div>
+</div>
+
+
+        <div class="modal fade est-sheet" tabindex="-1" id="estimate-sheet" aria-labelledby="estimate-sheet-title" aria-hidden="true" data-testid="estimate-sheet">
+    <div class="modal-dialog modal-dialog-centered est-sheet__dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="estimate-sheet-title">Your time estimate</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="est-sheet__name" data-estimate-sheet-field="name"></p>
+                <p class="est-sheet__time" data-estimate-sheet-field="time"></p>
+                <dl class="est-sheet__facts">
+                    <div data-estimate-sheet-row="likely">
+                        <dt>Most likely time</dt>
+                        <dd data-estimate-sheet-field="likely"></dd>
+                    </div>
+                    <div data-estimate-sheet-row="range80">
+                        <dt>The wider range we expect</dt>
+                        <dd data-estimate-sheet-field="range80"></dd>
+                    </div>
+                    <div data-estimate-sheet-row="basis">
+                        <dt>What it rests on</dt>
+                        <dd data-estimate-sheet-field="basis"></dd>
+                    </div>
+                    <div data-estimate-sheet-row="tier">
+                        <dt>Difficulty</dt>
+                        <dd data-estimate-sheet-field="tier"></dd>
+                    </div>
+                </dl>
+                <p class="est-sheet__note" data-estimate-sheet-row="estimated">Estimated: the puzzle has too few solves to measure it yet. Estimates have a dashed outline and a question mark.</p>
+                <a class="fs-sm" href="/en/methodology">
+                    <i class="bi me-1 own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><path class="own-icon__in" d="M9.25 9.5a2.75 2.75 0 1 1 4.15 2.4c-.9.5-1.4 1.05-1.4 2"/><circle class="own-icon__in" cx="12" cy="16.8" r=".35" fill="currentColor"/></svg></i>How we measure puzzle difficulty
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="ss-overlay" data-site-search-overlay-target="overlay" hidden>
+    <div class="ss-backdrop" data-action="click->site-search-overlay#close"></div>
+    <div class="ss-sheet" role="dialog" aria-modal="true" aria-label="Search" data-site-search-overlay-target="sheet"
+         data-action="site-search:close->site-search-overlay#close">
+        <div class="ss ss-mode-overlay"
+     data-controller="site-search barcode-scanner"
+     data-site-search-mode-value="overlay"
+     data-site-search-results-url-value="/en/search/results"
+     data-site-search-recent-key-value="msp-recent-searches:018d0000-0000-0000-0000-000000000005"
+     data-site-search-remove-label-value="Remove “%query%” from recent searches"
+     data-site-search-results-label-value="Results: %count%"
+               data-action="barcode-scanner:scanned->site-search#scanned" data-barcode-scanner-report-url-value="/scanned-barcode" data-barcode-scanner-report-surface-value="site_search" data-barcode-scanner-report-token-value="csrf-token">    <div class="ss-bar" role="search">
+        <label class="ss-field">
+            <i class="ci-search ss-field-icon" aria-hidden="true"></i>
+            <span class="visually-hidden">Search</span>
+            <input type="search" name="q" class="ss-input" value=""
+                   placeholder="Puzzles, players, events, EAN…"
+                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ss-list-overlay"
+                   enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="100"
+                                      data-site-search-target="input" data-barcode-scanner-target="input"
+                   data-action="input->site-search#typed change->site-search#typed keydown->site-search#keydown focus->site-search#focused">
+            <button type="button" class="ss-clear" data-site-search-target="clear" data-action="site-search#clear" hidden                    aria-label="Clear the search"><i class="ci-close" aria-hidden="true"></i></button>
+        </label>
+                    <button type="button" class="ss-scan" data-site-search-target="scanButton"
+                    data-action="click->barcode-scanner#toggle" data-barcode-scanner-target="toggleButton"
+                    aria-label="Scan barcode">
+                <i class="bi-upc-scan" aria-hidden="true"></i>
+            </button>
+                    <button type="button" class="ss-close" data-action="site-search#cancel" aria-label="Close search" aria-keyshortcuts="Escape">
+                <i class="ci-close" aria-hidden="true"></i><kbd class="ss-esc" aria-hidden="true">Esc</kbd>
+            </button>
+            </div>
+
+    <div data-barcode-scanner-target="wrapper"
+     data-live-ignore
+     class="barcode-scanner-viewfinder position-relative d-none ss-camera">
+    <div class="spinner spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading</span>
+    </div>
+    <video class="w-100 d-block" data-barcode-scanner-target="video" muted autoplay playsinline></video>
+    <canvas data-barcode-scanner-target="overlay" class="position-absolute top-0 start-0 w-100 h-100"></canvas>
+    
+    <div class="barcode-scanner-hud">
+    <p class="barcode-scanner-hint" data-barcode-scanner-target="hint">Hold the barcode about 20 cm away. Tap the picture to refocus.</p>
+    <div data-barcode-scanner-target="zoomContainer" class="barcode-scanner-pill d-none">
+        <button type="button"
+                data-action="click->barcode-scanner#toggleTorch"
+                data-barcode-scanner-target="torchButton"
+                class="btn btn-sm btn-hit btn-outline-secondary rounded-circle p-1 d-none"
+                aria-pressed="false"
+                aria-label="Light"
+                title="Light">
+            <i class="bi-lightbulb" aria-hidden="true"></i>
+        </button>
+        <span data-barcode-scanner-target="zoomControls" class="d-none align-items-center">
+            <span data-barcode-scanner-target="zoomValue" data-label="Zoom %zoom%×" class="small text-nowrap"></span>
+            <button type="button"
+                    data-action="click->barcode-scanner#zoomOut"
+                    data-barcode-scanner-target="zoomOut"
+                    class="btn btn-sm btn-hit btn-outline-secondary rounded-circle p-1"
+                    aria-label="Zoom out">
+                <i class="bi-dash" aria-hidden="true"></i>
+            </button>
+            <button type="button"
+                    data-action="click->barcode-scanner#zoomIn"
+                    data-barcode-scanner-target="zoomIn"
+                    class="btn btn-sm btn-hit btn-outline-secondary rounded-circle p-1"
+                    aria-label="Zoom in">
+                <i class="bi-plus" aria-hidden="true"></i>
+            </button>
+        </span>
+    </div>
+</div>
+
+</div>
+<div data-barcode-scanner-target="cameraProblem"
+     data-live-ignore
+     class="barcode-scanner-problem text-center d-none"
+     role="alert">
+    <i class="bi-camera-video-off fs-2 text-body-secondary" aria-hidden="true"></i>
+    <div data-reason="denied">
+        <p class="fw-semibold mb-1">The camera is not allowed</p>
+        <p class="small text-body-secondary mb-3">To scan barcodes, allow this site to use the camera in your browser&#039;s settings, then try again.</p>
+    </div>
+    <div data-reason="failed">
+        <p class="fw-semibold mb-1">The camera did not start</p>
+        <p class="small text-body-secondary mb-3">Another app may be using it. Close that app and try again.</p>
+    </div>
+    <div class="d-flex flex-wrap justify-content-center gap-2">
+                <button type="button" class="btn btn-outline-primary" data-action="barcode-scanner#retryCamera">Try again</button>
+        <button type="button" class="btn btn-outline-secondary d-none" data-barcode-scanner-type-instead data-action="barcode-scanner#typeInstead">Type the code instead</button>
+    </div>
+</div>
+
+
+    <div class="ss-body"><div class="ss-filters" data-site-search-target="filters" data-site-search-filters data-type="all" hidden></div>
+
+
+        <div data-site-search-target="empty">
+            <section class="ss-section" aria-labelledby="ss-recent-overlay" data-site-search-target="recent" hidden>
+                <div class="ss-label-row">
+                    <h2 class="ss-label" id="ss-recent-overlay">Recent searches</h2>
+                    <button type="button" class="ss-clear-all" data-action="site-search#clearRecent">Clear all</button>
+                </div>
+                <ul class="ss-recent" data-site-search-target="recentList"></ul>
+            </section>
+
+            <section class="ss-section" aria-labelledby="ss-scan-overlay">
+                <button type="button" class="ss-row ss-row-button" data-action="site-search#scan">
+                    <span class="ss-thumb ss-thumb-round ss-thumb-accent" aria-hidden="true"><i class="bi-upc-scan"></i></span>
+                    <span class="ss-row-text">
+                        <span class="ss-row-title" id="ss-scan-overlay">Scan a barcode</span>
+                        <span class="ss-row-meta">Find a puzzle by the code on its box</span>
+                    </span>
+                                    </button>
+            </section>
+
+            <div data-site-search-target="suggestions">
+                            </div>
+
+            <section class="ss-section" aria-labelledby="ss-browse-overlay">
+                <h2 class="ss-label" id="ss-browse-overlay">Browse</h2>
+                <div class="ss-chips">
+                    <a class="ss-chip" href="/en/puzzle"><i class="bi" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/></svg></i> Puzzles</a>
+                    <a class="ss-chip" href="/en/puzzle/brands"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M3.4 3.4h7.7a2 2 0 0 1 1.4.6l8 8a2 2 0 0 1 0 2.8l-5.7 5.7a2 2 0 0 1-2.8 0l-8-8a2 2 0 0 1-.6-1.4z"/><circle class="own-icon__in" cx="8" cy="8" r="1.4"/></svg></i> Brands A–Z</a>
+                    <a class="ss-chip" href="/en/puzzlers"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="6.75" r="3.25"/><circle class="own-icon__tone" cx="4.6" cy="10.5" r="2.1"/><circle class="own-icon__tone" cx="19.4" cy="10.5" r="2.1"/><path class="own-icon__tone" d="M6.5 20c0-3.7 2-5.75 5.5-5.75s5.5 2.05 5.5 5.75z"/><path d="M4.25 18.5H1.5c0-2 .9-3.2 2.75-3.5M19.75 18.5h2.75c0-2-.9-3.2-2.75-3.5"/></svg></i> Community</a>
+                    <a class="ss-chip" href="/en/events"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><rect class="own-icon__tone" x="2.75" y="4.5" width="18.5" height="16.75" rx="2.5"/><path d="M7.5 2.5v4M16.5 2.5v4"/><path class="own-icon__in" d="M12 9.05L13.2 11.69L16.09 12.02L13.95 13.98L14.53 16.83L12 15.4L9.47 16.83L10.05 13.98L7.91 12.02L10.8 11.69z" stroke-width="1.25"/></svg></i> Events</a>
+                </div>
+            </section>
+        </div>
+
+        <div class="ss-results" id="ss-list-overlay" aria-label="Search"             data-site-search-target="results" data-barcode-scanner-target="results" hidden></div>
+    </div>
+
+        <p class="visually-hidden" role="status" aria-live="polite" data-site-search-target="status"></p>
+
+    <template data-site-search-target="recentTemplate">
+        <li class="ss-recent-item">
+            <button type="button" class="ss-recent-go" data-action="site-search#pickRecent">
+                <i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25" stroke="none"/><path d="M4.4 6.7A9.25 9.25 0 1 1 2.8 13M4 2.75V7h4.25"/><path class="own-icon__in" d="M12 7v5.25l3.5 2"/></svg></i><span data-text></span>
+            </button>
+            <button type="button" class="ss-recent-x" data-action="site-search#removeRecent"><i class="ci-close" aria-hidden="true"></i></button>
+        </li>
+    </template>
+</div>
+
+    </div>
+</div>
+
+                <template data-own-icon="plus"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path d="M12 4.75v14.5M4.75 12h14.5"/></svg></i></template>
+        <template data-own-icon="several"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M5 11.5h14v7.25a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M5 11.5L2.25 8.25M19 11.5l2.75-3.25M7.75 11.5V7.25a1 1 0 0 1 1-1h3.75a1 1 0 0 1 1 1v4.25M10.5 6.25V4a1 1 0 0 1 1-1h3.75a1 1 0 0 1 1 1v7.5"/></svg></i></template>
+
+                <template id="player-card-waiting"><div class="players-card players-card-waiting">
+        <div class="ls" data-loading-place-target="shapes">
+    <span class="visually-hidden">Loading</span>    <div class="ls-shapes" aria-hidden="true">        <div class="players-card-head"><i class="ls-face players-card-avatar"></i><span><i class="ls-bar" style="width: 62%"></i><i class="ls-bar mt-2" style="width: 38%"></i></span></div>
+        <i class="ls-block" style="height: 4rem"></i>
+        <i class="ls-block" style="flex: 1"></i>
+        <div class="players-card-waiting-buttons"><i class="ls-block"></i><i class="ls-block"></i></div>
+    </div>
+    <p class="ls-words ls-slow">This takes longer than usual. <button type="button" class="ls-again" data-action="loading-place#retry">Try again</button></p>
+    <template><p class="ls-words">This did not load. <button type="button" class="ls-again" data-action="loading-place#retry">Try again</button></p></template>
+</div>
+
+    <button type="button" class="players-card-close players-card-corner" data-players-card-close aria-label="Close" title="Close"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+</div>
+</template>
+
+                <div id="toast-container" class="toast-container" role="status" aria-live="polite" data-toast-target="container" data-action="pointerdown->toast#swipeStart" data-lost-view="This did not load." data-lost-action="The connection dropped. Check if it worked." data-undo-failed="That could not be undone."></div><template id="floating-message-template"><div class="floating-message is-done" data-kind="done" data-toast-target="message">
+    <i class="floating-message-icon bi bi-check-lg" aria-hidden="true"></i>
+    <p class="floating-message-text" data-floating-message-text></p>
+    </div>
+<div class="floating-message is-info" data-kind="info" data-toast-target="message">
+    <i class="floating-message-icon own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><path class="own-icon__in" d="M12 11.25v5.25"/><circle class="own-icon__in" cx="12" cy="7.9" r=".35" fill="currentColor"/></svg></i>
+    <p class="floating-message-text" data-floating-message-text></p>
+    </div>
+<div class="floating-message is-trouble" data-kind="trouble" role="alert" data-toast-target="message">
+    <i class="floating-message-icon bi bi-exclamation-triangle" aria-hidden="true"></i>
+    <p class="floating-message-text" data-floating-message-text></p>
+    </div>
+</template>
+
+        <!-- Dynamic Modal (Turbo-powered) -->
+        <div id="dynamic-modal-container"
+             class="modal fade"
+             tabindex="-1"
+             role="dialog"
+             aria-hidden="true"
+             data-controller="dynamic-modal">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                                        <div class="dynamic-modal-loading ls-on ls-now" data-dynamic-modal-target="loading" hidden>
+                        <button type="button" class="btn-close" data-action="dynamic-modal#dismiss" aria-label="Close"></button>
+                                                <div class="ls" data-loading-place-target="shapes">
+    <span class="visually-hidden">Loading</span>    <div class="ls-shapes" aria-hidden="true"><i class="ls-bar dynamic-modal-loading-title"></i><i class="ls-bar" style="width: 88%"></i><i class="ls-bar" style="width: 64%"></i><i class="ls-bar dynamic-modal-loading-row" style="width: 76%"></i><i class="ls-block"></i></div>
+    <p class="ls-words ls-slow">This takes longer than usual. <button type="button" class="ls-again" data-action="dynamic-modal#retry">Try again</button></p>
+    
+</div>
+
+                    </div>
+                                        <div class="dynamic-modal-error" data-dynamic-modal-target="error" role="alert" hidden>
+                        <p class="mb-3">This couldn&#039;t be loaded. Check your connection and try again.</p>
+                        <div class="d-flex flex-wrap justify-content-center gap-2">
+                            <button type="button" class="btn btn-primary" data-action="dynamic-modal#retry">Try again</button>
+                            <button type="button" class="btn btn-outline-secondary" data-action="dynamic-modal#dismiss">Close</button>
+                        </div>
+                    </div>
+                    <turbo-frame id="modal-frame" data-dynamic-modal-target="frame">
+                    </turbo-frame>
+                </div>
+            </div>
+        </div>
+
+                    <div data-controller="mercure-hub"
+                 data-mercure-hub-mercure-url-value="http://localhost:8082/.well-known/mercure"
+                 data-mercure-hub-topics-value="&#x5B;&quot;&#x5C;&#x2F;unread-count&#x5C;&#x2F;018d0000-0000-0000-0000-000000000005&quot;,&quot;&#x5C;&#x2F;conversations&#x5C;&#x2F;018d0000-0000-0000-0000-000000000005&quot;,&quot;&#x5C;&#x2F;notifications-count&#x5C;&#x2F;018d0000-0000-0000-0000-000000000005&quot;,&quot;&#x5C;&#x2F;imports&#x5C;&#x2F;018d0000-0000-0000-0000-000000000005&quot;&#x5D;"
+                 style="display: none;"></div>
+                    <dialog id="question" class="question" role="alertdialog" aria-labelledby="question-title" aria-describedby="question-text">
+    <div class="question-card">
+        <h2 class="question-title" id="question-title" data-question-title></h2>
+        <p class="question-text" id="question-text" data-question-text></p>
+        <p class="question-failed" role="alert" data-question-failed hidden>That didn&#039;t work. Check your connection and try again.</p>
+        <div class="question-buttons">
+            <button type="button" class="btn btn-outline-secondary question-no" data-question-no="Cancel" data-question-close="Close">Cancel</button>
+            <button type="button" class="btn btn-primary question-yes" data-question-yes></button>
+        </div>
+    </div>
+</dialog>
+
+        
+    </body>
+</html>

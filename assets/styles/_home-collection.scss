@@ -122,7 +122,7 @@
         position: relative;
         aspect-ratio: 1 / 1;
         border-radius: var(--copy-photos-radius);
-        background: $gray-200;
+        background: $fill;
     }
 
     .copy-photo-pending .copy-photo-frame {
@@ -331,13 +331,13 @@
         left: .375rem;
         padding: .375rem;
         border-radius: .5rem;
-        background: $white;
+        background: $card;
     }
 
     .copy-photo-percent {
         display: block;
         margin-bottom: .25rem;
-        color: $gray-900;
+        color: $ink;
         font-size: .75rem;
         font-weight: 500;
         line-height: 1.2;
@@ -468,7 +468,7 @@
         }
 
         &:focus-visible {
-            outline: 3px solid $white;
+            outline: 3px solid $behind;
             outline-offset: 2px;
         }
 
@@ -559,7 +559,7 @@
     > .bi {
         font-size: 1.25rem;
         line-height: 1.25;
-        color: $gray-600;
+        color: $quiet;
     }
 
     > .field-choice {
@@ -583,7 +583,7 @@
         height: 56px;
         border-radius: 0.375rem;
         overflow: hidden;
-        background: $gray-200;
+        background: $fill;
 
         img {
             width: 100%;
@@ -612,7 +612,7 @@
         min-height: 44px;
         border-radius: 0.5rem;
         overflow: hidden;
-        background: $gray-200;
+        background: $fill;
         cursor: pointer;
 
         img {
@@ -663,7 +663,7 @@
         align-items: center;
         justify-content: center;
         border-radius: 50%;
-        border: 2px solid $white;
+        border: 2px solid $behind;
         background: rgba($black, 0.35);
         color: transparent;
         font-size: 0.875rem;
@@ -727,7 +727,7 @@
             aspect-ratio: 1 / 1;
             object-fit: cover;
             border-radius: 0.5rem;
-            background: $gray-200;
+            background: $fill;
         }
     }
 }

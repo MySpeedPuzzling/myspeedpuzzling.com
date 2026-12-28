@@ -36,7 +36,7 @@
     min-height: 52px;
     padding: .5rem .5rem .5rem .875rem;
     border-radius: 14px;
-    background: $gray-900;
+    background: $toast;
     color: $white;
     font-size: .9375rem;
     line-height: 1.35;
@@ -115,7 +115,7 @@
         }
 
         &:focus-visible {
-            outline: 2px solid $white;
+            outline: 2px solid $behind;
             outline-offset: -2px;
         }
     }

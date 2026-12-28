@@ -6,7 +6,7 @@
     min-width: 0;
     min-height: 52px;
     padding: 8px 4px;
-    color: $gray-900;
+    color: $ink;
     text-decoration: none;
 
     // One step bigger than in a ranking row: here it stands beside two lines of text
@@ -52,8 +52,8 @@ button.player-line {
 
 :is(a, button).player-line:hover,
 :is(a, button).player-line:focus-visible {
-    background: $gray-200;
-    color: $gray-900;
+    background: $fill;
+    color: $ink;
 
     .player-line__name {
         text-decoration: underline;
@@ -72,7 +72,7 @@ button.player-line {
 }
 
 .player-line__name {
-    color: $gray-900;
+    color: $ink;
     font-size: .875rem;
     line-height: 1.3;
 }
@@ -91,7 +91,7 @@ button.player-line {
 // Something does not work yet: words one can read, only the icon in the amber of what waits
 .player-line__warning {
     margin-top: 2px;
-    color: $gray-900;
+    color: $ink;
     font-size: .75rem;
     line-height: 1.4;
 

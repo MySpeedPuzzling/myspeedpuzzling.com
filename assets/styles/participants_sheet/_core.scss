@@ -6,9 +6,9 @@
 
 // The blue of the organiser pages (`$mng-info`)
 $sheet-focus: $info-ink;
-$sheet-line: $gray-300;
-$sheet-head-bg: $gray-100;
-$sheet-danger-text: shade-color($danger, 35%);
+$sheet-line: $line;
+$sheet-head-bg: $fill-old;
+$sheet-danger-text: word-shade($danger, 35%);
 $sheet-warning-text: $warning-ink;
 $sheet-cell-height: 2.25rem;
 
@@ -35,19 +35,19 @@ $sheet-cell-height: 2.25rem;
     border: 1px solid transparent;
     border-radius: $border-radius;
     background: transparent;
-    color: $gray-700;
+    color: $text;
     font-size: $font-size-sm;
     white-space: nowrap;
 
     &:hover {
-        background-color: $gray-100;
-        color: $gray-900;
+        background-color: $fill-old;
+        color: $ink;
     }
 
     &.active {
         border-color: $sheet-line;
-        background-color: $white;
-        color: $gray-900;
+        background-color: $card;
+        color: $ink;
         font-weight: $font-weight-semibold;
         box-shadow: inset 0 -2px 0 $primary;
     }
@@ -63,7 +63,7 @@ $sheet-cell-height: 2.25rem;
 }
 
 .sheet-tab-count {
-    color: $gray-700;
+    color: $text;
     font-variant-numeric: tabular-nums;
 }
 
@@ -90,8 +90,8 @@ $sheet-cell-height: 2.25rem;
     padding: .25rem .75rem;
     border: 1px solid $sheet-line;
     border-radius: 1rem;
-    background-color: $white;
-    color: $gray-800;
+    background-color: $card;
+    color: $ink-old;
     font-size: $font-size-sm;
     white-space: nowrap;
 
@@ -101,7 +101,7 @@ $sheet-cell-height: 2.25rem;
     }
 
     &.sheet-status-saved {
-        color: shade-color($success, 45%);
+        color: word-shade($success, 45%);
     }
 
     &.sheet-status-saving .bi {
@@ -202,8 +202,8 @@ $sheet-cell-height: 2.25rem;
     border: 1px solid $sheet-line;
     border-left-width: 4px;
     border-radius: $border-radius;
-    background-color: $white;
-    color: $gray-900;
+    background-color: $card;
+    color: $ink;
     font-size: $font-size-sm;
     line-height: 1.4;
     box-shadow: 0 .5rem 1.5rem rgba($black, .18);
@@ -255,7 +255,7 @@ $sheet-cell-height: 2.25rem;
             margin-left: -5px;
             border-top: 1px solid $sheet-line;
             border-left: 1px solid $sheet-line;
-            background-color: $white;
+            background-color: $card;
             content: '';
             transform: rotate(45deg);
         }
@@ -288,7 +288,7 @@ $sheet-cell-height: 2.25rem;
     border-left-color: $sheet-focus;
 
     .sheet-toast-icon {
-        color: shade-color($sheet-focus, 10%);
+        color: word-shade($sheet-focus, 10%);
     }
 }
 
@@ -400,7 +400,7 @@ $sheet-cell-height: 2.25rem;
     padding: 1.5rem;
     border: 1px dashed $sheet-line;
     border-radius: $border-radius;
-    color: $gray-700;
+    color: $text;
 }
 
 // ---------------------------------------------------------------- the grid
@@ -417,7 +417,7 @@ $sheet-cell-height: 2.25rem;
     min-height: 12rem;
     border: 1px solid $sheet-line;
     border-radius: $border-radius;
-    background-color: $white;
+    background-color: $card;
     // The sticky header row and first column never hide the focused cell (WCAG 2.4.11, technique C43)
     scroll-padding-top: var(--sheet-head-h, 2.5rem);
     scroll-padding-left: var(--sheet-first-w, 15rem);
@@ -441,8 +441,8 @@ $sheet-cell-height: 2.25rem;
         overflow: hidden;
         border-right: 1px solid $sheet-line;
         border-bottom: 1px solid $sheet-line;
-        background-color: $white;
-        color: $gray-900;
+        background-color: $card;
+        color: $ink;
         font-weight: $font-weight-normal;
         text-align: left;
         text-overflow: ellipsis;
@@ -459,7 +459,7 @@ $sheet-cell-height: 2.25rem;
         padding-top: .25rem;
         padding-bottom: .25rem;
         background-color: $sheet-head-bg;
-        color: $gray-800;
+        color: $ink-old;
         font-weight: $font-weight-semibold;
         line-height: 1.2;
         white-space: normal;
@@ -481,7 +481,7 @@ $sheet-cell-height: 2.25rem;
     }
 
     tbody tr > :first-child {
-        background-color: $gray-100;
+        background-color: $fill-old;
         font-weight: $font-weight-medium;
     }
 
@@ -503,11 +503,11 @@ $sheet-cell-height: 2.25rem;
     }
 
     [aria-readonly='true'] {
-        color: $gray-700;
+        color: $text;
     }
 
     .sheet-kind-readonly {
-        background-color: $gray-100;
+        background-color: $fill-old;
         cursor: default;
     }
 
@@ -551,7 +551,7 @@ $sheet-cell-height: 2.25rem;
 
     .sheet-round-kind {
         grid-column: 2;
-        color: $gray-700;
+        color: $text;
         font-size: .75rem;
         font-weight: $font-weight-normal;
     }
@@ -574,7 +574,7 @@ $sheet-cell-height: 2.25rem;
 
 .sheet-marker-saving,
 .sheet-marker-waiting {
-    color: $gray-700;
+    color: $text;
 }
 
 .sheet-marker-saving .bi {
@@ -613,7 +613,7 @@ $sheet-cell-height: 2.25rem;
 }
 
 .sheet-muted {
-    color: $gray-700;
+    color: $text;
 }
 
 // The number after a heading's words
@@ -623,7 +623,7 @@ $sheet-cell-height: 2.25rem;
 }
 
 .sheet-placeholder {
-    color: $gray-700;
+    color: $text;
     font-style: italic;
     font-weight: $font-weight-normal;
 }
@@ -652,7 +652,7 @@ $sheet-cell-height: 2.25rem;
 }
 
 .sheet-row-new > :first-child {
-    background-color: $white;
+    background-color: $card;
 }
 
 .sheet-avatar {
@@ -666,12 +666,12 @@ $sheet-cell-height: 2.25rem;
 
 .sheet-avatar-icon {
     margin-right: .375rem;
-    color: $gray-500;
+    color: $pale;
 }
 
 .sheet-profile-link {
     margin-left: .25rem;
-    color: $gray-700;
+    color: $text;
 }
 
 // ---------------------------------------------------------------- the editor and its list
@@ -684,8 +684,8 @@ $sheet-cell-height: 2.25rem;
     padding: 0 .5rem;
     border: 2px solid $sheet-focus;
     border-radius: 0;
-    background-color: $white;
-    color: $gray-900;
+    background-color: $card;
+    color: $ink;
     // 16 px: iOS does not zoom into it
     font-size: 16px;
     outline: none;
@@ -706,7 +706,7 @@ $sheet-cell-height: 2.25rem;
     padding: .25rem .5rem;
     border: 1px solid $danger;
     border-radius: 0 0 $border-radius $border-radius;
-    background-color: $white;
+    background-color: $card;
     color: $sheet-danger-text;
     font-size: $font-size-sm;
     box-shadow: 0 .25rem .75rem rgba($black, .12);
@@ -727,7 +727,7 @@ $sheet-cell-height: 2.25rem;
     padding: .25rem .5rem;
     border: 1px solid $warning;
     border-radius: 0 0 $border-radius $border-radius;
-    background-color: $white;
+    background-color: $card;
     color: $body-color;
     font-size: $font-size-sm;
     box-shadow: 0 .25rem .75rem rgba($black, .12);
@@ -753,7 +753,7 @@ $sheet-cell-height: 2.25rem;
     overflow-y: auto;
     border: 1px solid $sheet-line;
     border-radius: 0 0 $border-radius $border-radius;
-    background-color: $white;
+    background-color: $card;
     list-style: none;
     box-shadow: 0 .5rem 1rem rgba($black, .15);
 
@@ -770,7 +770,7 @@ $sheet-cell-height: 2.25rem;
 
 .sheet-option {
     padding: .375rem .75rem;
-    color: $gray-900;
+    color: $ink;
     font-size: $font-size-sm;
     white-space: nowrap;
     cursor: pointer;
@@ -782,14 +782,14 @@ $sheet-cell-height: 2.25rem;
     }
 
     .sheet-option-detail {
-        color: $gray-700;
+        color: $text;
     }
 }
 
 .sheet-option-create,
 .sheet-option-action {
     border-top: 1px solid $sheet-line;
-    color: shade-color($sheet-focus, 10%);
+    color: word-shade($sheet-focus, 10%);
     font-weight: $font-weight-medium;
 }
 
@@ -798,8 +798,8 @@ $sheet-cell-height: 2.25rem;
     z-index: 7;
     padding: .375rem .75rem;
     border: 1px solid $sheet-line;
-    background-color: $white;
-    color: $gray-700;
+    background-color: $card;
+    color: $text;
     font-size: $font-size-sm;
     box-shadow: 0 .5rem 1rem rgba($black, .15);
 
@@ -840,7 +840,7 @@ $sheet-cell-height: 2.25rem;
     align-items: baseline;
     gap: .25rem .75rem;
     padding: .375rem 0;
-    border-bottom: 1px solid $gray-200;
+    border-bottom: 1px solid $line-pale;
     font-size: $font-size-sm;
 
     .sheet-preview-status {
@@ -861,11 +861,11 @@ $sheet-cell-height: 2.25rem;
 }
 
 .sheet-preview-new .sheet-preview-status {
-    color: shade-color($success, 45%);
+    color: word-shade($success, 45%);
 }
 
 .sheet-preview-change .sheet-preview-status {
-    color: shade-color($sheet-focus, 10%);
+    color: word-shade($sheet-focus, 10%);
 }
 
 .sheet-preview-warning .sheet-preview-status,
@@ -891,7 +891,7 @@ $sheet-cell-height: 2.25rem;
 
 .sheet-help {
     kbd {
-        background-color: $gray-800;
+        background-color: $toast-old;
         font-size: .75rem;
         white-space: normal;
     }

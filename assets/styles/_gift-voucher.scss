@@ -48,9 +48,9 @@ $gift-coral-ink: $primary-ink;
   display: block;
   margin: 0;
   padding: .875rem 1rem;
-  border: 1px solid $gray-300;
+  border: 1px solid $line;
   border-radius: .75rem;
-  background: $white;
+  background: $card;
   cursor: pointer;
 
   &__input {
@@ -96,7 +96,7 @@ $gift-coral-ink: $primary-ink;
 
 .gift-voucher-row + .gift-voucher-row {
   padding-top: .875rem;
-  border-top: 1px solid $gray-200;
+  border-top: 1px solid $line-pale;
 }
 
 .gift-voucher-code {
@@ -109,7 +109,7 @@ $gift-coral-ink: $primary-ink;
   font-size: $font-size-ms;
   color: $text-soft;
 
-  &--redeemed { color: darken($success, 15%); }
+  &--redeemed { color: word-darken($success, 15%); }
 }
 
 .gift-voucher-images {
@@ -125,7 +125,7 @@ $gift-coral-ink: $primary-ink;
   gap: .375rem;
   padding: .125rem .625rem;
   border-radius: 999px;
-  border: 1px solid $gray-300;
+  border: 1px solid $line;
   color: $headings-color;
   text-decoration: none;
 
@@ -174,7 +174,7 @@ $gift-coral-ink: $primary-ink;
       width: var(--s);
       height: var(--s);
       border-radius: 50%;
-      background: $white;
+      background: $card;
       opacity: var(--o);
       animation: gift-announcement-snow var(--d) linear infinite;
       animation-delay: calc(var(--w) * -1);
@@ -199,7 +199,7 @@ $gift-coral-ink: $primary-ink;
     height: 3.75rem;
     margin-bottom: 1rem;
     border-radius: 50%;
-    background: $white;
+    background: $card;
     color: $primary;
     font-size: 1.75rem;
   }
@@ -234,7 +234,7 @@ $gift-coral-ink: $primary-ink;
     font-size: .9rem;
 
     &:hover, &:focus-visible { color: $white; background: rgba($white, .15); }
-    &:focus-visible { outline: 2px solid $white; outline-offset: -4px; }
+    &:focus-visible { outline: 2px solid $behind; outline-offset: -4px; }
   }
 }
 

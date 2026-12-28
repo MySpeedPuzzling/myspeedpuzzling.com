@@ -26,11 +26,11 @@ $comparison-launcher-ease: cubic-bezier(.2, .8, .2, 1);
     display: flex;
     align-items: center;
     height: $comparison-launcher-height;
-    border: 1px solid $gray-300;
+    border: 1px solid $line;
     border-radius: 999px;
-    background: $white;
+    background: $card;
     box-shadow: $shadow-pill;
-    color: $gray-900;
+    color: $ink;
     font-size: .9375rem;
     font-weight: 500;
     line-height: 1;
@@ -90,7 +90,7 @@ $comparison-launcher-ease: cubic-bezier(.2, .8, .2, 1);
     text-decoration: none;
 
     &:hover {
-        color: $gray-900;
+        color: $ink;
     }
 
     &:focus-visible {
@@ -126,7 +126,7 @@ $comparison-launcher-ease: cubic-bezier(.2, .8, .2, 1);
     -webkit-tap-highlight-color: transparent;
 
     &:hover {
-        color: $gray-900;
+        color: $ink;
     }
 
     &:focus-visible {
@@ -150,7 +150,7 @@ $comparison-launcher-hit: 48px;
         left: 0;
         top: 25%;
         bottom: 25%;
-        border-left: 1px solid $gray-300;
+        border-left: 1px solid $line;
     }
 
     &::after {
@@ -226,7 +226,7 @@ $comparison-launcher-hit: 48px;
     height: 22px;
     border-radius: 50%;
     box-shadow: $ring-white;
-    background: $white;
+    background: $card;
 
     & + & {
         margin-left: -6px;

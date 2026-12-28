@@ -94,7 +94,7 @@
         font-size: 1.25rem;
 
         &:hover {
-            background: $gray-200;
+            background: $fill;
             color: $ev-coral-ink;
         }
 
@@ -356,7 +356,7 @@
         border-radius: 8px;
 
         &:hover {
-            background: $gray-200;
+            background: $fill;
         }
     }
 }
@@ -374,7 +374,7 @@
     img {
         width: 100%;
         height: 100%;
-        background: $white;
+        background: $card;
         object-fit: contain;
     }
 }

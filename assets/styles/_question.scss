@@ -13,7 +13,7 @@
     overflow: hidden;
     border: 0;
     border-radius: $window-radius-phone;
-    background: $white;
+    background: $card;
     box-shadow: $shadow-window;
     // It has the focus while both buttons are off; a double click selects no word of it
     outline: 0;
@@ -24,7 +24,7 @@
     }
 
     &::backdrop {
-        background: rgba($gray-900, $window-dim);
+        background: rgba($dim, $window-dim);
     }
 
     @include media-breakpoint-up(sm) {
@@ -49,7 +49,7 @@
     font-size: 1.25rem;
     font-weight: $font-weight-medium;
     line-height: 1.25;
-    color: $gray-900;
+    color: $ink;
     overflow-wrap: anywhere;
 }
 
@@ -57,16 +57,16 @@
 .question-text {
     background:
         // The lines stand 1px inside: a window in the middle may start between two pixels, and the white misses the edge then
-        linear-gradient($white, $white) top / 100% 3px no-repeat local,
-        linear-gradient($white, $white) bottom / 100% 3px no-repeat local,
-        linear-gradient($gray-300, $gray-300) 0 1px / 100% 1px no-repeat scroll,
-        linear-gradient($gray-300, $gray-300) 0 calc(100% - 1px) / 100% 1px no-repeat scroll;
+        linear-gradient($card, $card) top / 100% 3px no-repeat local,
+        linear-gradient($card, $card) bottom / 100% 3px no-repeat local,
+        linear-gradient($track, $track) 0 1px / 100% 1px no-repeat scroll,
+        linear-gradient($track, $track) 0 calc(100% - 1px) / 100% 1px no-repeat scroll;
     flex: 0 1 auto;
     min-height: 0;
     margin: .5rem 0 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    color: $gray-700;
+    color: $text;
     overflow-wrap: anywhere;
 
     &:empty {
@@ -248,5 +248,5 @@
 // Asked inside a window (the time form in the shared window): Bootstrap's dim lies under that window, so the card brings its
 // own, as a shadow - a coloured box at the screen's edge would tint the iOS app's glass bar (_native-app.scss)
 .modal .modal > .modal-question > .modal-content {
-    box-shadow: $shadow-window, 0 0 0 100vmax var(--question-dim, #{rgba($gray-900, $window-dim)});
+    box-shadow: $shadow-window, 0 0 0 100vmax var(--question-dim, #{rgba($dim, $window-dim)});
 }

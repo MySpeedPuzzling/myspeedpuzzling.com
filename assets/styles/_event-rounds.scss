@@ -248,7 +248,7 @@
     height: 48px;
     border: 1px dashed $ev-line;
     border-radius: 6px;
-    background: $gray-200;
+    background: $fill;
     font-size: 1.125rem;
 }
 
@@ -388,7 +388,7 @@
 
     .lb-rank:not(.lb-rank-podium),
     .lb-time-value {
-        color: $gray-900;
+        color: $ink;
     }
 
     // The time is the strong part of a result, not the pieces missing or the place in that round behind it
@@ -443,7 +443,7 @@
     }
 
     .standing-stage > th {
-        background: $gray-200;
+        background: $fill;
         font-size: .875rem;
         font-weight: 600;
     }
@@ -452,7 +452,7 @@
 // The names of rounds: in the head, between the parallel rounds of a stage and in the line under the table
 .small-table.standing-table th a,
 .standing-legend a {
-    color: $gray-900;
+    color: $ink;
     text-decoration: underline;
     text-underline-offset: .15em;
 }

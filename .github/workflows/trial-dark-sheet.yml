@@ -1,0 +1,80 @@
+# Trial, never merged: the dark sheet of the production build on real pages. Runs only on its own branch.
+name: Trial dark sheet
+
+on:
+    push:
+        branches: [dark-sheet-trial]
+
+permissions:
+    contents: read
+
+concurrency:
+    group: trial-dark-sheet
+    cancel-in-progress: true
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+        container: ghcr.io/myspeedpuzzling/web-base-php85:main
+        timeout-minutes: 20
+        steps:
+            -   uses: actions/checkout@v7
+            -   uses: actions/cache/restore@v6
+                with:
+                    path: |
+                        vendor
+                        .composer-cache
+                    key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+                    restore-keys: |
+                        ${{ runner.os }}-composer-
+            -   run: composer install --no-scripts --no-progress
+                env:
+                    COMPOSER_CACHE_DIR: .composer-cache
+            -   id: npm
+                uses: actions/cache/restore@v6
+                with:
+                    path: node_modules
+                    key: ${{ runner.os }}-npm-${{ hashFiles('**/package-lock.json') }}
+            -   if: steps.npm.outputs.cache-hit != 'true'
+                run: npm install
+            -   name: The proof, and the whole dark compile
+                shell: bash
+                run: |
+                    { node assets/build/colours-by-job.js . | tail -1; node assets/build/check-dark.js .; } 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+                    mkdir -p trial/out && node trial/whole.js
+            -   name: Development build
+                run: |
+                    time npx encore dev > /tmp/dev.log 2>&1 || (tail -40 /tmp/dev.log; exit 1)
+                    ls -la public/build/dark* public/build/app*.css; grep -A6 '"dark"' public/build/entrypoints.json
+            -   name: Production build
+                run: |
+                    time npx encore production > /tmp/prod.log 2>&1 || (tail -40 /tmp/prod.log; exit 1)
+                    ls -la public/build/dark* public/build/app*.css; grep -A6 '"dark"' public/build/entrypoints.json; grep '/dark' public/build/entrypoints.json
+            -   uses: actions/upload-artifact@v7
+                with:
+                    name: trial-dark-sheet
+                    retention-days: 1
+                    path: |
+                        public/build
+                        trial/out
+
+    browser:
+        needs: build
+        runs-on: ubuntu-latest
+        timeout-minutes: 25
+        steps:
+            -   uses: actions/checkout@v7
+            -   uses: actions/download-artifact@v7
+                with:
+                    name: trial-dark-sheet
+            -   run: npm install --prefix /tmp/pw --no-audit --no-fund playwright@1.66.1 && /tmp/pw/node_modules/.bin/playwright install --with-deps chromium webkit > /tmp/pw.log 2>&1 || (tail -30 /tmp/pw.log; exit 1)
+            -   shell: bash
+                run: |
+                    export NODE_PATH=/tmp/pw/node_modules
+                    { timeout 600 node trial/pages.js chromium; timeout 600 node trial/pages.js webkit; } 2>&1 | tee /tmp/out.txt
+            -   if: always()
+                uses: actions/upload-artifact@v7
+                with:
+                    name: trial-dark-sheet-pictures
+                    retention-days: 1
+                    path: trial/out/shots

@@ -20,7 +20,7 @@
 }
 
 .xmas-thanks {
-  color: $gray-900;
+  color: $ink;
   font-size: 1.125rem;
   font-weight: $font-weight-medium;
   line-height: 1.4;
@@ -55,7 +55,7 @@
     width: var(--s);
     height: var(--s);
     border-radius: 50%;
-    background: $white;
+    background: $card;
     opacity: var(--o);
     animation: xmas-snow var(--d) linear infinite;
     animation-delay: calc(var(--w) * -1);
@@ -83,7 +83,7 @@
   }
 
   &:hover span { background-color: rgba(#101d42, .65); }
-  &:focus-visible { outline: 2px solid $white; outline-offset: -4px; }
+  &:focus-visible { outline: 2px solid $behind; outline-offset: -4px; }
 }
 
 .xmas-piece { animation: xmas-piece 3.4s cubic-bezier(.45, .05, .25, 1) both; }

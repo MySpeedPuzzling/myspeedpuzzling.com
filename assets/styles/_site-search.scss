@@ -2,13 +2,13 @@
 // part of the apps' native search screen (templates/site_search/_panel.html.twig), and the web overlay around it.
 
 .ss {
-    --ss-ink: #{$gray-900};
+    --ss-ink: #{$ink};
     --ss-text: #{$body-color};
     --ss-muted: #{$text-soft};
-    --ss-faint: #{$gray-600};
-    --ss-line: #{$gray-300};
-    --ss-soft: #{$gray-200};
-    --ss-hover: #{$gray-200};
+    --ss-faint: #{$quiet};
+    --ss-line: #{$line};
+    --ss-soft: #{$fill};
+    --ss-hover: #{$fill};
     --ss-accent: #{$primary};
     --ss-accent-soft: #{$primary-tint};
     color: var(--ss-text);
@@ -20,7 +20,7 @@
     align-items: center;
     gap: .5rem;
     padding: .625rem 1rem;
-    background: $white;
+    background: $card;
 }
 
 .ss-field {
@@ -38,7 +38,7 @@
     transition: border-color .15s, background-color .15s;
 
     &:focus-within {
-        background: $white;
+        background: $card;
         border-color: $edge;
     }
 }
@@ -153,7 +153,7 @@
     position: sticky;
     top: 0;
     z-index: 2;
-    background: $white;
+    background: $card;
     border-bottom: 1px solid var(--ss-line);
 
     &[hidden] {
@@ -185,7 +185,7 @@
     padding: 0 .875rem;
     border: 1px solid var(--ss-line);
     border-radius: 999px;
-    background: $white;
+    background: $card;
     color: var(--ss-ink);
     font-size: .9375rem;
     font-weight: 500;
@@ -414,7 +414,7 @@
 }
 
 .ss-row-go {
-    color: $gray-500;
+    color: $pale;
     font-size: .875rem;
 }
 
@@ -465,7 +465,7 @@
 
 .ss-thumb-logo {
     border: 1px solid var(--ss-line);
-    background: $white;
+    background: $card;
 
     img {
         padding: 3px;
@@ -653,7 +653,7 @@ body.ss-native-page main#main-content {
     max-height: calc(100dvh - 7rem);
     overflow: hidden;
     border-radius: 1.25rem;
-    background: $white;
+    background: $card;
     box-shadow: $shadow-window;
     opacity: 0;
     transform: translate(-50%, -.75rem);
@@ -667,7 +667,7 @@ body.ss-native-page main#main-content {
 
     .ss-bar {
         padding: .875rem 1rem;
-        border-bottom: 1px solid $gray-300;
+        border-bottom: 1px solid $line;
     }
 
     .ss-body {

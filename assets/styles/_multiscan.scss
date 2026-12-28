@@ -18,7 +18,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     border: 4px solid transparent;
     border-radius: $multiscan-top-corners;
 
-    &.is-read { border-color: $white; animation: multiscan-flash 0.45s ease-out; }
+    &.is-read { border-color: $behind; animation: multiscan-flash 0.45s ease-out; }
     &.is-found { border-color: #28a745; background: rgba(40, 167, 69, 0.18); animation: multiscan-flash 0.45s ease-out; }
     &.is-duplicate { border-color: #ffc107; background: rgba(255, 193, 7, 0.18); animation: multiscan-flash 0.45s ease-out; }
     &.is-unknown { border-color: #dc3545; background: rgba(220, 53, 69, 0.18); animation: multiscan-flash 0.45s ease-out; }
@@ -93,7 +93,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
 
 // "Clear all?" - its buttons go under the words only where these would get too narrow
 .multiscan-clear {
-    background: $gray-200;
+    background: $fill;
 
     > :first-child {
         flex: 1 1 9rem;
@@ -139,7 +139,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
 // A scanned box: its puzzles under its name, each a line (or a number) to tap off (docs/features/multi-box/README.md)
 .multiscan-box-icon {
     width: 36px;
-    color: $gray-700;
+    color: $text;
     font-size: 1.5rem;
     text-align: center;
 }
@@ -156,9 +156,9 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     min-height: 2.75rem;
     padding: .25rem 0;
     border: 0;
-    border-top: 1px solid rgba($gray-900, .1);
+    border-top: 1px solid rgba($veil, .1);
     background: none;
-    color: $gray-900;
+    color: $ink;
     font-size: $font-size-sm;
     text-align: start;
 
@@ -194,12 +194,12 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     border: 1px solid $primary;
     border-radius: .5rem;
     background: rgba($primary, .1);
-    color: $gray-900;
+    color: $ink;
     font-weight: 500;
 
     &[aria-checked="false"] {
-        border: 1px dashed $gray-500;
-        background: $white;
+        border: 1px dashed $pale;
+        background: $card;
         color: $text-soft;
         text-decoration: line-through;
     }
@@ -223,15 +223,15 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
 
     > span {
         border-radius: 2px;
-        background: $gray-300 center / cover no-repeat;
+        background: $track center / cover no-repeat;
     }
 }
 
 .multiscan-unknown-thumb {
     width: 48px;
     height: 48px;
-    background: $gray-200;
-    color: $gray-500;
+    background: $fill;
+    color: $pale;
     font-size: 1.4rem;
 }
 
@@ -262,7 +262,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     .multiscan-action-toggle {
         flex-shrink: 1; // a button keeps its width otherwise and pushes Apply off a small phone
         min-width: 0;
-        color: $gray-900;
+        color: $ink;
     }
 
     .multiscan-apply {
@@ -303,9 +303,9 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
         cursor: pointer;
         font-size: 0.9375rem;
 
-        &:hover { background: $gray-200; }
-        &.is-current { background: rgba($primary, 0.08); color: shade-color($primary, 30%); font-weight: 500; }
-        &.is-none { color: $gray-500; }
+        &:hover { background: $fill; }
+        &.is-current { background: rgba($primary, 0.08); color: word-shade($primary, 30%); font-weight: 500; }
+        &.is-none { color: $pale; }
     }
 
     .btn-check:focus-visible + .multiscan-sheet-option {
@@ -320,7 +320,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
 .multiscan-sheet-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba($gray-900, $window-dim);
+    background: rgba($dim, $window-dim);
     z-index: 1040;
 }
 
@@ -381,7 +381,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
             // Without a main button the way out is a drawn button here too: "Remove" alone would look like the thing to do
             &:not(:has(> .form-end-main)) > .form-end-cancel.btn {
                 --#{$prefix}btn-border-color: #{$edge};
-                --#{$prefix}btn-bg: #{$white};
+                --#{$prefix}btn-bg: #{$button};
                 --#{$prefix}btn-hover-border-color: #{$edge};
             }
 
@@ -496,15 +496,15 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     height: 28px;
     border-radius: 6px;
     object-fit: contain;
-    background: $white;
+    background: $card;
 }
 
 .multiscan-brand-logo-empty {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: $gray-200;
-    color: $gray-600;
+    background: $fill;
+    color: $quiet;
     font-size: 0.8125rem;
     font-weight: 600;
 }

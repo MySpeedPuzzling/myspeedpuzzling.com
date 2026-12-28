@@ -79,7 +79,7 @@
     min-width: 0;
     font-size: 1.25rem;
     font-weight: $font-weight-medium;
-    color: $gray-900;
+    color: $ink;
     overflow-wrap: break-word;
 }
 
@@ -127,13 +127,13 @@
 .modal-dialog-scrollable {
     .modal-body {
         background:
-            linear-gradient($white, $white) top / 100% 3px no-repeat local,
-            linear-gradient($gray-300, $gray-300) 0 1px / 100% 1px no-repeat scroll;
+            linear-gradient($card, $card) top / 100% 3px no-repeat local,
+            linear-gradient($track, $track) 0 1px / 100% 1px no-repeat scroll;
     }
 
     .modal-footer {
         padding-top: .75rem;
-        border-top: 1px solid $gray-300;
+        border-top: 1px solid $line;
     }
 }
 
@@ -170,7 +170,7 @@
 }
 
 @keyframes window-title-line {
-    to { box-shadow: 0 1px 0 $gray-300; }
+    to { box-shadow: 0 1px 0 $line; }
 }
 
 // Phones, in a browser as in the apps: a window comes from the bottom over the whole width, as high as its content. A tall
@@ -254,7 +254,7 @@ dialog.modal {
     }
 
     &::backdrop {
-        background: var(--question-dim, #{rgba($gray-900, $window-dim)});
+        background: var(--question-dim, #{rgba($dim, $window-dim)});
     }
 }
 

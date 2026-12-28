@@ -111,6 +111,21 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertSame([], $facts['pageScrolls'], 'never the page behind the sheet');
     }
 
+    public function testThePageBehindASheetIsBackInItsPlaceOnceTheKeyboardIsGone(): void
+    {
+        $facts = $this->scenario('page-behind');
+
+        self::assertSame([], $facts['withKeyboard'], 'never while the keyboard is up: it would fight iOS\'s own scroll');
+        self::assertSame([40], $facts['keyboardAway'], 'where it stood before the cursor was in the field');
+        self::assertSame([40], $facts['windowClosed'], 'two fields: the place before the first one');
+        self::assertSame([], $facts['newRowInView'], 'somebody else moved the page meanwhile: that place stays');
+        self::assertSame([], $facts['fieldOfThePage']);
+
+        $android = $this->scenario('page-behind', keep: false);
+
+        self::assertSame([[], [], []], [$android['keyboardAway'], $android['windowClosed'], $android['newRowInView']], 'iOS only');
+    }
+
     public function testAndroidSheetsAreLeftAlone(): void
     {
         $facts = $this->scenario('sheet', keep: false);

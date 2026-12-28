@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results\HomeFeed;
 
 use SpeedPuzzling\Web\Value\FeedCursor;
+use SpeedPuzzling\Web\Value\PuzzleCardLines;
 
 /**
  * One page of Home's feed: its cards and where the next one starts (null = the end)
@@ -14,6 +15,8 @@ readonly final class FeedPage
     /**
      * @param list<FeedCard> $cards
      * @param list<string> $replaces
+     * @param array<string, PuzzleCardLines> $cardLines by puzzle id: how high the viewer's box on the puzzle's card is, of the
+     *     puzzles they have a time on (FeedViewerSets)
      */
     public function __construct(
         public array $cards,
@@ -32,6 +35,7 @@ readonly final class FeedPage
         // "↑ N new": card ids already on screen that a card of this block replaces (a followed player's session that
         // grew - the merged card goes on top, the old one leaves; docs/features/home-feed/ranking.md)
         public array $replaces = [],
+        public array $cardLines = [],
     ) {
     }
 }

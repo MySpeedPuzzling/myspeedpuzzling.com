@@ -66,7 +66,7 @@ Design of record: `docs/features/puzzle-page.md` - read it first, update both.
 # The puzzle's card
 
 `puzzle_card` (`docs/features/puzzle-card.md`, read it first): the puzzle in one frame, `puzzle-card`, the brother of the player's
-card. A tap opens it in other people's libraries, the lists of results and on the pages of the doc's table "Where it opens"
+card. A tap opens it in other people's libraries, the lists of results, on Home and on the pages of the doc's table "Where it opens"
 (`puzzle_card()`, `players_card_controller.js`).
 
 - **`PuzzleCardBox` decides what "Your box" says**, the template only writes it down; every new case gets a row in

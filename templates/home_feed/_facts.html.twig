@@ -6,7 +6,7 @@
 {#- On a big moment (`moment`: FeedMoment) the headline has said the record or the personal best: the numbers behind it stand here
     in plain words, a milestone is one more fact -#}
 {%- set moment = moment|default(null) -%}
-{#- `short`: on a quiet row a place is said only among the first three of at least ten -#}
+{#- `short`: on somebody else's quiet row a place is said only among the first three of at least ten -#}
 {%- set place_shown = facts.of is not null and (short|default(false) ? facts.rank <= 3 and facts.of >= 10 : facts.of >= 3) -%}
 {#- The fact the milestone headline already says is no fact too -#}
 {%- set headline = moment is not null ? null : (facts.nthResult is not null ? 'nth' : (facts.piecesMilestone is not null ? 'pieces' : (facts.firstOfPieces is not null ? 'first_of' : null))) -%}

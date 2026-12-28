@@ -1,7 +1,7 @@
 {# One page of the feed: its cards, then where the next one starts (home_feed_controller.js). Endless (Jan 2026-12-09):
    the 24 hours and the earlier days load by themselves; on the web past a week of earlier days each page waits for
    "Show more", so the footer can be reached (HomeFeedReader::ENDLESS_EARLIER_DAYS); the apps are endless. #}
-{{ include('home_feed/_cards.html.twig', {cards: feed_page.cards, feed_chip: feed_chip}) }}
+{{ include('home_feed/_cards.html.twig', {cards: feed_page.cards, feed_chip: feed_chip, viewer_lines: feed_page.cardLines}) }}
 {% if feed_page.nextCursor is not null %}
     {# Once the caught-up marker is placed (or the seen mark passed), the next pages say so: never a second marker #}
     {# `page`: the next page's number, for the feed's statistics only (feed_daily_stats) - never in the cursor #}

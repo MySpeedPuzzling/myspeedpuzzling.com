@@ -1,0 +1,9 @@
+{#
+    On the link of a puzzle's picture or name: a tap opens the puzzle's card (puzzle_card(), docs/features/puzzle-card.md "On
+    Home"), everything else on a card of the feed keeps what it opens. `viewer_lines` comes with the page (FeedPage::$cardLines)
+    or the opened group (group_frame.html.twig), never a statement per row.
+    Input: puzzle - a FeedRow, BeatYourTime or QuestionForYou
+#}
+{%- if puzzle.piecesCount is not null -%}
+    {{- puzzle_card(puzzle.puzzleId, puzzle.puzzleName, puzzle.piecesCount, puzzle.brandName, lines: viewer_lines[puzzle.puzzleId]|default(null)) -}}
+{%- endif -%}

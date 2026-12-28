@@ -875,10 +875,24 @@ td.rank {
     }
 }
 
+// What the header gives up on a screen of `$width` pixels it also gives up where larger letters leave no more room than that: rem in a
+// media query is the browser's own letter size, so 380 px are 23.75rem there. At the usual size both are one and the same
+@mixin narrow-phone-header($width) {
+    @media (max-width: #{$width * 1px}) {
+        @content;
+    }
+
+    @media (min-width: #{$width * 1px + .02px}) and (max-width: #{$width * .0625rem}) {
+        :where(body:not(.links-as-before)) {
+            @content;
+        }
+    }
+}
+
 // Narrow phones (iPhone SE/mini, 360 px Androids, any phone with a larger text size): the signed-in toolbar - search,
 // avatar, add, messages, bell, menu - and the logo need ~380 px at the theme's 46 px tool boxes, so below 400 px the
-// logo dropped to a row of its own. Smaller boxes, icons, avatar, menu button and the gaps keep one row down to 320 px.
-@media (max-width: 399.98px) {
+// logo dropped to a row of its own. Smaller boxes, icons, avatar and gaps keep one row down to 320 px.
+@include narrow-phone-header(399.98) {
     .navbar .navbar-brand.d-lg-none {
         margin-right: .25rem !important;
 
@@ -918,11 +932,6 @@ td.rank {
                 top: 1.6rem;
             }
         }
-    }
-
-    .navbar-toggler {
-        width: 40px;
-        padding: 18px 9px;
     }
 }
 
@@ -1807,7 +1816,7 @@ header.sticky-top {
     backdrop-filter: blur(10px);
 }
 
-@media (max-width: 380px) {
+@include narrow-phone-header(380) {
     header.sticky-top .container {
         padding: 0 5px !important;
     }
@@ -1825,9 +1834,43 @@ header.sticky-top {
 
 // The trial label beside "Membership" or a moderator's shield before it would push the language menu out of a 390 px phone
 // (de, fr, ja)
-@media (max-width: 480px) {
+@include narrow-phone-header(480) {
     .topbar:has(.topbar-link .label-pill, .topbar-moderation) .topbar-feedback-label {
         @include visually-hidden;
+    }
+}
+
+// Letters larger than that: the row of icons stays inside the screen - five of them have what the logo (44 px), the menu (50 px) and
+// the edges leave - and the words above it take a second line. The usual size never comes here: the narrowest phone has 20rem
+@media (max-width: 18.75rem) {
+    :where(body:not(.links-as-before)) {
+        .navbar-toolbar {
+            --header-tool: min(2.5rem, (100vw - 105px) / 5);
+
+            .navbar-tool-icon-box {
+                width: var(--header-tool);
+                height: var(--header-tool);
+                line-height: var(--header-tool);
+            }
+
+            .navbar-tool-icon {
+                line-height: var(--header-tool);
+            }
+        }
+
+        .topbar {
+            > .container {
+                flex-wrap: wrap;
+
+                > :last-child:not(:first-child) {
+                    margin-left: auto;
+                }
+            }
+
+            .topbar-text.text-nowrap {
+                white-space: normal !important; // over .text-nowrap
+            }
+        }
     }
 }
 

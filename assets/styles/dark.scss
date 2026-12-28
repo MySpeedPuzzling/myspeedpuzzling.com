@@ -350,6 +350,7 @@ $ins-ref-soft:                 $active-player-ground;
     // The round sign of "pull to refresh" in the installed website (pwa_lifecycle_controller.js writes its own styles)
     --ptr-ground: #{$raised};
     --ptr-sign: #{$ink};
+    --ptr-edge: #{$edge};
 }
 
 // Bootstrap's classes that are one colour with two jobs, in the templates

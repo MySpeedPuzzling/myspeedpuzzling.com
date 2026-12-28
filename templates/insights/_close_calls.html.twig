@@ -39,7 +39,8 @@
                     number: '−' ~ (item.targetGapSeconds ?? 0)|plainTime,
                     note: (item.targetRank == 1 ? 'insights.close_calls.first_place' : 'insights.close_calls.top')|trans({'%rank%': item.targetRank}),
                     bar: max(4, ((item.targetGapShare ?? 0) / max_share * 100)|round),
-                    meta: ['insights.skills.pieces'|trans({'%count%': puzzle.piecesCount}), puzzle.manufacturerName, '#' ~ item.rank, 'insights.resolve.best'|trans({'%best%': item.bestSeconds|puzzlingTime})],
+                    meta: ['insights.skills.pieces'|trans({'%count%': puzzle.piecesCount}), puzzle.manufacturerName],
+                    facts: ['#' ~ item.rank, 'insights.resolve.best'|trans({'%best%': item.bestSeconds|puzzlingTime})],
                     position: loop.index,
                 }, with_context = false) }}
             {% endfor %}

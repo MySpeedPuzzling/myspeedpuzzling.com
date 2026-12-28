@@ -188,6 +188,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The problem:** a solid block with white words, hard to read on yellow.
 - **Why this one:** ours. The same as in lists and filters, so it is learned once, and the quietest.
 - **Turned down:** a pale round label in the level's colour: tight in German on a small phone.
+- **Beside the likely time the word always stands** (28 December): in a narrow row only its sign was left. A detail does not depend on
+  the device (Jan), so where both do not fit the level takes a second line. Most rows keep one.
 
 ### Relax solves below the times (`smc`, 25 December, live)
 

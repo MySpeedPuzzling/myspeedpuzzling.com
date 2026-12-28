@@ -337,6 +337,10 @@ final class InsightsComponentTest extends WebTestCase
         $page = $component->render()->crawler();
         self::assertGreaterThan(0, $page->filter('.puzzle-row-meta > span')->count());
         self::assertCount(0, $page->filter('.puzzle-row [class*="d-none"]'), 'a fact in a list of puzzles that a phone leaves out');
+        // The place and the own best time are a line of their own, never the end of pieces and brand
+        $places = $page->filter('[data-testid="insights-close-calls-list"] .puzzle-row-more-facts')->each(static fn (Crawler $line): string => trim($line->text()));
+        self::assertNotEmpty($places);
+        self::assertSame($places, preg_grep('/^#\d+ best [\d:]+$/', $places));
 
         $page->filter('#insights-skills .ins-srow')->each(static function (Crawler $row) use (&$verdicts): void {
             $count = trim($row->filter('.ins-srow__n')->text());

@@ -323,13 +323,6 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   date: empty means "I do not remember the date", and today would undo that answer.
 - **Lost:** right after midnight the form offers the new day, also for a puzzle finished ten minutes before.
 
-### A puzzle is found with a dot its name lacks (28 December, being built)
-
-- **What:** in the puzzle pickers "mr. bean" finds "Mr Bean", as in the site's search. What is found without this comes first.
-- **The problem:** the picker found nothing and offered "Add as a new puzzle": the easy way to a second Mr Bean.
-- **Why this one:** ours, one rule for both searches: punctuation never decides whether a puzzle is found.
-- **Turned down:** single letters ("c.", "a-z"): they would list half the brand.
-
 ### The event list while you type (27 December, being built)
 
 - **What:** the events that match stay in the order of the whole list: live now, just over, coming up. The dates of a series

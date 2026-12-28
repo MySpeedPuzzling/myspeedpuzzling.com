@@ -36,7 +36,7 @@ not found is light for an admin as well: the site does not know yet who asks.
 - `theme-color` and, for the scrollbars and the browser's own fields, `color-scheme`;
 - the logo in the header and the footer (`_logo_by_look.html.twig`): a `<picture>` with `img/speedpuzzling-logo-dark.svg`, our logo with one
   clean pale edge (the apps use the same file). A light page has the plain `<img>`;
-- a colour in a page's own `<style>`, once more for the dark: the viewer's row in a league (`league/detail.html.twig`,
+- a colour in a page's own `<style>`, once more for the dark: the viewer's row in a league (`league/_viewer_rows_style.html.twig`,
   `AppearanceTest`).
 
 Scripts never ask for the look at the start: they ask `matchMedia()` with the link's own `media` and listen to its change.

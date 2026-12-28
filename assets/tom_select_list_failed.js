@@ -9,18 +9,14 @@ const line = (words, again, busy) => {
     box.className = 'field-question ts-list-failed';
 
     const sentence = document.createElement('span');
-    sentence.textContent = words.listFailed;
+    sentence.textContent = busy ? words.listLoading ?? '' : words.listFailed;
     box.append(sentence);
 
     if (busy) {
         const sign = document.createElement('span');
-        sign.className = 'spinner-border spinner-border-sm text-secondary';
-        sign.setAttribute('role', 'status');
-        const says = document.createElement('span');
-        says.className = 'visually-hidden';
-        says.textContent = words.listLoading ?? '';
-        sign.append(says);
-        box.append(sign);
+        sign.className = 'spinner-border spinner-border-sm me-2';
+        sign.setAttribute('aria-hidden', 'true');
+        sentence.prepend(sign);
 
         return box;
     }
@@ -41,7 +37,7 @@ export const hideListFailed = (tomSelect) => {
 };
 
 /**
- * `busy`: asked for again, no answer yet - the line under the field stays with a loading sign, the list has its own
+ * `busy`: asked for again, no answer yet - the line under the field says "Loading", the list has its own sign
  */
 export const showListFailed = (tomSelect, again, busy = false) => {
     const words = tomSelect?.input.dataset;
@@ -55,9 +51,9 @@ export const showListFailed = (tomSelect, again, busy = false) => {
     const underField = line(words, again, busy);
     underField.dataset.testid = 'list-failed';
 
-    if (!busy) {
-        underField.setAttribute('role', 'alert');
+    underField.setAttribute('role', busy ? 'status' : 'alert');
 
+    if (!busy) {
         const inList = line(words, again, false);
         inList.setAttribute('aria-hidden', 'true');
         inList.querySelector('button').tabIndex = -1;

@@ -963,7 +963,7 @@ final class AddFormListsScriptTest extends TestCase
         $steps = $this->typed([['viewport' => 700], ['choose' => 'Rav'], ['keys' => 'flower shop'], ['tap' => 'time', 'wait' => 1500], ['again' => 'field', 'wait' => 400], ['wait' => 1500]], ['touch' => $touch, 'puzzleAnswers' => [['status' => 500, 'delayMs' => 1000], ['results' => [self::puzzle(self::PUZZLE, 'Flower Shop', 500)], 'delayMs' => 1000]]]);
 
         self::assertSame(['time', 'flower shop', 'Not loaded.Again'], [$steps[3]['cursor'], $steps[3]['puzzleValue'], $steps[3]['failed']]);
-        self::assertSame([$cursor, 'Not loaded.Loading', 1, 2], [$steps[4]['cursor'], $steps[4]['failed'], $steps[4]['failedLines'], $steps[4]['puzzleFetches']]);
+        self::assertSame([$cursor, 'Loading', 1, 2], [$steps[4]['cursor'], $steps[4]['failed'], $steps[4]['failedLines'], $steps[4]['puzzleFetches']]);
         // A chosen puzzle takes the cursor out of the picker, as after any choice
         self::assertSame([$touch ? 'time' : 'BODY', self::PUZZLE, 0, 2], [$steps[5]['cursor'], $steps[5]['puzzleValue'], $steps[5]['failedLines'], $steps[5]['puzzleFetches']]);
     }

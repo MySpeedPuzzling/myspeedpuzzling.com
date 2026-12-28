@@ -37,6 +37,7 @@ use SpeedPuzzling\Web\Services\PersonalBests;
 use SpeedPuzzling\Web\Services\PuzzlesSorter;
 use SpeedPuzzling\Web\Services\RequestedKeptRows;
 use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
+use SpeedPuzzling\Web\Results\BestTimeOfPuzzle;
 use SpeedPuzzling\Web\Results\OwnFieldFilter\OwnFieldFilterSetup;
 use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterOptions;
 use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterSql;
@@ -693,6 +694,32 @@ final class PlayerSolvedPuzzles
         $place = $shown->players === null && $shown->suspicious === false ? $this->ranking[$shown->puzzleId] ?? null : null;
 
         return $place !== null && $place->time === $shown->time ? $place : null;
+    }
+
+    /**
+     * What the row leaves out when it shows another attempt than the best one - newest first shows the last: a place and a time
+     * the list can be sorted by. Null when the row shows the best itself, or when there is no counted time.
+     *
+     * @param array<SolvedPuzzle> $attempts
+     */
+    public function bestOf(SolvedPuzzle $shown, array $attempts): null|BestTimeOfPuzzle
+    {
+        $place = $shown->players === null ? $this->ranking[$shown->puzzleId] ?? null : null;
+        $seconds = $place?->time;
+
+        if ($seconds === null) {
+            foreach ($attempts as $attempt) {
+                if ($attempt->time !== null && $attempt->suspicious === false) {
+                    $seconds = min($seconds ?? $attempt->time, $attempt->time);
+                }
+            }
+        }
+
+        if ($seconds === null || ($shown->time === $seconds && $shown->suspicious === false)) {
+            return null;
+        }
+
+        return new BestTimeOfPuzzle($seconds, $place);
     }
 
     /**

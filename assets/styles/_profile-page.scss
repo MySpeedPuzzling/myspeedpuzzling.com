@@ -118,7 +118,7 @@ $profile-two-columns: 1200px;
         // The list of results beside the side column: only words of one length each, so the puzzle has the rest
         .result-table {
             --result-when: 152px;
-            --result-time: 124px;
+            --result-time: 120px;
         }
 
         // Where the words are shorter, the line under the newest result gets the room
@@ -130,6 +130,11 @@ $profile-two-columns: 1200px;
         &.profile-body--others .result-table {
             --result-when: 120px;
             --result-time: 164px;
+
+            // The same room: the time stands before the ⋯, not before the card's edge
+            &:has(.result-col-menu) {
+                --result-time: 144px;
+            }
         }
     }
 }

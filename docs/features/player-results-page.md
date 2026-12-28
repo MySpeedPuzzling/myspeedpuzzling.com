@@ -32,7 +32,7 @@ Status: **part 1 of the profile's redesign, live (26 December 2026)**. Why it is
 - **Two orders on purpose.** The own profile's five are the latest **saved** (`GetRecentActivity`, the feed's order), Results and
   somebody else's profile the newest **solved**. They differ after an import of old results.
 - **A place only beside the time that earned it** (`PlayerSolvedPuzzles::placeOf()`): the ranking's place belongs to the
-  fastest time. Newest first shows the latest attempt, which can be slower; then the row has no place. No query of its own:
+  fastest time. Newest first shows the latest attempt, which can be slower; then the row has no place in its column and says "best 01:02:11 · #204 of 1391" instead (`result-row.md`). No query of its own:
   the ranking read with the page carries its time.
 - **Old addresses.** A profile address with a parameter of the list (`Value\PlayerResultsAddress::PARAMETERS`) answers 302
   to Results with the whole query. A new `url` prop of `PlayerSolvedPuzzles` goes into that list

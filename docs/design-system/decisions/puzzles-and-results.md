@@ -241,6 +241,16 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the time first (great on a profile, but in Recent activity you first want to know who and which puzzle); a
   short row (place, event and applause are gone); two columns of cards on a computer (the times jump from left to right).
 
+### Share, PPM and the best time in every row (28 December, decided by the coordinator and the designer)
+- **Problem:** the share, PPM and a repeated puzzle's place had gone from the rows step by step, while the list could still be sorted by
+  them. On phones applause and comments stood beside the facts in some rows and on a line of their own in others.
+- **Now:** every row that has these numbers shows them on every device. On phones PPM ends the first line of labels, applause and comments
+  stand at the bottom right in every row.
+- **Why:** a detail does not depend on the device (Jan, 28 December), applause and comments have one place and do not jump (Jan,
+  27 December), and nobody can check an order by a number that is not there.
+- **Turned down:** the share and PPM on phones only while the list is sorted by them (hidden by device). PPM on the line with the brand in every
+  row: at 360 px most brands were cut.
+
 ### The results of one player on a puzzle (`resw`, 24 December, live)
 
 - **What:** the time and the place large, then the progress, then the attempts with one difference each.

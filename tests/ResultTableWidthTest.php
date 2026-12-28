@@ -111,7 +111,7 @@ final class ResultTableWidthTest extends TestCase
                 continue;
             }
 
-            if ($form === 'narrow' && preg_match('/^--result-(picture|who|place|when|time|menu-column)$/', $name, $matches) === 1) {
+            if ($form === 'narrow' && preg_match('/^--result-(picture|who|social|place|when|time|menu-column)$/', $name, $matches) === 1) {
                 $widths[$matches[1]] = $value;
             } elseif ($form !== 'narrow' && $name === 'width') {
                 foreach (['picture', 'who', 'labels', 'social', 'place', 'ppm', 'day', 'when', 'time', 'menu'] as $column) {
@@ -132,7 +132,7 @@ final class ResultTableWidthTest extends TestCase
             $widths = array_intersect_key($widths, array_flip($shown));
             self::assertCount(count($shown), $widths, 'A column without a width: the test does not find it any more.');
         } else {
-            self::assertCount(6, $widths, 'A column without a width: the test does not find it any more.');
+            self::assertCount(7, $widths, 'A column without a width: the test does not find it any more.');
         }
 
         // Columns without a width share the rest with the puzzle

@@ -26873,6 +26873,7 @@ emails_stop:
 # The columns of a list of results on a computer (docs/features/result-row.md)
 result_row:
     you: "Ty"
+    best: "nejlepší %time%"
     column:
         picture: "Obrázek"
         who: "Kdo"

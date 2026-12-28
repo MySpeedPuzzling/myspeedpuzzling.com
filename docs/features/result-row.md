@@ -27,14 +27,31 @@ profile it is 740 to 800 px wide on the widest screen. With widths by the window
 1200 ("Won|der", December 2026).
 
 - **Narrow** - below 940 px, with Place or Who below 1030, with Who and ⋯ below 1090: the labels stand under the puzzle's pieces and
-  brand, applause and comments at the right end of that line. Every row is a grid with the same columns, so times still stand under
+  brand. Applause and comments keep their column, in the middle of every row like the numbers. Every row is a grid with the same columns, so times still stand under
   each other. The event stands beside the pills.
 - **Table** - every fact in its column; PPM from 1140 px.
 - **Wide** - from 1140 px, with Place or Who from 1220: wider columns for the labels, date and time.
 - Without container queries (Safari 15): always narrow.
-- The name has about 240 px or more; over the full page (1224 px) one's own Results with Place, applause and ⋯ leave it 205, Recent
+- The name has about 240 px or more, beside a side column at a window of 1200 px 212; over the full page (1224 px) one's own Results with Place, applause and ⋯ leave it 205, Recent
   activity with ⋯ 220. `ResultTableWidthTest` adds the columns up for every list and allows no less than 200. A column's width is
   said in `_result-row.scss` only; another place gives the narrow form its two words (`--result-when`, `--result-time`: the profile).
+
+## The numbers of a row
+
+Coordinator, 28 December 2026: **a list is never sorted by a number no row shows.** Three steps, each reasonable alone, had taken the
+share, PPM and the place of a repeated puzzle out of the row. And Jan, the same day: a useful detail does not depend on the device.
+So every row that has them shows them, on a computer and on a phone, whatever the list is sorted by:
+
+- **The share** ("top 14.7 %", from ten people on): small and grey under the place; on phones after it, "#12 of 66 · top 18.2%".
+- **PPM**: a column from 1140 px, else small and grey under the time - always so on a profile. On phones at the end of the first line of
+  labels, right-aligned with the time; a row with one line below the name has it on the line "500 pieces · Brand · 2 Sep". A pair's
+  or team's "11.80 PPM (2× 5.90)" is too long for that: a fact after the labels. `_pace.html.twig` has the words, always two decimals.
+- **The best time** ("best 01:02:11 · #204 of 1391 · top 14.7%") stands after the pills when the row shows another attempt than the
+  best one: newest first shows the last. The place stays out of its column there, it is not the shown time's
+  (`PlayerSolvedPuzzles::bestOf()`). Pairs and teams have no place, only the time.
+- On a computer a number stands in the middle of its row whether something is under it or not (`.result-row-number`).
+
+Tests: `ResultRowNumbersTest`.
 
 ## The columns on a computer
 
@@ -48,7 +65,6 @@ profile it is 740 to 800 px wide on the widest screen. With widths by the window
   list has every attempt loaded. On a computer only - the phone's row was picked without it.
 - **A column nobody fills is left out**: Place and PPM in a list of relaxed solves only, ⋯ in a list where the viewer may change
   nothing (`PlayerSolvedPuzzles::getFilledColumns()`, asked of the whole filtered list, not of the rows on screen).
-- **Place** without its share of the field ("top 7.6 %" is in the result's window).
 - **Time**: Relax and relay are a pill, an unfinished result the pieces placed with its estimate under it.
 
 ## What stands where on a phone - four lines as a rule
@@ -56,25 +72,21 @@ profile it is 740 to 800 px wide on the widest screen. With widths by the window
 1. The name and, on the right, the time. Relax and relay are a pill in the place of the time; a relay's
    "2 puzzles · total 02:03:04" is a fact of the last line; an unfinished result shows
    "412 / 500 pcs" there.
-2. "500 pieces · Brand · 2 Sep". Only the brand is ever cut. A result known to its month or year shows that
-   (`data-import/date-precision.md`).
+2. "500 pieces · Brand · 2 Sep". Nothing in it is cut: without room the day goes to the next line. A result known to its month or
+   year shows that (`data-import/date-precision.md`).
 3. The people of a pair or team: two, then "+2".
-4. Pills and facts, on one or two lines: needs verification, 1st try, Unboxed, Solved N×, the team, the camera, the
-   place, the event, PPM and the estimated finish time, then applause and comments: always at the right end of the last
-   line, at one place in every row; without room beside the facts they have a line of their own.
+4. Pills and facts: first the pills (needs verification, 1st try, Unboxed, Solved N×, the team, the camera) with PPM at the end of
+   the line, on the next line the place, the best time or the estimated finish time. **Applause and comments stand at the bottom right in every
+   row**, beside the last line: the facts leave them the room and wrap.
 
 What keeps it short:
 
 - A long name takes two lines, then "…"; the whole one is in `title` and in the result's window.
-- **Where no applause and comments follow, PPM and the estimate are shown only where the last line has room for them**, each
-  as a whole (`.result-row-spare`: a box one line high; what does not fit wraps below it and is not seen). Nothing one can tap
-  ever stands in there. Where they follow, PPM is always shown: without room it takes the next line together with them.
 - "Needs verification" stands first, before the other pills, so it is seen at once (`result-badges.md`). The row is not yellow.
-- The share next to the place ("top 7.6 %") and "finished later in …" are in the result's window.
-- A row gets a fifth line when it has a two-line name, when a pair or team has more pills than one line holds, and at 320 px with
-  many pills. Everything left there can be tapped or is a pill, so none of it is hidden.
+- "Finished later in …" is in the result's window.
+- A row gets more lines with a two-line name, many pills or a narrow phone. No fact is left out for want of room.
 - Under a prediction sort "4 % faster" takes the place of the rank.
-- Large letters (`native-chrome.md`): two storeys as in the lists of puzzles. On top the picture and the time - in a feed under
+- Large letters (`native-chrome.md`): two storeys as in the lists of puzzles. On top the picture and the time with PPM - in a feed under
   who it was -, then the name, the facts, the day, people and pills over the full width, whole.
 
 ⋯ is there for whoever may change the result, in a 44 px target (48 in the Android app) at the end of the row.
@@ -92,7 +104,7 @@ What keeps it short:
   a profile - everything there is that player's.
 - **My time** (`my_time`): your best time on the puzzle beside somebody else's solo time - under the time on a computer, among the
   facts on a phone.
-- The team's pill only when the pair or team has a name. No place, no PPM, no "Personal best", and never a photo: the feed's
+- The team's pill only when the pair or team has a name. No place, no "Personal best", PPM only on a profile, and never a photo: the feed's
   query does not ask who may see it.
 - ⋯ only for whoever may change the result; on an imported one it offers only "Remove from my profile".
 

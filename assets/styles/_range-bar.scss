@@ -5,6 +5,13 @@
 $rb-ring: $success-ink; // 6:1 on white
 $rb-ink: $ink;
 $rb-mint-text: $success-ink;
+// The zones, from the fastest: their grounds and the words on the two green ones
+$rb-wow: $success !default;
+$rb-great: #9fe9c8 !default;
+$rb-within: $edge !default;
+$rb-long: $shape-bar !default;
+$rb-word: #0b3b28 !default;
+$rb-wow-word: $rb-word !default;
 
 .range-bar {
     --box: 50px;
@@ -43,26 +50,27 @@ $rb-mint-text: $success-ink;
         height: var(--track);
         place-items: center;
         border-right: 2px solid $behind;
-        color: #0b3b28;
+        color: $rb-word;
         font-size: .78125rem;
         font-weight: 500;
         line-height: 1;
         white-space: nowrap;
 
         &--wow {
-            background: $success;
+            background: $rb-wow;
+            color: $rb-wow-word;
         }
 
         &--great {
-            background: #9fe9c8;
+            background: $rb-great;
         }
 
         &--within {
-            background: $edge;
+            background: $rb-within;
         }
 
         &--long {
-            background: $shape-bar;
+            background: $rb-long;
         }
 
         &--before {
@@ -173,7 +181,7 @@ $rb-mint-text: $success-ink;
         transform: translateX(calc(-14px - var(--x) * (100% - 28px) / 100));
         border-radius: 10px;
         background: var(--flag);
-        color: $white;
+        color: $card;
         font-size: .75rem;
         line-height: 16px;
         white-space: nowrap;

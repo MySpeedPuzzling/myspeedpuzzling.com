@@ -70,6 +70,8 @@ installed version.
   *(both)* - [crash-reporting.md](crash-reporting.md) "Alerts", "Noise"
 - "Screen lost its page" says how Hotwire held the screen as it appeared (`screen.hold`), to find the cause; what the player
   sees does not change *(iOS)* - [crash-reporting.md](crash-reporting.md)
+- Opened again after Android had ended it in the background, the app loads the page in front first and the other tabs one by one after
+  it, not all five at once *(Android)* - [native-chrome.md](native-chrome.md) "Tab preload"
 - The "My puzzling" widget's Czech label for two to four puzzles is "složená puzzle", as on the iPhone *(Android)*
 - The dark look of the app itself: both bars, sheets, dialogs, the start picture and the loading logo follow the page in front
   (Automatic, Light or Dark). Off in every build until it has been walked (`msp.darkLook`) *(Android)* -

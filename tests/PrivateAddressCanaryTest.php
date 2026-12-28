@@ -51,7 +51,7 @@ final class PrivateAddressCanaryTest extends WebTestCase
         path people period photo pieces plan player popover priceLookupKey productId prompt propose puzzle puzzlers q query
         recurring ref request resolution return returnTo return_title round round_choice row rows saved scope search seconds seed
         seen select sent series sheet show shown signals_page since skip social social_link_provider social_link_result sort
-        source sourceCollectionId start status step store structure suggested_for suggested_seconds summary surface tab table tag
+        source sourceCollectionId standing start status step store structure suggested_for suggested_seconds summary surface tab table tag
         taken team tests theme ticked tier time to total type tz view viewer waitlist was weak_signals week';
 
     /**

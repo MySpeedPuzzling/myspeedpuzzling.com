@@ -50,12 +50,14 @@ final class PlayerProfileQueryBudgetTest extends WebTestCase
         // …and somebody else's an overview (the numbers, the events, for a signed-in viewer what the two have in common) instead
         // of the average time and the cards of the standing: a guest + 0, a free viewer + 1, a member - 2. On Results + 1 for a
         // signed-in viewer, their own best times beside the listed ones; 15 / 19 / 16 and 13 / 14 / 13 until then
+        // + 1 since 2026-12-28 for a member's own profile without a skill tier: how many puzzles count toward it, "6 of 10 puzzles"
+        // under the tabs (docs/features/player-header.md) - with a tier, for a free owner and for everybody else + 0
         yield 'regular, guest' => [PlayerFixture::PLAYER_REGULAR, null, 10, 9];
         yield 'regular, signed-in other' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES, 16, 14];
         yield 'regular, owner' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR, 14, 14];
         yield 'regular, member' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE, 17, 15];
         yield 'with favorites, guest' => [PlayerFixture::PLAYER_WITH_FAVORITES, null, 7, 8];
-        yield 'member, owner' => [PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_STRIPE, 17, 14];
+        yield 'member, owner' => [PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_STRIPE, 18, 14];
         yield 'with favorites, member' => [PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_WITH_STRIPE, 14, 14];
         // Masked: the profile row only - no chart, no rating card, no results
         yield 'private, guest' => [PlayerFixture::PLAYER_PRIVATE, null, 1, 1];

@@ -136,7 +136,9 @@ final class ProfileProgressionTest extends WebTestCase
         self::assertCount(1, $chip);
         self::assertStringContainsString('MSP Rating', $chip->text());
         self::assertSame('#2', trim($chip->filter('.lb-rank-podium-2')->text()), 'The medal of the ladder');
-        self::assertStringStartsWith('/en/msp-rating?return=', (string) $chip->attr('href'));
+        // The card opens over the page; the same address is a page for a new tab and without JavaScript
+        self::assertSame('/en/msp-rating/card/' . PlayerFixture::PLAYER_WITH_STRIPE, $chip->attr('href'));
+        self::assertSame('/en/msp-rating/card/' . PlayerFixture::PLAYER_WITH_STRIPE . '?standing=1', $chip->attr('data-standing-card'));
         // No lock for a guest, one for a visitor without a membership - beside the place, never alone
         $locks = '.player-header [data-bs-target="#membersExclusiveModal"], [data-testid="player-standing"] [data-bs-target="#membersExclusiveModal"], .profile-body [data-bs-target="#membersExclusiveModal"]';
         self::assertCount(0, $crawler->filter($locks));
@@ -219,6 +221,16 @@ final class ProfileProgressionTest extends WebTestCase
         // 18 since 2026-12-26: without the list
         // 16 since 2026-12-27: the numbers and what the two have in common instead of the chart and the cards of the standing
         self::assertSame(16, $this->measure($browser, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE));
+
+        // One's own without a tier asks how many puzzles count ("6 of 10 puzzles"), with a tier nothing: the only statement of
+        // the line under the tabs
+        $withoutTier = $this->measure($browser, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_ADMIN);
+        $this->database()->executeStatement(
+            "INSERT INTO player_skill (id, player_id, pieces_count, skill_score, skill_tier, skill_percentile, confidence, qualifying_puzzles_count, computed_at)
+             VALUES (gen_random_uuid(), :player, 500, 0.8, 5, 87.6, 'high', 12, " . TestClock::SQL_NOW . ")",
+            ['player' => PlayerFixture::PLAYER_ADMIN],
+        );
+        self::assertSame($withoutTier - 1, $this->measure($browser, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_ADMIN));
     }
 
     private function measure(KernelBrowser $browser, null|string $viewer, string $playerId): int

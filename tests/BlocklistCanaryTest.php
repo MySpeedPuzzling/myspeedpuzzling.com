@@ -141,6 +141,25 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
+     * What is behind the skill tier on a profile (SkillTierCardController)
+     */
+    public function testABlockedPlayersSkillTierCardIsNotThere(): void
+    {
+        $browser = self::createClient();
+        $ask = static function (string $viewer) use ($browser): string {
+            TestingLogin::asPlayer($browser, $viewer);
+            $browser->request('GET', '/en/skill-tier/card/' . self::BLOCKED, server: ['HTTP_TURBO_FRAME' => 'player-card']);
+
+            return (string) $browser->getResponse()->getContent();
+        };
+
+        self::assertStringContainsString(self::BLOCKED_NAME, $ask(self::BYSTANDER), 'No canary: a member sees no card.');
+        $this->blockBetween(self::BYSTANDER, self::BLOCKED);
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $ask(self::BYSTANDER));
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
      * A tap on a name opens the player card (docs/features/players-page/README.md) - a blocked player's card has no
      * address on the page either
      */

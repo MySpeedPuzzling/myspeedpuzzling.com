@@ -4,8 +4,8 @@ import { SheetPull, SLIDE_MS, isPageAsBefore, isStill, settleHeight, sheetHandle
 
 /**
  * The player's card (docs/features/players-page/README.md "The player card") and the puzzle's (docs/features/puzzle-card.md
- * "The tap"). Sits once on <body>; a tap on an element with `data-player-card` or `data-opens-puzzle-card` (its address; only the
- * Twig functions player_card() and puzzle_card() write it) opens that card instead of following the link to the page.
+ * "The tap"). Sits once on <body>; a tap on an element with the attribute of one of the KINDS (its address; only Twig functions -
+ * player_card(), puzzle_card() … - write it) opens that card instead of following the link to the page.
  * One listener for the whole page: rows a Live Component draws again need nothing.
  *   - from 576 px up a popover next to the person or the puzzle's name, kept inside the viewport,
  *   - below that a full-width bottom sheet over a scrim.
@@ -21,7 +21,9 @@ import { SheetPull, SLIDE_MS, isPageAsBefore, isStill, settleHeight, sheetHandle
 // `name`: the id of the card's heading; `waiting`: the <template> of what stands in the card until it is there
 const PLAYER = { attribute: 'data-player-card', frame: 'player-card', name: 'players-card-name', waiting: 'player-card-waiting' };
 const PUZZLE = { attribute: 'data-opens-puzzle-card', frame: 'puzzle-card', name: 'puzzle-card-name', waiting: 'puzzle-card-waiting' };
-const KINDS = [PLAYER, PUZZLE];
+// The line under a profile's tabs (docs/features/player-header.md): the details of the tier or the place, under what was tapped
+const STANDING = { attribute: 'data-standing-card', frame: 'player-card', name: 'players-card-name', waiting: 'standing-card-waiting' };
+const KINDS = [PLAYER, PUZZLE, STANDING];
 const OPENS = KINDS.map(({ attribute }) => `[${attribute}]`).join(', ');
 // One puzzle's row: its picture and its name open the same card, which stands beside the name
 const ROW = '.puzzle-row, .result-row';
@@ -425,13 +427,15 @@ export default class extends Controller {
         const fitsRight = (left) => left + width <= viewportWidth - EDGE;
         const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 
+        // The line on a profile: beside the tapped part it would lie over the others
+        const standsUnder = this.kind === STANDING;
         let left = anchor.left + Math.min(anchor.width, NAME_WIDTH) + GAP;
         let top = anchor.top - 2 * GAP;
 
-        if (!fitsRight(left)) {
+        if (standsUnder || !fitsRight(left)) {
             left = anchor.left - width - GAP;
 
-            if (left < EDGE) {
+            if (standsUnder || left < EDGE) {
                 // No room on either side: under the person, or over them when that is where the room is
                 left = anchor.left;
                 top = anchor.bottom + GAP;

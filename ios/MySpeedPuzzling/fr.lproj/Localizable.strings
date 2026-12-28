@@ -76,3 +76,4 @@
 "loading.slow" = "Cela prend plus de temps que d’habitude";
 "error.mail.subject" = "Une page de l’application MySpeedPuzzling ne se charge pas";
 "error.mail.intro" = "Bonjour, une page de l’application MySpeedPuzzling ne se charge pas. Les détails sont ci-dessous.";
+"menu.close" = "Fermer le menu";

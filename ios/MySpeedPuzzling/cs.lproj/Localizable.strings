@@ -76,3 +76,4 @@
 "loading.slow" = "Trvá to déle než obvykle";
 "error.mail.subject" = "Stránka v aplikaci MySpeedPuzzling se nenačítá";
 "error.mail.intro" = "Dobrý den, v aplikaci MySpeedPuzzling se mi nenačítá stránka. Podrobnosti jsou níže.";
+"menu.close" = "Zavřít menu";

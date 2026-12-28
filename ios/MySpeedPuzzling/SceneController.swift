@@ -25,6 +25,8 @@ final class SceneController: UIResponder {
     private let connectionWatch = ConnectionWatch()
     private let failedPages = FailedPages()
     private var renderedObserver: NSObjectProtocol?
+    /// The menu under the card; nil in a build without it
+    private var sideMenu: SideMenu?
 }
 
 extension SceneController: UIWindowSceneDelegate {
@@ -32,7 +34,8 @@ extension SceneController: UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
-        window?.rootViewController = RootController(content: tabBarController)
+        let root = RootController(content: tabBarController)
+        window?.rootViewController = root
         window?.makeKeyAndVisible()
         if let window {
             launchCover.show(in: window)
@@ -44,10 +47,16 @@ extension SceneController: UIWindowSceneDelegate {
         }
 
         tabBarController.load(HotwireTab.all)
+        if Environment.sideMenuEnabled {
+            let menu = SideMenu(root: root, tabs: tabBarController)
+            sideMenu = menu
+            SideMenu.shared = menu
+        }
         QuickActions.publish()
         AppLanguageComponent.changed = { [weak self] in
             self?.tabBarController.refreshTitles()
             QuickActions.publish()
+            self?.sideMenu?.languageChanged()
         }
         // A tapped push (PushNotifications) - also one that launched the app, opened now that the tabs exist
         PushNotifications.shared.tabBarController = tabBarController
@@ -70,7 +79,10 @@ extension SceneController: UIWindowSceneDelegate {
         // The error screen found the server answering again (LoadReason.swift)
         LoadAutoRetry.isInFront = { [weak self] url in (self?.pageInFront as? Visitable)?.currentVisitableURL == url }
         LoadAutoRetry.retryInFront = { [weak self] _ in self?.retryPageInFront(online: true) ?? false }
-        tabBarController.onTabShown = { [weak self] in self?.retryPageInFront() }
+        tabBarController.onTabShown = { [weak self] in
+            self?.sideMenu?.close()
+            self?.retryPageInFront()
+        }
 
         // Localized alert buttons, no second camera prompt on our own site (UIController)
         for tab in HotwireTab.all {
@@ -101,6 +113,7 @@ extension SceneController: UIWindowSceneDelegate {
         AuthStateComponent.onChange = { [weak self] signedIn, reporter in
             // Sign in vs Messages and Bell: no new screen starts with the old state's buttons (NavBarPrefill)
             NavBarPrefill.forget()
+            self?.sideMenu?.contentsChanged()
             self?.startOtherTabsOver(reporter: reporter, signedIn: signedIn)
         }
         AuthStateComponent.onAccountSwitch = { [weak self] page in
@@ -334,6 +347,8 @@ extension SceneController: NavigatorDelegate {
         if navigator === tabBarController.activeNavigator,
            let tab = HotwireTab.all.first(where: { tabBarController.navigator(for: $0) === navigator }) {
             loadedHidden.remove(tab.name)
+            // A push, a link, a quick action: the card goes back over what opens
+            sideMenu?.close()
         }
 
         // Signing out lands on the welcome page as a fresh root (`replace_root`, NativeSignOutSubscriber): that is Home's

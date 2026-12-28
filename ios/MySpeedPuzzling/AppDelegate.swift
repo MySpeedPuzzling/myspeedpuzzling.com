@@ -145,6 +145,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         if Environment.storeBillingEnabled {
             components.append(StoreSubscriptionComponent.self)
         }
+        if Environment.sideMenuEnabled {
+            components.append(SideMenuCapability.self)
+        }
         Hotwire.registerBridgeComponents(components)
         // Downloads, print sheets and Turbo-less pages go to the system browser (SystemBrowser.swift); the rest as
         // Hotwire does by default

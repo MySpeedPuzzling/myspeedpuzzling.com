@@ -1,7 +1,8 @@
 import UIKit
 
-/// The window's root: today only the card, the tab bar controller with everything of the app in it. The menu "the page
-/// slides aside" (docs/features/mobile-apps/native-chrome.md "The card") comes under the card, and moves it as one piece.
+/// The window's root: the card, the tab bar controller with everything of the app in it, and under it the place of the
+/// menu, which moves the card as one piece (SideMenu.swift, docs/features/mobile-apps/native-chrome.md "The card"). In a
+/// build without that menu the place stays empty and hidden.
 ///
 /// Two views around the content, because a shadow and cut corners exclude each other on one: `card` is moved and carries
 /// the shadow, `clip` in it cuts the corners. At rest neither does anything, the app looks as if the content were the root.
@@ -10,6 +11,13 @@ final class RootController: UIViewController {
     let content: UIViewController
     let card = UIView()
     let clip = UIView()
+    /// The menu's page lies in here (SideMenuPage), as wide as the card goes aside
+    let menuHost = UIView()
+    private(set) lazy var menuWidth = menuHost.widthAnchor.constraint(equalToConstant: 0)
+    /// VoiceOver's two-finger scrub; true when it closed something
+    var onAccessibilityEscape: () -> Bool = { false }
+
+    private static let corners: CGFloat = 44
 
     init(content: UIViewController) {
         self.content = content
@@ -25,6 +33,16 @@ final class RootController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = Palette.page
 
+        menuHost.isHidden = true
+        menuHost.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(menuHost)
+        NSLayoutConstraint.activate([
+            menuHost.topAnchor.constraint(equalTo: view.topAnchor),
+            menuHost.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            menuHost.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            menuWidth,
+        ])
+
         addChild(content)
         fill(view, with: card)
         fill(card, with: clip)
@@ -33,7 +51,7 @@ final class RootController: UIViewController {
     }
 
     /// Constraints, not frames: a frame set while the card is moved aside would fight with its transform
-    private func fill(_ outer: UIView, with inner: UIView) {
+    func fill(_ outer: UIView, with inner: UIView) {
         inner.translatesAutoresizingMaskIntoConstraints = false
         outer.addSubview(inner)
         NSLayoutConstraint.activate([
@@ -42,6 +60,24 @@ final class RootController: UIViewController {
             inner.leadingAnchor.constraint(equalTo: outer.leadingAnchor),
             inner.trailingAnchor.constraint(equalTo: outer.trailingAnchor),
         ])
+    }
+
+    /// Corners and shadow while the card is moved aside, nothing of it at rest
+    func setAside(_ aside: Bool) {
+        view.backgroundColor = aside ? Palette.menuGround : Palette.page
+        clip.layer.cornerCurve = .continuous
+        clip.layer.cornerRadius = aside ? Self.corners : 0
+        clip.clipsToBounds = aside
+        card.layer.shadowColor = Palette.dimming.cgColor
+        card.layer.shadowOffset = .zero
+        card.layer.shadowRadius = 17
+        card.layer.shadowOpacity = aside ? 0.2 : 0
+        // Drawn from a path: without one the system looks for the outline in every frame
+        card.layer.shadowPath = aside ? UIBezierPath(roundedRect: card.bounds, cornerRadius: Self.corners).cgPath : nil
+    }
+
+    override func accessibilityPerformEscape() -> Bool {
+        onAccessibilityEscape() || super.accessibilityPerformEscape()
     }
 
     // What the system asks the window's root is the content's to answer

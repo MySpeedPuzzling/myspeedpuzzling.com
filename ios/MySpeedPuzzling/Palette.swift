@@ -11,6 +11,10 @@ enum Palette {
 
     /// The page's ground, and with it the bars', the sheets' and the blank screens'
     static let page = colour(0xFFFFFF)
+    /// Under the card, where the menu lies (SideMenu)
+    static let menuGround = colour(0xF3F5F9)
+    /// Laid over the page while the menu is open, and the shadow of the card
+    static let dimming = colour(0x2B3445)
 
     // MARK: Coral
 

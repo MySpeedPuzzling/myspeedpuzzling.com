@@ -1,5 +1,2 @@
-{# Close the modal and refresh the current page so the removed time disappears everywhere.
-   The refreshed page renders the success flash as an alert (see base.html.twig). #}
-{{ include('_modal_close_stream.html.twig') }}
-
-<turbo-stream action="refresh"></turbo-stream>
+{# The deleted result is gone from the page behind the window #}
+{{ include('_refresh_in_place_stream.html.twig') }}

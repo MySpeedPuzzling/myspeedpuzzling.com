@@ -196,6 +196,7 @@ async function run(input) {
         }
     });
     setAside.installFormSetAside(Turbo.session, application, w);
+    (await import('../assets/stay_in_place.js')).installStayInPlace(Turbo.session, w);
     Turbo.start();
 
     const settle = (ms = 200) => clock.advance(ms);
@@ -215,6 +216,16 @@ async function run(input) {
     const back = async () => {
         w.history.back();
         await settle();
+    };
+    // A result saved in the window over a list: the list loads again where it is (_refresh_in_place_stream.html.twig)
+    const editAResult = async (list) => {
+        await go(list);
+        const entries = w.history.length;
+        const loaded = new Promise((resolve) => w.document.addEventListener('turbo:load', () => resolve(true), { once: true }));
+        w.document.body.insertAdjacentHTML('beforeend', '<turbo-stream action="refresh" scroll="preserve"></turbo-stream>');
+        await settle(1000);
+
+        return { again: await Promise.race([loaded, Promise.resolve(false)]), title: $('h1').textContent, added: w.history.length - entries };
     };
     const save = async (ms = 200) => {
         $('#form button').click();
@@ -301,6 +312,23 @@ async function run(input) {
             await back();
 
             return { saved, back: now(), saves: server.saves.length };
+        },
+        async 'a result edited on the way'() {
+            type('comment', 'typed');
+            const edited = await editAResult('/en/player-results');
+            await back();
+
+            return { edited, back: now(), saves: server.saves.length };
+        },
+        async 'saved, then a result edited'() {
+            type('comment', 'typed');
+            await save();
+            const edited = await editAResult('/en/player-results');
+            await back();
+            const saved = now();
+            await back();
+
+            return { edited, saved, back: now(), saves: server.saves.length };
         },
         async 'back after saving a form that came back'() {
             type('comment', 'typed');

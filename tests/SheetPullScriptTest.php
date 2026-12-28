@@ -139,6 +139,7 @@ final class SheetPullScriptTest extends TestCase
         self::assertSame(1, preg_match('/const SLIDE_MS = (\d+);/', $this->read('assets/sheet_pull.js'), $script));
         self::assertSame(1, preg_match('/^\$sheet-leaves: \.(\d+)s;/m', $style, $leaves));
         self::assertSame((int) $script[1], (int) $leaves[1] * 10);
+        self::assertDoesNotMatchRegularExpression('/\d[sl]?vh\b/', $style, 'In the iPhone app it counts what lies behind the bars: a tall sheet had its handle there');
         self::assertStringContainsString('$sheets-have-a-cross: false !default;', $style, 'The one switch that brings the × back on every sheet');
     }
 

@@ -1,10 +1,10 @@
 {#
     An ordinary finish as a quiet row (docs/features/home-feed/phase-2-feed.md "Rows"): the puzzle's picture on the left,
     uncropped; the puzzle, who and the pieces, the 1st try; on the right the time, the viewer's own, when and ⋯. No brand
-    and no "#90 of 2,000" - the puzzle page says them; a top-3 place stays.
+    and on others' finishes no "#90 of 2,000" - the puzzle page says them; a top-3 place stays, and the viewer's own always.
 
     Included by finish.html.twig between the <article> and what every finish has (comment, event, link, footer).
-    Inputs: card, row, milestone (one is in the facts), head_end (when and ⋯)
+    Inputs: card, row, milestone (one is in the facts), head_end (when and ⋯), rx_own (the viewer finished it)
     `times` + `people` (optional, _same_puzzle.html.twig): one puzzle finished again and again - "×3" after its name, every
     time under each other (best first, each opens its own result), and no facts: they are of one attempt
 #}
@@ -44,7 +44,7 @@
         {% endif %}
     </div>
     {% if milestone %}{{ include('home_feed/_milestone.html.twig', {row: row}) }}{% endif %}
-    {% if times is empty %}{{ include('home_feed/_facts.html.twig', {row: row, short: true}) }}{% endif %}
+    {% if times is empty %}{{ include('home_feed/_facts.html.twig', {row: row, short: not rx_own}) }}{% endif %}
 </div>
 <div class="hf-line-end">
     {% if times is empty %}

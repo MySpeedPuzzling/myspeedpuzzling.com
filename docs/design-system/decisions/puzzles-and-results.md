@@ -36,6 +36,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** the times are what differs, so they are what is seen; the feed stays calm, and there is nothing to open.
 - **Use something else when:** the session has two puzzles or more: then the covers and "Show all" tell more.
 
+### The place on one's own finish, the brand on a big moment (28 December, decided by the coordinator)
+
+- **What:** one's own row in the feed always says its place ("#90 of 2,000 on this puzzle", from three people on), a pair's or
+  team's too. A big moment names the puzzle's brand behind its facts.
+- **Why:** both were lost when the rows and the big card were made. Jan, 28 December: useful details are not removed. The place
+  is what one looks for on one's own result, and the big card has the room for the brand.
+- **Turned down:** the place on everybody's row and the brand on the rows: the rows stay quiet, a tap says both.
+- **Never twice:** no brand behind the facts when one of them has named it ("Ravensburger #50").
+
 ### "Nothing new since your last visit" stays green (`hnew`, 25 December, live)
 
 - **Why this one:** Jan had made it green so that people notice it, and it does that.

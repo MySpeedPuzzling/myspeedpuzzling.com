@@ -88,10 +88,10 @@ const facts = () => ({
     pressed: [...document.querySelectorAll('[data-window-coming]')].map((element) => element.id),
     busy: [...document.querySelectorAll('a[aria-busy="true"]')].map((element) => element.id),
 });
-const start = (id) => {
+const start = (id, url = 'https://example.test/card') => {
     $(id).addEventListener('click', (event) => event.preventDefault(), { once: true });
     $(id).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    frame.dispatchEvent(new CustomEvent('turbo:before-fetch-request', { bubbles: true, detail: { url: new URL('https://example.test/card') } }));
+    frame.dispatchEvent(new CustomEvent('turbo:before-fetch-request', { bubbles: true, detail: { url: new URL(url) } }));
 };
 const tap = async (id) => {
     start(id);
@@ -254,6 +254,33 @@ out.slowResult = entry();
 history.back();
 await settle();
 out.slowResultBack = entry();
+
+// In the apps: whether the shapes, the failure and the content are a sheet. Only a result says so before it is there
+document.body.insertAdjacentHTML('beforeend', '<template id="sheet-handle" data-result="/ja/%E7%B5%90%E6%9E%9C/00000000-0000-0000-0000-000000000000"><button></button></template>');
+const sheet = () => $('dynamic-modal-container').getAttribute('data-sheet');
+const loads = async (url) => {
+    start('link', url);
+    await settle();
+    await wait300();
+    const seen = [sheet()];
+    await fail();
+    seen.push(sheet());
+    await close();
+    start('link', url);
+    await settle();
+    await wait300();
+    await answer(url.includes('/card') ? 'Form' : '<div data-modal-size="" data-sheet="look">Result</div>');
+    seen.push(sheet());
+    await close();
+
+    return [...seen, sheet()];
+};
+const RESULT_URL = 'https://example.test/ja/結果/018d0000-0000-0000-0000-000000000001?focus=comments';
+out.sheetResult = await loads(RESULT_URL);
+out.sheetForm = await loads('https://example.test/card');
+document.body.classList.add('links-as-before');
+out.sheetOnlineEvent = await loads(RESULT_URL);
+document.body.classList.remove('links-as-before');
 
 process.stdout.write(JSON.stringify(out));
 process.exit(0);

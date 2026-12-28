@@ -19,17 +19,19 @@ export function installNativeSheets(Modal, win = window) {
     const isSheet = (modal) => phone.matches && modal.hasAttribute('data-sheet');
     // Bootstrap keeps the element of a window's dim and puts the same one into the page next time
     let leaving = [];
-    const come = () => {
+    const settle = () => {
+        doc.body.classList.remove('sheet-coming');
         leaving.forEach((dim) => dim.classList.remove('is-leaving'));
         leaving = [];
     };
 
     doc.addEventListener('show.bs.modal', ({ target, defaultPrevented }) => {
+        settle();
+
         if (defaultPrevented || !target.matches(`[data-sheet], ${SHARED}`)) {
             return;
         }
 
-        come();
         prepare(target, Modal, () => isSheet(target) && target.classList.contains('show'), win);
         // Its dim comes together with it, not before it
         doc.body.classList.toggle('sheet-coming', isSheet(target));
@@ -45,7 +47,7 @@ export function installNativeSheets(Modal, win = window) {
         }
     });
 
-    doc.addEventListener('hidden.bs.modal', come);
+    doc.addEventListener('hidden.bs.modal', settle);
 }
 
 function prepare(modal, Modal, active, win) {

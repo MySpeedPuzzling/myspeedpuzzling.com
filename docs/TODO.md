@@ -81,8 +81,8 @@ that would otherwise be forgotten. Newest section on top.
 ## The organisers' own parts (`templates/organizer/`, 2026-12-25)
 - [ ] Notice, empty place, tabs and progress of the organisers stay until March. Then their templates call the shared parts inside,
   so the pages that include them do not change. Until then nothing new is built on them: a new page takes the shared part
-- [ ] After 28 February: the windows of the Results desk, the participants sheet and the control room get the dim of all others: `assets/native_window_dim.js`,
-  `dim-as-before` in `_native-app.scss` / `_window.scss` / `native_window_strips.js` and its test go
+- [ ] After 28 February: the pages of online events, the Results desk and the participants sheet get the dim of all others: `assets/native_window_dim.js`,
+  `dim-as-before` in `_native-app.scss` (a second window makes those pages darker until then) / `_window.scss` / `native_window_strips.js` and its test go
 - [ ] Results overview and Results desk (table, folds, filter pills, part titles): after 28 February, together with the pages of
   online events, which share parts with them
 - [ ] After 28 February: the pages of online events, the displays, the projector stopwatch and results entry get the one link colour. Then `links_as_before` in

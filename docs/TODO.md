@@ -4,6 +4,12 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Add form - Back finds what was typed (`.claude/rules/features/add-form.md` "Back keeps what was typed", 2026-12-27)
+
+- [ ] The edit form ("Edit result", "Edit hidden result") does not have it: its templates carry no `data-form-set-aside`. Before
+  they do, check that what was saved on another page meanwhile is not covered by the older values.
+- [ ] Remove the kill switch `ADD_FORM_KEEPS_TYPED` once it has been live a few weeks without trouble.
+
 ## The computer's top bar (`docs/design-system/top-bar.md`, 2026-12-27)
 - [ ] Letters so large that the bar does not fit (about 140 % in German at 992 px) get the header of before (`html.desk-off`). Give them the phones' new header when it is built, then delete the old desktop header: `.topbar`, `#navbarCollapse` from 992 px, `desk-off`, the old half of `base.html.twig`
 

@@ -41,10 +41,14 @@ export default class extends Controller {
     uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
     connect() {
-        this.element.addEventListener('submit', this.handleSubmit.bind(this));
+        // The very same functions go in disconnect(): with two of them on a form that came back, the first would use up
+        // the "Yes, save it" and the second ask again
+        this.boundSubmit ??= this.handleSubmit.bind(this);
+        this.boundPiecesCount ??= this.handlePiecesCountUpdate.bind(this);
+        this.element.addEventListener('submit', this.boundSubmit);
 
         // Listen for puzzle pieces count updates from autocomplete
-        this.element.addEventListener('ppm:piecesCountUpdated', this.handlePiecesCountUpdate.bind(this));
+        this.element.addEventListener('ppm:piecesCountUpdated', this.boundPiecesCount);
 
         // The modal closed by X, backdrop or Esc is a cancel too - the submit it interrupted locked the button.
         // (A Stimulus action cannot listen to it: the dots in "hidden.bs.modal" read as a key filter.)
@@ -57,8 +61,8 @@ export default class extends Controller {
     }
 
     disconnect() {
-        this.element.removeEventListener('submit', this.handleSubmit.bind(this));
-        this.element.removeEventListener('ppm:piecesCountUpdated', this.handlePiecesCountUpdate.bind(this));
+        this.element.removeEventListener('submit', this.boundSubmit);
+        this.element.removeEventListener('ppm:piecesCountUpdated', this.boundPiecesCount);
 
         if (this.hasModalTarget) {
             this.modalTarget.removeEventListener('hidden.bs.modal', this.boundModalHidden);

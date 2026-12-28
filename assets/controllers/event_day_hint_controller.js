@@ -21,7 +21,7 @@ export default class extends Controller {
         this.form = this.element.closest('form');
         this.timer = null;
         this.request = null;
-        this.dismissed = new Set();
+        this.dismissed ??= new Set();
         this.shownKey = null;
         // The query last answered: a change elsewhere in the form (a time box, a photo) asks nothing new
         this.answeredQuery = null;

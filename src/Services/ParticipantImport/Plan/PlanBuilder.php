@@ -2540,9 +2540,9 @@ final class PlanBuilder
     }
 
     /**
-     * Team names match ignoring case and repeated whitespace (D16).
+     * Team names match ignoring case and repeated whitespace (D16) - also the internal API's `POST …/rounds/{id}/teams`.
      */
-    private static function teamKey(string $name): string
+    public static function teamKey(string $name): string
     {
         return mb_strtolower((string) CompetitionTeam::cleanName($name));
     }

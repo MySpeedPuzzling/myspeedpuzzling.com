@@ -3698,6 +3698,7 @@ Design + survey: [`features/brand-duplicates.md`](features/brand-duplicates.md).
 - [x] Hardening: every brand picker lists unapproved brands too (2026-10-03)
 - [ ] Hardening: approval queue suggests unapproved twins and refuses "approve" for a same-key approved brand
 - [x] Hardening: brand picker's client-side match compares the plain name (exact, else a single prefix match), not `includes()` on the option HTML (2026-10-03)
+- [x] Brand pickers find a brand typed with other punctuation, and do not add it again (2026-12-28)
 - [ ] Hardening: no brand may sit unapproved without anyone being asked (queue shows brands without a pending puzzle)
 - [x] Internal API: delete an empty brand (`POST /internal-api/manufacturers/{id}/delete`, 2026-10-03)
 

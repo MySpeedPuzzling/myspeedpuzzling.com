@@ -105,6 +105,17 @@ readonly final class SearchText
     }
 
     /**
+     * The `loose` field of the pickers' options (puzzles, brands): names without their punctuation, a line each. The names as
+     * written - Tom Select folds case and accents itself, and folding thousands of names would cost a list ~100 ms.
+     *
+     * @param list<string> $names
+     */
+    public static function withoutPunctuation(array $names): string
+    {
+        return implode("\n", array_unique(array_merge(...array_map(self::punctuationVariants(...), $names))));
+    }
+
+    /**
      * Whether a folded name holds the folded query the way the search finds it: as it is, or with the punctuation of
      * either side spaced or dropped (punctuationVariants()) - the "Matched: …" line asks this.
      */

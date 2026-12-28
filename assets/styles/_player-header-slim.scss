@@ -107,7 +107,8 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
         flex-wrap: wrap;
         row-gap: 1.5rem;
         align-content: flex-start;
-        height: calc(1.4em + #{$slim-line-above + $slim-line-below});
+        // In rem, not em: only so it also fits the letters of the Android app, where `em` stays (_mixins.scss, `large-letters`)
+        height: calc(var(--slim-words, .8125rem) * 1.4 * var(--letters, 1) + #{$slim-line-above + $slim-line-below});
         margin-top: -$slim-line-above;
         margin-right: -$slim-line-below;
         margin-bottom: -$slim-line-below;
@@ -164,6 +165,7 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
         }
 
         .player-head-meta {
+            --slim-words: .875rem;
             font-size: .875rem;
         }
 

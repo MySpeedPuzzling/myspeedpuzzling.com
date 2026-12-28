@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { Modal } from 'bootstrap';
 import { disposeBootstrapInstance } from '../left_page_release.js';
-import { bringsASheet } from '../sheet_pull.js';
+import { bringsASheet, settleHeight } from '../sheet_pull.js';
 
 // A response faster than this opens the modal straight with its content; a slower one shows grey shapes first. What was
 // tapped keeps its pressed look meanwhile (press())
@@ -26,8 +26,9 @@ const TITLE_ID = 'dynamic-modal-title';
  *   When the modal is not open yet and the response takes longer than LOADING_DELAY_MS, the modal
  *   opens with grey shapes (DESIGN.md "The Loading Rule"); after ten seconds words offer "Try again". Form submissions
  *   inside an open modal never show it.
- * - turbo:frame-load opens the modal (or swaps the shapes for the content) and applies the size
- *   from the first [data-modal-size] element in the content.
+ * - turbo:frame-load opens the modal and applies the size from the first [data-modal-size] element in the content.
+ *   Where the shapes stand the content takes their place, with its size, already in the frame in which Turbo puts it in:
+ *   turbo:frame-load comes two frames later, and until then both would stand below each other.
  * - The modal closes when the frame becomes empty (Turbo Stream `update` with an empty template,
  *   see _modal_close_stream.html.twig), on a `modal:close` document event, Escape or a backdrop click.
  *   The frame is cleared only after the hide animation finished.
@@ -74,6 +75,9 @@ export default class extends Controller {
     pendingOpen = false;
     loadingTimer = null;
 
+    // The content is in the frame, turbo:frame-load is still to come
+    contentIsIn = false;
+
     // The URL the frame is loading - Try again requests it once more
     requestedUrl = null;
 
@@ -118,6 +122,7 @@ export default class extends Controller {
         document.addEventListener('turbo:fetch-request-error', this.handleExternalFormError);
 
         // Open modal when content arrives
+        this.frameTarget.addEventListener('turbo:before-frame-render', this.handleBeforeRender);
         this.frameTarget.addEventListener('turbo:frame-load', this.handleFrameLoad);
 
         // Response without <turbo-frame id="modal-frame"> (e.g. a bare 500 page)
@@ -159,6 +164,7 @@ export default class extends Controller {
         document.removeEventListener('turbo:before-fetch-request', this.handleExternalFormFetch);
         document.removeEventListener('turbo:before-fetch-response', this.handleExternalFormResponse);
         document.removeEventListener('turbo:fetch-request-error', this.handleExternalFormError);
+        this.frameTarget.removeEventListener('turbo:before-frame-render', this.handleBeforeRender);
         this.frameTarget.removeEventListener('turbo:frame-load', this.handleFrameLoad);
         this.frameTarget.removeEventListener('turbo:frame-missing', this.handleFrameMissing);
         this.observer?.disconnect();
@@ -193,6 +199,7 @@ export default class extends Controller {
     handleBeforeFetch = (event) => {
         // Mark that we want to open the modal when content arrives
         this.pendingOpen = true;
+        this.contentIsIn = false;
         this.hideError();
 
         const url = event?.detail?.url;
@@ -331,6 +338,37 @@ export default class extends Controller {
     dismiss() {
         this.close();
     }
+
+    handleBeforeRender = (event) => {
+        // A frame inside the window's content
+        if (event.target !== this.frameTarget) {
+            return;
+        }
+
+        const render = event.detail.render;
+        event.detail.render = (current, next) => {
+            const content = this.element.querySelector('.modal-content');
+            const height = content.offsetHeight;
+            render(current, next);
+
+            // Nothing in it: a full page, handleFrameLoad() goes there. Not wanted any more: it is dropped there
+            if (!this.pendingOpen || this.frameTarget.innerHTML.trim() === '') {
+                return;
+            }
+
+            this.contentIsIn = true;
+
+            if (this.isLoading()) {
+                const wasSheet = this.element.hasAttribute('data-sheet');
+                this.loadingTarget.classList.add('d-none');
+                this.fitContent();
+
+                if (wasSheet) {
+                    settleHeight(content, height);
+                }
+            }
+        };
+    };
 
     handleFrameLoad = () => {
         const wasLoading = this.isLoading();
@@ -532,7 +570,7 @@ export default class extends Controller {
         this.loadingTimer = null;
 
         // Content already arrived, or the request was abandoned
-        if (!this.pendingOpen || (this.isOpen() && !this.isClosingNext())) {
+        if (!this.pendingOpen || this.contentIsIn || (this.isOpen() && !this.isClosingNext())) {
             return;
         }
 
@@ -568,9 +606,11 @@ export default class extends Controller {
         this.loadingTimer = null;
         this.release();
         this.element.removeAttribute('aria-busy');
+        this.contentIsIn = false;
 
         if (this.hasLoadingTarget) {
             this.loadingTarget.hidden = true;
+            this.loadingTarget.classList.remove('d-none');
         }
     }
 
@@ -588,10 +628,7 @@ export default class extends Controller {
             return;
         }
 
-        // Dynamic modal size and layout: check first child for data-modal-size
-        const sizeEl = this.frameTarget.querySelector('[data-modal-size]');
-        this.setSize(sizeEl ? sizeEl.dataset.modalSize : null);
-        this.setLayout(sizeEl);
+        this.fitContent();
 
         // Name the dialog after the content's title
         const title = this.frameTarget.querySelector('.modal-title');
@@ -702,6 +739,13 @@ export default class extends Controller {
     /** The shapes come up like what follows them, or the window would change while the player looks at it */
     expectedSheet() {
         return bringsASheet(this.requestedUrl) ? 'look' : null;
+    }
+
+    /** The size and layout the content asks for: its first element with data-modal-size */
+    fitContent() {
+        const sizeEl = this.frameTarget.querySelector('[data-modal-size]');
+        this.setSize(sizeEl ? sizeEl.dataset.modalSize : null);
+        this.setLayout(sizeEl);
     }
 
     setSize(size) {

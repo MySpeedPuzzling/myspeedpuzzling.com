@@ -100,6 +100,10 @@ that would otherwise be forgotten. Newest section on top.
   `links-as-before` in `assets/action_list.js` and its lines in `tests/action-list-harness.mjs` go
 - [ ] After 28 February: a list's search goes to the top on a phone on those pages too: the condition with `links-as-before` in
   `assets/search_to_top.js`, its scenario in `tests/search-to-top-harness.mjs` and its line in `docs/design-system/filters.md` go
+- [ ] After 28 February: the photos of an organiser's gallery section open in the viewer on online events' pages too: `in_viewer` of
+  `_page_section.html.twig`, what the three event pages hand it and the second half of its test in `PageSectionsOnPagesTest` go
+- [ ] After 28 February: a scanner in a browser without a camera says "Another app may be using it" (`_showCameraProblem(null)`). A text of its own changes
+  `_barcode_scanner_viewfinder.html.twig`, which every page with a search has, online events' too
 - [ ] After 28 February: the tabs of the organiser pages (`.mng-tabs`) and of the public standings (`data-standing-tabs`) get the smaller, closer
   words of a phone too: the `:not()` in `assets/styles/_tabs.scss` goes
 - [ ] After 28 February: the days on the online events' moderation page (`online_moderation/page.html.twig`, Bootstrap's `nav-pills`) become

@@ -13821,6 +13821,10 @@ insights:
         takeaway:
             second: "Dein zweiter Versuch ist <b>%percent% % schneller</b> als der erste (alle Puzzler: %community% %)."
             fourth: "Beim vierten bist du <b>%percent% % schneller</b>."
+            first_hard_to_beat: "Deine ersten Versuche sind schwer zu schlagen, sogar für dich."
+            but_fourth: "Aber beim vierten bist du <b>%percent% % schneller</b>."
+            as_fast: "Dein zweiter Versuch ist genauso schnell wie der erste."
+            joy: "Und eine Wiederholung macht auch einfach Freude."
             selection: "{1}1 Puzzle in dieser Auswahl mehr als einmal gelegt.|[0,Inf[%count% Puzzles in dieser Auswahl mehr als einmal gelegt."
         chart_label: "Deine Zeit bei jedem Versuch gegenüber dem ersten, du und alle Puzzler"
         legend:
@@ -13933,6 +13937,9 @@ insights:
             first: "Erster Versuch"
             first_short: "1."
             faster: "%percent% % schneller als der erste Versuch"
+            same: "Genauso schnell wie der erste Versuch"
+            longer: "%percent% % länger als der erste Versuch"
+            axis: "↑ länger · ↓ schneller"
     rating:
         ask: "Wo kann ich Rating-Punkte holen?"
         question: "Wo kann ich MSP-Rating-Punkte holen?"

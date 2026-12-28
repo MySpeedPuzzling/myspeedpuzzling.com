@@ -13816,6 +13816,10 @@ insights:
         takeaway:
             second: "Votre deuxième essai est <b>%percent% % plus rapide</b> que le premier (tous les puzzleurs : %community% %)."
             fourth: "Au quatrième, vous êtes <b>%percent% % plus rapide</b>."
+            first_hard_to_beat: "Vos premiers essais sont difficiles à battre, même pour vous."
+            but_fourth: "Mais au quatrième, vous êtes <b>%percent% % plus rapide</b>."
+            as_fast: "Votre deuxième essai est aussi rapide que le premier."
+            joy: "Et refaire un puzzle, c'est aussi pour le plaisir."
             selection: "[0,1]%count% puzzle fait plus d'une fois dans cette sélection.|]1,Inf[%count% puzzles faits plus d'une fois dans cette sélection."
         chart_label: "Votre temps à chaque essai face au premier, vous et tous les puzzleurs"
         legend:
@@ -13928,6 +13932,9 @@ insights:
             first: "Premier essai"
             first_short: "1er"
             faster: "%percent% % plus rapide que le premier essai"
+            same: "Aussi rapide que le premier essai"
+            longer: "%percent% % plus long que le premier essai"
+            axis: "↑ plus long · ↓ plus rapide"
     rating:
         ask: "Où gagner des points de rating ?"
         question: "Où puis-je gagner des points de MSP Rating ?"

@@ -239,15 +239,15 @@ $rb-mint-text: $success-ink;
     font-size: .8125rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    // As high as large letters need it
-    line-height: 1.1875rem;
+    // 19px (1.4615 is a hair less and moves a long list); no unit, so it grows with the letters also in the apps, where only the words do and rem stays
+    line-height: 1.4616;
     white-space: nowrap;
 
     &--large {
         padding: 3px 10px;
         border-width: 2px;
         font-size: 1.0625rem;
-        line-height: 1.5rem;
+        line-height: 1.4118;
     }
 
     &--rough {

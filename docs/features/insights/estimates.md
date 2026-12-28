@@ -134,7 +134,6 @@ picture's tier where its gate passed (both dashed + "?").
   wishlist / collection / marketplace / two puzzle pages × 320, 360, 375, 390, 414 px - 150 page × width checks, 41,550
   lines: no sideways scroll, no clipped time or icon, no wrapped line, no clipped label, card and sheet inside the
   viewport.
-  With large letters the box grows with them; where they make the range wider than the line, it goes on two lines, so it is never cut.
 - **Wording** `insights.estimate.*`, all 6 locales, the recap's register (Czech "ty", French
   "tu", German "du", Spanish "tú"); neutral ("A rough estimate", never "you will be slow").
 

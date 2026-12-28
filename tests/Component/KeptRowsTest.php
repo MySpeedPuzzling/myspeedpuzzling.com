@@ -206,6 +206,9 @@ final class KeptRowsTest extends WebTestCase
         $chip = $this->browserLiveRequest($this->client, $all, 'openOwnFields')->filter('[data-testid="profile-own-field"][data-field="' . $acquired . '"] [data-testid="profile-own-chip"]')->first();
         self::assertSame('Bought', trim($chip->text()));
         $own = $this->listOf('PlayerSolvedPuzzles', $this->browserLiveRequest($this->client, $all, 'toggleOwn', args: ['field' => $acquired, 'token' => (string) $chip->attr('data-live-token-param')]));
+        $address = (string) $this->client->getResponse()->headers->get('X-Live-Url');
+        self::assertStringContainsString('sort=newest', $address);
+        self::assertStringNotContainsString($acquired, $address, 'Not in the address');
         $keptOwn = (string) $own->attr('data-kept-rows');
         self::assertCount(1, $puzzles($own));
         self::assertSame($puzzles($own), $puzzles($this->listOf('PlayerSolvedPuzzles', $this->back($url, $keptOwn))));

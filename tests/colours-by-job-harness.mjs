@@ -2,4 +2,6 @@
 import { readFileSync } from 'node:fs';
 import tool from '../assets/build/colours-by-job.js';
 
-process.stdout.write(JSON.stringify(tool.rename(readFileSync(0, 'utf8'))));
+const { scss, exceptions } = JSON.parse(readFileSync(0, 'utf8'));
+
+process.stdout.write(JSON.stringify(tool.rename(scss, exceptions.map(([selector, from, to]) => ({ selector, from, to, found: false })))));

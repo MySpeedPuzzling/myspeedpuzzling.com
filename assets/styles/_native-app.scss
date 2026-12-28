@@ -34,10 +34,6 @@ html.native-app {
         --window-dim: #{rgba($black, .5)};
     }
 
-    &.dim-as-before .players-card-scrim {
-        background: rgba(31, 38, 51, .42); // its own (players/_card.scss)
-    }
-
     .modal-backdrop,
     .offcanvas-backdrop {
         top: 2px;
@@ -64,7 +60,8 @@ html.native-app {
         transition: none;
     }
 
-    .players-card-scrim {
+    // On the pages kept as before the player card has its own (players/_card.scss)
+    &:not(.dim-as-before) .players-card-scrim {
         background: var(--window-dim);
         transition: opacity .15s linear; // as Bootstrap's dim
 

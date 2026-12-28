@@ -5,7 +5,7 @@
 .toast-container {
     // The Android app's web view ends above the native tab bar but still reports the navigation bar under it
     // (SideInsets.kt); on iOS the page's own bottom is above the glass bar
-    --floating-message-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --floating-message-safe-bottom: var(--page-end);
 
     position: fixed;
     right: .75rem;

@@ -727,7 +727,7 @@ a.wz-step-line {
 .wz-bar {
     position: sticky;
     z-index: 1010;
-    bottom: calc(.75rem + env(safe-area-inset-bottom, 0px));
+    bottom: calc(.75rem + var(--page-end));
     display: flex;
     gap: .5rem .75rem;
     align-items: center;
@@ -854,7 +854,7 @@ a.wz-step-line {
 
 // A field reached by the keyboard, or refused, never ends up behind the bar
 html:has(.wz-bar) {
-    scroll-padding-bottom: 6.5rem;
+    scroll-padding-bottom: calc(6.5rem + var(--page-bar));
 }
 
 .wz-bar--three > .btn-primary {

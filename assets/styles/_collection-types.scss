@@ -557,7 +557,7 @@
 
 .library-collections {
     // For the script: how much of the window the iOS app's tab bar covers (library_order_controller.js)
-    --library-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --library-safe-bottom: var(--page-end);
 }
 
 .library-collections.is-reordering {

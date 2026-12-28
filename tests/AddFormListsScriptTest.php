@@ -942,8 +942,8 @@ final class AddFormListsScriptTest extends TestCase
     }
 
     /**
-     * A scan that found several brands opens Brand's list itself. On a phone no keyboard is open then, so the cursor stays;
-     * with a mouse it goes on to Puzzle as after any other brand
+     * A scan that found several brands opens Brand's list itself. On a phone no keyboard is open then and none may open: the
+     * cursor goes away; with a mouse it goes on to Puzzle as after any other brand
      */
     #[DataProvider('provideDevices')]
     public function testOneOfSeveralScannedBrands(bool $touch, string $cursor, bool $open): void
@@ -960,8 +960,42 @@ final class AddFormListsScriptTest extends TestCase
      */
     public static function provideDevices(): iterable
     {
-        yield 'a phone' => [true, 'brand', false];
+        yield 'a phone' => [true, 'BODY', false];
         yield 'a computer' => [false, 'puzzle', true];
+    }
+
+    /**
+     * Android's Back closes the keyboard, the cursor stays in Brand. A brand tapped then: the cursor goes away, or Android opens
+     * the keyboard again after the tap
+     *
+     * @param list<int> $heights what is seen of the page (700 without a keyboard), the first $before of them before the cursor is in Brand
+     */
+    #[DataProvider('provideKeyboards')]
+    public function testABrandTappedAfterTheKeyboardWasClosed(bool $touch, array $heights, string $cursor, int $before = 0): void
+    {
+        $seenHeights = array_map(static fn (int $height): array => ['viewport' => $height], $heights);
+        $steps = [...array_splice($seenHeights, 0, $before), ['into' => 'brand', 'keys' => 'rav', 'wait' => 400], ...$seenHeights, ['tapRow' => true, 'wait' => 400]];
+        $seen = $this->typed($steps, ['touch' => $touch]);
+        $tapped = $seen[count($steps) - 1];
+
+        self::assertSame([$cursor, 'Ravensburger', $cursor === 'puzzle'], [$tapped['cursor'], $tapped['brand'], $tapped['puzzleOpen']]);
+    }
+
+    /**
+     * @return iterable<string, array{0: bool, 1: list<int>, 2: string, 3?: int}>
+     */
+    public static function provideKeyboards(): iterable
+    {
+        yield 'open' => [true, [460], 'puzzle'];
+        yield 'open, the app\'s page lower for a moment' => [true, [375, 463], 'puzzle'];
+        yield 'open since another field' => [true, [507, 375, 463], 'puzzle', 1];
+        yield 'closed' => [true, [460, 700], 'BODY'];
+        yield 'open since another field, then closed' => [true, [507, 463, 700], 'BODY', 1];
+        yield 'closed in another field, open in Brand' => [true, [507, 700, 463], 'puzzle', 2];
+        yield 'closed and opened again' => [true, [460, 700, 460], 'puzzle'];
+        yield 'only the browser\'s bar went away' => [true, [460, 516], 'puzzle'];
+        yield 'none on the screen: a tablet with a keyboard' => [true, [], 'puzzle'];
+        yield 'a window made higher with a mouse' => [false, [460, 700], 'puzzle'];
     }
 
     public function testEnterInTheEmptyPuzzleSendsNothingWhileTheListIsOnItsWay(): void

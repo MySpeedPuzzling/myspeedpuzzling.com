@@ -6,6 +6,7 @@ import { ownIcon, ownIconHtml } from '../own_icon.js';
 import { scrollBehavior } from '../reduced_motion.js';
 import { focusWithListShut } from '../first_wrong_field.js';
 import { isTouchFirst } from '../datepicker_locale.js';
+import { KEYBOARD_UP } from '../native_keyboard_keep.js';
 import { checkTypedBarcode, typedDigits } from '../typed_barcode.js';
 
 // Brand and puzzle show an option's `text` as HTML (`options_as_html`): whatever a player typed is escaped first
@@ -93,6 +94,9 @@ export default class extends Controller {
     _brandTyped = false;
     // A scan that found several brands put the cursor into Brand, the player has not typed or tapped there since
     _cursorPutInBrand = false;
+    // The page's height without a keyboard - {width, full} - and whether one was up since the cursor came to Brand (_keyboardClosed())
+    _viewport = null;
+    _keyboardWasUp = false;
 
     // The add form fetches its brand list after the page has drawn (`data-brand-options-url` on the brand input,
     // AddFormBrandsController) - the page itself carries only the brand it opens with. Every other form embeds the
@@ -127,6 +131,7 @@ export default class extends Controller {
         this._onTomSelectConnected = this._onTomSelectConnected.bind(this);
         this._handleBarcodeScanned = this._handleBarcodeScanned.bind(this);
         this._onFormSubmit = this._onFormSubmit.bind(this);
+        this._onViewportResize = this._onViewportResize.bind(this);
         this._onFieldInvalid = this._onFieldInvalid.bind(this);
         this._linkSuggestedOnSubmit = this._linkSuggestedOnSubmit.bind(this);
     }
@@ -144,6 +149,10 @@ export default class extends Controller {
 
         // Listen for barcode scanner events
         document.addEventListener('barcode-scanner:scanned', this._handleBarcodeScanned);
+
+        this._viewport = null;
+        this._onViewportResize();
+        window.visualViewport?.addEventListener('resize', this._onViewportResize);
 
         // Right away, not on the first tap: the list is there by the time the picker is opened
         // - except while a puzzle given is shown as a card: its form most often never opens the pickers
@@ -181,6 +190,7 @@ export default class extends Controller {
         this.formElement?.removeEventListener('submit', this._linkSuggestedOnSubmit);
         this._missGeneration++;
         this._endPuzzleWait();
+        window.visualViewport?.removeEventListener('resize', this._onViewportResize);
 
         // A list request still running ends here; a reconnect starts a new one
         if (this._brandOptionsRequest) {
@@ -218,6 +228,10 @@ export default class extends Controller {
             event.detail?.tomSelect?.wrapper.addEventListener('keydown', own, true);
             event.detail?.tomSelect?.control.addEventListener('pointerdown', own, true);
             event.detail?.tomSelect?.on('blur', own);
+            event.detail?.tomSelect?.on('focus', () => {
+                this._keyboardWasUp = false;
+                this._onViewportResize();
+            });
         } else if (event.target === this.puzzleTarget) {
             event.detail?.tomSelect?.wrapper.addEventListener('keydown', (key) => this._holdEnter(key), true);
         }
@@ -765,13 +779,21 @@ export default class extends Controller {
      * A brand was chosen with the cursor in Brand: it goes on to Puzzle at once, or the puzzle's name typed next would
      * land in Brand and become a new brand. Once Tom Select is done with the brand, but in the same tap - a phone keeps
      * its keyboard. Not for a brand set by a scan or by leaving the field: the cursor is somewhere else then. On a phone
-     * also not for one of the several brands a scan found: no keyboard is open there, and none may open unasked.
+     * with no keyboard open - one of the several brands a scan found, or the player closed it - the cursor goes away: none
+     * may open unasked.
      */
     _moveOnToPuzzle() {
         queueMicrotask(() => {
             const puzzleTom = this.hasPuzzleTarget ? this.puzzleTarget.tomselect : null;
 
-            if (!puzzleTom || !this._cursorIn(this.brandTarget) || (this._cursorPutInBrand && isTouchFirst())) {
+            if (!puzzleTom || !this._cursorIn(this.brandTarget)) {
+                return;
+            }
+
+            if (isTouchFirst() && (this._cursorPutInBrand || this._keyboardClosed())) {
+                // Not only left where it is: with the cursor in a text field Android opens the keyboard after any tap
+                this.brandTarget.tomselect.blur();
+
                 return;
             }
 
@@ -803,6 +825,40 @@ export default class extends Controller {
             event.preventDefault();
             event.stopPropagation();
         }
+    }
+
+    _onViewportResize() {
+        const { width, height, scale } = window.visualViewport ?? {};
+
+        if (height === undefined) {
+            return;
+        }
+
+        const seen = this._viewport;
+
+        // Another width = the phone was turned
+        if (seen === null || Math.abs(seen.width - width * scale) > 1) {
+            this._viewport = { width: width * scale, full: height * scale };
+            this._keyboardWasUp = false;
+        } else {
+            seen.full = Math.max(seen.full, height * scale);
+            this._keyboardWasUp ||= !this._pageAtFullHeight();
+        }
+    }
+
+    _pageAtFullHeight() {
+        const { height, scale } = window.visualViewport;
+
+        return this._viewport.full - height * scale < KEYBOARD_UP;
+    }
+
+    /**
+     * Android's Back closes the keyboard and leaves the cursor in the field (an iPhone takes the cursor away too): the page
+     * has its full height again. Never measured from the least height: while the keyboard opens, the app's page is lower
+     * for a moment than it stays. A tablet with a keyboard of its own changes no height
+     */
+    _keyboardClosed() {
+        return this._keyboardWasUp && this._pageAtFullHeight();
     }
 
     _puzzleErrorShown() {

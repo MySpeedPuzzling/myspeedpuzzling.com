@@ -83,6 +83,7 @@ function freshWindow() {
     dom?.window.close();
     dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://example.test/en/puzzle-add', pretendToBeVisual: true });
     window = dom.window;
+    window.visualViewport = Object.assign(new window.EventTarget(), { width: 390, height: 700, scale: 1 });
     installVirtualClock(clock, [window]);
 
     for (const name of ['window', 'document', 'navigator', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLInputElement', 'HTMLFormElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'FocusEvent']) {
@@ -536,7 +537,7 @@ async function sharedCodeScenario(item, form, application) {
 
 // A brand chosen like a person does it and then keys, wherever the cursor is, while the brand's puzzles are on their way
 // (`puzzleDelayMs`): `steps` = {choose: name, by: 'tap'|'enter'} | {into: 'brand'|'puzzle'} | {keys: text} | {pieces} | {brandCode} | {press: key} | {wait: ms} | {tap: 'time'} | {leave: true} (to no field) |
-// {scanBrands: [{id, name}]} | {tapRow: true} (the first brand in the open list)
+// {scanBrands: [{id, name}]} | {tapRow: true} (the first brand in the open list) | {viewport: height}
 async function keysScenario(item, form, application) {
     const tom = (name) => form.querySelector(`[name="puzzle_add_form[${name}]"]`).tomselect;
     const CODES = { Enter: 13, Backspace: 8, ArrowDown: 40, Escape: 27, Tab: 9 };
@@ -581,6 +582,12 @@ async function keysScenario(item, form, application) {
             globalThis.matchMedia = () => ({ matches: item.touch === true, addEventListener() {}, removeEventListener() {} });
             application.getControllerForElementAndIdentifier(form.querySelector('[data-controller="time-form-autocomplete"]'), 'time-form-autocomplete')
                 ._handleMultipleBrandsFound(step.scanBrands, '4005556000000');
+        }
+        if (step.viewport) {
+            // What is seen of the page: lower while a phone's keyboard is up
+            globalThis.matchMedia = () => ({ matches: item.touch === true, addEventListener() {}, removeEventListener() {} });
+            window.visualViewport.height = step.viewport;
+            window.visualViewport.dispatchEvent(new window.Event('resize'));
         }
         if (step.tapRow) { rowsOf('brand')[0].dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true })); }
         if (step.into) { tom(step.into).focus(); await wait(20); }

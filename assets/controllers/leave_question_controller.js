@@ -6,6 +6,7 @@ import { valuesOf } from '../form_set_aside.js';
 import { giveFocus } from '../give_focus.js';
 import { disposeBootstrapInstance } from '../left_page_release.js';
 import { ignoreSecondClick } from '../question.js';
+import { onceGone } from '../question_gone.js';
 import { isPageAsBefore } from '../sheet_pull.js';
 
 const TOUCHES = ['pointerdown', 'keydown', 'focusin', 'dragenter'];
@@ -115,7 +116,7 @@ export default class extends Controller {
         }
 
         event.preventDefault();
-        this.ask(() => window.Turbo.visit(to));
+        this.ask(() => onceGone(this.asking, () => window.Turbo.visit(to)));
     }
 
     // A link Turbo leaves alone: only the browser's own box would ask
@@ -130,7 +131,7 @@ export default class extends Controller {
 
         event.preventDefault();
         // The apps open it as a visit anyway; one of Turbo's waits until their Back is free (native_way_out.js)
-        this.ask(() => (window.isNativeApp ? window.Turbo.visit(link.href) : window.location.assign(link.href)));
+        this.ask(() => (window.isNativeApp ? onceGone(this.asking, () => window.Turbo.visit(link.href)) : window.location.assign(link.href)));
     }
 
     // Its ×, Cancel, Escape, a tap beside it, Back in the apps

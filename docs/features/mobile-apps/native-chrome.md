@@ -627,6 +627,10 @@ asks too, with the page's own window - one question everywhere, no texts in the 
   both in turn, so its answer says that Back is free. No answer within a second: the visit goes anyway. A page needs nothing
   for it: end the hold, then visit. The website and Android leave at once, as before; so do the pages of online events until
   March 2027 (`body.links-as-before`).
+- **The question is gone before the page is left** (2026-12-28, web only): the apps keep a picture of the page they leave and
+  show it on the way back until the page is there again. "Discard" left at once, so the question stood in that picture. Now the
+  visit waits until the question is closed (`question_gone.js`, about a third of a second). Not in it: the grey behind the
+  iPhone's bars, which clears a moment later, may still be in the picture.
 - A second tap on Me still goes to the menu (above) - no question there.
 - **The host on air** (2026-12-22, web only): the stage page and the control room with its call open hold Back the same way
   while the host is seen or heard ("You're on air." - `on_air_guard.js`, venue-parts.md §3 "As built: the host stays on

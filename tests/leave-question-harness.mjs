@@ -238,9 +238,10 @@ const scenarios = {
         const web = window.Turbo;
         const root = document.documentElement;
         const left = [];
+        const inThePicture = [];
         // The app's adapter has its methods on the prototype; Turbo asks the page, then hands the visit over at once
         const adapter = Object.create({ visitProposedToLocation: (to) => left.push(to) });
-        window.Turbo = { visit: (to) => { if (!visit(to).defaultPrevented) adapter.visitProposedToLocation(to); }, session: { ...web.session, adapter } };
+        window.Turbo = { visit: (to) => { if (!visit(to).defaultPrevented) { inThePicture.push(question() !== null); adapter.visitProposedToLocation(to); } }, session: { ...web.session, adapter } };
         window.HotwireNative = { web: { send: (message) => { shell.push(message); return String(shell.length); }, removeCallbackFor: () => {} } };
         window.nativePlatform = 'ios';
         window.isNativeApp = true;
@@ -283,6 +284,7 @@ const scenarios = {
                 question.callback({ data: { result: 'failed' } });
                 await aMoment();
                 assert.deepEqual(left.splice(0), ['https://msp.test/en/result'], way);
+                assert.deepEqual(inThePicture.splice(0), [false], `${way}: the question is not in the picture the app keeps`);
             }
         } finally {
             delete root.dataset.bridgeComponents;

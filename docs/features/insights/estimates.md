@@ -127,9 +127,9 @@ picture's tier where its gate passed (both dashed + "?").
   from.
 - **Context line** in the sheet the card opens: "The 2nd-hardest 1000-piece puzzle in your collection" on a measured tier, "Likely the
   2nd-hardest …" on an estimated one.
-- **One line** (`.est-line`): `white-space: nowrap`, the time never shrinks, the chip's label is dropped by a container
-  query once the line is narrower than the longest time + label needs (14.5 rem, German 16.5 rem - measured in all
-  6 locales: 206-216 px, German 240 px), the chip clips as the last guard. In a library row the column holding the
+- **One line, two where it is narrow** (`.est-line`): the time and the level's word never break, and where both do not fit the
+  level takes a second line. Until 2026-12-28 the word was dropped there and its icon alone stayed; a detail does not depend on
+  the device. The longest time + word need 206-216 px, in German 240 px, so most rows keep one line. In a library row the column holding the
   line takes the row's width (`.est-host`). **Checked 2026-10-19** in a real Chromium on the production copy: 6 locales ×
   wishlist / collection / marketplace / two puzzle pages × 320, 360, 375, 390, 414 px - 150 page × width checks, 41,550
   lines: no sideways scroll, no clipped time or icon, no wrapped line, no clipped label, card and sheet inside the

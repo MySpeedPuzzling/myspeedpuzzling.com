@@ -412,6 +412,17 @@ html:has(.ins-asks) {
     margin-top: .5rem;
 }
 
+// Four numbers before a list. Large letters: a long word ("Podestplätze") has no room in half of a phone
+.ins-sec .numbers__grid--4 {
+    @include large-letters(15.5rem) {
+        @include numbers-as-lines;
+
+        > div {
+            column-gap: .25rem;
+        }
+    }
+}
+
 // The bar beside a number in a list keeps the colour of the charts
 .ins-sec .puzzle-row-bar > span {
     background: $ins-you;

@@ -205,7 +205,8 @@ and a cache hit = the key only). Measured 2026-10-19 in the test env (one-off co
   `puzzle/_row_compact.html.twig`, `docs/features/puzzle-search-filters.md` "A puzzle in a list"). Pieces and brand come first
   where a list shows them, and like the date of a result they stand on every screen (a phone's line wraps); the rating moves and
   the jumps of the improvement curve do not show them, both cards are about one size already. `.ins-row` is left for rows without
-  a puzzle (people, piece counts, an empty list).
+  a puzzle (people, piece counts, an empty list). The place and the own best time under a close call are the line of `facts`, always
+  their own. The four numbers over a list (Close calls, the rating) stand under each other with large letters.
 - `InsightsFrameRequest::context()` applies the page's rules: signed in (404 otherwise), the
   signed-in player's own id only (the URL carries no player), membership with trials counted
   (`PlayerProfile::$activeMembership`), `time_predictions_opted_out`, the time zone for the criteria, and the page's

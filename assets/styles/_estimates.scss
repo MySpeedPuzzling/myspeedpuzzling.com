@@ -1,8 +1,8 @@
 //
 // Personal time estimates, option C (docs/features/insights/estimates.md, design of record: docs/features/insights/
 // prototype.html "Image prediction"): the puzzle page card, the one-line list estimate, the sheet and the tier chip.
-// The range and its bar: _range-bar.scss. Mobile first: the list line never wraps at 320 px in any locale - the chip's label goes first, the time
-// never does. Estimated vs measured is never colour alone: dashed outline + "?" + "estimated" in the accessible name.
+// The range and its bar: _range-bar.scss. Mobile first: a list line too narrow for the time and the level in words takes a second line for the
+// level - on every device both are said, neither is cut. Estimated vs measured is never colour alone: dashed outline + "?" + "estimated" in the accessible name.
 //
 
 $est-ink: $ink;
@@ -24,7 +24,7 @@ $est-faces: ((#e4e6fb, #3a3f9e), (#fde6ea, #a12a45), ($success-tint, #1d6b4f), (
     align-items: center;
     gap: 3px;
     min-width: 18px;
-    height: 18px;
+    min-height: 18px; // grows with large letters
     padding: 0 6px 0 3px;
     overflow: hidden;
     border: 1px solid var(--est-chip-color);
@@ -66,7 +66,7 @@ $est-faces: ((#e4e6fb, #3a3f9e), (#fde6ea, #a12a45), ($success-tint, #1d6b4f), (
     container-type: inline-size;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: .25rem 6px;
     width: 100%;
     max-width: 100%;
     min-width: 0;
@@ -108,26 +108,21 @@ $est-faces: ((#e4e6fb, #3a3f9e), (#fde6ea, #a12a45), ($success-tint, #1d6b4f), (
     }
 }
 
-// The chip shrinks to its icon before the time ever does: no label once the line is narrower than the longest time +
-// tier label needs - measured in all 6 locales (2026-10-19: 206-216 px, German 240 px; docs/features/insights/
-// estimates.md "One line"). The chip clips its label as the last guard, never the time.
-@mixin est-icon-only {
-    .est-line .est-chip {
-        padding: 0 2px;
-    }
-
-    .est-line .est-chip__label {
-        display: none;
-    }
+// Only a line that says the level takes a second one: a trophy or a pair stays beside its time
+.est-line:has(> .est-chip) {
+    flex-wrap: wrap;
 }
 
-@container (max-width: 14.5rem) {
-    @include est-icon-only;
-}
+// The level's word breaks only where a whole line is too narrow for it (large letters)
+.est-line .est-chip {
+    border-radius: .75rem;
 
-@container (max-width: 16.5rem) {
-    :lang(de) {
-        @include est-icon-only;
+    &__label {
+        overflow: visible;
+        line-height: 1.2;
+        hyphens: auto;
+        overflow-wrap: anywhere;
+        white-space: normal;
     }
 }
 

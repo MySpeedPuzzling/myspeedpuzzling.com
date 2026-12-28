@@ -165,6 +165,36 @@ $letter-steps: 115, 130, 165, 200;
   }
 }
 
+// A button whose words take two lines: the icon stands in the first of them, right before its words, not at the button's edge
+@mixin button-of-two-lines {
+  display: block;
+  align-content: center;
+  text-align: center;
+  white-space: normal;
+}
+
+// Numbers side by side (_numbers.scss) under each other: the word on the left, the number on the right
+@mixin numbers-as-lines {
+  grid-template-columns: minmax(0, 1fr);
+
+  > div {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding-right: .75rem;
+  }
+
+  dt {
+    margin-bottom: 0;
+  }
+
+  // Under its word, where both do not fit in one line, it stays on the right
+  .numbers__value {
+    margin-left: auto;
+  }
+}
+
 // Every step, whatever room there is
 @mixin any-large-letters {
   @media (max-width: 19.98rem) {

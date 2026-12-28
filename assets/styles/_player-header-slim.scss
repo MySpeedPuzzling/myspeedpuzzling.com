@@ -134,7 +134,14 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
         }
 
         // `em` stays in the Android app while the letters grow, --letters says how large they are
+        // Somebody without a name is known by the code alone, so its six letters are whole beside two buttons at 320 px too: there it
+        // grows less than the name
         @include any-large-letters {
+            @media (max-width: 359.98px) {
+                --slim-words: min(.8125rem, 21px / var(--letters, 1));
+                font-size: var(--slim-words);
+            }
+
             height: calc(var(--slim-words, .8125rem) * 1.4 * var(--letters, 1) + #{$slim-line-above + $slim-line-below});
         }
     }

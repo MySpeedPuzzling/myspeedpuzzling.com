@@ -877,18 +877,17 @@ $you-edge-in-row: $primary !default;
     }
 }
 
-// "Auto-update in 42 seconds" in the gap above the feed (live_refresh.scss): a line of its own, as high as its words
+// "Auto-update in 42 seconds" in the gap above the feed (live_refresh.scss): a line of its own under the title
 .live-refresh-anchor .live-refresh-status-above {
     @include any-large-letters {
         position: static;
         display: flex;
         width: fit-content;
         height: auto;
-        margin-left: auto;
 
         .live-refresh-text {
             white-space: normal;
-            text-align: right;
+            text-align: left;
         }
     }
 }

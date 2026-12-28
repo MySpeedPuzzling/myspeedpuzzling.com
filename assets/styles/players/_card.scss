@@ -357,24 +357,7 @@ $card-large-letters-buttons: 17.9rem;
 
 .players-card-numbers .numbers__grid {
     @include large-letters($card-large-letters) {
-        grid-template-columns: minmax(0, 1fr);
-
-        > div {
-            display: flex;
-            flex-flow: row wrap;
-            align-items: center;
-            justify-content: space-between;
-            padding-right: .75rem;
-        }
-
-        dt {
-            margin-bottom: 0;
-        }
-
-        // Under its word, where both do not fit in one line, it stays on the right
-        .numbers__value {
-            margin-left: auto;
-        }
+        @include numbers-as-lines;
     }
 }
 

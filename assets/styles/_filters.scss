@@ -521,7 +521,8 @@
         padding: 0;
     }
 
-    .filter-sort-words {
+    // Large letters give the order a line of its own: there it has its name
+    :where(html:not([data-letters]), body.links-as-before) .filter-sort-words {
         @include visually-hidden;
     }
 }

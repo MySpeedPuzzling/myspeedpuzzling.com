@@ -358,6 +358,10 @@ $puzzle-head-gap: .75rem;
         flex: 1 1 0;
         min-width: 0;
         padding-inline: 1.125rem;
+
+        @include any-large-letters {
+            @include button-of-two-lines;
+        }
     }
 
     // A phone: the icon alone, its name for screen readers and as the tooltip
@@ -367,6 +371,13 @@ $puzzle-head-gap: .75rem;
 
         > .own-icon {
             font-size: 1.25rem;
+        }
+
+        // Beside two lines of the main button it stays the circle it is
+        @include drawing-in-a-circle;
+
+        @include any-large-letters {
+            align-self: center;
         }
     }
 
@@ -387,6 +398,11 @@ $puzzle-head-gap: .75rem;
     @media (max-width: 359.98px) {
         > .puzzle-head-add {
             padding-inline: .625rem;
+
+            // "hinzufügen" at 200 %
+            @include any-large-letters {
+                padding-inline: .25rem;
+            }
 
             > i {
                 display: none;

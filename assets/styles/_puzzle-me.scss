@@ -268,3 +268,10 @@
         }
     }
 }
+
+// Everybody's three numbers. Large letters: lines, from where the longest word ("Durchschnitt") has no room in a third of the card
+.puzzle-numbers .numbers__grid {
+    @include large-letters(17.9rem) {
+        @include numbers-as-lines;
+    }
+}

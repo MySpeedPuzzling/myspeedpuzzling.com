@@ -457,6 +457,7 @@ A drawing beside words is sized and placed in `ex`, not `em`: Android's `em` sta
 What it asks has to be a container: `large-letters-container($name)` makes it one only while letters are large, because in older
 browsers a container frames the fixed menus inside it.
 What holds at every large size and needs no width (a word that may wrap) is `any-large-letters`.
+Written once for every place: `button-of-two-lines` (the icon beside the first word) and `numbers-as-lines` (three numbers under each other).
 
 Also measured: `vh` is the whole screen in the iPhone app, the bars included (852 of 656 px seen); `dvh` and a height in per cent of
 something `fixed` are right.

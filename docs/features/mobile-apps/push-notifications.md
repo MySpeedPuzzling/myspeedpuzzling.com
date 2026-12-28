@@ -245,6 +245,17 @@ registration exactly like the card) and **Not now**.
 - Texts: `native_app.push.ask.*`, 6 locales. Tests: `PushSoftAskTest` (markup only for push apps, only at the
   moments; the followed switch), `PushSoftAskScriptTest` (the 30-day rule). Server/web only - **no new app build**.
 
+## The number on the iPhone's icon (Jan's pick, 2026-12-28, from 1.4.0)
+
+Unread messages plus news about you, the two counts of the top bar - never the times of people you follow.
+
+- The server adds `aps.badge` to every push for an iPhone whose stored app version is 1.4.0 or higher. Older versions cannot
+  take a number away again, so they never get one.
+- The app (`IconNumber.swift`) sets it at every report of the counts, also an unchanged one (a push may have changed the
+  icon meanwhile), and to 0 as soon as a page says signed out. Component `icon-number`, only a name.
+- Known: who reads on the computer keeps the old number on the phone until the next push or until the app is opened.
+- Whoever said no to notifications gets no number and no new question. Android: the phone puts its own dot on the icon.
+
 ## Delivery providers (no SDK on the server, no bundle)
 
 - **APNs**: token auth - ES256 JWT (`firebase/php-jwt`, already a dependency) with key id + team id, reused for 50 min

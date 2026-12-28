@@ -274,7 +274,7 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
         z-index: -1;
         inset: 0;
         background: inherit;
-        box-shadow: 0 0 0 100vmax $behind;
+        box-shadow: 0 0 0 100vmax $page;
         clip-path: inset(0 -100vmax);
         content: "";
     }

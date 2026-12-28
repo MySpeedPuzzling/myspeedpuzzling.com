@@ -20,9 +20,9 @@ const APART = /^(?:compete|online_\w+|display|display_editor|standing_embed|live
 
 async function build(folder, sheet) {
     const file = path.join(folder, 'assets/styles', `${sheet}.scss`);
-    const plugins = [...require('./postcss-plugins.js')({ file, style: 'expanded' }), require('cssnano')({ preset: 'default' })];
+    const plugins = [...require('./postcss-plugins.js')({ file }), require('cssnano')({ preset: 'default' })];
 
-    return (await require('postcss')(plugins).process(compile(file, 'expanded'), { from: undefined })).css;
+    return (await require('postcss')(plugins).process(compile(file), { from: undefined })).css;
 }
 
 /** On a shared machine: AT_ONCE=1 */

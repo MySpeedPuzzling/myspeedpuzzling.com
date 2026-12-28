@@ -11,8 +11,9 @@ $card:              #1c243a;
 $raised:            #29324c;
 $field:             $page;
 $button:            transparent;
-$plate:             #3a4563;
-$fill:              #29324c;
+$switch-piece:      #3a4563;
+$logo-ground:       #e6eaf2;
+$fill:              rgba(#d6e2ff, .07); // see-through: the same step on the page, on a card and in a window
 $fill-old:          $fill;
 $off:               #232b43;
 $track:             #3a4563;
@@ -32,9 +33,9 @@ $pale:              #67728d;
 $pale-old:          $pale;
 
 // Lines
-$line:              #2d3650;
+$line:              rgba(#d6e2ff, .14);
 $line-pale:         $line;
-$line-old:          #4a5676;
+$line-old:          $line;
 $edge:              #4a5676;
 $field-edge:        #8490ac;
 $behind:            $card;
@@ -61,7 +62,7 @@ $difficulty-average-icon: #e6cd3c;
 $shadow-tone:       #030610;
 $shadow-tone-old:   $shadow-tone;
 $veil:              #d6e2ff;
-$veil-black:        $veil;
+$veil-old:          $veil;
 
 // A dark shadow on a dark page lifts nothing: a light upper edge does
 $shadow-card:       inset 0 1px 0 rgba($veil, .1), 0 0 0 1px rgba($veil, .035), 0 2px 4px rgba($shadow-tone, .35), 0 10px 24px rgba($shadow-tone, .4);
@@ -88,6 +89,7 @@ $list-group-item-color-scale:  -55%;
 $table-bg-scale:               75%;
 $btn-close-color:              #fff;
 $light:                        $card;
+$secondary:                    #29324c; // Bootstrap takes it apart into red, green and blue: see-through does not work
 $progress-bg:                  $track;
 $pagination-focus-bg:          $fill;
 $pagination-disabled-bg:       $card;

@@ -32,7 +32,7 @@ export const MARGIN = 8;
 // The visual viewport is this much shorter than the layout viewport: the keyboard is up
 export const KEYBOARD_UP = 80;
 
-function isTextField(element) {
+export function isTextField(element) {
     return element.tagName === 'TEXTAREA'
         || (element.tagName === 'INPUT' && TEXT_INPUTS.includes((element.getAttribute('type') || 'text').toLowerCase()));
 }

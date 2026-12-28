@@ -73,6 +73,11 @@ window.scrollBy = (options) => {
     scrolls.push(options.top);
     scrollY += options.top;
 };
+const putBack = [];
+window.scrollTo = (options) => {
+    putBack.push(options.top);
+    scrollY = options.top;
+};
 const placed = {
     'rc-field-t': [560, 600],
     'rc-post': [565, 597],
@@ -135,6 +140,48 @@ if (input.scenario === 'composer') {
     facts.scrollsAfterTyping = [...scrolls];
     await keyboard(false);
     facts.roomAfterKeyboard = room();
+} else if (input.scenario === 'page-behind') {
+    // iOS moves the page behind a sheet up for the keyboard, and never back (simulator, iOS 27.2, 2026-12-28)
+    const moved = async (to) => {
+        scrollY = to;
+        viewport.dispatchEvent(new window.Event('scroll'));
+        await wait(10);
+    };
+    // The scanner's sheet on a page read down to 40; the keyboard goes with its tick, the sheet stays
+    scrollY = 40;
+    await focus('ms-field');
+    await keyboard(true);
+    await moved(208);
+    facts.withKeyboard = [...putBack];
+    window.document.getElementById('ms-field').blur();
+    await keyboard(false);
+    facts.keyboardAway = putBack.splice(0);
+    // A window: from one field to the next with the keyboard up, then the window closes with the keyboard still there
+    await focus('modal-field');
+    await keyboard(true);
+    await moved(100);
+    await focus('picker-input');
+    await moved(180);
+    window.document.getElementById('sheet').remove();
+    // The focus goes back to the button that opened it
+    await focus('qa-submit');
+    await keyboard(false);
+    facts.windowClosed = putBack.splice(0);
+    // Saved with the keyboard up: the sheet goes and the scanner scrolls to the new row - that place stays
+    await focus('ms-field');
+    await keyboard(true);
+    await moved(208);
+    window.document.getElementById('ms-sheet').remove();
+    await moved(320);
+    await keyboard(false);
+    facts.newRowInView = putBack.splice(0);
+    // A field of the page itself
+    scrollY = 0;
+    await focus('other-field');
+    await keyboard(true);
+    await moved(150);
+    await keyboard(false);
+    facts.fieldOfThePage = putBack.splice(0);
 } else if (input.scenario === 'code') {
     // The code field has the focus on arrival (autofocus) - without a keyboard, so the tap brings only the resize
     await focus('code-field');

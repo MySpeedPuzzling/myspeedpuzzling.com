@@ -203,7 +203,7 @@ with WebView 133 (emulator), each on a light and on a dark phone. Not tried: our
 ## As built on Android (off by default)
 
 In a build only with `-Pmsp.darkLook=true`. Without it the app does not name `appearance` and stays light, on a dark phone too. Walked on
-an emulator with Android 16: launch, all tabs, sheets, search, menu, a question, the phone changing under the open app; no light frame
+an emulator with Android 16: launch, all tabs, sheets, search, menu, a question, the phone changing under the open app, a choice on the page Appearance and a new start right after it; no light frame
 in a recording of the cold start and the first tap on every tab. Not on an older Android or a real phone yet.
 
 - **Which look:** `Look.kt` holds the rules above, tested on their own; the same cases as the iPhone's. `AppLook.kt` keeps one `PageLook`
@@ -214,6 +214,9 @@ in a recording of the cold start and the first tap on every tab. Not on an older
   in a copy of the theme that stays as it was.
   What Material and Hotwire draw black by themselves is coloured by us in the dark: ← and ✕ (`AppLook.paintWayOut`), a word in the top
   bar such as "Sign in" (`Palette.barWords`).
+- **The choice is the phone's, not the page's** (`Look.newest`): a page heard before the newest choice, in another tab or below in a
+  stack, goes by the newest. The site keeps it in a cookie, which Android writes to the disk only now and then, so the app asks for it
+  at once (`AppLook.remember`): without that, an app closed within seconds of the choice started with the old one.
 - **While a question is open** (`confirm()`), the page stands still: when the phone changes then, the bars turn at once and the page
   after the answer.
 - **The page** is told by `webView.dispatchConfigurationChanged` after the theme changed (`AppLook.tell`).

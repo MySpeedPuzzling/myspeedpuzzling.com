@@ -270,7 +270,7 @@ progress: `STATUS.md` there.
   `NotificationType` needs a text/path and a category in `PushCategory::ofNotificationType()`); a chat push =
   sender name (else `#CODE`, as the chat shows) + text; a push never names a player blocked either way. Device lookup first, then category (`PushSettings`, page
   `push_notification_settings`), then the burst limit `push_per_player` (`PushFanOut`), one async `DeliverPush` per
-  device (`HandledOutsideTransaction`, APNs ES256 JWT / FCM v1 service-account token, HttpClient, no SDK; retried by the transport, dropped after an hour; dead token → `RemovePushDevice`). **Never a
+  device (`HandledOutsideTransaction`, APNs / FCM v1, no SDK; retried by the transport, dropped after an hour; dead token → `RemovePushDevice`). **Never a
   token in a log or Sentry**: the clients use `push.http_client` (no framework logger - the APNs URL ends in the
   token), scrub exception messages, `GenericObjectSerializer` redacts the messages' `token`,
   `PushTokenSentryScrubber` (`before_send` + `before_breadcrumb`) - guarded by `PushTokensNeverLoggedTest`. A new
@@ -279,7 +279,7 @@ progress: `STATUS.md` there.
   (`PushDeviceSignOutSubscriber`), account deletion by FK. Secrets `APNS_PRIVATE_KEY`, `FCM_SERVICE_ACCOUNT_JSON`
   (empty = no push). Only an error naming the token removes a device. The page re-registers unless the server knows this installation
   (`push_device_registered()`). Tests: `PushNotificationsTest`, `PushNotificationsHandlersTest` (`PushHttpMock`),
-  `PushComposerTest` (every type × 6 locales). **Soft ask** (push-notifications.md "Asking for permission"):
+  `PushComposerTest`. **Icon number**: `aps.badge`, iPhone app 1.4.0+ only (`IconNumber`). **Soft ask** (push-notifications.md "Asking for permission"):
   `push/_soft_ask.html.twig` (`native-push` mode `ask`) after a sent chat message, in a conversation with replies, on a
   fresh `added_time_recap` of a player with favorites (never in the add form) - only while `status` is `undetermined`,
   30 days after it was shown (localStorage, `assets/push_soft_ask.js`); its Allow after a saved time also switches on (never over a stored off)

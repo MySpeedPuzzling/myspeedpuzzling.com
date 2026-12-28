@@ -75,6 +75,28 @@ are `info` (routine: uninstalled apps); a configuration error (403 from APNs, 40
 - Guarded by `PushTokensNeverLoggedTest`: a real HttpClient against a real local server (`php -S`) with a real
   Monolog logger - and a control case showing a client with the framework logger *does* log the token.
 
+## The number on the icon (iPhone, Jan 2026-12-28)
+
+Every push to an iPhone says how much is waiting: `aps.badge` = unread messages + news about the player, the same two
+counts as in the app's bar (`GetConversations::countUnreadForPlayer()`, the bell's `aboutYou`; `/native/unread-counts`).
+Never the times of people one follows - they are the bell's dot, and a number that rises with other people's evenings says
+nothing about one's own.
+
+- **Counted when the push goes out** (`IconNumber`, called by `DeliverPushHandler`): after the message is saved, so it is in the
+  number, and again on every retry. Nothing rides in the queued `DeliverPush`. A worker has no viewer, so the bell is
+  asked with the reader's own blocks (`bellForReader()`). 0 is sent too: it takes the number away.
+- **Only to an app that can take the number away again**: the phone's stored `appVersion` is 1.4.0 or higher
+  (`IconNumber::FIRST_APP_VERSION`, `version_compare`, so 1.10 is newer than 1.4). An older app would keep the number for
+  ever, and nobody could clear it but the next push. A version that is not plain numbers is unknown and gets none. After an
+  update the phone registers again on its first page (the version is part of what the page remembers of the registration), so
+  the number starts there.
+- The app sets it as well whenever it learns new counts, and to 0 on sign-out (its component `icon-number`, a name without
+  messages).
+- **Known and accepted**: who reads on the computer keeps the old number on the phone until the next push or until the app is
+  opened. A silent push for every read message would cost far more than it gives.
+- **Android gets nothing**: the phone puts its own dot on the icon.
+- Tests: `IconNumberTest`; `PushNotificationsHandlersTest` pins the payload of an older app byte by byte.
+
 ## Opens (AI-93, 2026-12-12)
 
 Which pushes get opened, per kind - so a later model (myspeedpuzzling/ai) can send fewer, better ones. Server-side

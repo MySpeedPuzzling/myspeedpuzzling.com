@@ -59,7 +59,9 @@
 </div>
 <div class="hf-moment-facts">
     {{ include('home_feed/_facts.html.twig', {row: row, moment: card.moment}) }}
-    {% if row.finishedOnAnotherDay %}
-        {{ include('home_feed/_meta.html.twig', {items: [{icon: 'cal', text: 'home_feed.fact.finished_short'|trans({'%day%': row.finishedAt|format_datetime(pattern: 'EEE', locale: app.request.locale)})}]}) }}
-    {% endif %}
+    {# "Ravensburger #50" among the facts has named the brand already #}
+    {{ include('home_feed/_meta.html.twig', {
+        brand: row.facts.nthOfBrand is null ? row.brandName : null,
+        items: row.finishedOnAnotherDay ? [{icon: 'cal', text: 'home_feed.fact.finished_short'|trans({'%day%': row.finishedAt|format_datetime(pattern: 'EEE', locale: app.request.locale)})}] : [],
+    }) }}
 </div>

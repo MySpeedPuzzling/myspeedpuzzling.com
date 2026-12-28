@@ -139,7 +139,7 @@ behaviour changes.
   pill (`_own_time.html.twig`).
 - **Look** (Jan 2026-12-09): the site's primary + `rgba($primary, .12)` only, no darkened reds; selected = tint + primary icon (row chips a primary edge, the desktop list none), dark text; **an ordinary finish
   is a row without a card** (`cards/_row.html.twig`, `.hf-card-row`, 2026-12-23: the puzzle's name first, no brand, a place only
-  in the top 3 of ≥ 10; "Today" above the list on All, by `data-hf-chip`); `.hf-row-card` = with photos and the other
+  in the top 3 of ≥ 10, one's own from 3; "Today" above the list on All, by `data-hf-chip`); `.hf-row-card` = with photos and the other
   kinds; below 460 px those are edge-to-edge blocks between hairlines on the white page; group cards end in a "Show all N …" row; names, puzzles, brands and pieces wrap, never cut, no " · " anywhere (`_meta.html.twig`);
   every card action in ⋯ (the beat card's too); members see the difficulty corner on puzzle pictures and the skill tier
   icon beside names (`HomeFeedTiers`, two statements a page, `home_feed_tiers()` in `_cards.html.twig`; none for

@@ -73,7 +73,7 @@ jobs:
             -   shell: bash
                 run: |
                     export NODE_PATH=/tmp/pw/node_modules
-                    { timeout 300 node trial/jan.js; } 2>&1 | tee /tmp/out.txt
+                    { timeout 300 node trial/jan.js; timeout 600 node trial/pages.js chromium; } 2>&1 | tee /tmp/out.txt
             -   if: always()
                 uses: actions/upload-artifact@v7
                 with:

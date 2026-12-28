@@ -123,6 +123,10 @@ a row that matched before keeps its rank. A text of punctuation only gives no va
 (`SearchHighlighter`), the "Matched: …" line (`SearchText::foldedContains()`), the add-form picker (Tom Select field
 `loose`, `PuzzleChoicesBuilder::FORMAT_VERSION` 2) and the browser filters of the library / sell-swap lists and the
 event-offers picker (`search_fold.js` `holdsLoosely()`, pinned to PHP by `SearchFoldParityTest`) follow the same rule.
+The add-form picker and the three other puzzle pickers built like it (edit, a round's puzzles, report a duplicate) also find
+punctuation typed that the name lacks ("mr." finds "Mr Bean"): `tom_select_punctuation.js`, Tom Select's `score`, below every
+match of the text as typed. Tom Select looks for each word on its own, so words of one letter are not tried ("u.s.a" finds "USA",
+never every name with a u, an s and an a).
 Not covered: words (`rock and roll` for "Rock & Roll").
 
 EAN lines (`e:`) hold digits without leading zeros; brand-code lines (`c:`) hold letters and digits only. The tags

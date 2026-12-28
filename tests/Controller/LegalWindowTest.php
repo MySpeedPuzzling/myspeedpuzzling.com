@@ -11,7 +11,7 @@ use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * Terms, privacy policy and data deletion as pages and in the window over a sign-up in the apps
- * (templates/_legal_window.html.twig): the same text, and no link in the window that only shuts it.
+ * (templates/_legal_window.html.twig): the same text, and no link in the window that leaves the sign-up.
  */
 final class LegalWindowTest extends WebTestCase
 {
@@ -41,11 +41,9 @@ final class LegalWindowTest extends WebTestCase
         self::assertSelectorTextSame('.modal-title', $title);
         self::assertSame($page->filter('.terms-of-service')->text(), $window->filter('.legal-window .terms-of-service')->text());
 
+        $ours = static fn (Crawler $crawler): array => array_values(array_unique($crawler->filter('.terms-of-service a[href^="/"]')->extract(['href'])));
         $staying = ['/en/terms-of-service', '/en/privacy-policy', '/en/data-deletion'];
-        $links = $window->filter('.legal-window a[href^="/"]')->each(static fn (Crawler $link): array => [(string) $link->attr('href'), $link->attr('data-turbo-frame')]);
-        foreach ($links as [$href, $frame]) {
-            self::assertSame(in_array(strtok($href, '#'), $staying, true) ? null : '_top', $frame, $href);
-        }
+        self::assertSame(array_values(array_intersect($ours($page), $staying)), $ours($window));
     }
 
     /**

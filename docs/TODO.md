@@ -2538,9 +2538,6 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
   `convert-to-series` with `keepAsEdition: false` + an edition backfill (survey production first).
 - [ ] Post-launch (~2026-11-09): how often players use S1 (typing an edition), the open short list and "change";
   how many new series-level times stay unmatched per series.
-- [ ] API v1 `PUT /me/solving-times/{timeId}` keeps the stored day when `finished_at` is left out (since 2026-12-28). Other fields
-  left out still change the result: `comment` is removed, `first_attempt` and `unboxed` become false, without `group_players` it
-  becomes a solo result, without `time` a finished result becomes one without a time. Should they stay too?
 
 ## Organizations and drafts (`docs/features/organizations/README.md`, PR #252)
 

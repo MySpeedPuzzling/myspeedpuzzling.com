@@ -110,6 +110,10 @@ logged), `_challenge_table.html.twig`, `_unofficial.html.twig`; the list is `.ti
   results" every row keeps its date, because nothing above the list says which day the round was.
 - **A row of one line** (a winner has no gap; no date, no fact) is 44 px high in a list under 560 px, its line in the middle: a finger
   has to hit it.
+- **Who is not in the organiser's results** (their own time for the same round, `RoundResult::$addedBesideOrganizer`) stands after all
+  of them, also after "Over the time limit", under "Added by puzzlers, not in the organiser's results": a faster one would stand
+  above the winner without a place. No place and no gaps, among themselves in the usual order (finished by time, unfinished, over the
+  limit) without lines of their own. A round without the organiser's results has no such line.
 - The order is the query's, never sorted again in a template.
 - **The two signs are explained once** on a phone, above the first list with a gap. On a computer every division has its head, in
   "Latest results" only the first (`follows`).

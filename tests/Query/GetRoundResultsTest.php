@@ -79,6 +79,37 @@ final class GetRoundResultsTest extends KernelTestCase
         self::assertSame(RoundResultStatus::OverLimit, $results[3]->status);
     }
 
+    /**
+     * TIME_09 (1850 s) is the organizer's only result: the faster TIME_11 of somebody who is not in their results has no
+     * place and never stands above the winner
+     */
+    public function testWhoIsNotInTheOrganizersResultsStandsAfterAllOfThem(): void
+    {
+        $organizersOverLimit = $this->addTime(PlayerFixture::PLAYER_WITH_FAVORITES_USER_ID, '01:10:00');
+        $ownUnfinished = $this->addTime(PlayerFixture::PLAYER_WITH_STRIPE_USER_ID, '00:59:00');
+        $this->database->executeStatement('UPDATE puzzle_solving_time SET seconds_to_solve = NULL, pieces_placed = 450 WHERE id = :id', ['id' => $ownUnfinished]);
+        $this->database->executeStatement(
+            "UPDATE puzzle_solving_time SET created_via = 'event_import' WHERE id IN (:winner, :overLimit)",
+            ['winner' => PuzzleSolvingTimeFixture::TIME_09, 'overLimit' => $organizersOverLimit],
+        );
+
+        $results = $this->results(viewerPlayerId: null);
+
+        self::assertSame(
+            [PuzzleSolvingTimeFixture::TIME_09, $organizersOverLimit, PuzzleSolvingTimeFixture::TIME_11, $ownUnfinished],
+            $this->timeIds($results),
+        );
+        self::assertSame([false, false, true, true], array_map(static fn (RoundResult $result): bool => $result->addedBesideOrganizer, $results));
+        self::assertSame([1, null, null, null], array_map(static fn (RoundResult $result): null|int => $result->rank, $results));
+    }
+
+    public function testWithoutOrganizersResultsNobodyIsBesideThem(): void
+    {
+        foreach ($this->results(viewerPlayerId: null) as $result) {
+            self::assertFalse($result->addedBesideOrganizer);
+        }
+    }
+
     public function testEarliestTimeOfAPlayerCountsEvenWhenALaterOneIsFaster(): void
     {
         // A practice run after the event on the same puzzle, linked to the competition, much faster

@@ -114,6 +114,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours. It is the sign "Details" under it has, the card gets no taller and there are no new words.
 - **Turned down:** no sign, as before: calm, but few people will find the explanation.
 
+### The next goal, why a repeat earns less, one's own PPM (28 December, decided by the coordinator)
+
+- **What:** "2:42 from the top 50" stands on the closed line "All my times", "3 XP, repeat" in the line of facts, and one's own
+  unfinished attempt says its PPM on phones too.
+- **Why:** the redesign had put the first inside a fold, the second into a title that no phone can show, the third away below
+  768 px. Jan, 28 December: useful details are not removed, and they don't depend on the device.
+- **The goal on one quiet line under the title:** ours. Beside the title it broke in the middle, on a computer too.
+- **Two words for the repeat:** ours. The percent stays in the title and on the page about XP, one tap away.
+
 ### What the puzzle page asks for (`himp`, 26 December, live)
 
 - **What:** one quiet line under the chips for everybody signed in: "The barcode is missing. Got the box? Scan it". One thing at a
@@ -168,6 +177,14 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the number big on the right (no room for ⋯); picture tiles (modern, but you see fewer puzzles at once); a
   flame for popular (Jan: nobody would know what it means).
 - **Use something else when:** people choose by the picture alone, as in a photo wall.
+
+### The hardest and easiest puzzles (28 December, decided by the coordinator)
+
+- **What:** one line above the list says what its two numbers are: "usual solo time" and "times solved solo", with the icons of the
+  rows. The usual time is to the second here, everywhere else in lists it is rounded.
+- **Why:** in this list people compare puzzles that stand next to each other, "37 min" twice tells them nothing. The words were
+  in a title only, which a phone cannot show.
+- **Turned down:** the words in every row, as before the redesign: up to a hundred times the same two words.
 
 ### Solved 122 times (`cnt`, 23 December, live)
 

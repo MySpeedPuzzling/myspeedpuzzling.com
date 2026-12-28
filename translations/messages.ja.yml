@@ -2346,6 +2346,7 @@ xp:
     estimate:
         line_first: "ソロで完成させると%xp% XP"
         line_repeat: "もう一度ソロで完成させると%xp% XP（リピートは初回の%percent%%）"
+        repeat: "%xp% XP（リピート）"
     leaderboard:
         favorites_only: "フォロー中"
         player: "パズラー"
@@ -8346,6 +8347,8 @@ difficulty_ranking:
     methodology_link: "難易度の測り方"
     breadcrumb_pieces: "%pieces%ピースパズル"
     solo_solves: "ソロ記録%count%件"
+    usual_time: "ソロの標準的な時間"
+    solved_solo: "ソロ記録の件数"
     members_scope: "評価済み%total%個のうち上位%count%個（各パズルの難易度つき）"
     members_scope_all: "評価済みの全%total%個（各パズルの難易度つき）"
     all_pieces: "%pieces%ピースパズルをすべて見る"

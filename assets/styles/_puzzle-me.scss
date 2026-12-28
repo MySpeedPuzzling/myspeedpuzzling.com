@@ -118,6 +118,20 @@
     border-bottom: 0;
     pointer-events: auto;
 
+    // The next goal on a line of its own, over the whole width
+    > .fold-line {
+        flex-wrap: wrap;
+        row-gap: 0;
+    }
+
+    .my-attempts-goal {
+        flex: 0 0 100%;
+        color: $text;
+        font-size: .8125rem;
+        font-weight: $font-weight-normal;
+        font-variant-numeric: tabular-nums;
+    }
+
     // Large letters: the newest under the words, the arrow stays beside them
     > .fold-line {
         @include any-large-letters {
@@ -129,6 +143,10 @@
                 grid-row: 2;
                 grid-column: 1;
                 justify-self: start;
+            }
+
+            > .my-attempts-goal {
+                grid-column: 1 / -1;
             }
         }
     }

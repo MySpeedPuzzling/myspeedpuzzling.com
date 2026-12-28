@@ -2132,6 +2132,7 @@ xp:
     estimate:
         line_first: "Sólo složení vynese %xp% XP"
         line_repeat: "Další sólo složení vynese %xp% XP (opakování vynáší %percent% % prvního složení)"
+        repeat: "%xp% XP, opakování"
     leaderboard:
         favorites_only: "Sledovaní"
         player: "Puzzler"
@@ -8437,6 +8438,8 @@ difficulty_ranking:
     methodology_link: "Jak měříme obtížnost puzzle"
     breadcrumb_pieces: "Puzzle %pieces% dílků"
     solo_solves: "%count% sólo složení"
+    usual_time: "obvyklý čas sólo"
+    solved_solo: "počet sólo složení"
     members_scope: "Top %count% z %total% ohodnocených puzzlí, u každého jeho obtížnost."
     members_scope_all: "Všech %total% ohodnocených puzzlí, u každého jeho obtížnost."
     all_pieces: "Všechna puzzle s %pieces% dílky"

@@ -131,7 +131,8 @@ narrowed computer window gets 18 px, because half of its scrollbar lies over eac
   (`puzzle/_row_mark_stream.html.twig`, class `puzzle-mark-<id>` - every list of the page at once).
 - **Text**: the name (500, at most 3 lines, the whole one in `title`), then "**500 pieces** · Brand", then one line of facts with
   our own icons (`own_icon`): the viewer's best solo time in coral ("You 48:20"), else the **usual solo time**
-  (`PuzzleOverview::$usualTimeSolo`, rounded: "55 min", "1 h 13"; nothing when there is only one solo time - that would
+  (`PuzzleOverview::$usualTimeSolo`, rounded: "55 min", "1 h 13", to the second only in the lists of the hardest and
+  easiest puzzles, which say above the rows what the two numbers are; nothing when there is only one solo time - that would
   be somebody's own), then how many times it was solved ("2,127×", nothing for 0). The words behind an icon are in
   `title` and for screen readers. A list that counts people says so in words, never with ×.
 

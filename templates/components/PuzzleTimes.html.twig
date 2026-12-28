@@ -199,6 +199,9 @@
                             {{ last_day }}
                         {%- endif -%}
                     {% endset %}
+                    {% set next_goal = this.myTargetRank is null ? null : (this.myTargetRank == 1
+                        ? 'puzzle_times.my_attempts.behind_fastest'|trans({'%time%': this.myTargetGap|plainTime})
+                        : 'puzzle_times.my_attempts.behind_top'|trans({'%time%': this.myTargetGap|plainTime, '%rank%': this.myTargetRank})) %}
                     {% embed '_fold.html.twig' with {fold: {
                         title: attempts_count == 1 ? 'puzzle_times.my_attempts.my_time_title'|trans : (attempts_count > timed_count ? 'puzzle_times.my_attempts.show_all_results' : 'puzzle_times.my_attempts.show_all')|trans({'%count%': attempts_count}),
                         count: newest|trim == '' ? null : newest,
@@ -207,21 +210,13 @@
                         class: 'my-attempts-fold',
                         id: 'my-attempts-' ~ this.category,
                     }} %}
+                    {% block under %}{% if next_goal is not null %}<span class="my-attempts-goal" data-testid="my-next-goal">{{ next_goal }}</span>{% endif %}{% endblock %}
                     {% block body %}
-                        {% if this.myTargetRank is not null %}
-                            <p class="fs-sm mb-2" data-testid="my-next-goal">
-                                {%- if this.myTargetRank == 1 -%}
-                                    {{ 'puzzle_times.my_attempts.behind_fastest'|trans({'%time%': this.myTargetGap|plainTime}) }}
-                                {%- else -%}
-                                    {{ 'puzzle_times.my_attempts.behind_top'|trans({'%time%': this.myTargetGap|plainTime, '%rank%': this.myTargetRank}) }}
-                                {%- endif -%}
-                            </p>
-                        {% endif %}
                         <div class="attempts-history-list">
                             {% for row in this.myAttemptsWithContext %}
                                 <div class="attempts-history-entry {% if not loop.first %}border-top pt-2 mt-2{% endif %}"{% if row.kind == 'unfinished' %} data-testid="my-unfinished-attempt"{% elseif row.kind == 'relax' %} data-testid="my-relax-attempt"{% endif %}>
                                     <div class="d-flex justify-content-between align-items-center">
-                                        <span>
+                                        <span class="flex-shrink-0 text-nowrap">
                                             {{ own_icon('cal', 'line', 'bi text-muted me-1') -}}
                                             {% if row.attempt.finishedAt is not null -%}
                                                 <span class="tabular-nums">{{ result_date(row.attempt.finishedAt, row.attempt.datePrecision, 'compact') }}</span>
@@ -239,7 +234,7 @@
                                         </span>
                                         {% elseif row.kind == 'unfinished' %}
                                         <span class="ms-2">
-                                            {{ include('_unfinished_result_badge.html.twig', {placed: row.attempt.piecesPlaced, total: this.piecesCount, finished_later: row.attempt.finishedLaterSeconds, time_limit: row.attempt.timeLimitSeconds, limit_seconds: row.attempt.placedInSeconds, people: row.attempt.players|length, kept_going: row.attempt.keptGoingSeconds is not null, ppm_wide: true}) }}
+                                            {{ include('_unfinished_result_badge.html.twig', {placed: row.attempt.piecesPlaced, total: this.piecesCount, finished_later: row.attempt.finishedLaterSeconds, time_limit: row.attempt.timeLimitSeconds, limit_seconds: row.attempt.placedInSeconds, people: row.attempt.players|length, kept_going: row.attempt.keptGoingSeconds is not null}) }}
                                             {% if row.attempt.isEditableBy(profile.playerId) %}
                                                 {{ include('_edit_time_button.html.twig', {timeId: row.attempt.timeId, context: 'puzzle-detail'}) }}
                                             {% endif %}

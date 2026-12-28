@@ -76,6 +76,9 @@ final class PiecesDifficultyRankingControllerTest extends WebTestCase
         self::assertSame("750\u{a0}pieces · Ravensburger", $firstRow->filter('.puzzle-row-meta')->text());
         self::assertSame('25', $crawler->filter('#difficulty-ranking > li')->last()->filter('.puzzle-row-place')->text());
 
+        // What the two numbers of a row are stands once above the list
+        self::assertSame('usual solo time times solved solo', $crawler->filter('[data-testid="difficulty-ranking-numbers"]')->text());
+
         // Hardest / easiest toggle: this list is the current one, the other one a link
         $toggle = $crawler->filter('main nav.seg-switch');
         self::assertSame('Hardest', $toggle->filter('[aria-current="page"]')->text());
@@ -136,7 +139,8 @@ final class PiecesDifficultyRankingControllerTest extends WebTestCase
         $rows = $crawler->filter('#difficulty-ranking > li');
         $facts = $rows->first()->filter('.puzzle-row-fact');
         self::assertSame('With statistics', $rows->first()->filter('.puzzle-row-name')->text());
-        self::assertSame(['Usual solo time: 1 h 2', '57 solo solves'], $facts->each(static fn (Crawler $fact): string => (string) preg_replace('/\s/u', ' ', (string) $fact->attr('title'))));
+        // To the second: people compare puzzles that are close to each other
+        self::assertSame(['Usual solo time: 1:02:03', '57 solo solves'], $facts->each(static fn (Crawler $fact): string => (string) preg_replace('/\s/u', ' ', (string) $fact->attr('title'))));
         self::assertStringContainsString('57×', $facts->last()->text());
         // Nobody has solved the others yet - no "0×"
         self::assertCount(0, $rows->eq(1)->filter('.puzzle-row-fact'));

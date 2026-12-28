@@ -4165,6 +4165,12 @@ is decided; `DuplicatedOnlineRoundTest` fails for a new column until it is in `c
 Never copied: personal links, entries, media, stage, chat, giveaways, check-ins, people chosen to solve in advance, and the
 event's join link - they hang on people or on the event, not on the settings.
 
+**The event's other online settings** (2026-12-28): its own door (`competition.online_door`) and the lounge's switches
+(`online_lounge`, `DuplicateCompetitionHandler::copyLounges()`) come along too - the lounge had no row in the copy, so one that
+was closed opened again. `closed_at` is copied only when no round of the day had started by then
+(`LoungeDay::wasClosedBeforehand()`): closing it at the end of the evening says nothing about the next one. `kept_open` is
+about the one evening. `DuplicatedEventDecisionsTest` guards everything that hangs on an event, not `online_round` alone.
+
 **"Online timing for all dates"** (`series_online_timing`, `/en/online-series/{seriesId}/timing`): for whoever may edit the
 online series. Reached from the series' ⋯ menu, its Dates page ("More"), the Online timing page of each of its events and
 "All set" of the event wizard.

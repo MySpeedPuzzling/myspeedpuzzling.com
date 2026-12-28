@@ -79,6 +79,11 @@ API has the same with optional overrides (`POST /internal-api/competitions/{id}/
   start" mark, the picture copied to the copy's own `private/online-slides/<id>/` folder (a picture missing from the
   storage is left out, warning in the log); never the stage itself (what was on air) - the duplicate page says so for an
   event with slides ([venue-parts.md](../online-competitions/venue-parts.md) §3 "As built: E");
+- the switches of the Stage and the Broadcast (`copyStageSwitches()`), the event's own **door** of the online venue
+  (`competition.online_door`; none = the venue's) and the **lounge's switches**, each event day's on the day its rounds moved
+  to (`copyLounges()`): chat and "Hands only" as they are; a lounge closed **before** any round of its day had started stays
+  closed (`LoungeDay::wasClosedBeforehand()`), closed later it was the end of that evening - the copy's is open again and the
+  duplicate page says so;
 - every round: name, start + zone, time limit, category, team size, reveal delay, badge colours, "no table numbers",
   slug (unique per competition, so the same one);
 - the event's own page content sections (public-page.md) with their order and visibility. Every section type is
@@ -99,7 +104,14 @@ API has the same with optional overrides (`POST /internal-api/competitions/{id}/
 **Not copied** - what people did or what belongs to that one occasion: participants, entries, teams, waitlist, payments,
 check-ins, results (and their published state), the results link (event and rounds), referees, round puzzles and the
 event's own puzzles (its tag), table layouts and seating, stopwatch state, followers, and of online timing the personal
-links, entries, pictures, the stage, chat, giveaways, the people chosen to solve in advance and the join link.
+links, entries, pictures, the stage, chat, giveaways, the people chosen to solve in advance and the join link; the puzzles
+people bring (`event_collection`), the Broadcast's link and seats, and the league (its weeks hold rounds: the copy's are put
+into it again from the event's menu, which matches the divisions by name).
+
+**Everything a host set is copied, or the duplicate page names it as not copied** (`DuplicatedEventDecisionsTest`): every
+table with a foreign key to an event, a round or a copied thing of an event, and every column of a copied table, is decided
+there. A new
+setting fails the test until it is copied (with a value that proves it) or its text stands on the page.
 
 **Always a draft with a fresh slug** (`CompetitionSlugGenerator::generateFree()` - the name's slug with a random suffix
 as long as it is taken, in the edition's series or among all events). The creator is the acting player; a one-time

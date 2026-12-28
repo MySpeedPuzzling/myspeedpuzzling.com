@@ -32,16 +32,19 @@ use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundDivisionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionStandingRepository;
+use SpeedPuzzling\Web\Repository\OnlineLoungeRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineSlideRepository;
 use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\CompetitionSlugGenerator;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\DisplayImages;
+use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Organizations\OrganizationApprovalPolicy;
 use SpeedPuzzling\Web\Services\Stage\OnlineSlideFiles;
 use SpeedPuzzling\Web\Services\EventDateShift;
 use SpeedPuzzling\Web\Value\DuplicateDateShift;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\PageSectionOwner;
 use SpeedPuzzling\Web\Value\PageSectionType;
@@ -62,7 +65,9 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * settings are event settings and copied as they are. Divisions are copied with each round's subset (copyDivisions()).
  * A round using online timing is copied with its settings (OnlineRound::copyTo()) - never with a link, an entry or media.
  * The stage's slide deck comes along with files of its own (copySlides()), never the stage itself. The Stage and
- * Broadcast switches come along (copyStageSwitches()) - never the program link, the seats or the YouTube link.
+ * Broadcast switches come along (copyStageSwitches()) - never the program link, the seats or the YouTube link. The event's
+ * own door of the online venue is copied as it is, the lounge's switches day by day (copyLounges()).
+ * Whatever hangs on an event is decided in DuplicatedEventDecisionsTest: copied, or named on the page before duplicating.
  */
 #[AsMessageHandler]
 readonly final class DuplicateCompetitionHandler
@@ -87,6 +92,8 @@ readonly final class DuplicateCompetitionHandler
         private OnlineRoundRepository $onlineRoundRepository,
         private OnlineSlideRepository $onlineSlideRepository,
         private OnlineStageSettingsRepository $onlineStageSettingsRepository,
+        private LoungeDays $loungeDays,
+        private OnlineLoungeRepository $onlineLoungeRepository,
     ) {
     }
 
@@ -149,6 +156,10 @@ readonly final class DuplicateCompetitionHandler
         // How public pages show names (participant-names-privacy.md) - a copy keeps the organiser's choice
         $copy->changeParticipantNames($source->participantNames, $source->participantNamesSetting()->order);
 
+        // The event's own door of the online venue (venue.md §3 "As built: the door") - null stays the venue's: a stricter
+        // door never becomes a looser one by copying
+        $copy->changeOnlineDoor($source->onlineDoor());
+
         $copy->changeRegistrationByRound($source->registrationByRound, $source->registrationDivisionQuestion);
         $copy->changeRegistrationWithoutAccount($source->registrationWithoutAccount);
 
@@ -189,6 +200,7 @@ readonly final class DuplicateCompetitionHandler
         $this->copyPageSections($source, $copy, $now);
         $this->copySlides($source, $copy, $now, $actor);
         $this->copyStageSwitches($source, $copy, $now, $actor);
+        $this->copyLounges($source, $copy, $roundIdMap, $now);
         // Divisions first - a standing limited to one gets the copy's division (real events L2a)
         $divisionCopies = $this->copyDivisions($source, $copy, $roundIdMap, $now);
         $this->copyStandings($source, $copy, $roundIdMap, $divisionCopies, $now);
@@ -567,13 +579,6 @@ readonly final class DuplicateCompetitionHandler
     }
 
     /**
-     * The stage's slide deck belongs to the event (venue-parts.md §3 "Showing something to everybody"): every slide in its
-     * order and held back as it was, its picture copied to the copy's own folder (OnlineSlideFiles::DIRECTORY), so either
-     * event's retention deletes its own files only. Nothing of the stage itself (online_stage: what was on air) comes
-     * along. A slide whose picture is gone from the storage stays behind. The copy is new and not committed: nobody else
-     * writes its deck meanwhile, so no StageLock.
-     */
-    /**
      * The three switches of the "Stage and spectators" card (venue-parts.md §3 "As built: A0") - the copy's Broadcast
      * counts as on from now (its wall rule), with no program link of its own until a host makes one
      */
@@ -590,6 +595,39 @@ readonly final class DuplicateCompetitionHandler
         $this->onlineStageSettingsRepository->save($settings);
     }
 
+    /**
+     * The lounge's switches (venue-parts.md §4 "Moderation"): each event day's go to the day its rounds moved to. A lounge
+     * closed before the event began stays closed in the copy; closed later it was the end of that evening, and the
+     * page before duplicating says that the copy's is open again. The copy is new and not committed: no LoungeLock.
+     *
+     * @param array<string, string> $roundIdMap source round id => its copy's id
+     */
+    private function copyLounges(Competition $source, Competition $copy, array $roundIdMap, DateTimeImmutable $now): void
+    {
+        foreach ($this->loungeDays->allOf($source->id->toString()) as $day) {
+            $roundCopyId = $roundIdMap[$day->firstRound()->id->toString()] ?? null;
+
+            if ($day->lounge === null || $roundCopyId === null) {
+                continue;
+            }
+
+            // The copied round is persisted, not flushed yet - get() finds it in the unit of work
+            $scope = LiveVideoScope::hall($this->roundRepository->get($roundCopyId))->value;
+            $loungeCopy = $day->lounge->copyTo(Uuid::uuid7(), $copy, $scope, $day->wasClosedBeforehand(), $now);
+
+            if ($loungeCopy !== null) {
+                $this->onlineLoungeRepository->save($loungeCopy);
+            }
+        }
+    }
+
+    /**
+     * The stage's slide deck belongs to the event (venue-parts.md §3 "Showing something to everybody"): every slide in its
+     * order and held back as it was, its picture copied to the copy's own folder (OnlineSlideFiles::DIRECTORY), so either
+     * event's retention deletes its own files only. Nothing of the stage itself (online_stage: what was on air) comes
+     * along. A slide whose picture is gone from the storage stays behind. The copy is new and not committed: nobody else
+     * writes its deck meanwhile, so no StageLock.
+     */
     private function copySlides(Competition $source, Competition $copy, DateTimeImmutable $now, Player $actor): void
     {
         $position = 0;

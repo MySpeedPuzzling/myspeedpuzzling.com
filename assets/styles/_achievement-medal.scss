@@ -31,10 +31,10 @@ $medal-bands-vivid: repeating-linear-gradient(118deg, #f26a70 0%, #f7a457 4.5%, 
 
 // The sheet's second button is filled with the coral ink: white on it is 5.2:1, on #fe696a 2.8:1
 .medal-actions .btn-outline-primary {
-    --#{$prefix}btn-hover-bg: #{$primary-ink};
-    --#{$prefix}btn-hover-border-color: #{$primary-ink};
-    --#{$prefix}btn-active-bg: #{$primary-ink};
-    --#{$prefix}btn-active-border-color: #{$primary-ink};
+    --#{$prefix}btn-hover-bg: #{$primary-ground};
+    --#{$prefix}btn-hover-border-color: #{$primary-ground};
+    --#{$prefix}btn-active-bg: #{$primary-ground};
+    --#{$prefix}btn-active-border-color: #{$primary-ground};
 }
 
 @include media-breakpoint-down(sm) {

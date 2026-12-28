@@ -4,8 +4,18 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Add form - Back finds what was typed (`.claude/rules/features/add-form.md` "Back keeps what was typed", 2026-12-27)
+
+- [ ] The edit form ("Edit result", "Edit hidden result") does not have it: its templates carry no `data-form-set-aside`. Before
+  they do, check that what was saved on another page meanwhile is not covered by the older values.
+- [ ] Remove the kill switch `ADD_FORM_KEEPS_TYPED` once it has been live a few weeks without trouble.
+
 ## The computer's top bar (`docs/design-system/top-bar.md`, 2026-12-27)
 - [ ] Letters so large that the bar does not fit (about 140 % in German at 992 px) get the header of before (`html.desk-off`). Give them the phones' new header when it is built, then delete the old desktop header: `.topbar`, `#navbarCollapse` from 992 px, `desk-off`, the old half of `base.html.twig`
+
+## The apps' menu under the page (`docs/features/mobile-apps/side-menu.md`, 2026-12-28)
+
+- [ ] Players' reports have no number: neither in the moderators' list (`_admin_menu_items.html.twig` "Reports") nor in "Waiting for a moderator" (`AdminQueueCounts::waitingFor()`). An admin can read that nothing waits while a report does.
 
 ## Safari 15 (`.claude/rules/frontend.md` "Scripts run in Safari 15", 2026-12-27)
 - [ ] A few windows of the organiser pages open with `showModal()`, which Safari before 15.4 does not have (participants sheet, `round_common.js`, `league_puzzle_plan_controller.js`): the window does not open there
@@ -27,6 +37,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The small header of a player's pages (`docs/features/player-header.md`, 2026-12-27) on a real iPhone and Android phone, in the browser and in the apps:
       scroll Results and Library slowly and fast, the row stays without a jump or a line above it; phone on its side: it scrolls away; Android app: open a
       whole page from the list, Back - the same place, the bar and the row in the same grey
+- [ ] A player's card in the Android app: its upper edge was torn and, drawn without the graphics card, the whole card missing on the emulator, before and
+      after the one dim of 2026-12-27. On a real Android phone: tap a name in a puzzle's list, the card stands there whole, with round corners
 - [ ] The same header with VoiceOver and TalkBack: name, code, "Member" (also with large letters, where it is not seen), the list behind the dots, the tabs
 - [ ] The profile with the small header (2026-12-27) on both phones: from tab to tab nothing in the header moves; Share opens the phone's own sheet; the tier,
       place and karma are easy to hit (48 px on Android)
@@ -73,6 +85,8 @@ that would otherwise be forgotten. Newest section on top.
 ## The organisers' own parts (`templates/organizer/`, 2026-12-25)
 - [ ] Notice, empty place, tabs and progress of the organisers stay until March. Then their templates call the shared parts inside,
   so the pages that include them do not change. Until then nothing new is built on them: a new page takes the shared part
+- [ ] After 28 February: the pages of online events, the Results desk and the participants sheet get the dim of all others: `assets/native_window_dim.js`,
+  `dim-as-before` in `_native-app.scss` (a second window makes those pages darker until then) / `_window.scss` / `native_window_strips.js` and its test go
 - [ ] Results overview and Results desk (table, folds, filter pills, part titles): after 28 February, together with the pages of
   online events, which share parts with them
 - [ ] After 28 February: the pages of online events, the displays, the projector stopwatch and results entry get the one link colour. Then `links_as_before` in
@@ -242,7 +256,7 @@ that would otherwise be forgotten. Newest section on top.
 ## Online venue - a solve in advance (`docs/features/online-competitions/venue-parts.md` §7 "As built", 2026-12-20)
 - [ ] Walk one full solve (hours, not minutes) in a browser and in both apps: screen stays on, the charger row, a page closed and opened again, network lost at Done
 - [x] The sandbox's own bucket (R2) has no lifecycle rule that deletes by age, only the default one for unfinished uploads (checked 2026-12-20)
-- [ ] **Before the first recording on production**: its own bucket does not exist yet - it must get no rule that deletes by age either: these pictures are kept from the end of the round, which can be months later
+- [x] **Before the first recording on production**: its own bucket must get no rule that deletes by age: these pictures are kept from the end of the round, which can be months later - `myspeedpuzzling-online` (EU) has only Cloudflare's default multipart-abort rule (checked 2026-12-28)
 - [ ] Two devices of one solve: no pairing code as in the live round (the second one opens the same personal link and shows the clock and Done)
 - [ ] A reminder for a recording that was never sent (today: the hosts see "Not sent", the person sees it on their page)
 - [ ] The hosts' list refreshes by reload only
@@ -596,6 +610,8 @@ that would otherwise be forgotten. Newest section on top.
 ## Dark theme (tester idea, Jan 2026-12-12; in the apps from 1.4.0, Jan 2026-12-27)
 
 - [ ] A dark theme on purpose, web + both apps, following the system setting (`prefers-color-scheme`; Android "Dark theme", iOS Appearance). Some iPhone players already get an accidental one through Smart Invert / high contrast. Plan per platform: the shells' bars and the Android drawer, the site's `--cz-*` colours and white cards with shadows, charts, puzzle pictures and the e-mail PNGs. Design first, then decide whether it needs a manual switch
+- [ ] After the colours got their names by job (`docs/design-system/colours-by-job.md`): the places in `tests/colours-left-for-a-person.json`,
+  and what reads a grey while the page runs (`var(--cz-gray-…)`, `var(--cz-white)` in styles and templates)
 
 ## Apps - memory, idle cost and the live stream (`docs/features/mobile-apps/performance.md`, 2026-12-12)
 

@@ -61,7 +61,7 @@ html:has(.import-saved-notice) {
 }
 
 .import-add-row-time {
-    color: $gray-900;
+    color: $ink;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
@@ -131,7 +131,7 @@ html:has(.import-saved-notice) {
     height: 24px;
     border: $form-check-input-border;
     border-radius: 5px;
-    background: $white center / contain no-repeat;
+    background: $card center / contain no-repeat;
 
     [aria-checked='true'] > & {
         border-color: $form-check-input-checked-border-color;

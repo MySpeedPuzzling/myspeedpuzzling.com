@@ -3,9 +3,9 @@
 // own tint everywhere on the page. From md the whole season as a grid (the team column stays, the weeks scroll); on
 // phones the week bar shows one column and every place says its puzzle's name. Every class is `lpp-`.
 
-$lpp-ink: $gray-900;
+$lpp-ink: $ink;
 $lpp-muted: $text-soft;
-$lpp-line: $gray-300;
+$lpp-line: $line;
 $lpp-danger: $danger-ink;
 $lpp-ok: $success-ink;
 
@@ -59,7 +59,7 @@ $lpp-tints: (
 // What is missing before anything can be planned
 .lpp-step-icon {
     flex: none;
-    color: $gray-500;
+    color: $pale;
     font-size: 1.25rem;
 
     &.bi-check-circle-fill {
@@ -244,7 +244,7 @@ $lpp-tints: (
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: $gray-200;
+    background: $fill;
     color: $lpp-muted;
 }
 
@@ -330,8 +330,8 @@ $lpp-tints: (
 
 .lpp-step {
     width: 2.25rem;
-    border: 1px solid $gray-400;
-    background: $white;
+    border: 1px solid $line-old;
+    background: $card;
     color: $lpp-ink;
     font-size: 1.125rem;
     line-height: 1;
@@ -345,11 +345,11 @@ $lpp-tints: (
     }
 
     &:hover {
-        background: $gray-200;
+        background: $fill;
     }
 
     &:disabled {
-        color: $gray-500;
+        color: $pale;
     }
 
     @include media-breakpoint-down(md) {
@@ -428,7 +428,7 @@ $lpp-tints: (
     }
 
     tbody tr + tr > * {
-        border-top: 1px solid $gray-200;
+        border-top: 1px solid $line-pale;
     }
 }
 
@@ -487,7 +487,7 @@ button.lpp-chip {
 
 .lpp-chip--open {
     justify-content: center;
-    border: 1px dashed $gray-500;
+    border: 1px dashed $pale;
     background: none;
     color: $lpp-muted;
 
@@ -499,7 +499,7 @@ button.lpp-chip {
 
 .lpp-chip.is-missed {
     border: 1px dashed currentcolor;
-    background: $white;
+    background: $card;
 }
 
 .lpp-chip.has-conflict {
@@ -608,7 +608,7 @@ button.lpp-chip {
     }
 
     .lpp-table tbody tr + tr {
-        border-top: 1px solid $gray-200;
+        border-top: 1px solid $line-pale;
 
         > * {
             border-top: 0;
@@ -653,7 +653,7 @@ button.lpp-chip {
         min-width: 9rem;
         max-width: 14rem;
         padding-right: .75rem;
-        background: $white;
+        background: $card;
     }
 
     .lpp-table .lpp-cell {
@@ -705,13 +705,13 @@ button.lpp-chip {
     padding: .375rem .5rem;
     border: 1px solid transparent;
     border-radius: .625rem;
-    background: $white;
+    background: $card;
     color: $lpp-ink;
     text-align: left;
 
     &:hover,
     &:focus-visible {
-        background: $gray-200;
+        background: $fill;
     }
 
     &.is-had {
@@ -723,7 +723,7 @@ button.lpp-chip {
 
     &.is-current {
         border-color: $lpp-ink;
-        background: $gray-100;
+        background: $fill-old;
     }
 }
 

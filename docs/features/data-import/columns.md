@@ -251,7 +251,12 @@ count) but no name is a problem to fix (`no_name`), not left out.**
 ## Known exports - `KnownExportLayout`
 
 Recognised by a set of identifying headers (compared as `HeaderMatcher::words()`); every column is `certain`,
-`reason: known_export`; nothing is mapped by hand and nothing is asked. A header that stands in the file twice
+`reason: known_export`; nothing is mapped by hand and nothing is asked. **Except a column that is not in the layout**
+(the app added or renamed one): `unknown`, `reason: nothing` - "Please check 1 column", the player says what it is or
+skips it, everything else is read as ever and nothing waits for it. Saved as "Don't import" it is the player's answer
+(`certain`, `player`) and not asked again for that sheet. `RecordImportMappingsHandler` logs a **warning** with the
+column's number (never its header, which can be the player's own words; it is in the sheet's first row) so that it
+goes into the layout. **What is left out on purpose is therefore listed with nothing** (`'artist' => []`). A header that stands in the file twice
 (a second "Notes") is held to the one-column-per-field rule too: the later one is unknown, `reason: duplicate`.
 
 | `layout` | Identified by | Says |
@@ -274,7 +279,7 @@ exports are in the layout; in another language the folder is found by its values
 `RecordImportMappingsHandler` logs a **warning** when a file named like Puzzle Tracker's export is not recognised.
 
 Not built: our export's `.json`, `.xml` and the library export's ZIP (the reader takes `.xlsx` and `.csv`);
-`custom:own:<name>` columns are unknown columns until the screen can make a new field; the hosts a Puzzle Tracker
+`custom:own:<name>` columns are left out without a question until the screen can make a new field; the hosts a Puzzle Tracker
 picture may be fetched from (`pictureHosts`, empty - stage 7 fetches).
 
 ## The mapping - `data_import_sheet.mapping` (`ImportMapping`)

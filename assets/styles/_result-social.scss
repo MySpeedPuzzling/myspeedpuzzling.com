@@ -28,7 +28,7 @@
     margin-left: -18px;
     font-size: .8125rem;
     line-height: 1;
-    color: $gray-700;
+    color: $text;
 
     // A footer without applause (your own result with none yet): its first icon lines up with the text too
     > :first-child:not(.rx-row) {
@@ -54,7 +54,7 @@
     border: 0;
     border-radius: 999px;
     background: transparent;
-    color: $gray-700;
+    color: $text;
     font: inherit;
     text-decoration: none;
     cursor: pointer;
@@ -80,7 +80,7 @@
 .post-count {
     font-variant-numeric: tabular-nums;
     font-weight: $font-weight-medium;
-    color: $gray-700;
+    color: $text;
 
     &:empty {
         display: none;
@@ -119,8 +119,8 @@
 
 @media (hover: hover) {
     .post-action:hover {
-        background: $gray-200;
-        color: $gray-900;
+        background: $fill;
+        color: $ink;
     }
 }
 
@@ -136,7 +136,7 @@
     margin-right: -2px;
     line-height: 1;
     font-size: .8125rem;
-    color: $gray-700;
+    color: $text;
 }
 
 // The hands: 18 px padding on the left, 4 on the right - the count (when there is one) starts 4 px after the icon
@@ -150,7 +150,7 @@
     padding: 0 4px 0 18px;
     border: 0;
     background: transparent;
-    color: $gray-700;
+    color: $text;
     font: inherit;
     text-decoration: none;
     border-radius: 999px;
@@ -159,7 +159,7 @@
 
     &.is-static {
         cursor: default;
-        color: $gray-600;
+        color: $quiet;
     }
 
     &:focus-visible {
@@ -196,7 +196,7 @@
     padding: 0 12px 0 0;
     font-variant-numeric: tabular-nums;
     font-weight: $font-weight-medium;
-    color: $gray-700;
+    color: $text;
     white-space: nowrap;
 
     &:empty {
@@ -207,7 +207,7 @@
 
 a.rx-count-link {
     text-decoration: none;
-    color: $gray-900;
+    color: $ink;
 
     &:hover {
         text-decoration: underline;
@@ -215,7 +215,7 @@ a.rx-count-link {
 }
 
 .rx-clap.is-on + .rx-count {
-    color: $gray-900;
+    color: $ink;
     font-weight: $font-weight-semibold;
 }
 
@@ -314,7 +314,7 @@ a.rx-count-link {
     }
 
     &:active {
-        color: $gray-900;
+        color: $ink;
     }
 
     .rx-by.is-android & {
@@ -333,7 +333,7 @@ a.rx-count-link {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    color: $gray-700;
+    color: $text;
     font-weight: $font-weight-medium;
 }
 
@@ -384,7 +384,7 @@ a.rx-count-link {
         margin: var(--post-hang) 0;
         padding: 0 8px 0 0;
         justify-content: flex-start;
-        color: $gray-600;
+        color: $quiet;
     }
 
     :is(.rx-glyph, .post-action):focus-visible,
@@ -405,11 +405,11 @@ a.rx-count-link {
     }
 
     a.rx-count-link {
-        color: $gray-700;
+        color: $text;
     }
 
     .rx-clap.is-on + .rx-count {
-        color: $gray-900;
+        color: $ink;
     }
 
     .post-action {
@@ -418,7 +418,7 @@ a.rx-count-link {
         height: 32px;
         margin: var(--post-hang) -6px var(--post-hang) 0;
         padding: 0 6px;
-        color: $gray-600;
+        color: $quiet;
     }
 
     // Your own result's comments without applause shown: the bubble on the wrapper's edge
@@ -519,7 +519,7 @@ $signs-reach: 13px;
             border-radius: 50%;
             background: $primary;
             // The row's own colour around it, it lies on the bubble's line
-            box-shadow: 0 0 0 1.5px var(--signs-ground, #{$white});
+            box-shadow: 0 0 0 1.5px var(--signs-ground, #{$behind});
             font-size: 0;
         }
 
@@ -597,9 +597,9 @@ $signs-reach: 13px;
     width: 18rem;
     max-width: calc(100vw - 16px);
     padding: .5rem 0 .25rem;
-    border: 1px solid $gray-200;
+    border: 1px solid $line-pale;
     border-radius: $border-radius-lg;
-    background: $white;
+    background: $raised;
     box-shadow: $box-shadow;
 }
 
@@ -608,11 +608,11 @@ $signs-reach: 13px;
     align-items: baseline;
     gap: .5rem;
     padding: .25rem 1rem .5rem;
-    border-bottom: 1px solid $gray-200;
+    border-bottom: 1px solid $line-pale;
 }
 
 .rx-popover-title {
-    color: $gray-900;
+    color: $ink;
     font-weight: $font-weight-semibold;
 }
 
@@ -645,7 +645,7 @@ $signs-reach: 13px;
     margin-top: .5rem;
     padding: .5rem .75rem;
     border-radius: $border-radius;
-    background: $gray-200;
+    background: $fill;
 }
 
 .rx-who-inline-title {
@@ -706,7 +706,7 @@ $signs-reach: 13px;
         max-height: 100%;
         border-radius: $border-radius-lg;
         box-shadow: $box-shadow-sm;
-        background: linear-gradient(100deg, $gray-200 30%, $gray-100 50%, $gray-200 70%);
+        background: linear-gradient(100deg, $fill 30%, $fill-old 50%, $fill 70%);
         background-size: 300% 100%;
         animation: story-shimmer 1.4s linear infinite;
         transition: opacity .15s ease;
@@ -714,7 +714,7 @@ $signs-reach: 13px;
 
     &.is-loaded .result-share-card {
         animation: none;
-        background: $gray-200;
+        background: $fill;
     }
 
     // The other format is on its way: the shown card stays, dimmed a little

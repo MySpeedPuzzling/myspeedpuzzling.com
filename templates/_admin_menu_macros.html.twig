@@ -10,6 +10,7 @@
       (default `moderation`; the admin tools are `admin`).
     - `desk-moderation` / `desk-admin` - the shield's menu in the computer's top bar (desk_bar/_tools.html.twig): the label
       and a grey number at the end of the line, none for 0, no icons.
+    - `lines-moderation` / `lines-admin` - the apps' page "Moderation" (native/moderation.html.twig).
 
     Item: {href, icon, label, active (bool), group ('moderation' default | 'admin'), queue (the badge's test id suffix -
     with `count`), count (int|null), experimental (bool), dropdown_icon (bool)}
@@ -24,6 +25,10 @@
     {%- elseif mode starts with 'desk-' -%}
         {%- if mode == 'desk-' ~ i.group|default('moderation') -%}
             <li><a class="desk-menu-line" href="{{ i.href }}"{{ i.active|default(false) ? ' aria-current="page"' }}><span>{{ i.label }}</span>{% if i.queue is defined and i.count %}<span class="desk-menu-number">{{ i.count }}</span>{% endif %}</a></li>
+        {%- endif -%}
+    {%- elseif mode starts with 'lines-' -%}
+        {%- if mode == 'lines-' ~ i.group|default('moderation') -%}
+            {{- include('native/_menu_line.html.twig', {href: i.href, icon: i.icon, label: i.label, look: 'line', number: i.count|default(0), attributes: {'data-admin-menu-item': ''}}, with_context = false) -}}
         {%- endif -%}
     {%- elseif mode == i.group|default('moderation') -%}
         <li><a class="native-menu-tile" href="{{ i.href }}" data-admin-menu-item>{{ include('_icon_named.html.twig', {name: i.icon}, with_context = false) }}<span>{{ i.label }}</span>

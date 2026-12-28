@@ -98,7 +98,7 @@ Its own page (a card that unfolds would be a page inside a page on a phone), top
    of the two the player changed decides the other (`ImportSheetScreen::submission()`).
 5. **Who solved these?** (results only) - as each row says · every row is a solo / pair / team result
    (`sheetWide.solvingType`).
-6. **Columns.** Notes first: a known export ("its columns need no setting up"), the sheet brand and pieces are looked
+6. **Columns.** Notes first: a known export ("its columns need no setting up" - not while one of them is open below), the sheet brand and pieces are looked
    up in, the table that is read. Then
    - **"Please check these"** - the columns we are not sure about (`probable`, `unknown`) as cards: the header (or
      "Column C"), three sample values, a picker; a column left unknown because another has the field says so;

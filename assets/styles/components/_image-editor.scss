@@ -9,7 +9,7 @@
 // itself from its container's offsetWidth, which counts padding.
 .image-editor-frame {
     padding: 0.75rem;
-    background-color: $gray-900;
+    background-color: $stays-dark;
     overflow: hidden;
 
     // Below sm the dialog spans the screen (0.5rem margins): 0.5rem + 2.25rem puts the crop box's edge ~45px in, the

@@ -27,7 +27,7 @@
     padding: 0;
     border: 0;
     background: none;
-    color: $gray-700;
+    color: $text;
     font-family: inherit;
     text-align: left;
     text-decoration: none;
@@ -37,7 +37,7 @@
     }
 
     &:hover {
-        color: $gray-900;
+        color: $ink;
         text-decoration: none;
 
         .player-standing-value {
@@ -94,7 +94,7 @@
 
 .player-standing-part--big {
     margin-right: auto;
-    color: $gray-900;
+    color: $ink;
 
     .player-standing-value {
         font-size: 1.125rem;
@@ -141,7 +141,7 @@
     width: 40px;
     height: 40px;
     border-radius: 12px;
-    background: color-mix(in srgb, var(--player-standing-color) 14%, $white);
+    background: color-mix(in srgb, var(--player-standing-color) 14%, $card);
     color: var(--player-standing-color);
 
     .bi {

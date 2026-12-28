@@ -139,6 +139,10 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             AppLanguageComponent.self,
             // Back asks before typed text is lost (LeaveGuardComponent.swift, native-chrome.md "Back over unsaved text")
             LeaveGuardComponent.self,
+            // The page's name in the bar once its heading is out of sight (PageName.swift, native-chrome.md)
+            PageNameComponent.self,
+            // The number on the app's icon (IconNumber.swift, push-notifications.md)
+            IconNumberCapability.self,
         ]
         // In-app purchases (store-billing-bridge.md) only in a build with store billing on - `MSP_STORE_BILLING=NO`
         // builds without them, and its user agent must not offer them

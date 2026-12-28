@@ -33,8 +33,8 @@ final class PaletteTests: XCTestCase {
         XCTAssertTrue(Hotwire.config.userAgent.contains("appearance"))
     }
 
-    /// Pictures drawn in code stay light with the look off, whatever the phone says
-    func testDrawnPicturesAreLightWithTheLookOff() {
+    /// Pictures drawn in code are drawn once for each look, whatever the phone says
+    func testDrawnPicturesHaveBothLooks() {
         var drawnFor: [UIUserInterfaceStyle] = []
         UITraitCollection(userInterfaceStyle: .dark).performAsCurrent {
             _ = LookPicture.draw {
@@ -42,7 +42,7 @@ final class PaletteTests: XCTestCase {
                 return UIImage()
             }
         }
-        XCTAssertEqual(drawnFor, [.light])
+        XCTAssertEqual(drawnFor, [.dark, .light])
     }
 
     private func hexOf(_ colour: UIColor) -> String {

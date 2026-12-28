@@ -75,6 +75,7 @@ final class NavBadgeStore {
         if changed {
             NotificationCenter.default.post(name: Self.didChange, object: self)
         }
+        IconNumber.show()
     }
 }
 

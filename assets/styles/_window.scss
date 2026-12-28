@@ -79,7 +79,7 @@
     min-width: 0;
     font-size: 1.25rem;
     font-weight: $font-weight-medium;
-    color: $gray-900;
+    color: $ink;
     overflow-wrap: break-word;
 }
 
@@ -127,13 +127,13 @@
 .modal-dialog-scrollable {
     .modal-body {
         background:
-            linear-gradient($white, $white) top / 100% 3px no-repeat local,
-            linear-gradient($gray-300, $gray-300) 0 1px / 100% 1px no-repeat scroll;
+            linear-gradient($raised, $raised) top / 100% 3px no-repeat local,
+            linear-gradient($line, $line) 0 1px / 100% 1px no-repeat scroll;
     }
 
     .modal-footer {
         padding-top: .75rem;
-        border-top: 1px solid $gray-300;
+        border-top: 1px solid $line;
     }
 }
 
@@ -170,7 +170,7 @@
 }
 
 @keyframes window-title-line {
-    to { box-shadow: 0 1px 0 $gray-300; }
+    to { box-shadow: 0 1px 0 $line; }
 }
 
 // Phones, in a browser as in the apps: a window comes from the bottom over the whole width, as high as its content. A tall
@@ -254,7 +254,7 @@ dialog.modal {
     }
 
     &::backdrop {
-        background: var(--question-dim, #{rgba($gray-900, $window-dim)});
+        background: var(--question-dim, #{rgba($dim, $window-dim)});
     }
 }
 
@@ -265,7 +265,7 @@ dialog.modal {
 // switched by `display`: WebKit looks only when a fixed box comes or goes - native-chrome.md "Glass tab bar".
 // Something dark over the whole screen says its own colour too, or a white window under it shines through: the photo viewer
 // (components/_gallery.scss), the full-size photo (_home-collection.scss)
-$edge-dimmed: mix($black, $modal-content-bg, 50%); // the page as the app dims it (_native-app.scss)
+$edge-dimmed: mix($gray-900, $modal-content-bg, $window-dim * 100%); // the page as the app dims it (_native-app.scss)
 
 .bottom-edge {
     position: fixed;
@@ -277,6 +277,51 @@ $edge-dimmed: mix($black, $modal-content-bg, 50%); // the page as the app dims i
     height: 14px;
     background: $edge-dimmed;
     pointer-events: none;
+}
+
+// `:where`: a window's white still comes after it
+html:where(.dim-as-before) .bottom-edge {
+    background: mix($black, $modal-content-bg, 50%);
+}
+
+// The boxes that carry the dim into the strips, frame by frame (native_window_strips.js, iOS 26 and later). A popover, or WebKit
+// does not see them under a window or behind a list; the mask hides them from people only
+.window-strips {
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: 0;
+    height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    background: none;
+    border: 0;
+    pointer-events: none;
+}
+
+.window-strips::part(strip) {
+    position: fixed;
+    right: 0;
+    left: 0;
+    height: 14px;
+    pointer-events: none;
+    -webkit-mask: linear-gradient(transparent, transparent);
+    mask: linear-gradient(transparent, transparent);
+}
+
+// While they are there they say the colour, and the page's own edge would only be seen: a line in full white over a window that
+// still fades, or over a card that is dimmed. Hidden from people the same way; without the boxes it stays as it is
+body:has(> .window-strips) .bottom-edge {
+    -webkit-mask: linear-gradient(transparent, transparent);
+    mask: linear-gradient(transparent, transparent);
+}
+
+.window-strips::part(top) {
+    top: -8px;
+}
+
+.window-strips::part(bottom) {
+    bottom: -8px;
 }
 
 @media (max-width: 575.98px) {

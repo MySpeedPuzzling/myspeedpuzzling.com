@@ -20,15 +20,15 @@
     justify-content: center;
     width: 48px;
     height: 48px;
-    border: 1px solid $gray-300;
+    border: 1px solid $line;
     border-radius: 50%;
-    background: $white;
-    color: $gray-900;
+    background: $card;
+    color: $ink;
 
     &:hover {
         border-color: $edge;
-        background: $gray-200;
-        color: $gray-900;
+        background: $fill;
+        color: $ink;
     }
 
     &:focus-visible {
@@ -39,7 +39,7 @@
 .page-numbers-here {
     min-width: 7.5rem;
     padding: 0 .25rem;
-    color: $gray-900;
+    color: $ink;
     font-weight: $font-weight-medium;
     font-variant-numeric: tabular-nums;
     text-align: center;
@@ -50,7 +50,7 @@
     align-items: center;
     min-height: 44px;
     padding: 0 .5rem;
-    color: $gray-900;
+    color: $ink;
     font-size: .9375rem;
     font-weight: $font-weight-medium;
     text-decoration: underline;

@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosForm;
 use SpeedPuzzling\Web\Services\CoPuzzlerPicker;
+use SpeedPuzzling\Web\Services\EditedResultInList;
 use SpeedPuzzling\Web\Services\FirstTry\FirstTryFormCheck;
 use SpeedPuzzling\Web\Services\PhotoStash\EmptyPhotoParts;
 use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
@@ -358,6 +359,7 @@ final class EditTimeController extends AbstractController
 
                 if ($isModalRequest && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
                     $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
+                    $this->addFlash(EditedResultInList::FLASH, $timeId);
 
                     return $this->render('edit-time_success_stream.html.twig');
                 }

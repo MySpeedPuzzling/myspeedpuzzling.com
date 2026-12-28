@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Services\DataImport;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Tests\Services\DataImport\ImportTestKit as Kit;
+use SpeedPuzzling\Web\Value\DataImport\ColumnCertainty;
 use SpeedPuzzling\Web\Value\DataImport\ImportField;
 use SpeedPuzzling\Web\Value\DataImport\ImportMapping;
 use SpeedPuzzling\Web\Value\DataImport\ImportQuestion;
@@ -122,6 +123,26 @@ final class PuzzleTrackerFoldersTest extends TestCase
     {
         yield 'Storage Location' => ['Storage Location'];
         yield 'Location' => ['Location'];
+    }
+
+    public function testAColumnTheAppAddedIsAskedAboutAndTheOnesLeftOutOnPurposeAreNot(): void
+    {
+        $core = ['ID', 'Name', 'Folder', 'Brand', 'Piece count'];
+        $leftOut = ['Artist', 'Konstnär', 'Artiste', 'Sell Price', 'Försäljningspris', 'Prix de vente', 'Pieces per min (ppm)'];
+        $sheet = (new Kit())->workbook([Kit::sheet('', [
+            1 => [...$core, ...$leftOut, 'Mood', 'Tags', 'Tags'],
+            2 => ['1', 'Invented Harbour', 'Waiting list', 'Trefl', '500', ...array_fill(0, count($leftOut), 'x'), 'calm', '#club', '#other'],
+        ])])[''];
+        $mapping = $sheet['proposal']->mapping;
+        $unknown = array_values(array_filter($mapping->columns, static fn (MappedColumn $column): bool => $column->certainty !== ColumnCertainty::Certain));
+
+        self::assertSame(KnownExportLayout::PUZZLE_TRACKER_FOLDERS, $mapping->layout);
+        self::assertSame([['Mood', MappedColumn::BY_NOTHING], ['Tags', MappedColumn::BY_DUPLICATE]], array_map(static fn (MappedColumn $column): array => [$column->header, $column->reason], $unknown));
+        // We hear about the new one only: a column that is there twice is not news about the app
+        self::assertSame(['Mood'], array_map(static fn (MappedColumn $column): string => $column->header, $mapping->columnsNewInKnownExport()));
+        // The rest of the file is read as ever, nothing waits
+        self::assertSame([], $mapping->questions);
+        self::assertSame(['owned'], self::kinds($sheet['rows']));
     }
 
     public function testColumnsThePlayerLeftOutAndAnotherOrderAreStillTheExport(): void

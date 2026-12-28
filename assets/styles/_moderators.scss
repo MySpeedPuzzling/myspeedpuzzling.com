@@ -5,7 +5,7 @@
 
 .moderators-page {
     // <code>: Bootstrap's pink is too light on a grey ground
-    --#{$prefix}code-color: #{$gray-900};
+    --#{$prefix}code-color: #{$ink};
 
     .btn-success {
         @include green-button;
@@ -16,10 +16,10 @@
 
     // Orange asks for attention and stays light: its words are dark
     .btn-warning {
-        --#{$prefix}btn-color: #{$gray-900};
-        --#{$prefix}btn-hover-color: #{$gray-900};
-        --#{$prefix}btn-active-color: #{$gray-900};
-        --#{$prefix}btn-disabled-color: #{$gray-900};
+        --#{$prefix}btn-color: #{$stays-dark};
+        --#{$prefix}btn-hover-color: #{$stays-dark};
+        --#{$prefix}btn-active-color: #{$stays-dark};
+        --#{$prefix}btn-disabled-color: #{$stays-dark};
     }
 
     @each $color, $ink in ('success': $success-ink, 'warning': $warning-ink) {

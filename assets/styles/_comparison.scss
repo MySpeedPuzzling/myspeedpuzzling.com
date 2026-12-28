@@ -6,13 +6,13 @@
 
 $cmp-a: $primary;
 $cmp-b: $accent;
-$cmp-text: $gray-900;
+$cmp-text: $ink;
 $cmp-muted: $text-soft;
-$cmp-line: $gray-300;
+$cmp-line: $line;
 $cmp-self-tint: rgba($primary, .08);
-$cmp-self-ground: tint-color($primary, 92%); // the same pale pink, with nothing showing through (a pinned head)
-$cmp-b-tint: tint-color($accent, 90%);
-$cmp-b-ink: shade-color($accent, 25%);
+$cmp-self-ground: ground-tint($primary, 92%); // the same pale pink, with nothing showing through (a pinned head)
+$cmp-b-tint: ground-tint($accent, 90%);
+$cmp-b-ink: word-shade($accent, 25%);
 
 // Digits of one width where numbers stand under one another - never on the whole page: Rubik then makes the brackets as
 // wide as a digit too, and a "(median)" in a sentence looks set in another font. The tables have it from their own rules.
@@ -45,13 +45,13 @@ $cmp-b-ink: shade-color($accent, 25%);
         width: 28px;
         height: 28px;
         border-radius: 50%;
-        background: $gray-200;
-        color: $gray-700;
+        background: $fill;
+        color: $text;
         font-size: .9375rem;
 
         &--unavailable {
-            background: $gray-200;
-            color: $gray-600;
+            background: $fill;
+            color: $quiet;
         }
     }
 
@@ -88,11 +88,11 @@ $cmp-b-ink: shade-color($accent, 25%);
 
 // The highlighted pair: a ring in its colour, white gap in between
 .cmp-ring-a {
-    box-shadow: 0 0 0 2px $white, 0 0 0 4px $cmp-a;
+    box-shadow: 0 0 0 2px $behind, 0 0 0 4px $cmp-a;
 }
 
 .cmp-ring-b {
-    box-shadow: 0 0 0 2px $white, 0 0 0 4px $cmp-b;
+    box-shadow: 0 0 0 2px $behind, 0 0 0 4px $cmp-b;
 }
 
 .cmp-dot {
@@ -128,7 +128,7 @@ $cmp-bleed: 1rem;
         right: 0;
         bottom: 0;
         width: 24px;
-        background: linear-gradient(90deg, rgba($white, 0), $white 85%);
+        background: linear-gradient(90deg, rgba($card, 0), $card 85%);
         pointer-events: none;
     }
 }
@@ -174,7 +174,7 @@ $cmp-bleed: 1rem;
     padding: 0 .25rem 0 .5rem;
     border: 1px solid $edge;
     border-radius: 999px;
-    background: $white;
+    background: $card;
     color: $cmp-text;
     font-size: .875rem;
     white-space: nowrap;
@@ -203,7 +203,7 @@ $cmp-bleed: 1rem;
     &--locked {
         gap: .375rem;
         padding: 0 .875rem;
-        background: $gray-200;
+        background: $fill;
         color: $cmp-muted;
         cursor: pointer;
     }
@@ -222,7 +222,7 @@ $cmp-bleed: 1rem;
         border: 0;
         border-radius: 50%;
         background: transparent;
-        color: $gray-600;
+        color: $quiet;
         font-size: .8125rem;
 
         :where(html.platform-android) & {
@@ -230,8 +230,8 @@ $cmp-bleed: 1rem;
         }
 
         &:hover {
-            background: $gray-200;
-            color: $gray-900;
+            background: $fill;
+            color: $ink;
         }
     }
 
@@ -379,7 +379,7 @@ $cmp-bleed: 1rem;
         margin: .625rem 0 0;
         font-size: .8125rem;
         text-align: center;
-        color: $gray-700;
+        color: $text;
 
         strong {
             font-weight: 500;
@@ -462,7 +462,7 @@ $cmp-bleed: 1rem;
     gap: .375rem;
     margin-top: .625rem;
     font-size: .8125rem;
-    color: $gray-700;
+    color: $text;
 
     &__side {
         display: inline-flex;
@@ -540,7 +540,7 @@ $cmp-bleed: 1rem;
 // A compared time - a link to the result detail. Times, gaps and pills never break: a name next to them gives way
 .cmp-time {
     display: inline-block;
-    color: $gray-700;
+    color: $text;
     font-size: 1rem;
     text-decoration: none;
     white-space: nowrap;
@@ -556,7 +556,7 @@ $cmp-bleed: 1rem;
     }
 
     &--none {
-        color: $gray-500;
+        color: $pale;
     }
 }
 
@@ -710,7 +710,7 @@ $cmp-bleed: 1rem;
     }
 
     &--tie {
-        background: $gray-200;
+        background: $fill;
         color: $cmp-muted;
         font-weight: 500;
     }
@@ -836,7 +836,7 @@ $cmp-bleed: 1rem;
         left: 0;
         overflow: hidden;
         visibility: hidden;
-        background: $white;
+        background: $card;
         box-shadow: 0 2px 4px -2px rgba(0, 0, 0, .18);
     }
 
@@ -885,7 +885,7 @@ $cmp-field-room: .3125rem;
 
     thead th {
         font-weight: 400;
-        background: $white;
+        background: $card;
 
         &.is-self {
             background: $cmp-self-ground;
@@ -910,7 +910,7 @@ $cmp-field-room: .3125rem;
         @include media-breakpoint-up(sm) {
             padding-left: .375rem !important;
         }
-        background: $white;
+        background: $card;
         box-shadow: inset -1px 0 0 $cmp-line, 6px 0 8px -6px rgba(0, 0, 0, .18);
         text-align: left;
         font-weight: 400;
@@ -1147,13 +1147,13 @@ $cmp-field-room: .3125rem;
     margin-top: .25rem;
     border: 0;
     border-radius: 8px;
-    background: $gray-200;
+    background: $fill;
     color: $cmp-text;
     font-size: .875rem;
     font-weight: 500;
 
     &:hover {
-        background: $gray-300;
+        background: $track;
     }
 
     &:focus-visible {
@@ -1192,7 +1192,7 @@ $cmp-field-room: .3125rem;
     }
 
     &:hover:not(:disabled) {
-        background: $gray-200;
+        background: $fill;
     }
 
     &:focus-visible {
@@ -1277,7 +1277,7 @@ $cmp-field-room: .3125rem;
     padding: .375rem .75rem;
     border: 1px dashed $edge;
     border-radius: 10px;
-    background: $gray-200;
+    background: $fill;
     color: $cmp-muted;
     font-size: .875rem;
     text-align: left;

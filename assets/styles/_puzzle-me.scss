@@ -159,6 +159,13 @@
     }
 }
 
+// The smallest phones: the calendar sign before the day gives its room to the label of an unfinished result
+@media (max-width: 359.98px) {
+    .attempts-history-day > .own-icon {
+        display: none;
+    }
+}
+
 // On a computer their best and their times stand left, the prediction right of them
 @include media-breakpoint-up(lg) {
     .puzzle-me--two {

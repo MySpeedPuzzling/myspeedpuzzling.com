@@ -140,7 +140,7 @@ final class PiecesDifficultyRankingControllerTest extends WebTestCase
         $facts = $rows->first()->filter('.puzzle-row-fact');
         self::assertSame('With statistics', $rows->first()->filter('.puzzle-row-name')->text());
         // To the second: people compare puzzles that are close to each other
-        self::assertSame(['Usual solo time: 1:02:03', '57 solo solves'], $facts->each(static fn (Crawler $fact): string => (string) preg_replace('/\s/u', ' ', (string) $fact->attr('title'))));
+        self::assertSame(['Usual solo time: 01:02:03', '57 solo solves'], $facts->each(static fn (Crawler $fact): string => (string) preg_replace('/\s/u', ' ', (string) $fact->attr('title'))));
         self::assertStringContainsString('57×', $facts->last()->text());
         // Nobody has solved the others yet - no "0×"
         self::assertCount(0, $rows->eq(1)->filter('.puzzle-row-fact'));

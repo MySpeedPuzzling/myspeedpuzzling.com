@@ -21,6 +21,8 @@ const isFromServer = (item) => typeof item.name === 'string';
 // answer is coming, a slow body gets LIST_TOTAL_TIMEOUT_MS in all (the brand list is ~80 KB compressed)
 const LIST_TIMEOUT_MS = 10000;
 const LIST_TOTAL_TIMEOUT_MS = 60000;
+// Enter in Puzzle waits this long for the chosen brand's puzzles. The request itself goes on: a later answer is still taken
+const PUZZLE_WAIT_MS = 10000;
 // A missed scan asks Open Icecat (docs/features/barcode-scanner/missed-scan-suggestions.md): the server gives up after
 // 2.5 s, the page after this - and shows "Looking it up…" only when the answer is not there quickly
 const ICECAT_TIMEOUT_MS = 3000;
@@ -81,6 +83,12 @@ export default class extends Controller {
     initialBrandValue = '';
     initialPuzzleValue = '';
     _puzzleOptionsFetchPromise = null; // Track the current fetch promise for puzzle options
+    // The number of the latest request for a brand's puzzles - an answer to an older one is ignored
+    _puzzleRequest = 0;
+    // The player chose a brand and its puzzles are on their way - {enter: {event, text} | null, timer}
+    _puzzleWait = null;
+    // The brand being set right now was typed by the player (Enter, Tab or leaving the field), not set by a script
+    _brandTyped = false;
 
     // The add form fetches its brand list after the page has drawn (`data-brand-options-url` on the brand input,
     // AddFormBrandsController) - the page itself carries only the brand it opens with. Every other form embeds the
@@ -168,6 +176,7 @@ export default class extends Controller {
         this.formElement?.removeEventListener('invalid', this._onFieldInvalid, true);
         this.formElement?.removeEventListener('submit', this._linkSuggestedOnSubmit);
         this._missGeneration++;
+        this._endPuzzleWait();
 
         // A list request still running ends here; a reconnect starts a new one
         if (this._brandOptionsRequest) {
@@ -191,6 +200,19 @@ export default class extends Controller {
     _onTomSelectConnected(event) {
         realMatchesFirst(event.detail?.tomSelect);
         showListHelp(event.detail?.tomSelect);
+
+        // Left within 300 ms of the last key: Tom Select's delayed list would open and take the cursor back
+        event.detail?.tomSelect?.on('blur', () => {
+            clearTimeout(event.detail.tomSelect.refreshTimeout);
+            event.detail.tomSelect.refreshTimeout = null;
+        });
+
+        // On the wrapper, before Tom Select's own listener on the input inside it
+        if (event.target === this.brandTarget) {
+            event.detail?.tomSelect?.wrapper.addEventListener('keydown', (key) => this._takeTypedBrandOnTab(key), true);
+        } else if (event.target === this.puzzleTarget) {
+            event.detail?.tomSelect?.wrapper.addEventListener('keydown', (key) => this._holdEnter(key), true);
+        }
 
         if (event.target !== this.brandTarget || this._brandOptionsUrl === '') {
             return;
@@ -386,6 +408,10 @@ export default class extends Controller {
         // brand whose name starts with the text ("ravensbur" → Ravensburger); otherwise a new brand.
         // The server matches a typed name against every brand again (ManufacturerResolver).
         event.detail.options.create = (input) => {
+            // Its change event comes before this task ends; a brand that was chosen already has none
+            this._brandTyped = !this._restoring;
+            queueMicrotask(() => { this._brandTyped = false; });
+
             // The list is still on its way: the typed brand is created at once, as a new brand always was. Once the
             // list is here, the brand it names may take its place - only while nothing depends on the typed brand yet
             // (_replaceTypedBrand())
@@ -485,10 +511,11 @@ export default class extends Controller {
      * A brand typed before the list was here, still the chosen one now that the list is: the existing brand it names
      * (exact name, else the only brand starting with it - as `create` decides) - but the player's input is never changed
      * behind their back. While nothing depends on the typed brand yet - no text in the brand search, no puzzle chosen or
-     * typed, no new-puzzle field filled, nobody typing in another field - it takes the typed brand's place silently, like
-     * pickFound(): no change event, the brand's puzzles loaded without opening the picker. Otherwise the typed brand stays
-     * and "Did you mean Ravensburger?" is offered under the field (_suggestBrand()) - saved without a tap, the typed brand
-     * goes as typed (the server matches an exact name, case and spacing ignored - ManufacturerResolver)
+     * typed, no new-puzzle field filled, nobody in another field than the empty Puzzle - it takes the typed brand's place
+     * silently, like pickFound(): no change event, the brand's puzzles loaded (their list opens only under the cursor).
+     * Otherwise the typed brand stays and "Did you mean Ravensburger?" is offered under the field (_suggestBrand()) -
+     * saved without a tap, the typed brand goes as typed (the server matches an exact name, case and spacing ignored -
+     * ManufacturerResolver)
      */
     _replaceTypedBrand(input) {
         const tom = this.brandTarget.tomselect;
@@ -517,7 +544,7 @@ export default class extends Controller {
         // The new-puzzle fields the typed brand opened: an existing brand's puzzle is picked from its list
         this.toggleNewPuzzle(false);
         this.enablePuzzleField();
-        this.fetchPuzzleOptions(match, false);
+        this._fetchPuzzlesForPlayer(match);
     }
 
     /**
@@ -538,18 +565,19 @@ export default class extends Controller {
 
         const active = document.activeElement;
 
-        return Boolean(active && active !== tom.control_input && active.matches?.('input, textarea, select, [contenteditable="true"]'));
+        // Puzzle has the cursor right after a brand was typed (_moveOnToPuzzle()); it is empty, as asked above
+        return Boolean(active && active !== tom.control_input && active !== puzzleTom.control_input && active.matches?.('input, textarea, select, [contenteditable="true"]'));
     }
 
     /**
      * Anything typed or picked in the new puzzle's own fields: pieces, barcode, brand code, other names, artists, the box
-     * photo (picked, or already uploaded and kept)
+     * photo (picked, or already uploaded and kept) - `except` one of them
      */
-    _newPuzzleFieldsFilled() {
+    _newPuzzleFieldsFilled(except = null) {
         const roots = this.hasNewPuzzleTarget ? [this.newPuzzleTarget, ...this.newPuzzleExtraTargets] : [];
 
         return roots.some((root) => Array.from(root.querySelectorAll('input, textarea, select')).some((field) => {
-            if (field.disabled || field.closest('template')) {
+            if (field === except || field.disabled || field.closest('template')) {
                 return false;
             }
 
@@ -694,21 +722,181 @@ export default class extends Controller {
                 return;
             }
 
-            const name = typedPuzzle.trim().toLowerCase();
-            const piecesValue = this._piecesInput()?.value.trim() ?? '';
-            const pieces = piecesValue === '' ? null : Number(piecesValue);
-            const matches = (data.results || []).filter((option) => typeof option.name === 'string'
-                && option.name.trim().toLowerCase() === name);
+            const existing = this._onlyPuzzleNamed(typedPuzzle, data.results || []);
 
-            // Two of that name (1000 and 500 pieces are common) are never guessed between - not even by the pieces
-            if (matches.length !== 1 || (pieces !== null && Number(matches[0].piecesCount) !== pieces)) {
+            if (existing !== null && puzzleTom.options[existing]) {
+                puzzleTom.setValue(existing);
+            }
+        });
+    }
+
+    /**
+     * The one puzzle of a brand's list with exactly this name (trimmed and lowercased, accents kept) and, with pieces
+     * filled in, that many pieces - null otherwise. Two of that name (1000 and 500 pieces are common) are never guessed
+     * between - not even by the pieces
+     */
+    _onlyPuzzleNamed(typed, results) {
+        const name = typed.trim().toLowerCase();
+        const piecesValue = this._piecesInput()?.value.trim() ?? '';
+        const matches = results.filter((option) => typeof option.name === 'string' && option.name.trim().toLowerCase() === name);
+
+        if (matches.length !== 1 || (piecesValue !== '' && Number(matches[0].piecesCount) !== Number(piecesValue))) {
+            return null;
+        }
+
+        return matches[0].value;
+    }
+
+    _cursorIn(target) {
+        const input = target.tomselect?.control_input;
+
+        return Boolean(input) && document.activeElement === input;
+    }
+
+    /**
+     * A brand was chosen with the cursor in Brand: it goes on to Puzzle at once, or the puzzle's name typed next would
+     * land in Brand and become a new brand. Once Tom Select is done with the brand, but in the same tap - a phone keeps
+     * its keyboard. Not for a brand set by a scan or by leaving the field: the cursor is somewhere else then.
+     */
+    _moveOnToPuzzle() {
+        queueMicrotask(() => {
+            const puzzleTom = this.hasPuzzleTarget ? this.puzzleTarget.tomselect : null;
+
+            if (!puzzleTom || !this._cursorIn(this.brandTarget)) {
                 return;
             }
 
-            if (puzzleTom.options[matches[0].value]) {
-                puzzleTom.setValue(matches[0].value);
+            if (this._puzzleWait && !this._puzzleErrorShown()) {
+                // The list opens with its loading sign
+                puzzleTom.control_input.focus();
+            } else {
+                focusWithListShut(puzzleTom);
             }
         });
+    }
+
+    /**
+     * Tab after a typed brand: the brand is taken as on leaving the field, but the next field is Puzzle - switched off
+     * until this moment, the browser would skip it
+     */
+    _takeTypedBrandOnTab(event) {
+        const brandTom = this.brandTarget.tomselect;
+
+        if (event.key !== 'Tab' || event.shiftKey || event.isComposing || !brandTom?.settings.create
+            || !this.puzzleTarget.tomselect || brandTom.inputValue() === '') {
+            return;
+        }
+
+        const before = this.brandTarget.value;
+        brandTom.createItem();
+
+        if (this.brandTarget.value !== before) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+    }
+
+    _puzzleErrorShown() {
+        return this.element.querySelector('.js-puzzle-required-error') !== null;
+    }
+
+    /**
+     * The puzzles of a brand the player chose. Until they are here Puzzle shows the loading sign and Enter waits
+     * (_holdEnter()); what is typed meanwhile stays.
+     */
+    _fetchPuzzlesForPlayer(brandValue) {
+        const puzzleTom = this.puzzleTarget.tomselect;
+        this._endPuzzleWait();
+
+        const wait = { enter: null, timer: null };
+        wait.timer = setTimeout(() => this._endPuzzleWait(wait), PUZZLE_WAIT_MS);
+        this._puzzleWait = wait;
+        puzzleTom.loading = 1;
+        puzzleTom.wrapper.classList.add(puzzleTom.settings.loadingClass);
+
+        if (this._cursorIn(this.puzzleTarget)) {
+            puzzleTom.refreshOptions(true);
+        }
+
+        return this.fetchPuzzleOptions(brandValue, false, wait);
+    }
+
+    /**
+     * The wait is over: no loading sign, Enter works at once again. `wait` = only if it is still this one
+     */
+    _endPuzzleWait(wait = this._puzzleWait) {
+        if (!wait || wait !== this._puzzleWait) {
+            return;
+        }
+
+        clearTimeout(wait.timer);
+        wait.enter = null;
+        this._puzzleWait = null;
+
+        const puzzleTom = this.hasPuzzleTarget ? this.puzzleTarget.tomselect : null;
+
+        if (puzzleTom) {
+            puzzleTom.loading = 0;
+            puzzleTom.wrapper.classList.remove(puzzleTom.settings.loadingClass);
+
+            if (puzzleTom.isOpen) {
+                puzzleTom.refreshOptions(false);
+            }
+        }
+    }
+
+    /**
+     * Enter on a typed name while the brand's puzzles are on their way: the list cannot say yet whether the puzzle is
+     * there, and Enter would add it a second time. It is done once the list is here (_takePuzzles()).
+     */
+    _holdEnter(event) {
+        const text = this.puzzleTarget.tomselect?.inputValue() ?? '';
+
+        if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229 || !this._puzzleWait || text === '') {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+        this._puzzleWait.enter = { event, text };
+    }
+
+    /**
+     * The puzzles of the brand the player chose are here: only added, nothing typed or chosen meanwhile is cleared. A name
+     * typed and left becomes the puzzle that has exactly it (_onlyPuzzleNamed()) unless more of the new puzzle than its
+     * pieces is filled in. The list opens only under the cursor.
+     */
+    _takePuzzles(data, wait) {
+        const puzzleTom = this.puzzleTarget.tomselect;
+        const enter = wait.enter;
+        const cursorHere = this._cursorIn(this.puzzleTarget);
+
+        puzzleTom.addOptions(data.results);
+        this._endPuzzleWait(wait);
+        this._fitListToSharedCode();
+
+        const typed = puzzleTom.getValue();
+
+        if (typed && !this.uuidRegex.test(typed) && !this._newPuzzleFieldsFilled(this._piecesInput())) {
+            const existing = this._onlyPuzzleNamed(typed, data.results);
+
+            if (existing !== null && puzzleTom.options[existing]) {
+                puzzleTom.setValue(existing);
+                puzzleTom.removeOption(typed, true);
+            }
+        }
+
+        if (!cursorHere || !this._cursorIn(this.puzzleTarget)) {
+            return;
+        }
+
+        const text = puzzleTom.inputValue();
+        // Never over "This field is required!": there the list waits for a tap or a key
+        puzzleTom.refreshOptions(text !== '' || !this._puzzleErrorShown());
+
+        if (enter && enter.text === text) {
+            puzzleTom.onKeyDown(enter.event);
+        }
     }
 
     _onPuzzleConnect(event) {
@@ -744,6 +932,12 @@ export default class extends Controller {
     }
 
     onBrandValueChanged(value) {
+        const byPlayer = this._brandTyped || this._cursorIn(this.brandTarget);
+        this._brandTyped = false;
+        // What is still on its way belongs to the brand before
+        this._puzzleRequest++;
+        this._endPuzzleWait();
+
         // Another brand chosen: a suggestion for the one before is moot
         this._removeBrandSuggestion();
 
@@ -758,6 +952,12 @@ export default class extends Controller {
             this.puzzleTarget.tomselect.clear();
             this._brandChanging = false;
             this.initialBrandValue = value;
+
+            if (byPlayer) {
+                // Typing starts before the new list is here: never among the puzzles of the brand before
+                this.puzzleTarget.tomselect.clearOptions();
+                this.initialPuzzleValue = '';
+            }
         }
 
         if (this._sharedCode?.rejected && !this._sharedCode.chosen) {
@@ -767,10 +967,16 @@ export default class extends Controller {
         if (value) {
             this.enablePuzzleField();
 
-            if (this.uuidRegex.test(value)) {
-                this.fetchPuzzleOptions(value, true);
-            } else {
+            if (!this.uuidRegex.test(value)) {
                 this.onNewBrandCreated();
+            } else if (byPlayer) {
+                this._fetchPuzzlesForPlayer(value);
+            } else {
+                this.fetchPuzzleOptions(value, true);
+            }
+
+            if (byPlayer) {
+                this._moveOnToPuzzle();
             }
         } else {
             this.disablePuzzleField();
@@ -824,7 +1030,10 @@ export default class extends Controller {
         }
     }
 
-    fetchPuzzleOptions(brandValue, openDropdown) {
+    /**
+     * `wait`: the player chose the brand (_fetchPuzzlesForPlayer()) - the list joins what is typed meanwhile
+     */
+    fetchPuzzleOptions(brandValue, openDropdown, wait = null) {
         const fetchUrl = this.brandTarget.getAttribute('data-fetch-url');
 
         if (this.uuidRegex.test(brandValue)) {
@@ -832,9 +1041,16 @@ export default class extends Controller {
             const url = new URL(fetchUrl, window.location.href);
             url.searchParams.set('brand', brandValue);
 
+            const request = ++this._puzzleRequest;
+            const isLatest = () => request === this._puzzleRequest && this.brandTarget.value === brandValue;
+
             // Store the promise so it can be awaited by barcode scan handler
-            this._puzzleOptionsFetchPromise = fetch(url)
+            const promise = fetch(url)
                 .then(response => {
+                    if (!isLatest()) {
+                        return null;
+                    }
+
                     if (response.status === 404) {
                         this.onNewBrandCreated();
                         this._restoreTypedPuzzle();
@@ -850,7 +1066,13 @@ export default class extends Controller {
                     return response.json();
                 })
                 .then(data => {
-                    if (data) {
+                    if (data && !isLatest()) {
+                        return null;
+                    }
+
+                    if (data && wait) {
+                        this._takePuzzles(this.withOwnPuzzle(data, brandValue), wait);
+                    } else if (data) {
                         const existingValue = this.puzzleTarget.tomselect.getValue();
 
                         this.updatePuzzleSelectValues(this.withOwnPuzzle(data, brandValue), openDropdown);
@@ -875,13 +1097,21 @@ export default class extends Controller {
                 })
                 .catch(error => {
                     console.error('There has been a problem with your fetch operation:', error);
-                    this._restoreTypedPuzzle();
+
+                    if (isLatest()) {
+                        this._restoreTypedPuzzle();
+                    }
                 })
                 .finally(() => {
-                    this._puzzleOptionsFetchPromise = null;
-                });
+                    this._endPuzzleWait(wait);
 
-            return this._puzzleOptionsFetchPromise;
+                    if (this._puzzleOptionsFetchPromise === promise) {
+                        this._puzzleOptionsFetchPromise = null;
+                    }
+                });
+            this._puzzleOptionsFetchPromise = promise;
+
+            return promise;
         }
 
         return Promise.resolve(null);
@@ -924,7 +1154,7 @@ export default class extends Controller {
         puzzleTomSelect.addOptions(data);
         this._fitListToSharedCode();
         // Never over "This field is required!": there the list waits for a tap or a key
-        puzzleTomSelect.refreshOptions(openDropdown && !this.element.querySelector('.js-puzzle-required-error'));
+        puzzleTomSelect.refreshOptions(openDropdown && !this._puzzleErrorShown());
     }
 
     onNewBrandCreated() {
@@ -1018,7 +1248,9 @@ export default class extends Controller {
         if (this.initialBrandValue) {
             // An option in the data (the add form's stand-in for a typed brand) - getOption() only finds rendered ones
             if (!this.brandTarget.tomselect.options[this.initialBrandValue] && !this.uuidRegex.test(this.initialBrandValue)) {
+                this._restoring = true;
                 this.brandTarget.tomselect.createItem(this.initialBrandValue);
+                this._restoring = false;
 
                 if (this.initialPuzzleValue) {
                     this.puzzleTarget.tomselect.createItem(this.initialPuzzleValue);

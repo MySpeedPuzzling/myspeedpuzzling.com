@@ -342,6 +342,19 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** Jan. A white one over the whole width did not read as a button, a red one stood out too much and gets
   tapped by mistake; without it people are stuck.
 
+### The cursor after a brand (28 December)
+
+- **What:** as soon as a brand is chosen the cursor is in Puzzle and its list shows the loading sign. Enter on a typed name waits
+  for the list, at most 10 seconds. A player who has gone on to another field stays there; the name they typed becomes the brand's
+  puzzle only if exactly one has exactly that name (capitals and spaces aside, and the pieces if they are filled in).
+- **The problem:** the cursor stayed in Brand until the brand's puzzles were here. On a slow connection the puzzle's name was
+  typed into Brand and became a new brand in place of the chosen one; and who was already typing the time was taken back to Puzzle.
+- **Why this one:** ours: people type on without looking. Enter waits, because before the list is here nobody can tell whether the
+  puzzle is in it, and it would be added a second time. The one exact name is chosen for the same reason, as "Did you mean" does.
+- **On a phone** the cursor moves only when it is in Brand, so no keyboard opens after a scan.
+- **When the list does not come** the typed name stays and nothing is added by itself; "Add as a new puzzle" is there to tap.
+- **Turned down:** Puzzle locked until the list is here (the typed letters would be lost); choosing the nearest name for the player.
+
 ### Collections in the add form without a membership (`pcol`, 26 December, live)
 
 - **What:** only the main collection, with the way to the membership. **Why this one:** ours: it was meant so and had broken.

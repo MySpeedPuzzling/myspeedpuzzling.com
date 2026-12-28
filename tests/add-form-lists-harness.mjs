@@ -164,6 +164,12 @@ globalThis.fetch = async (url, init = {}) => {
 
     if (target.includes('puzzle-by-brand')) {
         world.puzzleFetches = (world.puzzleFetches ?? 0) + 1;
+        const own = world.puzzleAnswers.shift();
+        if (own) {
+            // This request's own answer: {delayMs, status, results} or {hang: true}
+            await delay(own.hang ? 10 ** 9 : own.delayMs ?? 0);
+            return { ok: (own.status ?? 200) === 200, status: own.status ?? 200, json: async () => ({ results: structuredClone(own.results ?? []) }) };
+        }
         if (world.puzzleAnswer === 'network') { await delay(world.puzzleDelayMs ?? 0); throw new TypeError('Failed to fetch'); }
         if (world.puzzleAnswer === 500) { await delay(world.puzzleDelayMs ?? 0); return { ok: false, status: 500, json: async () => null }; }
         if (world.puzzleDelayMs) { await delay(world.puzzleDelayMs); }
@@ -287,6 +293,7 @@ function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', 
                 data-time-form-autocomplete-target="puzzle">
             <div class="d-none" data-time-form-autocomplete-target="newPuzzle">
                 <input type="text" id="pieces" name="puzzle_add_form[puzzlePiecesCount]">
+                <input type="text" name="puzzle_add_form[puzzleBrandCodes][0]">
                 ${scan.ean}
                 <select name="puzzle_add_form[alternativeNames][0][language]"><option value="en" selected>en</option></select>
             </div>
@@ -528,7 +535,7 @@ async function sharedCodeScenario(item, form, application) {
 }
 
 // A brand chosen like a person does it and then keys, wherever the cursor is, while the brand's puzzles are on their way
-// (`puzzleDelayMs`): `steps` = {choose: name, by: 'tap'|'enter'} | {keys: text} | {press: key} | {wait: ms} | {tap: 'time'}
+// (`puzzleDelayMs`): `steps` = {choose: name, by: 'tap'|'enter'} | {into: 'brand'|'puzzle'} | {keys: text} | {pieces} | {brandCode} | {press: key} | {wait: ms} | {tap: 'time'} | {leave: true} (to no field)
 async function keysScenario(item, form, application) {
     const tom = (name) => form.querySelector(`[name="puzzle_add_form[${name}]"]`).tomselect;
     const CODES = { Enter: 13, Backspace: 8, ArrowDown: 40, Escape: 27, Tab: 9 };
@@ -566,8 +573,12 @@ async function keysScenario(item, form, application) {
                 option.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
             }
         }
+        if (step.into) { tom(step.into).focus(); await wait(20); }
         if (step.keys) { keys(step.keys); }
+        if (step.pieces) { form.querySelector('input[name$="[puzzlePiecesCount]"]').value = step.pieces; }
+        if (step.brandCode) { form.querySelector('input[name*="[puzzleBrandCodes]"]').value = step.brandCode; }
         if (step.press) { press(step.press); }
+        if (step.leave) { window.document.activeElement.blur(); }
         if (step.tap) { form.querySelector(`#${step.tap}`).focus(); }
         await wait(step.wait ?? 20);
         await settle();
@@ -577,6 +588,7 @@ async function keysScenario(item, form, application) {
             cursor: cursor(),
             brand: (tom('brand').options[sent.brand]?.name ?? sent.brand) || null,
             brandText: tom('brand').control_input.value,
+            puzzleValue: sent.puzzle ?? '',
             puzzle: (tom('puzzle').options[sent.puzzle]?.name ?? sent.puzzle) || null,
             puzzleText: tom('puzzle').control_input.value,
             brandOpen: tom('brand').isOpen,
@@ -585,6 +597,8 @@ async function keysScenario(item, form, application) {
             loading: tom('puzzle').wrapper.classList.contains('loading'),
             newPuzzleShown: !form.querySelector('[data-time-form-autocomplete-target="newPuzzle"]').classList.contains('d-none'),
             puzzleFetches: world.puzzleFetches,
+            time: form.querySelector('#time').value,
+            suggestion: form.querySelector('.js-brand-suggestion-accept')?.textContent ?? null,
         });
     }
 
@@ -598,7 +612,7 @@ async function scenario(item) {
     freshWindow();
     world.links = [];
     world.realDisconnect = !!item.reconnectAtMs;
-    world.fetched = []; world.puzzleResults = item.puzzleResults ?? null; world.brandsOverride = item.brands ?? null; world.puzzleAnswer = item.puzzleAnswer ?? null; world.puzzleDelayMs = item.puzzleDelayMs ?? 0; world.puzzleFetches = 0; world.eanAnswers = [...(item.eanAnswers ?? [])];
+    world.fetched = []; world.puzzleResults = item.puzzleResults ?? null; world.brandsOverride = item.brands ?? null; world.puzzleAnswer = item.puzzleAnswer ?? null; world.puzzleDelayMs = item.puzzleDelayMs ?? 0; world.puzzleFetches = 0; world.puzzleAnswers = [...(item.puzzleAnswers ?? [])]; world.eanAnswers = [...(item.eanAnswers ?? [])];
     world.answers = {
         brands: item.brandAnswers ?? [{ status: 200, body: { options: item.brands ?? BRANDS }, delayMs: item.brandDelayMs ?? 0 }],
         competitions: item.competitionAnswers ?? [{ status: 200, body: COMPETITIONS, delayMs: item.competitionDelayMs ?? 0 }],
@@ -759,7 +773,10 @@ async function scenario(item) {
         }
 
         if (item.blur) {
-            // What leaving the field does (createOnBlur) - jsdom fires no blur for a focus it never gave
+            // What leaving the field does (createOnBlur): the cursor goes, and Tom Select hears of it (it asks whether the
+            // page has the focus, which jsdom denies) - jsdom fires no blur for a focus it never gave
+            window.document.hasFocus = () => true;
+            brandTom.control_input.blur();
             brandTom.onBlur();
             facts.typedTextAfterBlur = brandTom.control_input.value;
             await settle();

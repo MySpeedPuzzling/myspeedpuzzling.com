@@ -114,7 +114,7 @@ player's card has the same shape for its numbers and its four buttons. Everywher
 there, "+2 • solved 1×" stays whole.
 
 **The two buttons** stand in one row, one under the other only where the words do not fit. On a computer the row whose card is open has
-a pale grey ground. **No ring after a tap or a click** (`focusOn()`): the focus goes back to what opened the card or the picture, but
+a pale grey ground. **No ring after a tap or a click** (`giveFocus()`): the focus goes back to what opened the card or the picture, but
 the ring is only for the keyboard. That ground is for rows of a list (`.puzzle-row`, `.result-row`, `.times-row`; one's own row of a Times
 board keeps its colour), not for a cell, a photo or a line of text.
 

@@ -2760,7 +2760,7 @@ badges:
     "title": "Drei Dinge, die Mitglieder am meisten lieben"
     "difficulty":
       "title": "Wisse, wie schwer ein Puzzle ist"
-      "text": "Die Schwierigkeit jedes Puzzles, deine Leistungsstufe und wie lange ein Puzzle bei dir dauern sollte, noch bevor du die Schachtel öffnest."
+      "text": "Die Schwierigkeit jedes Puzzles, deine Skill-Stufe und wie lange ein Puzzle bei dir dauern sollte, noch bevor du die Schachtel öffnest."
       "predicted": "Deine voraussichtliche Zeit: %time%"
     "progress":
       "title": "Sieh, wie du schneller wirst"
@@ -2789,7 +2789,7 @@ badges:
         "title": "Puzzle-Schwierigkeit überall"
         "text": "Ein Schwierigkeitssymbol bei jedem Puzzle, ein Schwierigkeitsfilter und Sortierung nach leichtesten oder schwersten zuerst."
       "predictions":
-        "title": "Deine Leistungsstufe und voraussichtliche Zeiten"
+        "title": "Deine Skill-Stufe und voraussichtliche Zeiten"
         "text": "Wie lange ein Puzzle bei dir dauern sollte, allein oder mit deinem Paar oder Team, und ob du es geschlagen hast, sobald du deine Zeit einträgst."
       "statistics":
         "title": "Statistiken mit Diagrammen und Filtern"
@@ -3513,7 +3513,7 @@ badges:
         <li>Wer ein Ergebnis sehen kann – auch Personen ohne Konto –, sieht, wie oft ihm applaudiert wurde und wer applaudiert hat: Ihr Name erscheint dort und in der Benachrichtigung an den Besitzer des Ergebnisses nur, wenn Ihr Profil öffentlich ist oder Sie ihnen erlaubt haben, Sie zu sehen – sonst werden Sie nur mitgezählt – und nie einem Spieler, der Sie blockiert hat.</li>
         <li>Der Besitzer des Ergebnisses erfährt von Applaus in seinen Benachrichtigungen und, wenn er Push-Benachrichtigungen nutzt, auf seinem Telefon; beides lässt sich in den Einstellungen abschalten.</li>
         <li>Sie können Ihren Applaus jederzeit zurücknehmen. Er ist Teil Ihres Datendownloads und wird mit Ihrem Konto oder mit dem Ergebnis gelöscht.</li>
-        <li>Wenn Sie ein Puzzle schneller legen als die Bestzeit anderer Spieler bei diesem Puzzle, können bis zu zehn von ihnen, die Ihnen folgen, eine Benachrichtigung mit Ihrem Namen und Ihrer Zeit bekommen – nur wenn Ihr Profil öffentlich ist und Sie sich nicht von den Ranglisten abgemeldet haben. Sie können diese Benachrichtigungen abschalten.</li>
+        <li>Wenn Sie ein Puzzle schneller legen als die Bestzeit anderer Spieler bei diesem Puzzle, können bis zu zehn von ihnen, die Ihnen folgen, eine Benachrichtigung mit Ihrem Namen und Ihrer Zeit bekommen – nur wenn Ihr Profil öffentlich ist und Sie sich nicht von den Ranglisten abgemeldet haben. Die Empfänger können diese Benachrichtigungen abschalten.</li>
         <li>Das Story-Bild eines Ergebnisses entsteht erst, wenn Sie es teilen möchten, nur für Ihre eigenen öffentlichen Ergebnisse, und nur Sie können es teilen. Wir bewahren das Bild höchstens 48 Stunden auf unseren Servern auf.</li>
     </ul>
     <h3 class="h5">Kommentare zu Ergebnissen</h3>

@@ -60,7 +60,7 @@
 "top_bar":
   "label": "Menú principal"
   "your_puzzling": "Tu actividad"
-  "your_puzzles": "Tus puzles"
+  "your_puzzles": "Tus puzzles"
   "account": "Cuenta"
   "help": "Ayuda"
   "take_part": "Participa"
@@ -2803,7 +2803,7 @@ badges:
         "text": "Cuánto debería llevarte un puzzle, solo o con tu pareja o equipo, y si lo has superado al añadir tu tiempo."
       "statistics":
         "title": "Estadísticas con gráficos y filtros"
-        "text": "Tus puzles día a día, mes a mes: mejores marcas, tiempos medios, récords, cómo los hiciste y puzles, piezas, tiempo y días frente al periodo anterior, con filtros por tamaño, marca, primeros intentos, eventos, tus propias fechas o tus propios campos."
+        "text": "Tus puzzles día a día, mes a mes: mejores marcas, tiempos medios, récords, cómo los hiciste y puzzles, piezas, tiempo y días frente al periodo anterior, con filtros por tamaño, marca, primeros intentos, eventos, tus propias fechas o tus propios campos."
         "short": "Gráficos, mejores marcas y filtros"
       "leaderboard_chart":
         "title": "Dónde estás en cada puzzle"
@@ -13329,8 +13329,8 @@ player_timezone:
     label: "Zona horaria"
     help: "Permite que MySpeedPuzzling muestre tus tiempos según tu hora local. Solo tú la ves."
     placeholder: "Elige tu zona horaria"
-    detected: "Detectada por tu navegador: se guarda cuando guardes tu perfil."
-    detected_app: "Detectada por tu teléfono: se guarda cuando guardes tu perfil."
+    detected: "Detectada por tu navegador: se guardará cuando guardes tu perfil."
+    detected_app: "Detectada por tu teléfono: se guardará cuando guardes tu perfil."
     region:
         europe: "Europa"
         america: "América"
@@ -14826,7 +14826,7 @@ sandbox_gate:
     image_alt: "Piezas de puzle jugando en un arenero junto a un cartel de zona de pruebas"
 player_country:
     placeholder: "Elige tu país"
-    suggested: "Creemos que eres de: %country%. Si no, cámbialo: se guarda cuando guardes tu perfil."
+    suggested: "Creemos que eres de: %country%. Si no, cámbialo: se guardará cuando guardes tu perfil."
 
 event_result_claim:
     button: "Este era mi equipo"

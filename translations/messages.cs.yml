@@ -32,6 +32,22 @@
   "for_organizers": "Pro organizátory"
   "feature_requests": "Návrhy funkcí"
   "community": "Komunita"
+"appearance":
+  "title": "Vzhled"
+  "auto": "Automatický"
+  "light": "Světlý"
+  "dark": "Tmavý"
+  "follows":
+    "phone": "Podle tvého telefonu"
+    "device": "Podle tvého zařízení"
+  "only":
+    "browser": "Jen v tomto prohlížeči."
+    "phone": "Jen v tomto telefonu."
+    "device": "Jen v tomto zařízení."
+  "now_follows":
+    "phone": "Tmavý vzhled se teď řídí tvým telefonem."
+    "device": "Tmavý vzhled se teď řídí tvým zařízením."
+  "change": "Změnit"
 "accessibility":
   "toggle_navigation": "Přepnout navigaci"
   "barcode_scanner": "Skenovat čárový kód"

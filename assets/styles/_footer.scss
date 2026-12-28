@@ -308,6 +308,28 @@ $footer-rule-color:    rgba($white, .12);
   justify-self: end;
 }
 
+.footer-language:has(> .footer-appearance) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+// Two of them beside the copyright are too much for a phone: they stand on a line of their own, as the first
+.footer-bar-inner:has(.footer-appearance) {
+  @include media-breakpoint-down(md) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "language"
+      "legal"
+      "copy";
+    row-gap: .625rem;
+
+    > .footer-language {
+      justify-self: start;
+    }
+  }
+}
+
 .footer-language-toggle {
   display: inline-flex;
   align-items: center;
@@ -319,6 +341,7 @@ $footer-rule-color:    rgba($white, .12);
   background: transparent;
   color: $footer-link-color;
   font-size: inherit;
+  text-decoration: none;
 
   &:hover {
     border-color: rgba($white, .3);

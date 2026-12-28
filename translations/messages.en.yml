@@ -33,6 +33,23 @@ menu:
     feature_requests: "Feature Requests"
     community: "Community"
 
+appearance:
+    title: "Appearance"
+    auto: "Automatic"
+    light: "Light"
+    dark: "Dark"
+    follows:
+        phone: "Follows your phone"
+        device: "Follows your device"
+    only:
+        browser: "Only in this browser."
+        phone: "Only on this phone."
+        device: "Only on this device."
+    now_follows:
+        phone: "Dark now follows your phone."
+        device: "Dark now follows your device."
+    change: "Change"
+
 accessibility:
     toggle_navigation: "Toggle navigation"
     barcode_scanner: "Scan barcode"

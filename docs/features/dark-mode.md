@@ -1,8 +1,7 @@
 # The dark look
 
 What the website does (as built). The apps' own bars and screens: `docs/features/mobile-apps/dark-mode.md` (comes with their
-part). Closed for everybody today: `DARK_MODE` in [feature_flags.md](feature_flags.md). The dark sheet itself, the page
-"Appearance" and the first message are not built yet.
+part). Closed for everybody today: `DARK_MODE` in [feature_flags.md](feature_flags.md).
 
 Decided by Jan, 2026-12-27: dark blue; it follows the device by itself; the choice Automatic / Light / Dark is kept per phone
 or browser, never on the account.
@@ -71,7 +70,37 @@ cookie `msp_look` (`Value\AppearanceCookie`): one word, a year, nothing about an
 404 while the look is not open for this person. No CSRF token: a stranger could at most change a colour, and the token would
 start a session for every guest.
 
-**Shared caches.** A guest's page may be stored for everybody (`AnonymousCacheHeadersSubscriber`). Automatic is the same page
+### The page
+
+"Appearance" (`settings_appearance`, `templates/settings/appearance.html.twig`): Automatic, Light, Dark, one under another with
+a big mark. Each is a button that saves at once, also without a script; Turbo replaces the page, so Back never walks through the
+choices. For everybody, the one page of the settings without an account: a guest gets it without the list of settings. 404 while
+the look is not open for this person; search engines are told not to list it.
+
+What leads there, all only while the look is open for the person:
+
+- the foot of every page of the website, beside the language - not on a page that never turns, where it would seem to do nothing;
+- the apps' menu, in a card of its own above "Language" (the new one and today's, which a 1.4.0 app still shows while
+  `SIDE_MENU_*` is off), with the choice quietly before the arrow. The word is there whole or not at all;
+- Settings, in the list and beside its pages.
+
+The menu stays loaded behind the page and a page is kept for Back, so the choice shown there is read again from the cookie
+whenever it comes in front (`chosen_look_controller.js`).
+
+### The message
+
+"Dark now follows your phone." + "Change" (`dark_notice_controller.js`): once per phone or browser, the first time a page is dark
+because the device is. The server sends it only with a page that can turn and only while nobody has chosen here
+(`PageAppearance::mayTellThatItFollows()`); never on the page Appearance or in a sheet of the apps. The script shows it once the
+page has been in front for two seconds, nothing is open, nobody types and no other message is there; where an announcement
+is on its way the next page tells. That it was told is kept in `localStorage` (`msp:dark-told`), not in a cookie: the server never
+needs it. Where nothing can be kept it never comes.
+
+"Phone" up to 575.98 px, "device" on everything wider.
+
+### Shared caches
+
+A guest's page may be stored for everybody (`AnonymousCacheHeadersSubscriber`). Automatic is the same page
 for all; a request that carries `msp_look` is answered `private`. Today nothing in front of the site stores pages. Whoever
 turns that on also has to keep requests with this cookie away from the stored pages ([seo/cloudflare.md](seo/cloudflare.md)).
 

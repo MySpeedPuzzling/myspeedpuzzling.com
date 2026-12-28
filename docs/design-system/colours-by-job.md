@@ -34,6 +34,7 @@ Ask what the place is.
 | the chosen tab | no ground: words `$ink`, under them 3 px `$primary` | |
 | **A word or an icon** | | |
 | names, titles, numbers | `$ink` | `$gray-900` |
+| a word on a ground in a word's colour (`$ink`, `$success-ink`: a pressed chip); that ground is light in the dark | `$on-ink` | white |
 | sentences | `$text` | `$gray-700` |
 | a small grey word | `$text-soft` | its own |
 | words in a locked field | `$text-soft` | its own |

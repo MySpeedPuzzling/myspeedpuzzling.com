@@ -13938,7 +13938,7 @@ insights:
             first_short: "1.º"
             faster: "Un %percent% % más rápido que el primer intento"
             same: "Tan rápido como el primer intento"
-            longer: "Un %percent% % más de tiempo que el primer intento"
+            longer: "Un %percent% % más de tiempo que en el primer intento"
             axis: "↑ más tiempo · ↓ más rápido"
     rating:
         ask: "¿Dónde puedo ganar puntos de rating?"

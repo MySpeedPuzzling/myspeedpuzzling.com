@@ -4,6 +4,10 @@
 // and the chart rows (puzzle/_popular_row.html.twig). Direction "A · Chart" (Jan 2026-12-07): quiet, compact, pictures
 // at their own shape, no shadows, no washes.
 
+// Words on a tint of their own colour
+$popular-coral-word: mix($primary, $black, 70%) !default;
+$popular-green-word: mix($success, $black, 60%) !default;
+$popular-initials-word: mix($primary, $black, 78%) !default;
 $popular-muted: $text-soft;
 $popular-hairline: $line;
 
@@ -65,18 +69,18 @@ $popular-hairline: $line;
 
 .popular-chip-event {
     background: mix($primary, $card, 12%);
-    color: mix($primary, $black, 70%);
+    color: $popular-coral-word;
 
     &:hover {
         background: mix($primary, $card, 20%);
-        color: mix($primary, $black, 70%);
+        color: $popular-coral-word;
     }
 }
 
 .popular-chip-trending,
 .popular-chip-new-this-week {
     background: mix($success, $card, 14%);
-    color: mix($success, $black, 60%);
+    color: $popular-green-word;
 }
 
 // ---- the strips -------------------------------------------------------------------------------------------------------
@@ -306,7 +310,7 @@ a.popular-event-link:hover .popular-event-name {
 .popular-event-initials {
     border: 0;
     background: mix($primary, $card, 10%);
-    color: mix($primary, $black, 78%);
+    color: $popular-initials-word;
     font-size: .875rem;
     font-weight: $font-weight-semibold;
 }

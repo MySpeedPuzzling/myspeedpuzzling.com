@@ -257,6 +257,27 @@ const scenarios = {
         return { afterFirst, afterSecond };
     },
 
+    // A modal says `window` the moment it starts to open (Bootstrap marks <body> before the fade), Back is held once it is
+    // there, and `window` ends with the last of it; a dropdown is no window (rc-fixes.md "A window inside a sheet")
+    async overlayWindow() {
+        await puzzlePage('<div class="modal" id="modal"></div><button id="toggle"></button>' + OVERLAY);
+        const modal = document.getElementById('modal');
+        const toggle = document.getElementById('toggle');
+        document.body.classList.add('modal-open');
+        await settle(1);
+        modal.classList.add('show');
+        modal.dispatchEvent(new CustomEvent('shown.bs.modal', { bubbles: true }));
+        await settle(1);
+        globalThis.reply();
+        document.body.classList.remove('modal-open');
+        modal.dispatchEvent(new CustomEvent('hidden.bs.modal', { bubbles: true }));
+        await settle(1);
+        toggle.dispatchEvent(new CustomEvent('shown.bs.dropdown', { bubbles: true }));
+        toggle.dispatchEvent(new CustomEvent('hidden.bs.dropdown', { bubbles: true }));
+
+        return { said: globalThis.sent.map(({ data }) => [data.open, data.window]) };
+    },
+
     // A <dialog> closes and a script takes it out of the page in the same moment, or leaves it there: Back is released
     // either way, said once each time (jsdom has no modal dialogs: opened and closed as a browser does it, `toggle` and
     // `close` fired at the dialog afterwards)

@@ -46,6 +46,8 @@ installed version.
   [referral-program.md](../referral-program.md) "In the apps"
 - The colours the apps draw themselves (bars, badges, error screens) are kept in one place per app, the groundwork for the
   dark theme: `Palette.swift` and `res/values/palette.xml`. Nothing looks different *(both)*
+- A window inside a sheet, like the terms over the sign-up form: its text scrolls, a pull no longer closes the sheet, and Back
+  closes the window first, so what was typed stays *(Android)* - [rc-fixes.md](rc-fixes.md) "A window inside a sheet"
 - The questions for the camera and the microphone name what online competitions use today: the camera for the live video
   of a solve and on the Stage, the microphone in the Lounge, on the Stage and in the microphone test. Both still named the live studio, which is
   retired; six languages, and the Notes for Review say the same (`ios/fastlane/metadata/review_information/notes.txt`).

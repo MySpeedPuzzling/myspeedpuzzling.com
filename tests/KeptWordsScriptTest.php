@@ -52,6 +52,25 @@ final class KeptWordsScriptTest extends TestCase
         self::assertSame('', self::$facts['noAnswer'], 'It may have been sent');
     }
 
+    /**
+     * Feedback: the words name the page they were written on; its pictures do not come back, one line says so
+     */
+    public function testFeedbackKeepsItsWordsAndAsksForThePicturesAgain(): void
+    {
+        $draft = static fn (string $words, string $page, bool $again): array => ['words' => $words, 'page' => $page, 'again' => $again];
+
+        self::assertSame($draft('The filter', '/en/puzzle', false), self::$facts['feedback']);
+        self::assertSame($draft('The filter', '/en/puzzle', false), self::$facts['feedbackPicture']);
+        self::assertSame($draft('The filter', '/en/puzzle', true), self::$facts['feedbackPictureGone']);
+        self::assertSame($draft('The filter', '/en/puzzle', true), self::$facts['feedbackStillGone']);
+        self::assertSame($draft('The filter', '/en/puzzle', false), self::$facts['feedbackPictureTakenOut']);
+        self::assertSame($draft('', '/en/events', false), self::$facts['feedbackSent']);
+        self::assertSame($draft('Refused, and more', '/en/events', false), self::$facts['feedbackRefused']);
+        self::assertSame($draft('Refused, and more', '/en/events', true), self::$facts['feedbackRefusedLeft']);
+        self::assertSame(['left' => 1], self::$facts['feedbackWaiting'], 'Send waits for the picture: nothing is sent yet');
+        self::assertSame(['left' => 0], self::$facts['feedbackWaited'], 'Then it goes by itself');
+    }
+
     public function testAnotherAccountNeverSeesThem(): void
     {
         self::assertSame(['words' => '', 'left' => 0], self::$facts['anotherAccount']);

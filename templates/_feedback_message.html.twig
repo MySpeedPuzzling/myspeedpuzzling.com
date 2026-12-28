@@ -1,0 +1,12 @@
+{#
+    The message of the feedback form, the same field in the window and on the page. Its words are kept on this device until
+    they are sent (kept_words_controller.js), with the page they are about and whether pictures were added to them.
+    Needs: feedback_form.
+#}
+{% set profile = logged_user.profile %}
+{{ form_row(feedback_form.message, profile is null ? {} : {attr: feedback_form.message.vars.attr|merge({
+    'data-controller': 'kept-words',
+    'data-kept-words-player-value': profile.playerId,
+    'data-kept-words-place-value': 'feedback',
+    'data-kept-words-also-value': [feedback_form.url.vars.full_name, 'had_screenshots']|json_encode,
+})}) }}

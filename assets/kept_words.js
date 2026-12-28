@@ -1,4 +1,4 @@
-// Short words somebody is writing - a comment on a result or a feature request, a chat message - are kept on this phone or
+// Short words somebody is writing - a comment on a result or a feature request, a chat message, feedback - are kept on this phone or
 // computer until they are sent: Back, a pull down that loads the page again, or a look at somebody's profile no longer
 // loses them. controllers/kept_words_controller.js keeps and puts back, this file is the drawer.
 //

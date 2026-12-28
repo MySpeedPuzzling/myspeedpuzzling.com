@@ -45,6 +45,10 @@
 
     <div class="small text-muted mb-2" aria-live="polite" data-feedback-screenshots-target="status"></div>
 
+    {# Kept with the words of a message not sent yet: the words come back, the pictures do not #}
+    <input type="hidden" name="had_screenshots" value="" autocomplete="off" data-feedback-screenshots-target="had">
+    <p class="small text-muted mb-2" hidden data-feedback-screenshots-target="again">{{ 'feedback.screenshots.again'|trans }}</p>
+
     {{ form_widget(feedback_form.screenshots, {attr: {
         class: 'form-control',
         'data-feedback-screenshots-target': 'input',

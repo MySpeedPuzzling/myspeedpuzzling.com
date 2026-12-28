@@ -1944,6 +1944,7 @@ competition_referees:
   "screenshots":
     "label": "Capturas de pantalla"
     "add": "Añadir captura"
+    "again": "Vuelve a añadir tus capturas de pantalla."
     "help": "Hasta %max% imágenes: una captura a menudo dice más que las palabras."
     "paste_hint": "También puedes pegarla (Ctrl+V) o arrastrarla aquí."
     "privacy": "Solo las ve nuestro equipo. Las capturas pueden mostrar datos personales, como tu correo electrónico; recórtalos si quieres."

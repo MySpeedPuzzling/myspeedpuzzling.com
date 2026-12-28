@@ -1941,6 +1941,7 @@ competition_referees:
   "screenshots":
     "label": "Screenshots"
     "add": "Screenshot hinzufügen"
+    "again": "Bitte füge deine Screenshots noch einmal hinzu."
     "help": "Bis zu %max% Bilder - ein Screenshot sagt oft mehr als Worte."
     "paste_hint": "Du kannst ihn auch einfügen (Strg+V) oder hierher ziehen."
     "privacy": "Nur unser Team sieht sie. Screenshots können persönliche Angaben zeigen, etwa deine E-Mail-Adresse - schneide sie gern heraus."

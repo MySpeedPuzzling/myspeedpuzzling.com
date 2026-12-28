@@ -40,6 +40,7 @@ Date.now = () => realNow() + ahead;
 const { Application } = await import('@hotwired/stimulus');
 const { default: KeptWords } = await import('../assets/controllers/kept_words_controller.js');
 const { default: ResultComments } = await import('../assets/controllers/result_comments_controller.js');
+const { default: FeedbackScreenshots } = await import('../assets/controllers/feedback_screenshots_controller.js');
 const { installKeptWords } = await import('../assets/kept_words.js');
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
@@ -51,6 +52,12 @@ const composer = (player, text) => `<section data-controller="result-comments"><
     <textarea name="text" data-result-comments-target="field" data-controller="kept-words" data-kept-words-player-value="${player}" data-kept-words-place-value="result-r1" data-kept-words-also-value="[&quot;parent&quot;]"
         data-action="input->result-comments#input kept-words:back->result-comments#wordsBack">${text}</textarea><button data-result-comments-target="submit" disabled>Send</button></form></section>`;
 const chat = (player, place) => `<form method="post" action="/chat"><textarea name="message" data-controller="kept-words" data-kept-words-player-value="${player}" data-kept-words-place-value="${place}"></textarea></form>`;
+// _feedback_message.html.twig and _feedback_screenshots.html.twig; `kept` = a picture the server kept with a refused message
+const feedback = (page, { text = '', kept = '' } = {}) => `<form method="post" action="/en/feedback"><textarea name="feedback_form[message]" data-controller="kept-words" data-kept-words-player-value="ada" data-kept-words-place-value="feedback"
+        data-kept-words-also-value="[&quot;feedback_form[url]&quot;,&quot;had_screenshots&quot;]">${text}</textarea><input type="hidden" name="feedback_form[url]" value="${page}">
+    <div data-controller="feedback-screenshots" data-feedback-screenshots-max-value="3"><ul data-feedback-screenshots-target="list">${kept}</ul><input type="hidden" name="had_screenshots" value="" data-feedback-screenshots-target="had">
+    <p id="again" hidden data-feedback-screenshots-target="again">Please add them again</p><input type="file" data-feedback-screenshots-target="input" data-action="change->feedback-screenshots#picked">
+    <button type="button" data-feedback-screenshots-target="addButton">Add</button><p data-feedback-screenshots-target="error"></p></div></form>`;
 
 async function open(body, { viewer = null } = {}) {
     application?.stop();
@@ -71,6 +78,7 @@ async function open(body, { viewer = null } = {}) {
     application.handleError = (error) => { throw error; };
     application.register('kept-words', KeptWords);
     application.register('result-comments', ResultComments);
+    application.register('feedback-screenshots', FeedbackScreenshots);
     await application.start();
     await tick();
     window.document.dispatchEvent(new window.CustomEvent('turbo:load'));
@@ -170,6 +178,42 @@ await open(chat('ada', 'chat-2'));
 facts.otherChat = words();
 await open(chat('ada', 'chat-1'));
 facts.sameChat = words();
+
+const draft = () => ({ words: words(), page: $('[name="feedback_form[url]"]').value, again: !$('#again').hidden });
+const pick = async () => {
+    Object.defineProperty($('input[type=file]'), 'files', { value: [new File(['x'], 'shot.png', { type: 'image/png' })], configurable: true, writable: true });
+    $('input[type=file]').dispatchEvent(new window.Event('change', { bubbles: true }));
+    await tick();
+};
+await fresh(feedback('/en/puzzle'));
+type('The filter');
+await open(feedback('/en/events'));
+facts.feedback = draft();
+await pick();
+facts.feedbackPicture = draft();
+await open(feedback('/en/events'));
+facts.feedbackPictureGone = draft();
+await open(feedback('/en/events'));
+facts.feedbackStillGone = draft();
+await pick();
+$('[data-feedback-screenshots-target=item] button').click();
+await open(feedback('/en/events'));
+facts.feedbackPictureTakenOut = draft();
+send(true);
+await open(feedback('/en/events'));
+facts.feedbackSent = draft();
+await open(feedback('/en/events', { text: 'Refused', kept: '<li data-feedback-screenshots-target="item"></li>' }));
+type('Refused, and more');
+facts.feedbackRefused = draft();
+await open(feedback('/en/events'));
+facts.feedbackRefusedLeft = draft();
+await fresh(feedback('/en/puzzle'));
+type('Its picture is still on its way');
+pick();
+send();
+facts.feedbackWaiting = { left: stored.size };
+await new Promise((resolve) => setTimeout(resolve, 50));
+facts.feedbackWaited = { left: stored.size };
 
 await fresh();
 full = true;

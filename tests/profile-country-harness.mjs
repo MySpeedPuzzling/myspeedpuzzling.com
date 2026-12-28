@@ -69,6 +69,18 @@ seen['left without choosing'] = facts();
 write('fr');
 tom.addItem('fr');
 seen['a country picked'] = facts();
+tom.focus();
+await settle();
+write('c');
+seen['typing over a chosen country'] = facts();
+write('');
+// The emptied input opens the list, and that takes the cursor a tick later
+await settle();
+seen['the typed letter deleted'] = facts();
+write('c');
+tom.blur();
+await settle();
+seen['left, the chosen country stays'] = facts();
 tom.addItem('');
 seen['cleared by the entry'] = facts();
 tom.removeItem('');

@@ -592,6 +592,12 @@
     text-overflow: ellipsis;
 }
 
+// The hint of every field, not the browser's own grey (online events: from March 2027, docs/TODO.md)
+:where(body:not(.links-as-before)) .ts-control > input::placeholder {
+    color: $input-placeholder-color;
+    opacity: 1;
+}
+
 .ts-wrapper.focus {
     border-color: $input-focus-border-color;
 }

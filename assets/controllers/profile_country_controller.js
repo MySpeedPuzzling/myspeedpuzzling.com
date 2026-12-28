@@ -10,8 +10,8 @@ import { guessCountry } from '../country_guess.js';
  * - Searchable with flags; every <option> carries `data-flag` and `data-alias` (the English name, so "Czechia" finds
  *   "Česko"). Countries of "The most common" are listed again under "All countries" - TomSelect shows such an option
  *   in both groups (`.ts-cloned`), and while the player types the copy is hidden so a result is listed once.
- * - "Choose your country" is an entry of the list (it clears the country), but in the field it is only a hint: grey, and
- *   away while something is typed (assets/styles/_profile-completion.scss).
+ * - "Choose your country" is an entry of the list (it clears the country), but in the field it is only a grey hint. It
+ *   and a chosen country step aside while something is typed (assets/styles/_profile-completion.scss).
  * - While no country is saved, preselects a guess and says "We think you're from …" - nothing is stored until the
  *   player saves. The guess: the country of the time zone (the saved one, else the browser's - a device's zone says
  *   where somebody lives far better than the browser language, plenty of people browse in en-US), else the browser's

@@ -11,7 +11,7 @@
     <p class="rp-field__head" aria-hidden="true">
         {# Neither stands where the time does #}
         <span>{% if field.own > 34 %}{{ ('result_page.board.' ~ of.puzzlers)|trans({'%count%': total}) }}{% endif %}</span>
-        <span>{% if field.later > 0 and field.own < 66 %}{{ 'result_page.board.later'|trans({'%count%': field.later}) }}{% endif %}</span>
+        <span class="rp-field__later">{% if field.later > 0 and field.own < 66 %}{{ 'result_page.board.later'|trans({'%count%': field.later}) }}{% endif %}</span>
         <b class="tabular-nums">{{ seconds|plainTime }}</b>
     </p>
     <div class="rp-field__dots">

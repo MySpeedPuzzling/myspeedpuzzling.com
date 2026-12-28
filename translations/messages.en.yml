@@ -14064,6 +14064,10 @@ insights:
         takeaway:
             second: "Your second attempt is <b>%percent%% faster</b> than the first (all solvers: %community%%)."
             fourth: "By the fourth you are <b>%percent%% faster</b>."
+            first_hard_to_beat: "Your first attempts are hard to beat, even for you."
+            but_fourth: "But by the fourth you are <b>%percent%% faster</b>."
+            as_fast: "Your second attempt is as fast as the first."
+            joy: "And a repeat is also for the joy of it."
             selection: "{1}1 puzzle solved more than once in this selection.|[0,Inf[%count% puzzles solved more than once in this selection."
         chart_label: "Your time on each attempt against the first, you and all solvers"
         legend:
@@ -14176,6 +14180,9 @@ insights:
             first: "First attempt"
             first_short: "1st"
             faster: "%percent%% faster than the first attempt"
+            same: "As fast as the first attempt"
+            longer: "%percent%% longer than the first attempt"
+            axis: "↑ longer · ↓ faster"
     rating:
         ask: "Where can I gain rating points?"
         question: "Where can I gain MSP rating points?"

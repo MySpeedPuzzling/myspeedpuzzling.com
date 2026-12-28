@@ -13812,6 +13812,10 @@ insights:
         takeaway:
             second: "2回目は1回目より<b>%percent%%速い</b>です（全パズラー：%community%%）。"
             fourth: "4回目では<b>%percent%%速く</b>なっています。"
+            first_hard_to_beat: "1回目がすでに速いので、自分でも超えるのは簡単ではありません。"
+            but_fourth: "でも4回目では<b>%percent%%速く</b>なっています。"
+            as_fast: "2回目は1回目と同じ速さです。"
+            joy: "それに、もう一度解くこと自体も楽しみのひとつです。"
             selection: "この条件で2回以上解いたパズルは%count%個です。"
         chart_label: "1回目と比べた各回のタイム（あなたと全パズラー）"
         legend:
@@ -13924,6 +13928,9 @@ insights:
             first: "1回目"
             first_short: "1回目"
             faster: "1回目より%percent%%速い"
+            same: "1回目と同じ速さ"
+            longer: "1回目より時間が%percent%%長い"
+            axis: "↑ 長い · ↓ 速い"
     rating:
         ask: "どこでレーティングを上げられる？"
         question: "どこでMSP Ratingのポイントを稼げる？"

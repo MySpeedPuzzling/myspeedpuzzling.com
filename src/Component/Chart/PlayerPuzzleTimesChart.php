@@ -82,9 +82,9 @@ final class PlayerPuzzleTimesChart
         $datasets = [
             [
                 'data' => $chartData,
-                'borderColor' => '#fe4042',
+                'borderColor' => ChartColour::You->value,
                 'borderWidth' => 2,
-                'backgroundColor' => 'rgba(254, 64, 66, 0.2)',
+                'backgroundColor' => 'rgba(232, 72, 75, 0.2)',
                 'fill' => true,
                 'cubicInterpolationMode' => 'monotone',
                 'tension' => 0.4,

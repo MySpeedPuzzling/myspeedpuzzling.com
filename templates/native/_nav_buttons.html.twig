@@ -13,7 +13,7 @@
       2 = `search`: avatar left, a search field filling the middle (opens the site's search), the other actions right;
       3 = `large-title`: a large title left, every action right with the avatar last.
     The top bar of Jan's decision (2026-12-02), for shells that advertise `top-bar` (TopBarCapability): no title text
-    anywhere (layout `no-title` - the page's own <h1> is the title, `<title>` stays for VoiceOver / TalkBack); on the
+    (layout `no-title` - the page's own <h1> is the title, and once it has gone _page_name.html.twig tells the bar its name; `<title>` stays for VoiceOver / TalkBack); on the
     five tab roots the logo left (taps to the Home tab, natively: `data-tab`), then right Search, Messages and
     Notifications (signed in, each with its unread mark - a count badge for shells advertising `nav-badges`) or "Sign in" (a guest), and the menu ☰ rightmost - the More
     page as a sheet (`native_menu`). The player's picture is the Profile tab's icon (auth-state). Every other page:

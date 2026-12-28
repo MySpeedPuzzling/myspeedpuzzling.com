@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests;
+
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\Process;
+
+/**
+ * The scanner's "Puzzle not found" sheet scrolls inside: a refused "Add puzzle" brings its error line into sight, a missing
+ * photo its field (assets/controllers/multiscan_controller.js) - tests/multiscan-refusal-harness.mjs. Every scenario must
+ * report "ok".
+ */
+final class MultiscanRefusalScriptTest extends TestCase
+{
+    public function testEveryScenarioOfTheHarnessPasses(): void
+    {
+        $node = new ExecutableFinder()->find('node');
+
+        self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
+
+        $process = new Process([$node, __DIR__ . '/multiscan-refusal-harness.mjs']);
+        $process->mustRun();
+
+        /** @var array<string, string> $results */
+        $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+
+        self::assertCount(6, $results);
+
+        foreach ($results as $scenario => $result) {
+            self::assertSame('ok', $result, $scenario);
+        }
+    }
+
+    /** What the script looks for is what the template writes */
+    public function testTheErrorLineOfTheSheetCarriesItsMark(): void
+    {
+        self::assertMatchesRegularExpression(
+            '/multiscan-sheet-body">.*\{% if this\.resolveError %\}\s*<div [^>]*data-multiscan-refusal>/s',
+            (string) file_get_contents(__DIR__ . '/../templates/components/MultiscanTray.html.twig'),
+        );
+    }
+}

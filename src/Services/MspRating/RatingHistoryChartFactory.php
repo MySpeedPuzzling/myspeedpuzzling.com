@@ -19,10 +19,9 @@ use Symfony\UX\Chartjs\Model\Chart;
  */
 readonly final class RatingHistoryChartFactory
 {
-    // The site's primary colour ($primary)
-    private const string LINE = '#fe696a';
-    private const string FILL = 'rgba(254, 105, 106, 0.12)';
-    private const string FILL_SMALL = 'rgba(254, 105, 106, 0.14)';
+    private const string LINE = ChartColour::You->value;
+    private const string FILL = 'rgba(232, 72, 75, 0.12)';
+    private const string FILL_SMALL = 'rgba(232, 72, 75, 0.14)';
     private const string INK = ChartColour::Ink->value;
     private const string INK_MUTED = ChartColour::InkSoft->value;
     private const string GRID = ChartColour::Grid->value;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Exceptions\CanNotAssembleEmptyGroup;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
@@ -58,6 +59,27 @@ readonly final class PuzzlersGrouping
         ));
 
         return new PuzzlersGroup(null, $puzzlers);
+    }
+
+    /**
+     * The stored co-puzzlers of a result as the inputs assembleGroup() reads - for an edit that leaves its people as
+     * they are. Whoever tracked it is not among them, assembleGroup() puts them first.
+     *
+     * @return list<string>
+     */
+    public function inputsOf(PuzzleSolvingTime $solvingTime): array
+    {
+        $inputs = [];
+
+        foreach ($solvingTime->team->puzzlers ?? [] as $puzzler) {
+            if ($puzzler->playerId === null) {
+                $inputs[] = $puzzler->playerName ?? '';
+            } elseif ($puzzler->playerId !== $solvingTime->player?->id->toString()) {
+                $inputs[] = '#' . $this->playerRepository->get($puzzler->playerId)->code;
+            }
+        }
+
+        return $inputs;
     }
 
     /**

@@ -2538,8 +2538,6 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
   `convert-to-series` with `keepAsEdition: false` + an edition backfill (survey production first).
 - [ ] Post-launch (~2026-11-09): how often players use S1 (typing an edition), the open short list and "change";
   how many new series-level times stay unmatched per series.
-- [ ] API v1 `PUT /me/solving-times/{timeId}` without `finished_at` removes the stored day, also one the player chose (the API
-  docs say so since 2026-12-28). Should it keep the day? Then leaving the field out can no longer remove one.
 
 ## Organizations and drafts (`docs/features/organizations/README.md`, PR #252)
 

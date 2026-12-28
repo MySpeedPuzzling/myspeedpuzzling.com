@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Api\V1;
 
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
@@ -88,19 +89,134 @@ final class UpdateSolvingTimeEndpointTest extends WebTestCase
         ));
     }
 
-    public function testAnUpdateWithoutADayNeverPutsInToday(): void
+    /**
+     * Left out is not null: a program that changes something else and does not know the day never takes it away
+     *
+     * @param array<string, null|string> $day
+     */
+    #[DataProvider('provideDays')]
+    public function testTheDayStaysWhenLeftOutAndGoesOnlyWithNull(null|string $stored, null|string $storedPrecision, array $day, null|string $then, null|string $thenPrecision): void
     {
         $browser = self::createClient();
         $this->authenticate($browser);
+        $this->database()->update('puzzle_solving_time', ['finished_at' => $stored, 'finished_at_precision' => $storedPrecision], ['id' => PuzzleSolvingTimeFixture::TIME_01]);
 
-        $this->putTime($browser, PuzzleSolvingTimeFixture::TIME_01, ['time' => '00:25:00']);
+        $response = $this->putTime($browser, PuzzleSolvingTimeFixture::TIME_01, ['time' => '00:25:00', ...$day]);
 
         self::assertResponseIsSuccessful();
-        // As documented: left out, the stored day is removed - today's day is for a new result only
-        self::assertNull($this->database()->fetchOne(
-            'SELECT finished_at FROM puzzle_solving_time WHERE id = :id',
-            ['id' => PuzzleSolvingTimeFixture::TIME_01],
-        ));
+        self::assertSame($then === null ? null : $then . 'T00:00:00+00:00', $response['finished_at']);
+        self::assertSame(
+            ['finished_at' => $then === null ? null : $then . ' 00:00:00', 'finished_at_precision' => $thenPrecision, 'seconds_to_solve' => 1500],
+            $this->database()->fetchAssociative(
+                'SELECT finished_at::text, finished_at_precision, seconds_to_solve FROM puzzle_solving_time WHERE id = :id',
+                ['id' => PuzzleSolvingTimeFixture::TIME_01],
+            ),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{null|string, null|string, array<string, null|string>, null|string, null|string}>
+     */
+    public static function provideDays(): iterable
+    {
+        yield 'left out' => ['2026-02-02', null, [], '2026-02-02', null];
+        yield 'null' => ['2026-02-02', null, ['finished_at' => null], null, null];
+        yield 'another day' => ['2026-02-02', null, ['finished_at' => '2026-02-05'], '2026-02-05', null];
+        yield 'left out, only the month is known' => ['2026-02-01', 'month', [], '2026-02-01', 'month'];
+        yield 'left out, none stored: never today' => [null, null, [], null, null];
+    }
+
+    /**
+     * A pair's result changed by one of its people: each field alone, left out / null / with a value. Whatever was not
+     * sent - the partner, the time, the marks, every other column - is as before.
+     */
+    public function testOnlyWhatIsSentChanges(): void
+    {
+        $browser = self::createClient();
+        $this->authenticate($browser);
+        $timeId = PuzzleSolvingTimeFixture::TIME_12;
+        $stored = ['seconds_to_solve' => 3600, 'comment' => 'Ours', 'first_attempt' => true, 'unboxed' => true];
+        $database = $this->database();
+        // Saved once with everything sent - the state every case starts from
+        $this->putTime($browser, $timeId, ['time' => '1:00:00', 'comment' => 'Ours', 'first_attempt' => true, 'unboxed' => true, 'group_players' => ['#player2']]);
+        self::assertResponseIsSuccessful();
+        $before = $this->row($timeId);
+        self::assertSame($stored, array_intersect_key($before, $stored));
+        $partners = $before['team'];
+        self::assertIsString($partners);
+
+        $cases = [
+            'nothing sent' => [[], []],
+            'comment null' => [['comment' => null], ['comment' => null]],
+            'comment' => [['comment' => 'Mine'], ['comment' => 'Mine']],
+            'first try off' => [['first_attempt' => false], ['first_attempt' => false]],
+            'unboxed off' => [['unboxed' => false], ['unboxed' => false]],
+            'time' => [['time' => '1:05:00'], ['seconds_to_solve' => 3900]],
+            // A result without a time is no first try, unless the request says so
+            'time null' => [['time' => null], ['seconds_to_solve' => null, 'first_attempt' => false]],
+            'time null, still a first try' => [['time' => null, 'first_attempt' => true], ['seconds_to_solve' => null]],
+        ];
+
+        foreach ($cases as $case => [$body, $changes]) {
+            $database->update('puzzle_solving_time', ['seconds_to_solve' => 3600, 'comment' => 'Ours', 'first_attempt' => 'true', 'unboxed' => 'true'], ['id' => $timeId]);
+
+            $response = $this->putTime($browser, $timeId, $body);
+
+            self::assertResponseIsSuccessful($case);
+            $after = $this->row($timeId);
+            $expected = [...$stored, ...$changes];
+            self::assertSame($expected, array_intersect_key($after, $stored), $case);
+            self::assertSame($partners, $after['team'], $case);
+            self::assertSame(2, $after['puzzlers_count'], $case);
+            self::assertSame(
+                ['comment' => $expected['comment'], 'first_attempt' => $expected['first_attempt'], 'unboxed' => $expected['unboxed']],
+                ['comment' => $response['comment'], 'first_attempt' => $response['first_attempt'], 'unboxed' => $response['unboxed']],
+                $case,
+            );
+
+            if ($body === []) {
+                self::assertSame($before, $after, 'An empty change changes no column.');
+            }
+        }
+
+        // No sense in null for these three: refused as before, nothing saved
+        $before = $this->row($timeId);
+
+        foreach (['first_attempt', 'unboxed', 'group_players'] as $field) {
+            $this->putTime($browser, $timeId, [$field => null, 'comment' => 'Refused']);
+            self::assertResponseStatusCodeSame(400, $field);
+        }
+
+        self::assertSame($before, $this->row($timeId));
+    }
+
+    public function testThePeopleStayWhenLeftOutAndChangeWhenSent(): void
+    {
+        $browser = self::createClient();
+        $this->authenticate($browser);
+        $timeId = PuzzleSolvingTimeFixture::TIME_12;
+
+        $this->putTime($browser, $timeId, ['group_players' => ['#player2', 'Guest Anna']]);
+        self::assertResponseIsSuccessful();
+        $team = $this->row($timeId);
+        self::assertSame(3, $team['puzzlers_count']);
+        self::assertSame(3600, $team['seconds_to_solve']);
+
+        // Changed by whoever tracked it, then by a partner: the same three people, the guest too
+        $this->putTime($browser, $timeId, ['comment' => 'By the owner']);
+        self::assertResponseIsSuccessful();
+        PatTestHelper::addBearerToken($browser, PatTestHelper::createToken($browser, PlayerFixture::PLAYER_PRIVATE));
+        $this->putTime($browser, $timeId, ['comment' => 'By the partner']);
+        self::assertResponseIsSuccessful();
+        self::assertSame([...$team, 'comment' => 'By the partner'], $this->row($timeId));
+
+        $this->putTime($browser, $timeId, ['group_players' => []]);
+        self::assertResponseIsSuccessful();
+        $solo = $this->row($timeId);
+        self::assertNull($solo['team']);
+        self::assertSame(1, $solo['puzzlers_count']);
+        self::assertSame(PlayerFixture::PLAYER_REGULAR, $solo['player_id']);
+        self::assertSame('By the partner', $solo['comment']);
     }
 
     public function testUpdateKeepsCompetitionAndRoundLink(): void
@@ -547,6 +663,17 @@ final class UpdateSolvingTimeEndpointTest extends WebTestCase
         self::assertSame($explicitCount + 2, $count($seriesPick, '01:06:00'), sprintf('Keeping the explicit link: %d statements.', $explicitCount));
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    private function row(string $timeId): array
+    {
+        $row = $this->database()->fetchAssociative('SELECT * FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]);
+        self::assertNotFalse($row);
+
+        return $row;
+    }
+
     private function scenario(): SeriesEditionScenario
     {
         // A new one every time: the client boots a new kernel for every request after the first
@@ -566,7 +693,7 @@ final class UpdateSolvingTimeEndpointTest extends WebTestCase
     /**
      * @param array<string, mixed> $body
      *
-     * @return array{round_id: null|string, competition_id: null|string, series_id: null|string}
+     * @return array{finished_at: null|string, first_attempt: bool, unboxed: bool, comment: null|string, round_id: null|string, competition_id: null|string, series_id: null|string}
      */
     private function putTime(KernelBrowser $browser, string $timeId, array $body): array
     {
@@ -577,14 +704,14 @@ final class UpdateSolvingTimeEndpointTest extends WebTestCase
             content: (string) json_encode($body),
         );
 
-        /** @var array{round_id: null|string, competition_id: null|string, series_id: null|string} $response */
+        /** @var array{finished_at: null|string, first_attempt: bool, unboxed: bool, comment: null|string, round_id: null|string, competition_id: null|string, series_id: null|string} $response */
         $response = json_decode((string) $browser->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
         return $response;
     }
 
     /**
-     * @param array{round_id: null|string, competition_id: null|string, series_id: null|string} $response
+     * @param array{finished_at: null|string, first_attempt: bool, unboxed: bool, comment: null|string, round_id: null|string, competition_id: null|string, series_id: null|string} $response
      *
      * @return array{round_id: null|string, competition_id: null|string, series_id: null|string}
      */

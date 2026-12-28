@@ -47,6 +47,40 @@ final class BackAfterDeployTests: XCTestCase {
         assertTheMePageAnswers()
     }
 
+    /// Me from another tab goes back to its menu while it is hidden (MeTab): its first visit after a deploy, and nobody has
+    /// seen the page yet. Tapped through quickly, as in the report from a phone (Sentry IOS-19, 2026-12-28)
+    func testMeFromAnotherTabAfterADeploy() {
+        for pause in [0.0, 0.3, 0.8] {
+            open("My data")
+            tell("deploy")
+            for tab in ["Home", "Community"] {
+                app.tabBars.buttons[tab].tap()
+                usleep(UInt32(pause * 1_000_000))
+            }
+            app.tabBars.buttons["Me"].tap()
+            assertTheMePageAnswers()
+        }
+    }
+
+    /// The same, and the player leaves the app before the page is there
+    func testTheAppLeftWhileMeLoadsAfterADeploy() {
+        for pause in [0.0, 0.3, 0.8, 1.5] {
+            open("My data")
+            app.tabBars.buttons["Community"].tap()
+            sleep(2)
+            tell("deploy")
+            app.tabBars.buttons["Me"].tap()
+            usleep(UInt32(pause * 1_000_000))
+            XCUIDevice.shared.press(.home)
+            sleep(2)
+            app.activate()
+            app.tabBars.buttons["Puzzles"].tap()
+            sleep(1)
+            app.tabBars.buttons["Me"].tap()
+            assertTheMePageAnswers()
+        }
+    }
+
     /// The finger goes back: the page that stays answers, and so does the one under it later
     func testACancelledSwipeBackAfterADeploy() {
         open("My data")

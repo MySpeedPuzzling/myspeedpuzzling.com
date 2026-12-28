@@ -60,7 +60,7 @@ final class SideMenuWalkTests: XCTestCase {
 
     /// The row of filters is wider than the screen: a finger there moves the row, never the menu
     func testARowThatSlidesSidewaysKeepsItsFinger() {
-        let pill = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Pieces")).firstMatch
+        let pill = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Pieces")).firstMatch
         XCTAssertTrue(pill.waitForExistence(timeout: 10))
         let before = pill.frame.minX
         let start = pill.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -79,7 +79,7 @@ final class SideMenuWalkTests: XCTestCase {
         line("Events").tap()
         XCTAssertTrue(isClosed(), "the card came back")
         shot("menu-3-page")
-        XCTAssertTrue(app.navigationBars.buttons["Back"].firstMatch.waitForExistence(timeout: 15), "a page inside the tab")
+        XCTAssertTrue(app.navigationBars.buttons["BackButton"].firstMatch.waitForExistence(timeout: 15), "a page inside the tab")
         XCTAssertFalse(menuButton.exists, "no ☰ on a page further inside")
         sleep(2)
         shot("menu-4-page-loaded")

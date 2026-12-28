@@ -13,6 +13,8 @@ final class RootController: UIViewController {
     let clip = UIView()
     /// The menu's page lies in here (SideMenuPage), as wide as the card goes aside
     let menuHost = UIView()
+    /// Behind the clock: the menu's lines go under it when they are scrolled, never through it
+    private let menuClock = UIView()
     private(set) lazy var menuWidth = menuHost.widthAnchor.constraint(equalToConstant: 0)
     /// VoiceOver's two-finger scrub; true when it closed something
     var onAccessibilityEscape: () -> Bool = { false }
@@ -41,6 +43,19 @@ final class RootController: UIViewController {
             menuHost.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             menuHost.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             menuWidth,
+        ])
+
+        menuClock.backgroundColor = Palette.menuGround
+        menuClock.isUserInteractionEnabled = false
+        menuClock.translatesAutoresizingMaskIntoConstraints = false
+        // Above the menu's page, whenever that is put in
+        menuClock.layer.zPosition = 1
+        menuHost.addSubview(menuClock)
+        NSLayoutConstraint.activate([
+            menuClock.topAnchor.constraint(equalTo: menuHost.topAnchor),
+            menuClock.leadingAnchor.constraint(equalTo: menuHost.leadingAnchor),
+            menuClock.trailingAnchor.constraint(equalTo: menuHost.trailingAnchor),
+            menuClock.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
         ])
 
         addChild(content)

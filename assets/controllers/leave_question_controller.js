@@ -37,11 +37,10 @@ export default class extends Controller {
         const listen = (target, name, listener, capture = false) => target.addEventListener(name, listener, { signal, capture });
 
         TOUCHES.forEach((name) => listen(this.element, name, () => { this.before ??= valuesOf(this.element); }, true));
-        ['input', 'change'].forEach((name) => listen(this.element, name, () => {
-            // Edited on, after a "Discard" that led nowhere
-            this.discarded = false;
-            this.holdNativeBack();
-        }));
+        // A finger or a key on the form: it is still the page on the screen, a "Discard" led nowhere. Never by what a script
+        // changes: the next page may be coming in, and in the apps its Back would be held
+        ['pointerdown', 'keydown'].forEach((name) => listen(this.element, name, () => { this.discarded = false; }, true));
+        ['input', 'change'].forEach((name) => listen(this.element, name, () => this.holdNativeBack()));
         // People and photos come and go by buttons
         listen(this.element, 'click', () => setTimeout(() => this.holdNativeBack()));
         listen(this.element, 'result-photos:changed', () => this.holdNativeBack(), true);
@@ -197,8 +196,8 @@ export default class extends Controller {
             }
         });
 
-        // At the end of the page: over the form's window, and the first that Back closes
-        document.body.append(question);
+        // Inside the form's window, which it dims (_question.scss); the last one in the page is the first that Back closes
+        (this.element.closest('.modal') ?? document.body).append(question);
         ignoreSecondClick();
         Modal.getOrCreateInstance(question).show();
     }

@@ -75,6 +75,7 @@ const click = (on) => {
     return event;
 };
 const type = (value, id = 'price') => {
+    field(id).dispatchEvent(new Event('pointerdown', { bubbles: true }));
     field(id).dispatchEvent(new Event('focusin', { bubbles: true }));
     field(id).value = value;
     field(id).dispatchEvent(new Event('input', { bubbles: true }));
@@ -217,6 +218,10 @@ const scenarios = {
         await answer('discard');
         assert.equal(left, 1);
         assert.equal(held(), 'false');
+        // The next page is still coming in: a photo that is ready only now
+        field('price').value = '13';
+        field('price').dispatchEvent(new Event('change', { bubbles: true }));
+        assert.equal(held(), 'false', 'its back would be held');
     },
     async 'saving asks nothing, a save that failed does'() {
         await onPage();
@@ -297,7 +302,7 @@ const scenarios = {
             leave();
             await shown();
             assert.equal(document.querySelectorAll('[data-testid="leave-question"]').length, 1, way);
-            assert.ok(shared().compareDocumentPosition(question()) & Node.DOCUMENT_POSITION_FOLLOWING, 'after the window: the apps close the last one');
+            assert.equal(question().parentElement, shared(), 'in the window it dims, outside the frame that is emptied');
             await answer('keep');
             assert.ok(shared().classList.contains('show'), way);
             assert.equal(field('price').value, '12', way);

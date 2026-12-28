@@ -84,6 +84,17 @@ final class NativePageCacheScriptTest extends TestCase
         $back = $this->harness([...$saved, 'goesBackTo' => '/en/faq', 'handedMessage' => true]);
         self::assertSame(['/en/faq fetched', ['Paid', 'Saved'], []], [$back['text'], $back['messages'], $back['messagesLater']], 'said once, on the page that came back');
 
+        // The page comes back from its kept copy, nothing is loaded: said once as well. (native_page_cache.js drops the
+        // copies on every form, so this needs Turbo's own cache)
+        $picture = $this->harness([...$saved, 'goesBackTo' => '/en/faq', 'handedMessage' => true, 'picture' => true, 'module' => false, 'cacheControl' => 'cache']);
+        self::assertSame(['the picture', ['Paid', 'Saved']], [$picture['text'], $picture['messages']]);
+
+        // Signed out or another account in between, and a visit long after: never said
+        foreach ([['answerViewer' => 'p2'], ['answerViewer' => ''], ['late' => 6000]] as $case) {
+            $not = $this->harness([...$saved, 'goesBackTo' => '/en/faq', 'handedMessage' => true, ...$case]);
+            self::assertSame(['/en/faq fetched', [], []], [$not['text'], $not['messages'], $not['messagesLater']], json_encode($case, JSON_THROW_ON_ERROR));
+        }
+
         // The answer itself is shown: it says it, and nothing is added
         $shown = $this->harness([...$saved, 'goesBackTo' => null, 'handedMessage' => true]);
         self::assertSame(['answer', ['Paid', 'Saved'], []], [$shown['text'], $shown['messages'], $shown['messagesLater']]);

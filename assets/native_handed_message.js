@@ -5,15 +5,16 @@
 //
 // The answer is still here, one web view serves the whole tab: a visit without an answer of its own to the very address
 // the form led to gets the messages of the answer that was thrown away. Every other visit forgets them - an answer that
-// is shown says it itself (iOS goes back with it).
+// is shown says it itself (iOS goes back with it) - and so do a few seconds, and a page rendered for somebody else.
 
-import { cacheKeyOf } from './native_page_cache.js';
+import { cacheKeyOf, VIEWER } from './native_page_cache.js';
 
-/** Going back takes a moment, on a slow network the page behind it longer; a later visit to that address is another one */
-export const WAITS_MS = 20 * 1000;
+/** From the answer to the start of the visit back, which the shell begins at once; the page itself may take longer */
+export const WAITS_MS = 5 * 1000;
 
 const NOTICES = 'main > [data-flash]';
 const FLOATING = '#toast-container > *';
+const viewerOf = (page) => page.querySelector(`meta[${VIEWER}]`)?.getAttribute(VIEWER) ?? null;
 
 export function installNativeHandedMessage(Turbo, win = window) {
     const doc = win.document;
@@ -61,6 +62,12 @@ export function installNativeHandedMessage(Turbo, win = window) {
         }
 
         const page = new win.DOMParser().parseFromString(text, 'text/html');
+
+        // Signed out, or another account, in between
+        if (viewerOf(page) === null || viewerOf(page) !== viewerOf(doc)) {
+            return;
+        }
+
         const copies = (selector) => [...page.querySelectorAll(selector)].map((message) => doc.importNode(message, true));
         doc.querySelector('main')?.prepend(...copies(NOTICES));
         doc.getElementById('toast-container')?.append(...copies(FLOATING));

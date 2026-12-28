@@ -1828,8 +1828,9 @@ the session - before the shell decides where it goes. Its address is the screen 
 answer away and loads the page again. The change is there, the message is not.
 
 `assets/native_handed_message.js`, in the apps only and for every form: the answer of a redirected form is kept for the
-next visit. A visit that brings no answer of its own, to exactly that address and within 20 s, is that second load: the page
-gets the answer's messages (the floating ones and the notices above the content, with their Undo). Any other visit forgets
+next visit. A visit that brings no answer of its own, to exactly that address and begun within 5 s, is that second load: the
+page gets the answer's messages (the floating ones and the notices above the content, with their Undo), when it was rendered
+for the same viewer (`data-msp-viewer`: signed out or another account in between, nothing is said). Any other visit forgets
 them, so nothing is said on another page or twice. On the server nothing changed: it cannot know which answer a shell shows.
 Pin: `NativePageCacheScriptTest::testAMessageAfterAFormReachesThePageThatComesBack`, on the real Turbo.
 

@@ -88,7 +88,7 @@ async function run(input) {
         requests.push(target.pathname);
         // A form that saves: its redirect was followed, the answer is the page it leads to, with the message
         if (target.pathname === '/en/save') {
-            const answer = new Response(page('answer', { body: input.answerBody }), { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+            const answer = new Response(page('answer', { body: input.answerBody, viewer: input.answerViewer ?? 'p1' }), { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
             return Object.defineProperties(answer, { redirected: { value: true }, url: { value: `https://msp.test${input.leadsTo}` } });
         }
         return new Response(page(`${target.pathname} fetched`, { body: input.fetchedBody ?? '' }), { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
@@ -108,6 +108,11 @@ async function run(input) {
             // before when it has that address: the answer is thrown away, the page loaded again
             const goesBack = input.goesBackTo === location.pathname;
             // `wanders`: a tap elsewhere was quicker
+            // `late`: the visit back begins only after this long
+            if (input.late) {
+                const now = Date.now;
+                Date.now = () => now() + input.late;
+            }
             const target = input.wanders ? new URL('/en/hub', location) : location;
             setTimeout(() => Turbo.navigator.startVisit(target, `r${++restoration}`, goesBack ? { action: 'restore' } : options), 0);
         },
@@ -188,7 +193,10 @@ async function run(input) {
         }
         // A form saves and leads to `leadsTo`; the message is in the answer only (native_handed_message.js)
         case 'saved': {
-            await visit('/en/edit', { response: response(page('edit', { body: '<form method="post" action="/en/save"><button></button></form><div id="toast-container"></div>' })) });
+            if (input.picture) {
+                await visit(input.leadsTo, { response: response(page('the picture', { body: '<div id="toast-container"></div>' })) });
+            }
+            await visit('/en/edit', { response: response(page('edit', { body: `<form method="${input.picture ? 'get' : 'post'}" action="/en/save"><button></button></form><div id="toast-container"></div>` })) });
             log.length = 0;
             w.document.querySelector('form').requestSubmit(w.document.querySelector('button'));
             await until(ended(0));

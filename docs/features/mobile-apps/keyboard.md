@@ -348,6 +348,17 @@ too tall and ended under the keyboard (list 59-541, 345-362 px visible), "Add as
 `keep()`. In the iOS app the words over a picker ("Artist") also stay in view when it goes to the top (`labelAbove()`),
 unless the list would be left with less than 160 px.
 
+**A picker at the end of a short page (2026-12-28, a player's report about the add form's Collection).** In Collection mode the
+page ends soon after the field, so `fit()` could not scroll it to the top: the list stayed under the keyboard, "Add as a new
+collection" with it. In the iOS app such a page now gets the composers' spacer (`ensureRoom()`), only as long as the list is open.
+Once it closes, the spacer shrinks to what holds the page where it is - a choice moves nothing - and the rest goes with the next
+scroll up. When the keyboard goes, the page glides to its own end (a jump with "Reduce Motion"); the composers' page does the same
+now. Never in a copy for Back, not in a sheet, not on Android (its WebView shrinks with the keyboard). When the page cannot be measured it scrolls
+as far as it goes, as before. Measured in desktop Chrome with the app's user agent and a played keyboard at 402x700 (362 px seen)
+and 375x603 (290): Collection was under the keyboard and ends above it now; event, pair, brand and "Move to" need no spacer. One gap
+seen there, before and after: with the web header drawn, 375x603 leaves the open brand list less than `fit()`'s 120 px beside its help
+line, so it keeps its own height and ends under the keyboard. **Not walked on an iPhone yet.** Tests: `NativeKeyboardKeepScriptTest` (`end-of-page`).
+
 **A tap into a field whose list is open (2026-12-25).** It was noted here as "right after picking a brand, a tap on the
 puzzle field often brings no keyboard" - it is no fault of iOS: once a brand is chosen the form opens the puzzle list by
 itself, caret in the field and keyboard up, and Tom Select closes an open list when its field is tapped, the keyboard goes

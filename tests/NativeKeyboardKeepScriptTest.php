@@ -194,6 +194,47 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertSame(1, $facts['left'], 'a list of a field that was left moves nothing');
     }
 
+    /**
+     * The add form's Collection (a player, 2026-12-23): the page ended soon after the field, and the list stayed under the keyboard.
+     *
+     * @param array{int, int} $size
+     */
+    #[TestWith([[700, 362], 323])]
+    #[TestWith([[603, 290], 420])]
+    public function testAPickerAtTheEndOfAShortPageGetsRoomForItsList(array $size, int $end): void
+    {
+        [, $seen] = $size;
+        /** @var array{before: int, opened: array{field: int, listEnds: int, room: ?int, scrollY: int}, newName: array{field: int, listEnds: int, room: ?int, scrollY: int}, chosen: array{field: int, listEnds: int, room: ?int, scrollY: int}, scrolledBack: array{field: int, listEnds: int, room: ?int, scrollY: int}, again: array{field: int, listEnds: int, room: ?int, scrollY: int}, keyboardGone: array{room: ?int, scrollY: int, jumps: list<array{int, string}>}, roomBeforeTheCopy: bool, roomInTheCopy: ?int, notMeasured: array{field: int, listEnds: int, room: ?int, scrollY: int}, enoughPage: ?int} $facts */
+        $facts = $this->scenario('end-of-page', size: $size);
+
+        self::assertSame($end, $facts['before'], 'the page is at its end');
+        foreach (['opened', 'newName', 'again'] as $moment) {
+            self::assertLessThanOrEqual($seen - 8, $facts[$moment]['listEnds'], $moment . ': the whole list ends above the keyboard');
+            self::assertGreaterThanOrEqual(8, $facts[$moment]['field'], $moment);
+        }
+
+        self::assertSame($facts['newName']['scrollY'], $facts['chosen']['scrollY'], 'a choice moves nothing');
+        self::assertLessThan($facts['newName']['room'], $facts['chosen']['room'], 'only what holds the page there is left');
+        self::assertNull($facts['scrolledBack']['room']);
+
+        self::assertSame([[$end, 'smooth']], $facts['keyboardGone']['jumps'], 'one glide to the end of the page');
+        self::assertSame([null, $end], [$facts['keyboardGone']['room'], $facts['keyboardGone']['scrollY']]);
+
+        self::assertTrue($facts['roomBeforeTheCopy']);
+        self::assertNull($facts['roomInTheCopy']);
+        self::assertNull($facts['notMeasured']['room']);
+        self::assertSame($end, $facts['notMeasured']['scrollY'], 'as far as the page goes');
+        self::assertNull($facts['enoughPage']);
+    }
+
+    public function testAndroidGetsNoRoomForAPicker(): void
+    {
+        /** @var array{opened: array{room: ?int}} $facts */
+        $facts = $this->scenario('end-of-page', keep: false, size: [700, 362]);
+
+        self::assertNull($facts['opened']['room']);
+    }
+
     public function testATextOfSeveralLinesOnAPageIsSeenWhole(): void
     {
         $facts = $this->scenario('text');
@@ -274,16 +315,17 @@ final class NativeKeyboardKeepScriptTest extends TestCase
     }
 
     /**
+     * @param null|array{int, int} $size the window's height, and what is seen of it above the keyboard
      * @return array<string, mixed>
      */
-    private function scenario(string $scenario, bool $keep = true): array
+    private function scenario(string $scenario, bool $keep = true, null|array $size = null): array
     {
         $node = new ExecutableFinder()->find('node');
 
         self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
 
         $process = new Process([$node, __DIR__ . '/native-keyboard-keep-harness.mjs']);
-        $process->setInput(json_encode(['scenario' => $scenario, 'keep' => $keep], JSON_THROW_ON_ERROR));
+        $process->setInput(json_encode(['scenario' => $scenario, 'keep' => $keep, 'size' => $size], JSON_THROW_ON_ERROR));
         $process->setTimeout(90);
         $process->mustRun();
 

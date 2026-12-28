@@ -57,7 +57,7 @@ globalThis.CSS = window.CSS?.escape ? window.CSS : { escape: (value) => String(v
 globalThis.getComputedStyle = window.getComputedStyle.bind(window);
 
 // The iPhone's numbers (keyboard.md): a 675 px layout viewport, 362 px left above the keyboard and its accessory bar
-const LAYOUT = 675;
+const [LAYOUT, SEEN] = input.size ?? [675, 362];
 Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => LAYOUT });
 const viewport = new window.EventTarget();
 viewport.height = LAYOUT;
@@ -117,7 +117,7 @@ const room = () => {
     return block === null ? null : parseInt(block.style.height, 10);
 };
 const keyboard = async (up) => {
-    viewport.height = up ? 362 : LAYOUT;
+    viewport.height = up ? SEEN : LAYOUT;
     viewport.dispatchEvent(new window.Event('resize'));
     await wait(500);
 };
@@ -501,6 +501,82 @@ if (input.scenario === 'composer') {
     content.append(window.document.createElement('div'));
     await wait(0);
     facts.left = moves;
+} else if (input.scenario === 'end-of-page') {
+    // The add form's Collection, measured in Chrome with the app's user agent: the page ends 345 px under the field, so
+    // it could not be scrolled to where its list fits. The page scrolls only as far as it goes
+    const NATURAL = 1023;
+    const { document } = window;
+    const picker = document.getElementById('page-picker');
+    const list = document.getElementById('page-picker-list');
+    const content = document.getElementById('page-picker-content');
+    const field = document.getElementById('page-picker-input');
+    let rows = 90;
+    let measured = true;
+    const jumps = [];
+    const end = () => Math.max(0, NATURAL + (room() ?? 0) - LAYOUT);
+    const go = (to) => {
+        scrollY = Math.max(0, Math.min(to, end()));
+        window.dispatchEvent(new window.Event('scroll'));
+    };
+    Object.defineProperty(document, 'scrollingElement', { get: () => { if (!measured) throw new Error('not measured'); return { scrollHeight: NATURAL + (room() ?? 0) }; } });
+    window.scrollTo = ({ top, behavior }) => { jumps.push([Math.round(top), behavior]); go(top); };
+    Object.defineProperty(content, 'scrollHeight', { get: () => rows });
+    placed['page-picker'] = [626, 678];
+    placed['page-picker-label'] = [600, 620];
+    Object.defineProperty(document.getElementById('page-picker-label'), 'offsetHeight', { value: 20 });
+    list.getBoundingClientRect = () => ({ top: 681 - scrollY, bottom: 681 - scrollY + Math.min(rows, parseInt(content.style.maxHeight, 10) || 200) + 12 });
+    picker.scrollIntoView = () => go(626 - parseInt(picker.style.scrollMarginTop.split('+')[1], 10));
+    const seen = () => ({ field: 626 - scrollY, listEnds: list.getBoundingClientRect().bottom, room: room(), scrollY });
+    const type = async () => { field.dispatchEvent(new window.Event('input', { bubbles: true })); await wait(500); };
+    const open = async () => { picker.classList.add('dropdown-active'); await wait(500); };
+
+    go(LAYOUT === 700 ? 323 : 420);
+    facts.before = scrollY;
+    await focus('page-picker-input');
+    await keyboard(true);
+    facts.opened = seen();
+    // A new name: one row, "Add as a new collection"
+    rows = 68;
+    await type();
+    facts.newName = seen();
+    // Chosen: the list closes, the cursor and the keyboard stay
+    picker.classList.remove('dropdown-active');
+    await wait(20);
+    facts.chosen = seen();
+    // Scrolled back by hand: nothing holds the room any more
+    go(facts.before);
+    facts.scrolledBack = seen();
+    // Opened once more, then the keyboard goes
+    await open();
+    await type();
+    facts.again = seen();
+    picker.classList.remove('dropdown-active');
+    await wait(20);
+    jumps.length = 0;
+    await keyboard(false);
+    facts.keyboardGone = { ...seen(), jumps: [...jumps] };
+    // A copy of the page for Back
+    await open();
+    await keyboard(true);
+    facts.roomBeforeTheCopy = room() !== null;
+    document.dispatchEvent(new window.Event('turbo:before-cache'));
+    facts.roomInTheCopy = room();
+    // Nothing can be measured: as without the room
+    await keyboard(false);
+    go(facts.before);
+    measured = false;
+    await keyboard(true);
+    await type();
+    facts.notMeasured = seen();
+    measured = true;
+    // A long page needs none
+    await keyboard(false);
+    go(0);
+    placed['page-picker'] = [300, 352];
+    picker.scrollIntoView = () => go(292);
+    await keyboard(true);
+    await type();
+    facts.enoughPage = room();
 } else if (input.scenario === 'text') {
     // "Additional info" of a result, a field of several lines on a page of its own: WebKit left its lower edge 14 px under the bar
     placed['page-text'] = [560, 632];

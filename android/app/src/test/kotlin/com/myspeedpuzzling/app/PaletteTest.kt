@@ -12,7 +12,7 @@ class PaletteTest {
     fun theLightColoursAreTheOnesThePlayersKnow() {
         assertEquals(
             mapOf(
-                "mspPage" to "FFFFFF", "mspInk" to "2B3445", "mspQuiet" to "7D879C", "mspLine" to "E3E9EF",
+                "mspPage" to "FFFFFF", "mspMenuGround" to "F3F5F9", "mspInk" to "2B3445", "mspQuiet" to "7D879C", "mspLine" to "E3E9EF",
                 "mspCoral" to "FE696A", "mspOnCoral" to "FFFFFF", "mspBarTint" to "FE696A", "mspBarIcon" to "4B566B",
                 "mspBarLift" to "F3F5F9", "mspBadge" to "FE696A", "mspTabIdle" to "4B566B", "mspTabSelected" to "E5484D",
                 "mspTabSelectedName" to "2B3445", "mspTabTile" to "FFE1E1", "mspTabRipple" to "1F2B3445",

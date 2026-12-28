@@ -209,6 +209,16 @@ $numbers-own:   $numbers-down !default; // the words on the pale coral of your o
         padding-right: .35rem;
         font-size: 1.25rem;
     }
+
+    // Large letters: the time under its words
+    @include large-letters(15.5rem) {
+        grid-template-columns: minmax(0, 1fr);
+
+        .numbers__value {
+            grid-row: auto;
+            grid-column: 1;
+        }
+    }
 }
 
 // The whole line is the link: a <dl> takes no link around its cells, so the word's link lies over them

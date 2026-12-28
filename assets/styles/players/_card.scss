@@ -463,7 +463,8 @@ $card-large-letters-buttons: 17.9rem;
 
 .players-card-line {
     display: grid;
-    grid-template-columns: 20px minmax(0, 1fr) 14px;
+    // The arrow grows with the letters: it ends where those below it do
+    grid-template-columns: minmax(20px, auto) minmax(0, 1fr) minmax(14px, auto);
     align-items: center;
     gap: .625rem;
     min-height: 44px;

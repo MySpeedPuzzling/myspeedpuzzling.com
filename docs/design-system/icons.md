@@ -27,6 +27,8 @@ share, delete, settings, report, warning, the plain tick and arrows).
   glyph, hand it the glyph's classes without `bi-…` and keep `bi`: the page's own `.bi` rules go on applying, and the drawing is
   as large as the glyph was (1.25em in the place of 1em, `_own-icons.scss`), so nothing around it moves. A new component
   that sets its own size leaves `bi` out.
+- Large letters: the drawing grows with the words, also in the Android app (`ex`, not `em`); in a round button it takes at most 60 % of
+  the circle (`_own-icons.scss`).
 - Beside a word in a text or a button it has `me-1` and no blank behind it: `{{ own_icon('edit', 'line', 'bi me-1') }}{{ … }}`, or
   `-}}` at the end of a line. The gap is the same everywhere (`_own-icons.scss`); a flex part with its own `gap` needs no `me-1`.
 - It is decoration (`aria-hidden`). An icon without a word needs its name on the button around it (`aria-label`) or as

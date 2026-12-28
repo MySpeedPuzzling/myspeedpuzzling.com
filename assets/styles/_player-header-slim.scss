@@ -60,6 +60,15 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
             white-space: normal;
         }
 
+        // Large letters: what does not fit goes on the next line, as large as the first
+        @include any-large-letters {
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 3;
+            overflow-wrap: anywhere;
+            white-space: normal;
+        }
+
         @media (max-width: 379.98px) {
             &.is-long {
                 @include two-lines;

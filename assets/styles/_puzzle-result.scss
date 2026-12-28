@@ -765,9 +765,10 @@ a.pr-team-link {
         opacity: .65;
     }
 
-    // The smallest phone: Photo is its icon alone, its word stays for a screen reader
+    // The smallest phone: Photo is its icon alone, its word stays for a screen reader. Not where large letters put the buttons
+    // under each other (below, "Large letters")
     @media (max-width: 359.98px) {
-        > .pr-photo-button {
+        :where(html:not([data-letters]), [data-letters="115"], body.links-as-before) & > .pr-photo-button {
             flex: none;
             width: 44px;
             padding: 0;
@@ -1178,6 +1179,13 @@ $pr-large-letters: 15.5rem;
 }
 
 .pr-buttons {
+    // Before that, each as wide as its word needs: "Bearbeiten"
+    @include any-large-letters {
+        > .btn {
+            flex: 1 1 auto;
+        }
+    }
+
     @include large-letters($pr-large-letters, pr-part) {
         flex-direction: column;
 

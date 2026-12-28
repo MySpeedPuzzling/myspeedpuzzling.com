@@ -18,6 +18,7 @@ $rc-indent: 36px;
 
 .rc-heading {
     display: flex;
+    flex-wrap: wrap; // "Kommentare zum 27. Nov." in large letters
     align-items: baseline;
     gap: .25rem;
     margin: 0 0 .5rem;

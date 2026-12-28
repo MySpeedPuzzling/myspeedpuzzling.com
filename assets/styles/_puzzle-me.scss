@@ -117,6 +117,21 @@
     margin: 0;
     border-bottom: 0;
     pointer-events: auto;
+
+    // Large letters: the newest under the words, the arrow stays beside them
+    > .fold-line {
+        @include any-large-letters {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            row-gap: 0;
+
+            > .fold-count {
+                grid-row: 2;
+                grid-column: 1;
+                justify-self: start;
+            }
+        }
+    }
 }
 
 // The day needs a wider phone than the smallest

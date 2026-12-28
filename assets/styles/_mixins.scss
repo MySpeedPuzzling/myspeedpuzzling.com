@@ -115,7 +115,8 @@ $row-ground-on-a-phone: $page !default;
 // events stay as they are until March 2027 (docs/TODO.md).
 $letter-steps: 115, 130, 165, 200;
 
-@mixin large-letters($limit, $of: null) {
+// `$in-apps`: a wider limit there, where normal letters have to fit into less than large ones need.
+@mixin large-letters($limit, $of: null, $in-apps: $limit) {
   @container #{$of} (max-width: #{$limit}) {
     :where(body:not(.links-as-before)) & {
       @content;
@@ -132,7 +133,7 @@ $letter-steps: 115, 130, 165, 200;
   }
 
   @each $step in $letter-steps {
-    @container #{$of} (max-width: #{$limit * $step * .01}) {
+    @container #{$of} (max-width: #{$in-apps * $step * .01}) {
       :where([data-letters="#{$step}"] body:not(.links-as-before)) & {
         @content;
       }
@@ -144,14 +145,21 @@ $letter-steps: 115, 130, 165, 200;
 // browsers make a container the frame of everything fixed inside it and a layer of its own, and a list holds menus. A browser says it
 // by the screen: 320 px are 20rem at normal letters, fewer at larger ones on every phone.
 @mixin large-letters-container($name) {
+  @include any-large-letters {
+    @include container-with-menus($name);
+  }
+}
+
+// Every step, whatever room there is
+@mixin any-large-letters {
   @media (max-width: 19.98rem) {
     :where(body:not(.links-as-before)) & {
-      @include container-with-menus($name);
+      @content;
     }
   }
 
   :where([data-letters] body:not(.links-as-before)) & {
-    @include container-with-menus($name);
+    @content;
   }
 }
 

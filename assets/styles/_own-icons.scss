@@ -64,15 +64,47 @@
     margin: -.125em;
 }
 
-// Large letters in the apps: Android's line grows but not its `em`, so the drawing slid to the lower end of the line and of its
-// circle. `ex` grows on both phones: the drawing's middle stays at the middle of the words. The class bi brings the font of the
-// glyphs, which has an `ex` of its own
-[data-letters] body:not(.links-as-before) .own-icon {
+// Large letters in the apps: Android's line grows but not its `em`, so the drawing stayed small and slid to the lower end of the
+// line. `ex` grows on both phones: 1.923ex are one em of our font, .66ex the middle of its words. A size of its own stays
+:where([data-letters] body:not(.links-as-before)) .own-icon {
+    // The class bi brings the font of the glyphs, which has an `ex` of its own; it says !important, and the drawing -.125em
     font-family: $font-family-base !important;
 
     > svg {
-        // The drawing itself says -.125em
-        vertical-align: calc(.66ex - .5em) !important;
+        vertical-align: -.302ex !important;
+    }
+}
+
+:where([data-letters] body:not(.links-as-before) .own-icon > svg) {
+    width: 1.923ex;
+    height: 1.923ex;
+}
+
+:where([data-letters] body:not(.links-as-before)) .own-icon.bi > svg {
+    width: 2.404ex;
+    height: 2.404ex;
+    margin: -.24ex;
+}
+
+// In a circle, which stays as it is, the drawing takes at most 60 % of it
+.puzzle-status-toggle-disc,
+.players-card-shortcut-icon,
+.btn-icon {
+    @include any-large-letters {
+        .own-icon {
+            display: flex;
+
+            > svg {
+                max-width: 26px;
+                max-height: 26px;
+                margin: 0;
+            }
+        }
+
+        &.btn-xs .own-icon > svg {
+            max-width: 19px;
+            max-height: 19px;
+        }
     }
 }
 

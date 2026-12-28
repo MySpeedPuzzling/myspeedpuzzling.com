@@ -169,12 +169,12 @@
 }
 
 // About four fifths of a phone's width at its longest (2:28:50), never more than 82 px there (Jan 2026-12-16); on a wide
-// screen it fills its column
+// screen it fills its column. With large letters in the apps it stays as wide: `--letters` (_letter_size.html.twig)
 .rp-time {
   position: relative;
   margin: 0 0 .25rem;
   color: $ink;
-  font-size: min(5.1rem, 80cqi / var(--em));
+  font-size: min(5.1rem, 80cqi / var(--em) / var(--letters, 1));
   font-weight: 700;
   line-height: .95;
   letter-spacing: -.045em;
@@ -197,18 +197,18 @@
   }
 
   &.rp-time--words {
-    font-size: min(3.75rem, 96cqi / var(--em));
+    font-size: min(3.75rem, 96cqi / var(--em) / var(--letters, 1));
     line-height: 1.05;
     letter-spacing: -.03em;
   }
 
   @media (min-width: 992px) {
     margin-bottom: 1rem;
-    font-size: min(11.5rem, 96cqi / var(--em));
+    font-size: min(11.5rem, 96cqi / var(--em) / var(--letters, 1));
     line-height: .86;
 
-    &.is-pieces { font-size: min(8.5rem, 60cqi / var(--em)); }
-    &.rp-time--words { font-size: min(7rem, 96cqi / var(--em)); }
+    &.is-pieces { font-size: min(8.5rem, 60cqi / var(--em) / var(--letters, 1)); }
+    &.rp-time--words { font-size: min(7rem, 96cqi / var(--em) / var(--letters, 1)); }
   }
 }
 
@@ -301,6 +301,8 @@
     gap: .5rem;
     min-height: 3rem;
     font-weight: 600;
+
+    @include any-large-letters { flex-basis: 100%; }
   }
 
   .btn-outline-secondary:not(:hover) {

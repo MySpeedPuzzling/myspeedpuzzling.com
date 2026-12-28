@@ -10,6 +10,8 @@ that would otherwise be forgotten. Newest section on top.
   letters themselves: they should read `data-letters` / `--letters` of `<html>`
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `large-letters` goes, the pages of online events get the same
 - [ ] In a phone's browser at 200 % the header is wider than the screen, so the whole page scrolls sideways
+- [ ] Puzzle page: the words under the four circles break inside a word ("Wunschlist-e" at 115 % on 320 px); the cards make a list of them
+- [ ] A comment's field cuts its placeholder in the second line
 
 ## Add form - Back finds what was typed (`.claude/rules/features/add-form.md` "Back keeps what was typed", 2026-12-27)
 

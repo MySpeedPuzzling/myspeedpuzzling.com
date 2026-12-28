@@ -249,9 +249,11 @@ $rb-wow-word: $rb-word !default;
 // Large letters: the parts stand under each other. The player's time in words, "Our prediction", the range in its box, then the
 // bar without words - the prediction's own place white with the green edge - and what stood on it as a list with the colours
 $rb-large-letters: 15rem;
+// The bar of a 320 px phone at normal letters is hardly wider and makes its words smaller (above); large ones need their place
+$rb-large-letters-apps: 16.5rem;
 
 .range-bar:not(.range-bar--rough) > .range-bar__inside {
-    @include large-letters($rb-large-letters) {
+    @include large-letters($rb-large-letters, $in-apps: $rb-large-letters-apps) {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         height: auto;
@@ -381,13 +383,13 @@ $rb-large-letters: 15rem;
 
 .range-bar--timed > .range-bar__inside {
     // The room over the bar was for the flag
-    @include large-letters($rb-large-letters) {
+    @include large-letters($rb-large-letters, $in-apps: $rb-large-letters-apps) {
         margin-top: -2.25rem;
     }
 }
 
 .range-bar--rough > .range-bar__inside {
-    @include large-letters($rb-large-letters) {
+    @include large-letters($rb-large-letters, $in-apps: $rb-large-letters-apps) {
         height: auto;
 
         .range-bar__box {

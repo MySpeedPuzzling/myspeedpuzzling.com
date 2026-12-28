@@ -757,6 +757,15 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 **Value:** the UTC day (`Y-m-d`) that app became public in its store; empty, invalid or in the future = not public, nothing links to that store. **Set each on its own launch day** on lily, once the store page answers (`docs/features/mobile-apps/store/launch-plan.md`).
 **Remove when:** the apps are out and stay out - keep the day itself, the statistics start from it.
 
+## The dark look (`DARK_MODE`)
+
+- **Feature:** the dark look of the website and of the pages inside the apps, with the choice Automatic / Light / Dark (`docs/features/dark-mode.md`)
+- **Switch:** `PageAppearance::isOffered()` - `DARK_MODE` (`config/services.php`, default `nobody`): `nobody`, `admins` or `everybody`; any other word means `nobody`, every page asks it. On top of it the build must have the sheet `dark` and an app must carry the bridge component `appearance`
+- **Status: nobody.** The sheet does not exist yet, so the switch alone turns nothing
+- **While closed:** every page is the same as before to the byte, `choose_appearance` answers 404, the apps are told nothing
+- **Before `everybody`:** the privacy policy names the cookie `msp_look`, as it names the others (6 languages)
+- **Remove when:** it has been open for everybody for a few weeks; the check for the bridge component goes once `NATIVE_APP_MIN_VERSION_*` is at least 1.4.0
+
 ## The streak widget among the members' benefits (`STREAK_WIDGET_PUBLIC`)
 
 - **Feature:** the line "Your streak on your home screen" in the list of what a membership unlocks (`templates/membership/_benefits.html.twig`, item `streak_widget`; `docs/features/mobile-apps/widget.md` "My puzzling"). Only the line: the widget itself has no flag, it ships with the apps' version 1.1.0

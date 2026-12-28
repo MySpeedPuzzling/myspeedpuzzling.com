@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\EventSubscriber;
 
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RequestedKeptRows;
+use SpeedPuzzling\Web\Value\AppearanceCookie;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\EventListener\AbstractSessionListener;
@@ -68,6 +69,8 @@ final class AnonymousCacheHeadersSubscriber implements EventSubscriberInterface
             // The native apps get their own HTML at the same URL (no purchase UI, no footer - docs/features/
             // mobile-apps/README.md D5): never store it for web visitors
             || PlatformDetector::fromRequest($request)->isNativeApp()
+            // Somebody chose a look in this browser: their page may be light or dark, everybody else's follows the device
+            || AppearanceCookie::isSentWith($request)
         ) {
             return;
         }

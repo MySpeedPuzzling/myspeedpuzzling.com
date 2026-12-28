@@ -157,6 +157,18 @@ something:
   disagrees one day.
 - **Turned down:** the pattern once more in the path configuration; a mark on each controller: about two hundred, and a new one forgets it.
 
+### Dark: who chooses, and how a page turns (27 December, closed, being built)
+
+- **What:** dark blue. It follows the device by itself; Automatic, Light and Dark are kept on each phone or browser. The
+  server decides per page and links the dark sheet, or does not ([dark-mode.md](../../features/dark-mode.md)).
+- **Why this one:** Jan chose the blue ("i love the dark blue"), that it follows the phone from the first day, and one choice
+  per phone: a guest has it too, and it is known before anybody signs in. The sheet that is there or not is ours: of eight
+  ways tried it was the only one where nothing dark stayed on an online event page, nothing blinked and no typed text was lost.
+- **Turned down:** warm near-black and black with greys; the choice on the account; a sign on the page's root that
+  the styles ask for; a script that turns the page.
+- **Cost:** a full load on the way between a dark page and a light one; with Automatic everybody loads the dark sheet once per
+  release, also who never sees it.
+
 ## Words and numbers
 
 ### No capitals (`caps`, 25 December, live)

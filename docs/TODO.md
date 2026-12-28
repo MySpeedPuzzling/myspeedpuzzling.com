@@ -125,6 +125,8 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
   them, `OnlineEventPages`, its Twig function and its test too
 - [ ] After 28 February: no grey 0 on the letter of the phone's header on those pages either: `#messages-number` under `links-as-before`
   in `app.scss` goes
+- [ ] After 28 February: the pages of online events get the ring in the button too: `body.links-as-before` in `assets/sending.js`, `inMiddle` in
+  `assets/question.js` and `assets/button_ring.js` go (`docs/design-system/buttons.md` "While it works")
 - [ ] After 28 February: Start and Stop get the darker green and red of your own stopwatch (`$success-button`, `$danger-button`,
   `components/_stopwatch.scss`) on the pages of an online event and on the organisers' round stopwatch too
 - [ ] After 28 February: a picker of one thing keeps its height without the cursor on those pages too: the condition with

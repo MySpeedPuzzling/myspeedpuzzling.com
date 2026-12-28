@@ -1,7 +1,8 @@
 {#
     The head of a player card - the player card and the MSP Rating card: who, their level and skill tier, and top right the
     way out: × on the web, in the apps the favorite star (a sheet there closes by its handle, a pull down, a tap beside it or
-    the system's Back). The name is the link to the profile.
+    the system's Back). The name is the link to the profile, with the code that
+    tells two people of one name apart.
 
     Inputs: player (PlayerProfile), viewer_is_member (bool), actions (PlayerCardActions), card_path (string: where the star
     comes back to)
@@ -31,7 +32,10 @@
         }, with_context = false) -}}
     </span>
     <div class="players-card-who">
-        <h2 class="players-card-title" id="players-card-name"><a href="{{ path('player_profile', {playerId: player.playerId}) }}" data-turbo-frame="_top">{{ name }}<i class="bi bi-chevron-right" aria-hidden="true"></i></a></h2>
+        {# Who has no name is called by the code already. The arrow is behind the code: between the two they read like a path #}
+        {% set code = '#' ~ player.code|upper %}
+        {% set arrow %}<i class="bi bi-chevron-right" aria-hidden="true"></i>{% endset %}
+        <h2 class="players-card-title" id="players-card-name"><a href="{{ path('player_profile', {playerId: player.playerId}) }}" data-turbo-frame="_top">{{ name }}{% if name != code %} <span class="players-card-code">{{ code }}{{ arrow }}</span>{% else %}{{ arrow }}{% endif %}</a></h2>
         {% if player.countryCode %}<span class="visually-hidden">{{ player.countryCode.localizedName(app.request.locale) }}</span>{% endif %}
         {% if shows_level or tier is not null %}
             <div class="players-card-facts">

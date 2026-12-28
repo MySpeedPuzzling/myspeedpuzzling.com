@@ -41,6 +41,7 @@ final class MspRatingCardControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('turbo-frame#player-card .players-card.msp-card'));
         self::assertCount(1, $crawler->filter('#players-card-name'));
+        self::assertSame('#PLAYER1', trim($crawler->filter('#players-card-name .players-card-code')->text()));
         // The name leads to the profile, out of the card's frame
         self::assertSame('/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, $crawler->filter('#players-card-name a')->attr('href'));
         self::assertSame('_top', $crawler->filter('#players-card-name a')->attr('data-turbo-frame'));

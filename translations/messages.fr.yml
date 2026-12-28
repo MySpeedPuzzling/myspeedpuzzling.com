@@ -9363,6 +9363,7 @@ player_header:
     tier_title: "Niveau de compétence pour %pieces% pièces"
     no_tier_yet: "Compétence : pas encore"
     no_tier_yet_title: "Pas encore assez de résultats en %pieces% pièces pour un niveau de compétence"
+    open_picture: "Ouvrir la photo de profil de %name%"
     tier_locked_title: "Les niveaux de compétence sont réservés aux membres"
     tier_locked: "Pour les membres"
     karma: "Karma"
@@ -9376,6 +9377,7 @@ player_progress:
     msp_chip_title: "Rang %rank% au classement MSP Rating (%pieces% pièces)"
     how_it_works: "Comment ça marche"
     showcase:
+        earned: "%earned% sur %total%"
         teaser: "Vous avez obtenu des succès."
         teaser_link: "Devenez membre pour les voir."
         reveal_title: "{1}1 nouveau succès à révéler|[0,Inf[%count% nouveaux succès à révéler"

@@ -373,7 +373,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** Jan: the pieces looked weird, not like a native app. Ours for the colour: it was already the rule, only the
   apps still had black.
 - **Turned down:** no fade at all (the strips would be right by themselves, but the page jumps).
-- **Not yet:** the windows of the results desk, the participants sheet and the control room, until the online events of
+- **Not yet:** the pages of online events, the results desk and the participants sheet, until the online events of
   February 2027 are over: people who run an event see nothing change before it.
 
 ### Titles (`ttl`, 23 December, live)

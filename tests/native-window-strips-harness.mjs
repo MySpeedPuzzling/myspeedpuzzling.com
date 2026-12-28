@@ -310,6 +310,31 @@ const scenarios = {
             facts[`after ${controller}`] = desk.document.documentElement.classList.contains(DIM_AS_BEFORE);
         }
 
+        // The page of an online event: the server says it on <body>, and Turbo changes the page in place
+        const online = page({ body: EDGE });
+        const now = () => {
+            const dim = online.dim(1);
+            online.say('show.bs.modal');
+            online.run();
+            const seen = [online.document.documentElement.classList.contains(DIM_AS_BEFORE), online.strips().length];
+            dim.remove();
+            online.say('hidden.bs.modal');
+            online.run();
+            wait();
+
+            return seen;
+        };
+        const goTo = (body) => {
+            online.say('turbo:before-render');
+            online.document.body.outerHTML = `<body class="${body}">${EDGE}</body>`;
+            online.say('turbo:render');
+        };
+        facts.ordinary = now();
+        goTo('lang-en links-as-before');
+        facts['online event'] = now();
+        goTo('lang-en');
+        facts['ordinary again'] = now();
+
         return facts;
     },
 };

@@ -4,8 +4,57 @@
 
 $result-row-phone: 991.98px;
 $result-row-wide: 992px;
+
+// From 992 px on the table asks its own width, never the window's: beside a side column it is narrow on the widest screen. The
+// puzzle's name has 240 px or more in all of them (ResultTableWidthTest adds the columns up).
+// Under these the labels, applause and comments stand under the puzzle: in a table, one with Place or Who, one with Who and ⋯
+$result-table-narrow: 940px;
+$result-table-narrow-more: 1030px;
+$result-table-narrow-most: 1090px;
 // From here there is room for PPM, the first column to go
-$result-row-ppm: 1200px;
+$result-table-ppm: 1140px;
+// From these the columns are wide: in a table, one with Place or Who
+$result-table-wide: 1140px;
+$result-table-wide-more: 1220px;
+
+// Safari 15 cannot ask: always the narrow form
+@mixin result-table-narrow {
+    @container result-table (max-width: #{$result-table-narrow - .02px}) {
+        @content;
+    }
+
+    @container result-table (max-width: #{$result-table-narrow-more - .02px}) {
+        &:has(.result-col-place),
+        &.result-table-people {
+            @content;
+        }
+    }
+
+    @container result-table (max-width: #{$result-table-narrow-most - .02px}) {
+        &.result-table-people:has(.result-col-menu) {
+            @content;
+        }
+    }
+
+    @supports not (container-type: inline-size) {
+        @content;
+    }
+}
+
+@mixin result-table-wide {
+    @container result-table (min-width: #{$result-table-wide}) {
+        &:not(:has(.result-col-place)):not(.result-table-people) {
+            @content;
+        }
+    }
+
+    @container result-table (min-width: #{$result-table-wide-more}) {
+        &:has(.result-col-place),
+        &.result-table-people {
+            @content;
+        }
+    }
+}
 
 .result-row-phone {
     @media (min-width: $result-row-wide) {
@@ -26,6 +75,12 @@ $you-edge-in-row: $primary !default;
     @include row-ground;
     // Asked by the two storeys at the end of this file
     @include large-letters-container(puzzle-list);
+
+    @media (min-width: $result-row-wide) {
+        &:not(.result-rows-small) {
+            @include container-with-menus(result-table puzzle-list);
+        }
+    }
 }
 
 .result-table {
@@ -591,14 +646,21 @@ $you-edge-in-row: $primary !default;
             }
         }
 
-        @media (max-width: ($result-row-ppm - .02px)) {
+        @container result-table (max-width: #{$result-table-ppm - .02px}) {
             .result-col-ppm,
             .result-row-ppm {
                 display: none;
             }
         }
 
-        @media (min-width: $result-row-ppm) {
+        // Two pills beside each other as soon as the name can spare the room
+        @container result-table (min-width: #{$result-table-ppm}) {
+            &:has(.result-col-place):has(.social-compact) .result-col-labels {
+                width: 190px;
+            }
+        }
+
+        @include result-table-wide {
             .result-col-labels {
                 width: 250px;
             }
@@ -687,6 +749,10 @@ $you-edge-in-row: $primary !default;
         .ps-puzzle-meta {
             font-size: .875rem;
             line-height: 1.45;
+
+            .lb-pcs-long {
+                white-space: nowrap;
+            }
         }
 
         .ps-tags {
@@ -767,6 +833,161 @@ $you-edge-in-row: $primary !default;
             position: relative !important;
             inset: auto;
             display: inline-block;
+        }
+    }
+
+    // --- A narrow table: the labels, applause and comments stand under the puzzle, every row is a grid with the same columns
+    .result-table {
+        --result-picture: 84px;
+        --result-who: 0px;
+        --result-place: 0px;
+        --result-when: 114px;
+        --result-time: 156px;
+        --result-menu-column: 0px;
+
+        &.result-table-people {
+            --result-who: 164px;
+        }
+
+        &:has(.result-col-place) {
+            --result-place: 124px;
+        }
+
+        // "59 minutes ago" on one line in every language; a list in another place says it itself (_profile-page.scss)
+        &:where(:has(.result-col-when)) {
+            --result-when: 146px;
+        }
+
+        &:has(.result-col-menu) {
+            --result-menu-column: 60px;
+        }
+
+        @include result-table-narrow {
+            &,
+            > thead,
+            > tbody {
+                display: block;
+            }
+
+            > thead > tr,
+            .result-row {
+                display: grid;
+                // The puzzle and, in the second line, applause and comments share what the others leave
+                grid-template-columns: var(--result-picture) var(--result-who) minmax(0, 1fr) auto var(--result-place) var(--result-when) var(--result-time) var(--result-menu-column);
+                align-items: center;
+            }
+
+            .result-col-labels,
+            .result-col-social,
+            .result-col-ppm,
+            .result-row-ppm {
+                display: none;
+            }
+
+            // Over the columns' widths in a real table, which are for each kind of list
+            th {
+                width: auto !important;
+            }
+
+            .result-row {
+                padding-block: .75rem;
+                border-top: 1px solid $border-color;
+
+                > td {
+                    grid-row: 1 / span 2;
+                    padding-block: 0;
+                    border: 0;
+                }
+
+                &:hover {
+                    background: $fill;
+
+                    > td {
+                        background: none;
+                    }
+                }
+
+                &.result-row-you {
+                    background: $primary-tint;
+                    box-shadow: $bar-coral;
+
+                    > td {
+                        background: none;
+                        box-shadow: none;
+                    }
+                }
+            }
+
+            .result-row:last-child,
+            .ra-list:not(.is-expanded) & .result-row:not(.ra-extra):has(+ .ra-extra) {
+                border-bottom-right-radius: $card-border-radius;
+                border-bottom-left-radius: $card-border-radius;
+            }
+
+            .result-col-picture,
+            .result-row-picture {
+                grid-column: 1;
+            }
+
+            .result-col-who,
+            .result-row-who {
+                grid-column: 2;
+            }
+
+            .result-col-puzzle,
+            .result-row > .result-row-puzzle {
+                grid-row: 1;
+                grid-column: 3 / span 2;
+            }
+
+            .result-row > .result-row-puzzle {
+                align-self: end;
+            }
+
+            .result-row > .result-row-labels {
+                grid-row: 2;
+                grid-column: 3;
+                align-self: start;
+            }
+
+            .result-row > .result-row-social {
+                grid-row: 2;
+                grid-column: 4;
+                align-self: start;
+            }
+
+            // Nothing in them: no line
+            .ps-tags:has(> *),
+            .social-fixed:not(:empty) {
+                margin-top: .25rem;
+            }
+
+            // With the room beside the pills
+            .lb-event {
+                flex: 0 1 auto;
+                max-width: 100%;
+            }
+
+            .result-col-place,
+            .result-row-place {
+                grid-column: 5;
+            }
+
+            .result-col-day,
+            .result-col-when,
+            .result-row-day {
+                grid-column: 6;
+            }
+
+            .result-col-time,
+            .result-row-time {
+                grid-column: 7;
+            }
+
+            .result-col-menu,
+            .result-row-menu {
+                grid-column: 8;
+            }
         }
     }
 }

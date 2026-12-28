@@ -14,11 +14,27 @@ are read to compare them, and times that stand under each other are the quickest
 
 - **From 992 px: a real table.** Picture · Puzzle (with the people of a pair or team under it) · labels · Place · PPM · Date ·
   Time · ⋯. Numbers are right-aligned with figures of one width, "–" stands where there is nothing to say. PPM is the first
-  column to go (below 1200 px). Pairs and teams have no Place. A picture, the labels and ⋯ have a column name for screen
+  column to go. Pairs and teams have no Place. A picture, the labels and ⋯ have a column name for screen
   readers only.
 - **Below 992 px: the row of the puzzle lists.** The table's cells give up their boxes (`display: contents`) and their content
   joins one grid. A white card until 576 px, from edge to edge on phones.
 - What only one look shows carries `result-row-phone` or `result-row-wide`.
+
+## How wide the columns are
+
+The table asks **its own width, never the window's** (`@container result-table`, `_result-row.scss`): beside the side column of a
+profile it is 740 to 800 px wide on the widest screen. With widths by the window the name had 79 px there, 19 px at a window of
+1200 ("Won|der", December 2026).
+
+- **Narrow** - below 940 px, with Place or Who below 1030, with Who and ⋯ below 1090: the labels stand under the puzzle's pieces and
+  brand, applause and comments at the right end of that line. Every row is a grid with the same columns, so times still stand under
+  each other. The event stands beside the pills.
+- **Table** - every fact in its column; PPM from 1140 px.
+- **Wide** - from 1140 px, with Place or Who from 1220: wider columns for the labels, date and time.
+- Without container queries (Safari 15): always narrow.
+- The name has about 240 px or more; over the full page (1224 px) one's own Results with Place, applause and ⋯ leave it 205, Recent
+  activity with ⋯ 220. `ResultTableWidthTest` adds the columns up for every list and allows no less than 200. A column's width is
+  said in `_result-row.scss` only; another place gives the narrow form its two words (`--result-when`, `--result-time`: the profile).
 
 ## The columns on a computer
 
@@ -104,4 +120,4 @@ A few results in a narrow place are the row of the puzzle lists at every width, 
   the pills, the pencil beside the row. A tap opens the result.
 - "Hidden for now" (`hidden_results/_profile_block.html.twig`): its actions under the row, nothing is a link.
 
-Tests: `ResultRowTest`, `RecentActivityTest`, and the profile's own (`PlayerSolvedPuzzles*Test`, `ProfileSocialTest`, `PlayerProfileRenderCharacterizationTest`).
+Tests: `ResultTableWidthTest`, `ResultRowTest`, `RecentActivityTest`, and the profile's own (`PlayerSolvedPuzzles*Test`, `ProfileSocialTest`, `PlayerProfileRenderCharacterizationTest`).

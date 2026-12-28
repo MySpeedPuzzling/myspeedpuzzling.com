@@ -28,7 +28,7 @@
                     {{ (second.fasterPercent < 0 ? 'insights.learning.takeaway.first_hard_to_beat' : 'insights.learning.takeaway.as_fast')|trans }}
                     {%- if not fourth_is_faster %} {{ 'insights.learning.takeaway.joy'|trans }}{% endif -%}
                 {%- endif -%}
-                {%- if fourth_is_faster %} {{ 'insights.learning.takeaway.fourth'|trans({'%percent%': fourth.fasterPercent})|raw }}{% endif -%}
+                {%- if fourth_is_faster %} {{ (second.fasterPercent < 0 ? 'insights.learning.takeaway.but_fourth' : 'insights.learning.takeaway.fourth')|trans({'%percent%': fourth.fasterPercent})|raw }}{% endif -%}
             {%- else -%}
                 {{ 'insights.learning.takeaway.selection'|trans({'%count%': learning.repeatedPuzzleCount}) }}
             {%- endif -%}

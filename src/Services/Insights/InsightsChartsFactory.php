@@ -394,7 +394,10 @@ readonly final class InsightsChartsFactory
         ]);
         $chart->setOptions($this->options([
             'scales' => [
-                'x' => $this->categoryAxis(),
+                // Above "1st" a plus means longer, elsewhere on the page it means faster: say which way is which
+                'x' => $this->categoryAxis() + ($aboveFirst < 0
+                    ? ['title' => ['display' => true, 'text' => $this->trans('chart.learning.axis'), 'color' => self::INK_MUTED, 'font' => ['size' => 11]]]
+                    : []),
                 // Down = faster: the first attempt on top, like the prototype
                 // and its points stand on the axis itself: more room to the words
                 'y' => array_replace_recursive($this->linearAxis($aboveFirst, $top), ['reverse' => true, 'ticks' => ['padding' => 10]]),

@@ -262,9 +262,10 @@ final class InsightsComponentTest extends WebTestCase
         self::assertStringStartsWith($sentence, $section->filter('.ins-take')->text());
         self::assertDoesNotMatchRegularExpression('/[-−]\d|\b0% faster/', $section->filter('.ins-take')->text());
 
-        /** @var array{options: array{scales: array{y: array{min: int}}, plugins: array{comparisonChart: array{tooltips: list<list<array{lines: list<string>}>>, ticks: array{y: list<array{int, string}>}}}}} $chart */
+        /** @var array{options: array{scales: array{x: array{title?: array{text: string}}, y: array{min: int}}, plugins: array{comparisonChart: array{tooltips: list<list<array{lines: list<string>}>>, ticks: array{y: list<array{int, string}>}}}}} $chart */
         $chart = json_decode((string) $section->filter('canvas')->attr('data-symfony--ux-chartjs--chart-view-value'), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame($axisBegins, $chart['options']['scales']['y']['min']);
+        self::assertSame($axisBegins === 0 ? null : '↑ longer · ↓ faster', $chart['options']['scales']['x']['title']['text'] ?? null);
         $settings = $chart['options']['plugins']['comparisonChart'];
         self::assertSame($secondTooltip, $settings['tooltips'][0][1]['lines'][0]);
         self::assertContains([0, '1st'], $settings['ticks']['y']);
@@ -281,7 +282,7 @@ final class InsightsComponentTest extends WebTestCase
         yield 'faster each time' => [[0.9, 0.95, 1.0], 'Your second attempt is 10% faster than the first', 0, '10% faster than the first attempt'];
         yield 'longer each time' => [[1.07, 1.0, 1.0], 'Your first attempts are hard to beat, even for you. ' . $joy, -10, '7% longer than the first attempt'];
         yield 'a hair longer reads as fast' => [[1.003, 1.0, 1.0], 'Your second attempt is as fast as the first. ' . $joy, -5, 'As fast as the first attempt'];
-        yield 'longer, then faster' => [[1.03, 0.9, 1.0], 'Your first attempts are hard to beat, even for you. By the fourth you are 7% faster.', -5, '3% longer than the first attempt'];
+        yield 'longer, then faster' => [[1.03, 0.9, 1.0], 'Your first attempts are hard to beat, even for you. But by the fourth you are 7% faster.', -5, '3% longer than the first attempt'];
     }
 
     private function client(string $player): KernelBrowser

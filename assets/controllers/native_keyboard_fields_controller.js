@@ -336,8 +336,9 @@ export default class extends Controller {
             }
 
             const wrapperRect = wrapper.getBoundingClientRect();
-            // The line under the rows (tom_select_list_help.js) stays above the keyboard with them
-            const help = dropdown.querySelector('.ts-list-help')?.offsetHeight ?? 0;
+            // The lines under and over the rows (tom_select_list_help.js, tom_select_list_failed.js) stay above the keyboard
+            // with them
+            const help = [...dropdown.querySelectorAll('.ts-list-help, .ts-list-failed')].reduce((sum, line) => sum + line.offsetHeight, 0);
             const wanted = Math.min(content.scrollHeight, 320) + help;
             const above = margin + this.labelAbove(wrapperRect, visibleBottom - visibleTop - 3 * margin);
 

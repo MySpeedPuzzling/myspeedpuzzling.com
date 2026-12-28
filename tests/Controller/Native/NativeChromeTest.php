@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\BellCount;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Twig\Environment;
 
 /**
@@ -409,6 +410,39 @@ final class NativeChromeTest extends WebTestCase
         self::assertStringContainsString('target="unread-badge-container"', $html, 'the web header as before');
         self::assertStringContainsString('<turbo-stream action="replace" target="native-nav-badge-messages">', $html);
         self::assertStringContainsString('<data hidden id="native-nav-badge-messages" value="3" data-native-nav-buttons-target="badge" data-for="messages"></data>', $html);
+    }
+
+    /**
+     * The website's letter: a number only with something new. The live update is rendered in the sender's request, so it
+     * names no words, only the elements on the reader's page that hold them.
+     */
+    #[DataProvider('letters')]
+    public function testTheLetterShowsANumberOnlyWithSomethingNew(int $count, bool $hidden, string $name): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $page = $browser->request('GET', '/hub', server: ['HTTP_USER_AGENT' => self::WEB]);
+        self::assertResponseIsSuccessful();
+
+        $html = self::getContainer()->get(Environment::class)->render('messaging/_unread_badge.html.twig', ['count' => $count]);
+        $letter = new Crawler($html);
+        self::assertSame($hidden, $letter->filter('.navbar-tool-label')->attr('hidden') !== null);
+        self::assertStringNotContainsString('Messages', $html, 'the words of whoever sent the message');
+
+        $words = array_map(
+            static fn (string $id): string => trim(($id === 'messages-number' ? $letter : $page)->filter('#' . $id)->text()),
+            explode(' ', (string) $letter->filter('a')->attr('aria-labelledby')),
+        );
+        self::assertSame($name, implode(' ', $words));
+    }
+
+    /**
+     * @return iterable<string, array{int, bool, string}>
+     */
+    public static function letters(): iterable
+    {
+        yield 'nothing new' => [0, true, 'Zprávy'];
+        yield 'one new message' => [1, false, 'Zprávy, nové pro tebe: 1'];
     }
 
     /** The live bell (MercureNotifier::notifyNotificationsCountChanged()) also carries the apps' dot for new finishes */

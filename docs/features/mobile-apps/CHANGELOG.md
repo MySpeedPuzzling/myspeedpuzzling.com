@@ -15,7 +15,7 @@ request moves its item from here to the version's lines below when it merges; a 
 - **1.4.0 (being made; out on 28 or 29 December, still with the Santa hat - Jan, 2026-12-28):** a dark theme in both apps ([dark-mode.md](dark-mode.md)), together with the menu the
   page slides aside for. The site turns dark only in an app that says it can (a
   bridge component), older versions stay light. The pages of online events stay light until after 28 Feb 2027, with light bars
-  and no dark flash
+  and no dark flash; compete and Stage are walked in a test build before the review
 - **The version after 1.4.0 (1.4.1, or the next free number - Jan, 2026-12-28: no smaller version before 1.4.0):** the normal icon instead of the Santa hat (both), the system rating
   prompt after a happy moment (both), App Store keywords checked ("puzzle tracker" first); the lists behind ⋯ as each
   phone shows them, Apple's menu and Google's sheet (both; the page sends the lines and hears which one was tapped,

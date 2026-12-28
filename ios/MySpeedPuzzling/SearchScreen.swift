@@ -25,7 +25,6 @@ final class SearchScreen: HotwireWebViewController, UISearchBarDelegate, HasPage
         super.viewDidLoad()
         view.backgroundColor = Palette.page
         paintGround()
-        Appearance.shared.add(self)
         loading.install(in: visitableView)
         // The page starts below the bar (the field sits in it) and runs to the bottom - a full-screen modal has no tab bar
         edgesForExtendedLayout = []

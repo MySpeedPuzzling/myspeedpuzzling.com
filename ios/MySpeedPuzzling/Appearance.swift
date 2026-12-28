@@ -43,6 +43,9 @@ final class PageLook {
 
     init(_ screen: UIViewController) {
         self.screen = screen
+        // Here, not when the screen's view loads: a tab loaded in the background has none before it is shown, and a choice made
+        // meanwhile passed it by
+        Appearance.shared.add(screen)
     }
 
     private var addressIsLight: Bool {
@@ -175,9 +178,16 @@ extension HotwireWebViewController {
         // a sheet (its ✕). viewDidLoad paints it then
         viewIfLoaded?.backgroundColor = Palette.page
         visitableView.backgroundColor = Palette.page
+        // Clear while the page is awaited: nothing white over the ground. Never a colour on its scroll view: WebKit paints that one
+        // in the page's own ground, which is grey on Settings, also under the glass bars (`pageCoversGround`)
         webView?.isOpaque = false
         webView?.backgroundColor = Palette.page
-        webView?.scrollView.backgroundColor = Palette.page
+    }
+
+    /// The page is there: its own ground reaches under the bars again
+    func pageCoversGround() {
+        guard Environment.darkLookEnabled else { return }
+        visitableView.webView?.isOpaque = true
     }
 }
 

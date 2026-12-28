@@ -61,7 +61,6 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
     override func viewDidLoad() {
         super.viewDidLoad()
         paintGround()
-        Appearance.shared.add(self)
         loading.install(in: visitableView)
 
         guard isSheetRoot else { return }
@@ -289,6 +288,7 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
         super.visitableDidRender()
         loading.pageRendered(in: visitableView.webView)
         pageLook.rendered()
+        pageCoversGround()
         NotificationCenter.default.post(name: Self.didRender, object: self)
         stuckWatch.finish()
         lostPage.rendered()

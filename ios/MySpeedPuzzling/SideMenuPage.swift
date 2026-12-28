@@ -166,7 +166,6 @@ final class SideMenuViewController: HotwireWebViewController, HasPageLook {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        Appearance.shared.add(self)
         view.backgroundColor = Palette.menuGround
         visitableView.backgroundColor = Palette.menuGround
     }

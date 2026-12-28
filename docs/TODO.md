@@ -115,7 +115,8 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
 - [ ] Notice, empty place, tabs and progress of the organisers stay until March. Then their templates call the shared parts inside,
   so the pages that include them do not change. Until then nothing new is built on them: a new page takes the shared part
 - [ ] After 28 February: the pages of online events, the Results desk and the participants sheet get the dim of all others: `assets/native_window_dim.js`,
-  `dim-as-before` in `_native-app.scss` (a second window makes those pages darker until then) / `_window.scss` / `native_window_strips.js` and its test go
+  `dim-as-before` in `_native-app.scss` (a second window makes those pages darker until then) / `_window.scss` / `native_window_strips.js` and its test go.
+  With it `PAGES_AS_BEFORE`, which `assets/give_focus.js` asks too: no ring after a tap on those pages either
 - [ ] After 28 February: a page of an online event that held Back and leaves waits for the iPhone too, else its swipe back can stay dead on the next page:
   `isPageAsBefore()` in `native_leave_guard_controller.js` goes (stage, control room, the panels of the compete page)
 - [ ] After 28 February: the Results desk and the participants sheet turn dark with the site: `OnlineEventPages::STAYS_LIGHT` goes, both bundled path
@@ -131,6 +132,8 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
   `components/_stopwatch.scss`) on the pages of an online event and on the organisers' round stopwatch too
 - [ ] After 28 February: a picker of one thing keeps its height without the cursor on those pages too: the condition with
   `links-as-before` in `assets/tom_select_cursor_room.js` and its case in `TomSelectCursorRoomScriptTest` go
+- [ ] After 28 February: the hint in a field you choose from gets the grey of the other hints on those pages too: the condition with
+  `links-as-before` at `::placeholder` in `_tom-select.scss` goes
 - [ ] After 28 February: a tap on a puzzle opens its card on those pages too: the condition in `PuzzleCardTwigExtension`, `links-as-before` in
   `players_card_controller.js` and their cases in `PuzzleCardTwigExtensionTest` and `SheetPullScriptTest` go
 - [ ] After 28 February: a long list where one thing is chosen opens with that line in sight on those pages too: the condition with

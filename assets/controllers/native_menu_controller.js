@@ -117,7 +117,9 @@ export default class extends Controller {
     update() {
         cancelAnimationFrame(this.retry);
         const scale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
-        const largeText = scale >= this.constructor.LARGE_TEXT_SCALE || this.linesAreLarge();
+        // Always asked, it marks the lines: on Android the root's letters grow as well
+        const linesAreLarge = this.linesAreLarge();
+        const largeText = scale >= this.constructor.LARGE_TEXT_SCALE || linesAreLarge;
 
         if (!largeText && !this.isLaidOut()) {
             if (this.layoutTries < MAX_LAYOUT_TRIES) {

@@ -1,7 +1,7 @@
 # The dark look
 
 What the website does (as built). The apps' own bars and screens: `docs/features/mobile-apps/dark-mode.md` (comes with their
-part). Closed for everybody today: `DARK_MODE` in [feature_flags.md](feature_flags.md).
+part). Open for admins only today: `DARK_MODE` in [feature_flags.md](feature_flags.md).
 
 Decided by Jan, 2026-12-27: dark blue; it follows the device by itself; the choice Automatic / Light / Dark is kept per phone
 or browser, never on the account.

@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { isTypingIn, lockPageScroll, opensSearch, trapIndex } from '../site_search.js';
+import { giveFocus } from '../give_focus.js';
 
 /*
  * The web's search overlay (templates/site_search/_overlay.html.twig, docs/features/site-search.md), on <body> for web
@@ -103,7 +104,7 @@ export default class extends Controller {
         }
         this.closing = setTimeout(finish, this.constructor.CLOSE_MS);
         if (this.opener?.isConnected) {
-            this.opener.focus({ preventScroll: true });
+            giveFocus(this.opener);
         }
         this.opener = null;
     }

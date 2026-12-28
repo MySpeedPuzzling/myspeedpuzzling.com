@@ -200,7 +200,7 @@ $card-large-letters-buttons: 17.9rem;
     // The number belongs to the title, and stands on the window's ground
     .standing-tier {
         margin-top: -.375rem;
-        // A long tier name goes under the number: nearer to it than to the way on
+        // A long tier name goes under the number, with room before the way on
         margin-bottom: .875rem;
     }
 
@@ -232,9 +232,12 @@ $card-large-letters-buttons: 17.9rem;
     border-bottom: 0;
 }
 
-// "Meilleure, 18 nov." beside a place of five digits takes two lines, not the air at the card's edge
+// "Meilleure, 18 nov." beside a place of five digits takes two lines, not the air at the card's edge. Only side by side: in
+// lines (large letters) all three numbers end at one edge
 .standing-card .numbers__grid--3 > div:last-child:not(.numbers__own) {
-    padding-right: .5rem;
+    @container (min-width: #{$card-large-letters + .01rem}) {
+        padding-right: .5rem;
+    }
 }
 
 // Under "20 puzzles count": one line between the two groups, not two

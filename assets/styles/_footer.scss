@@ -319,7 +319,7 @@ $footer-rule-color:    rgba($white, .12);
 
     &::before {
       position: absolute;
-      inset: -.625rem 0 -.125rem;
+      inset: -.75rem 0 -.125rem;
       content: "";
     }
   }

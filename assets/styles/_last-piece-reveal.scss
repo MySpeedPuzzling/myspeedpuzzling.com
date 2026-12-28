@@ -6,7 +6,7 @@
 // the pieces, the burst and the final picture are built by the controller on the first play. The stage size is
 // --lpr-size; the controller computes every transform from the stage's width.
 
-$lpr-navy: $gray-900;
+$lpr-navy: $stays-dark; // the pieces lie on a badge that is light in every look
 
 // Flying pieces and the burst reach outside the stages: they are clipped at the page edge instead of widening the page
 // (a horizontal scroll on phones). The wrapper spans the container padding too, so on phones it is the screen width.
@@ -155,7 +155,7 @@ $lpr-navy: $gray-900;
   }
 
   path {
-    fill: $lpr-navy;
+    fill: $shadow-tone;
     fill-opacity: .26;
   }
 }
@@ -345,7 +345,7 @@ $lpr-navy: $gray-900;
 // A member's achievements one card at a time (xp_launch_reveal_controller.js), then a summary. Phone first: the bar,
 // the puzzle, the texts and the big button fit one screen at 375 x 667 below the site header.
 
-$xpl-indigo: #4e54c8;
+$xpl-indigo: $accent;
 
 .xpl {
   max-width: 560px;

@@ -11,7 +11,8 @@ or browser, never on the account.
 `Services\PageAppearance::look()` answers light, automatic or dark for every answer of the server. The first step that fits
 wins:
 
-1. **The page never turns** - online event pages (`OnlineEventPages`, until March 2027) and the admin → light. Displays,
+1. **The page never turns** - online event pages, the Results desk and the participants sheet (`OnlineEventPages::staysLight()`,
+   until March 2027) and the admin → light. Displays,
    prints, embeds, the Puzzled story, the studio and the organisers' guide have layouts of their own, without the dark sheet.
 2. **Not open for this person** (`DARK_MODE`), or the build has no sheet `dark` → light.
 3. **An app that cannot paint its bars dark** (no bridge component `appearance` in its user agent, 1.3 and older) → light.

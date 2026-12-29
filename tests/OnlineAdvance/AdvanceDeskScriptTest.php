@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\OnlineAdvance;
 
+use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Message\ReleaseAdvanceRuns;
@@ -142,7 +143,10 @@ final class AdvanceDeskScriptTest extends WebTestCase
         $rows = $this->desk()['offline'];
         self::assertCount(1, $rows);
         self::assertStringEndsWith('Arthur Anonymous Solved offline', $rows[0]['name']);
-        $day = $run->startedAt()?->format('j M');
+        $solvedAt = $run->startedAt()?->setTimezone(new DateTimeZone('Europe/Prague'));
+        self::assertNotNull($solvedAt);
+        // The script's own clock is today's: another year than the scene's is said
+        $day = $solvedAt->format($solvedAt->format('Y') === date('Y') ? 'j M' : 'j M Y');
         self::assertSame("Solved {$day}Checked by {$by}", $rows[0]['entered']);
         self::assertSame("{$day}, checked by {$by}", $rows[0]['line']);
     }

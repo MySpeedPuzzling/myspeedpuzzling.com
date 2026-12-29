@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Query\GetPuzzlePictures;
 use SpeedPuzzling\Web\Value\DifficultyTier;
+use SpeedPuzzling\Web\Value\StoredPicture;
 
 /**
  * What everybody sees on a puzzle's card (GetPuzzleCard, docs/features/puzzle-card.md) - no person in it
@@ -36,6 +38,8 @@ readonly final class PuzzleCard
         public null|DifficultyTier $difficulty,
         /** What the marketplace shows this viewer behind the link */
         public int $offersCount,
+        /** The puzzle's own one, beside the main picture - null while the puzzle or its picture is hidden, for its organisers too */
+        public null|StoredPicture $boxPicture = null,
     ) {
     }
 
@@ -57,6 +61,7 @@ readonly final class PuzzleCard
      *     fastest_time_team: null|int,
      *     difficulty_tier: null|int,
      *     offers_count: int,
+     *     box_picture: null|string,
      * } $row
      */
     public static function fromDatabaseRow(array $row, DateTimeImmutable $now): self
@@ -78,7 +83,16 @@ readonly final class PuzzleCard
             fastestTeam: $row['fastest_time_team'],
             difficulty: $row['difficulty_tier'] !== null ? DifficultyTier::tryFrom($row['difficulty_tier']) : null,
             offersCount: $row['offers_count'],
+            boxPicture: GetPuzzlePictures::fromJson($row['box_picture']),
         );
+    }
+
+    /**
+     * Whether the picture of a box it is sold in with others may stand beside its main one (SharedBoxPicture)
+     */
+    public function mayShowSharedBox(): bool
+    {
+        return $this->image !== null && $this->boxPicture === null && $this->isKeptSecret === false;
     }
 
     /**

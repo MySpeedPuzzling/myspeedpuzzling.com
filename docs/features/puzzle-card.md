@@ -103,7 +103,9 @@ a phone and a popover beside the name from 576 px. It is the player's card's scr
 **The page, as before:** one's own library, the MSP Rating's card and every other window (a card never opens a card), "Your questions
 and tips" (a row there is about the question and leads to it).
 
-**The picture opens as large as the screen** (`photo_viewer_controller.js`). Closing it leads back to the card: the tap and the
+**The picture opens as large as the screen** (`photo_viewer_controller.js`). With a picture of the box
+([puzzle-pictures.md](puzzle-pictures.md)) one swipes there between "Picture" and "Box", "1 / 2"; the card itself looks the same and only
+the words of the link say that there are two. Down closes the viewer, not the card. Closing it leads back to the card: the tap and the
 Escape that close the viewer never reach the card under it.
 
 **With large letters** the card is asked for its own width (the mixin `large-letters`, in the apps too). The picture and × stand above

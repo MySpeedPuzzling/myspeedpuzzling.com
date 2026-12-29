@@ -38,6 +38,8 @@ readonly final class GetPuzzleCard
 
         $sellerNotHidden = $this->hiddenPlayers->sqlExclude('offer.player_id') . $this->secretPuzzlesOnLists->sqlOffer('offer');
 
+        $boxPicture = GetPuzzlePictures::sqlBoxPicture('puzzle');
+
         $query = <<<SQL
 SELECT
     puzzle.id AS puzzle_id,
@@ -61,7 +63,8 @@ SELECT
         WHERE offer.puzzle_id = puzzle.id
             AND offer.published_on_marketplace = true
             {$sellerNotHidden}
-    ) AS offers_count
+    ) AS offers_count,
+    {$boxPicture} AS box_picture
 FROM puzzle
 INNER JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
 LEFT JOIN puzzle_statistics ON puzzle_statistics.puzzle_id = puzzle.id
@@ -87,6 +90,7 @@ SQL;
          *     fastest_time_team: null|int,
          *     difficulty_tier: null|int,
          *     offers_count: int,
+         *     box_picture: null|string,
          * } $row
          */
         $row = $this->database->fetchAssociative($query, [

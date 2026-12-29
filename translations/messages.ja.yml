@@ -27254,6 +27254,7 @@ puzzle_card:
     fastest_pair: "最速ペア"
     fastest_team: "最速チーム"
     open_picture: "%name%の画像を大きく表示する"
+    open_two_pictures: "%name%の画像2枚（絵柄と箱）を大きく表示する"
 
 # A typed text found nothing, a typing mistake in it was repaired (_search_repair_line.html.twig)
 search_repair:

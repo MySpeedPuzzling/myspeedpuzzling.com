@@ -2,7 +2,8 @@
 § "Puzzle difficulty labels and estimates").
 
 - Every request reads the token at call time (config.read_token) - it is never stored on the client or logged.
-- 429 = slow down (Retry-After, else a growing pause), 5xx / network errors = retry with backoff, other 4xx = typed
+- 429 = slow down (Retry-After, else a growing pause), 5xx / network errors / the proxy's plain-text
+  404 while the site restarts = retry with backoff (~4 min), other 4xx = typed
   errors: 409 on a store = the picture changed (StaleFingerprint) - the caller skips and continues.
 - A gentle pace between calls (`min_interval`): production rate-limits bursts on /internal-api.
 """
@@ -373,9 +374,11 @@ class InternalApi:
                 log.warning("network error on %s %s (%s) - retry in %.0f s", method, path, type(e).__name__, delay)
                 self.sleep(delay)
                 continue
-            if resp.status_code == 429 or resp.status_code >= 500:
+            if resp.status_code == 429 or resp.status_code >= 500 or _proxy_not_found(resp):
                 attempt += 1
                 if attempt > self.max_retries:
+                    if resp.status_code == 404:
+                        raise _error(resp, method, path)
                     raise ApiError(resp.status_code, f"{method} {path} gave up after {self.max_retries} retries", _body(resp))
                 delay = _retry_after(resp)
                 if delay is None:
@@ -668,6 +671,19 @@ class InternalApi:
         except NotFound:
             return False
         return True
+
+
+def _proxy_not_found(resp: httpx.Response) -> bool:
+    """A 404 of the proxy in front of the app (plain text `404 page not found`: no container to route to while the site
+    restarts) - an outage to wait out, like a 502. The app's own 404 (unknown puzzle, hidden picture, no such route) is
+    always JSON and final."""
+    if resp.status_code != 404:
+        return False
+    try:
+        resp.json()
+    except ValueError:
+        return True
+    return False
 
 
 def _body(resp: httpx.Response) -> Any:

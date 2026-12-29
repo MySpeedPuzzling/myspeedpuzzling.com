@@ -44,6 +44,9 @@ Opened on 2026-12-29, the day 1.4.0 came out. What else is meant to go in: "Plan
 - The bundled path configuration knows the page a form leads to: Back after "Don't show this result yet" and after adding a
   puzzle to a collection no longer shows the sent form. A copy of the server's, which already reaches every installed version
   *(both)* - [native-chrome.md](native-chrome.md) "Back after a form that leads on"
+- The windows of a choice list, a date and a time in the light look: the chosen dot in our coral instead of Android's green, and
+  "Clear", "Cancel", "Set" and today's day in the darker coral of the website's words *(Android)* - [dark-mode.md](dark-mode.md)
+  "Android's own windows"
 
 ## 1.4.0 - public 2026-12-29 in both stores: App Store build 1842, Google Play build 2158
 

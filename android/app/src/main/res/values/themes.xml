@@ -29,6 +29,33 @@
         <!-- A text button in the top bar ("Sign in" for a guest) in the page's own casing, as on iOS - not CAPS -->
         <item name="actionMenuTextAppearance">@style/MspTheme.ActionMenuText</item>
         <item name="android:actionMenuTextAppearance">@style/MspTheme.ActionMenuText</item>
+        <!-- Android's own windows: a page's choice list, date and time. Without these a chosen line has Android's green dot, and
+             the buttons are words in the light brand coral (2.8:1 on white) -->
+        <item name="android:alertDialogTheme">@style/MspTheme.AndroidDialog</item>
+        <item name="android:datePickerDialogTheme">@style/MspTheme.AndroidPicker</item>
+        <item name="android:timePickerDialogTheme">@style/MspTheme.AndroidPicker</item>
+    </style>
+
+    <!-- A choice list, a date with time: the chosen dot is brand coral, the buttons under it the coral for words -->
+    <style name="MspTheme.AndroidDialog" parent="ThemeOverlay.MaterialComponents.Light.Dialog.Alert.Framework">
+        <item name="android:colorBackgroundFloating">?attr/mspPage</item>
+        <item name="android:colorAccent">?attr/mspCoral</item>
+        <item name="android:textColorPrimary">@color/msp_words</item>
+        <item name="android:textColorSecondary">@color/msp_words_second</item>
+        <item name="android:textColorAlertDialogListItem">@color/msp_words</item>
+        <item name="android:buttonBarButtonStyle">@style/MspTheme.AndroidButton</item>
+    </style>
+
+    <style name="MspTheme.AndroidButton" parent="Widget.MaterialComponents.Button.TextButton.Dialog.Flush">
+        <item name="android:textColor">?attr/mspCoralWords</item>
+    </style>
+
+    <!-- The windows of a date and of a time. Today's day is written in the colour of the chosen day's circle (Android's calendar
+         knows only one), so all coral here is the one for words: the buttons, today, the circle and the head -->
+    <style name="MspTheme.AndroidPicker" parent="android:ThemeOverlay.Material.Dialog">
+        <item name="android:colorBackground">?attr/mspPage</item>
+        <item name="android:colorAccent">?attr/mspCoralWords</item>
+        <item name="android:colorControlActivated">?attr/mspCoralWords</item>
     </style>
 
     <!-- What turns with the look besides our own names: the web view answers the page by isLightTheme, Material's words and

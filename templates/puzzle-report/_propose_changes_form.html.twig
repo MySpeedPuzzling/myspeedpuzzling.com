@@ -252,7 +252,6 @@
 
     {{ include('form/_end.html.twig', {
         main: 'puzzle_report.form.submit_changes'|trans,
-        main_attributes: {'data-loading-text': 'forms.saving'|trans},
         cancel: in_modal ? {attributes: {'data-bs-dismiss': 'modal'}} : {href: path('puzzle_detail', {puzzleId: puzzle_id})},
         form: propose_form,
     }, with_context: false) }}

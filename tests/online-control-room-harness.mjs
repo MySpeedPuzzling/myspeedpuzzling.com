@@ -53,7 +53,23 @@ async function open(html, { prepareState = null } = {}) {
     globalThis.EventSource = window.EventSource = class { addEventListener() {} removeEventListener() {} close() {} };
     window.addEventListener('error', (event) => errors.push(String(event.error ?? event.message)));
 
-    const page = { window, posts: [], answer: () => ({ status: 500, body: {} }) };
+    const page = { window, posts: [], answer: () => ({ status: 500, body: {} }), holdRest: false, rests: [] };
+    // The second a button rests in the place just pressed (REST_MS) - over at once, or when the harness says so
+    const later = window.setTimeout.bind(window);
+    window.setTimeout = (task, ms, ...more) => {
+        if (ms !== 1000) {
+            return later(task, ms, ...more);
+        }
+
+        if (page.holdRest) {
+            page.rests.push(task);
+        } else {
+            queueMicrotask(task);
+        }
+
+        return 0;
+    };
+    page.rested = () => page.rests.splice(0).forEach((task) => task());
     const room = window.document.querySelector('[data-controller~="online-control"]');
     const urls = JSON.parse(room.dataset.onlineControlUrlsValue);
     const routes = new Map([[urls.schedule, 'schedule'], [urls.cancel, 'cancel'], [urls.stop, 'stop']]);
@@ -85,6 +101,41 @@ async function open(html, { prepareState = null } = {}) {
     page.stop = () => application.stop();
 
     return page;
+}
+
+/**
+ * A finger that taps twice: "Start in 10 s" and "Cancel the start" take each other's place, so the second tap lands on the
+ * other one. What each tap sent, whether the new button rests, and that it works after its rest - also when the start came
+ * from another host's page
+ */
+async function doubleTaps(page) {
+    const doc = page.window.document;
+    const start = doc.querySelector('[data-action="online-control#startInTen"]');
+    const cancel = doc.querySelector('[data-action="online-control#cancelStart"]');
+    const sent = [];
+    const twice = async (first, second) => {
+        const before = page.posts.length;
+        first.click();
+        await settle();
+        const rests = second.disabled && second.closest('[hidden]') === null;
+        second.click();
+        await settle();
+        sent.push([page.posts.slice(before).map(({ route }) => route), rests]);
+        page.rested();
+        sent.at(-1).push(second.disabled);
+    };
+    page.holdRest = true;
+    page.answer = (route) => ({ status: 200, body: { stopwatch: route === 'schedule' ? clock(page, 'scheduled', Date.now() + 9000) : clock(page, null) } });
+    await twice(start, cancel);
+    await twice(cancel, start);
+    page.controller.received(clock(page, 'scheduled', Date.now() + 9000));
+    sent.push(cancel.disabled);
+    page.rested();
+    page.holdRest = false;
+    cancel.click();
+    await settle();
+
+    return sent;
 }
 
 /**
@@ -240,6 +291,7 @@ if (pages.reveal) {
     await settle();
     steps.refusedThenCancelled = look();
 
+    steps.doubleTaps = await doubleTaps(page);
     page.stop();
     results.reveal = steps;
 }
@@ -565,6 +617,133 @@ if (pages.extra) {
     steps.ended = { ...look(), sent: page.posts.map((post) => post.route) };
     page.stop();
     results.extra = steps;
+}
+
+// ---------------------------------------------------------------- the clock and the start on the hosts' Stage page
+
+// The same controller on online_stage/_clock.html.twig - no list, no "End now", no "Start at": every phase drawn, the card
+// taken away while the round runs (another round's card in its frame)
+if (pages.stage) {
+    const page = await open(pages.stage);
+    const doc = page.window.document;
+    const tick = doc.querySelector('#online-control-reveal');
+    const look = () => ({
+        screen: page.room.dataset.screen,
+        buttons: [...page.room.querySelectorAll('[data-action^="online-control#"]')].filter((button) => button.matches('button') && !button.closest('[hidden]')).map((button) => button.dataset.action.replace('online-control#', '')),
+        ticked: tick.checked,
+        errors: errors.length,
+    });
+    const press = async (action) => {
+        doc.querySelector(`[data-action="online-control#${action}"]`).click();
+        await settle();
+        const { route, body } = page.posts.at(-1) ?? {};
+
+        return { ...look(), sent: [route, body?.countdown ?? null, body?.reveal ?? null, body?.reveal_hash === undefined ? null : body.reveal_hash === tick.dataset.revealHash] };
+    };
+    const push = async (...clockArgs) => {
+        page.controller.received(clock(page, ...clockArgs));
+        await settle();
+        page.controller.renderGrid();
+
+        return look();
+    };
+    page.answer = (route) => ({ status: 200, body: { stopwatch: route === 'schedule' ? clock(page, 'scheduled', Date.now() + 9000) : clock(page, null) } });
+    const steps = { loaded: look() };
+    page.controller.renderGrid();
+    steps.reach = doc.querySelector('[data-online-control-target="startReach"]').hidden;
+    steps.started = await press('startInTen');
+    page.controller.renderGrid();
+    steps.cancelled = await press('cancelStart');
+    steps.testStarted = await press('testStart');
+    steps.testCancelled = await press('cancelStart');
+    steps.running = await push('running', Date.now() - 60_000);
+    // The extra time after the limit, then its end
+    page.controller.state = { ...page.controller.state, round: { ...page.controller.state.round, startedAtMs: Date.now() - 31 * 60_000, endsAtMs: Date.now() - 60_000, minutesLimit: 30, extraEndsAtMs: Date.now() + 120_000 } };
+    page.controller.renderClock();
+    page.controller.renderGrid();
+    steps.extra = look();
+    steps.ended = await push('stopped', Date.now() - 60_000, Date.now() - 1000);
+    steps.reset = (await push(null)).screen;
+    // A start that is refused is said in the card, one that goes through takes the words away
+    const problem = () => { const box = doc.querySelector('[data-online-control-target="notice"]'); return box.hidden ? null : box.querySelector('.notice.is-problem p').textContent !== ''; };
+    page.answer = () => ({ status: 422, body: { error: 'start_in_the_past' } });
+    await press('startInTen');
+    steps.refused = problem();
+    page.answer = () => ({ status: 200, body: { stopwatch: clock(page, 'scheduled', Date.now() + 9000) } });
+    await press('startInTen');
+    steps.accepted = problem();
+    page.answer = () => ({ status: 200, body: { stopwatch: clock(page, null) } });
+    doc.querySelector('[data-action="online-control#cancelStart"]').click();
+    await settle();
+    steps.doubleTaps = await doubleTaps(page);
+    // The numbers alone, as the page's own answer has them (event_round_clock)
+    page.controller.received(clock(page, 'scheduled', Date.now() + 9000));
+    page.controller.state = { ...page.controller.state, startReach: { have: 12, present: 14 } };
+    page.controller.renderGrid();
+    steps.phones = doc.querySelector('[data-online-control-target="startReach"]').textContent;
+    page.room.remove();
+    await settle();
+    steps.errorsAfterRemoval = errors.length;
+    page.stop();
+    results.stage = steps;
+}
+
+// What the card says about the round's secret puzzle from the tap to eleven seconds after GO, on a clock of the harness's own.
+// Its place is as high as "Reveal … at GO" was until ten seconds after GO, then it goes, once
+if (pages.stage) {
+    const page = await open(pages.stage);
+    const doc = page.window.document;
+    const go = (Math.floor(Date.now() / 1000) + 3600) * 1000;
+    let now = go;
+    page.controller.clock.serverNow = () => now;
+    const place = doc.querySelector('[data-online-control-target="secretPlace"]');
+    Object.defineProperty(place, 'offsetHeight', { configurable: true, get: () => 151 });
+    const target = (name) => doc.querySelector(`[data-online-control-target="${name}"]`);
+    const at = (seconds) => {
+        now = go + seconds * 1000;
+        page.controller.renderClock();
+
+        return [
+            target('clock').textContent,
+            target('statusBadge').textContent,
+            target('testMark').hidden ? '' : target('testMark').textContent,
+            place.hidden ? null : place.style.minHeight,
+            target('secretLine').hidden ? '' : target('secretLine').textContent,
+        ];
+    };
+    const press = async (action, seconds) => {
+        now = go + seconds * 1000;
+        doc.querySelector(`[data-action="online-control#${action}"]`).click();
+        await settle();
+    };
+    page.answer = (route) => ({ status: 200, body: { stopwatch: route === 'schedule' ? clock(page, 'scheduled', go) : clock(page, null) } });
+    const steps = { waiting: at(-20) };
+    // Stored in whole seconds: the first moment is up to eleven seconds before GO
+    await press('startInTen', -10.9);
+    steps.real = [-10.9, -9.5, 0, 9.9, 10].map(at);
+    page.controller.received(clock(page, null));
+    await settle();
+    // The puzzle came out at that start on this page - as after a reload of a round still waiting
+    page.controller.revealGone = false;
+    page.controller.giveRevealTickBack();
+    steps.back = at(-20);
+    await press('testStart', -10.4);
+    steps.test = [-10.4, 9.9, 10].map(at);
+    // Started at a time from the control room: the server's answer alone says what it does
+    page.controller.received(clock(page, null));
+    await settle();
+    page.controller.ownStart = null;
+    at(-1000);
+    page.controller.state = { ...page.controller.state, round: { ...page.controller.state.round, startedAtMs: go, stopwatchStatus: 'scheduled' }, secretAtStart: { count: 2, startedAtMs: go, revealAtMs: go + 300_000 } };
+    steps.planned = [-900, 5].map(at);
+    steps.plannedLine = (at(-900), target('clockLine').textContent.replace(/\d\d:\d\d:\d\d/, 'TIME'));
+    // Another start than the one the answer was about: nothing is said until it is known
+    page.controller.state = { ...page.controller.state, secretAtStart: { count: 2, startedAtMs: go - 1000, revealAtMs: go } };
+    steps.unknown = at(-900);
+    // The words and the list change while the page is open, without rows of puzzles
+    steps.reads = page.controller.secretPuzzles !== null && doc.querySelector('[data-secret-puzzle]') === null;
+    page.stop();
+    results.stageSecret = steps;
 }
 
 results.errors = errors;

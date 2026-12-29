@@ -6,7 +6,7 @@ The rule: "The Loading Rule". Why: [decisions](decisions/messages-and-states.md#
 A part that comes after its page keeps its room and shows nothing for the first second. Then still grey shapes stand in the real rows'
 places. After ten seconds the last row gives way to "This takes longer than usual. Try again". A failed load says "This did not load. Try
 again" at once. In code: `_loading.html.twig` + `loading_place_controller.js`; the times are `$loading-wait` and `$loading-slow` in
-`_loading.scss`, for a button's "Saving…" too.
+`_loading.scss`. A button that works has its own ring: [buttons.md](buttons.md#while-it-works).
 
 - The shapes are the real rows' own boxes with `ls-bar`, `ls-block` and `ls-face` in them, so nothing jumps. Headings stay above them.
 - A window somebody opened (the bell, a player's card, the line-up sheet) shows the shapes from the start: `ls-now` on the place.

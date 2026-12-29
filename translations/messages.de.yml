@@ -122,6 +122,9 @@ loading_place:
     failed: "Das wurde nicht geladen."
     again: "Noch einmal versuchen"
     action_lost: "Die Verbindung ist abgebrochen. Prüf, ob es geklappt hat."
+sending:
+    not_sent: "Nicht gesendet, keine Verbindung."
+    not_sent_words_kept: "Nicht gesendet, keine Verbindung. Dein Text ist noch da."
 "show_less": "Weniger anzeigen"
 "page_head":
   "show_all": "Alle anzeigen"
@@ -26267,6 +26270,15 @@ online_stage:
     preview_off_air: "Nicht auf Sendung - niemand hört die Gastgeber. Folien, Ergebnisse und Pausen werden weiter gezeigt."
     preview_muted: "Stummgeschaltet"
     results_own_round: "Jedes Telefon zeigt die Ergebnisse seiner eigenen Runde."
+    clock:
+        ended_by_stop: "Mit „Jetzt beenden“ gestoppt"
+        ended_by_limit: "Durch das Zeitlimit beendet"
+        extra_ended: "Die Nachspielzeit ist um"
+        test_start: "Teststart"
+        secret_at_go: "[0,1]Das geheime Puzzle wird beim Start enthüllt.|]1,Inf[Die %count% geheimen Puzzles werden beim Start enthüllt."
+        secret_after_go: "[0,1]Das geheime Puzzle wird %minutes% Min. nach dem Start enthüllt.|]1,Inf[Die %count% geheimen Puzzles werden %minutes% Min. nach dem Start enthüllt."
+        secret_stays: "[0,1]Das geheime Puzzle bleibt geheim.|]1,Inf[Die %count% geheimen Puzzles bleiben geheim."
+        secret_out: "[0,1]Das geheime Puzzle ist enthüllt.|]1,Inf[Die %count% geheimen Puzzles sind enthüllt."
     counts:
         before: "Bereit: %ready% von %total%"
         running: "Am Puzzeln: %solving% · Fertig: %finished% von %total%"

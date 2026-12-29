@@ -59,7 +59,7 @@
                         {{ include('form/_error.html.twig', {words: code_error, id: 'one-time-code-error'}, with_context: false) }}
                     {% endif %}
 
-                    <button type="submit" class="btn btn-primary w-100 mt-3" data-sign-in-code-target="button" data-turbo-submits-with="{{ 'auth.sign_in_code.submitting'|trans }}">
+                    <button type="submit" class="btn btn-primary w-100 mt-3" data-sign-in-code-target="button" data-working-words="{{ 'auth.sign_in_code.submitting'|trans }}">
                         {{ 'auth.sign_in_code.submit'|trans }}
                     </button>
                 </form>

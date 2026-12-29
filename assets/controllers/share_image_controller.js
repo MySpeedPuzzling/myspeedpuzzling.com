@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { SHARING_MS, hideRing, showRing } from '../button_ring.js';
 import { hasNativeBridgeComponent, sendToNative } from '../native_bridge.js';
 
 export default class extends Controller {
@@ -22,10 +23,17 @@ export default class extends Controller {
 
     async shareImageAsset() {
         if (hasNativeBridgeComponent('share')) {
-            await sendToNative('share', 'share', { imageUrl: this.imageUrlValue, title: this.titleValue });
+            // The app loads the picture first and does not say when it is done
+            showRing(this.element, { after: 0, atMost: SHARING_MS });
+
+            if (!await sendToNative('share', 'share', { imageUrl: this.imageUrlValue, title: this.titleValue })) {
+                hideRing(this.element);
+            }
 
             return;
         }
+
+        showRing(this.element);
 
         try {
             const response = await fetch(this.imageUrlValue);
@@ -45,12 +53,15 @@ export default class extends Controller {
             const shareData = {
                 files: filesArray,
             };
+            hideRing(this.element);
 
             if (navigator.canShare && navigator.canShare(shareData)) {
                 await navigator.share(shareData);
             }
         } catch (error) {
             console.error('Error sharing the image:', error);
+        } finally {
+            hideRing(this.element);
         }
     }
 }

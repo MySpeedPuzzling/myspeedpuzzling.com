@@ -126,6 +126,9 @@ loading_place:
     failed: "This did not load."
     again: "Try again"
     action_lost: "The connection dropped. Check if it worked."
+sending:
+    not_sent: "Not sent, no connection."
+    not_sent_words_kept: "Not sent, no connection. Your words are still here."
 show_less: "Show less"
 page_head:
     show_all: "Show all"
@@ -26529,6 +26532,15 @@ online_stage:
     preview_off_air: "Off air - nobody hears the hosts. Slides, results and breaks still show."
     preview_muted: "Muted"
     results_own_round: "Each phone shows the results of its own round."
+    clock:
+        ended_by_stop: "Stopped with \"End now\""
+        ended_by_limit: "Stopped by the time limit"
+        extra_ended: "The extra time is over"
+        test_start: "Test start"
+        secret_at_go: "[0,1]The secret puzzle is revealed at GO.|]1,Inf[The %count% secret puzzles are revealed at GO."
+        secret_after_go: "[0,1]The secret puzzle is revealed %minutes% min after GO.|]1,Inf[The %count% secret puzzles are revealed %minutes% min after GO."
+        secret_stays: "[0,1]The secret puzzle stays secret.|]1,Inf[The %count% secret puzzles stay secret."
+        secret_out: "[0,1]The secret puzzle is revealed.|]1,Inf[The %count% secret puzzles are revealed."
     counts:
         before: "Ready: %ready% of %total%"
         running: "Solving: %solving% · Finished: %finished% of %total%"

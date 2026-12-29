@@ -44,6 +44,7 @@ import { installQuestion } from './question.js';
 import { installWindowKeyboard } from './window_keyboard.js';
 import { installPhoneBar } from './phone_bar.js';
 import { installKeptWords } from './kept_words.js';
+import { installSending } from './sending.js';
 import { installFormSetAside } from './form_set_aside.js';
 import { installActionLists } from './action_list.js';
 import { installClearedFilters } from './cleared_filters.js';
@@ -120,6 +121,8 @@ installActionLists(Dropdown);
 installClearedFilters();
 // Comments and messages not sent yet: what was kept for a day, a signed-out or another account goes (kept_words.js)
 installKeptWords();
+// The ring in a button while its form is on its way, and what a form says that could not be sent (sending.js)
+installSending();
 
 // Back and Forward on the web (back_in_place.js). Not in the apps: there Back pops a native screen and Hotwire Native runs
 // its own restore visit (docs/features/mobile-apps/README.md D3)

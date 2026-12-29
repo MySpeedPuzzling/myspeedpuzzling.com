@@ -109,9 +109,9 @@ final class OnlineHostCardsTest extends WebTestCase
     }
 
     /**
-     * The middle of an evening: the round whose clock runs comes first, whatever is still open in an earlier one
+     * The middle of an evening: the round that runs comes first, then the one whose start is set, whatever is still open in an earlier one
      */
-    public function testTheRoundThatRunsComesFirstAndOfTwoTheOneStartedLast(): void
+    public function testTheRoundWhoseClockIsOnComesFirst(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
@@ -125,6 +125,33 @@ final class OnlineHostCardsTest extends WebTestCase
         $database->executeStatement('UPDATE competition_participant_round SET result_seconds = 900 WHERE id IN (SELECT id FROM competition_participant_round WHERE round_id = :round LIMIT 1)', ['round' => self::ROUND]);
         $this->clock($database, self::ROUND, 'stopped', 120);
         self::assertSame(self::ROUND, $this->controlRoomOf($this->overview($browser)));
+
+        // The second counts down: the host looks for its control room, the missing result is in Results
+        $this->clock($database, self::SECOND, 'scheduled', -5);
+        $crawler = $this->overview($browser);
+        self::assertSame(self::SECOND, $this->controlRoomOf($crawler));
+        self::assertSame(['Open the control room'], self::solid($crawler));
+
+        // Two starts set ahead: the one that comes first, whatever their order in the schedule
+        $this->clock($database, self::ROUND, 'scheduled', -90);
+        self::assertSame(self::SECOND, $this->controlRoomOf($this->overview($browser)));
+        $this->clock($database, self::SECOND, 'scheduled', -120);
+        self::assertSame(self::ROUND, $this->controlRoomOf($this->overview($browser)));
+
+        // One that runs comes before one whose start is set
+        $this->clock($database, self::SECOND, 'running', 10);
+        self::assertSame(self::SECOND, $this->controlRoomOf($this->overview($browser)));
+
+        // A start in the past and no clock running, or one set for another day: today's order again
+        $this->clock($database, self::ROUND, 'stopped', 120);
+        $this->clock($database, self::SECOND, 'stopped', 90);
+        self::assertSame(self::ROUND, $this->controlRoomOf($this->overview($browser)));
+        $database->executeStatement('UPDATE competition_round SET stopwatch_status = NULL WHERE id = :id', ['id' => self::SECOND]);
+        self::assertSame(self::ROUND, $this->controlRoomOf($this->overview($browser)));
+        $database->executeStatement("UPDATE competition_round SET starts_at = TIMESTAMP '2026-10-20 08:00:00' WHERE id = :id", ['id' => self::SECOND]);
+        $this->clock($database, self::SECOND, 'scheduled', -6 * 24 * 60);
+        self::assertSame(self::ROUND, $this->controlRoomOf($this->overview($browser)));
+        $database->executeStatement("UPDATE competition_round SET starts_at = TIMESTAMP '2026-10-14 08:00:00' WHERE id = :id", ['id' => self::SECOND]);
 
         // The second runs: the card, More and the ⋯ menu lead there, with the page's one solid button
         $this->clock($database, self::SECOND, 'running', 10);
@@ -214,7 +241,7 @@ final class OnlineHostCardsTest extends WebTestCase
 
     private function clock(Connection $database, string $roundId, string $status, int $minutesAgo): void
     {
-        $started = TestClock::now()->modify(sprintf('-%d minutes', $minutesAgo));
+        $started = TestClock::now()->modify(sprintf('%+d minutes', -$minutesAgo));
         $database->executeStatement('UPDATE competition_round SET stopwatch_status = :status, stopwatch_started_at = :started, stopwatch_first_started_at = :started, stopwatch_stopped_at = :stopped WHERE id = :id', [
             'id' => $roundId,
             'status' => $status,

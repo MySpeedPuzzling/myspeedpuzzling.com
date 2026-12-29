@@ -204,7 +204,8 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
   one statement (only an online venue is read for the door's note).
   - **Control room:** the round to run big ("Today, 19:30"), its facts, the other rounds of that day as links to their control
     rooms. Which round: the one whose clock runs (its extra time too; of several the one started last - an open result of an
-    earlier round never takes the card in the middle of an evening), else today's first whose results are not all in, else today's that waits to be published, else the next
+    earlier round never takes the card in the middle of an evening), else today's whose start is set (its countdown
+    runs; of several the one that starts first), else today's first whose results are not all in, else today's that waits to be published, else the next
     to come, else the one that waits longest, else the last one played - one class, `OnlineRoundToRun`, which More and the
     event's ⋯ menu ask too, so "Control room" leads to the same round from everywhere. Those rounds have no button for the control room in their
     rows below (`on_cards` of `_round.html.twig`; the Rounds tab keeps it).

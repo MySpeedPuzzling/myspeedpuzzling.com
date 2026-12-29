@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetEventGetReadyFacts;
 use SpeedPuzzling\Web\Results\EventRound;
@@ -16,8 +18,8 @@ use SpeedPuzzling\Web\Value\RoundClock;
 /**
  * The round whose control room "Control room" of an event leads to - one choice for every place that names it once for the
  * whole event: the Overview's card (OnlineEventHostCards), "On the day" on More and the event's ⋯ menu. A round whose clock
- * runs comes before all others. Only rounds that use online timing, and only for a viewer who may open the control room
- * (OnlineRoundTools: ONLINE_ROUNDS_MANAGE, what OnlineControlRoomController asks).
+ * runs comes first, then one of today whose start is set. Only rounds that use online timing, and only for a viewer who may
+ * open the control room (OnlineRoundTools: ONLINE_ROUNDS_MANAGE, what OnlineControlRoomController asks).
  */
 readonly final class OnlineRoundToRun
 {
@@ -54,7 +56,7 @@ readonly final class OnlineRoundToRun
     {
         $online = $this->withOnlineTiming($rounds);
 
-        return $this->running($online) ?? self::choose($online, $now->main, $over === false || $now->main !== null);
+        return $this->onTheClock($online) ?? self::choose($online, $now->main, $over === false || $now->main !== null);
     }
 
     /**
@@ -76,36 +78,52 @@ readonly final class OnlineRoundToRun
     }
 
     /**
-     * The round whose clock runs now, its extra time too: what a host needs in the middle of an evening, also while a
-     * result of an earlier round is open. Of several the one started last; a clock nobody stopped ends with its limit
+     * The round whose clock is on - what a host needs in the middle of an evening, also while a result of an earlier round
+     * is open: one that runs, its extra time too (of several the one started last; a clock nobody stopped ends with its
+     * limit), else one of today whose start is set (of several the one that starts first)
      *
      * @param list<EventRound> $rounds by start
      */
-    private function running(array $rounds): null|EventRound
+    private function onTheClock(array $rounds): null|EventRound
     {
         $now = $this->clock->now();
-        $running = null;
-        $latest = null;
+        $running = $runsSince = $set = $startsAt = null;
 
         foreach ($rounds as $round) {
             $results = $round->results;
-            $clock = RoundClock::fromStopwatch($results->stopwatchStatus, $results->stopwatchStartedAt, $results->stopwatchStoppedAt, $results->minutesLimit ?? 0, $now, $results->extraMinutes);
+            $start = $results->stopwatchStartedAt;
+            $clock = RoundClock::fromStopwatch($results->stopwatchStatus, $start, $results->stopwatchStoppedAt, $results->minutesLimit ?? 0, $now, $results->extraMinutes);
 
-            if ($clock->status !== RoundClock::RUNNING && $clock->isInExtraTime() === false) {
+            if ($start === null) {
                 continue;
             }
 
-            if ($latest === null || $results->stopwatchStartedAt > $latest) {
-                $running = $round;
-                $latest = $results->stopwatchStartedAt;
+            if ($clock->status === RoundClock::RUNNING || $clock->isInExtraTime()) {
+                if ($runsSince === null || $start > $runsSince) {
+                    $running = $round;
+                    $runsSince = $start;
+                }
+            } elseif ($clock->status === RoundClock::SCHEDULED && ($startsAt === null || $start < $startsAt) && self::startsToday($round, $start, $now)) {
+                $set = $round;
+                $startsAt = $start;
             }
         }
 
-        return $running;
+        return $running ?? $set;
     }
 
     /**
-     * No clock runs: today's round still to be played, else today's whose results wait to be published, else the next one to come, else
+     * Planned for today (its countdown may go over midnight), or started today although planned for another day
+     */
+    private static function startsToday(EventRound $round, DateTimeImmutable $start, DateTimeImmutable $now): bool
+    {
+        $zone = new DateTimeZone($round->round->timezone);
+
+        return $round->today || $start->setTimezone($zone)->format('Y-m-d') === $now->setTimezone($zone)->format('Y-m-d');
+    }
+
+    /**
+     * No clock is on: today's round still to be played, else today's whose results wait to be published, else the next one to come, else
      * the one that waits longest (its row has no button of its own then), else today's published one, else ($withPlayed)
      * the last one played
      *

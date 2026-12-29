@@ -57,7 +57,7 @@ readonly final class OnlineEventHostCards
             && $other->day == $round->day));
 
         // The rows of the card's rounds have no button of their own but publishing, so the card has the solid one - also
-        // while a later round runs and a result of the page's main one is still open.
+        // while a later round runs or counts down and a result of the page's main one is still open.
         // Before its day the next step of a draft is what is left to get ready, then publishing
         $controlRoomIsMain = $wizardGoesOn === false && ($now->main !== null
             ? in_array($now->main, [$round, ...$alsoThatDay], true) && $now->main->state !== LeagueNightState::Entered

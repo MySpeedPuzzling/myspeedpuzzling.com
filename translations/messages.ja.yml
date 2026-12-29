@@ -25718,6 +25718,21 @@ line_up:
             substitute: "代理あり"
 
 # Organization collections (docs/features/collections/organization-collections.md)
+organization_lending:
+    title: "貸し出し"
+    all: "すべてのお願い"
+    waiting: "返事待ちが%count%件"
+    to_answer: "返事待ち"
+    to_hand_over: "受け渡し待ち"
+    answered_lately: "最近の返事"
+    answer: "返事する"
+    answer_name: "%name%さんに返事する"
+    open_request: "お願いを開く"
+    for: "%name%さんへ"
+    asked_by: "%count%人が希望しています"
+    older: "以前の%count%件を表示"
+    nothing: "今はお願いがありません"
+    nothing_text: "団体のパズルを貸してほしいというお願いが届くと、ここに表示されます。"
 organization_collection:
     belongs_to: "%organization% のコレクション"
     edit_link: "団体に所属させる…"
@@ -25810,6 +25825,7 @@ organization_collection:
         off_the_list: "このコレクションにはもうありませんが、まだ貸出中です"
         off_the_list_hint: "パズルが戻ってきたら、ここで記録してください。"
         secret_puzzle: "非公開のパズル"
+        secret_why: "大会で公開されるまで非公開です"
         borrowed_flash: "%organization% から %puzzle% を借りました。"
         returned_flash: "%name% さんから %puzzle% が戻りました。"
         returned_button: "返却済み"

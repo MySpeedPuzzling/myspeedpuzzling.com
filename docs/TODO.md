@@ -618,6 +618,8 @@ On both phones with an app 1.4.0:
 
 ## Organization collections (`docs/features/collections/organization-collections.md`, 2026-12-18)
 - [ ] A club without a member with a membership can not create its first collection (open question for Jan)
+- [ ] The team can not take a yes back (the asker can): today a puzzle that turned out to be lost or damaged stays under "To hand over"
+      on the page "Lending" until the ask expires
 - [ ] Club loans send no notifications (O18): "lent to you" / "returned" in the organization's name
 - [ ] The selection bar on an organization's collection for the team (Move to… / Remove / Lend to… several at once) -
       today one puzzle at a time from its card

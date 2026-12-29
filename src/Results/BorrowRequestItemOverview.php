@@ -24,6 +24,8 @@ final readonly class BorrowRequestItemOverview
         public null|ClubsBorrowAnswer $clubsAnswer = null,
         // The organization's collection to lend it from, once the club said yes
         public null|string $lendFromCollectionId = null,
+        // The organization has lent it to somebody right now: first it comes back
+        public bool $isLentOut = false,
     ) {
     }
 

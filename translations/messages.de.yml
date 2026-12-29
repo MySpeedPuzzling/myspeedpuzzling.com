@@ -25726,6 +25726,21 @@ line_up:
             substitute: "Ersatz"
 
 # Organization collections (docs/features/collections/organization-collections.md)
+organization_lending:
+    title: "Verleih"
+    all: "Alle Anfragen"
+    waiting: "1 Anfrage wartet auf Antwort|%count% Anfragen warten auf Antwort"
+    to_answer: "Zu beantworten"
+    to_hand_over: "Zu übergeben"
+    answered_lately: "Kürzlich beantwortet"
+    answer: "Antworten"
+    answer_name: "%name% antworten"
+    open_request: "Anfrage öffnen"
+    for: "Für %name%"
+    asked_by: "1 Person fragt danach|%count% Personen fragen danach"
+    older: "1 ältere anzeigen|%count% ältere anzeigen"
+    nothing: "Gerade keine Anfragen"
+    nothing_text: "Wenn jemand eure Organisation nach einem Puzzle fragt, findest du es hier."
 organization_collection:
     belongs_to: "Sammlung von %organization%"
     edit_link: "Gehört zu einer Organisation…"
@@ -25818,6 +25833,7 @@ organization_collection:
         off_the_list: "Nicht mehr in dieser Sammlung, aber noch verliehen"
         off_the_list_hint: "Wenn ein Puzzle zurückkommt, trag es hier ein."
         secret_puzzle: "Geheimes Puzzle"
+        secret_why: "Geheim, bis ein Wettbewerb es enthüllt"
         borrowed_flash: "%puzzle% ist jetzt bei dir – ausgeliehen von %organization%."
         returned_flash: "%puzzle% ist von %name% zurück."
         returned_button: "Zurückbekommen"

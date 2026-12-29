@@ -141,6 +141,9 @@
         menu: more,
     }, with_context = false) }}
 
+    {% if organization is not null and lending_waiting|default(null) is not null %}
+        {{ include('organization_lending/_link.html.twig', {slug: organization.slug, waiting: lending_waiting}, with_context = false) }}
+    {% endif %}
     {% if looks_after %}
         {{ include('organization_collection/_who_looks_after.html.twig', {collection_id: collection.collectionId, is_team: is_team, librarian_count: librarian_count|default(0)}, with_context = false) }}
     {% elseif organization is not null %}

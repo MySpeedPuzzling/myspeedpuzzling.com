@@ -25726,6 +25726,21 @@ line_up:
             substitute: "Náhradník"
 
 # Organization collections (docs/features/collections/organization-collections.md)
+organization_lending:
+    title: "Půjčování"
+    all: "Všechny žádosti"
+    waiting: "1 žádost čeká na odpověď|%count% žádosti čekají na odpověď|%count% žádostí čeká na odpověď"
+    to_answer: "Čeká na odpověď"
+    to_hand_over: "K předání"
+    answered_lately: "Nedávno zodpovězené"
+    answer: "Odpovědět"
+    answer_name: "Odpovědět: %name%"
+    open_request: "Otevřít žádost"
+    for: "Půjčí si: %name%"
+    asked_by: "Žádá o něj 1 člověk|Žádají o něj %count% lidé|Žádá o něj %count% lidí"
+    older: "Zobrazit 1 starší|Zobrazit %count% starší|Zobrazit %count% starších"
+    nothing: "Teď tu nejsou žádné žádosti"
+    nothing_text: "Když někdo požádá vaši organizaci o půjčení puzzle, najdeš to tady."
 organization_collection:
     belongs_to: "Kolekce: %organization%"
     edit_link: "Patří organizaci…"
@@ -25818,6 +25833,7 @@ organization_collection:
         off_the_list: "Už nejsou v téhle kolekci, ale pořád jsou půjčené"
         off_the_list_hint: "Až se puzzle vrátí, označ to tady."
         secret_puzzle: "Tajné puzzle"
+        secret_why: "Tajné, dokud ho soutěž neodhalí"
         borrowed_flash: "%puzzle% máš teď u sebe. Půjčuje: %organization%."
         returned_flash: "%puzzle% je zpátky, vrací %name%."
         returned_button: "Vráceno"

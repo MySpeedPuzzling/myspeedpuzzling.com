@@ -84,26 +84,27 @@ class PaletteTest {
     }
 
     /**
-     * The same windows in the light look: Android's own black words on our white, and what is coral there. The brand coral is
-     * for the chosen dot only - as a word ("Clear", "Cancel", "Set", today's day) it is 2.8:1. Android writes today's day in
-     * the colour of the chosen day's circle, and the buttons of a date and of a time in their accent
+     * The same windows in the light look. The words of the buttons ("Clear", "Cancel", "Set") take the darker coral: the brand
+     * coral is 2.8:1 on white. It stays for the chosen dot, a date's and a time's head, circle and hand, and with the circle
+     * for today's number: Android has one colour for both
      */
     @Test
-    fun theCoralInAndroidsWindowsIsReadableInTheLight() {
+    fun theButtonsOfAndroidsWindowsAreReadableInTheLight() {
         val look = items("MspTheme")
         val list = theme(look, "android:alertDialogTheme")
         val white = colour(list.getValue("android:colorBackgroundFloating"), light())
-        assertEquals("the chosen dot", "?attr/mspCoral", list["android:colorAccent"])
-        val button = items(list.getValue("android:buttonBarButtonStyle").removePrefix("@style/"))
-        assertReadable("a choice list's buttons", colour(button.getValue("android:textColor"), light()), white)
         for (words in listOf("android:textColorPrimary", "android:textColorSecondary", "android:textColorAlertDialogListItem")) {
             assertReadable("a choice list: $words", colour(list.getValue(words), light()), white)
         }
-        for (window in listOf("android:datePickerDialogTheme", "android:timePickerDialogTheme")) {
+        for ((window, ground) in mapOf(
+            "android:alertDialogTheme" to "android:colorBackgroundFloating",
+            "android:datePickerDialogTheme" to "android:colorBackground",
+            "android:timePickerDialogTheme" to "android:colorBackground",
+        )) {
             val own = theme(look, window)
-            val ground = colour(own.getValue("android:colorBackground"), light())
-            assertReadable("$window: its buttons", colour(own.getValue("android:colorAccent"), light()), ground)
-            assertReadable("$window: today's day", colour(own.getValue("android:colorControlActivated"), light()), ground)
+            assertEquals("$window: what is chosen", "?attr/mspCoral", own["android:colorAccent"])
+            val button = theme(own, "android:buttonBarButtonStyle")
+            assertReadable("$window: its buttons", colour(button.getValue("android:textColor"), light()), colour(own.getValue(ground), light()))
         }
     }
 

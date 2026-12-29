@@ -212,7 +212,7 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
 - `GetPuzzleBoxes::named()` asks exactly what the search asks (`PuzzleTextSearch::boxTest()`): from three letters on, never
   without words. So a puzzle that is secret, not approved or has a hidden picture is in no card and its row says nothing.
 - **The site search** (2026-12-29) has one row per box above its puzzles: the photo of the box or the box sign, its name with the found
-  words marked, "3 puzzles · 100 pieces each". Three boxes, up to 30 behind the "Puzzles" chip; the chip counts puzzles.
+  words marked, "3 puzzles · 100 pieces each · Trefl" (the brand when it is one). Three boxes, up to 30 behind the "Puzzles" chip; the chip counts puzzles.
 - Not here: the add form's picker has rows of its own; an event's puzzles share the row, without words.
 - Times among 49,000 puzzles: 1 ms for 41 boxes, 1.4 ms with 2,000 boxes more, the filters 0.6 ms.
 - Tests: `Component/PuzzleSearchBoxesTest`, `Controller/SiteSearch/SiteSearchBoxesTest`.

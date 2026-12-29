@@ -37,6 +37,8 @@
                             <span class="ss-row-meta">
                                 {{- 'puzzle_box.count'|trans({'%count%': box.count}) -}}
                                 {%- if box.piecesEach is not null %} · {{ 'puzzle_box.page.pieces_each'|trans({'%count%': box.piecesEach}) }}{% endif -%}
+                                {#- Two brands can have a box of one name -#}
+                                {%- if box.brandName is not null %} · {{ box.brandName }}{% endif -%}
                             </span>
                         </span>
                     </a>

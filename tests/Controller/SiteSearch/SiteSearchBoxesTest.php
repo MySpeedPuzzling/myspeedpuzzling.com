@@ -50,7 +50,14 @@ final class SiteSearchBoxesTest extends WebTestCase
         self::assertSame('/en/box/' . $boxId, $box->attr('href'));
         self::assertSame('Ukiyo-E <Trio>', $box->filter('.ss-row-title')->text());
         self::assertSame('Ukiyo-E', $box->filter('.search-highlight')->text());
-        self::assertStringContainsString('3 puzzles · 500 pieces each', $box->text());
+        $facts = fn (): string => $this->find('ukiyo-e')->filter('[data-testid="site-search-box"] .ss-row-meta')->last()->text();
+        $brand = $this->database->fetchOne('SELECT name FROM manufacturer WHERE id = (SELECT manufacturer_id FROM puzzle WHERE id = :id)', ['id' => self::A]);
+        self::assertIsString($brand);
+        $this->database->executeStatement('UPDATE puzzle SET manufacturer_id = (SELECT manufacturer_id FROM puzzle WHERE id = :a) WHERE id IN (:b, :c)', ['a' => self::A, 'b' => self::B, 'c' => self::C]);
+        self::assertSame('3 puzzles · 500 pieces each · ' . $brand, $facts());
+        // Of several brands none is said
+        $this->database->executeStatement('UPDATE puzzle SET manufacturer_id = (SELECT id FROM manufacturer WHERE name <> :brand ORDER BY id LIMIT 1) WHERE id = :c', ['brand' => $brand, 'c' => self::C]);
+        self::assertSame('3 puzzles · 500 pieces each', $facts());
         // The chip counts puzzles
         self::assertSame(3, $this->results('ukiyo-e')->count(SiteSearchResults::PUZZLES));
 

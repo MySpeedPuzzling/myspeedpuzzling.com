@@ -1404,6 +1404,11 @@ Stage's own. Hosts believed they were live and were not, or were muted and did n
   co-host" and "Join the hosts" are all "Go live"; with one other host there the line "Another host is on the stage - you join
   them there, side by side" stays under it. "Without camera" is small beside it and is remembered in this browser
   (`msp:stage:camera`) - then the coral button starts without the camera and "With camera" is the small one.
+- **From the tap to "Live" the page says "Connecting to the video…"** (`goingLive`, `renderLink()`), and one tap is one start
+  (`starting`): the button is off from the tap on, also before the page has its first answer - a second tap asked for the camera
+  and joined twice. The microphone opens once the page has read that the stage is live, and the server says so only after the
+  page's first report: that report is followed by a read at once, not by the next poll (up to 5 s for a page the push does not
+  reach).
 - **What the line beside it says** (`signLine()`): "Tap Allow if you are asked" while the browser still waits for the host's answer (1.5 s
   after "Go live"); "Say something" until the microphone brought a first sound, after 8 s of measured
   silence "We can't hear you yet. Is the right microphone chosen?" with "Choose a microphone" (the bar's own menu) - a quiet hint, no

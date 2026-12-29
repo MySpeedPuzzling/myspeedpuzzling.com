@@ -824,6 +824,7 @@ const scenarios = {
                 readOutputLabel: () => {},
                 beat: () => {},
                 render: () => {},
+                renderStarting: () => {},
                 actOnce: async (act) => acts.push(act),
             }, extra);
 

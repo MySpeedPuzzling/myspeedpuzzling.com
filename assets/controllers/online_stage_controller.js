@@ -180,6 +180,7 @@ export default class extends Controller {
         this.signNow = 'off';
         // From the tap on "Go live" until the sign says so, and what the video's connection says meanwhile
         this.goingLive = false;
+        this.starting = false;
         this.linkStatus = null;
         this.voice = new OwnVoice({ heard: heardOn() === this.dayValue });
         this.othersTalkedAt = null;
@@ -749,7 +750,9 @@ export default class extends Controller {
      * live yet: "Connecting…" stays until the sign says "Live", never a moment with no word of what is going on
      */
     renderLink() {
-        const status = this.linkStatus === 'connected' && this.goingLive ? 'connecting' : this.linkStatus;
+        // While the browser asks the host for the camera nothing connects: the sign says what is waited for
+        const asking = Number.isFinite(this.askingAt) && Date.now() - this.askingAt >= ASKING_SAYS_MS;
+        const status = (this.linkStatus === null || this.linkStatus === 'connected') && this.goingLive && !asking ? 'connecting' : this.linkStatus;
         write(this.connectionTarget, status === null || status === 'connected' || this.t(status) === status ? '' : this.t(status));
     }
 
@@ -846,11 +849,43 @@ export default class extends Controller {
         }
     }
 
-    /** @returns {Promise<boolean>} whether the microphone (and the camera) started */
+    /**
+     * One tap, one start: on a slow connection the page may not have its first answer yet - the tap is seen at once
+     * ("Connecting…", no button left to press), and a second one starts nothing beside it
+     *
+     * @returns {Promise<boolean>} whether the microphone (and the camera) started
+     */
     async goLive(camera) {
+        if (this.starting) {
+            return false;
+        }
+
         // This tap is the one the browser waits for before it plays the other hosts: no "Tap to hear" beside a live host
         this.sound?.startAudio();
+        this.starting = true;
+        this.goingLive = true;
+        this.renderStarting();
 
+        try {
+            return await this.startLive(camera);
+        } finally {
+            this.starting = false;
+            this.renderStarting();
+        }
+    }
+
+    renderStarting() {
+        this.startTarget.disabled = this.starting;
+        this.startOtherTarget.disabled = this.starting;
+
+        if (!this.starting && !this.isOnAir()) {
+            this.goingLive = false;
+        }
+
+        this.renderLink();
+    }
+
+    async startLive(camera) {
         // Tapped before the page's first answer: that one is waited for, never a second tap
         if (this.state === null) {
             await this.read();
@@ -1328,7 +1363,7 @@ export default class extends Controller {
         }
 
         // Live, or not on the way there any more (hidden, stopped, the devices gone, away)
-        if (sign !== 'off' || !this.isOnAir() || this.hidden || this.awayWatch.away || this.awayWatch.needsTap) {
+        if (sign !== 'off' || (!this.isOnAir() && !this.starting) || this.hidden || this.awayWatch.away || this.awayWatch.needsTap) {
             this.goingLive = false;
         }
 

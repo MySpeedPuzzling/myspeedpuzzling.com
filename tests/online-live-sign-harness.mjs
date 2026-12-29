@@ -625,6 +625,47 @@ const pageScenarios = {
         });
     },
 
+    async 'tapped twice before the page has its first answer: said at once, one camera, one join'() {
+        await withPage({}, async (page) => {
+            const { controller } = page;
+            const link = () => page.part('connection').textContent;
+            const fetched = globalThis.fetch;
+            let answered;
+            const waits = new Promise((resolve) => { answered = resolve; });
+            globalThis.fetch = page.window.fetch = async (url, options = {}) => {
+                await waits;
+
+                return fetched(url, options);
+            };
+            controller.state = null;
+            controller.linkStatus = null;
+            page.part('start').click();
+            assert.deepEqual([page.part('start').disabled, page.part('startOther').disabled, link()], [true, true, 'Connecting to the video…'], 'inside the tap');
+            page.part('start').click();
+            controller.start();
+            controller.startOther();
+            answered();
+            await settle();
+            assert.deepEqual([page.asked, page.server.acts], [[{ camera: true, microphone: true }], ['join']]);
+            await page.connect();
+            assert.deepEqual([page.sign()[0], link()], ['live', '']);
+
+            // Stopped: the button is there for the next time
+            controller.askLeave = async () => true;
+            await page.tap('leave');
+            assert.deepEqual([page.solid(), page.part('start').disabled, link()], [['start'], false, '']);
+        });
+    },
+
+    async 'the browser says no to the microphone: nothing goes on "Connecting…", the button is back'() {
+        await withPage({}, async (page) => {
+            globalThis.rooms.at(-1).options.onStatus('connected');
+            page.window.navigator.mediaDevices.getUserMedia = async () => { throw Object.assign(new Error('no'), { name: 'NotAllowedError' }); };
+            await page.tap('start');
+            assert.deepEqual([page.solid(), page.part('start').disabled, page.part('connection').textContent], [['start'], false, '']);
+        });
+    },
+
     async 'a refused "Go live" does not go on "Connecting…"'() {
         await withPage({}, async (page) => {
             const room = globalThis.rooms.at(-1).options;

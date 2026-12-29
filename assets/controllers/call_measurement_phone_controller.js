@@ -97,7 +97,7 @@ export default class extends Controller {
         this.setupTarget.hidden = false;
 
         if (this.run) {
-            await this.api.ask({ do: 'end', run: this.run.id }).catch(() => {});
+            await this.closeRun();
             this.run = null;
             this.pictures = null;
         }
@@ -549,7 +549,20 @@ export default class extends Controller {
         await this.beat({ step: 'finished', result: this.textTarget.value });
         this.stopEverything();
         await new Promise((resolve) => { setTimeout(resolve, 12000); });
-        await this.api.ask({ do: 'end', run: this.run.id }).catch(() => {});
+        await this.closeRun();
+    }
+
+    /** Asked for again when the video service does not answer: the next pictures page would join a run left open */
+    async closeRun() {
+        for (let attempt = 1; attempt <= 3; attempt += 1) {
+            try {
+                await this.api.ask({ do: 'end', run: this.run.id });
+
+                return;
+            } catch (e) {
+                await new Promise((resolve) => { setTimeout(resolve, 5000); });
+            }
+        }
     }
 
     showResult() {

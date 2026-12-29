@@ -42,6 +42,7 @@ final class ReducedMotionTest extends TestCase
         self::assertStringNotContainsString('transition: none', $reset);
         // Busy indicators keep turning
         self::assertStringContainsString('.spinner-border', $reset);
+        self::assertStringContainsString('.btn-ring', $reset);
     }
 
     /**

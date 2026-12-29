@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
 use DateTimeImmutable;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Entity\Organization;
@@ -17,6 +18,7 @@ use SpeedPuzzling\Web\Exceptions\OnlineTimingNotAvailable;
 use SpeedPuzzling\Web\Message\UpdateOnlineRoundSettings;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
+use SpeedPuzzling\Web\Value\LoungeOpens;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineTimingAvailability;
@@ -43,6 +45,17 @@ readonly final class OnlineRoundSetUp
     public function hasVenue(null|Organization $organization): bool
     {
         return $organization !== null && $this->onlineVenueRepository->findOfOrganization($organization->id->toString()) !== null;
+    }
+
+    /**
+     * The presets of an event whose online timing is turned on for the first time - called before its first round's turnOn().
+     * An event that has an online round (`$hasOnlineRounds`), or has chosen, keeps what it has.
+     */
+    public function presetEvent(Competition $competition, bool $hasOnlineRounds): void
+    {
+        if ($hasOnlineRounds === false && $competition->onlineLoungeOpens === null) {
+            $competition->changeLoungeOpens(LoungeOpens::Finished);
+        }
     }
 
     /**

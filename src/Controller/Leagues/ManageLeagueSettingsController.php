@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Leagues;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Entity\LeagueEntrant;
@@ -94,6 +95,7 @@ final class ManageLeagueSettingsController extends AbstractController
         private readonly FormPhotoStash $formPhotoStash,
         private readonly EventLogoInheritance $eventLogoInheritance,
         private readonly GetLeagueHomeTeams $getLeagueHomeTeams,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -252,6 +254,11 @@ final class ManageLeagueSettingsController extends AbstractController
             'together' => $this->leagueRulesInWords->together($storedRules, $countingWeeks, $league->category, $sides, $divisionNames),
             // The points editor's boxes (moving-divisions.md Part 2) - strategy key => its list and later-places params
             'points_lists' => $this->pointsLists(),
+            // Another answer to "Points for each division" counts a running league again (moving-divisions.md Part 7)
+            'points_change' => count($divisionIds) >= 2 ? [
+                'stored' => LeagueRulesFormData::divisionPoints($storedRules),
+                'played' => array_any($nights, fn (LeagueWeekRound $night): bool => $night->round->startsAt <= $this->clock->now()),
+            ] : null,
             'unfinished' => $this->leagueRulesInWords->unfinishedPuzzle($storedRules),
             'with_sides' => $withSides,
             'with_everybody' => LeagueRuleFamilies::isOffered(LeagueRules::EVERYBODY, count($divisionIds), $sides),
@@ -292,7 +299,7 @@ final class ManageLeagueSettingsController extends AbstractController
             $data->description !== $league->description => 'setting-description',
             $data->category !== $league->category => 'setting-category',
             $data->home !== $currentHome => 'setting-home',
-            $rules->scoring != $before->scoring, $rules->divisionScoring != $before->divisionScoring => 'rule-' . LeagueRules::SCORING,
+            $rules->scoring != $before->scoring, $rules->divisionScoring != $before->divisionScoring, $rules->pointsFrom !== $before->pointsFrom => 'rule-' . LeagueRules::SCORING,
             $rules->count != $before->count => 'rule-' . LeagueRules::COUNT,
             $rules->missedWeek != $before->missedWeek => 'rule-' . LeagueRules::MISSED_WEEK,
             $rules->sides != $before->sides => 'rule-' . LeagueRules::SIDES,

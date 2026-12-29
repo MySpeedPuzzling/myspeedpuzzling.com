@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { SHARING_MS } from '../button_ring.js';
 import { hasNativeBridgeComponent, sendToNative } from '../native_bridge.js';
 
 /**
@@ -331,6 +332,10 @@ export default class PuzzledShareController extends Controller {
         if (this.native) {
             // Warms the server's copy, so the shell's own download is quick
             this.prefetch().catch(() => {});
+            // The app loads the picture first and does not say when it is done
+            this.say(this.preparingValue);
+            clearTimeout(this.preparing);
+            this.preparing = setTimeout(() => this.say(''), SHARING_MS);
             let sent = false;
 
             try {
@@ -341,6 +346,7 @@ export default class PuzzledShareController extends Controller {
 
             // The bridge could not be reached (its chunk did not load…): the web's buttons instead, never a dead tap
             if (sent === false) {
+                clearTimeout(this.preparing);
                 this.native = false;
                 this.fallBack(true);
             }

@@ -488,6 +488,17 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   `0`: the section, the card, the guest view and the rows disappear at once; routing stops; data stays
 - **Remove when:** a few weeks after on for everybody
 
+## The website's bar on a phone (`PHONE_BAR_WEB`)
+
+- **Feature:** the five places at the bottom of the website up to 575.98 px, the header that goes with them and the page Me
+  (`docs/design-system/phone-bar.md`)
+- **Flag:** env var → parameter `phoneBarWeb` (`config/services.php`, **no `.env` line**) → `PhoneBar::isOn()`, Twig `phone_bar_is_on()`. Values
+  `nobody` | `admins` | `everybody` (`SideMenuAudience`); any other word = `nobody`
+- **Default: `admins`.** Everybody else keeps the header of before, byte for byte. The address of Me answers whoever asks, only the bar links it
+- **Never**, whatever the switch says: the apps, and the pages of `OnlineEventPages::staysLight()`
+- **Kill switch:** `nobody`; the next page has the header of before
+- **Remove when:** a few weeks after on for everybody, with the old header below 576 px
+
 ## The apps' menu under the page (`SIDE_MENU_IOS`, `SIDE_MENU_ANDROID`)
 
 - **Feature:** the ☰ on the left of a tab's first page that slides the page aside and shows the menu under it

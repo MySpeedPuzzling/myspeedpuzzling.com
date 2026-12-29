@@ -17,7 +17,7 @@
             {{ include('form/_player_or_name.html.twig', {field: form.ownerCode, favorite_players: this.favoritePlayers, help: 'lend_borrow.form.owner_code_help'|trans}, with_context: false) }}
             {{ form_row(form.notes) }}
 
-            {{ include('form/_end.html.twig', {main: 'lend_borrow.borrow.button'|trans, main_attributes: {'data-loading-text': 'forms.saving'|trans}, cancel: {attributes: {'data-bs-dismiss': 'modal'}}, form: form}, with_context: false) }}
+            {{ include('form/_end.html.twig', {main: 'lend_borrow.borrow.button'|trans, cancel: {attributes: {'data-bs-dismiss': 'modal'}}, form: form}, with_context: false) }}
 
             {{ form_end(form) }}
         {% endif %}

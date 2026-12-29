@@ -88,7 +88,7 @@ readonly final class SplitPuzzleBoxHandler
             $item->change($index + 1, $item->label, $item->wholeAsOne);
         }
 
-        $box->change($box->name, EanList::fromStored($box->ean), self::inside($staying));
+        $box->change(EanList::fromStored($box->ean), self::inside($staying));
         // It showed them all, those of the new box too - whose photo it is, a moderator says anew (the log names the file)
         $box->changePicture(null);
 

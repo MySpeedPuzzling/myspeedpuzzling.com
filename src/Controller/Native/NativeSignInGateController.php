@@ -30,7 +30,9 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final class NativeSignInGateController extends AbstractController
 {
-    public const array TABS = ['add', 'profile'];
+    public const string PROFILE = 'profile';
+
+    public const array TABS = ['add', self::PROFILE];
 
     public const string NEXT_MEMBERSHIP = 'membership';
 

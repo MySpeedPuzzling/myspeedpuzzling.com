@@ -64,6 +64,8 @@ const drawn = (html) => {
  *   least STAYS_AFTER_MS once nothing lies over it any more. It never steps aside: an Undo that moves is missed by the
  *   finger. It looks for itself what is open, so a menu that went with its row or its page never holds it. A message that
  *   comes while something is open is the answer to what was done there and stands above it.
+ * - The bar of ticked puzzles takes its place (`msp:bar-comes`): the message has been read when the next tick is set. One with
+ *   Undo stays, above the bar.
  * - An Undo that is refused or gets no answer says so; the page stays as it is.
  * - An open <dialog> makes everything outside it untouchable, so the message moves into it for that time - and out again as
  *   soon as it closes, or it would be gone with the dialog until the next look.
@@ -84,6 +86,7 @@ export default class extends Controller {
         this.onDialogClosed = () => this.current !== null && this.place();
         // At once, not at the next look
         this.onLayer = () => window.queueMicrotask(() => this.current !== null && this.look());
+        this.onBar = () => this.current !== null && this.current.querySelector('form') === null && this.current.remove();
         this.openThen = new Set();
         // An error page as the answer to an Undo: Turbo would put it in place of the whole page
         this.onAnswer = (event) => isUndo(event.target) && event.detail.fetchResponse.succeeded === false && event.preventDefault();
@@ -93,6 +96,7 @@ export default class extends Controller {
         // One bound function for both calls: a listener left behind held the <body> of every page ever shown
         // (left_page_release.js) and showed each message once per page
         document.addEventListener('toast:show', this.onShow);
+        document.addEventListener('msp:bar-comes', this.onBar);
         window.addEventListener('pagehide', this.onLeave);
         document.addEventListener('turbo:before-fetch-response', this.onAnswer);
         // `close` does not bubble: caught on its way down
@@ -102,6 +106,7 @@ export default class extends Controller {
 
     disconnect() {
         document.removeEventListener('toast:show', this.onShow);
+        document.removeEventListener('msp:bar-comes', this.onBar);
         window.removeEventListener('pagehide', this.onLeave);
         document.removeEventListener('turbo:before-fetch-response', this.onAnswer);
         document.removeEventListener('close', this.onDialogClosed, true);

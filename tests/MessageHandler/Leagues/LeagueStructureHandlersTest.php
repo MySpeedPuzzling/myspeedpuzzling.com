@@ -76,6 +76,11 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
     public function testRemovingADivisionInUseNeedsAConfirmation(): void
     {
         $keepCompetitive = [new LeagueNamedItem(LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, 'Competitive')];
+        // Points by the place in the whole round are a choice between divisions: gone with the last but one
+        $this->connection->executeStatement(
+            "UPDATE league SET rules = rules || '{\"scoring\": {\"key\": \"points_table\", \"params\": {\"table\": [3, 1]}}, \"pointsFrom\": \"whole_round\"}' WHERE id = :id",
+            ['id' => LeagueFixture::LEAGUE_PAIRS],
+        );
 
         try {
             $this->messageBus->dispatch(new SetLeagueDivisions(LeagueFixture::LEAGUE_PAIRS, $keepCompetitive, actingPlayerId: null));
@@ -93,6 +98,7 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
         self::assertSame(1, $this->rows('SELECT COUNT(*) FROM league_division WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]));
         self::assertSame(3, $this->rows('SELECT COUNT(*) FROM league_entrant WHERE league_id = :id AND division_id IS NULL', ['id' => LeagueFixture::LEAGUE_PAIRS]));
         self::assertSame(11, $this->rows('SELECT COUNT(*) FROM league_week_round'));
+        self::assertSame(0, $this->rows("SELECT COUNT(*) FROM league WHERE id = :id AND rules ->> 'pointsFrom' IS NOT NULL", ['id' => LeagueFixture::LEAGUE_PAIRS]));
     }
 
     public function testTheFirstDivisionOfALeagueWithRoundsNeedsAConfirmation(): void

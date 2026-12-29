@@ -42,7 +42,7 @@
                     {% endif %}
                 </div>
 
-                {{ include('form/_end.html.twig', {main: 'mark_solved.submit'|trans({'%count%': count}), main_attributes: {'data-loading-text': 'forms.saving'|trans}, cancel: {attributes: {'data-bs-dismiss': 'modal'}}}, with_context: false) }}
+                {{ include('form/_end.html.twig', {main: 'mark_solved.submit'|trans({'%count%': count}), cancel: {attributes: {'data-bs-dismiss': 'modal'}}}, with_context: false) }}
             </form>
         {% endif %}
     </div>

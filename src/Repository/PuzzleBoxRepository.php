@@ -32,6 +32,14 @@ readonly final class PuzzleBoxRepository
     }
 
     /**
+     * @return list<PuzzleBox>
+     */
+    public function all(): array
+    {
+        return $this->entityManager->getRepository(PuzzleBox::class)->findBy([], ['id' => 'ASC']);
+    }
+
+    /**
      * What another transaction committed while this one waited for the puzzles' locks.
      */
     public function refresh(PuzzleBox $box): void

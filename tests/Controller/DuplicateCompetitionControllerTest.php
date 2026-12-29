@@ -10,6 +10,7 @@ use Doctrine\DBAL\Connection;
 use IntlDateFormatter;
 use SpeedPuzzling\Web\Tests\DataFixtures\EventsPageFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -165,6 +166,7 @@ final class DuplicateCompetitionControllerTest extends WebTestCase
         self::assertSelectorTextSame('[data-duplicate-online]', $this->trans('event_duplicate.online.comes'));
         self::assertSelectorTextSame('[data-duplicate-online-again]', $this->trans('event_duplicate.online.again'));
         self::assertSelectorNotExists('[data-duplicate-slides]', 'no slide on its stage');
+        self::assertSelectorNotExists('[data-duplicate-door], [data-duplicate-lounge], [data-duplicate-lounge-closed], [data-duplicate-lounge-again], [data-duplicate-collection], [data-duplicate-league]');
 
         // A deck on the stage comes along too (DuplicateCompetitionHandler::copySlides())
         self::getContainer()->get(Connection::class)->executeStatement(
@@ -173,6 +175,29 @@ final class DuplicateCompetitionControllerTest extends WebTestCase
         );
         $browser->request('GET', '/en/duplicate-event/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
         self::assertSelectorTextSame('[data-duplicate-slides]', $this->trans('event_duplicate.slides_come'));
+
+        // The event's own door, its lounge closed before the start and with slow chat, and the puzzles people bring
+        $connection = self::getContainer()->get(Connection::class);
+        $online = ['c' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP];
+        $connection->executeStatement("UPDATE competition SET online_door = '{\"who\": \"list\"}' WHERE id = :c", $online);
+        $connection->executeStatement("INSERT INTO online_lounge (id, competition_id, scope, chat, hands_forced, closed_at) VALUES (gen_uuid_v7(), :c, 'hall:' || :c || ':2026-11-04', 'slow', false, '2026-11-04 17:00:00')", $online);
+        $connection->executeStatement("INSERT INTO event_collection (id, competition_id, enabled, changed_at, who_can_add, who_can_see, created_at) VALUES (gen_uuid_v7(), :c, true, '2026-10-01 10:00:00', 'attendees', 'everybody', '2026-10-01 10:00:00')", $online);
+        $browser->request('GET', '/en/duplicate-event/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
+        self::assertSelectorTextSame('[data-duplicate-door]', $this->trans('event_duplicate.online.door'));
+        self::assertSelectorTextSame('[data-duplicate-lounge]', $this->trans('event_duplicate.online.lounge'));
+        self::assertSelectorTextSame('[data-duplicate-lounge-closed]', $this->trans('event_duplicate.online.lounge_closed'));
+        self::assertSelectorNotExists('[data-duplicate-lounge-again]');
+        self::assertSelectorTextSame('[data-duplicate-collection]', $this->trans('event_duplicate.again_collection'));
+
+        // Closed only after the round had started: the copy's lounge is open again, and the page says so
+        $connection->executeStatement("UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-11-04 16:30:00', stopwatch_first_started_at = '2026-11-04 16:30:00' WHERE competition_id = :c", $online);
+        $browser->request('GET', '/en/duplicate-event/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
+        self::assertSelectorNotExists('[data-duplicate-lounge-closed]');
+        self::assertSelectorTextSame('[data-duplicate-lounge-again]', $this->trans('event_duplicate.online.lounge_again'));
+
+        // Nights of a league: the copy's rounds are in no week of it
+        $browser->request('GET', '/en/duplicate-event/' . LeagueFixture::VENUE_A);
+        self::assertSelectorTextSame('[data-duplicate-league]', $this->trans('event_duplicate.again_league'));
 
         $browser->request('GET', self::PATH);
         self::assertSelectorNotExists('[data-duplicate-online], [data-duplicate-online-again], [data-duplicate-slides]');

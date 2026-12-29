@@ -54,7 +54,11 @@ readonly final class LeagueRulesInWords
         $name = static fn (LeagueResolvedRule $rule): TranslatableMessage => new TranslatableMessage($rule->rule->nameKey());
 
         return [
-            LeagueRules::SCORING => [$name($resolved->scoring), ...$resolved->scoresPerDivision() ? [new TranslatableMessage('league_manage.rules.division_scoring.now')] : []],
+            LeagueRules::SCORING => [$name($resolved->scoring), ...match (true) {
+                $resolved->scoresWholeRound() => [new TranslatableMessage('league_manage.rules.division_scoring.whole_now')],
+                $resolved->scoresPerDivision() => [new TranslatableMessage('league_manage.rules.division_scoring.now')],
+                default => [],
+            }],
             LeagueRules::COUNT => [$weeks > 0 ? $resolved->count->rule->summary($resolved->count->params, $weeks) : $resolved->count->rule->explain($resolved->count->params), ...self::substitute($resolved)],
             LeagueRules::MISSED_WEEK => [$name($resolved->missedWeek)],
             LeagueRules::SIDES => [$name($resolved->sides)],
@@ -115,7 +119,8 @@ readonly final class LeagueRulesInWords
     }
 
     /**
-     * How a week is scored - with points per division (moving-divisions.md Part 2) one line for each division, named.
+     * How a week is scored - with points per division (moving-divisions.md Part 2) one line for each division, named; with
+     * points by the place in the whole round (Part 7) one more line that says so.
      *
      * @param array<string, string> $divisionNames id => name
      *
@@ -124,7 +129,10 @@ readonly final class LeagueRulesInWords
     public static function scoring(LeagueResolvedRules $rules, array $divisionNames): array
     {
         if ($rules->scoresPerDivision() === false || $divisionNames === []) {
-            return [$rules->scoring->rule->explain($rules->scoring->params)];
+            return [
+                $rules->scoring->rule->explain($rules->scoring->params),
+                ...$rules->scoresWholeRound() && count($divisionNames) >= 2 ? [new TranslatableMessage('league.rules.together.points_whole_round')] : [],
+            ];
         }
 
         $lines = [];

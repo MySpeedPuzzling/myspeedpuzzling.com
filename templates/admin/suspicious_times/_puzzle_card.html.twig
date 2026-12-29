@@ -5,6 +5,7 @@
 {% set faster = card.direction.value == 'fast' %}
 {% set ratio_range = card.ratioRange %}
 {% set threshold_text = card.slowThreshold is not null ? card.slowThreshold|number_format(1)|replace({'.0': ''}) : null %}
+{% set slow_bars = faster ? [] : card.slowBars %}
 {% set option_column = faster ? 'col-md-6' : 'col-md-6 col-xl-4' %}
 <article class="card tv-puzzle shadow-sm mb-4" id="puzzle-{{ card.puzzleId }}" data-testid="time-verification-puzzle-card" aria-labelledby="puzzle-{{ card.puzzleId }}-title">
     <div class="card-header d-flex gap-3 align-items-start p-3">
@@ -26,11 +27,16 @@
                 {% if card.fastestSolo %}&middot; fastest {{ card.fastestSolo|puzzlingTime }}{% endif %}
                 {% if card.difficultyScore is not null %}&middot; difficulty {{ card.difficultyScore|number_format(2) }}{% endif %}
             </div>
-            {% if threshold_text %}
+            {# The bar in force, once for all times below - the puzzle's own, else the usual ones of the rules that raised them #}
+            {% set usual_bars = slow_bars|filter(bar => not bar.isThePuzzlesOwn) %}
+            {% if threshold_text and (slow_bars is empty or usual_bars|length < slow_bars|length) %}
                 <div class="small mt-1">
                     <span class="badge bg-info text-dark">Hard puzzle</span>
-                    too slow only from <strong>{{ threshold_text }}×</strong> the expected time
+                    too slow only from <strong>{{ threshold_text }}×</strong> the expected time{% if card.slowThresholdSetAt %}, set on {{ card.slowThresholdSetAt|format_date('medium') }}{% endif %}
                 </div>
+            {% endif %}
+            {% if usual_bars is not empty %}
+                <div class="small mt-1">{{ include('admin/suspicious_times/_slow_bar.html.twig', {bars: usual_bars, puzzlers_count: card.cases|first.puzzlersCount}, with_context = false) }}</div>
             {% endif %}
         </div>
     </div>
@@ -45,6 +51,14 @@
                 {% endif %}
             </strong>
         </p>
+        {% for comparison in puzzle_comparisons[card.puzzleId] ?? [] %}
+            <div class="row mt-3 mb-4">
+                <div class="col-lg-7">
+                    <h4 class="tv-section-title mb-2">{{ loop.first ? 'Others on this puzzle' : 'And its ' ~ (comparison.puzzlingType.value == 'duo' ? 'pairs' : (comparison.puzzlingType.value == 'team' ? 'teams' : 'solo times')) }}</h4>
+                    {{ include('admin/suspicious_times/_comparison.html.twig', {comparison: comparison}, with_context = false) }}
+                </div>
+            </div>
+        {% endfor %}
         <p class="mb-3">Is it the puzzle? Pick what fits:</p>
 
         <div class="row g-2 mb-4">
@@ -90,10 +104,14 @@
                                     <button type="submit" name="remove" value="1" class="btn btn-sm btn-outline-secondary" formnovalidate>Remove it</button>
                                 {% endif %}
                             </div>
+                            {% set classifier = 'SpeedPuzzling\\Web\\Services\\SuspiciousTimes\\SuspiciousTimeClassifier::' %}
+                            {% set usual_bar = constant(classifier ~ 'SLOW_USUAL_RAISE_RATIO')|round %}
+                            {% set prediction_bar = constant(classifier ~ 'SLOW_PREDICTION_RAISE_RATIO')|round %}
+                            {% set floor_bar = (1 / constant(classifier ~ 'SLOW_FLOOR_SHARE'))|round %}
                             <details class="mt-2" id="slow-threshold-help-{{ card.puzzleId }}">
                                 <summary>How the threshold works</summary>
                                 <p class="mt-1 mb-0">
-                                    Normally a time is too slow from 5× the player's usual time (3× their prediction, 10×
+                                    Normally a time is too slow from {{ usual_bar }}× the player's usual time ({{ prediction_bar }}× their prediction, {{ floor_bar }}×
                                     what most puzzlers take for pairs, teams and new players). The threshold raises all
                                     three for this puzzle, until its piece count changes. Fast times are judged as before.
                                     Prefilled a quarter above the slowest time here.

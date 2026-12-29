@@ -64,7 +64,7 @@
                         <span class="native-menu-me-meta">
                             {% if has_name %}<span>#{{ profile.code|upper }}</span>{% endif %}
                             {% if profile.activeMembership %}
-                                <span class="native-menu-me-member"><i class="ci-heart-filled" aria-hidden="true"></i>{{ 'player_header.member'|trans }}</span>
+                                <span class="native-menu-me-member">{{ own_icon('gem') }}{{ 'player_header.member'|trans }}</span>
                             {% endif %}
                         </span>
                     {% endif %}
@@ -78,7 +78,7 @@
                 {# App-only: the membership status page (D5: never a purchase on a binary that doesn't sell), the store
                    paywall when the app sells (sells_membership()) #}
                 {% if profile.activeMembership or sells_membership() %}
-                    {{ menu.tile(path('membership'), 'bi-person-check', 'menu.membership'|trans) }}
+                    {{ menu.tile(path('membership'), 'gem', 'menu.membership'|trans) }}
                 {% endif %}
             </ul>
         {% endif %}

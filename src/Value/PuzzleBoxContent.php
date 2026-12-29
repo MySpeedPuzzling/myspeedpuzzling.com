@@ -21,6 +21,9 @@ readonly final class PuzzleBoxContent
         public array $puzzles,
         public int $puzzlesCount,
         public EanList $eans,
+        // Null = the other names and the language stay as they are
+        public null|PuzzleNames $alternativeNames = null,
+        public null|string $nameLanguage = null,
     ) {
     }
 

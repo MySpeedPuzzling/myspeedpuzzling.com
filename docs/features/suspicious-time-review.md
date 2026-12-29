@@ -303,9 +303,27 @@ Page title "Time verification". **Tabs**: **Too fast** · **Too slow** (pending 
   side, each with one line saying what happens; the note is folded). A puzzle card offers its choices as option boxes,
   a compact table of its times with short reason labels (`SuspiciousTimeReasonCode::moderatorLabel()`), then the cases.
 
-**"Not sure"** ([moderation-escalation.md](moderation-escalation.md)): a moderator passes a pending card to the team;
-it stays in its tab marked "With the team", without a decision bar for moderators (Mark / Trust refuse them -
-`ModerationEscalationGuard`), an import card's "all" decision leaves it out. `?case=<id>` shows one case on its own
+### Too slow: the others and the bar (2026-12-28)
+
+A slow card still to be decided (Too slow, Player replied) answers "is it the puzzle or only this time?":
+
+- **Others on this puzzle** (`GetSuspiciousTimeComparisons`): one short line with the count - "9 of 12 other people were
+  this slow too, over 3×" (`SLOW_PREDICTION_RAISE_RATIO`, the raised one not counted) - and up to five of them, sorted by
+  how many times the expected they took: the closest, the furthest and three evenly between, ties by id, the raised time in
+  its place. The same card shows the same five after a reload. One line per person: their **first** counting result of the same puzzle and kind (not marked, with a
+  time). Expected of them as the scan sees it - the stored prediction, else baseline × difficulty; somebody with neither
+  is left out. Pairs and teams are compared with what most pairs / teams take. Of a puzzle solved by more than 30 people
+  30 are read (every n-th by id, always the same ones) and the line says so: "(30 of 400 looked at)". **Private players**: a moderator gets nothing of their times, not
+  in the lines nor in the counts (`TimeVerificationPrivacy`); an admin sees them with the lock.
+- **The bar in force** (`SlowTimeBar`, numbers from `SuspiciousTimeClassifier::slowRuleRatio()`): the usual one of the rule
+  that raised the time (3× the prediction, 5× the usual time, 10× what most take), or the puzzle's own threshold with the
+  day it was set when that is higher.
+- On a puzzle card both are said once at its top, not in every case. Statements: one per kind of puzzling on the page, one
+  more (the stored references) when pairs or teams are among them. Nothing here changes who is raised.
+
+**"Not sure"** ([moderation-escalation.md](moderation-escalation.md)): a moderator passes a pending card or a player's
+reply to the team; it stays in its tab marked "With the team", without a decision bar for moderators (Mark / Trust / Keep
+refuse them - `ModerationEscalationGuard`), an import card's "all" decision leaves it out. `?case=<id>` shows one case on its own
 (where "Passed to the team" links to).
 
 ### Import cards (2026-11-15)
@@ -614,7 +632,7 @@ its tab and page with a flash. Messages `MarkSolvingTimeSuspicious`, `TrustSolvi
 `direction`) index, puzzle cards - `CARD_MIN_PLAYERS` 2, `CARD_MIN_SHARE` 0.2, `CARD_EASY_BELOW` 0.5,
 `CARD_HARD_ABOVE` 2.0 - and one page of ids), `GetSuspiciousTimeCaseDetail` (the cards of a page, 5 statements + 1 for
 pair/team people + 1 when a reason names another edition; other results of that day never of a puzzle a competition
-keeps secret), `GetSuspiciousTimesOverview` (Numbers, Decision log - a decision about a puzzle kept secret now shows
+keeps secret), `GetSuspiciousTimeComparisons` (the others of the slow cards), `GetSuspiciousTimesOverview` (Numbers, Decision log - a decision about a puzzle kept secret now shows
 neither its name, piece count nor reasons until the reveal). Templates `templates/admin/suspicious_times/*`,
 menu entry + count (`TimeVerificationTwigExtension`) in `base.html.twig`.
 

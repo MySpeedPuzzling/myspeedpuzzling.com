@@ -81,7 +81,11 @@ $select-check-edge: null !default;
 .collection-selection-bar {
     position: fixed;
     left: 50%;
-    bottom: calc(12px + var(--page-end));
+    // The place and the height of the message that says what was done (_floating-message.scss): one takes the other's place
+    bottom: calc(1.125rem + var(--page-end));
+    display: flex;
+    align-items: center;
+    min-height: 52px;
     transform: translateX(-50%);
     z-index: 1035; // above the comparison launcher and sticky header, below modals (1050) and the floating message
     width: max-content;
@@ -103,8 +107,10 @@ $select-check-edge: null !default;
 
     .collection-selection-bar-inner {
         display: flex;
+        flex: 1 1 auto;
         align-items: center;
         gap: 0.5rem;
+        min-width: 0;
     }
 
     .collection-selection-actions {

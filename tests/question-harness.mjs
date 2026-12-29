@@ -40,6 +40,7 @@ for (const key of ['addEventListener', 'removeEventListener', 'dispatchEvent', '
 window.scrollTo = globalThis.scrollTo = () => {};
 globalThis.window = window;
 globalThis.document = window.document;
+window.Range.prototype.getClientRects = () => [{ left: 40, right: 90, top: 10, bottom: 30, width: 50, height: 20 }];
 window.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
 window.HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); this.dispatchEvent(new window.Event('close')); };
 
@@ -132,6 +133,17 @@ const scenarios = {
         assert.deepEqual([part('title').textContent, part('text').hidden, part('yes').textContent, part('yes').className], ['Discard it?', true, 'Discard', 'btn btn-primary']);
         assert.deepEqual([browser.asked, server.got], [[], []]);
     },
+    async 'the other button says "Keep it" where the place asks for it, and Cancel again at the next question'() {
+        await open();
+        $('#delete').setAttribute('data-question-no-words', 'Keep it');
+        await send('delete');
+        assert.equal(part('no').textContent, 'Keep it');
+        press(part('no'));
+        await clock.advance(DOUBLE_CLICK_MS);
+        assert.deepEqual([isOpen(), sent()], [false, []]);
+        await send('onbutton');
+        assert.equal(part('no').textContent, 'Cancel');
+    },
     async 'a place that names no verb keeps the browser\'s box'() {
         await open();
         await send('plain');
@@ -156,6 +168,24 @@ const scenarios = {
         assert.equal(escape.defaultPrevented, true, 'a browser closes at the second Escape otherwise');
         await clock.advance(1000);
         assert.deepEqual([sent(), document.title, isOpen()], [['/delete'], 'Done', false]);
+    },
+    async 'while it is sent a ring turns in the verb, on an online event\'s page in its middle as before'() {
+        const ring = () => part('yes').querySelector('.btn-ring');
+        for (const before of [false, true]) {
+            await open();
+            document.body.classList.toggle('links-as-before', before);
+            server.takes = 5000;
+            await send('delete');
+            press(part('yes'));
+            await clock.advance(390);
+            assert.equal(ring(), null);
+            await clock.advance(20);
+            assert.deepEqual([ring() !== null, part('yes').classList.contains('is-only-ring'), part('yes').textContent], [true, before, 'Delete']);
+            $('#question').close();
+            assert.deepEqual([ring(), part('yes').classList.contains('is-only-ring')], [null, false]);
+        }
+        document.body.classList.remove('links-as-before');
+        assert.deepEqual(clock.errors, []);
     },
     async 'the button\'s own name and value go with it'() {
         await open();

@@ -70,12 +70,12 @@ final class LegalTextPartsTest extends TestCase
      */
     public static function locales(): iterable
     {
-        yield 'en' => ['en', '~time-?lapse|in advance|Cloudflare R2~iu', '~at a table|its tables~iu'];
-        yield 'cs' => ['cs', '~časosběr|skládání předem|Cloudflare R2~iu', '~ke stolu|u stolu|jeho stolů~iu'];
-        yield 'de' => ['de', '~Zeitraffer|im Voraus|Cloudflare R2~iu', '~an einen Tisch|am Tisch|ihrer Tische~iu'];
-        yield 'es' => ['es', '~time-?lapse|por adelantado|Cloudflare R2~iu', '~a una mesa|la mesa|sus mesas~iu'];
-        yield 'fr' => ['fr', "~time-?lapse|fait à l'avance|Cloudflare R2~iu", '~à une table|la table|ses tables~iu'];
-        yield 'ja' => ['ja', '~タイムラプス|事前の完成|事前に完成|Cloudflare R2~u', '~テーブルに着く|そのテーブル~u'];
+        yield 'en' => ['en', '~time-?lapse|in advance|solv(?:e|ed|ing) offline|Cloudflare R2~iu', '~at a table|its tables~iu'];
+        yield 'cs' => ['cs', '~časosběr|skládání předem|skládání offline|složili offline|Cloudflare R2~iu', '~ke stolu|u stolu|jeho stolů~iu'];
+        yield 'de' => ['de', '~Zeitraffer|im Voraus|offline|Cloudflare R2~iu', '~an einen Tisch|am Tisch|ihrer Tische~iu'];
+        yield 'es' => ['es', '~time-?lapse|por adelantado|offline|Cloudflare R2~iu', '~a una mesa|la mesa|sus mesas~iu'];
+        yield 'fr' => ['fr', "~time-?lapse|fait à l'avance|hors ligne|Cloudflare R2~iu", '~à une table|la table|ses tables~iu'];
+        yield 'ja' => ['ja', '~タイムラプス|事前の完成|事前に完成|オフライン|Cloudflare R2~u', '~テーブルに着く|そのテーブル~u'];
     }
 
     /**

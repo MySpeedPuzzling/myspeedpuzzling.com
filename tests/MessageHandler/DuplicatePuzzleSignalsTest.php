@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
+use SpeedPuzzling\Web\Message\SubmitPuzzleMergeRequest;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -348,5 +349,21 @@ final class DuplicatePuzzleSignalsTest extends KernelTestCase
         self::assertIsString($id);
 
         return $id;
+    }
+
+    public function testProposeMergeOfTwoPuzzlesReportedAlreadyLeadsToThatReport(): void
+    {
+        $this->add(PuzzleFixture::PUZZLE_1000_04, '01:11:11');
+        $this->add(PuzzleFixture::PUZZLE_1000_05, '01:11:11');
+        $this->detect();
+        $signalId = $this->signalIdOf(PuzzleFixture::PUZZLE_1000_04);
+        $waiting = Uuid::uuid7()->toString();
+        $this->messageBus->dispatch(new SubmitPuzzleMergeRequest($waiting, PuzzleFixture::PUZZLE_1000_05, PlayerFixture::PLAYER_REGULAR, [PuzzleFixture::PUZZLE_1000_04]));
+
+        $review = $this->messageBus->dispatch(new ProposeDuplicatePuzzleMerge($signalId, PlayerFixture::PLAYER_ADMIN, Uuid::uuid7()->toString()))
+            ->last(HandledStamp::class)?->getResult();
+
+        self::assertSame($waiting, $review);
+        self::assertSame($waiting, $this->database->fetchOne('SELECT merge_request_id FROM duplicate_puzzle_signal WHERE id = :id', ['id' => $signalId]));
     }
 }

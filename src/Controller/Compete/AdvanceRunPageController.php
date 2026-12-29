@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRunState;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceWindow;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Value\CanonicalUuid;
 use SpeedPuzzling\Web\Value\OnlineEntryHolder;
@@ -70,6 +71,8 @@ final class AdvanceRunPageController extends AbstractController
         }
 
         $memberRound = $this->participantRoundRepository->findOfParticipantInRound($access->participant->id->toString(), $onlineRound->round->id->toString());
+        $window = AdvanceWindow::of($onlineRound, $this->clock->now());
+        $run = $this->advanceSolving->runOf($onlineRound->round->id->toString(), $access->participant);
         $parameters = ['token' => $token, 'roundId' => $onlineRound->round->id->toString()];
 
         return self::private($this->render('compete/advance.html.twig', [
@@ -93,6 +96,9 @@ final class AdvanceRunPageController extends AbstractController
                 'send' => $this->generateUrl('compete_api_advance_send', $parameters),
                 'firstTry' => $this->generateUrl('compete_api_advance_first_try', $parameters),
             ],
+            // The round is over: nothing to keep secret, and the pictures' days count from the sending
+            'is_after' => $window->isAfter || $window->isAfterTheRound($run?->startedAtMs),
+            'last_day' => $window->lastDay,
             'retention_days' => PruneOnlineMediaHandler::TIMELAPSE_RETENTION_DAYS,
         ]));
     }

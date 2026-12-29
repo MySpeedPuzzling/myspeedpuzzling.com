@@ -11,6 +11,8 @@
 {% set hide_comparison_launcher = true %}
 {# The address is the key to the page: never sent to the analytics, never in the feedback link #}
 {% set no_analytics = true %}
+{# After the round: nothing to keep secret, and the pictures' days count from the sending #}
+{% set consent = is_after ? 'online_advance.page.consent_after' : 'online_advance.page.consent' %}
 {% set back_url = path('compete_page', {token: participant.onlineToken}) %}
 
 {% block title %}{{ 'online_advance.page.title'|trans }} - {{ competition.name }}{% endblock %}
@@ -106,12 +108,12 @@
                             <p class="mb-2">{{ 'online_advance.page.refused_text'|trans }}</p>
                             <blockquote class="compete-alert mb-0" data-advance-show="reason" data-advance-field="reason" hidden></blockquote>
                         </div>
-                        <p class="mb-0">{{ 'online_advance.page.prepare_text'|trans({'%round%': round.name}) }}</p>
+                        <p class="mb-0">{{ is_after and last_day is not null ? 'online_advance.page.prepare_text_after'|trans({'%round%': round.name, '%date%': last_day|events_date('yMMMMd')}) : 'online_advance.page.prepare_text'|trans({'%round%': round.name}) }}</p>
                         <ol class="compete-advance-rules">
                             <li>{{ 'online_advance.page.rule_one_try'|trans }}</li>
                             <li>{{ 'online_advance.page.rule_clock'|trans }}</li>
                             <li>{{ 'online_advance.page.rule_camera'|trans }}</li>
-                            <li>{{ 'online_advance.page.rule_secret'|trans }}</li>
+                            <li>{{ (is_after ? 'online_advance.page.rule_after' : 'online_advance.page.rule_secret')|trans }}</li>
                         </ol>
                         {% if round.minutesLimit is not null %}
                             <p class="mb-0">{{ 'online_advance.page.limit'|trans({'%count%': round.minutesLimit}) }}</p>
@@ -123,7 +125,7 @@
                         {{ _self.camera_buttons() }}
                         <div class="form-check">
                             <input class="form-check-input" type="checkbox" id="advance-consent" autocomplete="off" data-advance-run-target="consent" data-action="change->advance-run#consentChanged">
-                            <label class="form-check-label" for="advance-consent">{{ 'online_advance.page.consent'|trans({'%count%': retention_days}) }}
+                            <label class="form-check-label" for="advance-consent">{{ consent|trans({'%count%': retention_days}) }}
                                 <a href="{{ path('privacy_policy') }}#online-competitions" target="_blank" rel="noopener" data-turbo="false">{{ 'compete.page.consent_privacy'|trans }}</a></label>
                         </div>
                         <button type="button" class="btn btn-success btn-lg" data-advance-button="prepare" data-action="advance-run#prepare" disabled>{{ 'online_advance.page.show_code'|trans }}</button>
@@ -153,7 +155,7 @@
                         {# Only when the consent given before the code never reached the server #}
                         <div class="form-check" data-advance-show="consentAgain" hidden>
                             <input class="form-check-input" type="checkbox" id="advance-consent-again" autocomplete="off" data-advance-run-target="consentAgain" data-action="change->advance-run#consentChanged">
-                            <label class="form-check-label" for="advance-consent-again">{{ 'online_advance.page.consent'|trans({'%count%': retention_days}) }}</label>
+                            <label class="form-check-label" for="advance-consent-again">{{ consent|trans({'%count%': retention_days}) }}</label>
                         </div>
                         <button type="button" class="btn btn-success btn-lg" data-advance-button="start" data-action="advance-run#start" disabled>{{ 'online_advance.page.start'|trans }}</button>
                         <p class="small mb-0">{{ 'online_advance.page.start_hint'|trans }}</p>
@@ -214,7 +216,7 @@
                             {% if step != 'dropped' %}
                                 <div class="compete-advance-result" data-advance-field="result"></div>
                             {% endif %}
-                            <p>{{ ('online_advance.page.' ~ step ~ '_text')|trans }}</p>
+                            <p>{{ ('online_advance.page.' ~ step ~ (is_after and step in ['sent', 'accepted'] ? '_text_after' : '_text'))|trans }}</p>
                             {% if step == 'sent' %}<p class="compete-alert" data-advance-show="sentLate" hidden>{{ 'online_advance.page.sent_late'|trans }}</p>{% endif %}
                             {% if step == 'refused' %}
                                 <blockquote class="compete-alert" data-advance-show="reason" data-advance-field="reason" hidden></blockquote>
@@ -232,7 +234,7 @@
                                     <p class="mt-2">
                                         <a class="btn btn-outline-primary" data-advance-download href="#" data-turbo="false"><i class="bi bi-download me-1" aria-hidden="true"></i>{{ 'online_advance.page.video_download'|trans }}</a>
                                     </p>
-                                    {% if step != 'official' %}<p class="small">{{ 'online_advance.page.video_secret'|trans }}</p>{% endif %}
+                                    {% if step != 'official' and not is_after %}<p class="small">{{ 'online_advance.page.video_secret'|trans }}</p>{% endif %}
                                 </div>
                             {% endif %}
                             <p><a class="btn btn-outline-primary web-back" href="{{ back_url }}" data-turbo="false">{{ 'online_advance.page.back'|trans }}</a></p>

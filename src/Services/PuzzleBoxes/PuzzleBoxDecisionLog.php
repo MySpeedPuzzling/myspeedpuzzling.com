@@ -49,6 +49,8 @@ readonly final class PuzzleBoxDecisionLog
         return [
             'boxId' => $box->id->toString(),
             'name' => $box->name,
+            'nameLanguage' => $box->nameLanguage,
+            'alternativeNames' => $box->alternativeNames ?? [],
             'ean' => $box->ean,
             'puzzlesCount' => $box->puzzlesCount,
             'image' => $box->image,

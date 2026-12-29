@@ -8,11 +8,10 @@
 #}
 {{ include('_modal_close_stream.html.twig') }}
 
-{% for puzzle_id in removed_puzzle_ids %}
-    {{ include('_library_item_stream.html.twig', {action: 'remove', page_context: 'collection', puzzle_id: puzzle_id}) }}
-{% endfor %}
-
+{% set streams %}
 {% if removed_puzzle_ids is not empty %}
+    {{ include('_leave_together_stream.html.twig', {page_context: 'collection', puzzle_ids: removed_puzzle_ids}, with_context = false) }}
+
     <turbo-stream action="update" target="collection-count">
         <template>{{ 'collections.items_count'|trans({'%count%': remaining_count}) }}</template>
     </turbo-stream>
@@ -31,3 +30,5 @@
     link_url: open_url,
     link_label: 'collection_selection.done.open'|trans,
 }) }}
+{% endset %}
+{{ include('_after_window_stream.html.twig', {streams: streams}, with_context = false) }}

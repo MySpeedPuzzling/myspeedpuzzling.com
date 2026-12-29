@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use DateTimeImmutable;
 use SpeedPuzzling\Web\Message\SetPuzzleSlowThreshold;
+use SpeedPuzzling\Web\Value\SlowTimeBar;
 use SpeedPuzzling\Web\Value\SuspicionDirection;
 
 /**
@@ -32,7 +34,30 @@ readonly final class SuspiciousTimePuzzleCard
         public null|int $fastestSolo,
         public SuspicionDirection $direction,
         public array $cases,
+        public null|DateTimeImmutable $slowThresholdSetAt = null,
     ) {
+    }
+
+    /**
+     * The bars in force for the raised slow times, one per rule that raised any of them - each said once.
+     *
+     * @return list<SlowTimeBar>
+     */
+    public function slowBars(): array
+    {
+        $bars = [];
+
+        foreach ($this->cases as $case) {
+            $bar = SlowTimeBar::inForce($case->reasons, $this->slowThreshold, $this->slowThresholdSetAt);
+
+            if ($bar !== null) {
+                $bars[$bar->rule->value] = $bar;
+            }
+        }
+
+        usort($bars, static fn (SlowTimeBar $a, SlowTimeBar $b): int => $a->times <=> $b->times);
+
+        return $bars;
     }
 
     public function isSeveralPlayers(): bool

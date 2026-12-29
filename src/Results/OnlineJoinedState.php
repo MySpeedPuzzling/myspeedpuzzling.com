@@ -25,6 +25,10 @@ readonly final class OnlineJoinedState
         public bool $emailGiven,
         public null|string $teamName,
         public array $partners,
+        // The round is over and they may still solve it offline (venue-parts.md §7): the last day, in the page's language
+        public null|string $offlineUntil,
+        // ... or those days have passed without them
+        public bool $isOfflineOver,
     ) {
     }
 }

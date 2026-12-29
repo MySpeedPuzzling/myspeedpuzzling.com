@@ -100,7 +100,7 @@ final class EditPuzzleController extends AbstractController
             'puzzle' => $puzzle,
             'form' => $form,
             'kept_photos' => $this->formPhotoStash->keep($form, $restoredPhotos, $player->playerId),
-            'pending_proposals' => $this->getPendingPuzzleProposals->forPuzzle($puzzle->puzzleId),
+            'pending_proposals' => $this->getPendingPuzzleProposals->forModerators($puzzle->puzzleId),
         ]);
     }
 }

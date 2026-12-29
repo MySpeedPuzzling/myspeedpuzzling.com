@@ -28,8 +28,10 @@ final class OfficialRoundResultsGoldenTest extends WebTestCase
 
     protected function setUp(): void
     {
-        // The entrant is an admin, whose pages carry the dark look: the files guard the round's content, not the look
+        // The entrant is an admin, whose pages carry the dark look and the bar of a phone: the files guard the round's content, not
+        // the look
         $this->overrideFeatureFlagEnvValue('DARK_MODE', 'nobody');
+        $this->overrideFeatureFlagEnvValue('PHONE_BAR_WEB', 'nobody');
     }
 
     protected function tearDown(): void

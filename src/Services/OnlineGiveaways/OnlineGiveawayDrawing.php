@@ -52,6 +52,29 @@ final readonly class OnlineGiveawayDrawing
      */
     public function poolOf(array $people, OnlineGiveaway $giveaway, array $winners): array
     {
+        return $this->eligible($people, $giveaway, $winners, $giveaway->includeOffline);
+    }
+
+    /**
+     * How many more it would draw from with the people who only solved offline - 0 when it takes them anyway
+     *
+     * @param list<OnlineGiveawayPoolPerson> $people
+     * @param list<OnlineGiveawayWinner> $winners
+     */
+    public function offlineLeftOut(array $people, OnlineGiveaway $giveaway, array $winners): int
+    {
+        $offline = array_values(array_filter($people, static fn (OnlineGiveawayPoolPerson $person): bool => $person->offlineOnly));
+
+        return $giveaway->includeOffline || $offline === [] ? 0 : count($this->eligible($offline, $giveaway, $winners, true));
+    }
+
+    /**
+     * @param list<OnlineGiveawayPoolPerson> $people
+     * @param list<OnlineGiveawayWinner> $winners
+     * @return list<string>
+     */
+    private function eligible(array $people, OnlineGiveaway $giveaway, array $winners, bool $includeOffline): array
+    {
         $competitionId = $giveaway->competition->id->toString();
 
         return OnlineGiveawayPoolRule::eligible(
@@ -64,6 +87,7 @@ final readonly class OnlineGiveawayDrawing
             ], $winners),
             $this->giveawayRepository->winnersOfOtherGiveaways($competitionId, $giveaway->id->toString()),
             $giveaway->repeatWinners,
+            $includeOffline,
         );
     }
 

@@ -166,6 +166,37 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame(['p1', 'p2', 'p3', 'p5'], $facts['takenApart']);
     }
 
+    public function testAFilteredBoxStaysOneCardWhileAllOfItsPuzzlesPass(): void
+    {
+        ['boxFilters' => $facts] = $this->scenarios(['boxFilters']);
+        // "Total found" counts puzzles, "Select all" takes the ones that pass: both ask the puzzles' cards
+        $list = static fn (array $seen, array $puzzles): array => ['seen' => $seen, 'count' => (string) count($puzzles), 'all' => $puzzles, 'nothing' => $puzzles === []];
+
+        $page = $list(['p1', 'happy days', 'p3', 'p5'], ['p1', 'p2', 'p3', 'p4', 'p5']);
+        $box = $list(['happy days'], ['p2', 'p4']);
+        // A card drawn again by a stream carries no lent and no solved state, no filter hides it
+        $boxAndRedrawn = $list(['happy days', 'p5'], ['p2', 'p4', 'p5']);
+        self::assertSame([
+            'page' => $page,
+            'brandOfAll' => $box,
+            'brandOfNone' => $list(['p1'], ['p1']),
+            'lentAll' => $boxAndRedrawn,
+            'lentAndSolvedSome' => $list(['p4', 'p5'], ['p4', 'p5']),
+            'solvedSome' => $list(['p1', 'p4', 'p5'], ['p1', 'p4', 'p5']),
+            'offersAll' => $box,
+            'difficultySome' => $list(['p2'], ['p2']),
+            'piecesAll' => $box,
+            'typedOne' => $list(['p2'], ['p2']),
+            // The name of a box finds its puzzles, and the other filters still ask each of them
+            'typedBox' => $box,
+            'typedBoxOpened' => $list(['happy days', 'p4', 'p2'], ['p2', 'p4']),
+            'typedBoxSolvedSome' => $list(['p2'], ['p2']),
+            'typedBoxByDifficulty' => $list(['p4', 'p2'], ['p2', 'p4']),
+            'typedNothing' => $list([], []),
+            'again' => $page,
+        ], $facts);
+    }
+
     public function testARangeAndAllTakeTheBoxesOneSeesAndTheDialogFollowsTheCollection(): void
     {
         ['boxRange' => $range, 'boxChoice' => $choice] = $this->scenarios(['boxRange', 'boxChoice']);
@@ -173,6 +204,9 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame(['p3', 'p5'], $range['besideTheBox']);
         self::assertSame(['p1', 'p2', 'p3', 'p4'], $range['overTheBox']);
         self::assertSame(['p1', 'p2', 'p3', 'p4', 'p5'], $range['all']);
+        // A puzzle on both tabs of lend/borrow: ticked once, both rows show it, and either one unticks it
+        self::assertSame([[['p5'], 2], [[], 0]], $range['twoRows']);
+        self::assertSame([['p5'], 1], $range['oneRowLeft']);
 
         // Where this puzzle is already the rest of the box is meant, elsewhere this puzzle alone
         self::assertSame(['box-1', '', 'box-1', ''], $choice['answers']);
@@ -316,7 +350,10 @@ final class CollectionFilterScriptTest extends TestCase
         // The focus never falls to the top of the page: on the next card's menu, then on the card that is back
         self::assertSame(['seen' => ['p1', 'p3', 'p4', 'p5'], 'count' => '4', 'focus' => 'p3'], $facts['off']);
         self::assertTrue($facts['answer']);
-        self::assertSame(['seen' => $all, 'dom' => $all, 'count' => '5', 'focus' => 'p2', 'same' => true, 'ticked' => false], $facts['back']);
+        self::assertSame(['seen' => $all, 'dom' => $all, 'count' => '5', 'focus' => 'p2', 'same' => true, 'ticked' => false, 'look' => false], $facts['back']);
+
+        // A ticked box whose puzzle goes is off the page, the rest stays ticked; back, it is half ticked and can be ticked whole
+        self::assertSame([[['p2', 'p4'], true], [['p2'], 'no box'], [['p2'], 'half'], [['p2', 'p4'], true]], $facts['boxTicks']);
 
         // Twice, or never taken off: nothing
         self::assertSame([true, $all], $facts['again']);

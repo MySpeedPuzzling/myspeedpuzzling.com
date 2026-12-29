@@ -31,27 +31,43 @@ readonly final class GuestRegistrationMailer
 
     public function sendConfirmation(GuestRegistration $registration): void
     {
-        $this->deliver($registration, 'confirm', [
+        $this->deliver($registration, 'confirm', $this->links->of($registration, $registration->locale), [
             'hours' => GuestRegistration::CONFIRM_WITHIN_HOURS,
-            'rounds' => array_map(static fn (CompetitionRound $round): RegistrationEmailRound => new RegistrationEmailRound(
-                name: $round->name,
-                startsAt: $round->startsAt,
-                timezone: $round->displayTimezone(),
-                startTimeKnown: $round->startTimeKnown,
-                dayKnown: $round->dayKnown,
-            ), array_map($this->roundRepository->get(...), $registration->roundIds)),
+            'rounds' => $this->rounds($registration->roundIds),
         ]);
     }
 
-    public function sendAlreadyRegistered(GuestRegistration $registration): void
+    /**
+     * @param list<string> $newRoundIds asked for this time and not theirs yet: the mail names them and its button opens the
+     *     registration with them ticked - it adds nothing by itself
+     */
+    public function sendAlreadyRegistered(GuestRegistration $registration, array $newRoundIds = []): void
     {
-        $this->deliver($registration, 'already', []);
+        $this->deliver($registration, 'already', $this->links->of($registration, $registration->locale, $newRoundIds), [
+            'rounds' => $this->rounds($newRoundIds),
+        ]);
+    }
+
+    /**
+     * @param list<string> $roundIds
+     *
+     * @return list<RegistrationEmailRound>
+     */
+    private function rounds(array $roundIds): array
+    {
+        return array_map(static fn (CompetitionRound $round): RegistrationEmailRound => new RegistrationEmailRound(
+            name: $round->name,
+            startsAt: $round->startsAt,
+            timezone: $round->displayTimezone(),
+            startTimeKnown: $round->startTimeKnown,
+            dayKnown: $round->dayKnown,
+        ), array_map($this->roundRepository->get(...), $roundIds));
     }
 
     /**
      * @param array<string, mixed> $context
      */
-    private function deliver(GuestRegistration $registration, string $kind, array $context): void
+    private function deliver(GuestRegistration $registration, string $kind, string $linkUrl, array $context): void
     {
         $locale = $registration->locale;
 
@@ -63,7 +79,7 @@ readonly final class GuestRegistrationMailer
             ->context([
                 'locale' => $locale,
                 'eventName' => $registration->competition->name,
-                'linkUrl' => $this->links->of($registration, $locale),
+                'linkUrl' => $linkUrl,
                 'eventUrl' => $this->competitionDetailUrl->absoluteOf($registration->competition->id->toString(), $locale),
                 ...$context,
             ]);

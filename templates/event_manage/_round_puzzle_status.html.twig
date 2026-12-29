@@ -4,7 +4,11 @@
 -#}
 {%- set status = puzzle.status -%}
 {%- set status_scope = status.everywhere ? 'everywhere' : 'on_event' -%}
-{%- if status.kind == 'not_secret' -%}
+{#- Revealed in this round while another one keeps it: hidden here all the same (RoundPuzzlesVisibleNow) -#}
+{%- set revealed_here = puzzle.hideUntilRoundStarts and not puzzle.hidden and status.heldByAnotherRound and (status.kind == 'hidden' or (status.kind == 'image_hidden' and not puzzle.unboxed and not round.unboxed)) -%}
+{%- if revealed_here -%}
+{{ ('competition_toolkit.secret_puzzles.' ~ (status.kind == 'image_hidden' ? 'picture_' : '') ~ 'held')|trans }}{% if status.until is not null %} {{ ('competition.reveal.status.' ~ (status.kind == 'image_hidden' ? 'image_' : '') ~ 'hidden_' ~ status_scope)|trans({'%time%': organizer_moment(status.until, timezone, timezone_assumed)}) }}{% endif %}
+{%- elseif status.kind == 'not_secret' -%}
 {{ 'competition.reveal.status.not_secret'|trans }}
 {%- elseif status.kind == 'revealed' -%}
 {{ (puzzle.revealMode.value == 'stopwatch' ? (stopwatch_delay > 0 ? 'competition_toolkit.reveal_stopwatch.delayed.status_revealed' : 'competition_toolkit.reveal_stopwatch.status.revealed') : 'competition.reveal.status.revealed')|trans({'%time%': organizer_moment(status.until, timezone, timezone_assumed)}) }}

@@ -80,7 +80,7 @@ final class EanAbsentTest extends KernelTestCase
         parent::tearDown();
     }
 
-    public function testTheProposalWaitsLockingTheEanToo(): void
+    public function testTheProposalWaitsNextToTheEanToo(): void
     {
         $changeRequestId = $this->propose('eanAbsent');
 
@@ -91,12 +91,10 @@ final class EanAbsentTest extends KernelTestCase
         self::assertFalse($changeRequest->nothingLeftToApply());
 
         $locks = self::getContainer()->get(GetPendingPuzzleProposals::class)->locks(self::PUZZLE);
-        self::assertTrue($locks->isLocked(PuzzleProposalField::EanAbsent));
-        // They say the opposite of each other - an EAN waits for the same review
-        self::assertTrue($locks->isLocked(PuzzleProposalField::Ean));
-        self::assertTrue($locks->waitingForEanAbsent());
-        self::assertFalse($locks->isLocked(PuzzleProposalField::Image));
-        self::assertFalse($locks->locksEveryField());
+        // They say the opposite of each other - whoever suggests an EAN sees it
+        self::assertSame(PuzzleProposalField::EanAbsent, $locks->waitingFor(PuzzleProposalField::Ean)[0]->value->field);
+        self::assertCount(1, $locks->waitingFor(PuzzleProposalField::EanAbsent));
+        self::assertSame([], $locks->waitingFor(PuzzleProposalField::Image));
 
         // Not yet on the puzzle
         self::assertFalse($this->puzzle()->isEanAbsent());

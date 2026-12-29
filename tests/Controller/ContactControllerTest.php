@@ -288,15 +288,15 @@ final class ContactControllerTest extends WebTestCase
             [
             'the storage of the photos and time-lapses of online rounds (Cloudflare R2, in the EU), see sections 15 and 22',
             'It keeps the photos and time-lapses of online rounds in a storage restricted to the EU.',
-            'sending a time afterwards, asking to solve in advance), comes from a person',
+            'sending a time afterwards, asking to solve offline), comes from a person',
             'uploaded straight to our storage at Cloudflare; we make the video from them',
-            'The same goes for a solve in advance: its pictures, its video, your note and the name you asked with; only an official result stays.',
+            'The same goes for a solve offline: its pictures, its video, your note and the name you asked with; only an official result stays.',
             'They are uploaded straight to our storage at Cloudflare (section 13)',
             'the switch “Make my time-lapse” on the competition page is off until you turn it on',
-            'The only exception is a solve in advance',
-            'For the time-lapse and a solve in advance, your consent (Art. 6(1)(a) GDPR)',
-            '7 days after they were taken; for a solve in advance, 7 days after the end of the round',
-            'for a solve in advance, 30 days after the end of the round',
+            'The only exception is a solve offline',
+            'For the time-lapse and a solve offline, your consent (Art. 6(1)(a) GDPR)',
+            '7 days after they were taken; for a solve before the round, 7 days after its end; for one after the round, 7 days after you send it',
+            'for a solve before the round, 30 days after its end; for one after the round, 30 days after you send it',
             'when you delete your account, we delete their pictures and videos at once',
             ] as $line
         ) {

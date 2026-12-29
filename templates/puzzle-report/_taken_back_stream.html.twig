@@ -1,0 +1,15 @@
+{#
+    Answer to "Take it back" on "Suggest a change": the lines under the fields as they are now and the site's message. Nothing
+    else of the form is touched - what was typed stays.
+
+    Required: puzzle_id, suggestions (WaitingSuggestions), message, type
+#}
+{% for place in constant('SpeedPuzzling\\Web\\Value\\PuzzleProposalField::FORM_PLACES') %}
+    <turbo-stream action="replace" target="waiting-{{ place }}">
+        <template>{{ include('puzzle-report/_waiting_values.html.twig', {place: place, suggestions: suggestions}, with_context = false) }}</template>
+    </turbo-stream>
+{% endfor %}
+<turbo-stream action="replace" target="take-back-forms">
+    <template>{{ include('puzzle-report/_take_back_forms.html.twig', {puzzle_id: puzzle_id, suggestions: suggestions}, with_context = false) }}</template>
+</turbo-stream>
+{{ include('_toast_stream.html.twig', {message: message, type: type}, with_context = false) }}

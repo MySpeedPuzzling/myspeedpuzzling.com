@@ -42,7 +42,9 @@ import * as Turbo from '@hotwired/turbo';
 import './turbo-stream-actions.js'
 import { installQuestion } from './question.js';
 import { installWindowKeyboard } from './window_keyboard.js';
+import { installPhoneBar } from './phone_bar.js';
 import { installKeptWords } from './kept_words.js';
+import { installSending } from './sending.js';
 import { installFormSetAside } from './form_set_aside.js';
 import { installActionLists } from './action_list.js';
 import { installClearedFilters } from './cleared_filters.js';
@@ -68,6 +70,7 @@ import { installNativeBackAddress } from './native_back_address.js';
 import { installNativePageCache } from './native_page_cache.js';
 import { installNativeLanguage } from './native_language.js';
 import { installNativeHandedMessage } from './native_handed_message.js';
+import { installNativeKeptAnswer } from './native_kept_answer.js';
 import { installNativePageRefresh } from './native_page_refresh.js';
 import { installNativeUnsavedWork } from './native_unsaved_work.js';
 import { installNativeVisitLimit } from './native_visit_limit.js';
@@ -111,12 +114,15 @@ Turbo.config.drive.progressBarDelay = 0;
 installQuestion(Turbo);
 // The end of a window above a phone browser's keyboard
 installWindowKeyboard();
+installPhoneBar();
 // The lists behind ⋯: from the bottom on a phone (action_list.js)
 installActionLists(Dropdown);
 // "Clear all" in an empty place: the focus goes to the list (cleared_filters.js)
 installClearedFilters();
 // Comments and messages not sent yet: what was kept for a day, a signed-out or another account goes (kept_words.js)
 installKeptWords();
+// The ring in a button while its form is on its way, and what a form says that could not be sent (sending.js)
+installSending();
 
 // Back and Forward on the web (back_in_place.js). Not in the apps: there Back pops a native screen and Hotwire Native runs
 // its own restore visit (docs/features/mobile-apps/README.md D3)
@@ -213,8 +219,13 @@ if (window.isNativeApp) {
     // Back opens a list with the filters it was left with (native_back_address.js)
     installNativeBackAddress(Turbo.session);
     // "Saved" after a form that leads back to the screen before (native_handed_message.js). After the line above: it goes by
-    // the address the shell asks for, not by the one the list was left with
-    installNativeHandedMessage(Turbo);
+    // the address the shell asks for, not by the one the list was left with. On Android together with the page the form leads
+    // to, which is never sent through the app (native_kept_answer.js)
+    if (window.nativePlatform === 'android') {
+        installNativeKeptAnswer(Turbo);
+    } else {
+        installNativeHandedMessage(Turbo);
+    }
     // A tab left in another language loads again when it is shown (native_language.js)
     installNativeLanguage(Turbo);
     // Class B pages (Home, puzzle and player pages...): the copy shown on Back is refreshed in place (native_page_refresh.js)

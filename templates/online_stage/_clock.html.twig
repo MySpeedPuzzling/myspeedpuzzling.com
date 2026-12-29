@@ -1,0 +1,96 @@
+{#
+    The round's clock with "Start in 10 s" / "Cancel the start" on the Stage page (venue-parts.md §3 "As built: the start on
+    the Stage"): a host on air with one tablet never leaves this window to start - a hidden page loses its camera, and with
+    it the microphone (host_away.js).
+
+    **The control room's own start, no second one**: the same controller (online_control_controller.js, here without its list of
+    people), the same routes, the same "Reveal … at GO" and "Test start" partials. "Start at", "End now" and the review stay
+    in the control room.
+
+    **Never the name of a puzzle that is still secret** (ControlRoomSecretPuzzles, as in the control room), and what a start does
+    with the secret puzzles is said without names: the line in the place of "Reveal … at GO" from the tap until ten seconds after
+    GO, "Test start" beside the state all through a test start.
+
+    **Never a person here**: the page is shared on a screen, so its state and its poll (`event_round_clock`) are the clock and
+    numbers - who is who, and who solved in advance, stays in the control room.
+
+    A frame of its own: on a day of several rounds another round is one tap away and nothing else of the page loads again -
+    the host stays on air.
+
+    The frame stands even without a clock: an answer without it would make Turbo load the whole page - the host off air.
+
+    Variables: competition_id, day (LoungeDay), clock (null|OnlineStageController::clock()).
+#}
+<turbo-frame id="online-stage-clock">
+{% if clock is not null %}
+{% set round = clock.round %}
+{% set round_id = round.id.toString %}
+{% set status = clock.state.round.status %}
+{% set at_start = clock.secret_puzzles.atStart %}
+{% set secret = clock.state.secretAtStart %}
+    <section class="online-control online-stage-clock mb-3" aria-labelledby="online-stage-clock-title" data-online-stage-clock="{{ round_id }}"
+             data-controller="online-control"
+             data-online-control-urls-value="{{ {
+                 live: path('event_round_clock', {roundId: round_id}),
+                 time: path('online_time'),
+                 schedule: path('schedule_round_start', {roundId: round_id}),
+                 cancel: path('cancel_round_start', {roundId: round_id}),
+             }|merge(clock.secret_puzzles.puzzles is empty ? {} : {secrets: path('control_room_secret_puzzles', {roundId: round_id})})|json_encode|e('html_attr') }}"
+             data-online-control-csrf-token-value="{{ csrf_token(clock.csrf_token_id) }}"
+             data-online-control-timezone-value="{{ round.displayTimezone }}"
+             data-online-control-zone-name-value="{{ timezone_name(round.displayTimezone, round.timezoneAssumed) }}"
+             data-online-control-locale-value="{{ app.request.locale }}"
+             data-online-control-camera-value="{{ clock.online_round.cameraMode.value == 'none' ? 'false' : 'true' }}"
+             data-online-control-asks-ready-value="{{ clock.online_round.asksReady ? 'true' : 'false' }}"
+             data-online-control-texts-value="{{ include('online_rounds/control_texts.html.twig', {on_stage: true}, with_context = false)|e('html_attr') }}">
+        <script type="application/json" data-online-control-target="initialState">{{ clock.state|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }}</script>
+        <h2 class="visually-hidden" id="online-stage-clock-title">{{ 'online_rounds.control.clock.title'|trans }}</h2>
+
+        {% if day.rounds|length > 1 %}
+            <p class="small mb-1" data-online-stage-clock-rounds>
+                {% for one in day.rounds %}
+                    {% if one.id.toString == round_id %}<strong aria-current="true">{{ one.name }}</strong>{% else %}<a href="{{ path('online_stage', {competitionId: competition_id, day: day.scope, round: one.id}) }}">{{ one.name }}</a>{% endif %}{{ not loop.last ? ' · ' }}
+                {% endfor %}
+            </p>
+        {% endif %}
+
+        <div class="online-stage-clock__line">
+            <div class="online-control-clock-digits" data-online-control-target="clock" aria-live="off">00:00:00</div>
+            <div data-online-control-when="waiting" {{ status != 'waiting' ? 'hidden' }}>
+                <button type="button" class="btn btn-outline-primary" data-action="online-control#startInTen" data-online-control-target="actionButton">
+                    <i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'online_rounds.control.actions.start_in_10'|trans }}{{ at_start is not empty ? include('competition_toolkit/_online_control_test_run_mark.html.twig', {status: status}, with_context: false) }}
+                </button>
+            </div>
+            {# In the place of "Start in 10 s", so a wrong start is taken back where it was made #}
+            <div data-online-control-when="scheduled countdown" {{ status != 'scheduled' ? 'hidden' }}>
+                <button type="button" class="btn btn-dark" data-action="online-control#cancelStart" data-online-control-target="actionButton">
+                    <i class="bi bi-x-circle me-1" aria-hidden="true"></i>{{ 'online_rounds.control.actions.cancel'|trans }}
+                </button>
+            </div>
+        </div>
+        {# One line under the clock whatever the phase: the host's own picture below never moves at the tap that starts the round #}
+        <div class="online-stage-clock__words">
+            <span class="mng-pill online-control-state" data-online-control-target="statusBadge" role="status">{{ ('online_rounds.control.clock.status.' ~ status)|trans }}</span>
+            <span class="mng-pill" data-online-control-target="testMark" {{ secret is null or secret.startedAtMs is null or secret.revealAtMs is not null ? 'hidden' }}>{{ 'online_stage.clock.test_start'|trans }}</span>
+            <span class="online-stage-clock__limit" data-online-control-target="clockLine">{{ round.minutesLimit > 0 ? 'online_rounds.control.clock.limit'|trans({'%count%': round.minutesLimit}) }}</span>
+            <span class="fw-medium" data-online-control-target="startReach" role="status" hidden></span>
+            <span class="online-control-updated" data-online-control-target="updated" aria-live="polite"></span>
+        </div>
+        <div class="mt-2" role="status" data-online-control-target="presence" {{ clock.state.presenceAvailable ? 'hidden' }}>{{ include('_notice.html.twig', {kind: 'waiting', inside: true, text: 'online_rounds.control.presence_unavailable'|trans}, with_context = false) }}</div>
+        {% if at_start is not empty %}
+            {# Its place stays as high as it was from the tap until ten seconds after GO, with one line about the puzzles #}
+            <div class="online-control-actions mt-2" data-online-control-target="secretPlace" {{ status not in ['waiting', 'scheduled'] ? 'hidden' }}>
+                {{ include('competition_toolkit/_online_control_reveal.html.twig', {reveal: at_start, reveal_hash: clock.secret_puzzles.atStartHash, status: status, round: round}, with_context: false) }}
+                {{ include('competition_toolkit/_online_control_test_start.html.twig', {count: at_start|length, status: status}, with_context: false) }}
+                <p class="mb-0 align-self-start" role="status" data-online-control-target="secretLine" {# Another round keeps one: "is revealed" would not be true #}{{ at_start|filter(puzzle => puzzle.isKept) is not empty ? 'data-kept' }} hidden></p>
+            </div>
+        {% endif %}
+        {# What went wrong only: a start or a cancel that went through is what the clock itself shows (.online-stage-clock) #}
+        <div class="mt-2" role="status" aria-live="polite" data-online-control-target="notice" hidden>
+            {% embed '_notice.html.twig' with {kind: 'problem', inside: true} only %}
+                {% block body %}<p data-online-control-problem></p>{% endblock %}
+            {% endembed %}
+        </div>
+    </section>
+{% endif %}
+</turbo-frame>

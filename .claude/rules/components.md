@@ -60,8 +60,8 @@ Turbo, design work, lists, forms and everything else of the frontend: `frontend.
   (the verb, max. 40 characters) + `data-native-confirm-style="destructive"` where something is gone, on the form or its button.
   The web opens our own question, the apps the system's box (iOS reads the same attributes and needs the unchanged text). Never a
   bare `confirm()`. Without the verb the browser's box asks: admin pages and the few places that `DestructiveActionsAskFirstTest`
-  lists. Organiser pages ask with `organizer/_confirm_dialog.html.twig` (same look, the focus always on Cancel) or as here; leaving with unsaved changes still asks with
-  the browser's box (`turbo:before-visit` needs its answer at once).
+  lists. Organiser pages ask with `organizer/_confirm_dialog.html.twig` (same look, the focus always on Cancel) or as here; leaving with unsaved changes asks there with
+  the browser's box, players' edit forms with `_leave_question.html.twig` (docs/design-system/windows.md).
 - A form with `data-turbo="false"` also needs `onsubmit="return window.askFirst ? askFirst(event) : confirm(this.dataset.turboConfirm)"`.
 - A button a script listens to (a Live Component's action): the same attributes + the `onclick` of
   `RoundTableManager.html.twig` (`askFirstOnClick`, with the browser's box for a cached older script).
@@ -83,3 +83,7 @@ Turbo, design work, lists, forms and everything else of the frontend: `frontend.
 
 ## The computer's top bar
 From 992 px on the web only; **a new menu line goes into two lists**, or `DeskBarTest` fails: `docs/design-system/top-bar.md`.
+
+## The website's bar on a phone
+Below 576 px, behind `PHONE_BAR_WEB`: `docs/design-system/phone-bar.md`. A new page belongs to one of its five places (`PhoneBarPlace`), a link taken out of
+the phone's header has another place (`PhoneBarTest`). Never on the pages of `OnlineEventPages::staysLight()`.

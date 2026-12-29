@@ -784,6 +784,13 @@ $hf-chips-fade: 28px;
 .hf-meta-brand {
     white-space: normal;
     overflow-wrap: anywhere;
+
+    // Beside the first line of a long name
+    > .own-icon {
+        align-self: flex-start;
+        // Half of what a line is higher than the sign
+        margin-top: .1875em;
+    }
 }
 
 .hf-day .hf-meta {

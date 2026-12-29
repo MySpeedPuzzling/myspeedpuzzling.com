@@ -30,6 +30,7 @@ use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\NameTagQrCode;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceWindow;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineCvSettings;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineReferenceImages;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundSettingsLiveUpdates;
@@ -41,6 +42,7 @@ use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
 use SpeedPuzzling\Web\Value\OnlineJoinWindow;
 use SpeedPuzzling\Web\Value\OnlineTimingAvailability;
+use SpeedPuzzling\Web\Value\RegistrationAvailability;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
@@ -297,6 +299,7 @@ final class OnlineRoundSettingsController extends AbstractController
             'back' => $back,
             // "Can be solved in advance" (venue-parts.md §7)
             'advance_recording_possible' => $onlineRound !== null && $this->advanceSolving->isRecordingPossible($onlineRound),
+            'advance_last_day' => $onlineRound !== null ? AdvanceWindow::of($onlineRound, $this->clock->now())->lastDay : null,
             // Not while nothing can be recorded: the address answers 404 then
             'advance_address' => $advanceAddressToken !== null
                 ? $this->generateUrl('online_advance_ask', ['token' => $advanceAddressToken], UrlGeneratorInterface::ABSOLUTE_URL)
@@ -409,7 +412,7 @@ final class OnlineRoundSettingsController extends AbstractController
      * The "Join link" card (docs/features/online-competitions/join-link.md §3.4): the event's link (null = off), its QR,
      * how many joined through it, and this round's offering
      *
-     * @return array{url: null|string, qr: null|string, joined: int, round_open: bool, round_closes: string, round_closed: bool, door_note: null|string}
+     * @return array{url: null|string, qr: null|string, joined: int, round_open: bool, round_closes: string, round_closed: bool, offline_until: null|\DateTimeImmutable, door_note: null|string}
      */
     private function joinLinkCard(Competition $competition, OnlineRound $onlineRound): array
     {
@@ -424,6 +427,11 @@ final class OnlineRoundSettingsController extends AbstractController
             'round_open' => $onlineRound->joinOpen,
             'round_closes' => $onlineRound->joinCloses->value,
             'round_closed' => OnlineJoinWindow::clockAllows($onlineRound, $this->clock->now()) === false,
+            // The round is over, the link still takes whoever solves it offline (OnlineJoinController)
+            'offline_until' => $this->advanceSolving->takesJoinersAfterTheRound($onlineRound)
+                && ($competition->registrationManaged === false || $competition->registrationAvailability($this->clock->now(), true) === RegistrationAvailability::Open)
+                    ? $this->advanceSolving->windowForJoiners($onlineRound)?->lastDay
+                    : null,
             // The venue's door rules the link too: only its list = nobody joins by it, accounts only = guests sign in
             'door_note' => $this->venueDoor->joinLinkNote($competition),
         ];

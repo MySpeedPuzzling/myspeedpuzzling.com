@@ -124,6 +124,23 @@ final class PictureProposalReviewControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-role="picture-total"]', '2 pending');
     }
 
+    public function testACardSaysWhenAnotherPictureWaitsForThePuzzle(): void
+    {
+        $this->signInModerator();
+        $this->pipelineProposal(PuzzleFixture::PUZZLE_1000_03, 0.9);
+        $this->browser->request('GET', '/admin/puzzle-change-requests/pictures');
+        self::assertSelectorNotExists('[data-role="another-picture-waits"]');
+
+        // A player's photo of the same box
+        $other = $this->pipelineProposal(PuzzleFixture::PUZZLE_1000_03, 0.8);
+        $crawler = $this->browser->request('GET', '/admin/puzzle-change-requests/pictures');
+        self::assertCount(2, $crawler->filter('[data-role="another-picture-waits"]'));
+
+        // Side by side on the request's own page
+        $crawler = $this->browser->request('GET', '/admin/puzzle-change-requests/' . $other);
+        self::assertCount(1, $crawler->filter('[data-label="Image"] [data-role="other-proposal"]'));
+    }
+
     public function testApprovingFromTheGridAppliesOnlyThePictureAndAnswersWithTheCard(): void
     {
         $changeRequestId = $this->pipelineProposal(self::PUZZLE, 0.95);

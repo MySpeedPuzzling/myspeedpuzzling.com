@@ -190,13 +190,18 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
 - **The puzzle at GO** (§3.5): `round.puzzle` / `round.puzzleReveal` (`OnlineRoundPuzzleWire`: state, watch read
   `online_watch_puzzle`, hosts' card `host_puzzle.js`) via `OnlineRoundPuzzle` over `RoundPuzzlesVisibleNow` - held
   back = only its pieces; the hash folds in what is held back + the shown puzzle, `online.puzzle` push.
+- **Secret puzzles on the hosts' pages** (join-link.md "As built: the secret puzzles in the control room"): the control room
+  and the Round Stopwatch page never hold a hidden puzzle's name, picture address or puzzle id, not in an attribute or a
+  JSON answer either - only through `RoundSecretPuzzles`; "Reveal now" answers JSON, no reload. A new part or read of these
+  pages goes into `ControlRoomSecretPuzzleCanaryTest`.
 - **Starting the round** = `manage_round_stopwatch` by **"Start timer"** (`online_round_tools()`, join-link.md "As
   built: Start timer where…").
 - **Wizard** (§3.6): the Extras step's "Online timing" row (off by default; Simple timer / Camera;
-  join link on) inside `SaveEventWizardExtras`; "Get ready" rows `JoinLinkItem`, `OnlineTestRunTip`, `StartTimerTip`.
+  join link on) inside `SaveEventWizardExtras`; "Get ready" row `OnlineTestRunTip`. Control room + join link = the Overview's two cards (`OnlineEventHostCards`, organizer-pages.md).
 - **Set-up with a venue** (venue.md §3): wizard = season page = `OnlineRoundSettingsFormData::proposed()` (camera, live video); `VenueAddressItem`
   (passcode only with `ORGANIZATION_EDIT`); waiting count `GetVenueCheckInsWaiting`, live by `online_venue_waiting`, no poll.
-- **A season** (venue-parts.md §10): `series_online_timing`, `OnlineRoundSetUp`, `OnlineRound::copyTo()`.
+- **A season** (venue-parts.md §10): `series_online_timing`, `OnlineRoundSetUp`, `OnlineRound::copyTo()`. "Duplicate" also copies the event's door and the lounge's
+  switches (`LoungeDay::wasClosedBeforehand()`). A new setting of an event: copied or named on the page before duplicating, `DuplicatedEventDecisionsTest`.
 - Online page styles are their own Encore entries (`compete`, `online_rounds`, `online_join`, `online_watch`) through
   `{% block page_stylesheets %}` - never `app.scss`; a new entry needs `docker compose restart js-watch`. Plurals of
   `compete` / `online_rounds` / `online_join`: every count, every locale (`OnlinePluralMessagesTest`). A display utility (`d-block`…) on an element with `hidden` beats it -

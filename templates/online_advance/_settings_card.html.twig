@@ -1,6 +1,7 @@
 {#
-    "Can be solved in advance" on a round's Online timing settings (venue-parts.md §7): off, or who may, from which day and
-    how many. Variables: round, online_round, csrf, address (null: no private address).
+    "Can be solved offline" on a round's Online timing settings (venue-parts.md §7): off, or who may, from which day,
+    how many and for how many days after the round. Variables: round, online_round, csrf, address (null: no private address),
+    last_day (null: not after the round, or nobody knows yet when it is).
 #}
 {% set key = 'online_advance.settings.' %}
 {% set access = online_round.advanceAccess.value %}
@@ -15,8 +16,13 @@
             <input type="hidden" name="_token" value="{{ csrf }}">
             <ul class="mng-list">
                 {% set from = online_round.advanceFrom %}
-                {% set line = from is not null and access != 'off' ? (key ~ 'from_line')|trans({'%date%': from|events_date('yMMMMd')}) : null %}
-                {% embed 'organizer/_edit_row.html.twig' with {old_end: true, id: 'setting-advance', title: (key ~ 'who')|trans, value: ('online_advance.access.' ~ access)|trans, text: line} %}
+                {% set line = access == 'off' ? [] : [
+                    from is not null ? (key ~ 'from_line')|trans({'%date%': from|events_date('yMMMMd')}) : null,
+                    online_round.advanceAfterDays == 0 ? null : (last_day is null
+                        ? (key ~ 'after_line')|trans({'%count%': online_round.advanceAfterDays})
+                        : (key ~ 'after_until')|trans({'%after%': (key ~ 'after_line')|trans({'%count%': online_round.advanceAfterDays}), '%date%': last_day|events_date('yMMMMd')})),
+                ]|filter(one => one is not null) %}
+                {% embed 'organizer/_edit_row.html.twig' with {old_end: true, id: 'setting-advance', title: (key ~ 'who')|trans, value: ('online_advance.access.' ~ access)|trans, text: line is empty ? null : line|join(' · ')} %}
                     {% block panel %}
                         <fieldset class="mb-3">
                             <legend class="form-label fs-base">{{ (key ~ 'who')|trans }}</legend>
@@ -31,6 +37,11 @@
                             <label class="form-label" for="advance-from">{{ (key ~ 'from')|trans }}</label>
                             <input type="text" class="form-control date-picker" id="advance-from" name="from" value="{{ from is not null ? from|date('Y-m-d', false) }}" autocomplete="off" data-datepicker-options="{{ {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control'}|json_encode }}">
                             <div class="form-text">{{ (key ~ 'from_help')|trans }}</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="advance-after">{{ (key ~ 'after')|trans }}</label>
+                            <input type="text" class="form-control" id="advance-after" name="after" inputmode="numeric" maxlength="2" value="{{ online_round.advanceAfterDays ?: '' }}" autocomplete="off">
+                            <div class="form-text">{{ (key ~ 'after_help')|trans }}</div>
                         </div>
                         <div>
                             <label class="form-label" for="advance-limit">{{ (key ~ 'limit')|trans }}</label>

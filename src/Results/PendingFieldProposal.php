@@ -4,15 +4,21 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Value\ProposedFieldValue;
+
 /**
- * A field a pending change request changes, with the value it proposes for it as stored (the codes as the stored
- * list - shown through puzzle_eans() / puzzle_brand_codes(), the brand by its name, the picture as its file).
+ * What one pending change request proposes for one field (PendingProposalLocks).
  */
 readonly final class PendingFieldProposal
 {
+    /**
+     * @param null|string $playerId the player who suggested it - only to offer them "Take it back", never shown; null for
+     *                              one the internal API or the image pipeline filed
+     */
     public function __construct(
         public string $changeRequestId,
-        public null|string $proposedValue,
+        public null|string $playerId,
+        public ProposedFieldValue $value,
     ) {
     }
 }

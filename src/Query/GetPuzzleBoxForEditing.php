@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxDrafter;
 use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
 use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
+use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 use SpeedPuzzling\Web\Value\PuzzleToBox;
 
@@ -37,9 +38,9 @@ readonly final class GetPuzzleBoxForEditing
      */
     public function box(string $boxId): PuzzleBoxEditor
     {
-        /** @var false|array{name: string, ean: null|string, puzzles_count: int, image: null|string} $box */
+        /** @var false|array{name: string, name_language: null|string, alternative_names: null|string, ean: null|string, puzzles_count: int, image: null|string} $box */
         $box = Uuid::isValid($boxId)
-            ? $this->database->fetchAssociative('SELECT name, ean, puzzles_count, image FROM puzzle_box WHERE id = :id', ['id' => $boxId])
+            ? $this->database->fetchAssociative('SELECT name, name_language, alternative_names, ean, puzzles_count, image FROM puzzle_box WHERE id = :id', ['id' => $boxId])
             : false;
 
         if ($box === false) {
@@ -54,7 +55,18 @@ readonly final class GetPuzzleBoxForEditing
         $this->assertNoneIsSecret(array_column($items, 'puzzle_id'));
         $places = array_map(static fn (array $item): PuzzleBoxPlace => new PuzzleBoxPlace($item['puzzle_id'], $item['label'], $item['whole_as_one']), $items);
 
-        return new PuzzleBoxEditor(strtolower($boxId), $box['name'], $box['puzzles_count'], $places, $this->puzzlesOf($places), $box['ean'], image: $box['image'], boxPhotos: $this->boxPhotosAmong(array_column($items, 'puzzle_id')));
+        return new PuzzleBoxEditor(
+            strtolower($boxId),
+            $box['name'],
+            $box['puzzles_count'],
+            $places,
+            $this->puzzlesOf($places),
+            $box['ean'],
+            image: $box['image'],
+            boxPhotos: $this->boxPhotosAmong(array_column($items, 'puzzle_id')),
+            alternativeNames: PuzzleNames::fromJson($box['alternative_names']),
+            nameLanguage: $box['name_language'],
+        );
     }
 
     /**
@@ -81,7 +93,18 @@ readonly final class GetPuzzleBoxForEditing
         // The same day twice stands side by side, so a puzzle the catalogue has twice is seen
         $places = PuzzleBoxPlace::inNumberOrder([...$box->places, ...array_values($new)]);
 
-        return new PuzzleBoxEditor($boxId, $box->name, max($box->puzzlesCount, PuzzleBoxPlace::countInside($places)), $places, [...$box->puzzles, ...$puzzles], $box->ean, image: $box->image, boxPhotos: [...$box->boxPhotos, ...$this->boxPhotosAmong(array_keys($puzzles))]);
+        return new PuzzleBoxEditor(
+            $boxId,
+            $box->name,
+            max($box->puzzlesCount, PuzzleBoxPlace::countInside($places)),
+            $places,
+            [...$box->puzzles, ...$puzzles],
+            $box->ean,
+            image: $box->image,
+            boxPhotos: [...$box->boxPhotos, ...$this->boxPhotosAmong(array_keys($puzzles))],
+            alternativeNames: $box->alternativeNames,
+            nameLanguage: $box->nameLanguage,
+        );
     }
 
     /**

@@ -20,12 +20,47 @@ Until 28 February 2027 the pages of online events, the results desk and the part
 - **The buttons** are always in view: in a window that can be taller than the screen they stand in the `.modal-footer` and only
   the fields scroll. That is for windows; on a page the end of a form is never a bar that stays ([forms.md](forms.md#the-end-of-a-form)).
   On a phone on its side (`$window-low-screen`) only the title with × stays, the buttons come after the last line.
+  A window with one list to choose from (`.window-list-room`) keeps them there too, and its list gets lower.
   A question keeps its buttons in view there too: it has no ×, so a text that ends at its lower edge would show no way out.
   A form folded away in a `<details data-holds-the-form>` takes the buttons with it until it is opened.
 - Where only the content scrolls, a line shows under the title as soon as something lies under it, and one above the buttons.
 - Over one of the iPhone app's own sheets (sign-in, sign-up) a finger that moves down on the head or on the dimmed page stays in
   the window: a pull moves only what lies on top, never the sheet under it ([polish.md](../features/mobile-apps/polish.md#a-pull-on-a-window-over-the-apps-own-sheet-2026-12-28)).
 - What does not work or was refused stands first, right under the head: above the buttons a tall window would hide it.
+
+## A window that stands still
+
+From the tap that opens it to the message at the end, only what is touched moves. "Move to…" and "Copy to…" of a collection work
+like this since 2026-12-29; another window can join in by itself, nothing changes for one that does not.
+
+- **It opens with the tap, at its height.** The button names a `<template>` in its page (`data-window-waiting="<id>"`,
+  `dynamic_modal_controller.js`): the window's own boxes. What the page knows already stands in it ("Move 2 puzzles", put in with
+  every tick: `data-count-words`), the rest is a grey bar. The content takes its place in one frame. What changes the height of the one changes it in the other: `collections/selected_move_modal.html.twig` and
+  `_selected_move_waiting.html.twig` stand side by side for that. A window without a template waits 300 ms as before.
+- **After ten seconds** the sentence stands in the empty room and "Try again" in the place of the coral button; Cancel stays. It
+  sends the bar's form once more.
+- **A list to choose from has its room from the start** (`.window-list-room`): it opens inside the part that scrolls, never over
+  the buttons, and the window does not grow for it.
+- **The window comes with its list open** (`data-puzzle-collection-form-open-list-value`). On a touch screen without the focus in
+  the field, because the keyboard comes with a tap and not before; the title has the focus, so a screen reader starts there. With
+  a mouse the field has the focus, ready to type.
+- **Behind the window nothing moves.** The Android keyboard makes the whole page lower; the player's header keeps the place it had
+  when the window opened (`is-kept`, `slim_header_controller.js`).
+- **The page changes when the window has gone:** `_after_window_stream.html.twig` around the rest of the answer (`assets/after_window.js`).
+  All rows leave in one go (`_leave_together_stream.html.twig`), the bar goes once, the message comes.
+- **Bar and message have one place** at the end of the screen. The first tick after a message takes the message away; one with Undo
+  stays and stands above the bar.
+
+`WindowStandsStillTest` holds the order of things. The places are measured in a browser, frame by frame: the window's top and
+height, its field and button, the header and the rows behind it. No browser test runs on CI at present, so by hand after a change
+here, on a test database (it moves two puzzles; Playwright is not part of the repository):
+
+```bash
+PLAYWRIGHT=/path/to/node_modules/playwright LOGIN=… PASSWORD=… node tests/window-stands-still-frames.mjs \
+  http://127.0.0.1:18000 /en/collection/<id> "<name of another collection>" 6
+```
+
+It fails with the name of what moved. 6 = six times slower than this computer.
 
 ## The sheet in the apps
 
@@ -81,11 +116,27 @@ The question as the title, what happens as the text, the button says what it doe
 system's box. Whether to ask at all or to offer Undo: [undo.md](../features/undo.md).
 
 - 420 px wide with 16px corners; on a phone 20px from both sides with 20px corners, the buttons under each other, Cancel last. No
-  ×. Escape and a tap beside it are Cancel. The focus starts on Cancel where something is gone, else on the verb.
+  ×. Escape and a tap beside it are Cancel. Where "Cancel" could be read as the thing itself, it says what stays: "Keep it"
+  (`data-question-no-words`, "Take your suggestion back?"). The focus starts on Cancel where something is gone, else on the verb.
 - Organiser pages (`organizer/_confirm_dialog.html.twig`) and "Replace a saved result?" (`replace_results_dialog.js`) look the same,
   but the focus always starts on Cancel / "Go back": hosts press Enter fast. "Go back" stands above "Replace", outlined;
   "Replace" always has red words: a saved time is overwritten.
-- While it is sent the window stays: a wheel in the button after .4 s, "Close" after 10 s. A lost connection is said in it.
+- While it is sent the window stays: the button's ring after .4 s ([buttons.md](buttons.md#while-it-works)), "Close" after 10 s. A lost connection is said in it.
 - A question with a count, a small choice or a third answer stays a window of the page and looks the same, in the apps too (28px
   corners there): `_question_window.html.twig`. Three answers stand under each other everywhere: the main one, the other one
   outlined, Cancel. An answer that loses something is never the quiet Cancel ("Discard" is outlined).
+
+### Leaving with something not saved
+
+A form that starts empty keeps its words quietly (`assets/kept_words.js`) and asks nothing. A form that changes something already
+saved asks "Leave without saving?" (`_leave_question.html.twig`, `leave_question_controller.js`): editing a result, a hidden result,
+an offer, the offers' settings, an artist's page, the rounds of a registration (with and without an account; the first choice asks
+nothing). Edit profile asks the same with its own script.
+
+- "Keep editing" is the coral one, "Discard" white with red words. Back and a tap beside it keep editing. The same window in the
+  apps, not the system's box.
+- **Leaving with changes asks, only a button that says Discard does not.** So Cancel asks too, and in a window its ×, Escape and
+  a tap beside it. Nothing changed (or changed back): nobody is asked.
+- Never at Save, nor after Delete, which has a question of its own. A form that came back refused is not saved: it asks.
+- It stands over the form's window, which stays as it is under it. Closing the tab and a reload ask in the browser's own words.
+- What it does not catch: a second tap on the same tab of the apps, a push message, the app closed by the phone.

@@ -4,17 +4,25 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\OnlineStage;
 
+use DateTimeImmutable;
+use SpeedPuzzling\Web\Controller\AbstractRoundStopwatchController;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\OnlineRound;
+use SpeedPuzzling\Web\Results\ControlRoomSecretPuzzles;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetOnlineAdvanceRounds;
 use SpeedPuzzling\Web\Query\GetOnlineHostMessages;
 use SpeedPuzzling\Web\Services\Stage\StageHostView;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineControlSecretPuzzles;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineLiveState;
 use SpeedPuzzling\Web\Services\Stage\StageDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
 use SpeedPuzzling\Web\Services\Stage\StageSignal;
@@ -47,6 +55,9 @@ final class OnlineStageController extends AbstractController
         private readonly GetOnlineHostMessages $getOnlineHostMessages,
         private readonly ClockInterface $clock,
         private readonly OnlineStageSettingsRepository $settingsRepository,
+        private readonly OnlineRoundRepository $onlineRoundRepository,
+        private readonly OnlineLiveState $onlineLiveState,
+        private readonly OnlineControlSecretPuzzles $onlineControlSecretPuzzles,
     ) {
     }
 
@@ -91,10 +102,13 @@ final class OnlineStageController extends AbstractController
         // The hosts' messages box: the round asked for (`?round=`, the box's links on a day of several rounds), else the one
         // that runs, else the last one started - as the counts and the Results preview
         $messagesRound = $day?->roundNow($now);
+        // The clock with "Start in 10 s": the round asked for, else the one running, else the next to start
+        $clockRound = $day?->roundToStart($now);
 
         foreach ($day === null ? [] : $day->rounds as $dayRound) {
             if (strtolower($dayRound->id->toString()) === strtolower($roundId)) {
                 $messagesRound = $dayRound;
+                $clockRound = $dayRound;
             }
         }
 
@@ -103,6 +117,7 @@ final class OnlineStageController extends AbstractController
             'day' => $day,
             'days' => $this->stageDays->allOf($competitionId),
             'video' => $video,
+            'clock' => $clockRound === null ? null : $this->clock($clockRound, $now),
             'puzzle_zone' => $puzzleRound?->displayTimezone(),
             // The round's one puzzle = a card, named or held back (several or none: no card)
             'puzzle_card' => $puzzleRound !== null && count($puzzleRound->roundPuzzles) === 1,
@@ -120,5 +135,28 @@ final class OnlineStageController extends AbstractController
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
 
         return $response;
+    }
+
+    /**
+     * What templates/online_stage/_clock.html.twig draws - the round's clock without anybody of it (OnlineLiveState::forClock()) and the control
+     * room's "Reveal … at GO", nameless while secret (OnlineControlSecretPuzzles) - null for a round whose online timing is gone
+     *
+     * @return null|array{round: CompetitionRound, online_round: OnlineRound, state: array<string, mixed>, csrf_token_id: string, secret_puzzles: ControlRoomSecretPuzzles}
+     */
+    private function clock(CompetitionRound $round, DateTimeImmutable $now): null|array
+    {
+        $onlineRound = $this->onlineRoundRepository->ofRound($round->id->toString());
+
+        if ($onlineRound === null) {
+            return null;
+        }
+
+        return [
+            'round' => $round,
+            'online_round' => $onlineRound,
+            'state' => $this->onlineLiveState->forClock($round, $onlineRound),
+            'csrf_token_id' => AbstractRoundStopwatchController::CSRF_TOKEN_ID,
+            'secret_puzzles' => $this->onlineControlSecretPuzzles->ofRound($round, $now),
+        ];
     }
 }

@@ -28,6 +28,7 @@
                     {%- if line.imported %}{{ line.place or line.fieldSize ? '. ' }}{{ 'league_ranking.line.given'|trans }}{% endif -%}
                     {%- if line.events > 1 %} {{ 'league_ranking.line.several'|trans({'%count%': line.events}) }}{% endif -%}
                 </span>
+                {% if line.solvedOffline %}<span>{{ include('_label.html.twig', {kind: 'offline', attributes: {title: 'solved_offline.help'|trans, 'data-ranking-offline': ''}}, with_context = false) }}</span>{% endif %}
                 {% if line.note %}<span class="rk-sub text-break">{{ line.note }}</span>{% endif %}
                 {% if status == 'older_than_period' %}<span class="rk-off">{{ 'league_ranking.line.older_than_period'|trans }}</span>
                 {% elseif status == 'not_among_best' %}<span class="rk-off">{{ (rules.words ~ 'line.not_among_best')|trans({'%count%': rules.bestN}) }}</span>

@@ -689,8 +689,8 @@ paths:
         redirect. The slug cannot be cleared (400). `maintainerIds` replaces the whole
         list (`null` keeps it). `"isOnline": true` clears the location; dates stay.
         A PATCH holding any competition field (even one sent with its stored value)
-        validates the whole record as it would be stored (a stored span over 30 days
-        must be fixed in the same PATCH); a PATCH of only `organizationId` / `draft`
+        validates the whole record as it would be stored (a stored span too long for
+        its rounds must be fixed in the same PATCH); a PATCH of only `organizationId` / `draft`
         validates nothing else.
 
         `organizationId` moves a one-time event into an organization or out of it
@@ -6826,7 +6826,8 @@ components:
       description: |
         Validated by the web form's rules: name required; an in-person event
         (`isOnline` false) needs `location`, `dateFrom` and `dateTo` (an edition of
-        a series needs neither); `dateTo` not before `dateFrom`, at most 30 days apart;
+        a series needs neither); `dateTo` not before `dateFrom`, at most 92 days
+        apart plus the days between its first and last round (a whole season fits);
         links must be URLs. `null` or `""` clears a field. An unknown field is a 400.
       properties:
         name:
@@ -8406,11 +8407,12 @@ components:
                   How far it would come out:
                   - `everywhere`: everything the round hid, on the whole site.
                   - `name_everywhere`: its name on the whole site; its picture stays
-                    hidden elsewhere until `stillHiddenElsewhereUntil`.
-                  - `event`: on this event only; another round keeps it hidden
-                    elsewhere until `stillHiddenElsewhereUntil` - or, when that is null,
-                    it was public elsewhere all along (a public catalogue puzzle the
-                    round keeps secret on its event pages only).
+                    hidden, on this event too, until `stillHiddenElsewhereUntil`.
+                  - `event`: another round keeps it hidden, on this event too,
+                    until `stillHiddenElsewhereUntil` - or, when that is null, it
+                    comes out on this event only: it was public elsewhere all along
+                    (a public catalogue puzzle the round keeps secret on its event
+                    pages only).
               revealedEverywhere:
                 type: boolean
                 description: true when `scope` is `everywhere` (it existed before `scope` and stays)

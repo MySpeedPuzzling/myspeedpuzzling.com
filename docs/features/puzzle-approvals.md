@@ -137,8 +137,8 @@ proposable field is a new case there + a line in `PuzzleProposalChanges`).
   value alone never means "proposed".
 - **Every field of "Suggest a change" stays open.** Under it stands what waits (`GetPendingPuzzleProposals::locks()` →
   `PendingProposalLocks::$waiting` → `WaitingSuggestionWords`, `puzzle-report/_waiting_values.html.twig`): "Waiting for
-  review: 1500", never who; of codes and names only what comes ("4005555011897") and what goes ("- 4005555011897"); a
-  photo only as "a new photo" - nobody approved it yet. Two lines at most until "Show more".
+  review: 1500", never who; of codes and names only what comes and what goes, in words, never a minus: "19432-A instead of
+  19432" when one code goes and one comes, else what comes and then "without 19432" for each that goes; a photo only as "a new photo" - nobody approved it yet. Two lines at most until "Show more".
 - **The same value is not filed twice** (`PuzzleProposalChanges::alreadyWaiting()`, in the handler under the puzzle's
   lock): codes and names count as the same when each of them comes or goes in some waiting request, a photo never is.
   Nothing else suggested: `SuggestionWaitsAlready`, the form comes back (422) with what was typed and a thank-you. Partly:
@@ -146,8 +146,8 @@ proposable field is a new case there + a line in `PuzzleProposalChanges`).
 - **At most five waiting per player and puzzle** (`TooManyWaitingSuggestions`), so nobody fills the queue; admins and
   moderators, the internal API and the image pipeline have no limit. The scanner's quiet proposal (`proposeOnly`) stops
   there without a word - nobody asked for it.
-- **"Take it back"** under the player's own waiting suggestion (`WithdrawPuzzleChangeRequest`, a POST with the question
-  naming everything that goes: a request goes as a whole). It closes as `outdated` with the reason `withdrawn`, its picture
+- **"Take it back"** under the player's own waiting suggestion (`WithdrawPuzzleChangeRequest`, a POST with a question; a
+  request goes as a whole, so with several things in it the question names them). It closes as `outdated` with the reason `withdrawn`, its picture
   and a brand it created and nobody uses are deleted; the review and the history say "Taken back". Also when it is with the
   team. Never one the internal API filed in the player's name.
 - **The review** shows what other waiting requests propose for the same field beside this one's proposal, below it on a

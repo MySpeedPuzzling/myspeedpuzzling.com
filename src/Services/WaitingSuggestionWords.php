@@ -83,7 +83,9 @@ readonly final class WaitingSuggestionWords
         return new OwnWaitingSuggestion(
             $proposals[0]->changeRequestId,
             array_map(static fn (array $words): string => implode(', ', $words), $places),
-            $this->labels(array_map(static fn (PendingFieldProposal $proposal): PuzzleProposalField => $proposal->value->field, $proposals)),
+            count($proposals) > 1
+                ? $this->labels(array_map(static fn (PendingFieldProposal $proposal): PuzzleProposalField => $proposal->value->field, $proposals))
+                : null,
         );
     }
 
@@ -95,23 +97,46 @@ readonly final class WaitingSuggestionWords
         return match ($value->field) {
             PuzzleProposalField::Image => [$this->translator->trans('puzzle_report.waiting.new_photo')],
             PuzzleProposalField::EanAbsent => [$this->translator->trans('puzzle_report.waiting.ean_absent')],
-            PuzzleProposalField::Name => [$this->named('puzzle_names.main_title', $this->shown($value->added[0] ?? ''))],
-            PuzzleProposalField::NameLanguage => [$this->named('puzzle_names.main_title', $this->language($value->added[0] ?? ''))],
+            PuzzleProposalField::Name => [$this->translator->trans('puzzle_report.waiting.main_title', ['%value%' => $this->shown($value->added[0] ?? '')])],
+            PuzzleProposalField::NameLanguage => [$this->translator->trans('puzzle_report.waiting.main_title_language', ['%value%' => $this->language($value->added[0] ?? '')])],
             // The whole list in its order, as one value
             PuzzleProposalField::Artists => [$value->added !== []
                 ? implode(', ', array_map($this->shown(...), $value->added))
                 : $this->translator->trans('puzzle_report.waiting.no_artists')],
-            default => [
-                ...array_map($this->shown(...), $value->added),
-                // The minus stays with its code: a line may end between a hyphen and a no-break space, not with the word joiner
-                ...array_map(fn (string|PuzzleName $removed): string => "-\u{2060}\u{00A0}" . $this->shown($removed), $value->removed),
-            ],
+            PuzzleProposalField::Ean, PuzzleProposalField::IdentificationNumber => $this->codes($value),
+            default => $this->listed($value),
         };
     }
 
-    private function named(string $label, string $value): string
+    /**
+     * One code comes and one goes: the new one stands instead of the old one. With more of them nobody can say which one
+     * replaces which.
+     *
+     * @return list<string>
+     */
+    private function codes(ProposedFieldValue $value): array
     {
-        return $this->translator->trans('puzzle_report.waiting.named', ['%name%' => $this->translator->trans($label), '%value%' => $value]);
+        if (count($value->added) !== 1 || count($value->removed) !== 1) {
+            return $this->listed($value);
+        }
+
+        return [$this->translator->trans('puzzle_report.waiting.instead_of', [
+            '%new%' => $this->shown($value->added[0]),
+            '%old%' => $this->shown($value->removed[0]),
+        ])];
+    }
+
+    /**
+     * What comes, then each one that goes.
+     *
+     * @return list<string>
+     */
+    private function listed(ProposedFieldValue $value): array
+    {
+        return [
+            ...array_map($this->shown(...), $value->added),
+            ...array_map(fn (string|PuzzleName $removed): string => $this->translator->trans('puzzle_report.waiting.without', ['%value%' => $this->shown($removed)]), $value->removed),
+        ];
     }
 
     private function language(string|PuzzleName $tag): string

@@ -280,7 +280,7 @@ final class ProposeChangesControllerTest extends WebTestCase
         $form['propose_puzzle_changes_form[brandCodes][0]'] = 'RB-8';
         $browser->submit($form);
         self::assertResponseRedirects('/en/puzzle/' . PuzzleFixture::PUZZLE_1000_03);
-        self::assertStringContainsString('Not sent again, because it was waiting already: Brand code.', $browser->followRedirect()->filter('body')->text());
+        self::assertStringContainsString('Already waiting, so not sent again: Brand code.', $browser->followRedirect()->filter('body')->text());
 
         self::assertSame(
             ['proposed_pieces_count' => 2000, 'proposed_identification_number' => null],
@@ -346,7 +346,9 @@ final class ProposeChangesControllerTest extends WebTestCase
 
         $form = $crawler->filter('#take-back-' . $own);
         self::assertCount(1, $form);
-        self::assertStringContainsString('It goes as a whole: Other names', (string) $form->attr('data-turbo-confirm'));
+        // One thing: nothing else goes with it. "Cancel" would read as cancelling the suggestion
+        self::assertSame('Take your suggestion back?', $form->attr('data-turbo-confirm'));
+        self::assertSame('Keep it', $form->attr('data-question-no-words'));
         $url = (string) $form->attr('action');
         $token = ['_token' => $form->filter('input[name="_token"]')->attr('value')];
 

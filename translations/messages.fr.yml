@@ -6191,14 +6191,14 @@ registration_phone:
         needs_date: "Votre événement n'a pas encore de date. Nous demanderons le numéro dès qu'il en aura une, car nous le supprimons 60 jours après l'événement."
     label: "Numéro de téléphone"
     why: "Seuls les organisateurs le voient, pour vous joindre au sujet de cet événement."
-    change: "Changer mon numéro de téléphone"
+    mine: "Mon numéro de téléphone"
     saved: "Votre numéro de téléphone est enregistré."
     refusal:
         missing: "Veuillez écrire votre numéro de téléphone."
         invalid: "Veuillez vérifier le numéro de téléphone."
     sheet:
         column: "Téléphone"
-        column_title: "Donné à l'inscription. Seuls les organisateurs le voient."
+        column_title: "Seuls les organisateurs le voient."
         paste_change: "Téléphone %from% → %to%"
         reason_invalid: "\"%phone%\" n'est pas un numéro de téléphone."
 

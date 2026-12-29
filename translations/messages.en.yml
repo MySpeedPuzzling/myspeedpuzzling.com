@@ -6681,14 +6681,14 @@ registration_phone:
         needs_date: "Your event has no date yet. We ask for the number once it has one, because we delete it 60 days after the event."
     label: "Phone number"
     why: "Only the organisers see it, to reach you about this event."
-    change: "Change my phone number"
+    mine: "My phone number"
     saved: "Your phone number is saved."
     refusal:
         missing: "Please write your phone number."
         invalid: "Please check the phone number."
     sheet:
         column: "Phone"
-        column_title: "Given at the registration. Only the organisers see it."
+        column_title: "Only the organisers see it."
         paste_change: "Phone %from% → %to%"
         reason_invalid: "“%phone%” is not a phone number."
 

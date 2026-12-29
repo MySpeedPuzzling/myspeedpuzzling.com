@@ -356,7 +356,7 @@ export class PersonEditor {
         return `<div class="sheet-person-section" data-section="status"></div>
             ${field('name', this.t('people_col_name'), `<input type="text" class="form-control" id="${id}-name" data-field="name" data-focus-key="name" autocomplete="off" spellcheck="false" enterkeyhint="done" maxlength="300">`)}
             ${field('country', this.t('people_col_country'), `<select class="form-select" id="${id}-country" data-field="country" data-focus-key="country"><option value="">${escapeHtml(this.t('people_no_country'))}</option>${countries}</select>`)}
-            <div data-phone-field hidden>${field('phone', this.say('col_phone'), `<input type="tel" class="form-control" id="${id}-phone" data-field="phone" data-focus-key="phone" autocomplete="off" enterkeyhint="done" maxlength="64">`, this.say('col_phone_title'))}</div>
+            <div data-phone-field hidden>${field('phone', this.say('col_phone'), `<input type="tel" class="form-control" id="${id}-phone" data-field="phone" data-focus-key="phone" autocomplete="off" enterkeyhint="done" maxlength="64" aria-describedby="${id}-phone-help">`, this.say('col_phone_title'))}</div>
             ${field('externalId', this.say('col_externalId'), `<input type="text" class="form-control" id="${id}-externalId" data-field="externalId" data-focus-key="externalId" autocomplete="off" spellcheck="false" enterkeyhint="done" maxlength="300">`)}
             ${field('note', this.say('col_note'), `<textarea class="form-control" rows="2" id="${id}-note" data-field="note" data-focus-key="note" maxlength="300" aria-describedby="${id}-note-help"></textarea>`, this.say('col_note_title'))}
             <div class="sheet-person-field">
@@ -907,15 +907,16 @@ export class PersonEditor {
 
         element.textContent = message ?? '';
         element.hidden = !message;
+        const help = key === 'note' || key === 'phone' ? `${this.id}-${key}-help` : '';
 
         if (message) {
             input.setAttribute('aria-invalid', 'true');
-            input.setAttribute('aria-describedby', [element.id, key === 'note' ? `${this.id}-note-help` : ''].filter(Boolean).join(' '));
+            input.setAttribute('aria-describedby', [element.id, help].filter(Boolean).join(' '));
         } else {
             input.removeAttribute('aria-invalid');
 
-            if (key === 'note') {
-                input.setAttribute('aria-describedby', `${this.id}-note-help`);
+            if (help !== '') {
+                input.setAttribute('aria-describedby', help);
             } else {
                 input.removeAttribute('aria-describedby');
             }

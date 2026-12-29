@@ -3012,6 +3012,7 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] The phone number of somebody registered with an account at an event without a choice of rounds can be changed by the organisers only
       (the form says to write to them): give these people a page for it, like "Your rounds". And an organiser who disconnects an
       account from an entry in the sheet and takes that back gets the entry without its number and tick: disconnecting deletes them.
+- [ ] A "Call" link at the phone number in the person's panel of the participants sheet: on the day organisers call from a phone.
 - [ ] Check-in tolerant of venue Wi-Fi (client-side search, optimistic taps) - it is a Live component today.
 - [ ] Event JSON-LD `offers` pointing at the event page with availability (sold out / waitlist) while managed.
 - [ ] Series edition cards: an internal "Register" button for a managed edition (the external link is hidden).

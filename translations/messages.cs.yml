@@ -6200,14 +6200,14 @@ registration_phone:
         needs_date: "Tvoje událost ještě nemá datum. Na číslo se začneme ptát, až ho bude mít, protože ho mažeme 60 dní po události."
     label: "Telefonní číslo"
     why: "Vidí ho jen organizátoři, aby se ti kvůli této události mohli ozvat."
-    change: "Změnit telefonní číslo"
+    mine: "Moje telefonní číslo"
     saved: "Telefonní číslo je uložené."
     refusal:
         missing: "Vyplň prosím telefonní číslo."
         invalid: "Zkontroluj prosím telefonní číslo."
     sheet:
         column: "Telefon"
-        column_title: "Zadané při registraci. Vidí ho jen organizátoři."
+        column_title: "Vidí ho jen organizátoři."
         paste_change: "Telefon %from% → %to%"
         reason_invalid: "„%phone%“ není telefonní číslo."
 

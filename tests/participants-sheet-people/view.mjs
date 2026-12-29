@@ -167,7 +167,14 @@ export default function (test) {
         const panel = (await setup({ state })).editor();
         panel.open('g1', {});
         assert.equal(panel.dialog.querySelector('[data-phone-field]').hidden, false);
-        assert.equal(panel.dialog.querySelector('[data-field="phone"]').value, '012 <b>345</b>');
+        const phone = panel.dialog.querySelector('[data-field="phone"]');
+        assert.equal(phone.value, '012 <b>345</b>');
+        const described = () => phone.getAttribute('aria-describedby').split(' ').map((id) => id.replace(/^.*-(phone-\w+)$/, '$1'));
+        assert.deepEqual(described(), ['phone-help']);
+        panel.showError('phone', 'not a number');
+        assert.deepEqual(described(), ['phone-error', 'phone-help']);
+        panel.showError('phone', null);
+        assert.deepEqual(described(), ['phone-help']);
         const other = (await setup()).editor();
         other.open('p-ana', {});
         assert.equal(other.dialog.querySelector('[data-phone-field]').hidden, true);

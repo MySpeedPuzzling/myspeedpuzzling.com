@@ -6110,14 +6110,14 @@ registration_phone:
         needs_date: "イベントの日付がまだありません。電話番号はイベントの60日後に削除するため、日付が決まってから尋ねます。"
     label: "電話番号"
     why: "このイベントについて連絡するために、主催者だけが見られます。"
-    change: "電話番号を変更"
+    mine: "電話番号"
     saved: "電話番号を保存しました。"
     refusal:
         missing: "電話番号を入力してください。"
         invalid: "電話番号を確認してください。"
     sheet:
         column: "電話"
-        column_title: "登録時に入力されたものです。主催者だけが見られます。"
+        column_title: "主催者だけが見られます。"
         paste_change: "電話 %from% → %to%"
         reason_invalid: "「%phone%」は電話番号ではありません。"
 

@@ -82,7 +82,7 @@
         </div>
         {% if own_phone %}
             <div class="fold-list gr-folds mt-4">
-                {% embed '_fold.html.twig' with {fold: {title: 'registration_phone.change'|trans, open: own_phone.error is not null, wide: true, test_id: 'registration-change-phone'}} %}{% block body %}
+                {% embed '_fold.html.twig' with {fold: {title: 'registration_phone.mine'|trans, open: own_phone.error is not null, wide: true, test_id: 'registration-change-phone'}} %}{% block body %}
                     <form method="post" action="{{ path('choose_registration_rounds', {competitionId: competition.id}) }}" novalidate>
                         <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
                         <input type="hidden" name="action" value="phone">

@@ -394,6 +394,12 @@ const scenarios = {
         assert.deepEqual([it.backdrop.hidden, it.behind.inert ?? false], [true, false]);
         it.dialog.querySelector('[data-hear-close]').click();
 
+        // The clock stays in sight too
+        it.clock.getBoundingClientRect = () => ({ top: 300, bottom: 380, left: 60, right: 300, height: 80 });
+        it.opener.click();
+        assert.equal(it.dialog.style.maxHeight, '292px');
+        it.dialog.querySelector('[data-hear-close]').click();
+
         // A phone on its side: Finished stands beside the picture
         it.finish.getBoundingClientRect = () => ({ top: 150, bottom: 300, left: 400, right: 800, height: 150 });
         it.opener.click();
@@ -411,7 +417,7 @@ const scenarios = {
 
     '"Can\'t hear?": the test sound asks for the same answer as Get ready': async () => {
         const it = helpPage();
-        const steps = () => [...it.dialog.querySelectorAll('[data-sound-step]')].filter((step) => !step.hidden).map((step) => step.dataset.soundStep);
+        const steps = () => [...new Set([...it.dialog.querySelectorAll('[data-sound-step]')].filter((step) => !step.hidden).map((step) => step.dataset.soundStep))];
         it.help.update('waiting', true);
         it.opener.click();
         assert.deepEqual(steps(), ['help']);
@@ -421,10 +427,15 @@ const scenarios = {
         assert.deepEqual(steps(), ['question']);
         it.dialog.querySelector('[data-hear-answer="no"]').click();
         assert.deepEqual([it.answers, steps(), it.dialog.open], [[false], ['help'], true]);
+        // Nobody was told, so nothing is promised: the same tips and "Try again"
+        const play = () => [...it.dialog.querySelectorAll('[data-hear-play] span')].filter((words) => !words.hidden).map((words) => words.textContent);
+        assert.deepEqual(play(), ['Try again']);
         it.dialog.querySelector('[data-hear-play]').click();
         it.help.played();
         it.dialog.querySelector('[data-hear-answer="yes"]').click();
         assert.deepEqual([it.answers, it.dialog.open], [[false, true], false]);
+        it.opener.click();
+        assert.deepEqual(play(), ['Play a test sound'], 'opened later: from the beginning');
     },
 
     'the hosts\' pages keep the screen on: asked for at once, again with a tap until granted, let go with the page': async () => {
@@ -445,12 +456,13 @@ const scenarios = {
 };
 
 function helpPage() {
-    document.body.innerHTML = `<main id="behind"></main><div class="compete"><div data-compete-screen="running"><button class="compete-finish"></button></div>${html.speaking}${html.help}</div>`;
+    document.body.innerHTML = `<main id="behind"></main><div class="compete"><div data-compete-screen="running">${html.row}<div class="compete-clock"></div><button class="compete-finish"></button></div>${html.help}</div>`;
     const root = document.querySelector('.compete');
     const it = { root, now: 1_000, played: 0, stopped: 0, answers: [], behind: document.getElementById('behind') };
     it.dialog = root.querySelector('[data-hear-help]');
     it.backdrop = root.querySelector('[data-hear-backdrop]');
     it.opener = root.querySelector('[data-hear-open]');
+    it.clock = root.querySelector('.compete-clock');
     it.finish = root.querySelector('.compete-finish');
     it.help = new HearHelp({
         root,

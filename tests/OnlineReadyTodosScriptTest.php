@@ -38,7 +38,7 @@ final class OnlineReadyTodosScriptTest extends KernelTestCase
         $process = new Process([$node, __DIR__ . '/online-ready-todos-harness.mjs']);
         $process->setInput(json_encode([
             'rows' => $rows,
-            'speaking' => $twig->render('compete/_speaking.html.twig', ['place' => 'camera']),
+            'row' => $twig->render('compete/_hosts_row.html.twig', ['place' => 'running']),
             'help' => $twig->render('compete/_hear_help.html.twig'),
         ], JSON_THROW_ON_ERROR));
         $process->mustRun();

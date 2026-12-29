@@ -18,6 +18,10 @@ export const SILENCED_KEY = 'msp:compete:hosts-silenced';
 export const HEARD_KEY = 'msp:compete:hosts-heard';
 // "Nobody is talking" only after this long without a word
 export const QUIET_AFTER_MS = 10_000;
+// The browser holds the sound back this long before the row asks for a tap: right after a tap it is still on its way
+export const TAP_AFTER_MS = 600;
+// "Ida lost the connection" once the server says nobody is live any more: not for the rest of the round
+export const LOST_KEPT_MS = 120_000;
 // The screens that have the row (templates/compete/_hosts_row.html.twig)
 export const SCREENS = Object.freeze(['waiting', 'countdown', 'running', 'finished', 'timeup', 'after']);
 const SOLVING = ['countdown', 'running'];
@@ -56,6 +60,7 @@ export class HostsVoice {
         this.seen = false;
         this.last = null;
         this.lost = null;
+        this.blockedAtMs = null;
     }
 
     /** "Sound off" */
@@ -113,8 +118,8 @@ export class HostsVoice {
         this.seen ||= live || calling || talking.length > 0;
 
         if (lost !== null) {
-            this.lost = lost;
-        } else if (present || talking.length > 0) {
+            this.lost = { name: lost, atMs: this.now() };
+        } else if (present || talking.length > 0 || (this.lost !== null && this.now() - this.lost.atMs >= LOST_KEPT_MS)) {
             this.lost = null;
         }
 
@@ -123,6 +128,9 @@ export class HostsVoice {
             const name = this.last !== null && talking.includes(this.last.name) ? this.last.name : talking[0];
             this.last = { name, atMs: this.now() };
         }
+
+        // Counted from the moment nothing else asks for a tap
+        this.blockedAtMs = blocked && !tapAsked ? (this.blockedAtMs ?? this.now()) : null;
 
         // Elsewhere the page's own banner says it
         if (offline && this.seen && SOLVING.includes(screen)) {
@@ -142,12 +150,12 @@ export class HostsVoice {
             return none;
         }
 
-        if (blocked) {
+        if (this.blockedAtMs !== null && this.now() - this.blockedAtMs >= TAP_AFTER_MS) {
             return { state: 'tap', name: '' };
         }
 
         if (this.lost !== null) {
-            return { state: 'lost', name: this.lost };
+            return { state: 'lost', name: this.lost.name };
         }
 
         if (this.last !== null && this.now() - this.last.atMs < QUIET_AFTER_MS) {

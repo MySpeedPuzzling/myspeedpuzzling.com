@@ -3187,10 +3187,14 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] Multiscan answers a code only a hidden puzzle carries with its generic "could not be added / linking failed" (since
       2026-10, no more "already assigned" - that told a secret box has the code). A player may retry in vain; once the
       puzzle is revealed it resolves normally.
-- [ ] A guessable picture name a change request's snapshot (`puzzle_change_request.original_image` / `proposed_image`)
-      still references is kept when its puzzle becomes secret (warning "Old guessable picture of a secret puzzle kept").
-      Resolve by hand: point the snapshot at the puzzle's new image (`UPDATE puzzle_change_request SET original_image =
-      <new> WHERE original_image = <old>`), then delete the old object and purge it from the caches (PR #240 step 3b).
+- [x] A guessable picture name a change request's snapshot (`puzzle_change_request.original_image` / `proposed_image`)
+      still references was kept when its puzzle became secret. Shipped 2026-12-29: the requests follow to the new name in
+      the same transaction (`PuzzleChangeRequest::puzzleImageMoved()`), so the old object goes.
+- [ ] By hand when a puzzle becomes secret: purge the old name from the images-cache and Cloudflare (above). And when the
+      log warns "Old guessable picture of a secret puzzle kept", another puzzle has the same file: give that one a file of
+      its own, then delete the old object. Puzzles that became secret before 2026-12-29 were not repaired.
+- [ ] Only the picture the puzzle has at that moment gets a new name. An earlier, replaced one keeps its own - it has a
+      random part since 2026-10-07; older names do not.
 - [ ] "Shown by another surface" for turning a non-secret round puzzle secret is read as "another round shows it now"
       (`RoundPuzzleOwnership::sqlShownByAnotherRound()`) - a public catalogue puzzle may still be hidden on the event
       page before its round starts, as when adding it. Revisit if that should be refused too.

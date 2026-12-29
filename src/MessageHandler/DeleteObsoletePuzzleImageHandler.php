@@ -42,8 +42,9 @@ readonly final class DeleteObsoletePuzzleImageHandler
                 return;
             }
 
-            // Still referenced elsewhere (a change request's snapshot of the puzzle, another puzzle): the guessable name
-            // stays reachable - a person points that reference at the new name, then deletes the object (docs/TODO.md)
+            // Still referenced elsewhere: another puzzle has the same file (its change requests followed to the new name -
+            // SecretPuzzleHides). The guessable name stays reachable - a person gives that puzzle a file of its own, then
+            // deletes the object
             $this->logger->warning('Old guessable picture of a secret puzzle kept - still referenced elsewhere', [
                 'puzzle_id' => $message->puzzleId,
                 'path' => $message->path,

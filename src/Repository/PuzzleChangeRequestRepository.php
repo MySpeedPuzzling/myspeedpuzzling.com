@@ -89,6 +89,26 @@ readonly final class PuzzleChangeRequestRepository
     }
 
     /**
+     * Every request that names this stored picture - as the puzzle's when filed, or as the proposed one - in any status
+     * and of any puzzle: a merge moves requests, and the picture with them.
+     *
+     * @return list<PuzzleChangeRequest>
+     */
+    public function findNamingImage(string $image): array
+    {
+        /** @var list<PuzzleChangeRequest> $requests */
+        $requests = $this->entityManager->createQueryBuilder()
+            ->select('request')
+            ->from(PuzzleChangeRequest::class, 'request')
+            ->where('request.originalImage = :image OR request.proposedImage = :image')
+            ->setParameter('image', $image)
+            ->getQuery()
+            ->getResult();
+
+        return $requests;
+    }
+
+    /**
      * @param list<Puzzle> $puzzles
      *
      * @return list<PuzzleChangeRequest>

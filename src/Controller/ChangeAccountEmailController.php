@@ -28,8 +28,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Change the address the account signs in with (issue #147). The new address is
  * unverified until its link is clicked, and the confirmation goes to the new
- * inbox - so a typo is a recoverable mistake (sign in with the old password, fix
- * it again) rather than a locked-out account.
+ * inbox - so a typo is a recoverable mistake (sign in as before, fix it again)
+ * rather than a locked-out account. The current password is asked for only when
+ * the account has one.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class ChangeAccountEmailController extends AbstractController

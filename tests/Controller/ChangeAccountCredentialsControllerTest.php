@@ -123,6 +123,7 @@ final class ChangeAccountCredentialsControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('[data-email-undeliverable]'));
         self::assertCount(0, $crawler->filter('main input[type="password"]'));
+        self::assertStringContainsString('sign-in links go to ' . $previousEmail, $crawler->filter('.page-intro')->text());
 
         // The address itself is checked as for everybody
         $form = $crawler->selectButton('Change email address')->form();

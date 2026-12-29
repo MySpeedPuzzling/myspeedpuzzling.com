@@ -29,7 +29,7 @@
             {% if account_has_password %}
                 {{ rows.open(path('change_account_password'), 'edit_profile.change_password'|trans, {help: 'settings.security.password_help'|trans, testid: 'settings-password'}) }}
             {% else %}
-                {# Social-only account (password IS NULL): the change flow demands the current password, so the door here is
+                {# Social-only account (password IS NULL): changing a password demands the current one, so the door here is
                    set-password - it also opens the e-mail + password and reset flows (auth hardening PR 2) #}
                 {{ rows.open(path('account_set_password'), 'edit_profile.social.set_password_button'|trans, {help: 'settings.security.add_password_help'|trans, testid: 'settings-set-password'}) }}
             {% endif %}

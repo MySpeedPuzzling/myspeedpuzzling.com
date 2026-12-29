@@ -17,7 +17,8 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  * Change the account's email address (issue #147). The address is the login
  * identifier and the destination of every rescue link, so changing it needs the
  * current password - a hijacked session must not be able to take the account
- * away from its owner.
+ * away from its owner. An account that signs in with Google, Apple… only has no
+ * password to ask for: there the session is enough, as it is for adding one.
  *
  * The new address starts unverified (UserAccount::changeEmail resets
  * email_verified_at) and any outstanding verification link dies with the old

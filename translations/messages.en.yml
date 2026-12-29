@@ -1829,6 +1829,7 @@ edit_profile:
     change_password_forgot: "Do not know your current password?"
     change_email: "Email address"
     change_email_description: "You sign in with %email%. It is also where password resets and sign-in links are sent."
+    change_email_description_social: "Our emails and sign-in links go to %email%. Signing in with Google, Apple, Facebook or Microsoft works as before."
     change_email_new: "New email address"
     change_email_current_password: "Current password"
     change_email_button: "Change email address"

@@ -10,7 +10,7 @@
         <div class="col-lg-6 col-md-8">
             <h1 class="page-title mb-1">{{ 'edit_profile.change_email'|trans }}</h1>
 
-            <p class="page-intro">{{ 'edit_profile.change_email_description'|trans({'%email%': current_email}) }}</p>
+            <p class="page-intro">{{ (form.currentPassword is defined ? 'edit_profile.change_email_description' : 'edit_profile.change_email_description_social')|trans({'%email%': current_email}) }}</p>
 
             {% form_theme form 'form/fields.html.twig' %}
             {{ form_start(form, {'action': path('change_account_email'), 'attr': {'novalidate': 'novalidate'}}) }}

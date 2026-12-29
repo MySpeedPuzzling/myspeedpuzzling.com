@@ -1047,6 +1047,7 @@ sending:
   "change_password_forgot": "¿No recuerdas tu contraseña actual?"
   "change_email": "Dirección de correo electrónico"
   "change_email_description": "Inicias sesión con %email%. Es también la dirección a la que enviamos los restablecimientos de contraseña y los enlaces de acceso."
+  "change_email_description_social": "Nuestros correos y los enlaces de acceso llegan a %email%. Iniciar sesión con Google, Apple, Facebook o Microsoft funciona igual que antes."
   "change_email_new": "Nueva dirección de correo electrónico"
   "change_email_current_password": "Contraseña actual"
   "change_email_button": "Cambiar la dirección de correo electrónico"

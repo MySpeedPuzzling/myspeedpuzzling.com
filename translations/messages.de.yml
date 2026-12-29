@@ -1331,6 +1331,7 @@ competition_referees:
   "change_password_forgot": "Du kennst dein aktuelles Passwort nicht?"
   "change_email": "E-Mail-Adresse"
   "change_email_description": "Du meldest dich mit %email% an. An diese Adresse gehen auch Links zum Zurücksetzen des Passworts und Anmeldelinks."
+  "change_email_description_social": "An %email% gehen unsere E-Mails und Anmeldelinks. Die Anmeldung mit Google, Apple, Facebook oder Microsoft funktioniert wie bisher."
   "change_email_new": "Neue E-Mail-Adresse"
   "change_email_current_password": "Aktuelles Passwort"
   "change_email_button": "E-Mail-Adresse ändern"

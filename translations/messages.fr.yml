@@ -1378,6 +1378,7 @@ competition_referees:
   "change_password_forgot": "Vous ne connaissez pas votre mot de passe actuel ?"
   "change_email": "Adresse e-mail"
   "change_email_description": "Vous vous connectez avec %email%. C'est aussi à cette adresse que sont envoyés les liens de réinitialisation de mot de passe et de connexion."
+  "change_email_description_social": "Nos e-mails et les liens de connexion sont envoyés à %email%. La connexion avec Google, Apple, Facebook ou Microsoft fonctionne comme avant."
   "change_email_new": "Nouvelle adresse e-mail"
   "change_email_current_password": "Mot de passe actuel"
   "change_email_button": "Changer l'adresse e-mail"

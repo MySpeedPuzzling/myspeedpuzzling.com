@@ -1722,6 +1722,7 @@ competition_referees:
   "change_password_forgot": "現在のパスワードがわかりませんか？"
   "change_email": "メールアドレス"
   "change_email_description": "%email%でサインインしています。パスワードのリセットやサインインリンクも、このアドレスにお送りします。"
+  "change_email_description_social": "お知らせのメールとサインインリンクは%email%にお送りします。Google、Apple、Facebook、Microsoftでのサインインはこれまでどおりです。"
   "change_email_new": "新しいメールアドレス"
   "change_email_current_password": "現在のパスワード"
   "change_email_button": "メールアドレスを変更"

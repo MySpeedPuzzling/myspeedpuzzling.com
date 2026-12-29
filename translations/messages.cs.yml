@@ -1389,6 +1389,7 @@ competition_referees:
   "change_password_forgot": "Neznáš své současné heslo?"
   "change_email": "E-mailová adresa"
   "change_email_description": "Přihlašuješ se pomocí %email%. Na tuto adresu také chodí obnovení hesla a přihlašovací odkazy."
+  "change_email_description_social": "Na %email% ti chodí naše e-maily a přihlašovací odkazy. Přihlášení přes Google, Apple, Facebook nebo Microsoft funguje dál stejně."
   "change_email_new": "Nová e-mailová adresa"
   "change_email_current_password": "Současné heslo"
   "change_email_button": "Změnit e-mailovou adresu"

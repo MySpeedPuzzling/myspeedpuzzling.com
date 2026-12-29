@@ -77,7 +77,7 @@ final class SetFieldOnSelectedPuzzlesTest extends WebTestCase
         self::assertSame('Set for 3 puzzles', trim($crawler->filter('[data-testid="set-field-submit"]')->text()));
         self::assertNotNull($crawler->filter('#set-field-mode-empty')->attr('checked'));
         self::assertCount(1, $crawler->filter('form[data-collection-selection-form]'));
-        self::assertCount(3, $crawler->filter('form[data-collection-selection-form] input[name="puzzleIds[]"]'));
+        self::assertCount(3, explode(',', (string) $crawler->filter('form[data-collection-selection-form] input[name="puzzles"]')->attr('value')));
     }
 
     public function testAnOwnFieldOfShortTextsIsOneLineWithThem(): void

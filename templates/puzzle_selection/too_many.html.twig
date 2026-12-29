@@ -1,0 +1,14 @@
+{% extends 'base.html.twig' %}
+
+{# The same in a tab of its own (the shelf labels). Expects: max #}
+{% block title %}{{ 'collection_selection.too_many_title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {{ include('_one_thing.html.twig', {
+        glyph: 'bi bi-check2-all',
+        title: 'collection_selection.too_many_title'|trans,
+        text: 'collection_selection.too_many'|trans({'%max%': max|plain_number}),
+        test_id: 'selection-too-many',
+    }, with_context = false) }}
+{% endblock %}

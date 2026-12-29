@@ -1,0 +1,11 @@
+{# More puzzles ticked than one action takes: nothing was changed (TooManyPuzzlesSelectedSubscriber). Expects: max #}
+<turbo-frame id="modal-frame">
+    <div data-modal-size="modal-question" data-testid="selection-too-many">
+        {{ include('_question_window.html.twig', {
+            id: 'selection',
+            title: 'collection_selection.too_many_title'|trans,
+            texts: ['collection_selection.too_many'|trans({'%max%': max|plain_number})],
+            no: {words: 'forms.close'|trans},
+        }, with_context = false) }}
+    </div>
+</turbo-frame>

@@ -11068,6 +11068,8 @@ collection_selection:
     remove_message: "Zmizí jen ze sbírky %collection% - ve tvých ostatních sbírkách zůstanou."
     remove_submit: "Odebrat 1 puzzle|Odebrat %count% puzzle|Odebrat %count% puzzlí"
     nothing_selected: "Není vybráno žádné puzzle - zaškrtni aspoň jedno."
+    too_many_title: "Najednou je to moc"
+    too_many: "Najednou jde změnit nejvýš %max% puzzlí. Nic se nezměnilo - vyber jich méně a zbytek udělej potom."
     done:
         lent: "1 puzzle půjčeno: %name%.|%count% puzzle půjčena: %name%.|%count% puzzlí půjčeno: %name%."
         already_lent: "1 už bylo půjčené.|%count% už byla půjčená.|%count% už bylo půjčeno."

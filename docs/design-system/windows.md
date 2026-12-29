@@ -77,14 +77,20 @@ card has it by itself. `assets/sheet_pull.js`, `assets/native_sheets.js`, `_shee
 - **The pull:** from the strip, and from whatever stays on top (`data-sheet-grip`), at any time; from the content only at its top.
   96px or a flick closes, less springs back. A flick is measured over its last 100ms until the finger lifts, so one that rests
   first is none; the filters' and the achievement's own pull ask the same `isFlick()` (`sheet_pull.js`). The limits are those the player card has always had: do not change them.
+  The sheet goes to the finger with its first move, 8px behind the place where it came down, and the 96px and the flick's 24px count from
+  there: what is seen is what counts. Where the finger lifts takes the place of its last move (a busy page misses the last ones, Android
+  tells a fast one some pixels ahead of the finger); the sheet itself does not go there. On the pages of online events it waits for the second move, as before.
 - **At most 85 %** of what is to be seen (a card), or all but 3.5rem (a window): `--native-viewport-height` or per cent, never
   `vh`. In the iPhone app that counts the part behind the glass bars too, and the handle of a tall sheet stood up there. A sheet
   that is no `.modal` says `@include app-sheet-height(.85)` (`_window.scss`; `BottomSheetEdgeTest`).
 - **Never moved by a finger on** something that scrolls sideways or is dragged itself: a chart, a row of photos, tiles to sort, a
   range, the field someone types in, the list behind ⋯. What the script cannot see says `data-sheet-still`.
-- **Coming and going** are one movement for all, 0.22s up and 0.18s down, however it is closed, and the dim goes with it. While a
-  finger pulls the dim stays. With reduced motion nothing slides. The time down runs from the first frame the phone draws
+- **Coming and going** are one movement for all, 0.22s up and 0.18s down, however it is closed, and the dim goes with it. With
+  reduced motion nothing slides. The time down runs from the first frame the phone draws
   (`assets/after_closing.js`): counted from the tap, a busy phone showed no slide at all.
+- **While a finger pulls** the dim gets lighter with it, a third down a third lighter, and then goes or comes back in the time of its
+  sheet; in a phone's browser too (`SheetDim`, `sheet_pull.js`: the player card, the windows, the filters, an achievement). Under a
+  window or a card that stays it stays, and in the iPhone app for now: the strips behind its glass bars would stay dark.
 - **Back** in the apps, the one in the bar, the swipe and Android's own, closes what lies on top before it leaves the page. That
   holds for every window, list, menu and photo; a new kind goes into `assets/open_overlays.js`. Not yet on the pages of online events.
 - **Grey shapes first**, so the tap is answered at once. Those of a result are as high as a sheet can be, those of a card as high as

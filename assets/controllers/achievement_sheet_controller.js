@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { CLOSE_DISTANCE, FLICK_MIN, isFlick } from '../sheet_pull.js';
+import { CLOSE_DISTANCE, FLICK_MIN, SheetDim, isFlick, slideOf } from '../sheet_pull.js';
 
 const PHONE = '(max-width: 575.98px)';
 const SHEET_CLASS = 'achievement-sheet-open';
@@ -31,6 +31,7 @@ export default class extends Controller {
         this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
         this.drag = null;
         this.touch = null;
+        this.dim = new SheetDim(() => document.querySelector('body > .modal-backdrop'));
         this.closeWatcher = null;
 
         this.container?.classList.add(SHEET_CLASS);
@@ -75,6 +76,7 @@ export default class extends Controller {
 
         this.unwatchClose();
         this.resetDialog();
+        this.dim.clear();
         this.container?.classList.remove(SHEET_CLASS);
     }
 
@@ -223,6 +225,7 @@ export default class extends Controller {
     startDrag(y, time, id) {
         this.drag = { id, startY: y, y: 0, way: [[y, time]] };
         this.dialog.style.transition = 'none';
+        this.dim.starts(this.dialog);
     }
 
     moveDrag(clientY, time) {
@@ -230,6 +233,7 @@ export default class extends Controller {
         drag.y = Math.max(0, clientY - drag.startY);
         drag.way.push([clientY, time]);
         this.dialog.style.transform = `translateY(${drag.y}px)`;
+        this.dim.pulled(drag.y);
     }
 
     finishDrag(time) {
@@ -240,6 +244,7 @@ export default class extends Controller {
         if (close) {
             // The modal's own hide transition takes the sheet from where the finger left it down and out
             this.close();
+            this.dim.leaves(slideOf(this.dialog));
             return;
         }
 
@@ -253,6 +258,7 @@ export default class extends Controller {
 
         this.dialog.style.transition = this.reducedMotion.matches ? 'none' : 'transform .2s ease-out';
         this.dialog.style.transform = '';
+        this.dim.back(slideOf(this.dialog));
     }
 
     endDrag() {

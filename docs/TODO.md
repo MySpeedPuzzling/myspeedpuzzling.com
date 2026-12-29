@@ -61,7 +61,6 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Letters so large that the bar does not fit (about 140 % in German at 992 px) get the header of before (`html.desk-off`). Give them the phones' new header when it is built, then delete the old desktop header: `.topbar`, `#navbarCollapse` from 992 px, `desk-off`, the old half of `base.html.twig`
 
 ## The website's bar on a phone (`docs/design-system/phone-bar.md`, 2026-12-28)
-- [ ] The ☰ opens the apps' menu; then `phone_bar/_menu_lines.html.twig` and the lines of the old list below 576 px go
 - [ ] `PHONE_BAR_WEB` to `everybody`, a few weeks later the switch and the old header below 576 px go
 - [ ] After 28 February 2027: also on the pages of online events, the Results desk and the participants sheet
 
@@ -2650,6 +2649,8 @@ Replaces "Format chips / an 'Organisation' level above series" - the level is bu
 
 ## Series, edition and event pages (`docs/features/events-page/detail-pages.md`)
 
+- [ ] The "Photos" card (`event_parts/_photos_card.html.twig`) in German at 320 px breaks "Veranstaltu / ng" without a
+      hyphen: its button should go under the text there.
 - [ ] An organiser-only hint on long spans without rounds ("add a round per night"), so a month-long online event
       stops reading as "Ongoing" with no dates.
 - [ ] BreadcrumbList JSON-LD for the crumbs of the three pages (the crumbs are plain links today).
@@ -4273,6 +4274,13 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 - [ ] A hidden puzzle's "Hidden until" cannot be changed later (only by SQL) - add it to "Edit puzzle" when somebody needs it.
 - [ ] Walk the page in the iOS and Android apps (camera, photo, date field).
 
+## Long lists (`docs/features/collections/bulk-actions.md`, `docs/design-system/action-lists.md` "In a long list", 2026-12-29)
+- [ ] A long collection holds every row on the page: a list whose page does not grow with the collection or with the scrolling
+- [ ] With it: right after a note was added in "Your copy" the row's "Remove from …" does not ask first, only after a reload
+      (nothing is lost, the server refuses)
+- [ ] Sold, Reserve, Unreserve and "off the sell/swap list": send the live messages of the chats after the commit, then more than
+      500 at once can be allowed
+
 ## Lists behind ⋯ (DESIGN.md "The List Rule", `assets/action_list.js`, 2026-12-24)
 
 - [ ] Walk on real devices: Android's Back closes the open list first; on an iPhone nothing under the open list moves or bounces.
@@ -4335,3 +4343,7 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 
 - [x] Include the block on the own profile (`activity_calendar/_my_months.html.twig` with `GetPlayerMonths::latest()`), for its owner only. The Calendar's list does not wait for it.
 - [ ] Four weeks after the block is live: how often is it opened? Few: only the row "Calendar" stays, how to take the block out stands in its doc.
+
+## `:has()` rules every page pays for (`HasRulesGuardTest`, 2026-12-29)
+
+- [ ] The 42 rules that look for "anything" inside `:has()` (`:has(> *)`, `:has(:checked)`; the list: `node assets/build/has-rules.js`) cost about 28 ms of a page with 150 puzzles on a Mac: name what is looked for when such a place is touched anyway.

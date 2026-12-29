@@ -37,12 +37,11 @@ final class WholeSelectionArrivesTest extends WebTestCase
         self::assertSame([0, self::MANY], [$this->countIn(self::FROM), $this->countIn(self::TO)]);
 
         $target['collection_puzzle_action_form[collection]'] = self::FROM;
-        // A copy goes puzzle by puzzle (PuzzleSelection::MAX_ONE_BY_ONE)
-        $this->throughTheWindow($browser, '/en/collections/' . self::TO . '/selected/copy', array_slice($ids, 0, 20), $target);
-        self::assertSame([20, self::MANY], [$this->countIn(self::FROM), $this->countIn(self::TO)]);
+        $this->throughTheWindow($browser, '/en/collections/' . self::TO . '/selected/copy', $ids, $target);
+        self::assertSame([self::MANY, self::MANY], [$this->countIn(self::FROM), $this->countIn(self::TO)]);
 
         $this->throughTheWindow($browser, '/en/collections/' . self::TO . '/selected/remove', $ids);
-        self::assertSame([20, 0], [$this->countIn(self::FROM), $this->countIn(self::TO)]);
+        self::assertSame([self::MANY, 0], [$this->countIn(self::FROM), $this->countIn(self::TO)]);
     }
 
     public function testTheWindowsOfEveryActionCarryTheWholeSelectionOn(): void
@@ -52,19 +51,26 @@ final class WholeSelectionArrivesTest extends WebTestCase
         $here = '/en/collections/' . self::FROM . '/selected/';
 
         // The ones that ask or let choose first: what they carry on is what will be changed
-        $whole = [$here . 'move', $here . 'remove', '/en/my-lists/wishlist/selected/remove', '/en/my-lists/unsolved/selected/remove'];
-        $oneByOne = [
-            $here . 'copy', '/en/my-lists/wishlist/selected/add-to-collection', '/en/my-lists/unsolved/selected/add-to-collection',
-            '/en/my-lists/sell-swap/selected/remove', '/en/my-lists/sell-swap/selected/sold', '/en/my-lists/lend-borrow/selected/return',
+        $whole = [
+            $here . 'move', $here . 'copy', $here . 'remove', '/en/my-lists/wishlist/selected/remove', '/en/my-lists/unsolved/selected/remove',
+            '/en/my-lists/wishlist/selected/add-to-collection', '/en/my-lists/unsolved/selected/add-to-collection',
         ];
+        $whole[] = '/en/my-lists/lend-borrow/selected/return';
+        $listings = ['/en/my-lists/sell-swap/selected/remove', '/en/my-lists/sell-swap/selected/sold'];
 
-        foreach ([...$whole, ...$oneByOne] as $address) {
-            $sent = in_array($address, $whole, true) ? $ids : array_slice($ids, 0, PuzzleSelection::MAX_ONE_BY_ONE);
+        foreach ([...$whole, ...$listings] as $address) {
+            $sent = in_array($address, $whole, true) ? $ids : array_slice($ids, 0, PuzzleSelection::MAX_LISTINGS);
             $window = $browser->request('POST', $address, self::body(['_token' => 'csrf-token', PuzzleSelection::FIELD => implode(',', $sent)]), server: self::FRAME);
 
             self::assertResponseIsSuccessful($address);
             self::assertSame($sent, self::carried($window), $address);
         }
+
+        $this->throughTheWindow($browser, '/en/my-lists/wishlist/selected/add-to-collection', $ids, [
+            'collection_puzzle_action_form[collection]' => self::TO,
+            'collection_puzzle_action_form[collectionVisibility]' => 'private',
+        ]);
+        self::assertSame(self::MANY, $this->countIn(self::TO));
 
         $this->throughTheWindow($browser, '/en/my-lists/wishlist/selected/remove', $ids);
         self::assertSame(0, $this->invented('wish_list_item'));
@@ -75,21 +81,23 @@ final class WholeSelectionArrivesTest extends WebTestCase
         $browser = $this->member();
         $before = $this->countAll();
         $whole = 'At most ' . PuzzleSelection::MAX_PUZZLES . ' puzzles';
-        $oneByOne = 'At most ' . PuzzleSelection::MAX_ONE_BY_ONE . ' puzzles';
+        $loans = 'At most ' . PuzzleSelection::MAX_LOANS . ' puzzles';
+        $listings = 'At most ' . PuzzleSelection::MAX_LISTINGS . ' puzzles';
+        $most = [$whole => PuzzleSelection::MAX_PUZZLES, $loans => PuzzleSelection::MAX_LOANS, $listings => PuzzleSelection::MAX_LISTINGS];
         $here = '/en/collections/' . self::FROM . '/selected/';
 
         $addresses = [
             $here . 'move' => $whole, $here . 'remove' => $whole, $here . 'set-field' => $whole, $here . 'mark-solved' => $whole,
             '/en/my-lists/wishlist/selected/remove' => $whole, '/en/my-lists/unsolved/selected/remove' => $whole,
             '/en/my-lists/unsolved/selected/mark-solved' => $whole, '/en/selected-puzzles/add-to-event' => $whole, '/en/borrow-requests/ask' => $whole,
-            $here . 'copy' => $oneByOne, $here . 'lend' => $oneByOne, '/en/my-lists/unsolved/selected/lend' => $oneByOne,
-            '/en/my-lists/wishlist/selected/add-to-collection' => $oneByOne, '/en/my-lists/sell-swap/selected/remove' => $oneByOne,
-            '/en/my-lists/sell-swap/selected/sold' => $oneByOne, '/en/my-lists/sell-swap/selected/reserve' => $oneByOne,
-            '/en/my-lists/sell-swap/selected/unreserve' => $oneByOne, '/en/my-lists/lend-borrow/selected/return' => $oneByOne,
+            $here . 'copy' => $whole, '/en/my-lists/wishlist/selected/add-to-collection' => $whole, $here . 'lend' => $loans, '/en/my-lists/unsolved/selected/lend' => $loans,
+            '/en/my-lists/sell-swap/selected/remove' => $listings,
+            '/en/my-lists/sell-swap/selected/sold' => $listings, '/en/my-lists/sell-swap/selected/reserve' => $listings,
+            '/en/my-lists/sell-swap/selected/unreserve' => $listings, '/en/my-lists/lend-borrow/selected/return' => $loans,
         ];
 
         foreach ($addresses as $address => $said) {
-            $tooMany = self::ids(($said === $whole ? PuzzleSelection::MAX_PUZZLES : PuzzleSelection::MAX_ONE_BY_ONE) + 1);
+            $tooMany = self::ids($most[$said] + 1);
             $window = $browser->request('POST', $address, self::body(['_token' => 'csrf-token', 'confirm' => '1', PuzzleSelection::FIELD => $tooMany]), server: self::FRAME);
 
             self::assertResponseStatusCodeSame(422, $address);

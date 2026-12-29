@@ -15,13 +15,13 @@ final readonly class SiteMenuLine
         public string $icon,
         /** A translation key */
         public string $label,
-        /** Null: in every menu */
-        public null|SiteMenuPlace $only = null,
+        /** @var list<SiteMenuPlace> Empty: in every menu */
+        public array $only = [],
     ) {
     }
 
     public function isIn(SiteMenuPlace $place): bool
     {
-        return $this->only === null || $this->only === $place;
+        return $this->only === [] || in_array($place, $this->only, true);
     }
 }

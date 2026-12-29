@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\CompetitionSeriesEditVoter;
 use SpeedPuzzling\Web\Security\OrganizationEditVoter;
 use SpeedPuzzling\Web\Services\Drafts\UnpublishBlockers;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundToRun;
 use SpeedPuzzling\Web\Value\ReturnUrl;
 use SpeedPuzzling\Web\Value\UnpublishBlocker;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -42,6 +43,7 @@ final class EventManageMenuController extends AbstractController
         readonly private TranslatorInterface $translator,
         readonly private UnpublishBlockers $unpublishBlockers,
         readonly private GetEventDeletionFacts $getEventDeletionFacts,
+        readonly private OnlineRoundToRun $onlineRoundToRun,
     ) {
     }
 
@@ -89,6 +91,8 @@ final class EventManageMenuController extends AbstractController
             'return_url' => $returnUrl,
             'return_title' => $returnTitle,
             'delete_return' => $deleteReturn,
+            // The Overview's choice of round. Read for the one event whose menu is opened, never for a list of events
+            'control_round' => $kind === 'competition' && $item->isOnline ? $this->onlineRoundToRun->ofEvent($item->id) : null,
             'unpublish_blockers' => $this->unpublishBlockers($item),
             'deletion' => $item->isOrganization() || $item->isSeries() ? null : $this->getEventDeletionFacts->of($item->id),
         ]);

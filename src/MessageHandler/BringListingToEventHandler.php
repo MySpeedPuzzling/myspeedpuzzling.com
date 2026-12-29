@@ -99,7 +99,7 @@ readonly final class BringListingToEventHandler
             return;
         }
 
-        $this->listingReservation->reserve($item, $buyerId);
+        $this->listingReservation->reserve([$item], $buyerId);
     }
 
     /**

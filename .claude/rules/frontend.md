@@ -83,6 +83,9 @@ address to nobody. Two independent halves:
 
 ## Frontend Architecture
 
+- **`:has()` in the site's sheet is paid by every long page**: WebKit asks each such rule about each element that comes in. Never a
+  loop of `:nth-child()` inside `:has()` there, it goes into its page's template (`advancement_step_form.html.twig`); inside `:has()`
+  name what is looked for, not `> *` (`HasRulesGuardTest`; to measure whole sheets: `assets/build/measure-put-in.swift`).
 - **Scripts run in Safari 15 and old Android WebViews too**; Babel adds no missing function (`.at(-1)`, `findLast`, `:has()` in
   `querySelector()` …): the list is in `NestedHasSelectorTest`. `requestSubmit()` is fine (`request_submit.js`).
 - **Form fields** (`docs/design-system/forms.md`): a form of a player's page starts with `{% form_theme form 'form/fields.html.twig' %}`; fields by hand include `form/_label`, `_help`, `_error`, `_choice` (switch, tick), such a form ends with `form/_end`. Star or "optional" is worked out by `FieldMarkExtension`; the option `field_mark` corrects it where the server says something else - never change `required` for the look. Pages move family by family; which organiser pages still say " * Required" is in the doc

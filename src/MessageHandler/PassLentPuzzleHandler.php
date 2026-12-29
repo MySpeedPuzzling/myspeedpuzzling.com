@@ -7,7 +7,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\LentPuzzleTransfer;
-use SpeedPuzzling\Web\Events\LendingTransferCompleted;
+use SpeedPuzzling\Web\Events\LendingTransfersCompleted;
 use SpeedPuzzling\Web\Exceptions\LentPuzzleNotFound;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\PassLentPuzzle;
@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Repository\LentPuzzleRepository;
 use SpeedPuzzling\Web\Repository\LentPuzzleTransferRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\OrganizationCollections\ClubLoanLock;
+use SpeedPuzzling\Web\Value\LendingTransfer;
 use SpeedPuzzling\Web\Value\TransferType;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -95,7 +96,7 @@ readonly final class PassLentPuzzleHandler
 
             $this->lentPuzzleTransferRepository->save($transfer);
 
-            $this->messageBus->dispatch(new LendingTransferCompleted(
+            $this->messageBus->dispatch(new LendingTransfersCompleted([new LendingTransfer(
                 $transfer->id,
                 $lentPuzzle->puzzle->id,
                 TransferType::Return,
@@ -103,7 +104,7 @@ readonly final class PassLentPuzzleHandler
                 $previousHolder?->id,
                 $lentPuzzle->ownerPlayer->id,
                 $lentPuzzle->ownerPlayer->id,
-            ));
+            )]));
 
             $this->lentPuzzleRepository->delete($lentPuzzle);
         } else {
@@ -126,7 +127,7 @@ readonly final class PassLentPuzzleHandler
 
             $this->lentPuzzleTransferRepository->save($transfer);
 
-            $this->messageBus->dispatch(new LendingTransferCompleted(
+            $this->messageBus->dispatch(new LendingTransfersCompleted([new LendingTransfer(
                 $transfer->id,
                 $lentPuzzle->puzzle->id,
                 TransferType::Pass,
@@ -135,7 +136,7 @@ readonly final class PassLentPuzzleHandler
                 $newHolder?->id,
                 $lentPuzzle->ownerPlayer?->id,
                 $lentPuzzle->organization?->id,
-            ));
+            )]));
 
             $lentPuzzle->changeCurrentHolder($newHolder, $newHolderName);
         }

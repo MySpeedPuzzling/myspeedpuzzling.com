@@ -2453,7 +2453,8 @@ out.
 
 - **Nothing chosen (null) = `first_start`**: events from before keep their rule. An event whose online timing is turned on
   for the first time gets `finished` (`OnlineRoundSetUp::presetEvent()`: the round's switch, "for all rounds", the set-up
-  of an evening). A duplicate takes the choice along.
+  of an evening). A duplicate takes the choice along. The same moment turns "Screen share on the stage" on for a new event
+  (only a host can share); an event with an online round, or with a row of `online_stage_settings`, keeps what it has.
 - **A round starts by its clock, never by its plan** - for every choice: a late start keeps the lounge closed past the
   planned time, "Start in 10 minutes" opens it at GO, a Reset closes it again (`LoungeDay::isOpenAt()` /
   `hasStartedAt()`; `LoungeAccess::nextChangeAt()` tells the open pages the moment). `LoungeDay::isUnderWayAt()` = the

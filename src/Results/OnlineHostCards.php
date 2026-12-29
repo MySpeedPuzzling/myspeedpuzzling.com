@@ -6,7 +6,7 @@ namespace SpeedPuzzling\Web\Results;
 
 /**
  * The two cards at the top of an online event's Overview (OnlineEventHostCards, event_manage/_online_host.html.twig,
- * docs/features/organizer-pages.md "Overview"): the control room of the round to run now or next, and the join link.
+ * docs/features/organizer-pages.md "Overview"): the control room of the round that runs, or the one to run next, and the join link.
  */
 readonly final class OnlineHostCards
 {
@@ -20,13 +20,7 @@ readonly final class OnlineHostCards
         public bool $controlRoomIsMain,
         // Results wait and no round of today is still to come or running: "To do now" stands above the cards
         public bool $workFirst,
-        // Null = the join link is off
-        public null|string $joinUrl,
-        // Its QR code as an <svg>
-        public null|string $joinQr,
-        public int $joined,
-        // What the venue's door makes of the link (VenueDoor::joinLinkNote())
-        public null|string $joinDoorNote,
+        public OnlineJoinLink $joinLink,
     ) {
     }
 

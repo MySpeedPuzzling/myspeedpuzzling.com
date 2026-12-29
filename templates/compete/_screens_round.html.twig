@@ -22,11 +22,11 @@
     {{ include('compete/_lobby_setup.html.twig') }}
     <p class="compete-limit" data-compete-show="round" data-compete-field="timeLimit"{% if round is null %} hidden{% endif %}>{{ round is not null ? 'compete.page.time_limit'|trans({'%count%': minutes_limit}) : '' }}</p>
     {{ include('compete/_your_round.html.twig', {without_time: true}) }}
-    {#- An organiser of the event (CompetePageController::organiserStopwatchUrl()): the round is started on its stopwatch page -#}
-    {%~ if organiser_stopwatch_url is defined and organiser_stopwatch_url is not null %}
+    {#- An organiser of the event (CompetePageController::organiserStartUrl()): the round is started in its control room -#}
+    {%~ if organiser_start_url is defined and organiser_start_url is not null %}
     <p class="compete-organiser-start small" data-compete-organiser-start>
         <span class="d-block mb-2">{{ 'compete.screen.organiser_start'|trans }}</span>
-        <a href="{{ organiser_stopwatch_url }}" class="btn btn-sm btn-primary" data-compete-round-link="{{ round.id }}"><i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'online_rounds.start_timer'|trans }}</a>
+        <a href="{{ organiser_start_url }}" class="btn btn-sm btn-primary" data-compete-round-link="{{ round.id }}"><i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'online_rounds.start_timer'|trans }}</a>
     </p>
     {%~ endif %}
     {%~ if detection is defined and detection is not null %}

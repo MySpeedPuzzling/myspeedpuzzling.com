@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
-namespace SpeedPuzzling\Web\Events;
+namespace SpeedPuzzling\Web\Value;
 
 use Ramsey\Uuid\UuidInterface;
-use SpeedPuzzling\Web\Value\TransferType;
 
-readonly final class LendingTransferCompleted
+/**
+ * One puzzle that changed hands, as LendingTransfersCompleted tells it.
+ */
+readonly final class LendingTransfer
 {
     public function __construct(
         public UuidInterface $transferId,

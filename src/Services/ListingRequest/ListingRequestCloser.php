@@ -48,22 +48,19 @@ readonly final class ListingRequestCloser
     {
         $items = [];
 
-        foreach ($listings as $listing) {
-            // Sold without naming anybody while reserved for a buyer: that buyer, most likely
-            $buyerId = $soldTo !== null ? $soldTo->id : $listing->reservedForPlayerId;
-
-            foreach ($this->listingRequestRepository->itemsForListing($listing) as $item) {
-                if ($item->isOpen()) {
-                    $items[] = [$item, $isSale && $buyerId !== null && $item->buyer->id->equals($buyerId)];
-                }
-
-                // An item loaded in this unit of work must not point at the deleted listing at the flush
-                $item->listingLeft();
+        foreach ($this->listingRequestRepository->itemsForListings($listings) as $item) {
+            if ($item->isOpen()) {
+                // Sold without naming anybody while reserved for a buyer: that buyer, most likely
+                $buyerId = $soldTo !== null ? $soldTo->id : $item->listing?->reservedForPlayerId;
+                $items[] = [$item, $isSale && $buyerId !== null && $item->buyer->id->equals($buyerId)];
             }
 
-            foreach ($this->listingRequestRepository->offersForListing($listing) as $offer) {
-                $offer->listingLeft();
-            }
+            // An item loaded in this unit of work must not point at the deleted listing at the flush
+            $item->listingLeft();
+        }
+
+        foreach ($this->listingRequestRepository->offersForListings($listings) as $offer) {
+            $offer->listingLeft();
         }
 
         $this->close($items);
@@ -101,11 +98,21 @@ readonly final class ListingRequestCloser
             }
         }
 
-        foreach ($toTell as $request) {
-            $buyerId = $request->buyer->id->toString();
-            $sellerId = $request->seller->id->toString();
+        /** @var array<string, list<string>> $buyers seller => who asked them */
+        $buyers = [];
 
-            if ($this->getUserBlocks->isBlocked($buyerId, $sellerId) || $this->getUserBlocks->isBlocked($sellerId, $buyerId)) {
+        foreach ($toTell as $request) {
+            $buyers[$request->seller->id->toString()][] = $request->buyer->id->toString();
+        }
+
+        $blocked = [];
+
+        foreach ($buyers as $sellerId => $buyerIds) {
+            $blocked[$sellerId] = array_fill_keys($this->getUserBlocks->blockedEitherWay($sellerId, array_values(array_unique($buyerIds))), true);
+        }
+
+        foreach ($toTell as $request) {
+            if (isset($blocked[$request->seller->id->toString()][$request->buyer->id->toString()])) {
                 continue;
             }
 

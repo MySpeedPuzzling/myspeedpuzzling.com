@@ -77,7 +77,7 @@ final class LendSelectedPuzzlesController extends AbstractController
             $collectionId,
             $this->getPlayerCollections->byPlayerId($player->playerId, true),
             $this->translator->trans('collections.system_name'),
-            PuzzleSelection::MAX_ONE_BY_ONE,
+            PuzzleSelection::MAX_LOANS,
         );
 
         if ($selection === null) {

@@ -20,6 +20,19 @@
 
 {% block event_content %}
     {% form_theme form 'form/fields.html.twig' %}
+    {# Rules of this page alone, one a round: in the site's sheet they made every long page slow in Safari (HasRulesGuardTest).
+       Only the rounds ticked under 1 are asked where they go, both lists have the rounds in the same order. "Of each round or
+       of all together" is the same with one round ticked: shown from two on #}
+    {% set round_count = form.sourceRoundIds|length %}
+    <style>
+        {% for number in 1..max(1, round_count) %}
+        .mng-form:has(.mng-step-sources > :nth-child({{ number }}) > input:not(:checked)) .mng-step-maps > :nth-child({{ number }}) { display: none; }
+        {% endfor %}
+        .mng-form:has(.mng-step-sources) .mng-step-scope { display: none; }
+        {% for number in 1..max(1, round_count - 1) %}
+        .mng-form:has(.mng-step-sources > :nth-child({{ number }}) > input:checked):has(.mng-step-sources > :nth-child(n + {{ number + 1 }}) > input:checked) .mng-step-scope { display: grid; }
+        {% endfor %}
+    </style>
     <div class="mng-narrow" data-advancement-step-form>
         {{ include('organizer/_section_head.html.twig', {title: page_title, help: 'advancement_step.form.intro'|trans}, with_context: false) }}
         {{ form_start(form, {attr: {class: 'mng-form', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-refused-value': refused ? 'true' : 'false', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}}) }}

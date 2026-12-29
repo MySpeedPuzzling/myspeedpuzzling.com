@@ -80,7 +80,7 @@ Enum values added to string columns (no DB change): `ParticipantSource::JoinLink
   everywhere else (`PrivateProfileAccess`, `HiddenPlayers`) on every new surface.
 
 ### 3.4 The join link
-- **Organiser:** "Join link" card on the Online timing page (and the wizard row): switch "Anyone with the link can
+- **Organiser:** "Join link" card on the Online timing page and the Overview (and the wizard row): switch "Anyone with the link can
   join" (creates the token on first use), copy, QR, regenerate (old link dead at once), per round `join_open` and
   `join_closes`. Joiners appear live on the participants sheet as normal rows (source `join_link`).
 - **Routes:** `GET /join/{token}` (locale-free, 302 like `compete_link`) → `online_join_page`
@@ -772,12 +772,16 @@ joined, then could not find how to start the clock: the stopwatch page was five 
 - **Online timing page** (`online_links`, the ⋯ menu's "Online timing"): each round with online timing has
   **"Start timer"** next to Settings.
 - **The participant's page** (`compete_page`), waiting screen: a signed-in visitor who manages the event
-  (`COMPETITION_EDIT`, `CompetePageController::organiserStopwatchUrl()`; guests cost no statement) gets
+  (`COMPETITION_EDIT`, `CompetePageController::organiserStartUrl()`; guests cost no statement) gets
   "You manage this event…" + **"Start timer"** - for an organiser who competes too, or tries their own link.
 
 Same day, not online-specific: the web header's account menu (`.navbar-avatar-toggle + .dropdown-menu`) now scrolls inside itself when it is
 taller than the screen - it hangs from the sticky header, so its last item, Log out, could not be reached on phones and
 small laptops.
+
+**Since 2026-12-29 "Start timer" opens the control room** (`OnlineRoundStartPage`) in all three places: two
+pages could start the same round and only one has the cameras, and hosts could not find it. Opening it starts nothing. Still
+the Round Stopwatch: a round that is over ("Round Stopwatch" on the event page) and the test run's tip (Reset). A round in a hall never had this button.
 
 ## As built: round ends, keep puzzling, simple-timer review (2026-12-12)
 

@@ -13,7 +13,7 @@ import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
 const dist = (name, file) => pathToFileURL(path.join(path.dirname(require.resolve(`${name}/package.json`)), file)).href;
-const modules = { '@hotwired/stimulus': dist('@hotwired/stimulus', 'dist/stimulus.js'), bootstrap: dist('bootstrap', 'dist/js/bootstrap.esm.js'), '@popperjs/core': dist('@popperjs/core', 'dist/esm/index.js') };
+const modules = { '@hotwired/stimulus': dist('@hotwired/stimulus', 'dist/stimulus.js'), bootstrap: dist('bootstrap', 'dist/js/bootstrap.esm.js'), '@popperjs/core': dist('@popperjs/core', 'dist/esm/index.js'), '@symfony/ux-live-component': 'data:text/javascript,export const getComponent = async () => ({ on() {}, off() {} });' };
 
 registerHooks({
     resolve(specifier, context, next) {
@@ -46,7 +46,7 @@ const { window } = new JSDOM(`<!doctype html><html><body data-controller="player
 
 let phone = true;
 let still = false;
-window.matchMedia = (query) => ({ get matches() { return query.includes('reduced-motion') ? still : (query.includes('max-width') ? phone : !phone); } });
+window.matchMedia = (query) => ({ addEventListener() {}, removeEventListener() {}, get matches() { return query.includes('reduced-motion') ? still : (query.includes('max-width') ? phone : !phone); } });
 window.scrollTo = () => {};
 // Nor does it know touch-action
 const { getComputedStyle } = window;
@@ -55,6 +55,8 @@ window.getComputedStyle = (element, pseudo) => {
 
     return element.dataset?.touch === undefined ? style : Object.create(style, { touchAction: { value: element.dataset.touch } });
 };
+// Nor animations: what goes with one is put on the element itself by its own scenario
+window.Element.prototype.animate = () => ({ cancel() {} });
 globalThis.window = window;
 for (const name of ['document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'CSS', 'getComputedStyle', 'DOMParser', 'SVGElement', 'ShadowRoot']) {
     globalThis[name] ??= window[name];
@@ -90,13 +92,15 @@ const click = async (element) => {
     await clock.advance(1);
 };
 
-/** A finger: `path` = [dx, dy, ms] from where it started. Says how far the sheet was at the end and whether the page may scroll */
-function finger(element, sheet, path, { up = true, touches = 1, rests = 0 } = {}) {
+/** A finger: `path` = [dx, dy, ms] from where it started. Says how far the sheet was at the end and whether the page may scroll.
+ * `liftsAt`: where it lifts, its last place without it; `lifts`: which finger (0 is the one that pulls) */
+function finger(element, sheet, path, { up = true, touches = 1, rests = 0, liftsAt = path.at(-1)?.[1] ?? 0, lifts = 0 } = {}) {
     let time = 1000;
     let kept = false;
     const say = (type, x, y) => {
         const event = new window.Event(type, { bubbles: true, cancelable: true });
-        Object.defineProperty(event, 'touches', { value: type === 'touchend' ? [] : Array.from({ length: touches }, () => ({ clientX: x, clientY: y })) });
+        Object.defineProperty(event, 'touches', { value: type === 'touchend' ? [] : Array.from({ length: touches }, () => ({ clientX: x, clientY: y, identifier: 0 })) });
+        Object.defineProperty(event, 'changedTouches', { value: [{ clientX: x, clientY: y, identifier: type === 'touchend' ? lifts : 0 }] });
         Object.defineProperty(event, 'timeStamp', { value: time });
         element.dispatchEvent(event);
         kept ||= event.defaultPrevented;
@@ -107,7 +111,7 @@ function finger(element, sheet, path, { up = true, touches = 1, rests = 0 } = {}
 
     if (up) {
         time += rests;
-        say('touchend');
+        say('touchend', 100, 100 + liftsAt);
     }
 
     return { moved, kept };
@@ -158,6 +162,65 @@ const scenarios = {
         }
 
         return closed;
+    },
+
+    // A page that hung hears of the way in one move: [how far the sheet was at the end, closed]
+    async oneMove() {
+        const rests = Array.from({ length: 5 }, (_, i) => [0, i % 2, 100]);
+        const ways = {
+            'a flick': [[0, 60, 60]],
+            'its smallest, 33 px': [[0, 33, 40]],
+            '32 px': [[0, 32, 40]],
+            'far enough, slowly': [[0, 105, 600]],
+            '90 px slowly': [[0, 98, 600]],
+            'one small move': [[0, 10, 100]],
+            'a rest on the handle, then slowly': [...rests, ...Array.from({ length: 12 }, (_, i) => [0, 5 * (i + 1), 16])],
+            'a rest on the handle, then a flick': [...rests, [0, 50, 50]],
+            'down and up again in the next': [[0, 120, 60], [0, 0, 60]],
+        };
+        const facts = {};
+
+        for (const [name, path] of Object.entries(ways)) {
+            await open('look');
+            facts[name] = [finger($('#look .sheet-handle'), sheetOf('look'), path).moved, !isOpen('look')];
+            await shut('look');
+        }
+
+        await open('look');
+        $('#look .modal-body').scrollTop = 200;
+        facts['the content, not at its top'] = [finger($('#text'), sheetOf('look'), [[0, 60, 60]]).moved, !isOpen('look')];
+        $('#look .modal-body').scrollTop = 0;
+        await shut('look');
+
+        return facts;
+    },
+
+    // The page missed the finger's last moves: [where the sheet was seen, closed]
+    async lifts() {
+        const ways = {
+            'a flick, lifted further down': [SLOW(70), { liftsAt: 160, rests: 40 }],
+            'one move, then further down': [[[0, 20, 60]], { liftsAt: 160, rests: 60 }],
+            'slowly, lifted 97 px down': [SLOW(80), { liftsAt: 105, rests: 400 }],
+            'slowly, lifted 96 px down': [SLOW(80), { liftsAt: 104, rests: 400 }],
+            'a flick told ahead of the finger (Android, recorded)': [[[0, 27, 13], [0, 54, 17], [0, 77, 18], [0, 101, 16]], { liftsAt: 99, rests: 25 }],
+            'the same, 9 px ahead': [[[0, 14, 9], [0, 36, 11], [0, 61, 16], [0, 83, 15], [0, 108, 18]], { liftsAt: 99, rests: 21 }],
+            'the page heard it going back up': [[[0, 60, 30], [0, 90, 16], [0, 80, 16]], { liftsAt: 78, rests: 10 }],
+            'the same, lifted lower again': [[[0, 60, 30], [0, 90, 16], [0, 80, 16]], { liftsAt: 95, rests: 10 }],
+            'down fast, lifted on its way back up': [FLICK(60), { liftsAt: 40, rests: 60 }],
+            '100 px, lifted at 90': [SLOW(100), { liftsAt: 98, rests: 100 }],
+            'a page that hangs, lifted 1 px further': [[[0, 100, 150]], { liftsAt: 101, rests: 5 }],
+            'no move heard': [[], { liftsAt: 200, rests: 60 }],
+            'another finger lifts far down': [SLOW(40), { liftsAt: 300, lifts: 1, rests: 100 }],
+        };
+        const facts = {};
+
+        for (const [name, [path, how]] of Object.entries(ways)) {
+            await open('look');
+            facts[name] = [finger($('#look .sheet-handle'), sheetOf('look'), path, how).moved, !isOpen('look')];
+            await shut('look');
+        }
+
+        return facts;
     },
 
     async spring() {
@@ -480,6 +543,13 @@ const scenarios = {
         }
 
         facts.pulled = card().hidden;
+        await click($('#anna'));
+        const { moved } = finger($('#player-card'), $('.players-card-dialog'), [[0, 60, 60]]);
+        facts.oneMove = [moved, cardIsOpen()];
+        finger($('#player-card'), $('.players-card-dialog'), SLOW(40), { liftsAt: 200, rests: 40 });
+        facts.lifts = cardIsOpen();
+        await click($('.players-card-scrim'));
+        await clock.advance(400);
         document.body.classList.remove('links-as-before');
 
         return facts;
@@ -554,6 +624,154 @@ const scenarios = {
     },
 
     // The layer is made once: a page of its own for a browser, where there is no handle
+    // The dark behind it: [while it is pulled, how it goes from there, what is left on the element at once and later]
+    async dim() {
+        const pull = async (from, sheet, element, down, { taken = false } = {}) => {
+            Object.defineProperty(sheet, 'offsetHeight', { configurable: true, value: 300 });
+            const goes = [];
+            element.animate = ([first, last], { duration, fill }) => {
+                const motion = [Number(first.opacity), last.opacity, duration, fill ?? 'none'];
+                goes.push(motion);
+
+                return { cancel: () => motion.push('over') };
+            };
+            const left = () => [element.style.opacity, element.style.transition];
+            finger(from, sheet, SLOW(down), { up: false });
+            const pulled = left();
+            const lifts = new window.Event(taken ? 'touchcancel' : 'touchend', { bubbles: true });
+            Object.defineProperty(lifts, 'timeStamp', { value: 9999 });
+            from.dispatchEvent(lifts);
+            const after = left();
+            await clock.advance(400);
+
+            return [pulled, goes, after];
+        };
+        const dim = () => $('body > .modal-backdrop');
+        const facts = {};
+        const styles = document.createElement('style');
+        // Bootstrap's on the website; the apps' is a see-through colour at 1, as the card's is everywhere
+        styles.textContent = '.modal-backdrop { opacity: .4; } .players-card-scrim { opacity: 1; }';
+        document.head.append(styles);
+        window.nativePlatform = 'android';
+        await open('look');
+        facts.back = await pull($('#text'), sheetOf('look'), dim(), 75);
+        facts.taken = await pull($('#text'), sheetOf('look'), dim(), 75, { taken: true });
+        await open('over');
+        facts.under = await pull($('#members'), sheetOf('over'), dim(), 75);
+        await shut('over');
+        // Something asks first
+        const ask = (event) => event.preventDefault();
+        $('#look').addEventListener('hide.bs.modal', ask);
+        facts.refused = await pull($('#text'), sheetOf('look'), dim(), 150);
+        $('#look').removeEventListener('hide.bs.modal', ask);
+        facts.closes = await pull($('#text'), sheetOf('look'), dim(), 150);
+        facts.closed = !isOpen('look');
+        await open('look');
+        // Back, with the finger still on it
+        const held = dim();
+        finger($('#text'), sheetOf('look'), SLOW(75), { up: false });
+        facts.held = held.style.opacity;
+        await shut('look');
+        facts.shutWhileHeld = [held.style.opacity, held.style.transition];
+        $('#text').dispatchEvent(new window.Event('touchcancel', { bubbles: true }));
+        await open('look');
+        const desk = document.createElement('div');
+        desk.dataset.controller = 'results-desk';
+        document.body.append(desk);
+        facts.resultsDesk = await pull($('#text'), sheetOf('look'), dim(), 75);
+        desk.remove();
+        still = true;
+        facts.still = await pull($('#text'), sheetOf('look'), dim(), 75);
+        still = false;
+        window.nativePlatform = 'ios';
+        facts.iPhoneApp = await pull($('#text'), sheetOf('look'), dim(), 75);
+        await shut('look');
+        window.nativePlatform = 'web';
+        native(false);
+        await click($('#anna'));
+        const scrim = $('.players-card-scrim');
+        facts.browser = await pull($('#player-card'), $('.players-card-dialog'), scrim, 150);
+        document.body.classList.add('links-as-before');
+        await click($('#anna'));
+        facts.onlineEvent = await pull($('#player-card'), $('.players-card-dialog'), scrim, 75);
+        document.body.classList.remove('links-as-before');
+        await click(scrim);
+        styles.remove();
+
+        return facts;
+    },
+
+    // The two with a pull of their own: [while it is pulled, how the dark goes from there, whether it is still there after 250 ms, what is left on it], let go early and late
+    async dimOfTheirOwn() {
+        const { default: FilterSheet } = await import('../assets/controllers/filter_sheet_controller.js');
+        const { default: AchievementSheet } = await import('../assets/controllers/achievement_sheet_controller.js');
+        application.register('filter-sheet', FilterSheet);
+        application.register('achievement-sheet', AchievementSheet);
+        native(false);
+        window.nativePlatform = 'web';
+        const styles = document.createElement('style');
+        styles.textContent = `.modal-backdrop, .offcanvas-backdrop { opacity: .4; transition-duration: .15s; transition-delay: 0s; }
+            #filters { transition-duration: .3s; transition-timing-function: ease-in-out; } .modal-dialog { transition-duration: .3s; transition-timing-function: ease; }`;
+        document.head.append(styles);
+        const pull = async (handle, sheet, dim, down) => {
+            Object.defineProperty(sheet, 'offsetHeight', { configurable: true, value: 300 });
+            const goes = [];
+            dim.animate = ([first, last], { duration, easing }) => {
+                const motion = [Number(first.opacity), last.opacity, duration, easing];
+                goes.push(motion);
+
+                return { cancel: () => motion.push('over') };
+            };
+            const say = (type, y, time) => {
+                const event = new window.Event(type, { bubbles: true, cancelable: true });
+                Object.entries({ pointerId: 1, button: 0, clientY: y, timeStamp: time }).forEach(([name, value]) => Object.defineProperty(event, name, { value }));
+                handle.dispatchEvent(event);
+            };
+            say('pointerdown', 100, 1000);
+            say('pointermove', 100 + down, 1800);
+            const pulled = Number(dim.style.opacity);
+            say('pointerup', 100 + down, 2800);
+            await clock.advance(250);
+            const there = dim.isConnected;
+            await clock.advance(400);
+
+            return [pulled, goes, there, dim.style.opacity + dim.style.transition];
+        };
+        const facts = {};
+
+        const place = document.createElement('div');
+        place.dataset.controller = 'filter-sheet';
+        place.innerHTML = '<div class="filter-bar" data-filter-sheet-target="bar"></div><div class="offcanvas offcanvas-bottom" id="filters" tabindex="-1" style="position: fixed" data-filter-sheet-target="sheet"><div id="filters-top" data-filter-sheet-target="handle"><h2 data-filter-sheet-target="title">Filters</h2></div></div>';
+        document.body.append(place);
+        await clock.advance(20);
+        const { Offcanvas } = await import('bootstrap');
+        const filters = $('#filters');
+        Offcanvas.getOrCreateInstance(filters).show();
+        await clock.advance(600);
+        const shade = $('.offcanvas-backdrop');
+        facts.filters = [await pull($('#filters-top'), filters, shade, 75), await pull($('#filters-top'), filters, shade, 150), filters.classList.contains('show')];
+        place.remove();
+
+        const shared = $('#dynamic-modal-container');
+        const inside = $('#dynamic-modal-container .modal-content');
+        const before = inside.innerHTML;
+        inside.innerHTML = '<div data-controller="achievement-sheet"><div id="medal-top" data-achievement-sheet-target="handle"><h5 data-achievement-sheet-target="heading">Speed</h5></div><div data-achievement-sheet-target="body">What it is for</div></div>';
+        // As dynamic_modal_controller.js does
+        const close = () => Modal.getInstance(shared).hide();
+        document.addEventListener('modal:close', close);
+        await open('dynamic-modal-container');
+        await clock.advance(400);
+        const dialog = $('#dynamic-modal-container .modal-dialog');
+        const dark = $('body > .modal-backdrop');
+        facts.achievement = [await pull($('#medal-top'), dialog, dark, 75), await pull($('#medal-top'), dialog, dark, 150), isOpen('dynamic-modal-container')];
+        document.removeEventListener('modal:close', close);
+        inside.innerHTML = before;
+        await clock.advance(20);
+        styles.remove();
+
+        return facts;
+    },
+
     async browser() {
         native(false);
         card()?.remove();

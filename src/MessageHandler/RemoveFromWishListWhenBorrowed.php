@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
-use SpeedPuzzling\Web\Events\PuzzleBorrowed;
+use SpeedPuzzling\Web\Events\PuzzlesBorrowed;
 use SpeedPuzzling\Web\Repository\WishListItemRepository;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -16,17 +16,10 @@ readonly final class RemoveFromWishListWhenBorrowed
     ) {
     }
 
-    public function __invoke(PuzzleBorrowed $event): void
+    public function __invoke(PuzzlesBorrowed $event): void
     {
-        $wishListItem = $this->wishListItemRepository->findByPlayerIdAndPuzzleIdWithRemoveFlag(
-            $event->borrowerPlayerId,
-            $event->puzzleId,
-        );
-
-        if ($wishListItem === null) {
-            return;
+        foreach ($this->wishListItemRepository->findByPlayerIdAndPuzzleIdsWithRemoveFlag($event->borrowerPlayerId, $event->puzzleIds) as $wishListItem) {
+            $this->wishListItemRepository->delete($wishListItem);
         }
-
-        $this->wishListItemRepository->delete($wishListItem);
     }
 }

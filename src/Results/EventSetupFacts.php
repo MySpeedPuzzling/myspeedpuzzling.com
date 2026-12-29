@@ -41,6 +41,8 @@ readonly final class EventSetupFacts
         public null|string $onlineJoinToken = null,
         // People who came through it (CountOnlineJoiners' rule)
         public int $onlineJoiners = 0,
+        // A round of it uses online timing (GetRoundsWithOnlineTiming) - it has a control room and a join link
+        public bool $usesOnlineTiming = false,
     ) {
     }
 }

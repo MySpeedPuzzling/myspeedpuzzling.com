@@ -98,6 +98,10 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** beside the button on a phone too: little room at the end of a page, and it doesn't say which puzzle it is
   about.
 - On a computer the name on top was turned down: one more line in every list, and the button is right there.
+- **In a library every line stands once on the page** (29 December, nothing to see). Closed lists were two thirds of a long page, and a phone
+  runs out of memory. Turned down: fetching the list on the tap (a wait, and nothing without a connection), and rules in the browser for
+  which line belongs where (two places that decide, one of them wrong some day).
+  [action-lists.md](../action-lists.md#in-a-long-list)
 
 ### A list that goes on: "Show 50 more" (`more`, 23 December, live)
 
@@ -509,6 +513,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   a reload or Back would show another one.
 - **The level ring stays** around the picture in the bar, and is around the large picture on Me.
 - **A guest's header keeps "Sign in",** "Create an account" moves into ☰ and on Me: both do not fit beside the search at 320 px.
+- **The ☰ opens the apps' menu** in a panel from the left, with the lines from one list. **Turned down:** the whole page sliding aside as in the apps (a
+  web page moved as one card breaks what is fixed in it, and the browser's bars stay where they are); a swipe that opens it (at the edge it is the browser's Back).
 - **Turned down:** one column of tiles on Me on a narrow phone (hyphens instead, as in the apps' menu); room for another bar by
   letting this one step aside.
 

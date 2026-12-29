@@ -77,7 +77,7 @@ final class AddSelectedListPuzzlesToCollectionController extends AbstractControl
             throw $this->createAccessDeniedException();
         }
 
-        $selection = PuzzleSelection::fromRequest($request, PuzzleSelection::MAX_ONE_BY_ONE);
+        $selection = PuzzleSelection::fromRequest($request);
 
         $choices = [];
         $collections = $this->getPlayerCollections->byPlayerId($player->playerId, true);

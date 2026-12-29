@@ -72,7 +72,7 @@ trait CreatesCompetitionDisplays
     private static function displayState(KernelBrowser $browser, string $token): array
     {
         $browser->request('GET', '/display/' . $token . '/state');
-        self::assertResponseIsSuccessful();
+        self::assertSame(200, $browser->getResponse()->getStatusCode());
         $raw = (string) $browser->getResponse()->getContent();
         $decoded = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
         assert(is_array($decoded));

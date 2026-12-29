@@ -18199,6 +18199,22 @@ competition_display:
         link_regenerated: "\"%name%\" has a new link. The old one no longer works."
         deleted: "\"%name%\" deleted."
         limit_reached: "An event can have at most %max% displays."
+    from_event:
+        open: "Use a display from another event"
+        help: "You get a copy with its own link. Changing one does not change the other."
+        use: "Use here"
+        more: "More displays"
+        live_here: "Show results before they are published here too"
+        failed: "The display's pictures could not be copied, so nothing was added. Try again."
+        check:
+            texts: "Please check the text typed for the other event: %texts%.|Please check the texts typed for the other event: %texts%."
+            quoted: "“%text%”"
+            more: "and %count% more|and %count% more"
+            qr: "The QR code leads to the address typed for the other event."
+            round: "It shows the current round here, not the one chosen at the other event."
+            division: "This event has no division with the same name, so the whole round is shown instead."
+            results: "It shows results once they are published."
+            pictures: "A picture could not be found and was left out."
     preset:
         group_any: "Screen or overlay"
         blank: "Blank"

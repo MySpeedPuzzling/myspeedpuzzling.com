@@ -17944,6 +17944,22 @@ competition_display:
         link_regenerated: "« %name% » a un nouveau lien. L'ancien ne fonctionne plus."
         deleted: "« %name% » supprimé."
         limit_reached: "Un événement peut avoir au maximum %max% affichages."
+    from_event:
+        open: "Utiliser un affichage d'un autre événement"
+        help: "Vous obtenez une copie avec son propre lien. Modifier l'un ne change pas l'autre."
+        use: "Utiliser ici"
+        more: "Plus d'affichages"
+        live_here: "Afficher ici aussi les résultats avant leur publication"
+        failed: "Les images de l'affichage n'ont pas pu être copiées, rien n'a donc été ajouté. Réessayez."
+        check:
+            texts: "Vérifiez le texte saisi pour l'autre événement : %texts%.|Vérifiez les textes saisis pour l'autre événement : %texts%."
+            quoted: "« %text% »"
+            more: "et %count% autre|et %count% autres"
+            qr: "Le QR code mène à l'adresse saisie pour l'autre événement."
+            round: "Il affiche ici la manche en cours, pas celle choisie pour l'autre événement."
+            division: "Cet événement n'a pas de division du même nom : toute la manche est affichée."
+            results: "Il affiche les résultats une fois publiés."
+            pictures: "Une image est introuvable et a été laissée de côté."
     preset:
         group_any: "Écran ou incrustation"
         blank: "Vierge"

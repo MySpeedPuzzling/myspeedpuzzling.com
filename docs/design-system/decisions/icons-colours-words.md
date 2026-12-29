@@ -304,8 +304,8 @@ something:
   MRR on the card but not on the chart. Nobody could see why the MRR changed or what a month's revenue was made of.
 - **Why this one:** Jan: always calculate with what reaches our account, and somebody who cancelled but is paid up counts until it
   really ends. Ours: one card never mixes the two kinds of amounts, and parts that add up explain a number without a second page.
-- **The colours of the parts:** New is our indigo, Renewals the dark of words, One time grey (the designer's choice). Platforms are
-  grey signs there, because the same card cannot give a colour two meanings.
+- **The colours of the parts:** New is our indigo, Renewals the dark of words, One time grey (the designer's choice). The signs of web,
+  iPhone and Android are grey there: the designer's choice too, reason not recorded.
 - **Turned down:** price changes as a part of the growth, because no old prices are kept and a guess would look like a fact. The foot
   of the page says so.
 - **Open again when:** the stores tell exact amounts, or Stripe charges VAT on the web.

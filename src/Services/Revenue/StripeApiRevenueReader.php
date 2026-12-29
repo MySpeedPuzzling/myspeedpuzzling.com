@@ -27,7 +27,8 @@ use Stripe\Subscription;
  *   `payments` name the payment intent) say which subscription it paid and why (`billing_reason`). A charge of no
  *   invoice is a gift voucher (one-time Checkout, RevenueSync tells it by the payment intent) or something else.
  * - Tax: what the invoice says (`total` against `total_excluding_tax`). We charge none on the web today, so it is 0; once
- *   Stripe charges it, the invoices carry it and the net follows by itself.
+ *   Stripe adds it to the invoices, the net follows. Tax that no invoice names (prices that hold it, without Stripe Tax)
+ *   would not be seen here.
  */
 final readonly class StripeApiRevenueReader implements StripeRevenueReader
 {

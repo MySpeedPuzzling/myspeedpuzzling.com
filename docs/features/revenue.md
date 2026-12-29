@@ -47,7 +47,8 @@ All of them live in `GetRevenueDashboard`; `GetRevenueDashboardTest` has a case 
 ### Net
 Net = `amount_czk` − `tax_czk` − `fee_czk`, for every row of the ledger; money given back gives its tax and fee back too.
 - **Web:** Stripe's own CZK and its fee. We charge no VAT on the web today, so the tax is 0. It is read from each invoice
-  (`total` against `total_excluding_tax`): once Stripe charges VAT, the net follows by itself.
+  (`total` against `total_excluding_tax`): once Stripe adds VAT to the invoices, the net follows. If our web prices come to hold
+  VAT that no invoice names, `StripeApiRevenueReader::taxShare()` has to learn it, or the net is too high without a word.
 - **App Store and Google Play: an estimate.** A payment says neither its tax nor the store's share. `StoreVat` takes the
   country's standard rate out of the price (none in the US and Canada, where the tax comes on top; none for a country without a
   known rate, with an info log), then `StoreShare` takes the store's percent of the rest. `StoreShare::PERCENT` is **the one
@@ -61,7 +62,7 @@ Net = `amount_czk` − `tax_czk` − `fee_czk`, for every row of the ledger; mon
 ### Who pays
 From the first payment until it is over. Web: `active`, `past_due`; stores: `active`, `grace`, `billing_retry`. In the
 last ones the store still tries to charge, so they count and are named "with payment trouble". A free trial, `unpaid`, `paused`,
-`pending` do not pay. One that does not pay and has no end is over when its last paid period was.
+`pending` do not pay and are in no card. One that does not pay and has no end is over when its last paid period was.
 
 **Free months of a voucher** begin when the paid period is over (Stripe calls it a trial from the claim on). Until then the
 player counts; during them they do not and are named in "Paying now"; afterwards they do again. That is neither an end nor a
@@ -139,4 +140,5 @@ rates with the fixed ones under them, so it never waits for the bank. Tests: `Cn
 - cron in lily.srv `apps/myspeedpuzzling/cron.d`: `*/10 * * * * myspeedpuzzling:revenue:sync`;
 - once: `myspeedpuzzling:revenue:sync --full` (all Stripe history), then compare with Stripe's dashboard.
 - the release of 2026-12-29 (net) needs nothing by hand: the short sync works out the newest payment of every store subscription
-  again, and no store subscription had a second one yet. `--full` is for a later correction of a tax rate or a share.
+  again, and no store subscription had a second one yet (if one has by the deploy, run `--full` once). `--full` is for a later correction
+  of a tax rate or a share.

@@ -96,6 +96,21 @@ final class GetRevenueDashboardTest extends KernelTestCase
         self::assertSame([0, 1, 0], [$december->newCount, $december->renewalsCount, $december->cameBack]);
     }
 
+    public function testFreeMonthsBelongToTheSubscriptionPaidBeforeThem(): void
+    {
+        // Its paid month was over when the voucher's months began; the player subscribed again and paid within them
+        $this->web('sub_stopped', '2026-10-10', status: 'canceled', ended: '2026-11-10');
+        $this->pay('sub_stopped', ['2026-10-10']);
+        $this->voucher(PlayerFixture::PLAYER_WITH_STRIPE, '2026-11-10', '2027-02-10');
+        $this->web('sub_again', '2026-12-02');
+        $this->pay('sub_again', ['2026-12-02']);
+
+        $mrr = $this->mrrThatAddsUp();
+        self::assertSame([180, 1, 0], [$mrr->now, $mrr->paying, $mrr->onFreeMonths]);
+        self::assertSame(1, $this->december()->cameBack);
+        self::assertSame($mrr->now, $this->dashboard->mrr(new DateTimeImmutable('2026-12-20 13:00', new DateTimeZone('Europe/Prague')))->now, 'a moment is a moment in any zone');
+    }
+
     public function testTheFirstPaymentIsNewWhateverStripeCallsIt(): void
     {
         $this->web('sub_after_trial', '2026-11-28', trialEnds: '2026-12-08');

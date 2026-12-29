@@ -4429,6 +4429,13 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 - [x] The address `remove_puzzle_from_collection` (`RemovePuzzleFromCollectionController` in `src/Controller/`) has no link on the site any more: remove it (the handler stays, the ⋯ list uses it).
 - [x] The Undo of an *added* wish removes the wish of that puzzle, not the one it was made for: the same after it was taken out and wished for again.
 
+## Revenue, net (`docs/features/revenue.md` "The rules", 2026-12-29)
+
+- [ ] Are we in Apple's Small Business Program? The page counts with 15 %. If not, correct `StoreShare::PERCENT`, then run `myspeedpuzzling:revenue:sync --full`.
+- [ ] Exact amounts for Google Play (`orders.batchget`: tax and our share per payment) in place of the estimate; it also settles whether the price holds the tax.
+- [ ] Exact amounts for the App Store: needs a key for the sales reports.
+- [ ] Look at the first real second payment of a store subscription and the first Google plan change: both rules have made-up cases only.
+
 ## My months (`docs/features/my-months.md`, a trial, 2026-12-27)
 
 - [x] Include the block on the own profile (`activity_calendar/_my_months.html.twig` with `GetPlayerMonths::latest()`), for its owner only. The Calendar's list does not wait for it.

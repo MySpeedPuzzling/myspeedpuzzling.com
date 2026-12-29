@@ -102,6 +102,8 @@ free_months AS MATERIALIZED (
     SELECT r.stripe_subscription_id AS subscription, v.free_period_starts_at AS starts_at, v.free_period_ends_at AS ends_at
     FROM voucher v
     JOIN stripe_subscription_record r ON r.player_id = v.used_by_id
+    -- The one that was paid before them: a later subscription of the same player has none of these months
+    JOIN spells ON spells.subscription = r.stripe_subscription_id AND spells.first_paid_at < v.free_period_starts_at
     WHERE v.free_period_ends_at > v.free_period_starts_at
     UNION ALL
     -- Claimed before the voucher kept its period: Stripe's trial that ends after a payment
@@ -269,7 +271,7 @@ SELECT platform,
 FROM state
 GROUP BY platform
 SQL, [
-            'now' => $now->format('Y-m-d H:i:s'),
+            'now' => self::utc($now),
             'month_start' => $monthStart,
             'last_start' => $lastMonthStart,
             'last_same' => $lastMonthByNow,
@@ -292,9 +294,17 @@ SQL, [
         $sameDay = $lastMonthStart->modify(sprintf('+%d days', (int) $prague->format('j') - 1))->setTime((int) $prague->format('G'), (int) $prague->format('i'), (int) $prague->format('s'));
 
         return array_map(
-            static fn (DateTimeImmutable $moment): string => $moment->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
+            self::utc(...),
             [$monthStart, $lastMonthStart, min($sameDay, $monthStart)],
         );
+    }
+
+    /**
+     * A moment as the database stores times
+     */
+    private static function utc(DateTimeImmutable $moment): string
+    {
+        return $moment->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
     }
 
     /**
@@ -496,7 +506,7 @@ ORDER BY m.month_start
 SQL, [
             'first' => $firstMonth->format('Y-m-01'),
             'today' => $now->setTimezone(new DateTimeZone('Europe/Prague'))->format('Y-m-d'),
-            'now' => $now->format('Y-m-d H:i:s'),
+            'now' => self::utc($now),
         ]);
 
         $paidDay = sprintf(self::PRAGUE_DAY, 'p.paid_at');
@@ -557,7 +567,7 @@ LEFT JOIN player p ON p.id = subs.player_id
 WHERE {$startedDay} BETWEEN :from AND :to
 ORDER BY subs.started_at DESC
 LIMIT {$limit}
-SQL, ['from' => $fromDay->format('Y-m-d'), 'to' => $toDay->format('Y-m-d'), 'now' => $now->format('Y-m-d H:i:s')]);
+SQL, ['from' => $fromDay->format('Y-m-d'), 'to' => $toDay->format('Y-m-d'), 'now' => self::utc($now)]);
 
         return $rows;
     }

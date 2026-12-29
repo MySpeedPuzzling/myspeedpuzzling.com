@@ -11615,12 +11615,13 @@ karma:
         change_request: "Votre modification suggérée a été acceptée"
         merge_request: "Votre signalement de doublon a abouti à une fusion"
         direct_edit: "Vous avez corrigé un puzzle"
-        box_suggestion: "Votre suggestion de puzzles dans une même boîte a été confirmée"
+        box_suggestion: "Votre suggestion sur une boîte de plusieurs puzzles a été acceptée"
         box_decision:
             box_confirmed: "Vous avez confirmé quels puzzles sont dans la même boîte"
             box_edited: "Vous avez modifié une boîte de plusieurs puzzles"
             box_split: "Vous avez séparé une boîte en deux"
             boxes_separate: "Vous avez confirmé que des puzzles sont dans des boîtes séparées"
+            box_change_declined: "Vous avez refusé une modification suggérée d'une boîte"
         duplicate_puzzle: "Fusionné avec un puzzle ajouté plus tôt"
         decision:
             change_request_approved: "Vous avez accepté une modification suggérée"

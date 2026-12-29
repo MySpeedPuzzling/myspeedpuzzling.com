@@ -29,12 +29,14 @@ readonly final class PuzzleBoxDecisionLog
     /**
      * @param list<string> $puzzleIds Every puzzle the decision is about
      * @param array<string, mixed> $details
+     * @param null|string $note The reason of a declined suggestion
      */
-    public function record(PuzzleModerationAction $action, Player $moderator, array $puzzleIds, array $details): void
+    public function record(PuzzleModerationAction $action, Player $moderator, array $puzzleIds, array $details, null|string $note = null): void
     {
         $this->recorder->record(
             action: $action,
             decidedBy: $moderator,
+            note: $note,
             details: ['puzzleIds' => $puzzleIds, ...$details],
         );
         $this->messageBus->dispatch(RecalculateKarma::forPlayers($moderator));

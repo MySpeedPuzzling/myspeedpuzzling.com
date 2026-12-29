@@ -45,6 +45,9 @@ Design of record, Jan's six decisions and "As built": `docs/features/multi-box/R
 - **Suggestions** go through `SuggestPuzzleBox` (one card per connected group, `PuzzleBoxSuggestions`), answers through
   `ConfirmPuzzleBoxSuggestion`, `AnswerPuzzleBoxesSeparate`, `AnswerPuzzlesAreTheSame`. An answered group never comes back
   for players and the nightly job; a moderator may ask again (`asModerator`).
+- **A suggested change of a box** (`PuzzleBoxChangeRequest`, README "part 8") is compared with a box only through
+  `PuzzleBoxProposal::leftFor()`. Whatever changes a box or its places calls `PuzzleBoxChangeRequests::afterBoxChange()`. Never show
+  a player the stored number (`original.puzzlesCount`) or decide one while a puzzle is secret (`assertNothingSecret()`).
 - **An answer is only about what was on the page**: the forms send `shown[]`, a puzzle or box that came meanwhile =
   `PuzzleBoxChangedMeanwhile`. A merge request is closed only when the answer covers all of its puzzles
   (`MergeRequestAnsweredByBox`). A box is never filled with two puzzles of a card that is with the team.

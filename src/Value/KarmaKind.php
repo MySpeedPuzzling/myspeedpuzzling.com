@@ -15,7 +15,7 @@ enum KarmaKind: string
     case ChangeRequest = 'change_request';
     /** An approved merge request */
     case MergeRequest = 'merge_request';
-    /** The first suggestion of a box with several puzzles, once a moderator confirmed it */
+    /** The first suggestion of a box with several puzzles, or of a change of one, once a moderator accepted it - once per box */
     case BoxSuggestion = 'box_suggestion';
     /** A moderator's decision on a change request, a merge request or a new puzzle */
     case Decision = 'decision';
@@ -23,7 +23,7 @@ enum KarmaKind: string
     case DirectEdit = 'direct_edit';
     /** A moderator's decision in the time verification queue */
     case TimeDecision = 'time_decision';
-    /** A moderator's answer about a box with several puzzles: confirmed, edited, split, separate boxes */
+    /** A moderator's answer about a box with several puzzles: confirmed, edited, split, separate boxes, a suggested change declined */
     case BoxDecision = 'box_decision';
     /** Not counted: a puzzle the player added that turned out to be a copy of one added earlier */
     case DuplicatePuzzle = 'duplicate_puzzle';

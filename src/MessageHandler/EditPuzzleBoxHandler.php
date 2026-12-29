@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Message\EditPuzzleBox;
 use SpeedPuzzling\Web\Query\GetPuzzleBoxAnswers;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleBoxRepository;
+use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxChangeRequests;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxContents;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxDecisionLog;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxSuggestions;
@@ -37,6 +38,7 @@ readonly final class EditPuzzleBoxHandler
         private PuzzleBoxDecisionLog $decisionLog,
         private PuzzleBoxSuggestions $suggestions,
         private GetPuzzleBoxAnswers $getPuzzleBoxAnswers,
+        private PuzzleBoxChangeRequests $changeRequests,
     ) {
     }
 
@@ -112,7 +114,8 @@ readonly final class EditPuzzleBoxHandler
             PuzzleModerationAction::BoxEdited,
             $moderator,
             PuzzleBoxDecisionLog::idsOf(array_map(static fn (PuzzleBoxItem $item) => $item->puzzle, [...$items, ...array_values($left)])),
-            [...$after, 'before' => $before],
+            [...$after, 'before' => $before, ...($message->changeRequestId !== null ? ['changeRequestId' => $message->changeRequestId] : [])],
         );
+        $this->changeRequests->afterBoxChange($box, $items, $message->changeRequestId);
     }
 }

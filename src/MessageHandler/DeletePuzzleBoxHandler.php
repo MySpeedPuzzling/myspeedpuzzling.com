@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Entity\PuzzleBoxChangeRequest;
 use SpeedPuzzling\Web\Entity\PuzzleBoxItem;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleBoxNotFound;
@@ -11,7 +12,9 @@ use SpeedPuzzling\Web\Message\DeletePuzzleBox;
 use SpeedPuzzling\Web\Message\RecalculateKarma;
 use SpeedPuzzling\Web\Query\GetPuzzleBoxAnswers;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Repository\PuzzleBoxChangeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleBoxRepository;
+use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxChangeRequests;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxContents;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxDecisionLog;
 use SpeedPuzzling\Web\Value\PuzzleModerationAction;
@@ -31,6 +34,8 @@ readonly final class DeletePuzzleBoxHandler
         private PuzzleBoxDecisionLog $decisionLog,
         private GetPuzzleBoxAnswers $getPuzzleBoxAnswers,
         private MessageBusInterface $messageBus,
+        private PuzzleBoxChangeRequests $changeRequests,
+        private PuzzleBoxChangeRequestRepository $changeRequestRepository,
     ) {
     }
 
@@ -52,11 +57,16 @@ readonly final class DeletePuzzleBoxHandler
             PuzzleBoxDecisionLog::snapshot($box, $items),
         );
 
+        $this->changeRequests->afterBoxUndone($box);
         $this->puzzleBoxRepository->delete($box);
 
-        // Whoever suggested it loses the karma for it (docs/features/karma.md)
-        $this->messageBus->dispatch(new RecalculateKarma($this->getPuzzleBoxAnswers->suggestersOf(
-            array_map(static fn (PuzzleBoxItem $item): string => $item->puzzle->id->toString(), $items),
-        )));
+        // Whoever suggested it, or a change of it, loses the karma for it (docs/features/karma.md)
+        $this->messageBus->dispatch(new RecalculateKarma(array_values(array_unique([
+            ...$this->getPuzzleBoxAnswers->suggestersOf(array_map(static fn (PuzzleBoxItem $item): string => $item->puzzle->id->toString(), $items)),
+            ...array_filter(array_map(
+                static fn (PuzzleBoxChangeRequest $request): null|string => $request->reporter?->id->toString(),
+                $this->changeRequestRepository->approvedOf($box->id),
+            )),
+        ]))));
     }
 }

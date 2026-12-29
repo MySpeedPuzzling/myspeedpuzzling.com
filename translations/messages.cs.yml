@@ -11619,12 +11619,13 @@ karma:
         change_request: "Tvoje navržená změna byla přijata"
         merge_request: "Tvůj nahlášený duplikát byl sloučen"
         direct_edit: "Úprava puzzle"
-        box_suggestion: "Tvůj návrh, že puzzle jsou v jedné krabici, byl potvrzen"
+        box_suggestion: "Tvůj návrh ke krabici s několika puzzle byl přijat"
         box_decision:
             box_confirmed: "Potvrzení, že puzzle jsou v jedné krabici"
             box_edited: "Úprava krabice s několika puzzle"
             box_split: "Rozdělení krabice na dvě"
             boxes_separate: "Potvrzení, že puzzle jsou v samostatných krabicích"
+            box_change_declined: "Odmítnutí navržené změny krabice"
         duplicate_puzzle: "Sloučeno do dříve přidaného puzzle"
         decision:
             change_request_approved: "Přijetí navržené změny"

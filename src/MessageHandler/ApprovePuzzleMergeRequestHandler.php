@@ -15,6 +15,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetCurrentPuzzleIds;
 use SpeedPuzzling\Web\Query\IsPuzzleKeptSecret;
 use SpeedPuzzling\Web\Services\OutdatedPuzzleRequests;
+use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxChangeRequests;
 use SpeedPuzzling\Web\Services\SecretPuzzleHides;
 use SpeedPuzzling\Web\Services\ArtistResolver;
 use Ramsey\Uuid\Uuid;
@@ -103,6 +104,7 @@ readonly final class ApprovePuzzleMergeRequestHandler
         private GetCurrentPuzzleIds $getCurrentPuzzleIds,
         private PuzzleChangeRequestRepository $puzzleChangeRequestRepository,
         private OutdatedPuzzleRequests $outdatedPuzzleRequests,
+        private PuzzleBoxChangeRequests $puzzleBoxChangeRequests,
         private MessageBusInterface $messageBus,
         private DataImportPuzzleRepository $dataImportPuzzleRepository,
         private ImportPuzzleDecisionRepository $importPuzzleDecisionRepository,
@@ -325,6 +327,7 @@ readonly final class ApprovePuzzleMergeRequestHandler
 
         // Other requests this merge leaves nothing to do for - before the merged puzzles are deleted
         $this->outdatedPuzzleRequests->afterMerge($mergeRequest, $survivorPuzzle, $puzzlesToMerge);
+        $this->puzzleBoxChangeRequests->afterMerge($survivorPuzzle, $puzzlesToMerge);
 
         // Clear source puzzle reference if it will be deleted
         // This prevents stale entity references during event processing

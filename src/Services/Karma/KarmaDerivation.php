@@ -25,8 +25,9 @@ namespace SpeedPuzzling\Web\Services\Karma;
  * - a moderator's decision in the time verification queue (since 2026-12-15) → the moderator: needs verification, looks
  *   fine, unmark, keep marked. A puzzle's slow threshold counts once per moderator and puzzle, an import decided
  *   by its card once per moderator. Nothing for one's own time, for what the app or SQL did, and for the internal API
- * - boxes with several puzzles (since 2026-12-28): the first person who suggested a box a moderator confirmed, and the
- *   moderator for confirming, editing or splitting one and for "separate boxes". One press is one karma, though it can
+ * - boxes with several puzzles (since 2026-12-28): the first person who suggested a box a moderator confirmed, whoever
+ *   suggested a change of one a moderator approved - one karma per person and box, once - and the moderator for confirming,
+ *   editing or splitting one, for "separate boxes" and for declining a change. One press is one karma, though it can
  *   write two rows: the box and its picture, the answer and the duplicate report it closes. A box undone takes the
  *   suggester's karma back, and all the undoing moderator earned on it themselves; undoing earns nothing. Nothing for
  *   what the nightly job found
@@ -150,6 +151,8 @@ karma_box_log AS (
     SELECT b.id, b.action, b.decided_by_id, b.decided_at,
            b.details->>'boxId' AS box_id,
            b.details->'newBox'->>'boxId' AS new_box_id,
+           -- the suggested change it answers
+           b.details->>'changeRequestId' AS change_request_id,
            -- "separate boxes" is about puzzles, not a box
            COALESCE(b.details->>'name', array_to_string(ARRAY(SELECT jsonb_array_elements_text(b.details->'puzzleNames')), ', ')) AS name,
            ARRAY(SELECT jsonb_array_elements_text(b.details->'puzzleIds')) AS puzzle_ids,
@@ -161,7 +164,7 @@ karma_box_log AS (
     FROM (
         SELECT d.id, d.action, d.decided_by_id, d.decided_at, d.details::jsonb AS details
         FROM puzzle_moderation_decision d
-        WHERE d.action IN ('box_confirmed', 'box_edited', 'box_split', 'box_deleted', 'boxes_separate')
+        WHERE d.action IN ('box_confirmed', 'box_edited', 'box_split', 'box_deleted', 'boxes_separate', 'box_change_declined')
           AND d.source = 'admin_ui'
           AND d.decided_by_id IS NOT NULL
         -- keeps the cast to one per row, not one per use above
@@ -173,28 +176,42 @@ karma_undone_boxes AS (
 ),
 -- the first person who suggested each confirmed box, with the decision that confirmed it (written in the same transaction;
 -- none when the box was there already and nothing about it changed)
+karma_suggested_boxes AS (
+    SELECT DISTINCT ON (g.id) g.id, v.player_id, g.decided_at, l.id AS log_id, l.box_id, l.name
+    FROM puzzle_box_suggestion g
+    JOIN puzzle_box_suggestion_voice v ON v.suggestion_id = g.id
+        AND v.source IN ('player', 'duplicate_report') AND v.player_id IS NOT NULL
+    CROSS JOIN LATERAL jsonb_array_elements_text(g.puzzle_ids) suggested(puzzle_id)
+    LEFT JOIN (
+        SELECT l.id, l.action, l.decided_by_id, l.decided_at, l.box_id, l.name, l.same_press, l.change_request_id, unnest(l.puzzle_ids) AS puzzle_id
+        FROM karma_box_log l
+    ) l ON l.puzzle_id = suggested.puzzle_id
+        AND l.action IN ('box_confirmed', 'box_edited')
+        -- its picture may be saved in the same second, and is no answer
+        AND NOT l.same_press
+        -- nor is a suggested change of a box approved a moment before
+        AND l.change_request_id IS NULL
+        AND l.decided_by_id = g.decided_by_id
+        AND l.decided_at BETWEEN g.decided_at - INTERVAL '10 seconds' AND g.decided_at
+    WHERE g.status = 'one_box'
+    ORDER BY g.id, v.said_at, v.id, l.decided_at DESC NULLS LAST, l.id DESC
+),
+-- one karma per person and box, once: for the box or for a change of it, whichever was approved first. A confirmed box
+-- without its decision is known by the card only
 karma_box_suggestions AS (
-    SELECT s.player_id, s.decided_at, s.log_id, s.name
+    SELECT DISTINCT ON (s.player_id, COALESCE(s.box_id, s.id::text)) s.player_id, s.decided_at, s.log_id, s.name
     FROM (
-        SELECT DISTINCT ON (g.id) v.player_id, g.decided_at, l.id AS log_id, l.box_id, l.name
-        FROM puzzle_box_suggestion g
-        JOIN puzzle_box_suggestion_voice v ON v.suggestion_id = g.id
-            AND v.source IN ('player', 'duplicate_report') AND v.player_id IS NOT NULL
-        CROSS JOIN LATERAL jsonb_array_elements_text(g.puzzle_ids) suggested(puzzle_id)
-        LEFT JOIN (
-            SELECT l.id, l.action, l.decided_by_id, l.decided_at, l.box_id, l.name, l.same_press, unnest(l.puzzle_ids) AS puzzle_id
-            FROM karma_box_log l
-        ) l ON l.puzzle_id = suggested.puzzle_id
-            AND l.action IN ('box_confirmed', 'box_edited')
-            -- its picture may be saved in the same second, and is no answer
-            AND NOT l.same_press
-            AND l.decided_by_id = g.decided_by_id
-            AND l.decided_at BETWEEN g.decided_at - INTERVAL '10 seconds' AND g.decided_at
-        WHERE g.status = 'one_box'
-        ORDER BY g.id, v.said_at, v.id, l.decided_at DESC NULLS LAST, l.id DESC
+        SELECT b.id, b.player_id, b.decided_at, b.log_id, b.box_id, b.name
+        FROM karma_suggested_boxes b
+        UNION ALL
+        SELECT r.id, r.reporter_id, r.decided_at, l.id, r.puzzle_box_id::text, COALESCE(l.name, r.box_name)
+        FROM puzzle_box_change_request r
+        LEFT JOIN karma_box_log l ON l.action = 'box_edited' AND l.change_request_id = r.id::text
+        WHERE r.status = 'approved' AND r.reporter_id IS NOT NULL
     ) s
     LEFT JOIN karma_undone_boxes undone ON undone.box_id = s.box_id
     WHERE undone.box_id IS NULL {$boxSuggesterFilter}
+    ORDER BY s.player_id, COALESCE(s.box_id, s.id::text), s.decided_at, s.id
 ),
 -- duplicate reports closed by the answer about the box: one press, and the box is what was decided
 karma_reports_closed_by_box AS (

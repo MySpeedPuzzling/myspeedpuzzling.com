@@ -42,6 +42,12 @@ like the same work on a puzzle, backwards too - everything is read from the sugg
 - **Only a person's suggestion counts** (voices `player` and `duplicate_report`): nothing for what the nightly job found, for a
   card made of puzzles left out of another box, and for an answer other than "one box". Several people suggested it: the
   first one.
+- **One karma per person and box, once** (2026-12-29): for suggesting the box or a change of it, whichever was accepted first.
+  Stricter than for puzzles, where every accepted suggestion counts. A box is known by its id in the decision's row; a card
+  confirmed without a row counts by itself.
+- **A suggested change** (`puzzle_box_change_request`): approved it is the `box_edited` it led to, whose
+  `details.changeRequestId` names it - never guessed from the time. Declined it is `box_change_declined`, a decision like any
+  other. Done already, taken back or the box gone: nothing for anybody.
 - **No limit on edits**, like direct edits of a puzzle. An edit saved without a change writes no row, so it earns nothing.
 - **One press = 1, though it can write two rows.** The picture sent with a box is saved right after it as a `box_edited` of
   its own (only `image` differs from `details.before`, the same person's row of the same box at most 30 seconds before); a
@@ -49,7 +55,7 @@ like the same work on a puzzle, backwards too - everything is read from the sugg
   rows carry no mark for it, so it is recognised by that.
 - **Suggested and decided by the same person = 1**, like every own proposal. The suggestion belongs to the answer's row, never to
   the picture's, which may carry the same second (until 2026-12-29 such a box counted twice).
-- **A box undone** (`box_deleted`): undoing earns nothing. The suggester loses the point whoever undid it; the moderator
+- **A box undone** (`box_deleted`): undoing earns nothing. Whoever suggested it or a change of it loses the point whoever undid it; the moderator
   who undid it loses all they earned on that box themselves (also for a split, when either of its two boxes goes); what
   another moderator decided about it stays - it was their work.
 - A suggestion is tied to its box by the decision written in the same transaction. Confirmed onto a box that was there

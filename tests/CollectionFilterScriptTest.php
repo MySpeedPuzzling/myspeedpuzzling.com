@@ -340,6 +340,14 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame(['shown' => [], 'count' => '0', 'focus' => 'Lent out', 'said' => 'All back.', 'grey' => 0, 'inTheBox' => null], $facts['noneLeft']);
     }
 
+    public function testTheFrameOfTheFocusAfterUndoIsForTheKeyboard(): void
+    {
+        ['undoRing' => $facts] = $this->scenarios(['undoRing']);
+
+        self::assertSame([['p3', false, true], ['p2', false, true]], $facts['finger'], 'No black frame on the next name for a finger.');
+        self::assertSame([['p3', 'the browser decides', true], ['p2', 'the browser decides', true]], $facts['keys']);
+    }
+
     /**
      * assets/taken_off.js (docs/features/undo.md): the card that left at one tap comes back as it was, where it belongs
      * under the filter and the sort of the moment, and nothing else on the list moves.

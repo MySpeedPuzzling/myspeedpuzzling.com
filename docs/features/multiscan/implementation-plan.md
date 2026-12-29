@@ -196,7 +196,7 @@ teaser) in **all six locales** (121 keys each).
 
 ### Gotchas met while building
 - **Batch return needs a flush + clear per puzzle.** A return inserts a `lent_puzzle_transfer` that
-  points at the `lent_puzzle` row it deletes; the `LendingTransferCompleted` event dispatched inside
+  points at the `lent_puzzle` row it deletes; the `LendingTransfersCompleted` event dispatched inside
   the single handler flushes in a savepoint, after which the transfer still references the removed
   entity and the next flush reports it as "new". `ReturnLentPuzzlesHandler` flushes and clears the
   entity manager after every puzzle (see the comment there). Lend and borrow batches are unaffected.

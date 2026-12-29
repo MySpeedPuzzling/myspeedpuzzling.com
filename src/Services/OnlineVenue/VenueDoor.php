@@ -89,8 +89,19 @@ final readonly class VenueDoor
      */
     public function joinLinkNote(Competition $competition): null|string
     {
-        $door = $this->ofEvent($competition);
+        return self::noteOf($this->ofEvent($competition));
+    }
 
+    /**
+     * The same for an event this organisation is about to make: its venue's door, until the event gets its own
+     */
+    public function joinLinkNoteOfNextEvent(string $organizationId): null|string
+    {
+        return self::noteOf($this->venueRepository->findOfOrganization($organizationId)?->door());
+    }
+
+    private static function noteOf(null|VenueDoorPolicy $door): null|string
+    {
         return match (true) {
             $door === null => null,
             $door->who === VenueDoorWho::ListOnly => 'door_list',

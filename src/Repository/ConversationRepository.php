@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Repository;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Doctrine\AmongUuidsFunction;
 use SpeedPuzzling\Web\Entity\Conversation;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\SellSwapListItem;
@@ -91,14 +92,37 @@ readonly final class ConversationRepository
     }
 
     /**
-     * @return array<Conversation>
+     * Every chat about these listings (whatever its state), with its two people and its puzzle - in one statement.
+     *
+     * @param array<SellSwapListItem> $sellSwapListItems
+     * @return list<Conversation> in the order of the listings
      */
-    public function findAllByListItem(SellSwapListItem $sellSwapListItem): array
+    public function findAllByListItems(array $sellSwapListItems): array
     {
-        return $this->entityManager->getRepository(Conversation::class)
-            ->findBy([
-                'sellSwapListItem' => $sellSwapListItem,
-            ]);
+        if ($sellSwapListItems === []) {
+            return [];
+        }
+
+        $ids = array_map(static fn (SellSwapListItem $item): string => $item->id->toString(), array_values($sellSwapListItems));
+
+        /** @var list<Conversation> $conversations */
+        $conversations = $this->entityManager->createQueryBuilder()
+            ->select('conversation', 'initiator', 'recipient', 'puzzle', 'manufacturer')
+            ->from(Conversation::class, 'conversation')
+            ->leftJoin('conversation.initiator', 'initiator')
+            ->leftJoin('conversation.recipient', 'recipient')
+            ->leftJoin('conversation.puzzle', 'puzzle')
+            ->leftJoin('puzzle.manufacturer', 'manufacturer')
+            ->where('AMONG_UUIDS(IDENTITY(conversation.sellSwapListItem), :ids) = true')
+            ->setParameter('ids', AmongUuidsFunction::listOf($ids))
+            ->orderBy('conversation.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        $order = array_flip($ids);
+        usort($conversations, static fn (Conversation $a, Conversation $b): int => ($order[$a->sellSwapListItem?->id->toString() ?? ''] ?? 0) <=> ($order[$b->sellSwapListItem?->id->toString() ?? ''] ?? 0));
+
+        return $conversations;
     }
 
     public function findActiveByPlayersAndListing(Player $playerA, Player $playerB, SellSwapListItem $sellSwapListItem): null|Conversation

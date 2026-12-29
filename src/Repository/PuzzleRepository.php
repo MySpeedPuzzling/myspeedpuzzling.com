@@ -105,6 +105,23 @@ readonly final class PuzzleRepository
     }
 
     /**
+     * findByIds() where every one must be there.
+     *
+     * @param list<string> $puzzleIds
+     * @return list<Puzzle> in their order
+     * @throws PuzzleNotFound
+     */
+    public function getMany(array $puzzleIds): array
+    {
+        $puzzles = $this->findByIds($puzzleIds);
+
+        return array_map(
+            static fn (string $puzzleId): Puzzle => $puzzles[strtolower($puzzleId)] ?? throw new PuzzleNotFound(),
+            $puzzleIds,
+        );
+    }
+
+    /**
      * @return list<Puzzle>
      */
     public function findByManufacturer(Manufacturer $manufacturer): array

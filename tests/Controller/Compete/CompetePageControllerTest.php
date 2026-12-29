@@ -266,7 +266,8 @@ final class CompetePageControllerTest extends WebTestCase
         // ...and, as the event's organiser, the way to start the round on its waiting screen
         $start = $browser->getCrawler()->filter('[data-compete-screen="waiting"] [data-compete-organiser-start] a');
         self::assertSame('Start timer', $start->text());
-        self::assertSame('/en/manage-round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO, $start->attr('href'));
+        self::assertSame('/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/control', $start->attr('href'));
+        self::assertStringContainsString('in the Control room, then come back here.', $browser->getCrawler()->filter('[data-compete-organiser-start]')->text());
     }
 
     public function testOnlyTheEventsOrganisersAreOfferedTheStart(): void

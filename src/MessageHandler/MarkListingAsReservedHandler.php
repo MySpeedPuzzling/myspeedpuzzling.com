@@ -45,7 +45,7 @@ readonly final class MarkListingAsReservedHandler
             $reservedForPlayerId = $this->resolvePlayerFromInput($message->reservedForInput);
         }
 
-        $this->listingReservation->reserve($item, $reservedForPlayerId);
+        $this->listingReservation->reserve([$item], $reservedForPlayerId);
     }
 
     private function resolvePlayerFromInput(string $input): null|UuidInterface

@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Doctrine\AmongUuidsFunction;
 use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
@@ -126,6 +127,25 @@ readonly final class SecretPuzzleAccess
     public function pendingRevealAmong(array $puzzleIds): array
     {
         return array_fill_keys(array_keys($this->secretRows($puzzleIds, false)), true);
+    }
+
+    /**
+     * assertWritableBy() for all puzzles of one save - one statement; the first one refused, in their order, is the answer.
+     *
+     * @param array<string> $puzzleIds
+     *
+     * @throws PuzzleNotFound
+     * @throws PuzzleNotRevealedYet
+     */
+    public function assertAllWritableBy(array $puzzleIds, null|string $playerId): void
+    {
+        $secret = $this->secretRows($puzzleIds, false);
+
+        foreach ($puzzleIds as $puzzleId) {
+            if (isset($secret[strtolower($puzzleId)])) {
+                $this->assertWritableBy($puzzleId, $playerId);
+            }
+        }
     }
 
     /**
@@ -332,7 +352,7 @@ WHERE p.id = ANY(CAST(:puzzleIds AS uuid[]))
     AND {$nameHidden}
 SQL,
             [
-                'puzzleIds' => '{' . implode(',', $puzzleIds) . '}',
+                'puzzleIds' => AmongUuidsFunction::listOf($puzzleIds),
                 'now' => $this->clock->now()->format('Y-m-d H:i:s'),
             ],
         );

@@ -2647,6 +2647,8 @@ Replaces "Format chips / an 'Organisation' level above series" - the level is bu
 
 ## Series, edition and event pages (`docs/features/events-page/detail-pages.md`)
 
+- [ ] The "Photos" card (`event_parts/_photos_card.html.twig`) in German at 320 px breaks "Veranstaltu / ng" without a
+      hyphen: its button should go under the text there.
 - [ ] An organiser-only hint on long spans without rounds ("add a round per night"), so a month-long online event
       stops reading as "Ongoing" with no dates.
 - [ ] BreadcrumbList JSON-LD for the crumbs of the three pages (the crumbs are plain links today).
@@ -4274,8 +4276,8 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 - [ ] A long collection holds every row on the page: a list whose page does not grow with the collection or with the scrolling
 - [ ] With it: right after a note was added in "Your copy" the row's "Remove from …" does not ask first, only after a reload
       (nothing is lost, the server refuses)
-- [ ] Lend, Return, Sold, Reserve and "off the sell/swap list" still save once per puzzle, so at most 500 at once: one save and
-      one event for all like Copy, with exactly the same notifications
+- [ ] Sold, Reserve, Unreserve and "off the sell/swap list": send the live messages of the chats after the commit, then more than
+      500 at once can be allowed
 
 ## Lists behind ⋯ (DESIGN.md "The List Rule", `assets/action_list.js`, 2026-12-24)
 

@@ -72,17 +72,17 @@ readonly final class MarkPuzzleAsSoldOrSwappedHandler
         // Asks for the listing close before it goes: sold to the buyer who asked (named, or nobody named while it was
         // reserved for them), unavailable for everybody else - a name typed by hand is somebody else
         $this->listingRequestCloser->listingsGoing([$item], isSale: $buyerName === null, soldTo: $buyerPlayer);
-        $sale = $this->recordSale($item, $buyerPlayer, $buyerName);
+        $sales = $this->recordSales([$item], $buyerPlayer, $buyerName);
 
         $puzzleId = $item->puzzle->id->toString();
         $soldList = $message->soldListId === null ? null : $this->soldListOf($item->player, $message->soldListId);
 
         $atHome = $this->removeEverywhere(
-            $item,
-            $sale,
-            HowPuzzleLeft::fromListing($item->listingType, $message->howForBoth),
+            [$item],
+            $sales,
+            $message->howForBoth,
             $message->keepInCollection,
-        );
+        )[0];
 
         if ($soldList !== null) {
             ($this->addPuzzleToCollection)(new AddPuzzleToCollection(
@@ -112,60 +112,70 @@ readonly final class MarkPuzzleAsSoldOrSwappedHandler
     }
 
     /**
-     * The sold/swapped history row and the conversations' system message. Kept apart from removeEverywhere() for the
-     * batch (MarkPuzzlesAsSoldOrSwappedHandler): the message sender flushes, and a flush must not meet a conversation
-     * whose listing an earlier step of the same batch already deleted.
+     * The sold/swapped history rows and the conversations' system message. Kept apart from removeEverywhere(): the message
+     * sender flushes, and a flush must not meet a conversation whose listing was already deleted.
+     *
+     * @param list<SellSwapListItem> $items listings of one seller
+     * @return list<SoldSwappedItem> in the order of the listings
      */
-    public function recordSale(SellSwapListItem $item, null|Player $buyerPlayer, null|string $buyerName): SoldSwappedItem
+    public function recordSales(array $items, null|Player $buyerPlayer, null|string $buyerName): array
     {
-        // Create history record (TransactionCompleted domain event is dispatched from entity after flush). The listing is
-        // deleted below: its price (at this moment) with the list's currency, when it was listed and its condition live on in the sale (AI-92)
-        $soldSwappedItem = new SoldSwappedItem(
-            Uuid::uuid7(),
-            $item->player,
-            $item->puzzle,
-            $buyerPlayer,
-            $buyerName,
-            $item->listingType,
-            $item->price,
-            $this->clock->now(),
-            listedAt: $item->addedAt,
-            condition: $item->condition,
-            currency: $item->price !== null ? $item->player->sellSwapListSettings?->shownCurrency() : null,
-        );
+        $sales = [];
 
-        $this->soldSwappedItemRepository->save($soldSwappedItem);
+        foreach ($items as $item) {
+            // Create history record (TransactionCompleted domain event is dispatched from entity after flush). The listing is
+            // deleted below: its price (at this moment) with the list's currency, when it was listed and its condition live on in the sale (AI-92)
+            $sale = new SoldSwappedItem(
+                Uuid::uuid7(),
+                $item->player,
+                $item->puzzle,
+                $buyerPlayer,
+                $buyerName,
+                $item->listingType,
+                $item->price,
+                $this->clock->now(),
+                listedAt: $item->addedAt,
+                condition: $item->condition,
+                currency: $item->price !== null ? $item->player->sellSwapListSettings?->shownCurrency() : null,
+            );
 
-        // Send system messages BEFORE deleting the item (deletion nullifies FK on conversations)
-        $this->systemMessageSender->sendToAllConversations(
-            $item,
-            SystemMessageType::ListingSold,
-            $buyerPlayer?->id,
-        );
+            $this->soldSwappedItemRepository->save($sale);
+            $sales[] = $sale;
+        }
 
-        return $soldSwappedItem;
+        // Send system messages BEFORE deleting the items (deletion nullifies FK on conversations)
+        $this->systemMessageSender->sendAboutListings($items, SystemMessageType::ListingSold, $buyerPlayer?->id);
+
+        return $sales;
     }
 
     /**
-     * The listing leaves the sell/swap list with its public photos; what happens at home - one copy less, the puzzle
-     * gone into "Previously owned", or nothing - is SoldCopyLeavesHome's (call it after recordSale(), whose sender
+     * The listings leave the sell/swap list with their public photos; what happens at home - one copy less, the puzzle
+     * gone into "Previously owned", or nothing - is SoldCopyLeavesHome's (call it after recordSales(), whose sender
      * flushes).
+     *
+     * @param list<SellSwapListItem> $items
+     * @param list<SoldSwappedItem> $sales what recordSales() made of them
+     * @return list<SaleAtHome> in the order of the sales
      */
     public function removeEverywhere(
-        SellSwapListItem $item,
-        SoldSwappedItem $sale,
-        HowPuzzleLeft $how,
+        array $items,
+        array $sales,
+        null|HowPuzzleLeft $howForBoth,
         bool $keepInCollection = false,
-    ): SaleAtHome {
-        // The chats about it stay; their link goes before a later flush of this request meets the deleted listing
-        foreach ($this->conversationRepository->findAllByListItem($item) as $conversation) {
+    ): array {
+        // The chats about them stay; their link goes before a later flush of this request meets the deleted listing
+        foreach ($this->conversationRepository->findAllByListItems($items) as $conversation) {
             $conversation->listingLeft();
         }
 
-        $this->listingPhotosGoing->listingsGoing([$item]);
-        $this->sellSwapListItemRepository->delete($item);
+        $this->listingPhotosGoing->listingsGoing($items);
 
-        return $this->soldCopyLeavesHome->afterSale($sale, $how, $keepInCollection);
+        foreach ($items as $item) {
+            $this->sellSwapListItemRepository->delete($item);
+        }
+
+        return $this->soldCopyLeavesHome->afterSales($sales, $howForBoth, $keepInCollection);
     }
 
     /**

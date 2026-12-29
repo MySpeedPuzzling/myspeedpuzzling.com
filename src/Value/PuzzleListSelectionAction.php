@@ -39,10 +39,13 @@ enum PuzzleListSelectionAction: string
         return $list->streamTargets() !== null && ($this === self::Remove || $this === self::Sold);
     }
 
-    // Only taking cards off a list is one step for all of them; a listing and a loan go one by one, each telling somebody
     public function maxPuzzles(PuzzleList $list): int
     {
-        return $this === self::Remove && $list !== PuzzleList::SellSwap ? PuzzleSelection::MAX_PUZZLES : PuzzleSelection::MAX_ONE_BY_ONE;
+        return match ($list) {
+            PuzzleList::SellSwap => PuzzleSelection::MAX_LISTINGS,
+            PuzzleList::LendBorrow => PuzzleSelection::MAX_LOANS,
+            default => PuzzleSelection::MAX_PUZZLES,
+        };
     }
 
     // The translation keys of this action on that list: puzzle_selection.<list>.<action>.*

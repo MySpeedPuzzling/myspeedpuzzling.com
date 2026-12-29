@@ -540,8 +540,11 @@ final class EventWizardOnlineEveningController extends AbstractController
             'organization' => $organization,
             'prefill' => $prefill,
             'like' => $like,
-            // The door comes along: one that lets in only the organiser's list turns the join link off for everybody
-            'door_lets_only_the_list' => $like !== null && $this->venueDoor->joinLinkNote($this->competitionRepository->get($like->competitionId)) === 'door_list',
+            // A door that lets in only the organiser's list turns the join link off for everybody: the last event's comes
+            // along, the first evening has the venue's own
+            'door_lets_only_the_list' => ($like !== null
+                ? $this->venueDoor->joinLinkNote($this->competitionRepository->get($like->competitionId))
+                : $this->venueDoor->joinLinkNoteOfNextEvent($organization->id)) === 'door_list',
             'zone' => $zone,
             'zone_assumed' => $form->has('timezone') === false && RoundTimezone::isAssumed(null, CountryCode::fromCode($organization->countryCode)?->name),
             'max_rounds' => OnlineEveningFormData::MAX_ROUNDS,

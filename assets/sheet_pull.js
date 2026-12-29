@@ -11,8 +11,8 @@
 import { horizontalScrollerOf } from './native_horizontal_scroll.js';
 import { isDimAsBefore } from './native_window_dim.js';
 
-// A pull this far (px), or a flick this fast (px/ms) after at least FLICK_MIN px, closes it. The finger moves SLOP px down
-// before it takes the sheet with it
+// A pull this far (px), or a flick this fast (px/ms) after at least FLICK_MIN px, closes it, counted as the sheet is seen to
+// move. The finger moves SLOP px down before it takes the sheet with it
 export const CLOSE_DISTANCE = 96;
 export const FLICK_VELOCITY = 0.6;
 export const FLICK_MIN = 24;
@@ -40,8 +40,9 @@ export const isStill = (win = window) => win.matchMedia('(prefers-reduced-motion
  *
  * @param {Array<[number, number]>} way where the finger was and when: [px, ms] of every move
  * @param {number} lifted ms
+ * @param {number} at where it lifted, px. Its way back up is told by the moves alone: Android tells a fast one some pixels ahead
  */
-export function isFlick(way, lifted) {
+export function isFlick(way, lifted, at = way[way.length - 1]?.[0]) {
     const last = way.length - 1;
 
     if (last < 1 || way[last][0] < way[last - 1][0]) {
@@ -50,7 +51,7 @@ export function isFlick(way, lifted) {
 
     // The last step always: a page that hangs hears of the finger too seldom
     return way.slice(0, last).some(([y, time], step) => (step === last - 1 || time >= lifted - FLICK_MS)
-        && lifted > time && (way[last][0] - y) / (lifted - time) > FLICK_VELOCITY);
+        && lifted > time && (at - y) / (lifted - time) > FLICK_VELOCITY);
 }
 
 /** Whether the finger that starts here belongs to something inside the sheet */
@@ -207,8 +208,8 @@ export class SheetPull {
             return;
         }
 
-        const [{ clientX, clientY }] = event.touches;
-        this.drag = { startX: clientX, startY: clientY, y: 0, way: [], moving: false, grip };
+        const [{ clientX, clientY, identifier }] = event.touches;
+        this.drag = { finger: identifier, startX: clientX, startY: clientY, y: 0, way: [[clientY, event.timeStamp]], moving: false, grip };
     };
 
     move = (event) => {
@@ -230,6 +231,8 @@ export class SheetPull {
             }
 
             if (pull < SLOP) {
+                drag.way.push([y, event.timeStamp]);
+
                 // The content under it is not at its top: it would start to scroll and not let go any more
                 if (drag.grip && event.cancelable) {
                     event.preventDefault();
@@ -239,7 +242,15 @@ export class SheetPull {
             }
 
             drag.moving = true;
-            drag.startY = y;
+
+            if (isPageAsBefore(this.win.document)) {
+                drag.startY = y;
+                drag.way = [];
+            } else {
+                // The sheet goes to the finger at once: a page that hung hears of a whole flick in a single move
+                drag.startY += SLOP;
+            }
+
             clearTimeout(this.timer);
             this.sheet.style.transition = 'none';
             this.dim.starts(this.sheet);
@@ -260,7 +271,8 @@ export class SheetPull {
             return;
         }
 
-        const closes = drag.y > CLOSE_DISTANCE || (drag.y > FLICK_MIN && isFlick(drag.way, event.timeStamp));
+        const { y, flicked } = this.lifted(drag, event);
+        const closes = y > CLOSE_DISTANCE || (y > FLICK_MIN && flicked);
 
         if (closes && this.close() !== false) {
             // It goes down from here by its own style of a closed sheet
@@ -274,6 +286,20 @@ export class SheetPull {
         this.sheet.style.transform = '';
         this.timer = setTimeout(this.reset, SLIDE_MS);
     };
+
+    /**
+     * Where the finger lifted takes the place of its last move: a busy page misses the last ones, and Android tells a fast move
+     * some pixels ahead of the finger. The sheet itself does not go there, it leaves or springs back from where it is seen
+     */
+    lifted({ finger, startY, y, way }, { changedTouches, timeStamp }) {
+        const at = Array.from(changedTouches ?? []).find(({ identifier }) => identifier === finger)?.clientY;
+
+        if (at === undefined || isPageAsBefore(this.win.document)) {
+            return { y, flicked: isFlick(way, timeStamp) };
+        }
+
+        return { y: Math.max(0, at - startY), flicked: isFlick(way, timeStamp, at) };
+    }
 
     reset = () => {
         this.rests();

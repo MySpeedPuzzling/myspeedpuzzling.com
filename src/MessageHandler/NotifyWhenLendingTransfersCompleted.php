@@ -9,15 +9,16 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Entity\Notification;
-use SpeedPuzzling\Web\Events\LendingTransferCompleted;
+use SpeedPuzzling\Web\Events\LendingTransfersCompleted;
 use SpeedPuzzling\Web\Repository\LentPuzzleTransferRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Value\LendingTransfer;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\TransferType;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
-readonly final class NotifyWhenLendingTransferCompleted
+readonly final class NotifyWhenLendingTransfersCompleted
 {
     public function __construct(
         private LentPuzzleTransferRepository $transferRepository,
@@ -27,53 +28,52 @@ readonly final class NotifyWhenLendingTransferCompleted
     ) {
     }
 
-    public function __invoke(LendingTransferCompleted $event): void
+    public function __invoke(LendingTransfersCompleted $event): void
     {
-        // A club's loan tells nobody for now: every notification below names a player as the owner
-        // (docs/features/collections/organization-collections.md O18)
-        if ($event->organizationId !== null) {
-            return;
+        foreach ($event->transfers as $transfer) {
+            // A club's loan tells nobody for now: every notification below names a player as the owner
+            // (docs/features/collections/organization-collections.md O18)
+            if ($transfer->organizationId === null) {
+                $this->notify($transfer);
+            }
         }
+    }
 
-        $transfer = $this->transferRepository->get($event->transferId->toString());
-        $playersToNotify = $this->determineRecipientsAndTypes($event);
-
-        foreach ($playersToNotify as $notificationData) {
-            $player = $this->playerRepository->get($notificationData['playerId']->toString());
-
-            $notification = new Notification(
+    private function notify(LendingTransfer $transfer): void
+    {
+        foreach ($this->determineRecipientsAndTypes($transfer) as $notificationData) {
+            $this->entityManager->persist(new Notification(
                 Uuid::uuid7(),
-                $player,
+                $this->playerRepository->get($notificationData['playerId']->toString()),
                 $notificationData['type'],
                 $this->clock->now(),
                 null,
-                $transfer,
-            );
-
-            $this->entityManager->persist($notification);
+                // Not in the database yet, known to the unit of work: no query
+                $this->transferRepository->get($transfer->transferId->toString()),
+            ));
         }
     }
 
     /**
      * @return array<array{playerId: UuidInterface, type: NotificationType}>
      */
-    private function determineRecipientsAndTypes(LendingTransferCompleted $event): array
+    private function determineRecipientsAndTypes(LendingTransfer $transfer): array
     {
         $result = [];
-        $acting = $event->actingPlayerId;
+        $acting = $transfer->actingPlayerId;
 
-        switch ($event->transferType) {
+        switch ($transfer->transferType) {
             case TransferType::InitialLend:
                 // Owner-initiated (lending to someone) → notify borrower
-                if ($event->ownerPlayerId !== null && $acting->equals($event->ownerPlayerId) && $event->toPlayerId !== null) {
+                if ($transfer->ownerPlayerId !== null && $acting->equals($transfer->ownerPlayerId) && $transfer->toPlayerId !== null) {
                     $result[] = [
-                        'playerId' => $event->toPlayerId,
+                        'playerId' => $transfer->toPlayerId,
                         'type' => NotificationType::PuzzleLentToYou,
                     ];
-                } elseif ($event->ownerPlayerId !== null && !$acting->equals($event->ownerPlayerId)) {
+                } elseif ($transfer->ownerPlayerId !== null && !$acting->equals($transfer->ownerPlayerId)) {
                 // Borrower-initiated (borrowing from someone) → notify owner
                     $result[] = [
-                        'playerId' => $event->ownerPlayerId,
+                        'playerId' => $transfer->ownerPlayerId,
                         'type' => NotificationType::PuzzleBorrowedFromYou,
                     ];
                 }
@@ -81,28 +81,28 @@ readonly final class NotifyWhenLendingTransferCompleted
 
             case TransferType::Pass:
                 // Notify previous holder if they are not the actor
-                if ($event->fromPlayerId !== null && !$acting->equals($event->fromPlayerId)) {
+                if ($transfer->fromPlayerId !== null && !$acting->equals($transfer->fromPlayerId)) {
                     $result[] = [
-                        'playerId' => $event->fromPlayerId,
+                        'playerId' => $transfer->fromPlayerId,
                         'type' => NotificationType::PuzzlePassedFromYou,
                     ];
                 }
                 // Notify new holder if they are not the actor
-                if ($event->toPlayerId !== null && !$acting->equals($event->toPlayerId)) {
+                if ($transfer->toPlayerId !== null && !$acting->equals($transfer->toPlayerId)) {
                     $result[] = [
-                        'playerId' => $event->toPlayerId,
+                        'playerId' => $transfer->toPlayerId,
                         'type' => NotificationType::PuzzlePassedToYou,
                     ];
                 }
                 // Notify owner if they are not the actor and not already notified as from/to
                 if (
-                    $event->ownerPlayerId !== null &&
-                    !$acting->equals($event->ownerPlayerId) &&
-                    ($event->fromPlayerId === null || !$event->ownerPlayerId->equals($event->fromPlayerId)) &&
-                    ($event->toPlayerId === null || !$event->ownerPlayerId->equals($event->toPlayerId))
+                    $transfer->ownerPlayerId !== null &&
+                    !$acting->equals($transfer->ownerPlayerId) &&
+                    ($transfer->fromPlayerId === null || !$transfer->ownerPlayerId->equals($transfer->fromPlayerId)) &&
+                    ($transfer->toPlayerId === null || !$transfer->ownerPlayerId->equals($transfer->toPlayerId))
                 ) {
                     $result[] = [
-                        'playerId' => $event->ownerPlayerId,
+                        'playerId' => $transfer->ownerPlayerId,
                         'type' => NotificationType::YourPuzzleWasPassed,
                     ];
                 }
@@ -110,15 +110,15 @@ readonly final class NotifyWhenLendingTransferCompleted
 
             case TransferType::Return:
                 // Holder returned the puzzle → notify owner
-                if ($event->fromPlayerId !== null && $acting->equals($event->fromPlayerId) && $event->ownerPlayerId !== null) {
+                if ($transfer->fromPlayerId !== null && $acting->equals($transfer->fromPlayerId) && $transfer->ownerPlayerId !== null) {
                     $result[] = [
-                        'playerId' => $event->ownerPlayerId,
+                        'playerId' => $transfer->ownerPlayerId,
                         'type' => NotificationType::PuzzleReturnedToYou,
                     ];
-                } elseif ($event->fromPlayerId !== null && !$acting->equals($event->fromPlayerId)) {
+                } elseif ($transfer->fromPlayerId !== null && !$acting->equals($transfer->fromPlayerId)) {
                 // Owner took back the puzzle → notify holder
                     $result[] = [
-                        'playerId' => $event->fromPlayerId,
+                        'playerId' => $transfer->fromPlayerId,
                         'type' => NotificationType::PuzzleTakenBack,
                     ];
                 }

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\EventWizard;
 
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\ChangeOnlineVenueDoor;
 use SpeedPuzzling\Web\Message\SetUpOnlineVenue;
 use SpeedPuzzling\Web\Tests\DataFixtures\EventsPageFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
@@ -15,6 +16,9 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\VenueDoorPasscode;
+use SpeedPuzzling\Web\Value\VenueDoorPolicy;
+use SpeedPuzzling\Web\Value\VenueDoorWho;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -100,7 +104,14 @@ final class EventWizardOnlineEveningTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-online-evening-more] select[name="' . self::FORM . '[series]"] option[value="' . OrganizationFixture::SERIES_RIVERBEND_VIRTUAL . '"]'));
         self::assertSelectorExists('template[data-online-evening-target="template"]');
         self::assertSelectorTextContains('[data-event-wizard-publish]', 'Publish');
-        self::assertSelectorTextContains('[data-online-evening-defaults]', 'Online timing');
+        self::assertSelectorTextContains('[data-online-evening-defaults]', 'with automatic results and the join link.');
+        // The venue's own door lets only the list in: nobody would join by the link, so the first evening does not promise it
+        $listOnly = new VenueDoorPolicy(VenueDoorWho::ListOnly, VenueDoorPasscode::Everyone, false, 0, true);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ChangeOnlineVenueDoor(OrganizationFixture::ORGANIZATION_RIVERBEND, $listOnly));
+        $line = $this->browser->request('GET', self::URL)->filter('[data-online-evening-defaults]')->text();
+        self::assertStringStartsWith('Every round gets online timing with automatic results. ', $line);
+        self::assertStringNotContainsString('join link', $line);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ChangeOnlineVenueDoor(OrganizationFixture::ORGANIZATION_RIVERBEND, VenueDoorPolicy::balanced()));
         $draftId = (string) $crawler->filter('input[name="' . self::FORM . '[draftId]"]')->attr('value');
         self::assertTrue(Uuid::isValid($draftId));
 

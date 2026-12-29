@@ -43,15 +43,21 @@ $loading-slow: 10s;
     max-height: calc(100dvh - var(--header-height, 0px));
     overflow-y: clip;
 
-    // Above whatever lies on the end of the screen, wherever the shapes begin: at the top of a list that is half way down.
-    // Over the last shapes, as everywhere: as much up as they are high
+    // The words lie over the shapes, above whatever lies on the end of the screen - and never higher than the shapes begin, which at the
+    // top of a list is half way down
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+
+    > .ls-shapes,
+    > .ls-slow { grid-area: 1 / 1; }
+
     > .ls-slow {
         position: sticky;
         right: auto;
         bottom: 7rem;
         left: auto;
+        align-self: end;
         height: 100px;
-        margin-top: -100px;
 
         // No shape looks out under them
         &::after {

@@ -7,7 +7,11 @@
 {% block content %}
     <div {{ stimulus_controller('call-measurement-phone', {url: path('admin_call_measurement_run'), csrfToken: csrf_token('official_results'), detector: detector_assets}) }} data-turbo="false">
         <h1 class="h4">Call measurement</h1>
-        <p class="alert alert-danger" data-call-measurement-phone-target="error" hidden></p>
+        <div class="mb-3" role="alert" data-call-measurement-phone-target="error" hidden>
+            {% embed '_notice.html.twig' with {kind: 'problem'} only %}
+                {% block body %}<p data-call-measurement-phone-target="errorText"></p>{% endblock %}
+            {% endembed %}
+        </div>
 
         <form data-call-measurement-phone-target="setup" data-action="call-measurement-phone#start">
             <p>Unplug the phone, put it on its stand above the table, brightness at half. Open <strong>/admin/call/pictures</strong> on a computer first. Nothing filmed here is kept.</p>

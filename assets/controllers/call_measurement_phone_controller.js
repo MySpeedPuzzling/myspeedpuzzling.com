@@ -28,7 +28,7 @@ const SMALL = { width: 320, height: 180 };
  * camera and receives the step's pictures. Nothing it films is kept or uploaded: pictures are counted and let go.
  */
 export default class extends Controller {
-    static targets = ['setup', 'mode', 'codec', 'detection', 'battery', 'running', 'video', 'line', 'step', 'pictures', 'result', 'text', 'batteryAfter', 'error', 'copied'];
+    static targets = ['setup', 'mode', 'codec', 'detection', 'battery', 'running', 'video', 'line', 'step', 'pictures', 'result', 'text', 'batteryAfter', 'error', 'errorText', 'copied'];
 
     static values = { url: String, csrfToken: String, detector: Object };
 
@@ -620,6 +620,6 @@ export default class extends Controller {
 
     fail(e) {
         this.errorTarget.hidden = false;
-        this.errorTarget.textContent = e?.message ?? String(e);
+        this.errorTextTarget.textContent = e?.message ?? String(e);
     }
 }

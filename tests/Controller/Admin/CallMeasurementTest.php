@@ -128,6 +128,8 @@ final class CallMeasurementTest extends WebTestCase
         $this->overrideFeatureFlagEnv('ONLINE_CALL_MEASUREMENT', true);
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        // The pool is on disk: a run that a broken test left open is none of this one's
+        self::getContainer()->get('call_measurement_cache')->clear();
 
         return $browser;
     }

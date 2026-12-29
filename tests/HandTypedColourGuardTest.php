@@ -52,6 +52,7 @@ final class HandTypedColourGuardTest extends TestCase
         'assets/styles/components/_code.scss' => 'the colours of code',
         // Drawn on a canvas, where our styles do not reach
         'assets/photo_position.js' => 'a picture drawn on a canvas',
+        'assets/online/call_measurement_pictures.js' => 'a picture drawn on a canvas',
         'assets/result_picture/' => 'a picture drawn on a canvas',
         'assets/controllers/result_picture_controller.js' => 'a picture drawn on a canvas',
         'assets/controllers/result_hero_controller.js' => 'a picture drawn on a canvas',

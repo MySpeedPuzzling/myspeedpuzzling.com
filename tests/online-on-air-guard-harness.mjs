@@ -470,7 +470,7 @@ const scenarios = {
         const fake = {
             document: { documentElement: { style: { setProperty: (k, v) => props.set(k, v), removeProperty: (k) => props.delete(k) } } },
             getComputedStyle: (element) => ({ bottom: element.bottom }),
-            ResizeObserver: class { constructor(fn) { resized = fn; } observe() {} disconnect() { resized = null; } },
+            ResizeObserver: class { constructor(fn) { resized = fn; } observe(element, options) { assert.equal(options?.box, 'border-box', 'its padding over the home indicator counts'); } disconnect() { resized = null; } },
             MutationObserver: class { constructor(fn) { mutated = fn; } observe() {} disconnect() { mutated = null; } },
             addEventListener: (type, fn) => listeners.set(type, fn),
             removeEventListener: (type) => listeners.delete(type),

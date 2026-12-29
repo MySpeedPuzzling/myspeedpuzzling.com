@@ -35,6 +35,7 @@ final class RoundRevealMomentComputedOnlyHereTest extends TestCase
         'src/Query/GetBadges.php' => 'The achievements earned with a time: badge rows stamped within minutes after the time was saved - no round, no reveal moment.',
         'src/Value/PageAnchor.php' => 'A form that leads to a place on a page: the place is kept for the next page for a minute - no round, no reveal moment.',
         'src/Value/RecapProgress.php' => 'Whether a recap is opened right after the time was saved (the level-up celebration) - no round, no reveal moment.',
+        'src/Services/SearchWords.php' => 'The search\'s word list is built again once it is 15 minutes old - the age of a cache, no reveal moment; what a repaired text finds is asked of the normal search with its own secrecy.',
         'src/Services/Sandbox/SandboxPeople.php' => 'Sandbox only: made-up players\' sign-up moments - no round, no reveal moment.',
         'src/Query/GetStoreSubscriptionsToReconcile.php' => 'In-app store billing reconcile: a store notification still unprocessed after 10 minutes counts as stuck - no round, no reveal moment.',
         'src/Query/Revenue/GetStoreReferralPayoutWork.php' => 'Referral shares of store payments: a payment recorded up to 15 minutes before its referral still counts - no round, no reveal moment.',

@@ -96,7 +96,7 @@
                                         {% endif %}
                                         {% if subscription.cancelling and subscription.status != 'ended' %}<span class="text-muted">· won't renew</span>{% endif %}
                                     </span>
-                                    {% if subscription.player_id %}<span title="Where the player signed up">signed up: {{ include('admin/_registered_from.html.twig', {registered_from: subscription.player_registered_from}) }}</span>{% endif %}
+                                    {% if subscription.player_id %}{{ include('admin/_registered_from.html.twig', {registered_at: subscription.player_registered_at, registered_from: subscription.player_registered_from}) }}{% endif %}
                                     {% if subscription.store_subscription_id %}<a href="{{ path('admin_store_subscription_detail', {storeSubscriptionId: subscription.store_subscription_id}) }}">Detail</a>{% endif %}
                                 </div>
                             </li>
@@ -121,7 +121,7 @@
                                 <div class="d-flex flex-wrap text-muted" style="column-gap: .875rem">
                                     <span class="text-nowrap">{{ payment.paid_at|format_datetime(pattern: 'd MMM, HH:mm', timezone: 'Europe/Prague') }}</span>
                                     <span class="text-body">{{ kinds[payment.kind] ?? payment.kind }}{% if payment.billing_interval %} · {{ payment.billing_interval == 'year' ? 'yearly' : 'monthly' }}{% endif %}</span>
-                                    {% if payment.player_id %}<span title="Where the player signed up">signed up: {{ include('admin/_registered_from.html.twig', {registered_from: payment.player_registered_from}) }}</span>{% endif %}
+                                    {% if payment.player_id %}{{ include('admin/_registered_from.html.twig', {registered_at: payment.player_registered_at, registered_from: payment.player_registered_from}) }}{% endif %}
                                     {% if payment.currency != 'CZK' %}<span class="ms-auto text-nowrap">{{ (payment.platform != 'web' and payment.currency in store_whole_currencies ? payment.amount : payment.amount / 100)|price_in(payment.currency) }}</span>{% endif %}
                                 </div>
                             </li>

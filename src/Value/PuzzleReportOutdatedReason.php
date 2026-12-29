@@ -16,6 +16,8 @@ enum PuzzleReportOutdatedReason: string
     case PuzzlesGone = 'puzzles_gone';
     // A change request whose every proposed value the puzzle has already
     case AlreadyApplied = 'already_applied';
+    // A change request the player who suggested it took back (WithdrawPuzzleChangeRequest)
+    case Withdrawn = 'withdrawn';
 
     public function label(): string
     {
@@ -23,6 +25,7 @@ enum PuzzleReportOutdatedReason: string
             self::AlreadyMerged => 'Already merged',
             self::PuzzlesGone => 'Puzzles no longer exist',
             self::AlreadyApplied => 'Already applied',
+            self::Withdrawn => 'Taken back by the player',
         };
     }
 }

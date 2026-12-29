@@ -2007,6 +2007,7 @@ competition_referees:
   "puzzle_report":
     "change_approved": "Deine vorgeschlagene Änderung wurde genehmigt"
     "change_rejected": "Deine vorgeschlagene Änderung wurde abgelehnt"
+    "change_already_applied": "Dein Vorschlag wurde geschlossen: Dieses Puzzle hat die Angaben schon. Danke!"
     "merge_approved": "Deine Duplikat-Meldung wurde genehmigt und die Puzzles wurden zusammengeführt"
     "merge_rejected": "Deine Duplikat-Meldung wurde abgelehnt"
   "conversation_request":
@@ -4453,18 +4454,25 @@ badges:
     "login_required": "Bitte melde dich an, um eine Änderung vorzuschlagen."
     "no_changes": "Es wurden keine Änderungen vorgenommen. Bitte ändere mindestens ein Feld vor dem Absenden."
     "no_valid_duplicates": "Du kannst ein Puzzle nicht als Duplikat von sich selbst melden. Bitte wähle ein anderes Puzzle."
-    "pending_proposal_fields": "Ein anderer Vorschlag für %fields% wartet bereits auf Überprüfung, deshalb wurde deine Änderung dort nicht gesendet. Das Feld zeigt jetzt, was das Puzzle hat - sende das Formular erneut, um den Rest vorzuschlagen."
     "validation_error": "Bitte behebe die Fehler und versuche es erneut."
   "reported_same":
-    "propose": "Wir prüfen gerade, ob das dasselbe Puzzle ist wie %puzzles%. Du kannst trotzdem Änderungen vorschlagen. Wenn wir sie zusammenführen, geht dein Vorschlag mit."
+    "propose": "Wir prüfen gerade, ob das dasselbe Puzzle ist wie %puzzles%. Du kannst trotzdem Änderungen vorschlagen. Wenn wir sie zusammenführen, bleibt dein Vorschlag erhalten."
     "report": "Wir prüfen schon, ob das dasselbe Puzzle ist wie %puzzles%. Kennst du noch eins? Melde es hier."
-  "locked":
-    "waiting": "Wartet auf Überprüfung: %value%"
-    "show_pending": "Ansehen, was wartet"
+  "waiting":
+    "value": "Wartet auf Überprüfung: %value%"
+    "own_value": "Dein Vorschlag wartet auf Überprüfung: %value%."
+    "named": "%name%: %value%"
     "new_photo": "ein neues Foto"
-    "no_codes": "keiner"
     "ean_absent": "kein Strichcode auf der Schachtel"
     "no_artists": "kein Künstler"
+    "send_yours_too": "Wo schon etwas wartet, kannst du trotzdem deinen eigenen Vorschlag senden: Der Moderator sieht beide."
+    "already": "Das wartet schon auf Überprüfung: %value%. Du musst nichts weiter senden. Danke!"
+    "rest_filed": "Nicht noch einmal gesendet, weil es schon wartete: %fields%."
+    "too_many": "%count% deiner Vorschläge für dieses Puzzle warten auf Überprüfung. Sobald ein Moderator sie angesehen hat, kannst du weitere senden. Danke für deine Hilfe!"
+    "take_back": "Zurückziehen"
+    "take_back_question": "Deinen Vorschlag zurückziehen? Er wird ganz zurückgezogen: %fields%."
+    "taken_back": "Dein Vorschlag ist zurückgezogen."
+    "decided_meanwhile": "Ein Moderator hat gerade über diesen Vorschlag entschieden, er lässt sich nicht mehr zurückziehen."
   "form":
     "brand": "Marke"
     "brand_help": "Nicht in der Liste oder falsch geschrieben? Gib den richtigen Namen der Marke ein, um sie hinzuzufügen."
@@ -4511,7 +4519,7 @@ badges:
     "submit_changes": "Änderungen einreichen"
     "submit_duplicate": "Als Duplikat melden"
   "propose_changes":
-    "description": "Schlage Korrekturen oder Verbesserungen für die Informationen dieses Puzzles vor. Alle Änderungen werden von einem Administrator überprüft."
+    "description": "Was ist falsch oder fehlt? Jeder Vorschlag wird von einem Moderator geprüft."
   "report_duplicate":
     "description": "Melde, dass dieses Puzzle ein Duplikat eines anderen Puzzles ist. Ein Administrator wird prüfen und die Einträge zusammenführen, falls bestätigt."
     "max_puzzles_info": "Du kannst bis zu %max% Puzzles gleichzeitig als Duplikate melden."

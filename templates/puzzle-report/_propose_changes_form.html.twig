@@ -1,12 +1,14 @@
 {#
-    Propose puzzle changes form - used in both modal and full page. A field another pending proposal changes is shown
-    locked with what waits for review (locks: PendingProposalLocks, puzzle-report/_locked_field.html.twig); the names
-    are never locked. opens_at: null | 'ean' | 'photo' - the field to scroll to (puzzle/_improvement_hint.html.twig).
+    Propose puzzle changes form - used in both modal and full page. Every field is open; what waits for review already is
+    written under it (suggestions: WaitingSuggestions, puzzle-report/_waiting_values.html.twig), the viewer's own with "Take
+    it back". answer: null | why nothing was sent although nothing is wrong. opens_at: null | 'ean' | 'photo' - the field
+    to scroll to (puzzle/_improvement_hint.html.twig).
 #}
 {% set opens_at = opens_at|default(null) %}
 {% set in_modal = in_modal|default(false) %}
 {% set locks = locks|default(null) %}
-{% set locked_common = {puzzle_id: puzzle_id, in_modal: in_modal} %}
+{% set suggestions = suggestions|default(null) %}
+{% set something_waits = suggestions is not null and (suggestions.others is not empty or suggestions.own is not empty) %}
 
 {% form_theme propose_form 'form/fields.html.twig' %}
 {{ form_start(propose_form, {
@@ -22,8 +24,15 @@
         {{ include('puzzle-report/_reported_same.html.twig', {puzzles: locks.reportedSameAs, words: 'puzzle_report.reported_same.propose'}, with_context = false) }}
     {% endif %}
 
+    {% if answer|default(null) is not null %}
+        <div class="mb-3" role="status">
+            {{ include('_notice.html.twig', {kind: 'info', text: answer, inside: true, testid: 'suggestion-answer'}, with_context = false) }}
+        </div>
+    {% endif %}
+
     <p class="text-muted small mb-3">
         {{ 'puzzle_report.propose_changes.description'|trans }}
+        {% if something_waits %}{{ 'puzzle_report.waiting.send_yours_too'|trans }}{% endif %}
     </p>
 
     {{ form_errors(propose_form) }}
@@ -32,54 +41,20 @@
 
     <div class="field">
         {{ include('puzzle/_names_editor.html.twig', {names: propose_form.names, mark: 'needed'}) }}
+        {{ include('puzzle-report/_waiting_values.html.twig', {place: 'names', suggestions: suggestions}, with_context = false) }}
     </div>
 
-    {% if locks is not null and locks.fieldLocked('manufacturer') %}
-        {% set waiting = locks.waitingForField('manufacturer') %}
-        {{ include('puzzle-report/_locked_field.html.twig', locked_common|merge({
-            label: 'puzzle_report.form.brand'|trans,
-            current: puzzle.manufacturerName,
-            waiting_shown: waiting.proposedValue ?? '',
-            hidden_inputs: [{name: propose_form.brand.vars.full_name, value: puzzle.manufacturerId}],
-        }), with_context = false) }}
-        {% do propose_form.brand.setRendered %}
-    {% else %}
-        {# A brand not in the list - a misspelled one's right name - can be typed: it becomes a new brand #}
-        <div data-controller="brand-picker" data-brand-picker-add-new-brand-message-value="{{ 'forms.add_new_brand'|trans }}">
-            {{ form_row(propose_form.brand) }}
-        </div>
-    {% endif %}
+    {# A brand not in the list - a misspelled one's right name - can be typed: it becomes a new brand #}
+    <div class="field" data-controller="brand-picker" data-brand-picker-add-new-brand-message-value="{{ 'forms.add_new_brand'|trans }}">
+        {{ form_row(propose_form.brand, {row_class: 'mb-0'}) }}
+        {{ include('puzzle-report/_waiting_values.html.twig', {place: 'manufacturer', suggestions: suggestions}, with_context = false) }}
+    </div>
 
-    {% if locks is not null and locks.fieldLocked('piecesCount') %}
-        {% set waiting = locks.waitingForField('piecesCount') %}
-        {{ include('puzzle-report/_locked_field.html.twig', locked_common|merge({
-            label: 'puzzle_report.form.pieces_count'|trans,
-            current: puzzle.piecesCount,
-            waiting_shown: waiting.proposedValue ?? '',
-            hidden_inputs: [{name: propose_form.piecesCount.vars.full_name, value: puzzle.piecesCount}],
-        }), with_context = false) }}
-        {% do propose_form.piecesCount.setRendered %}
-    {% else %}
-        {{ form_row(propose_form.piecesCount) }}
-    {% endif %}
+    <div class="field">
+        {{ form_row(propose_form.piecesCount, {row_class: 'mb-0'}) }}
+        {{ include('puzzle-report/_waiting_values.html.twig', {place: 'piecesCount', suggestions: suggestions}, with_context = false) }}
+    </div>
 
-    {% if locks is not null and locks.fieldLocked('ean') %}
-        {% set waiting = locks.waitingForField('ean') %}
-        {% set hidden_inputs = [] %}
-        {% for code in puzzle_eans(puzzle.puzzleEan) %}
-            {% set hidden_inputs = hidden_inputs|merge([{name: propose_form.eans.vars.full_name ~ '[' ~ loop.index0 ~ ']', value: code}]) %}
-        {% endfor %}
-        {% set proposed_codes = waiting is not null ? puzzle_eans(waiting.proposedValue) : [] %}
-        {# The EAN and "the box has no barcode" lock together (PuzzleProposalField::lockedTogether()) #}
-        {{ include('puzzle-report/_locked_field.html.twig', locked_common|merge({
-            label: 'puzzle_report.form.ean'|trans,
-            current: puzzle.puzzleEanAbsent ? 'puzzle_report.form.ean_absent_confirmed'|trans : puzzle_eans(puzzle.puzzleEan)|join(', '),
-            waiting_shown: locks.waitingForEanAbsent() ? 'puzzle_report.locked.ean_absent'|trans : (proposed_codes is not empty ? proposed_codes|join(', ') : 'puzzle_report.locked.no_codes'|trans),
-            hidden_inputs: hidden_inputs,
-        }), with_context = false) }}
-        {% do propose_form.eans.setRendered %}
-        {% do propose_form.eanAbsent.setRendered %}
-    {% else %}
     {# "The box has no barcode (EAN)" - only while the puzzle has none and is not confirmed so: ticked, the EAN inputs are
        hidden and disabled, so nothing is sent with it (ean_absent_controller.js) #}
     {% set offers_ean_absent = puzzle.puzzleEan is empty and not puzzle.puzzleEanAbsent %}
@@ -102,14 +77,18 @@
             </div>
         {% endset %}
 
-        {{ include('puzzle/_code_inputs.html.twig', {
-            field: propose_form.eans,
-            label: 'puzzle_report.form.ean'|trans,
-            mark: 'optional',
-            help: 'puzzle_report.form.ean_help'|trans,
-            first_input: first_ean_input,
-            wrapper_attr: {'data-ean-scan-fill-target': 'codes'},
-        }, with_context = false) }}
+        <div class="field">
+            {{ include('puzzle/_code_inputs.html.twig', {
+                field: propose_form.eans,
+                label: 'puzzle_report.form.ean'|trans,
+                mark: 'optional',
+                help: 'puzzle_report.form.ean_help'|trans,
+                first_input: first_ean_input,
+                wrapper_class: 'mb-0',
+                wrapper_attr: {'data-ean-scan-fill-target': 'codes'},
+            }, with_context = false) }}
+            {{ include('puzzle-report/_waiting_values.html.twig', {place: 'ean', suggestions: suggestions}, with_context = false) }}
+        </div>
 
         {{ include('_barcode_scanner_panel.html.twig') }}
     </div>
@@ -127,78 +106,37 @@
         {% do propose_form.eanAbsent.setRendered %}
     {% endif %}
     </div>
-    {% endif %}
 
-    {% if locks is not null and locks.fieldLocked('identificationNumber') %}
-        {% set waiting = locks.waitingForField('identificationNumber') %}
-        {% set hidden_inputs = [] %}
-        {% for code in puzzle_brand_codes(puzzle.puzzleIdentificationNumber) %}
-            {% set hidden_inputs = hidden_inputs|merge([{name: propose_form.brandCodes.vars.full_name ~ '[' ~ loop.index0 ~ ']', value: code}]) %}
-        {% endfor %}
-        {% set proposed_codes = waiting is not null ? puzzle_brand_codes(waiting.proposedValue) : [] %}
-        {{ include('puzzle-report/_locked_field.html.twig', locked_common|merge({
-            label: 'puzzle_report.form.identification_number'|trans,
-            current: puzzle_brand_codes(puzzle.puzzleIdentificationNumber)|join(', '),
-            waiting_shown: proposed_codes is not empty ? proposed_codes|join(', ') : 'puzzle_report.locked.no_codes'|trans,
-            hidden_inputs: hidden_inputs,
-        }), with_context = false) }}
-        {% do propose_form.brandCodes.setRendered %}
-    {% else %}
+    <div class="field">
         {{ include('puzzle/_code_inputs.html.twig', {
             field: propose_form.brandCodes,
             label: 'puzzle_report.form.identification_number'|trans,
             mark: 'optional',
             help: 'puzzle_report.form.identification_number_help'|trans,
+            wrapper_class: 'mb-0',
         }, with_context = false) }}
-    {% endif %}
+        {{ include('puzzle-report/_waiting_values.html.twig', {place: 'identificationNumber', suggestions: suggestions}, with_context = false) }}
+    </div>
 
     {# Optional - who made the picture (puzzle/_artist_picker.html.twig): a typed new name becomes an artist only when a
-       moderator approves the proposal. Locked, nothing is sent (no artistsShown marker = not proposed) #}
-    {% if locks is not null and locks.fieldLocked('artists') %}
-        {% set waiting = locks.waitingForField('artists') %}
-        {{ include('puzzle-report/_locked_field.html.twig', locked_common|merge({
-            label: 'puzzle_report.form.artists'|trans,
-            current: puzzle.artists.names|join(', '),
-            waiting_shown: waiting is not null and waiting.proposedValue is not empty ? waiting.proposedValue : 'puzzle_report.locked.no_artists'|trans,
-            hidden_inputs: [],
-        }), with_context = false) }}
+       moderator approves the proposal #}
+    <div class="field">
+        {{ include('form/_label.html.twig', {words: 'puzzle_report.form.artists'|trans, for: propose_form.artists.vars.id, mark: 'optional'}, with_context: false) }}
+        {{ include('puzzle/_artist_picker.html.twig', {
+            name: propose_form.artists.vars.full_name,
+            id: propose_form.artists.vars.id,
+            selected: propose_form.artists.vars.selected_artists,
+            max: propose_form.artists.vars.max_artists,
+        }, with_context = false) }}
         {% do propose_form.artists.setRendered %}
-        {% do propose_form.artistsShown.setRendered %}
-    {% else %}
-        <div class="field">
-            {{ include('form/_label.html.twig', {words: 'puzzle_report.form.artists'|trans, for: propose_form.artists.vars.id, mark: 'optional'}, with_context: false) }}
-            {{ include('puzzle/_artist_picker.html.twig', {
-                name: propose_form.artists.vars.full_name,
-                id: propose_form.artists.vars.id,
-                selected: propose_form.artists.vars.selected_artists,
-                max: propose_form.artists.vars.max_artists,
-            }, with_context = false) }}
-            {% do propose_form.artists.setRendered %}
-            {{ form_widget(propose_form.artistsShown) }}
-            {% if propose_form.artists.vars.errors|length == 0 %}
-                {{ include('form/_help.html.twig', {words: 'puzzle_report.form.artists_help'|trans}, with_context: false) }}
-            {% endif %}
-            {{ form_errors(propose_form.artists) }}
-        </div>
-    {% endif %}
+        {{ form_widget(propose_form.artistsShown) }}
+        {% if propose_form.artists.vars.errors|length == 0 %}
+            {{ include('form/_help.html.twig', {words: 'puzzle_report.form.artists_help'|trans}, with_context: false) }}
+        {% endif %}
+        {{ form_errors(propose_form.artists) }}
+        {{ include('puzzle-report/_waiting_values.html.twig', {place: 'artists', suggestions: suggestions}, with_context = false) }}
+    </div>
 
-    {% set picture_locked = locks is not null and locks.fieldLocked('image') %}
-    {% if picture_locked %}
-        <div class="field" data-locked-field>
-            {{ include('form/_label.html.twig', {tag: 'span', words: 'puzzle_report.form.photo'|trans}, with_context: false) }}
-            <div class="form-text">
-                {{ own_icon('wait', 'line', 'bi me-1') -}}
-                {{ 'puzzle_report.locked.waiting'|trans({'%value%': 'puzzle_report.locked.new_photo'|trans}) }}
-                <a href="{{ path('puzzle_pending_proposals', {puzzleId: puzzle_id}) }}"
-                   class="ms-1"
-                   data-turbo-frame="{{ in_modal ? 'modal-frame' : '_top' }}">
-                    {{- 'puzzle_report.locked.show_pending'|trans -}}
-                </a>
-            </div>
-        </div>
-        {% do propose_form.photo.setRendered %}
-        {% do propose_form.pictureTurn.setRendered %}
-    {% else %}
     {# Photo upload with collapsible help #}
     <div class="field"{% if opens_at == 'photo' %} data-controller="opens-here"{% endif %}>
         {{ form_label(propose_form.photo) }}
@@ -208,44 +146,39 @@
             kept_photo: (kept_photos|default({})).photo ?? null,
         }, with_context = false) }}
 
+        {{ include('puzzle-report/_waiting_values.html.twig', {place: 'image', suggestions: suggestions}, with_context = false) }}
         {{ include('puzzle/_photo_help.html.twig', with_context = false) }}
     </div>
 
-    {% endif %}
-
     {% if puzzle.puzzleImage is not null %}
-        {# A sideways picture is turned right here (picture_turn_controller.js) - no photo to take again. Not while a
-           picture waits for review #}
-        {% set can_turn = not picture_locked %}
-        <div class="field" {% if can_turn %}data-controller="picture-turn"{% endif %}>
+        {# A sideways picture is turned right here (picture_turn_controller.js) - no photo to take again #}
+        <div class="field" data-controller="picture-turn">
             {{ include('form/_label.html.twig', {tag: 'span', words: 'puzzle_report.form.current_image'|trans}, with_context: false) }}
             <div class="d-flex align-items-center gap-3 flex-wrap">
                 <div class="picture-turn-stage">
                     <img src="{{ puzzle.puzzleImage|puzzle_image('puzzle_small') }}"
                          alt="{{ puzzle.puzzleName }}"
                          class="picture-turn-image"
-                         {% if can_turn %}data-picture-turn-target="picture"{% endif %}
+                         data-picture-turn-target="picture"
                          {{ puzzle_image_dimensions(puzzle.puzzleImageRatio, 140) }}>
                 </div>
-                {% if can_turn %}
-                    <div>
-                        <div class="d-flex gap-2">
-                            <button type="button" class="btn btn-icon btn-outline-secondary" data-action="picture-turn#left"
-                                    aria-label="{{ 'image_editor.rotate_left'|trans }}" title="{{ 'image_editor.rotate_left'|trans }}">
-                                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
-                            </button>
-                            <button type="button" class="btn btn-icon btn-outline-secondary" data-action="picture-turn#right"
-                                    aria-label="{{ 'image_editor.rotate_right'|trans }}" title="{{ 'image_editor.rotate_right'|trans }}">
-                                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
-                            </button>
-                        </div>
-                        <div class="form-text" role="status">
-                            <span data-picture-turn-target="hint">{{ 'puzzle_report.form.turn_help'|trans }}</span>
-                            <span data-picture-turn-target="turned" hidden>{{ 'puzzle_report.form.turned'|trans }}</span>
-                        </div>
-                        {{ form_widget(propose_form.pictureTurn, {attr: {'data-picture-turn-target': 'degrees'}}) }}
+                <div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-icon btn-outline-secondary" data-action="picture-turn#left"
+                                aria-label="{{ 'image_editor.rotate_left'|trans }}" title="{{ 'image_editor.rotate_left'|trans }}">
+                            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" class="btn btn-icon btn-outline-secondary" data-action="picture-turn#right"
+                                aria-label="{{ 'image_editor.rotate_right'|trans }}" title="{{ 'image_editor.rotate_right'|trans }}">
+                            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                        </button>
                     </div>
-                {% endif %}
+                    <div class="form-text" role="status">
+                        <span data-picture-turn-target="hint">{{ 'puzzle_report.form.turn_help'|trans }}</span>
+                        <span data-picture-turn-target="turned" hidden>{{ 'puzzle_report.form.turned'|trans }}</span>
+                    </div>
+                    {{ form_widget(propose_form.pictureTurn, {attr: {'data-picture-turn-target': 'degrees'}}) }}
+                </div>
             </div>
         </div>
     {% endif %}
@@ -257,3 +190,6 @@
     }, with_context: false) }}
 
 {{ form_end(propose_form) }}
+
+{# Outside of the form above: a form in a form is none. The buttons under the fields name theirs #}
+{{ include('puzzle-report/_take_back_forms.html.twig', {puzzle_id: puzzle_id, suggestions: suggestions}, with_context = false) }}

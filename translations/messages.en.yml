@@ -2528,6 +2528,7 @@ notifications:
     puzzle_report:
         change_approved: "Your suggested changes were approved"
         change_rejected: "Your suggested changes were rejected"
+        change_already_applied: "Your suggestion was closed: this puzzle has it already. Thank you!"
         merge_approved: "Your duplicate report was approved and puzzles were merged"
         merge_rejected: "Your duplicate report was rejected"
     conversation_request:
@@ -4915,7 +4916,7 @@ puzzle_report:
         suggestions: "Suggestions"
         report_duplicate: "Report Duplicate"
     propose_changes:
-        description: "Suggest corrections or improvements to this puzzle's information. All changes will be reviewed by an admin."
+        description: "What is wrong or missing? A moderator checks every suggestion."
     report_duplicate:
         description: "Report that this puzzle is a duplicate of another puzzle. An admin will review and merge the records if confirmed."
         max_puzzles_info: "You can report up to %max% puzzles as duplicates at once."
@@ -4925,15 +4926,24 @@ puzzle_report:
         same_puzzle: "EAN %ean% belongs to this puzzle. Scan the other one's box."
         search_failed: "The search did not work. Scan again, or find the puzzle by brand and name."
     reported_same:
-        propose: "We are checking whether this is the same puzzle as %puzzles%. You can suggest changes meanwhile. If we join them, your suggestion goes along."
+        propose: "We are checking whether this is the same puzzle as %puzzles%. You can suggest changes meanwhile. If we join them, we keep your suggestion."
         report: "We are already checking whether this is the same puzzle as %puzzles%. Do you know another one? Report it here."
-    locked:
-        waiting: "Waiting for review: %value%"
-        show_pending: "See what is waiting"
+    # What waits for review already, under the fields of "Suggest a change"
+    waiting:
+        value: "Waiting for review: %value%"
+        own_value: "You suggested %value%, it waits for review."
+        named: "%name%: %value%"
         new_photo: "a new photo"
-        no_codes: "none"
         ean_absent: "no barcode on the box"
         no_artists: "no artist"
+        send_yours_too: "Where something is waiting already, you can still send your own: the moderator sees both."
+        already: "This is waiting for review already: %value%. There is nothing more to send. Thank you!"
+        rest_filed: "Not sent again, because it was waiting already: %fields%."
+        too_many: "%count% of your suggestions for this puzzle are waiting for review. Once a moderator has looked at them, you can send more. Thank you for helping!"
+        take_back: "Take it back"
+        take_back_question: "Take your suggestion back? It goes as a whole: %fields%."
+        taken_back: "Your suggestion is taken back."
+        decided_meanwhile: "A moderator has just decided this suggestion, so it can no longer be taken back."
     form:
         brand: "Brand"
         brand_help: "Not in the list, or misspelled? Type the brand's correct name to add it."
@@ -4986,7 +4996,6 @@ puzzle_report:
         secret_puzzle_involved: "One of these puzzles is kept secret by a competition until it is revealed – it cannot be reported or merged before then."
         validation_error: "Please fix the errors and try again."
         login_required: "Please log in to suggest changes."
-        pending_proposal_fields: "Another suggestion for %fields% is waiting for review, so your change there was not sent. It shows what the puzzle has now - send the form again to suggest the rest."
         no_changes: "No changes were made. Please modify at least one field before submitting."
         no_valid_duplicates: "You cannot report a puzzle as a duplicate of itself. Please select a different puzzle."
 

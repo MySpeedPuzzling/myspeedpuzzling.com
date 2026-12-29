@@ -2756,11 +2756,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       tag if missing and keep its puzzles in sync with the rounds (today only the internal API's SetCompetitionPuzzles
       creates/fills tags), so the puzzle badge and the puzzle database's 'Competition / event' filter work without
       asking us. Promised to Stefan (MSP #333, follow-up F152).
-- [ ] Let a player edit their own pending puzzle change suggestion (e.g. a typo in the EAN they suggested) - adding to
-      it is possible since 2026-11-23 (an EAN after a new picture: one pending proposal per field,
-      GetPendingPuzzleProposals::locks(), puzzle-approvals.md "Several proposals at once"); changing a field their own
-      pending suggestion changes still waits for the moderator. Promised to Patrick (MSP #340, follow-up F160) - tell
-      him the adding part shipped.
+- [ ] Tell who asked that a player can correct their own pending puzzle change suggestion (e.g. a typo in the EAN they
+      suggested): "Take it back" under the field and send it again, or just send another one (puzzle-approvals.md
+      "Several proposals at once"). Promised in MSP #340, follow-up F160.
 - [ ] Report / suggest a change on event, edition and series pages (e.g. 'this is a duplicate of …', wrong date or
       details) so players can flag event listings without the feedback form - today there is no way to report or propose
       edits to an event they don't manage. Promised to SickHippie (MSP #342, follow-up F161).

@@ -67,6 +67,8 @@ final class PuzzleChangeRequestPicturesController extends AbstractController
         return $this->render('admin/puzzle_change_request_pictures.html.twig', [
             'proposals' => WithTheTeamLast::sort($proposals, $escalations, static fn ($proposal): string => $proposal->id),
             'escalations' => $escalations,
+            // Approving one of them replaces the picture the other was compared with
+            'several_pictures' => $this->getPuzzleChangeRequests->withSeveralPictures(array_map(static fn ($proposal): string => $proposal->puzzleId, $proposals)),
             'filter' => $filter,
             // The tag as the links carry it - "all" when every tag is listed
             'tag_parameter' => $filter->tag ?? self::ANY_TAG,

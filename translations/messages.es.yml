@@ -2017,6 +2017,7 @@ competition_referees:
   "puzzle_report":
     "change_approved": "Tus cambios sugeridos fueron aprobados"
     "change_rejected": "Tus cambios sugeridos fueron rechazados"
+    "change_already_applied": "Tu sugerencia se cerró: este puzzle ya tiene esos datos. ¡Gracias!"
     "merge_approved": "Tu reporte de duplicado fue aprobado y los puzzles fueron fusionados"
     "merge_rejected": "Tu reporte de duplicado fue rechazado"
   "conversation_request":
@@ -4454,18 +4455,25 @@ badges:
     "login_required": "Por favor inicia sesión para sugerir cambios."
     "no_changes": "No se realizaron cambios. Por favor modifica al menos un campo antes de enviar."
     "no_valid_duplicates": "No puedes reportar un puzzle como duplicado de sí mismo. Por favor selecciona un puzzle diferente."
-    "pending_proposal_fields": "Otra sugerencia para %fields% está esperando revisión, así que tu cambio ahí no se envió. El campo muestra lo que tiene el puzzle ahora: envía el formulario de nuevo para sugerir el resto."
     "validation_error": "Por favor corrige los errores e intenta de nuevo."
   "reported_same":
     "propose": "Estamos comprobando si este puzzle es el mismo que %puzzles%. Mientras tanto puedes sugerir cambios. Si los unimos, tu sugerencia se conserva."
     "report": "Ya estamos comprobando si este puzzle es el mismo que %puzzles%. ¿Conoces otro? Repórtalo aquí."
-  "locked":
-    "waiting": "Esperando revisión: %value%"
-    "show_pending": "Ver qué está esperando"
+  "waiting":
+    "value": "Esperando revisión: %value%"
+    "own_value": "Tu sugerencia está esperando revisión: %value%."
+    "named": "%name%: %value%"
     "new_photo": "una foto nueva"
-    "no_codes": "ninguno"
     "ean_absent": "la caja no tiene código de barras"
     "no_artists": "ningún artista"
+    "send_yours_too": "Donde ya hay algo esperando, puedes enviar también tu sugerencia: el moderador verá las dos."
+    "already": "Esto ya está esperando revisión: %value%. No hace falta enviar nada más. ¡Gracias!"
+    "rest_filed": "No se envió de nuevo porque ya estaba esperando: %fields%."
+    "too_many": "%count% de tus sugerencias para este puzzle están esperando revisión. Cuando un moderador las haya visto, podrás enviar más. ¡Gracias por ayudar!"
+    "take_back": "Retirarla"
+    "take_back_question": "¿Retirar tu sugerencia? Se retira entera: %fields%."
+    "taken_back": "Tu sugerencia se ha retirado."
+    "decided_meanwhile": "Un moderador acaba de decidir sobre esta sugerencia, así que ya no se puede retirar."
   "form":
     "brand": "Marca"
     "brand_help": "¿No está en la lista o está mal escrita? Escribe el nombre correcto de la marca para añadirla."
@@ -4512,7 +4520,7 @@ badges:
     "submit_changes": "Enviar Cambios"
     "submit_duplicate": "Reportar como Duplicado"
   "propose_changes":
-    "description": "Sugiere correcciones o mejoras a la información de este puzzle. Todos los cambios serán revisados por un administrador."
+    "description": "¿Qué está mal o falta? Un moderador revisa cada sugerencia."
   "report_duplicate":
     "description": "Reporta que este puzzle es un duplicado de otro puzzle. Un administrador revisará y fusionará los registros si se confirma."
     "max_puzzles_info": "Puedes reportar hasta %max% puzzles como duplicados a la vez."

@@ -23,7 +23,7 @@
     's-translated-name': {title: 'The proposed name is a translation', where: 'Change requests', keywords: 'translation translate name title language other names localized'},
     's-partly-right': {title: 'Part of a proposal is right, part is wrong', where: 'Change requests', keywords: 'keep current approve in part'},
     's-changed-since': {title: '“Changed since this was proposed”', where: 'Change requests', keywords: 'warning newer value outdated'},
-    's-several-waiting': {title: 'Several proposals wait for one puzzle', where: 'Change requests', keywords: 'also waiting locked waiting for review'},
+    's-several-waiting': {title: 'Several proposals wait for one puzzle', where: 'Change requests', keywords: 'also waiting another player suggests same field two suggestions taken back'},
     's-no-barcode': {title: 'The box has no barcode at all', where: 'Change requests', keywords: 'ean missing no barcode competition box'},
     's-artists-proposed': {title: 'A player proposes the artists', where: 'Change requests', keywords: 'artist illustrator painter'},
     's-pipeline': {title: 'Filed by “Image pipeline” or “Internal API”', where: 'Change requests', keywords: 'confidence automatic tag analysis'},
@@ -265,9 +265,9 @@
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-several-waiting'].title, id: 's-several-waiting'}} %}
                             {% block body %}
-                                <p>Several requests may wait for one puzzle - one per field. Each one changes only its own fields. On the player's side a field that is already proposed shows <em>“Waiting for review”</em> and cannot be proposed again (names never lock). A merge request may wait at the same time: its review lists the suggestions for its puzzles, and merging moves them to the puzzle that stays.</p>
+                                <p>Several requests may wait for one puzzle, also for the same field: players see what waits, not who suggested it, and may still send another value. Beside the proposal you read <em>“Another player suggests”</em> with their value and a link to their request. Each request changes only its own fields. A merge request may wait at the same time: its review lists the suggestions for its puzzles, and merging moves them to the puzzle that stays.</p>
                                 <p>EANs and brand codes add up: approving adds the proposed code, one that came meanwhile stays.</p>
-                                <p><strong>Do:</strong> Decide them one by one - “Also waiting for this puzzle” links to the others.</p>
+                                <p><strong>Do:</strong> Compare them, approve the right one and reject the other - the reason “Thank you - another suggestion for this went in.” is ready then. One that asked for the same closes by itself. A player may also take a suggestion back; it is listed as “Taken back”.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-no-barcode'].title, id: 's-no-barcode'}} %}

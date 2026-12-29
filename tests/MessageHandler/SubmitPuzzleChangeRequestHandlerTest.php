@@ -7,6 +7,9 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 use League\Flysystem\Filesystem;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\PuzzleChangeRequest;
+use SpeedPuzzling\Web\Exceptions\SuggestionWaitsAlready;
+use SpeedPuzzling\Web\Exceptions\TooManyWaitingSuggestions;
 use SpeedPuzzling\Web\Message\SubmitPuzzleChangeRequest;
 use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
@@ -19,6 +22,7 @@ use SpeedPuzzling\Web\Value\PictureTurn;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
 use SpeedPuzzling\Web\Value\PuzzleName;
 use SpeedPuzzling\Web\Value\PuzzleNames;
+use SpeedPuzzling\Web\Value\PuzzleProposalField;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -334,5 +338,82 @@ final class SubmitPuzzleChangeRequestHandlerTest extends KernelTestCase
         self::assertSame([], $diff->removed);
         self::assertSame([], $diff->changed);
         self::assertEquals([new PuzzleName('Jardín mágico', 'es')], $diff->added);
+    }
+
+    public function testAPlayersSuggestionThatWaitsAlreadyIsNotFiled(): void
+    {
+        $this->suggestPieces(PlayerFixture::PLAYER_REGULAR, 1500);
+
+        try {
+            $this->suggestPieces(PlayerFixture::PLAYER_WITH_STRIPE, 1500);
+            self::fail('Expected SuggestionWaitsAlready');
+        } catch (SuggestionWaitsAlready $exception) {
+            self::assertCount(1, $exception->values);
+            self::assertSame(PuzzleProposalField::PiecesCount, $exception->values[0]->field);
+            self::assertSame(['1500'], $exception->values[0]->added);
+        }
+
+        // Another value is
+        $this->suggestPieces(PlayerFixture::PLAYER_WITH_STRIPE, 2000);
+        self::assertCount(2, $this->pending());
+    }
+
+    /**
+     * @return iterable<string, array{string, PuzzleChangeRequestSource}>
+     */
+    public static function withoutALimit(): iterable
+    {
+        yield 'an admin' => [PlayerFixture::PLAYER_ADMIN, PuzzleChangeRequestSource::Player];
+        yield 'the internal API' => [PlayerFixture::PLAYER_REGULAR, PuzzleChangeRequestSource::InternalApi];
+    }
+
+    #[DataProvider('withoutALimit')]
+    public function testWhoDecidesAndTheInternalApiHaveNoLimit(string $playerId, PuzzleChangeRequestSource $source): void
+    {
+        foreach (range(1, TooManyWaitingSuggestions::MAX + 1) as $number) {
+            $this->suggestPieces($playerId, 1500 + $number, $source);
+        }
+
+        self::assertCount(TooManyWaitingSuggestions::MAX + 1, $this->pending());
+    }
+
+    public function testAPlayerHasFiveWaitingForAPuzzleAnotherPlayerStillSuggests(): void
+    {
+        foreach (range(1, TooManyWaitingSuggestions::MAX) as $number) {
+            $this->suggestPieces(PlayerFixture::PLAYER_REGULAR, 1500 + $number);
+        }
+
+        $this->suggestPieces(PlayerFixture::PLAYER_WITH_STRIPE, 2000);
+
+        $this->expectException(TooManyWaitingSuggestions::class);
+        $this->suggestPieces(PlayerFixture::PLAYER_REGULAR, 2001);
+    }
+
+    private function suggestPieces(string $playerId, int $piecesCount, PuzzleChangeRequestSource $source = PuzzleChangeRequestSource::Player): void
+    {
+        $puzzle = $this->puzzleRepository->get(PuzzleFixture::PUZZLE_1000_05);
+
+        $this->messageBus->dispatch(new SubmitPuzzleChangeRequest(
+            changeRequestId: Uuid::uuid7()->toString(),
+            puzzleId: PuzzleFixture::PUZZLE_1000_05,
+            reporterId: $playerId,
+            proposedName: $puzzle->name,
+            proposedBrand: $puzzle->manufacturer?->id->toString(),
+            proposedPiecesCount: $piecesCount,
+            proposedEans: $puzzle->eans(),
+            proposedBrandCodes: $puzzle->brandCodes(),
+            proposedPhoto: null,
+            originalAlternativeNames: $puzzle->alternativeNames(),
+            originalNameLanguage: $puzzle->nameLanguage,
+            source: $source,
+        ));
+    }
+
+    /**
+     * @return array<PuzzleChangeRequest>
+     */
+    private function pending(): array
+    {
+        return $this->changeRequestRepository->findPendingForPuzzles([$this->puzzleRepository->get(PuzzleFixture::PUZZLE_1000_05)]);
     }
 }

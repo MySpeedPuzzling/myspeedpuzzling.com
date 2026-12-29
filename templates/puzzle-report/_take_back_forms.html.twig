@@ -1,0 +1,14 @@
+{#
+    "Take it back": one form for each of the viewer's own waiting suggestions, posted by the buttons under the fields
+    (puzzle-report/_waiting_values.html.twig, `form="take-back-…"`). The question names everything the suggestion holds: it goes
+    as a whole.
+
+    Required: puzzle_id, suggestions (null|WaitingSuggestions)
+#}
+<div id="take-back-forms">
+    {% for own in suggestions is not null ? suggestions.own : [] %}
+        <form id="take-back-{{ own.changeRequestId }}" method="post" action="{{ path('puzzle_suggestion_take_back', {puzzleId: puzzle_id, changeRequestId: own.changeRequestId}) }}" data-turbo-confirm="{{ 'puzzle_report.waiting.take_back_question'|trans({'%fields%': own.parts}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'puzzle_report.waiting.take_back'|trans }}">
+            <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PuzzleReport\\TakeBackSuggestionController::CSRF_TOKEN_ID')) }}">
+        </form>
+    {% endfor %}
+</div>

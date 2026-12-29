@@ -1,6 +1,6 @@
 import { Controller } from '@hotwired/stimulus'
 
-/** "Show more" under a text cut to its first line (collections/_item_comment.html.twig): there only when something is cut */
+/** "Show more" under a text cut to its first lines (.cut-text: collections/_item_comment.html.twig, puzzle-report/_waiting_values.html.twig): there only when something is cut */
 export default class extends Controller {
     static targets = ['text', 'toggle']
 

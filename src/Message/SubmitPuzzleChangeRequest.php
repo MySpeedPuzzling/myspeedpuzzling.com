@@ -16,7 +16,8 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
  * Locked per puzzle like every change of its record: an image pipeline proposal is checked against the puzzle's
- * picture and the proposals filed before it (one per picture and tag, ever) - two at once must not both pass.
+ * picture and the proposals filed before it (one per picture and tag, ever), a player's suggestion against what waits
+ * already - two at once must not both pass.
  */
 readonly final class SubmitPuzzleChangeRequest implements SerializedByLock
 {

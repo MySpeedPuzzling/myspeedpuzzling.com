@@ -22,6 +22,7 @@
     merge_rejected: {title: 'Merge request rejected', verb: 'Rejected by', icon: 'bi-x-circle', color: 'text-danger'},
     merge_reverted: {title: 'Merge reverted', verb: 'Reverted by', icon: 'bi-arrow-counterclockwise', color: 'text-warning'},
     change_request_outdated: {title: 'Change request closed - the puzzle already had it', verb: 'Closed automatically', icon: 'bi-check2-all', color: 'text-muted'},
+    change_request_withdrawn: {title: 'Change request taken back', verb: 'Taken back by the player', icon: 'bi-arrow-counterclockwise', color: 'text-muted'},
     merge_outdated: {title: 'Merge request closed - already merged', verb: 'Closed automatically', icon: 'bi-check2-all', color: 'text-muted'},
     approved: {title: 'Approved', verb: 'Approved by', icon: 'bi-patch-check', color: 'text-success'},
     brand_approved: {title: 'Brand approved', verb: 'Approved by', icon: 'bi-tag', color: 'text-success'},
@@ -106,7 +107,7 @@
 
                     <p class="small mb-2">
                         {# Nobody decides what closes by itself (MergeDecisionSource::Automatic) #}
-                        {% if entry.kind.value in ['change_request_outdated', 'merge_outdated'] %}
+                        {% if entry.kind.value in ['change_request_outdated', 'change_request_withdrawn', 'merge_outdated'] %}
                             {{ kind.verb }}
                         {% else %}
                             {{ kind.verb }} {{ macros.player(entry.byId, entry.byName, entry.byCode) }}

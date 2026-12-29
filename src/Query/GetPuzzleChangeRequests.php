@@ -145,6 +145,36 @@ SQL;
         );
     }
 
+    /**
+     * Which of the puzzles have more than one picture waiting - a card of the picture review says so.
+     *
+     * @param list<string> $puzzleIds
+     *
+     * @return list<string>
+     */
+    public function withSeveralPictures(array $puzzleIds): array
+    {
+        if ($puzzleIds === []) {
+            return [];
+        }
+
+        $ids = $this->database->fetchFirstColumn(
+            <<<SQL
+SELECT puzzle_id
+FROM puzzle_change_request
+WHERE puzzle_id IN (:puzzleIds)
+    AND status = 'pending'
+    AND proposed_image IS NOT NULL
+GROUP BY puzzle_id
+HAVING COUNT(*) > 1
+SQL,
+            ['puzzleIds' => $puzzleIds],
+            ['puzzleIds' => ArrayParameterType::STRING],
+        );
+
+        return array_values(array_filter($ids, is_string(...)));
+    }
+
     public function countPendingPictureProposals(PuzzleChangeRequestFilter $filter, bool $includeSecret = false): int
     {
         $notSecret = $includeSecret ? 'true' : PuzzleSecrecy::sqlNotSecret('p');

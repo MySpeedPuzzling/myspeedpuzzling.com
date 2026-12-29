@@ -5,6 +5,9 @@ import { showDropIcon } from '../photo_drop_area.js';
  * The photo drop areas (.file-drop-area): "Choose file" opens the picker, a chosen image shows as the preview.
  * On <body> it wires every area of the page at load; content loaded later (a form in the modal) puts the controller
  * on a wrapper of its own areas. Each area is wired once.
+ *
+ * What the area shows is what the form sends: some browsers empty the field when its window is opened again and cancelled,
+ * then the area is empty again too.
  */
 export default class extends Controller {
     connect() {
@@ -19,16 +22,35 @@ export default class extends Controller {
                 icon = fileArea[i].querySelector('.file-drop-icon'),
                 button = fileArea[i].querySelector('.file-drop-btn');
 
+            // What an empty area shows. A picture stored before (the edit form, an avatar) belongs to it, a photo kept from a
+            // refused submit does not: it goes together with its token (kept_photo_controller.js)
+            const keptPhotoWords = fileArea[i].dataset.keptPhotoDropTextValue,
+                emptyWords = keptPhotoWords ?? message.textContent,
+                emptyIcon = keptPhotoWords === undefined ? Array.from(icon.childNodes) : null;
+            let choices = 0;
+
             button.addEventListener('click', function() {
                 input.click();
             });
 
             input.addEventListener('change', function() {
-                if (input.files && input.files[0]) {
+                // A large photo read slower than the one chosen after it must not show in its place
+                const choice = ++choices;
+
+                if (!input.files || !input.files[0]) {
+                    showDropIcon(icon);
+
+                    if (emptyIcon !== null) {
+                        icon.replaceChildren(...emptyIcon);
+                    }
+
+                    message.textContent = emptyWords;
+                    removeEditButton(fileArea[i]);
+                } else {
                     let reader = new FileReader();
                     reader.onload = (e) => {
                         // Taken out again meanwhile: a photo the phone cannot read (submit_prevention_controller.js)
-                        if (!input.files || !input.files[0]) {
+                        if (choice !== choices || !input.files || !input.files[0]) {
                             return;
                         }
 
@@ -44,7 +66,7 @@ export default class extends Controller {
 
                             image.onload = function() {
                                 // Taken out while the preview was decoding - nothing to show
-                                if (!input.files || !input.files[0]) {
+                                if (choice !== choices || !input.files || !input.files[0]) {
                                     return;
                                 }
 

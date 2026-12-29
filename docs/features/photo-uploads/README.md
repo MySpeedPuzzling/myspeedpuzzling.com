@@ -167,6 +167,7 @@ and `multiscan_controller.js` (quick-add):
 | HEIC the browser cannot shrink | Uploaded as it is (≤ 60 MB, type guessed from the extension when the browser gives none); `ImageOptimizer` shrinks it on the server as before | As a normal upload, slower |
 | The server cannot read an uploaded photo back when the form is saved (§4.3) | The form is refused (422), the token stays in it; the next save reads again | At the top of the form and next to the photo: "We could not open your photo just now. It is still in the form - save again in a moment, or choose the photo again." Everything typed is there |
 | Player picks another photo / edits it | Old upload aborted, its place let go, new one starts | The status line restarts |
+| The browser empties the field by itself (older ones do when the file window is opened again and cancelled) | Upload aborted, its token cleared, a photo kept from a refused form let go: nothing of the photo is sent | The empty drop area again, without the Rotate / Edit buttons; the edit form shows the result's own photo, which stays |
 | The phone hands over a photo of 0 bytes, or one the browser cannot read (§4.2) | Taken out of the form when picked - never uploaded, never sent | Next to the field: "This photo could not be read from your device, so it is not attached. You can save without it, or pick it again…" Save works |
 | A save dies at once with a photo inside the request (§4.2) | It may be the connection or the photo - both are said | Notice above Save: "It may be the connection, or the photo could not be sent from your device" + "Try again" and "Save without the photo"; the photo is named when it happens again at once |
 | Multiscan quick-add | Same uploader; "Add puzzle" waits for the upload and sends the token; a token the server cannot use → the next tap sends the file | The line under the photo; button disabled while waiting |
@@ -354,7 +355,8 @@ clients - one player tapping Save many times fires it (docs/TODO.md).
   photo" may take out, error texts without file names); `tests/UnreadablePhotoFormScriptTest.php` runs the real
   `submit_prevention_controller.js` (real Stimulus, `photo_upload.js`, the pace check's confirm) in jsdom - pick, the
   start's `empty`, Save with an unreadable photo, the messages and their buttons, a new puzzle's photo, the
-  `photo_dropped` marker; `tests/Controller/PhotoUploads/UnreadablePhotoTest.php` - the start's `empty` answer, an
+  `photo_dropped` marker, a field the browser emptied (with the real `file_drop_area_controller.js` and
+  `kept_photo_controller.js`); `tests/Controller/PhotoUploads/UnreadablePhotoTest.php` - the start's `empty` answer, an
   empty photo part saved without (add, edit) and "photo required" for a new puzzle, the marker's flash (once; page and
   modal; garbage ignored), the new report fields cut and cleaned at info. Multiscan has no script test.
 - A failing object storage (§4.3): `tests/Services/Storage/ObjectStorageFailuresTest.php` - every kind of failure in every

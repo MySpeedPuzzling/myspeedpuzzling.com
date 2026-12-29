@@ -153,7 +153,10 @@ export default class extends Controller {
 
         const file = input.files && input.files[0];
 
+        // Emptied by the browser (its file window cancelled): nothing of the photo is sent, not even as the token of a save
+        // that died
         if (!file) {
+            this.forgetUploadedToken(input);
             this.renderUploadStatus(input, null);
             return;
         }

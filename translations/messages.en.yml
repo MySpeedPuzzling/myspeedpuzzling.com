@@ -365,7 +365,7 @@ filters:
     pieces_placeholder: "- Pieces -"
     less_than: "Less than %count%"
     more_than: "More than %count%"
-    text_search_placeholder: "Puzzle name or code..."
+    text_search_placeholder: "Name, brand or code..."
     clear_search: "Clear the search"
     first_tries: "First tries"
     event: "Event"

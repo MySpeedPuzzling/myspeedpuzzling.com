@@ -357,7 +357,7 @@ live_refresh:
   "pieces_placeholder": "- Dílků -"
   "less_than": "Méně než %count%"
   "more_than": "Více než %count%"
-  "text_search_placeholder": "Název puzzlí nebo kód..."
+  "text_search_placeholder": "Název, značka nebo kód..."
   "clear_search": "Smazat hledání"
   "first_tries": "První pokusy"
   event: "Akce"

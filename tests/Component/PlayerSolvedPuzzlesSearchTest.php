@@ -107,6 +107,11 @@ final class PlayerSolvedPuzzlesSearchTest extends WebTestCase
         yield 'the German name' => ['zauberhafter', [PuzzleFixture::PUZZLE_1000_02]];
         yield 'full-width letters' => ['Ｇａｒｔｅｎ', [PuzzleFixture::PUZZLE_1000_02]];
         yield 'the brand code' => ['rb-500', [PuzzleFixture::PUZZLE_500_01]];
+        yield 'the brand' => ['TREFL', [PuzzleFixture::PUZZLE_1000_02]];
+        yield 'the brand and a name' => ['tref garten', [PuzzleFixture::PUZZLE_1000_02]];
+        yield 'a name and the brand' => ['zauberhafter trefl', [PuzzleFixture::PUZZLE_1000_02]];
+        yield 'another brand and the name' => ['ravensburger zauberhafter', []];
+        yield 'the end of the brand is no brand' => ['efl garten', []];
         yield 'words of two names' => ['zahrada zauberhafter', []];
     }
 }

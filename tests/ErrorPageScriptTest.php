@@ -41,6 +41,41 @@ final class ErrorPageScriptTest extends TestCase
         }
     }
 
+    /** Turbo scrolls no error page: without us a link far down on a page shows it from its middle */
+    public function testAnErrorPageStartsAtItsTop(): void
+    {
+        self::assertSame([
+            'link' => ['title' => 'Not found', 'painted' => 0, 'y' => 0, 'ours' => 1],
+            // The page before is at its old place
+            'back' => ['title' => 'List', 'painted' => 600, 'y' => 600, 'ours' => 0],
+            'good' => ['title' => 'Other', 'painted' => 0, 'y' => 0, 'ours' => 0],
+            // Asked for again, and Turbo does not scroll it then either
+            'backToError' => ['title' => 'Not found', 'painted' => 0, 'y' => 0, 'ours' => 1],
+            // From an app's kept copy, without a new answer: at the place Turbo gives it
+            'keptCopy' => ['title' => 'Kept', 'painted' => 300, 'y' => 300, 'ours' => 0],
+            'askedForKept' => 1,
+            // Turbo's own scroll, the form goes to its first mistake
+            'mistakes' => ['title' => 'Please look again', 'painted' => 0, 'y' => 0, 'ours' => 0],
+            'form' => ['title' => 'Broken', 'painted' => 0, 'y' => 0, 'ours' => 1],
+            // An error inside a frame leaves the page where it is
+            'boxForm' => ['title' => 'Boxed', 'painted' => null, 'y' => 600, 'ours' => 0],
+            'boxSays' => 'broken',
+            'box' => ['title' => 'Boxed', 'painted' => null, 'y' => 600, 'ours' => 0],
+            'asked' => 1,
+        ], $this->walk('places'));
+    }
+
+    /** native_new_page_at_top.js still undoes the old page's place, whichever of the two hears of the new page first */
+    public function testTheIphoneAppsWatchGoesOnOverAnErrorPage(): void
+    {
+        foreach (['ios', 'ios-watch-first'] as $walk) {
+            self::assertSame([
+                'link' => ['title' => 'Not found', 'painted' => 0, 'y' => 0, 'ours' => 1],
+                'late' => ['title' => 'Not found', 'painted' => null, 'y' => 0, 'ours' => 0],
+            ], $this->walk($walk), $walk);
+        }
+    }
+
     /** The server's own 502: Turbo stays there for Back, a full load would leave a page Back cannot get away from */
     public function testSomebodyElsesErrorPageIsShownAndTheNextLinkLoadsInFull(): void
     {

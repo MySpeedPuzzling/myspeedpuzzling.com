@@ -64,7 +64,7 @@ export class RowsInSteps {
         this.keep();
         this.lay(this.rows, []);
 
-        if (first !== undefined) {
+        if (first?.cards[0] !== undefined) {
             welcomeRow(first.cards[0], fromKeyboard(event));
         }
 

@@ -13,6 +13,9 @@
 // - Somebody else's error page (the server's own 502, Cloudflare) is shown as it is, too, and the next link loads in full.
 //   Not a full load: that page has no script of ours, the browser counts it and the page before as one document, and Back
 //   would change the address and nothing else. Only one without a word, a blank page, is loaded by the browser.
+// - It starts at its top. Turbo scrolls only a page that is no error: a link far down on a page left "Page not found" above
+//   the screen, or only the footer to be seen. Back to one, too: it is asked for again. An app that draws it from its kept
+//   copy has no answer here and puts it in its old place itself.
 //
 // In the apps a link never gets here (the shells show their own error screen), a form does.
 
@@ -81,5 +84,13 @@ export function installErrorPage(win = window, loadInFull = () => win.location.r
             // Turbo compares the tags of two pages as they are written: one of another build is like no other
             head.querySelector(TRACKED)?.setAttribute('data-other-build', '');
         }
+    });
+    // Right after the page was put in, before it is painted. A frame's error does not come here. At once: the site glides
+    doc.addEventListener('turbo:render', () => {
+        if (failed !== null) {
+            win.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+        }
+
+        failed = null;
     });
 }

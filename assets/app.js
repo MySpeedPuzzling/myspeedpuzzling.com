@@ -62,6 +62,7 @@ installPunctuationSearch();
 // After a sign-out (or another player signing in) the live result entry's saved rounds and drafts of the previous
 // player leave the device (competition toolkit C4, live_entry_device.js) - one localStorage read on every other device
 import { leftLiveEntryCleanup } from './live_entry_device.js';
+import { installAnchorAfterForm } from './anchor_after_form.js';
 import { installBackOnTheWeb } from './back_in_place.js';
 import { installErrorPage } from './error_page.js';
 import { installKeptRows } from './kept_rows.js';
@@ -145,6 +146,9 @@ installKeptRows(Turbo.session);
 
 // A page loaded again after a change in a window over it stays in its place (stay_in_place.js)
 installStayInPlace(Turbo.session);
+
+// A form that leads to a place on a page (`#hidden-results`) opens it there (anchor_after_form.js)
+installAnchorAfterForm();
 
 // After Turbo morph/render, cached images lose the "loaded" class.
 // Re-check all lazy images and mark already-complete ones as loaded.

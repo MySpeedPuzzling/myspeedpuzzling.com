@@ -178,6 +178,9 @@ export default class extends Controller {
 
         this.videoTarget.srcObject = this.camera.stream;
         await this.videoTarget.play();
+        await new Promise((resolve) => { setTimeout(resolve, 1000); });
+        // Not every browser has to count the pictures of its own camera: only a counter that has moved is believed
+        this.countsPictures = (this.picturesShown() ?? 0) > 1;
         this.wakeLock = new ScreenWakeLock().attach();
         this.wakeLock.request();
         this.grabber = new FrameGrabber({ video: this.videoTarget, toServerMs: (perf) => Date.now() - performance.now() + perf });
@@ -224,13 +227,20 @@ export default class extends Controller {
         }
     }
 
-    /** A camera that gives one picture and then stands still would spoil the whole run: better said now */
+    picturesShown() {
+        return this.videoTarget.getVideoPlaybackQuality?.().totalVideoFrames ?? null;
+    }
+
+    /** A camera that gives a few pictures and then stands still would spoil the whole run: better said now */
     async cameraMoves() {
-        const pictures = () => this.videoTarget.getVideoPlaybackQuality?.().totalVideoFrames ?? null;
-        const before = pictures();
+        if (!this.countsPictures) {
+            return;
+        }
+
+        const before = this.picturesShown();
         await new Promise((resolve) => { setTimeout(resolve, 2000); });
 
-        if (before !== null && pictures() - before < 10) {
+        if (this.picturesShown() - before < 10) {
             throw new Error('The camera stands still. Close other programs that use it and start again.');
         }
     }
@@ -260,6 +270,7 @@ export default class extends Controller {
     async describeDevice() {
         const settings = this.camera.settings();
         this.log.tell('Browser', navigator.userAgent);
+        this.log.tell('Counts the pictures of its own camera', this.countsPictures ? 'yes' : 'no: a camera that stands still is not told');
         this.log.tell('Processor cores', navigator.hardwareConcurrency ?? null);
         this.log.tell('Memory (GB)', navigator.deviceMemory ?? null);
         this.log.tell('Camera', `${settings.width}x${settings.height} at ${settings.frameRate}`);
@@ -377,7 +388,7 @@ export default class extends Controller {
         }
 
         // The preview is where the proof pictures come from: when it stands still, they are worth nothing, whatever is sent
-        const shown = this.videoTarget.getVideoPlaybackQuality?.().totalVideoFrames ?? null;
+        const shown = this.countsPictures ? this.picturesShown() : null;
 
         if (shown !== null && this.shownBefore && shown - this.shownBefore.frames < (at - this.shownBefore.at) / 1000 && document.visibilityState === 'visible') {
             this.log.event('the camera of the proof pictures stood still', at - this.shownBefore.at);

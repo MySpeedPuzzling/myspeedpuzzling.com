@@ -5188,6 +5188,7 @@ messaging:
     refused:
         not_sent: "Your message was not sent."
         they_wrote_first: "%name% has already written to you. Answer there."
+        they_wrote_first_sent: "%name% has already written to you. Your text is not lost: once you accept the request, you find it in the message field there."
         waiting_for_answer: "Your first message to %name% is still waiting for an answer."
         open_conversation: "Open the conversation"
         paused: "Your messaging is paused, so you can't write right now."

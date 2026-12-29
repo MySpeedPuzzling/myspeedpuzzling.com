@@ -21,10 +21,13 @@ enum FirstMessageRefusal
     case NotReserved;
     case Failed;
 
-    public function text(): string
+    /**
+     * @param bool $sent words were typed: they go along to the conversation, where a request has no field before "Accept"
+     */
+    public function text(bool $sent): string
     {
         return match ($this) {
-            self::TheyWroteFirst => 'messaging.refused.they_wrote_first',
+            self::TheyWroteFirst => $sent ? 'messaging.refused.they_wrote_first_sent' : 'messaging.refused.they_wrote_first',
             self::WaitingForAnswer => 'messaging.refused.waiting_for_answer',
             self::Paused => 'messaging.refused.paused',
             self::DirectMessagesOff => 'messaging.direct_messages_disabled',

@@ -10,7 +10,7 @@
             kind: refused.reason.hasConversation ? 'info' : 'problem',
             inside: true,
             title: sent and refused.reason.name != 'Failed' ? 'messaging.refused.not_sent'|trans : null,
-            text: refused.reason.text|trans(recipient is defined ? {'%name%': recipient.name} : {}),
+            text: refused.reason.text(sent)|trans(recipient is defined ? {'%name%': recipient.name} : {}),
             button: refused.conversationId is null ? null : {
                 url: path('conversation_detail', {conversationId: refused.conversationId}),
                 label: 'messaging.refused.open_conversation'|trans,

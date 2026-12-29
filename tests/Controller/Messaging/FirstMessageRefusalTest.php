@@ -7,15 +7,30 @@ namespace SpeedPuzzling\Web\Tests\Controller\Messaging;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use RuntimeException;
+use SpeedPuzzling\Web\Exceptions\ConversationRequestAlreadyPending;
+use SpeedPuzzling\Web\Exceptions\DirectMessagesDisabled;
+use SpeedPuzzling\Web\Exceptions\MessagingMuted;
+use SpeedPuzzling\Web\Repository\ConversationRepository;
+use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Services\FirstMessageRefusals;
 use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\FirstMessageRefusal;
+use stdClass;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\ErrorHandler\BufferingLogger;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
+use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
+use Throwable;
 
 /**
  * A first message that cannot be sent, from a player's window, an offer's and the pages of both: the person reads why
@@ -71,9 +86,58 @@ final class FirstMessageRefusalTest extends WebTestCase
                 $answer->filter('textarea[name="message"]')->attr('data-kept-words-place-value'),
                 $where . ': the words wait in the conversation the button leads to',
             );
+            self::assertSame($theyWrote, str_contains($answer->filter(self::NOTICE)->text(), 'once you accept the request, you find it in the message field there'), $where);
         }
 
         self::assertSame($messages, $this->messages($browser), 'Nothing was sent');
+    }
+
+    /**
+     * What the notice promises about the words: whose request waits, has the field for them at once, also when it
+     * was ignored; whoever got one has it after "Accept"
+     */
+    public function testTheConversationHasTheFieldTheWordsGoTo(): void
+    {
+        $browser = $this->writer();
+        $conversation = '/en/messages/' . ConversationFixture::CONVERSATION_PENDING;
+        $field = 'textarea[name="message"][data-kept-words-place-value="chat-' . ConversationFixture::CONVERSATION_PENDING . '"]';
+
+        foreach (['pending', 'ignored'] as $status) {
+            $this->request($browser, theyWrote: false, about: null, status: $status);
+            self::assertCount(1, $browser->request('GET', $conversation)->filter($field), $status);
+        }
+
+        // The entities of the requests before are not read again
+        $browser->enableReboot();
+        $this->request($browser, theyWrote: true, about: null);
+        self::assertCount(0, $browser->request('GET', $conversation)->filter($field), 'control: no field before "Accept"');
+        $browser->submitForm('Accept');
+        $browser->followRedirect();
+        self::assertSelectorCount(1, $field);
+    }
+
+    /**
+     * An exception nobody expected: the person keeps their words and we hear of it. A reason we know is no news
+     */
+    public function testOnlyWhatNobodyExpectedIsLogged(): void
+    {
+        self::bootKernel();
+        $players = self::getContainer()->get(PlayerRepository::class);
+        $writer = $players->get(PlayerFixture::PLAYER_REGULAR);
+        $recipient = $players->get(PlayerFixture::PLAYER_WITH_STRIPE);
+        $logger = new BufferingLogger();
+        $refusals = new FirstMessageRefusals(self::getContainer()->get(ConversationRepository::class), new MockClock(TestClock::now()), $logger);
+        $failed = static fn (Throwable $why): HandlerFailedException => new HandlerFailedException(new Envelope(new stdClass()), [$why]);
+
+        foreach ([new MessagingMuted(), new DirectMessagesDisabled(), new ConversationRequestAlreadyPending()] as $known) {
+            self::assertNotSame(FirstMessageRefusal::Failed, $refusals->after($failed($known), $writer, $recipient)->reason);
+        }
+
+        self::assertSame([], $logger->cleanLogs());
+
+        $unexpected = $failed(new RuntimeException('Connection lost'));
+        self::assertSame(FirstMessageRefusal::Failed, $refusals->after($unexpected, $writer, $recipient)->reason);
+        self::assertSame([['warning', 'A first message could not be sent', ['exception' => $unexpected]]], $logger->cleanLogs());
     }
 
     /**

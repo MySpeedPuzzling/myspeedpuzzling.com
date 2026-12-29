@@ -216,7 +216,7 @@ the window's and the page's alike; `FirstMessageRefusalTest`):
 
 | Reason | Opened | Sent |
 |---|---|---|
-| They wrote first, not answered yet | sentence + "Open the conversation" | form + the same |
+| They wrote first, not answered yet | sentence + "Open the conversation" | form + sentence, where the text will be + "Open the conversation" |
 | The writer's request waits for an answer | sentence + "Open the conversation" | form + the same |
 | The writer's messaging is paused | sentence | form + sentence |
 | Direct messages off (never about an offer) | sentence | form + sentence |
@@ -232,7 +232,8 @@ let a new one through there, and a form instead of "still waiting" would tell th
 gets the form. An offer that is hidden, sold or never was gets one answer too.
 
 "Open the conversation" takes the words along: the refused field keeps them on the device under the conversation's place
-(`chat-<id>`, `kept_words_controller.js` `refusedAt`), so they stand in its composer - after "Accept", where the other one wrote first.
+(`chat-<id>`, `kept_words_controller.js` `refusedAt`), so they stand in its composer. Whoever waits for an answer has one at
+once; who got a request has none before "Accept", and the notice says that the text comes then.
 
 ## Real-Time Updates (Mercure)
 

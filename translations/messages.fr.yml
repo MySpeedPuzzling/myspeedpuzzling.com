@@ -4652,6 +4652,7 @@ competition_referees:
   "refused":
     "not_sent": "Votre message n'a pas été envoyé."
     "they_wrote_first": "%name% vous a déjà écrit. Répondez dans cette conversation."
+    "they_wrote_first_sent": "%name% vous a déjà écrit. Votre texte n'est pas perdu : dès que vous acceptez la demande, il se trouve dans le champ du message."
     "waiting_for_answer": "Votre premier message à %name% attend encore une réponse."
     "open_conversation": "Ouvrir la conversation"
     "paused": "Votre messagerie est en pause, vous ne pouvez donc pas écrire pour le moment."

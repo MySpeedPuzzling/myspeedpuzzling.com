@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Entity\Conversation;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\ConversationRequestAlreadyPending;
@@ -26,6 +27,7 @@ readonly final class FirstMessageRefusals
     public function __construct(
         private ConversationRepository $conversationRepository,
         private ClockInterface $clock,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -60,6 +62,11 @@ readonly final class FirstMessageRefusals
             $exception->getWrappedExceptions(ConversationRequestAlreadyPending::class, true) !== [] => $this->openRequest($writer, $recipient),
             default => null,
         };
+
+        if ($refused === null) {
+            // The person reads "try again" and keeps their words, so nobody else would tell us
+            $this->logger->warning('A first message could not be sent', ['exception' => $exception]);
+        }
 
         return $refused ?? new RefusedFirstMessage(FirstMessageRefusal::Failed);
     }

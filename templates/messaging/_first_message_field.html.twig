@@ -12,6 +12,6 @@
 {{ include('form/_label.html.twig', {words: 'messaging.message_label'|trans, for: 'message'}, with_context: false) }}
 <textarea name="message" id="message" class="form-control{{ empty ? ' is-invalid' }}"{{ empty ? ' aria-invalid="true"' }} aria-describedby="{{ empty ? 'message_error ' }}message_help" rows="{{ rows|default(3) }}" maxlength="2000" required placeholder="{{ 'messaging.write_message_placeholder'|trans }}"
           data-controller="kept-words" data-kept-words-player-value="{{ logged_user.profile.playerId }}" data-kept-words-place-value="{{ place }}"{% if refused is not null and not empty %} data-kept-words-refused-at-value="{{ first_place }}"{% endif %}>{{ prefill_message|default(app.request.request.getString('message')|trim) }}</textarea>
-{% if empty %}{{ include('form/_error.html.twig', {words: refused.reason.text|trans, id: 'message_error'}, with_context: false) }}{% endif %}
+{% if empty %}{{ include('form/_error.html.twig', {words: refused.reason.text(true)|trans, id: 'message_error'}, with_context: false) }}{% endif %}
 {{ include('form/_help.html.twig', {words: 'messaging.max_characters'|trans, id: 'message_help'}, with_context: false) }}
 <div class="form-text d-none d-md-block">{{ own_icon('info', 'line', 'bi me-1') }}{{ 'messaging.shift_enter_hint'|trans }}</div>

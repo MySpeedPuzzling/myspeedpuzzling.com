@@ -4661,6 +4661,7 @@ recap_progress:
   "refused":
     "not_sent": "Zpráva se neodeslala."
     "they_wrote_first": "Už tu máš zprávu a %name% čeká na tvou odpověď."
+    "they_wrote_first_sent": "Už tu máš zprávu a %name% čeká na tvou odpověď. Tvůj text se neztratí: až žádost přijmeš, najdeš ho tam v poli pro zprávu."
     "waiting_for_answer": "Tvá první zpráva pořád čeká, až %name% odpoví."
     "open_conversation": "Otevřít konverzaci"
     "paused": "Tvé zprávy jsou pozastavené, psát teď nemůžeš."

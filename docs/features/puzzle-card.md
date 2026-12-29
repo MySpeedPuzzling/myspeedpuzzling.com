@@ -112,6 +112,9 @@ goes under the words it does not fit beside. The round buttons are a list, icon 
 arrow only where another page opens; that comes earlier than the rest, where "Wunschliste" no longer fits under its circle. The
 player's card has the same shape for its numbers and its four buttons. Everywhere else × is level with the first line of the name.
 
+**The words and signs of the four round buttons are `$ink`**, as on the player's card (the puzzle page's own four are `$text` until they
+are on). On = ring, red sign, medium weight; "0 offers" stays `$text-soft`.
+
 **On a computer the card is 360 px wide**, the player's card too (one window, `.players-card-dialog`). A longer name of a partner is cut
 there, "+2 • solved 1×" stays whole.
 

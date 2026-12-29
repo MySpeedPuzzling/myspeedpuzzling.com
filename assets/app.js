@@ -70,6 +70,7 @@ import { installNativeBackAddress } from './native_back_address.js';
 import { installNativePageCache } from './native_page_cache.js';
 import { installNativeLanguage } from './native_language.js';
 import { installNativeHandedMessage } from './native_handed_message.js';
+import { installNativeKeptAnswer } from './native_kept_answer.js';
 import { installNativePageRefresh } from './native_page_refresh.js';
 import { installNativeUnsavedWork } from './native_unsaved_work.js';
 import { installNativeVisitLimit } from './native_visit_limit.js';
@@ -218,8 +219,13 @@ if (window.isNativeApp) {
     // Back opens a list with the filters it was left with (native_back_address.js)
     installNativeBackAddress(Turbo.session);
     // "Saved" after a form that leads back to the screen before (native_handed_message.js). After the line above: it goes by
-    // the address the shell asks for, not by the one the list was left with
-    installNativeHandedMessage(Turbo);
+    // the address the shell asks for, not by the one the list was left with. On Android together with the page the form leads
+    // to, which is never sent through the app (native_kept_answer.js)
+    if (window.nativePlatform === 'android') {
+        installNativeKeptAnswer(Turbo);
+    } else {
+        installNativeHandedMessage(Turbo);
+    }
     // A tab left in another language loads again when it is shown (native_language.js)
     installNativeLanguage(Turbo);
     // Class B pages (Home, puzzle and player pages...): the copy shown on Back is refreshed in place (native_page_refresh.js)

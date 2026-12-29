@@ -1465,6 +1465,12 @@ competition_referees:
     "missing": "Je v téhle krabici ještě jiné puzzle?"
     "same_barcode": "Tyhle mají stejný čárový kód. Klepni na ty, které byly ve tvé krabici."
     "find": "Najdi ostatní puzzle podle názvu, nebo naskenuj jejich čárový kód."
+    "already_suggested": "Už navrženo. Moderátor to zkontroluje."
+    "already_suggested_by_you": "Už navrženo, i tebou. Moderátor to zkontroluje."
+    "anything_missing": "Něco chybí? Klepni na to a odešli."
+    "anything_missing_moderator": "Něco chybí? Klepni na to a pokračuj."
+    "suggested": "Navrženo"
+    "same_in_mine": "V mé krabici je to stejné"
     "search": "Jiné puzzle nebo čárový kód"
     "submit": "Odeslat"
     "sent": "Díky! Moderátor puzzle propojí."
@@ -3532,7 +3538,7 @@ recap_progress:
         <li><strong>Přihlášení přes odkaz soutěže</strong> funguje i bez účtu. Zadáte své jméno a zemi, jména své dvojice nebo týmu a – pokud chcete, abychom vám osobní odkaz poslali – e-mail. Jména a výsledky jsou pak veřejné jako u každé jiné akce (bod 21); e-mail vidí jen organizátoři a smaže se 60 dní po posledním dni akce. Hráč s účtem, kterého si vyberete jako parťáka, se propojí, jen když s tím souhlasí. Některé akce mají vlastní stránku pro příchod: zadáte heslo akce a své jméno, a když ze jména není jasné, kdo jste, pustí vás dovnitř organizátor. Jména, která tam zadáte (své, parťákovo nebo toho, koho nahrazujete), čas a odpověď organizátora uchováváme u akce.</li>
         <li><strong>Fotky jako doklad vašeho času:</strong> před kolem vám stránka fotky vysvětlí a vy potvrdíte, že jste si to přečetli; bez toho se online účastnit nemůžete. Stránka pak pořizuje malou fotku každých 30 sekund (v posledních 3 minutách před startem každých 10 sekund), jednu fotku prázdné podložky, jednu na startu a jednu na konci a pokaždé, když klepnete na Hotovo – nebo zvednete ruce, pokud organizátor používá rozpoznání dokončení – fotku v plném rozlišení se snímky z 5 sekund před ní a po ní. Na fotkách je vaše puzzle a stůl a mohou na nich být i vaše ruce, obličej nebo místnost. Nahrávají se přímo do našeho úložiště[[cloudflare_storage]] u Cloudflaru[[/cloudflare_storage]] (bod 13).</li>
         [[timelapse]]<li><strong>Časosběr</strong>, pokud ho kolo nabízí: krátké video celého vašeho skládání, složené ze snímků, které vaše kamera pořídí každé 3 sekundy. Je to samostatná volba, oddělená od fotek výše: přepínač „Udělat můj časosběr“ na soutěžní stránce je vypnutý, dokud ho sami nezapnete, a tyto snímky se pořizují, jen když je zapnutý. Bez něj časosběr nevznikne a soutěžíte jako obvykle. Když ho zase vypnete, smažeme snímky i videa, které už v dané akci vznikly. Na snímcích je totéž co na fotkách výše a nahrávají se přímo do našeho úložiště[[cloudflare_storage]] u Cloudflaru[[/cloudflare_storage]]; video z nich složíme my. Svůj časosběr si můžete přehrát a stáhnout po celou dobu, co video existuje (viz tabulka níže); nikdo jiný ho stáhnout nemůže. Ostatní, i organizátoři, si ho mohou přehrát, jen když jim to povolíte – a to po dobu, co video existuje – a sdílení můžete kdykoli vypnout. Jedinou výjimkou je skládání předem (níže). Ve dvojici nebo týmu jsou na časosběru všichni u vašeho stolu, proto se ten, kdo drží telefon, nejdřív zeptá ostatních.</li>[[/timelapse]]
-        [[timelapse]]<li><strong>Skládání předem</strong>, pokud ho organizátor v kole povolí: puzzle složíte ještě před kolem, s časomírou a kamerou soutěžní stránky. Kamera vyfotí zavřenou krabici s kódem vedle ní, během skládání pořizuje snímek každých několik sekund a nakonec vyfotí hotové puzzle; ze snímků skládání vytvoříme časosběrné video, které si můžete stáhnout. Stránka si před každým pokusem vyžádá váš souhlas a bez něj předem skládat nejde. Dokud kolo neskončí, vidí vaše skládání jen vy, organizátoři a tým MySpeedPuzzling a vaše kamera zůstává v salonku i studiu akce vypnutá. Pokud organizátoři skládání uznají, stane se po skončení kola oficiálním výsledkem. Protože snímky dokládají výsledek kola, které se teprve uskuteční, počítá se doba jejich uchování od konce tohoto kola (viz tabulka níže); pokud se kolo nikdy neuskuteční, počítá se od jeho plánovaného konce a snímky ze skládání zůstanou 30 dní. Jméno napsané na soukromé adrese organizátora smažeme po 12 měsících. Poznámku, kterou k záznamu pošlete, a odpověď organizátora uchováváme, dokud nesmažete svůj účet.</li>[[/timelapse]]
+        [[timelapse]]<li><strong>Skládání předem</strong>, pokud ho organizátor v kole povolí: puzzle složíte ještě před kolem, s časomírou a kamerou soutěžní stránky. Kamera vyfotí zavřenou krabici s kódem vedle ní, během skládání pořizuje snímek každých několik sekund a nakonec vyfotí hotové puzzle; ze snímků skládání vytvoříme časosběrné video, které si můžete stáhnout. Stránka si před každým pokusem vyžádá váš souhlas a bez něj předem skládat nejde. Dokud kolo neskončí, vidí vaše skládání jen vy, organizátoři a tým MySpeedPuzzling a vaše kamera zůstává v salonku i studiu akce vypnutá. Pokud organizátoři skládání uznají, stane se po skončení kola oficiálním výsledkem s označením „Složeno offline“ všude, kde se výsledek zobrazuje, takže ostatní vidí, že jste se neúčastnili živě. Protože snímky dokládají výsledek kola, které se teprve uskuteční, počítá se doba jejich uchování od konce tohoto kola (viz tabulka níže); pokud se kolo nikdy neuskuteční, počítá se od jeho plánovaného konce a snímky ze skládání zůstanou 30 dní. Jméno napsané na soukromé adrese organizátora smažeme po 12 měsících. Poznámku, kterou k záznamu pošlete, a odpověď organizátora uchováváme, dokud nesmažete svůj účet.</li>[[/timelapse]]
         <li><strong>Váš výsledek a jeho fotka v profilu</strong>: pokud soutěžíte přihlášeni ke svému účtu, přidá se váš výsledek do profilu sám, jakmile je oficiální. Pro sebe to můžete na soutěžní stránce vypnout a jeden přepínač platí pro výsledek i jeho fotku. Dokud organizátor drží puzzle v tajnosti, čeká výsledek v profilu skrytý: nikdo jiný nevidí čas, fotku ani puzzle, a výsledek se objeví sám, až bude puzzle odhaleno. Dvojice nebo tým má jeden společný výsledek. Přidá se přes účet jednoho z hráčů, spolu s ostatními, a o fotce rozhoduje jen on. Fotka je nejostřejší fotka v plném rozlišení, kterou kamera pořídí v prvních sekundách po dokončení. Uvidíte ji po dokončení a můžete ji odebrat. Ostatní ji vidí, jen když jim ji ukážete, jako každou fotku svých výsledků (bod 23): pokud máte „Ukázat ostatním“ u nových fotek už zapnuté, vidí ji každý, kdo vidí výsledek; pokud ne, vidíte ji tam jen vy a ostatní z daného výsledku, dokud přepínač nezapnete – najdete ho hned po dokončení vedle fotky. Kdykoli ho můžete zase vypnout nebo fotku odebrat; fotky, které slouží jako doklad vašeho času, zůstávají do konce své lhůty. Pokud soutěžíte jako host, do žádného profilu se nic nepřidá.</li>
         <li><strong>Rozpoznání dokončení</strong>, pokud ho organizátor zapne, poznává zvednuté ruce přímo v telefonu: analýza probíhá jen v telefonu a nám se posílá jen okamžik, který rozpoznala, spolu s výše uvedenými fotkami. Rozpoznává polohu těla, ne to, kdo jste. Náš vlastní server může fotky dokončení také zkontrolovat, zda v puzzle nechybějí dílky; výsledek slouží jen jako rada lidem, kteří kolo kontrolují.</li>
         <li><strong>Údaje o kole:</strong> kdy byl váš telefon připravený, klepnutí a další okamžiky, které hlásí, s jejich přesným časem (i když byla stránka na pozadí nebo ztratila kameru či připojení), kvalita připojení a synchronizace hodin, identifikátor, který stránka pro vaše zařízení vytvoří, identifikace vašeho prohlížeče, velikost obrazovky a nastavení kamery a to, co nahlásíte po uplynutí času (zbývající nebo složené dílky). Tyto údaje uchováváme u vašeho záznamu v soutěži.</li>
@@ -6018,6 +6024,7 @@ guest_registration:
         title: "Registrace bez účtu"
         have_account: "Máš účet?"
         sign_in: "Přihlas se a zaregistruj se s ním"
+        been_here: "Už tu máš registraci? Kola přidáš nebo změníš tlačítkem v našem e-mailu. Nemáš ho? Pošli stejné jméno a adresu znovu."
         mistakes: "Oprav prosím:"
         asking_for: "Tvoje volba: %rounds%"
         event_full: "Událost je plná, takže budeš na čekací listině. Když ti organizátor dá místo, napíšeme ti e-mail."
@@ -6075,6 +6082,7 @@ guest_registration:
         cancel_forgets: "Tvoji e-mailovou adresu z registrace odebereme a tento odkaz přestane fungovat."
         ends: "Bez kola tvoje registrace končí. E-mailovou adresu z ní odebereme a tento odkaz přestane fungovat."
         ends_button: "Zrušit registraci"
+        not_saved: "Ještě neuloženo: %rounds%"
     flash:
         forgotten: "Žádost je smazaná. Nikdo není zaregistrovaný."
         cancelled: "Tvoje registrace je zrušená. E-mailovou adresu jsme z ní odebrali."
@@ -6145,6 +6153,7 @@ round_registration:
         your_rounds: "Tvoje kola"
         choose: "Vybrat kola"
         change: "Změnit kola"
+        add_or_change: "Přidat nebo změnit kola"
         change_name: "Změnit jméno"
         on_offer: "{1}Na výběr je 1 kolo.|[2,4]Na výběr jsou %count% kola.|[0,Inf[Na výběr je %count% kol."
         with_places: "{0}Všechna jsou plná - můžeš na čekací listinu.|{1}V 1 z nich jsou volná místa.|[2,Inf[Ve %count% z nich jsou volná místa."
@@ -6253,6 +6262,7 @@ competition_registration:
     opens_at_help: "Den a čas v časovém pásmu níže. Nech prázdné, aby se registrace otevřela hned."
     closes_at: "Registrace se uzavírá"
     closes_at_help: "Den a čas v časovém pásmu níže. Nech prázdné, aby se registrace uzavřela na konci posledního dne události. Poté se puzzleři už sami nezaregistrují - lidé z tvého seznamu stále najdou své jméno a ty můžeš dál přidávat účastníky."
+    closes_at_rounds: "Pokud si lidé mají moct přidávat další kola i později, nech prázdné."
     timezone: "Časové pásmo těchto časů"
     timezone_help: "Předvyplněno podle tvých kol nebo země události. Stránka události zobrazuje časy v tomto pásmu."
     entry_fee: "Startovné"
@@ -10516,8 +10526,9 @@ participants_sheet_people:
     row_restore_label: "Obnovit: %name%"
     registration_menu_label: "Registrace (%name%): %status%"
     registration_no_actions: "V registraci (%name%) není co měnit."
+    reg_every_round: "Platí pro všechna kola, která člověk má. Pokud jde jen o jedno, vyber ho nejdřív pod „Jakékoli kolo“."
     reg_markPaid: "Označit jako zaplaceno"
-    reg_markPaid_help: "Pošle e-mail s potvrzením platby na účet MySpeedPuzzling, pokud je řádek s nějakým propojený."
+    reg_markPaid_help: "Pošle e-mail s potvrzením platby na účet MySpeedPuzzling, nebo na adresu, kterou člověk zadal při registraci bez účtu."
     reg_unmarkPaid: "Zrušit „zaplaceno“"
     reg_unmarkPaid_help: "Pro platbu označenou omylem - místo zůstává. Žádný e-mail se neposílá."
     reg_promote: "Dát místo"
@@ -12170,7 +12181,9 @@ compete:
         offline_banner: "Offline - vše zůstává v tomto telefonu a odešle se, až se obnoví připojení."
     checklist:
         camera_seen: "Když běží živé video, kameru nad tvým puzzle mohou vidět všichni, kdo se akce ten den účastní - naše stránka ji ostatním ukáže, jen pokud to organizátor povolí. Nenahrává se."
-        others_watch: "Kdo už má hotovo, může sledovat tvoji kameru."
+        watched_hosts: "Pořadatelé můžou sledovat tvoji kameru."
+        watched_not_puzzling: "Pořadatelé můžou sledovat tvoji kameru. Ostatní puzzleři ji vidí před startem a potom, co sami dokončí."
+        watched_always: "Pořadatelé i ostatní puzzleři můžou sledovat tvoji kameru, i když sami skládají."
         title: "Připrav se"
         row_camera: "Kamera"
         row_clock: "Hodiny"
@@ -12178,7 +12191,6 @@ compete:
         camera_switch: "Přepnout kameru"
         camera_try_again: "Zkusit znovu"
         empty_mat_button: "Vyfotit"
-        empty_mat_hint: "Než puzzle rozbalíš, namiř kameru na prázdnou podložku."
         ready: "Jsem připraven(a)"
         setup_title: "Jak se připravit"
         setup_stand: "Telefon na stojanu, na šířku, alespoň 30 cm nad stolem a 1–1,2 m od něj."
@@ -12218,15 +12230,45 @@ compete:
         uploads_refused: "{1}1 fotka byla odmítnuta|[2,4]%count% fotky byly odmítnuty|[0,Inf[%count% fotek bylo odmítnuto"
         empty_mat_taken: "Vyfoceno"
         empty_mat_take: "Zatím nevyfoceno"
-        camera_title: "Nastav si kameru"
         todo_frame: "Celé místo na skládání v rámečku"
         todo_mat: "Fotka prázdné podložky"
         works: "Kamera, hodiny i připojení fungují"
         works_timer: "Hodiny i připojení fungují"
         checking: "Kontrolujeme kameru, hodiny a připojení…"
         checking_timer: "Kontrolujeme hodiny a připojení…"
-        tip_charger: "Tip: připoj nabíječku."
+        tip_charger: "Tip: připoj nabíječku a zapni režim Nerušit, ať ti hovor nevypne kameru."
         row_photos: "Fotky"
+        todo_sound: "Slyšíš nás?"
+        sound_intro: "Takhle uslyšíš pořadatele."
+        sound_play: "Přehrát zkušební zvuk"
+        sound_playing: "Hraje zkušební zvuk…"
+        sound_question: "Bylo to slyšet?"
+        sound_yes: "Slyším to"
+        sound_no: "Nic neslyším"
+        sound_try: "Zkus tohle:"
+        sound_done: "Slyšíš nás"
+        sound_replay: "Přehrát znovu"
+        optional: "nepovinné"
+        mat_why: "Pomůže organizátorovi ověřit, že je tvoje puzzle celé."
+        mat_again: "Nová fotka"
+        todo_timelapse: "Časosběr tvého skládání?"
+        timelapse_why: "Ze snímku každé 3 sekundy vznikne krátké video. Ostatní si ho přehrají, jen když jim to povolíš. Snímky smažeme po 7 dnech, video po 30."
+        timelapse_yes: "Ano, udělat"
+        timelapse_no: "Ne, díky"
+        timelapse_is_yes: "Časosběr: ano"
+        timelapse_is_no: "Časosběr: ne"
+        change: "Změnit"
+    hearing:
+        cant_hear: "Neslyšíš?"
+        title: "Neslyšíš pořadatele?"
+        silent_iphone: "Vypni tichý režim: přepínačem nebo tlačítkem Akce nad tlačítky hlasitosti, nebo zvonkem v Ovládacím centru."
+        silent_maybe: "Na iPhonu vypni tichý režim: přepínačem nebo tlačítkem Akce nad tlačítky hlasitosti, nebo zvonkem v Ovládacím centru."
+        volume_phone: "Zesil zvuk tlačítky na boku telefonu."
+        volume_computer: "Zesil zvuk v počítači i v prohlížeči."
+        bluetooth: "Máš připojená sluchátka přes Bluetooth? Pak zvuk hraje v nich."
+        silent_short: "iPhone: vypni tichý režim."
+        volume_short: "Přidej hlasitost."
+        bluetooth_short: "Připojená sluchátka? Zvuk je v nich."
     screen:
         waiting: "Čeká se na organizátora"
         waiting_host: "Čeká se, až pořadatel odstartuje"
@@ -20001,6 +20043,7 @@ league:
                     duo: "Tabulka divize ukazuje dvojice, které v ní jsou teď, se všemi týdny, ať se hrály kdekoli."
                     team: "Tabulka divize ukazuje týmy, které v ní jsou teď, se všemi týdny, ať se hrály kdekoli."
             division_scoring: "%division%: %rule%"
+            points_whole_round: "Body jsou podle místa v celém kole, všechny divize dohromady"
         sides:
             none:
                 name: "Strany se neporovnávají"
@@ -20356,8 +20399,15 @@ league_manage:
         division_scoring:
             label: "Body pro každou divizi"
             same: "Stejné body pro všechny divize"
+            same_help: "Každá divize má své vlastní pořadí a body se berou z jednoho společného seznamu."
             own: "Každá divize má vlastní"
+            own_help: "Každá divize má své vlastní pořadí a body se berou z jejího vlastního seznamu."
+            whole: "Podle místa v celém kole"
+            whole_help: "Všichni, kdo kolo skládali, mají jedno společné pořadí a body se berou podle místa v něm z jednoho seznamu. Každá divize má dál svou vlastní tabulku."
+            whole_example: "Divize 1 a Divize 2 skládají stejné puzzle: třetí nejrychlejší ze všech dostane body za 3. místo, ať je v kterékoli divizi."
             now: "každá divize má vlastní body"
+            whole_now: "podle místa v celém kole"
+            recalculated: "Po uložení se všechny body spočítají znovu, i za kola, která se už odehrála."
         points_editor:
             place: "Místo"
             later: "Další místa"
@@ -20870,6 +20920,7 @@ league_public:
     chip:
         substitute_not_counted: "Večery s náhradníkem se nepočítají"
         points_range: "Body %first% → %last%"
+        points_range_whole: "Body %first% → %last% podle místa v celém kole"
         min_weeks: "{1}Aspoň %count% odehraný týden|[2,4]Aspoň %count% odehrané týdny|[0,Inf[Aspoň %count% odehraných týdnů"
     key:
         missed_scored: "Kurzíva = vynechaný týden, započítaný podle pravidel ligy"
@@ -21842,6 +21893,15 @@ league_wizard:
         divisions: "Skupiny:"
         sides: "Proti sobě:"
     scoring:
+        division_points:
+            label: 'Čí pořadí rozhoduje o bodech?'
+            same: 'Místo ve skupině'
+            same_help: 'Každá skupina má své vlastní pořadí a body se berou z jednoho společného seznamu.'
+            own: 'Místo ve skupině, každá skupina má vlastní body'
+            own_help: 'Seznamy bodů zůstanou tak, jak jsou v nastavení ligy.'
+            whole: 'Místo mezi všemi'
+            whole_help: 'Všechny skupiny večera mají jedno společné pořadí a body se berou podle místa v něm. Každá skupina má dál svou vlastní tabulku.'
+            whole_example: 'Dvě skupiny skládají stejné puzzle: třetí nejrychlejší ze všech dostane body za 3. místo, ať je v kterékoli skupině.'
         title: "Jak se sčítají výsledky?"
         scoring: "Jak se počítá večer?"
         other_ways: "Další způsoby počítání"
@@ -26063,6 +26123,7 @@ online_giveaways:
     remove: "Odebrat toto losování"
     remove_help: "Jeho výherci zůstanou v historii níže, ale nikdo jiný ho už neuvidí."
     remove_help_empty: "Zatím se nikdo nevylosoval, takže se smaže."
+    offline_on: "Vyhrát mohou i ti, kdo skládali offline"
     repeat_on: "Dřívější výherci můžou vyhrát znovu"
     taken_out: "{1}1 člověk vyřazen|[2,4]%count% lidé vyřazeni|[0,Inf[%count% lidí vyřazeno"
     pieces_left: "zbývá %left% z %count%"
@@ -26080,6 +26141,7 @@ online_giveaways:
         who: "Kdo může vyhrát?"
         people: "{1}1 člověk|[2,4]%count% lidé|[0,Inf[%count% lidí"
         hosts_never: "Pořadatelé se losování nikdy neúčastní."
+        include_offline: "I lidé, kteří skládali offline"
         repeat_winners: "Kdo už na této akci vyhrál, může vyhrát znovu"
         take_out: "Vyřadit lidi z tohoto losování"
         create: "Vytvořit losování"
@@ -26089,6 +26151,7 @@ online_giveaways:
         count: "Výherci"
         button: "Losovat"
         pool: "{1}Losuje se z 1 člověka|[0,Inf[Losuje se z %count% lidí"
+        without_offline: "bez 1 člověka, který skládal offline|bez %count% lidí, kteří skládali offline|bez %count% lidí, kteří skládali offline"
     winner:
         out: "Tento výherce už v soutěžích o ceny není. Vylosuj místo něj někoho jiného."
         drawn: "{1}Vylosován v %time% z 1 člověka|[0,Inf[Vylosován v %time% z %count% lidí"
@@ -26478,7 +26541,7 @@ online_advance:
         back_to_solve: "Zpět k původnímu skládání"
         earlier_lost: "Jakmile si ukážeš kód, tvoje dřívější skládání se přestane počítat."
         earlier_gone: "Tvoje dřívější skládání se už nepočítá, protože začal nový pokus."
-        consent: "{1}Souhlasím s tím, že se snímky mého stolu zaznamenají a pořadatel si je prohlédne. Snímky ze skládání se smažou %count% den po kole, snímky krabice a konce po 12 měsících.|[2,4]Souhlasím s tím, že se snímky mého stolu zaznamenají a pořadatel si je prohlédne. Snímky ze skládání se smažou %count% dny po kole, snímky krabice a konce po 12 měsících.|[0,Inf[Souhlasím s tím, že se snímky mého stolu zaznamenají a pořadatel si je prohlédne. Snímky ze skládání se smažou %count% dní po kole, snímky krabice a konce po 12 měsících."
+        consent: "{1}Souhlasím s tím, že se snímky mého stolu zaznamenají a pořadatel si je prohlédne. Snímky ze skládání se smažou %count% den po kole, snímky krabice a konce po 12 měsících. Přijatý výsledek je označený „Složeno offline“.|[2,4]Souhlasím s tím, že se snímky mého stolu zaznamenají a pořadatel si je prohlédne. Snímky ze skládání se smažou %count% dny po kole, snímky krabice a konce po 12 měsících. Přijatý výsledek je označený „Složeno offline“.|[0,Inf[Souhlasím s tím, že se snímky mého stolu zaznamenají a pořadatel si je prohlédne. Snímky ze skládání se smažou %count% dní po kole, snímky krabice a konce po 12 měsících. Přijatý výsledek je označený „Složeno offline“."
         show_code: "Ukázat můj kód"
         camera_on: "Zapnout kameru"
         camera_idle: "Kamera je vypnutá."
@@ -26963,6 +27026,12 @@ times_list:
     nobody_yet: "Zatím tu nikdo nemá čas. Můžeš být první."
     nobody_else_yet: "Nikdo jiný tu zatím čas nemá."
 
+solved_offline:
+  label: "Složeno offline"
+  help: "Natočeno kamerou a zkontrolováno pořadatelem."
+  desk_solved: "Složeno %date%"
+  desk_checked: "Zkontroloval(a) %name%"
+  desk_line: "%date%, zkontroloval(a) %name%"
 extra_time:
   tag: "Prodloužení"
   tag_title: "Skládal(a) dál v prodloužení po časovém limitu"

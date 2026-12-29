@@ -377,6 +377,38 @@ Left the camera with the existing checks, right "While I puzzle - you can change
 - "I am ready, go to the lobby" is today's "I'm ready". The lobby is today's waiting screen plus "96 of 150 people are
   ready" (from `board`), the hosts' last message, the stage (part E) and "Change my settings".
 
+#### As built: four short things, one open at a time (2026-12-29)
+
+Get ready of a camera round is a list of short things (`assets/online/ready_todos.js`, rows `_todo_row.html.twig`). A line
+with an answer folds and the next one opens; a tapped line opens itself. **None of them holds "I'm ready" back.**
+
+| Line | Answers | Kept |
+|---|---|---|
+| Camera | works by itself (frame, switch camera) | - |
+| "Can you hear us?" | a test sound, then "I hear it" / "I hear nothing" (what to try on this device, "Try again") | `progress.heard` on the device: true, false, null = not asked |
+| Photo of the empty mat, optional | "Take the photo" | as before |
+| "A time-lapse of your puzzle?" | "Yes, make one" / "No thanks", nothing chosen in advance | yes: server; no: on the device, by participant (`timelapse_consent.js`) |
+
+- Which lines a screen has: `todoPlan()`. A round that notices raised hands has its hands test as the fourth thing and asks
+  for the time-lapse in the lobby. Without the "I'm ready" step all of them stand in the lobby. A simple timer asks only for
+  the sound, in the lobby. No live video, no question about the sound. The lobby asks for the sound again whoever did not say
+  "I hear it".
+- **The test sound takes the way of the hosts' voices** (`sound_check.js`, the page's voice context). The beeps play through an
+  iPhone's silent mode, the voices do not: a beep as the test would say "I hear it" to somebody who will hear no host. No
+  website can read silent mode or the volume, the person's answer is the only proof.
+- **"Can't hear?"** (`hear_help.js`, `_speaking.html.twig`) stands beside "… is speaking" and 10 s after the last word, over the
+  picture, so nothing moves. It opens the same help with the same test and the same two answers. A sheet from the bottom;
+  **while puzzling it stands at the top and ends above Finished** (beside it on a phone held sideways), in short words so that
+  the clock stays in sight too, and the page under it stays alive.
+- **Who can watch the camera** stands above the list and says only what is true for the round shown (`compete_flow.js`
+  `cameraWatchers()`, texts `compete.checklist.watched_*`): the hosts; with "Participants see each other" also the others,
+  before the start (the strip) and once they have finished (the wall). A third sentence, "also while they puzzle", is only
+  for a round whose state says `settings.callsWhilePuzzling` - no round does yet. The change that brings that setting must
+  ask again whoever agreed before it was on (before the start, never in the middle of a run: the photos are the evidence).
+- The tip names the charger and Do Not Disturb.
+- The hosts' pages (control room, Stage) keep their screen on (`hosts_awake.js`).
+- Tests: `OnlineReadyTodosScriptTest` + `online-ready-todos-harness.mjs`.
+
 ### Practice
 
 Today's practice screen, made into four steps with dots. A yellow bar stays on top: "Nothing is saved. Round 1 starts in
@@ -3325,6 +3357,20 @@ drafts. **Built last:** the rolling names on the stage, pictures, choosing on th
 - **Tests**: `OnlineGiveawayChooseOnResultsPageTest` (the winner chooses once; a visitor, a picked-name player and
   another winner with a valid form cannot; no session for visitors; a foreign return address is not followed).
 
+### People who solved offline (2026-12-29, branch `online-solved-offline`)
+
+A giveaway leaves them out unless the hosts tick "Also people who solved it offline" (`online_giveaway.include_offline`, off
+also for giveaways that exist). It holds for every pool, also "Everybody on the list".
+
+- **Who that is** (`GetOnlineGiveawayPool`, `offline_only`): an official result marked "Solved offline" (§7) and no round of
+  the event taken part in live: nothing sent from their page while the round ran (`LiveOnlineEntry::tookPartCondition()`), no
+  official result without the mark. Checking in or opening the personal link is not taking part. One round offline and one live = they were there, the draw takes them.
+- Keyed on the released mark only, never on a recording: until the release such a person counts like anybody else, so the
+  number tells nobody that a recording exists.
+- One rule for the count and the draw (`OnlineGiveawayPoolRule::inPool()`). The hosts read "without 3 people who solved
+  offline" beside the number.
+- The tick shows only in an event with a round that could ever be solved in advance, or when it is on.
+
 ## 7. Part J - a solve recorded in advance
 
 Somebody who cannot come solves the same puzzle before the event, with the clock and the camera of the compete page. A
@@ -3639,6 +3685,31 @@ as the server renders it, in jsdom with its real controller.
 
 **Not shared caches**: everything of part J itself is read fresh. `AdvanceCards` (the card on the personal link) would be the
 place for `SharedAnswers`, if its reads ever show up.
+
+### "Solved offline" (2026-12-29, branch `online-solved-offline`)
+
+A released result looked exactly like one solved in the round. Now it says "Solved offline" wherever the official result is
+read, and the sentence "Recorded with a camera and checked by the organiser." stands once below the public list. Place and
+order do not change: whether such results take a place is the organiser's open question, not built.
+
+- **The mark** is `result_solved_offline_at` on the entry, or on the team of a pair or team (`HasOfficialResult`): when that
+  solve began, null = solved in the round. Only `AdvanceRunRelease` sets it (`markSolvedOffline()`), in the same step as the
+  result - so before the round is over nothing about it can be read. It is no part of `RoundEntryResult` and never ranks.
+- **A corrected result keeps it, a cleared one loses it** (`recordResult()`). That is the hosts' way out of a wrong mark:
+  clear the result and type it again.
+- **Who checked it** is the entry's `result_entered_by`: the release writes with the host who accepted.
+- **Shown on**: the public results, the results preview, the live board once released, a ranking's line, the competitor's page,
+  the player's result page (once the round is published), the results desk, its spreadsheet (a last column, only when some
+  result has the mark) and the internal API (`solvedOffline`).
+- **Not on purpose**: displays and the projector, the Stage's results, the broadcast strip, the participants sheet, season
+  tables and standings. They show places and names at a distance; the public results say it.
+- **Results desk**: the label beside the name; "Entered" says the day of the solve and who checked it, not the moment the
+  release wrote it. Where that column has no room the same stands under the name. On a phone the desk's list runs from edge to
+  edge, as the public results do.
+- **Results released before this** carry no mark: the migration adds the columns only.
+- The person is told before they start (consent, privacy text) that the mark is public.
+
+Tests: `SolvedOfflineMarkTest`, `AdvanceDeskScriptTest`, `AdvanceRunSecrecyTest`.
 
 ## 8. Part K - an organisation's ranking
 
@@ -4242,8 +4313,8 @@ online series. Reached from the series' ⋯ menu, its Dates page ("More"), the O
 **What is proposed for an organisation with a venue**: camera + automatic results + live video (while the server has it)
 + "Participants see each other" ticked - **on by default since Jan's decision of 2026-12-20** (the lounge's puzzle wall);
 the organiser can untick it, and existing rounds are not changed. Every puzzler of such a round reads on Get ready,
-above "I'm ready", "People who have finished can watch your camera." (`compete.checklist.others_watch`, shown by
-`compete_flow.js` `othersMayWatch()` from the state of the round shown: live video, see each other, camera round - never
+above "I'm ready", who can watch their camera (`compete.checklist.watched_*`,
+`compete_flow.js` `cameraWatchers()` from the state of the round shown: live video, see each other, camera round - never
 a new line during the round). On this page
 (`OnlineRoundSettingsFormData::proposed()`) and in the wizard's Extras, behind its switch (off as for everybody:
 creation-wizard.md "Extras"). "With a venue" = the organisation has one, open or

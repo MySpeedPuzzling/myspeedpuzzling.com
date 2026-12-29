@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Services\Leagues;
 
+use SpeedPuzzling\Web\Value\League\LeaguePointsFrom;
 use SpeedPuzzling\Web\Exceptions\InvalidLeagueRules;
 use SpeedPuzzling\Web\Exceptions\UnknownLeagueRule;
 use SpeedPuzzling\Web\Results\League\LeagueDivisionInput;
@@ -190,6 +191,41 @@ final class LeagueRulesStrategiesTest extends KernelTestCase
         self::assertSame([1], $resolver->resolve($stored)->scoringFor('gone')->params['table']);
         // A scoring key no strategy takes: the default mode, no division params
         self::assertFalse($resolver->resolve(new LeagueRules(scoring: new LeagueRuleChoice('gone_mode'), divisionScoring: ['gold' => []]))->scoresPerDivision());
+    }
+
+    public function testPointsOfTheWholeRoundGoWithOneListAndAModeThatGivesPointsByPlace(): void
+    {
+        self::bootKernel();
+        $validator = self::getContainer()->get(LeagueRulesValidator::class);
+        $resolver = self::getContainer()->get(LeagueRulesResolver::class);
+        $whole = (new LeagueRules(scoring: new LeagueRuleChoice('points_table', ['table' => [5, 3]])))->withPointsFrom(LeaguePointsFrom::WholeRound);
+
+        self::assertSame(LeaguePointsFrom::WholeRound, $validator->validate($whole)->pointsFrom);
+        self::assertTrue($resolver->resolve($whole)->scoresWholeRound());
+        self::assertTrue($resolver->resolve($whole)->forOverall()->scoresWholeRound());
+
+        // Lists per division next to it: refused on save, not read when stored
+        $both = $whole->withDivisionScoring(['gold' => ['table' => [9, 7]]]);
+        $resolved = $resolver->resolve($both, ['gold', 'silver']);
+        self::assertTrue($resolved->scoresWholeRound());
+        self::assertFalse($resolved->scoresPerDivision());
+        self::assertSame(['scoring.divisionScoring'], $resolved->droppedParams);
+
+        try {
+            $validator->validate($both, ['gold', 'silver']);
+            self::fail('Refused expected');
+        } catch (InvalidLeagueRules $exception) {
+            self::assertSame(LeagueRules::POINTS_FROM, $exception->field);
+        }
+
+        // Another way to score that gives points by place keeps it; one that gives none does not store it
+        self::assertSame(LeaguePointsFrom::WholeRound, $validator->validate($whole->withChoice(LeagueRules::SCORING, new LeagueRuleChoice('points_field_size')))->pointsFrom);
+
+        foreach (['total_time', 'percent_of_best'] as $mode) {
+            $other = $whole->withChoice(LeagueRules::SCORING, new LeagueRuleChoice($mode));
+            self::assertSame(LeaguePointsFrom::Division, $validator->validate($other)->pointsFrom, $mode);
+            self::assertFalse($resolver->resolve($other)->scoresWholeRound(), $mode);
+        }
     }
 
     public function testRulesOfANewerVersionAreReadWithAWarningAndNeverStored(): void

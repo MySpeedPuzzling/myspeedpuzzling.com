@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\InternalApi;
 use SpeedPuzzling\Web\Exceptions\InvalidLeagueRules;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRuleFamilies;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueRule;
+use SpeedPuzzling\Web\Value\League\LeaguePointsFrom;
 use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -34,6 +35,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * `seasonWord` (moving-divisions.md Part 4) = `week` | `round`, told only when `round` (as stored); another value → 422
  * `invalid_rule` (`field` = seasonWord).
  *
+ * `pointsFrom` (moving-divisions.md Part 7) = `division` | `whole_round`, told only when `whole_round`. The other answer to
+ * the same question as `divisionScoring`: sending one of the two takes the stored other away, both at once → 422
+ * `invalid_rule` (`field` = pointsFrom).
+ *
  * strategies() lists every family with its strategies and their paramsSchema(), for a client building its own form.
  */
 readonly final class LeagueRulesInput
@@ -56,6 +61,7 @@ readonly final class LeagueRulesInput
         LeagueRules::SEASON_WORD,
         LeagueRules::SIDE_TABLES,
         LeagueRules::EVERYBODY,
+        LeagueRules::POINTS_FROM,
     ];
 
     public function __construct(
@@ -79,6 +85,14 @@ readonly final class LeagueRulesInput
         // Another scoring mode: the params per division were the old one's
         if ($scoringKey !== $onto->scoring->key && !array_key_exists(LeagueRules::DIVISION_SCORING, $rules)) {
             unset($merged[LeagueRules::DIVISION_SCORING]);
+        }
+
+        if (($rules[LeagueRules::POINTS_FROM] ?? null) === LeaguePointsFrom::WholeRound->value && !array_key_exists(LeagueRules::DIVISION_SCORING, $rules)) {
+            unset($merged[LeagueRules::DIVISION_SCORING]);
+        }
+
+        if (($rules[LeagueRules::DIVISION_SCORING] ?? []) !== [] && !array_key_exists(LeagueRules::POINTS_FROM, $rules)) {
+            unset($merged[LeagueRules::POINTS_FROM]);
         }
 
         if (is_array($rules[LeagueRules::DIVISION_SCORING] ?? null) && $this->families->registry(LeagueRules::SCORING)->has($scoringKey)) {

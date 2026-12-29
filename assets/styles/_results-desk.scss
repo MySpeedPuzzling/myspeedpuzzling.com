@@ -193,6 +193,15 @@
 }
 
 // The divisions: a line of their own under the search
+// On a phone the entries run from edge to edge, as the public results do (DESIGN.md "The Edge to Edge Rule")
+.results-desk-list {
+  @media (max-width: 575.98px) {
+    @include edge-to-edge;
+    border-inline: 0;
+    border-radius: 0;
+  }
+}
+
 .results-desk-list [data-results-desk-target='divisionFilter'] {
   flex: 1 0 100%;
   order: 1;
@@ -275,6 +284,16 @@
   }
 }
 
+// "14 Apr, checked by Ida Holm" under the name of who solved offline - where the column "Entered" has no room
+.results-desk-offline {
+  color: $text;
+  font-size: .8125rem;
+
+  @include media-breakpoint-up(xl) {
+    display: none;
+  }
+}
+
 .results-desk-table {
   width: 100%;
   font-size: .9375rem;
@@ -312,6 +331,11 @@
   .is-entered {
     color: $text;
     font-size: .8125rem;
+
+    small {
+      display: block;
+      font-size: .75rem;
+    }
   }
 
   .is-qualified {
@@ -583,7 +607,8 @@
     }
 
     .results-desk-people,
-    .results-desk-division {
+    .results-desk-division,
+    .results-desk-offline {
       grid-column: 2 / -1;
     }
 

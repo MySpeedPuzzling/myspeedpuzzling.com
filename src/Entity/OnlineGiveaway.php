@@ -20,7 +20,8 @@ use SpeedPuzzling\Web\Value\OnlineGiveawayPool;
 /**
  * A giveaway of an event (docs/features/online-competitions/venue-parts.md §6 "Part I - giveaways"): its title, who can
  * win (`pool`, `excludedParticipantIds` = single names a host took out), whether somebody who already won in the event
- * may win here too (`repeatWinners`, off by default). Its prizes are OnlineGiveawayPrize, its draws OnlineGiveawayWinner.
+ * may win here too (`repeatWinners`, off by default), whether people who only solved offline may win (`includeOffline`,
+ * off by default - OnlineGiveawayPoolRule). Its prizes are OnlineGiveawayPrize, its draws OnlineGiveawayWinner.
  *
  * Kept with the event (deleted with it): the draws are the audit, so a giveaway that drew is never deleted - "Remove"
  * only takes it off every page (`removedAt`), the hosts keep it in the history. A giveaway that never drew is deleted.
@@ -66,18 +67,21 @@ class OnlineGiveaway
         #[ManyToOne]
         #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
         public null|Player $createdBy,
+        #[Column(options: ['default' => false])]
+        public bool $includeOffline = false,
     ) {
     }
 
     /**
      * @param list<string> $excludedParticipantIds
      */
-    public function change(string $title, OnlineGiveawayPool $pool, bool $repeatWinners, array $excludedParticipantIds): void
+    public function change(string $title, OnlineGiveawayPool $pool, bool $repeatWinners, array $excludedParticipantIds, bool $includeOffline): void
     {
         $this->title = $title;
         $this->pool = $pool;
         $this->repeatWinners = $repeatWinners;
         $this->excludedParticipantIds = $excludedParticipantIds;
+        $this->includeOffline = $includeOffline;
     }
 
     public function remove(null|Player $host, DateTimeImmutable $now): void

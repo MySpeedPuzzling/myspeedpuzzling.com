@@ -145,6 +145,11 @@ proposable field is a new case there + a line in `PuzzleProposalChanges`).
   kept (the photo through `FormPhotoStash`), the locked field comes back as the puzzle has it, so sending again files
   the rest. The internal API answers `409 pending_proposal` with the refused `fields`. A duplicate report keeps its rule:
   refused while any field is locked (`PendingProposalLocks::locksAnyField()`).
+- **Who suggested it** follows their profile's setting on the waiting list a player sees
+  (`GetPendingPuzzleProposals::forPuzzle()`: the page, its window, the window shown instead of the form): a player
+  private to the viewer is a "Hidden Puzzler" without a code (`PrivateProfileAccess`), one the viewer blocked is not
+  mentioned while the suggestion stays listed (`HiddenPlayers`), the viewer's own names them. Moderators read
+  `forModerators()`: everybody by name. Pinned by `PrivateProfileCanaryTest` and `BlocklistCanaryTest`.
 - **Approval applies only this request's changes.** The internal API path (`selectedFields`): a selected field the
   request does not change keeps the puzzle's value now (`ApprovePuzzleChangeRequestHandler::proposedValues()`), so
   "approve every field" never writes a snapshot back. The admin review: the form starts from the puzzle as it is now

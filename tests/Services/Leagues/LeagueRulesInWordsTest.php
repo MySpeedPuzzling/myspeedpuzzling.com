@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Services\Leagues;
 
+use SpeedPuzzling\Web\Value\League\LeaguePointsFrom;
 use SpeedPuzzling\Web\Results\League\LeagueInput;
 use SpeedPuzzling\Web\Results\League\LeagueResolvedRules;
 use SpeedPuzzling\Web\Results\League\LeagueRow;
@@ -228,6 +229,12 @@ final class LeagueRulesInWordsTest extends KernelTestCase
 
         // Same points for every division: one sentence, as always
         self::assertSame('league.rules.scoring.points_table.explain', $inWords->together($base, self::WEEKS, RoundCategory::Solo, divisionNames: $names)[0]->getMessage());
+
+        // By the place in the whole round: the same sentence and one more, only while there are divisions
+        $whole = $base->withPointsFrom(LeaguePointsFrom::WholeRound);
+        self::assertSame(['league.rules.scoring.points_table.explain', 'league.rules.together.points_whole_round'], array_map(static fn (TranslatableMessage $line): string => $line->getMessage(), array_slice($inWords->together($whole, self::WEEKS, RoundCategory::Solo, divisionNames: $names), 0, 2)));
+        self::assertNotContains('league.rules.together.points_whole_round', array_map(static fn (TranslatableMessage $line): string => $line->getMessage(), $inWords->together($whole, self::WEEKS, RoundCategory::Solo)));
+        self::assertSame('league_manage.rules.division_scoring.whole_now', $inWords->choices($whole, self::WEEKS)[LeagueRules::SCORING][1]->getMessage());
 
         foreach ([LeagueDivisionsFrom::Team, LeagueDivisionsFrom::Event] as $from) {
             foreach ([['last', 'zero'], ['zero', 'last'], ['last', 'last']] as [$goldLater, $silverLater]) {

@@ -23,8 +23,8 @@ final class CompetitionFormDataTest extends KernelTestCase
     public function testYearLongPlaceholderDatesAreRejected(): void
     {
         $data = new CompetitionFormData(
-            name: 'Bucharest Jigsaw Puzzle Championship',
-            location: 'Bucharest',
+            name: 'Maple Harbour Puzzle Season',
+            location: 'Maple Harbour',
             dateFrom: new DateTimeImmutable('2026-01-01'),
             dateTo: new DateTimeImmutable('2026-12-31'),
             isOnline: false,

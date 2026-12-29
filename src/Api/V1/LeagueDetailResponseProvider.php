@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Results\League\LeagueViewWeek;
 use SpeedPuzzling\Web\Services\Api\LeagueValueText;
 use SpeedPuzzling\Web\Services\Leagues\LeagueReader;
 use SpeedPuzzling\Web\Security\ApiUser;
+use SpeedPuzzling\Web\Value\League\LeaguePointsFrom;
 use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -120,6 +121,7 @@ final readonly class LeagueDetailResponseProvider implements ProviderInterface
                 overall: $rules->overall->key !== LeagueRules::DEFAULT_OVERALL ? self::choice($rules->overall) : null,
                 sideTables: $rules->sideTables !== LeagueSideTables::Together ? $rules->sideTables->value : null,
                 everybody: $rules->everybody->key !== LeagueRules::DEFAULT_EVERYBODY ? self::choice($rules->everybody) : null,
+                pointsFrom: $rules->pointsFrom !== LeaguePointsFrom::Division ? $rules->pointsFrom->value : null,
             ),
             weeks: array_map(static fn (LeagueViewWeek $week): LeagueWeekResponse => new LeagueWeekResponse(
                 position: $week->position,

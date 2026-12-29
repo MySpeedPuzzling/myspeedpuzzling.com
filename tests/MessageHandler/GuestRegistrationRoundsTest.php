@@ -88,6 +88,35 @@ final class GuestRegistrationRoundsTest extends RoundRegistrationTestCase
     }
 
     /**
+     * Registering again adds nothing by itself: the e-mail names what is not theirs yet and its button ticks it
+     */
+    public function testAskingAgainForAnotherRoundIsAnsweredByALinkThatTicksIt(): void
+    {
+        $this->byRound(withoutAccount: true);
+        $row = $this->guest([self::FIRST]);
+        $again = function (array $rounds): string {
+            $this->forgetMailsTo(self::EMAIL);
+            $this->messageBus->dispatch(new RequestGuestRegistration(self::EVENT, 'gia GREEN', null, self::EMAIL, 'en', $rounds));
+
+            return html_entity_decode((string) $this->lastMail()->getHtmlBody());
+        };
+
+        $html = $again([self::FIRST, self::SECOND]);
+        self::assertStringContainsString('?ticked=' . self::SECOND . '#change-rounds"', $html);
+        self::assertStringContainsString('Not added yet', $html);
+        self::assertStringNotContainsStringIgnoringCase('gia green', $html);
+        self::assertSame([self::FIRST => 'reserved'], $this->roundsOfRow($row));
+
+        // Nothing new
+        self::assertStringNotContainsString('?ticked=', $again([self::FIRST]));
+
+        // The organiser manages it now: the link could not add it
+        $this->database->executeStatement("UPDATE competition_participant SET source = 'manual' WHERE id = ?", [$row]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::assertStringNotContainsString('?ticked=', $again([self::SECOND]));
+    }
+
+    /**
      * As a player: the removed row is the organiser's record, and only they put it back
      */
     public function testRemovedByTheOrganiserTheyRegisterAnewAndTheRemovedRowKeepsItsPayment(): void

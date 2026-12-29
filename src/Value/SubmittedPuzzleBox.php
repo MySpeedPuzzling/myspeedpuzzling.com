@@ -39,7 +39,7 @@ readonly final class SubmittedPuzzleBox
     }
 
     /**
-     * @return list<string> Every puzzle the page had when it was opened, ticked or not
+     * @return list<string> Every puzzle the page had when it was opened, ticked or not - in the "Same box" tab those of a card that waits
      */
     public static function shownPuzzleIds(Request $request): array
     {

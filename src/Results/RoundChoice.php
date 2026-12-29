@@ -160,6 +160,25 @@ readonly final class RoundChoice
         return $theirs === [] && count($offered) === 1 ? $offered : $theirs;
     }
 
+    /**
+     * @param list<string> $roundIds
+     *
+     * @return list<string> those of them the viewer can still ask for
+     */
+    public function offeredOf(array $roundIds): array
+    {
+        return array_values(array_filter(
+            array_keys($this->rounds),
+            fn (string $roundId): bool => in_array($roundId, $roundIds, true) && $this->rounds[$roundId]->isOffered() && isset($this->mine[$roundId]) === false,
+        ));
+    }
+
+    /** A round that is not theirs yet can be added */
+    public function canAdd(bool $registrationOpen): bool
+    {
+        return $registrationOpen && $this->offeredOf(array_keys($this->rounds)) !== [];
+    }
+
     /** Something to choose or to give back */
     public function canChange(bool $registrationOpen): bool
     {

@@ -396,6 +396,8 @@ final class RoundRegistrationControllerTest extends WebTestCase
         $browser->request('GET', $settings);
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-partly-paid]');
+        // Beside "Registration closes": who has a season would close it by mistake
+        self::assertSelectorTextContains('[data-closes-later-rounds]', 'later rounds');
 
         $bus->dispatch(new ManageRoundRegistration(CompetitionFixture::COMPETITION_WJPC_2024, $participantId, RoundRegistrationAction::MarkPaid, $rounds[0]));
         $browser->request('GET', $settings);

@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Query\GetCompetitionPermissions;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionSeriesRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Results\OnlineTimingSetUp;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePersonalLinks;
@@ -36,6 +37,7 @@ readonly final class SetUpOnlineTimingForRoundsHandler
         private CompetitionSeriesRepository $competitionSeriesRepository,
         private CompetitionRoundRepository $competitionRoundRepository,
         private OnlineRoundRepository $onlineRoundRepository,
+        private OnlineStageSettingsRepository $onlineStageSettingsRepository,
         private PlayerRepository $playerRepository,
         private GetCompetitionPermissions $getCompetitionPermissions,
         private OnlineRoundSetUp $onlineRoundSetUp,
@@ -93,6 +95,7 @@ readonly final class SetUpOnlineTimingForRoundsHandler
         // event id => whom its people may meet changed
         $events = [];
         $online = $this->onlineRoundRepository->withOnlineTimingAmong(array_map(strval(...), array_keys($message->roundIds)));
+        $withStageSettings = $this->onlineStageSettingsRepository->existingAmong(array_map(strval(...), array_keys($message->roundIds)));
         // An edition never has an organisation of its own
         $hasVenue = $this->onlineRoundSetUp->hasVenue($series->organization);
 
@@ -106,7 +109,14 @@ readonly final class SetUpOnlineTimingForRoundsHandler
             }
 
             $competitionId = $round->competition->id->toString();
-            $this->onlineRoundSetUp->presetEvent($round->competition, isset($online[$competitionId]));
+            $this->onlineRoundSetUp->presetEvent(
+                competition: $round->competition,
+                // Its first round of this very message has set the presets already
+                hasOnlineRounds: isset($online[$competitionId]) || isset($events[$competitionId]),
+                hasStageSettings: isset($withStageSettings[$competitionId]),
+                by: $actor,
+                now: $now,
+            );
             $onlineRound = $this->onlineRoundSetUp->turnOn($round, $hasVenue, $actor, $now);
             $whoMeetsWhomChanged = $this->onlineRoundSetUp->changeSettings($onlineRound, $message->settingsOf($roundId), $now);
             $events[$competitionId] = ($events[$competitionId] ?? false) || $whoMeetsWhomChanged;

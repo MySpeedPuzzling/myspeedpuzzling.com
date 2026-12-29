@@ -98,6 +98,10 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** beside the button on a phone too: little room at the end of a page, and it doesn't say which puzzle it is
   about.
 - On a computer the name on top was turned down: one more line in every list, and the button is right there.
+- **In a library every line stands once on the page** (29 December, nothing to see). Closed lists were two thirds of a long page, and a phone
+  runs out of memory. Turned down: fetching the list on the tap (a wait, and nothing without a connection), and rules in the browser for
+  which line belongs where (two places that decide, one of them wrong some day).
+  [action-lists.md](../action-lists.md#in-a-long-list)
 
 ### A list that goes on: "Show 50 more" (`more`, 23 December, live)
 

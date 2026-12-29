@@ -19685,6 +19685,8 @@ event_wizard_evening:
     add_round: "Add a round"
     secret: "Each puzzle stays secret until you start its round's stopwatch."
     defaults: "Every round gets online timing with automatic results and the join link. You can change all of it later on the \"%online_timing%\" page."
+    like_last: "Online timing is set as at %event%, and the join link is on. You can change all of it later on the \"%online_timing%\" page."
+    like_last_list: "Online timing is set as at %event%. You can change all of it later on the \"%online_timing%\" page."
     more: "More options"
     more_later: "The logo, links and everything else are on the event's edit page."
     day_past: "Choose today or a later day."

@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Exceptions\OnlineTimingNotAvailable;
 use SpeedPuzzling\Web\Message\EnableOnlineRound;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePersonalLinks;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundSetUp;
@@ -27,6 +28,7 @@ readonly final class EnableOnlineRoundHandler
     public function __construct(
         private CompetitionRoundRepository $competitionRoundRepository,
         private OnlineRoundRepository $onlineRoundRepository,
+        private OnlineStageSettingsRepository $onlineStageSettingsRepository,
         private PlayerRepository $playerRepository,
         private OnlinePersonalLinks $onlinePersonalLinks,
         private ClockInterface $clock,
@@ -54,11 +56,18 @@ readonly final class EnableOnlineRoundHandler
         $now = $this->clock->now();
 
         if ($this->onlineRoundRepository->ofRound($round->id->toString()) === null) {
-            $this->onlineRoundSetUp->presetEvent($competition, $this->onlineRoundRepository->withOnlineTimingAmong([$competitionId]) !== []);
+            $actor = $this->playerRepository->get($message->actingPlayerId);
+            $this->onlineRoundSetUp->presetEvent(
+                competition: $competition,
+                hasOnlineRounds: $this->onlineRoundRepository->withOnlineTimingAmong([$competitionId]) !== [],
+                hasStageSettings: $this->onlineStageSettingsRepository->ofCompetition($competitionId) !== null,
+                by: $actor,
+                now: $now,
+            );
             $this->onlineRoundSetUp->turnOn(
                 round: $round,
                 hasVenue: $this->onlineRoundSetUp->hasVenue($competition->organization ?? $competition->series?->organization),
-                by: $this->playerRepository->get($message->actingPlayerId),
+                by: $actor,
                 now: $now,
             );
         } elseif (($availability = OnlineTimingAvailability::ofRound($round))->isAvailable() === false) {

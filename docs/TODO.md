@@ -4332,3 +4332,7 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 
 - [x] Include the block on the own profile (`activity_calendar/_my_months.html.twig` with `GetPlayerMonths::latest()`), for its owner only. The Calendar's list does not wait for it.
 - [ ] Four weeks after the block is live: how often is it opened? Few: only the row "Calendar" stays, how to take the block out stands in its doc.
+
+## `:has()` rules every page pays for (`HasRulesGuardTest`, 2026-12-29)
+
+- [ ] The 42 rules that look for "anything" inside `:has()` (`:has(> *)`, `:has(:checked)`; the list: `node assets/build/has-rules.js`) cost about 28 ms of a page with 150 puzzles on a Mac: name what is looked for when such a place is touched anyway.

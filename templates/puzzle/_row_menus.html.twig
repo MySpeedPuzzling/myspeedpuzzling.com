@@ -1,0 +1,10 @@
+{#
+    Every different line of the lists behind ⋯ of a page's rows, once (Services\PuzzleRowMenus, assets/row_menu.js). Outside the
+    list's own container: a row that comes back with Undo needs them still. Nothing on a page without own rows.
+
+    Input: menus (PuzzleRowMenus) - after all rows
+#}
+{% set lines = menus.lines %}
+{% if lines is not empty %}
+<template id="row-menu-lines" data-close="{{ 'forms.close'|trans }}">{% for line in lines %}{{ line|raw }}{% endfor %}</template>
+{% endif %}

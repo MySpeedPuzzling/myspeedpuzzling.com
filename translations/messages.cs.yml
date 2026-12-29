@@ -19429,6 +19429,8 @@ event_wizard_evening:
     add_round: "Přidat kolo"
     secret: "Každé puzzle zůstane tajné, dokud nespustíš stopky jeho kola."
     defaults: "Každé kolo dostane online časomíru s automatickými výsledky a odkaz pro připojení. Vše můžeš později změnit na stránce „%online_timing%“."
+    like_last: "Online časomíra se nastaví stejně jako na akci %event% a odkaz pro připojení je zapnutý. Vše můžeš později změnit na stránce „%online_timing%“."
+    like_last_list: "Online časomíra se nastaví stejně jako na akci %event%. Vše můžeš později změnit na stránce „%online_timing%“."
     more: "Další možnosti"
     more_later: "Logo, odkazy a vše ostatní najdeš na stránce úprav akce."
     day_past: "Vyber dnešek nebo pozdější den."

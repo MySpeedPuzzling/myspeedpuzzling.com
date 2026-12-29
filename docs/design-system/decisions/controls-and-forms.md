@@ -701,3 +701,16 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **"Fix time" of a hidden result does not ask** (ours): it holds hardly more than a time, which is quickly typed again.
 - **Turned down:** the phones' own box in the apps, because Edit profile already asks with the page's window there; a question at a
   second tap on the same tab or a push message, which needs new apps.
+
+### Copy these puzzles to other nights (29 December)
+
+- **What:** a page of its own behind a white outlined button below a league night's puzzles: what goes along, then the nights
+  still to come with what each has now, then one button that says the number, "Copy to 3 nights".
+- **The problem:** two places that play the same boxes meant typing every puzzle again for each night.
+- **Why this one:** only empty nights of the same week are ticked at first. Replacing somebody's own choice is a decision, made
+  night by night, so "Tick all empty nights" never touches such a night. With nothing ticked the button is off and says why:
+  "Tick a night first".
+- **Orange once:** only the row of a ticked night whose puzzles go. The line above the button says it again with the number, in
+  normal text, because after a long list it is the last thing read before saving.
+- **Turned down:** a window (a season's list is too long for one on a phone); undoing it (replaced puzzles, labels and secrets
+  would all have to be kept for it), so the page says before the button that it can't be undone in one step.

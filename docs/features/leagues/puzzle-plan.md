@@ -103,6 +103,28 @@ first. The page says which night keeps it and until when, the puzzle by its lett
 only that one of the puzzles is still secret, nothing of another night - it may be somebody's draft
 (`SecretPuzzleKeptMessage`).
 
+## One night's puzzles on others
+
+"Copy these puzzles to other nights" stands below the list on a league night's Puzzles page and leads to a page of its own
+(`CopyRoundPuzzlesController`, `copy_round_puzzles`); no plan and no set is needed. `CopyRoundPuzzlesToNights`, all nights
+or none.
+
+- **Which nights** (`PuzzleCopyNights`, one rule for the button, the list and the handler under its locks): nights of the
+  same league - of each, for a night of two - whose start is still ahead (later today counts, two places often play on one
+  evening), with no result, no stopwatch and no countdown, never published, not online, of events the organiser edits.
+  Without such a night there is no button.
+- **What goes along** (`RoundPuzzleSet`): the puzzles, their order, their labels and how they are solved. Unboxed stays as
+  each night has it - a ticked night would change without a word; from an unboxed night the page says that the others show
+  the box pictures.
+- **Ticked at first**: only nights without puzzles in the same week. "Tick all empty nights" takes the other weeks and never a
+  night whose puzzles would go. A night with exactly the same set is only counted.
+- **No way back** in one step, so it is said before the button once such a night is ticked.
+- **Refused as a whole** (`PuzzleCopyRefused`): what the page showed goes along with the form (`RoundPuzzleSet::signature()`
+  of the night copied from and of every ticked one), so a night changed, started or with a result since then refuses all. A
+  puzzle still secret on this night, on a ticked night that would lose it, or on another night nearby
+  (`GetPuzzlesKeptByRelatedRounds`) refuses too.
+- The internal API has no such call: it sets each round's puzzles itself.
+
 ## On the night
 
 The three places results are entered start from the planned puzzle when nothing is recorded: the live entry (chosen, "A

@@ -232,6 +232,7 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   (`league_puzzle_set_item`, one for the league or one per division), team + night → puzzle (`league_planned_puzzle`).
   `LeaguePuzzlePlanner` is pure and seeded, never makes a conflict; a hand-made one is saved, marked, listed. Copies count
   per night (event + place + start), a result is a fact, a missed night keeps its puzzle and uses no copy.
+- One night's puzzles on others: `PuzzleCopyNights` = who may take them, `RoundPuzzleSet` = what goes along (puzzle-plan.md).
 - **Who sees the plan** (`league.plan_visibility`, default organisers only; `LeaguePlanVisibility`): when opened, a
   signed-in player linked to a team (no substitute; not by only picking a name from the list, `isConfirmed()`) sees **their own team's one puzzle** in "Your puzzle" on the league's
   page - from the night's start, or before it. One rule for the block and the organiser's "what teams see now" line:

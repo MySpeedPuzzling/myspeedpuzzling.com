@@ -39,7 +39,11 @@ Two answers for a page that holds only some of a collection's rows (next part). 
 - **The list as data** (`collection_list_data`, `main_collection_list_data`): what the search, the filters and the orders read of
   every puzzle, a column per value, brands and artists once - about 55 bytes per puzzle on the way. `Services\CollectionListData`
   packs it, `assets/list_rows_data.js` unpacks it into objects with the names and values of a card's `dataset`, which is what
-  `list_rows.js` decides on. A comment, and who has a puzzle, are not in it.
+  `list_rows.js` decides on.
+- **The owner's search finds more:** their comments and the people a row names (lent to, borrowed from), because "Show all" and the
+  browser's own search found them. `data-comment` and `data-people` on the owner's rows, `comments` and `people` in the data (only of
+  the rows that have one) - for nobody else, also where their rows show the comment. A part of a row that is drawn anew brings its
+  words along: `<turbo-stream action="set_data">` (`assets/row_data.js`).
 - **Rows by their puzzles** (`collection_list_rows`, `main_collection_list_rows`, `?ids=` and `?boxes=`, at most 100 at once): the
   very rows of the page (`collections/_rows.html.twig` draws both) with the lines behind their ⋯. What is no longer on the list is
   left out.

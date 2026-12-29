@@ -102,6 +102,7 @@ const { Application } = await import(stimulusUrl);
 const { default: FilterController } = await import('../assets/controllers/collection_filter_controller.js');
 const { default: SelectionController } = await import('../assets/controllers/collection_selection_controller.js');
 const { putBack, takeOff } = await import('../assets/taken_off.js');
+const { setData } = await import('../assets/row_data.js');
 
 for (const word of ['failed', 'waiting']) document.addEventListener(`loading-place:${word}`, (event) => { event.target.dataset.said = word; }, true);
 
@@ -146,10 +147,12 @@ const data = () => ({
     artists: [],
     by: puzzles.map(() => 0),
     solved: puzzles.map(({ solved }) => solved).join(''),
+    // The owner's own: only of the rows that have one, by their place
+    ...(puzzles.some(({ comment }) => comment) ? { comments: Object.fromEntries(puzzles.flatMap(({ comment }, at) => (comment ? [[at, comment]] : []))), people: {} } : {}),
     boxes: box === null ? [] : [[box.id, box.name, `${box.name}\n`, box.puzzles.map((id) => puzzles.findIndex(({ number }) => number === numberOf(id)))]],
 });
 
-const row = ({ number, name, pieces, brand, solved, mark = '' }) => `<div class="col-12" id="library-collection-${idOf(number)}" data-collection-filter-target="item" data-puzzle-id="${idOf(number)}" data-pieces-count="${pieces}" data-search="${name}\n${BRANDS[brand].toLowerCase()}\n" data-manufacturer="${BRANDS[brand]}" data-brand="${BRANDS[brand].toLowerCase()}" data-solved="${solved}" data-name="${name}" data-ean=""><input type="checkbox" value="${idOf(number)}" data-collection-selection-target="checkbox" data-action="click->collection-selection#toggle"><a href="#" class="puzzle-row-name">${name}</a><span class="puzzle-row-mark puzzle-mark-${idOf(number)}">${mark}</span><ul data-lines="0 ${number % 2 + 1}"></ul></div>`;
+const row = ({ number, name, pieces, brand, solved, mark = '', comment = null }) => `<div class="col-12" id="library-collection-${idOf(number)}" data-collection-filter-target="item" data-puzzle-id="${idOf(number)}" data-pieces-count="${pieces}" data-search="${name}\n${BRANDS[brand].toLowerCase()}\n" data-manufacturer="${BRANDS[brand]}" data-brand="${BRANDS[brand].toLowerCase()}" data-solved="${solved}" data-name="${name}" data-ean=""${comment === null ? '' : ` data-comment="${comment}" data-people=""`}><input type="checkbox" value="${idOf(number)}" data-collection-selection-target="checkbox" data-action="click->collection-selection#toggle"><a href="#" class="puzzle-row-name">${name}</a><span class="puzzle-row-mark puzzle-mark-${idOf(number)}">${mark}</span><ul data-lines="0 ${number % 2 + 1}"></ul></div>`;
 const boxCard = () => `<div class="collection-box" data-collection-filter-target="box" data-box-id="${box.id}" data-name="${box.name}" data-search="${box.name}\n" data-box-puzzles='${JSON.stringify(box.puzzles)}'><button type="button" class="opens" data-action="collection-filter#toggleBox">Show one by one</button></div>`;
 // Two answers number the same lines in another way, and write a token in another way
 const menuLines = (lines) => `<template id="row-menu-lines" data-close="Close">${lines.map((line) => `<li><form><input type="hidden" name="_token" value="${Math.random()}">${line}</form></li>`).join('')}</template>`;
@@ -445,6 +448,29 @@ const scenarios = {
         await settle();
 
         return { moved, renamed, redrawn, taken, back: { ...state(), at: here().indexOf(7) } };
+    },
+
+    // The owner's comments are found on rows that are not in the page, and what a stream says of them
+    async ownWords() {
+        makeList(400);
+        puzzles.forEach((puzzle) => { puzzle.comment = { 5: 'top shelf\n', 300: 'top shelf\n', 390: 'cellar\n' }[puzzle.number] ?? ''; });
+        await page();
+        await settle();
+        const found = async (words) => {
+            type(words);
+            await settle();
+
+            return here();
+        };
+        const before = [await found('Top shelf'), await found('cellar')];
+        await found('');
+        for (const number of [5, 390]) {
+            const id = `library-collection-${idOf(number)}`;
+            const values = { comment: 'attic\n', stranger: 'x' };
+            await stream(`<turbo-stream action="set_data" target="${id}" values='${JSON.stringify(values)}'></turbo-stream>`, () => setData(document.getElementById(id), values));
+        }
+
+        return { before, after: [await found('shelf'), await found('cellar'), await found('attic')], count: state().count };
     },
 
     // An answer that was on its way while a row changed may be older than the change

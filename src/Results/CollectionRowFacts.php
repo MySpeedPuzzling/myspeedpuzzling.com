@@ -67,6 +67,20 @@ readonly final class CollectionRowFacts
     }
 
     /**
+     * The people the row names, for the search of the owner: who has the puzzle, or whose it is - nobody for anybody else
+     *
+     * @return list<null|string>
+     */
+    public function peopleOf(string $puzzleId): array
+    {
+        return $this->isOwn ? [
+            $this->ownerStatuses->lentToNames[$puzzleId] ?? null,
+            $this->ownerStatuses->borrowedFromNames[$puzzleId] ?? null,
+            ($this->clubLoans[$puzzleId] ?? null)?->borrowerName,
+        ] : [];
+    }
+
+    /**
      * How many of a box are lent out - said to whoever lends them, never to somebody who asks
      */
     public function lentInBox(PuzzleBoxView $box): null|int

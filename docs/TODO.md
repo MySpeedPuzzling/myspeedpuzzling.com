@@ -4337,8 +4337,6 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 - [ ] Then somebody else's collection, solved, unsolved, the wishlist
 - [ ] With it: right after a note was added in "Your copy" the row's "Remove from …" does not ask first, only after a reload
       (nothing is lost, the server refuses)
-- [ ] Before that list opens for everybody: the search finds the owner's own comments and the names of the people a puzzle is lent to, on the
-      owner's page only - after "Show all" the browser's own search finds them today
 - [ ] iPhone app, "Move to…" with three ticked puzzles: at the tap into the field the page behind scrolls by about 100 points and the
       window bounces once. Probably iOS itself; scrolling the page back while the keyboard is up was tried and dropped
       (`docs/features/mobile-apps/keyboard.md`). Try on the simulator.

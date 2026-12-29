@@ -2,7 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import TomSelect from 'tom-select';
 import { ListFilterPills, sayWhyNothing, writeCount } from '../list_filter_pills.js';
 import { FarRows } from '../far_rows.js';
-import { brandAndRest, choicesOf, inOrder, inRange, stays } from '../list_rows.js';
+import { brandAndRest, choicesOf, inOrder, inRange, searchedIn, stays } from '../list_rows.js';
 import { chosenSort, markSort } from '../list_sort.js';
 import { ROWS_IN_A_STEP, RowsInSteps } from '../rows_in_steps.js';
 import { searchKeyMatcher } from '../search_fold.js';
@@ -835,7 +835,7 @@ export default class extends Controller {
         const holdsTyped = searchKeyMatcher(typed);
         // A name of a box finds every puzzle in it
         const ofNamedBoxes = new Set(this.boxesToSearch().filter(({ search }) => holdsTyped(search)).flatMap(({ puzzles }) => puzzles));
-        const asTyped = ({ puzzleId, search }) => ofNamedBoxes.has(puzzleId) || holdsTyped(search);
+        const asTyped = (data) => ofNamedBoxes.has(data.puzzleId) || holdsTyped(searchedIn(data));
         const chosen = {
             manufacturer: this.hasManufacturerTarget ? this.manufacturerTarget.value : '',
             artist: this.hasArtistTarget ? this.artistTarget.value : '',

@@ -3,6 +3,7 @@ import { unpackRows } from './list_rows_data.js';
 import { inOrder, linesOf } from './list_rows.js';
 import { announce } from './live_region.js';
 import { fromKeyboard, welcomeRow } from './new_rows.js';
+import { ofThoseSaid } from './row_data.js';
 import { takeMenuLines } from './row_menu.js';
 import { ROWS_IN_A_STEP, RowsInSteps } from './rows_in_steps.js';
 import { RowsWindow } from './rows_window.js';
@@ -412,6 +413,17 @@ export class FarRows {
         });
 
         if (this.known && (this.isBehind || this.records.has(look))) this.renewSoon();
+
+        // Its row in the page takes them itself (turbo-stream-actions.js)
+        if (action === 'set_data') {
+            const values = JSON.parse(stream.getAttribute('values'));
+
+            ids.map((id) => this.records.get(id)).filter((record) => record !== undefined).forEach((record) => {
+                record.data = { ...record.data, ...ofThoseSaid(record.data, values) };
+            });
+
+            return;
+        }
 
         const away = ids.map((id) => this.records.get(id)).filter((record) => record !== undefined && record.card === null);
 

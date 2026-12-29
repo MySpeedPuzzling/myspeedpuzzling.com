@@ -427,6 +427,15 @@ final class CollectionFilterScriptTest extends TestCase
         ], $this->scenarios(['brandAndName'])['brandAndName']);
     }
 
+    public function testTheOwnersSearchFindsTheCommentsAndThePeopleOfTheRows(): void
+    {
+        ['ownWords' => $facts] = $this->scenarios(['ownWords']);
+
+        self::assertSame(['Top shelf' => 'lake', 'Nová' => 'cats', 'trefl shelf' => 'lake', 'cellar' => ''], $facts['before']);
+        // A saved comment is found at once - on a row that says none to this person it does not begin to be
+        self::assertSame(['shelf' => '', 'cellar' => 'lake'], $facts['after']);
+    }
+
     /**
      * @param list<string> $names
      * @return array<string, array<string, mixed>>

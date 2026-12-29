@@ -113,6 +113,15 @@ final class FarRowsScriptTest extends TestCase
         self::assertSame(['asked' => 2, 'rows' => '1..100 (100)'], $this->scenario('changedMeanwhile'));
     }
 
+    public function testTheOwnersCommentsAreFoundOnRowsThatAreNotInThePage(): void
+    {
+        self::assertSame([
+            'before' => [[5, 300], [390]],
+            'after' => [[300], [], [5, 390]],
+            'count' => '2 puzzles',
+        ], $this->scenario('ownWords'));
+    }
+
     public function testAStreamThatSaysOnlyHowAPuzzleLooks(): void
     {
         $facts = $this->scenario('looks');

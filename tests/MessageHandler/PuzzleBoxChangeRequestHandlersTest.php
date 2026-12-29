@@ -357,6 +357,20 @@ final class PuzzleBoxChangeRequestHandlersTest extends KernelTestCase
         self::assertSame(3, $this->request($this->suggest($boxId, puzzlesCount: 3))->proposedPuzzlesCount);
     }
 
+    /**
+     * "This waits already" would tell that somebody put their puzzle together with one the page does not show
+     */
+    public function testACardAboutASecretPuzzleOfTheBoxIsNotGivenAway(): void
+    {
+        $boxId = PuzzleBoxSeeding::box($this->messageBus, [self::A, self::B, self::C], puzzlesCount: 3);
+        $this->messageBus->dispatch(new SuggestPuzzleBox(self::ANOTHER_PLAYER, [self::C, self::D]));
+        $this->hide(self::C);
+
+        $id = Uuid::uuid7()->toString();
+        self::assertTrue($this->send($boxId, $id, toAdd: [new PuzzleBoxPlace(self::D)])->isEmpty(), 'Nothing of it is said to wait already');
+        self::assertSame([self::D], array_column($this->request($id)->puzzlesToAdd, 'puzzleId'));
+    }
+
     public function testNobodyDecidesWhileAPuzzleIsSecretAndNothingClosesIt(): void
     {
         $boxId = PuzzleBoxSeeding::box($this->messageBus, [self::A, self::B]);

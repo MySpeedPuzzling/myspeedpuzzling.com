@@ -99,7 +99,8 @@ readonly final class SubmitPuzzleBoxChangeRequestHandler
             ->notAmong($this->changeRequests->proposalsOf($this->changeRequestRepository->pendingOf($box->id)))
             ->withoutAdding($this->suggestions->waitingTogether(
                 array_map(static fn (PuzzleBoxPlace $place): string => strtolower($place->puzzleId), $news->toAdd),
-                $inBox,
+                // "This waits already" would tell that somebody put it together with one that is secret
+                array_values(array_diff($inBox, $secretInBox)),
             ));
 
         // Before the limit: who sends what waits already has nothing to wait for

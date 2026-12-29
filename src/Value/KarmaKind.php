@@ -15,7 +15,7 @@ enum KarmaKind: string
     case ChangeRequest = 'change_request';
     /** An approved merge request */
     case MergeRequest = 'merge_request';
-    /** The first suggestion of a box with several puzzles, or of a change of one, once a moderator accepted it - once per box */
+    /** The first suggestion of a box with several puzzles, or the first approved change of one the player did not suggest themselves */
     case BoxSuggestion = 'box_suggestion';
     /** A moderator's decision on a change request, a merge request or a new puzzle */
     case Decision = 'decision';

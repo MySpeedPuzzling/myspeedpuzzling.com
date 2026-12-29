@@ -13,6 +13,12 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] On a computer the dashed frame of Get ready stands around the whole camera column, not around the picture in it
 - [ ] A phone held sideways while puzzling: the own camera's picture stands in the middle of the whole page's height (`.compete-camera` stretches beside the panels under Finished), so most of what is on the screen is black - keep it as high as the screen (seen in the walk of #2104)
 
+## A player suggests a change of a box (`docs/features/multi-box/README.md` "part 8", 2026-12-29)
+
+- [ ] Every approved merge reads all waiting suggestions and, for each box that has one, the box and its places (about three
+  statements a box, `PuzzleBoxChangeRequests::afterMerge()`). Fine for dozens; from about 300 boxes with a waiting suggestion on
+  (an estimate, not measured) look first for the boxes and suggestions that hold one of the merged puzzles.
+
 ## Suggestions and duplicate reports together (`docs/features/puzzle-approvals.md` "Several proposals at once", 2026-12-29)
 
 - [ ] The internal API files a second report of puzzles whose report waits already (`SubmitPuzzleMergeRequest::$evenIfReported`,

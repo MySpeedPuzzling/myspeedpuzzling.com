@@ -26,8 +26,8 @@ namespace SpeedPuzzling\Web\Services\Karma;
  *   fine, unmark, keep marked. A puzzle's slow threshold counts once per moderator and puzzle, an import decided
  *   by its card once per moderator. Nothing for one's own time, for what the app or SQL did, and for the internal API
  * - boxes with several puzzles (since 2026-12-28): the first person who suggested a box a moderator confirmed, whoever
- *   suggested a change of one a moderator approved - one karma per person and box, once - and the moderator for confirming,
- *   editing or splitting one, for "separate boxes" and for declining a change. One press is one karma, though it can
+ *   suggested a change of one a moderator approved - once per box, and only without karma for suggesting that box - and the
+ *   moderator for confirming, editing or splitting one, for "separate boxes" and for declining a change. One press is one karma, though it can
  *   write two rows: the box and its picture, the answer and the duplicate report it closes. A box undone takes the
  *   suggester's karma back, and all the undoing moderator earned on it themselves; undoing earns nothing. Nothing for
  *   what the nightly job found
@@ -196,22 +196,25 @@ karma_suggested_boxes AS (
     WHERE g.status = 'one_box'
     ORDER BY g.id, v.said_at, v.id, l.decided_at DESC NULLS LAST, l.id DESC
 ),
--- one karma per person and box, once: for the box or for a change of it, whichever was approved first. A confirmed box
--- without its decision is known by the card only
+-- every confirmed box, and the first approved change of a box for whoever has no karma for suggesting that box
 karma_box_suggestions AS (
-    SELECT DISTINCT ON (s.player_id, COALESCE(s.box_id, s.id::text)) s.player_id, s.decided_at, s.log_id, s.name
+    SELECT s.player_id, s.decided_at, s.log_id, s.name
     FROM (
-        SELECT b.id, b.player_id, b.decided_at, b.log_id, b.box_id, b.name
+        SELECT b.player_id, b.decided_at, b.log_id, b.box_id, b.name
         FROM karma_suggested_boxes b
         UNION ALL
-        SELECT r.id, r.reporter_id, r.decided_at, l.id, r.puzzle_box_id::text, COALESCE(l.name, r.box_name)
-        FROM puzzle_box_change_request r
-        LEFT JOIN karma_box_log l ON l.action = 'box_edited' AND l.change_request_id = r.id::text
-        WHERE r.status = 'approved' AND r.reporter_id IS NOT NULL
+        (
+            SELECT DISTINCT ON (r.reporter_id, r.puzzle_box_id)
+                   r.reporter_id, r.decided_at, l.id, r.puzzle_box_id::text, COALESCE(l.name, r.box_name)
+            FROM puzzle_box_change_request r
+            LEFT JOIN karma_box_log l ON l.action = 'box_edited' AND l.change_request_id = r.id::text
+            LEFT JOIN karma_suggested_boxes own_box ON own_box.player_id = r.reporter_id AND own_box.box_id = r.puzzle_box_id::text
+            WHERE r.status = 'approved' AND r.reporter_id IS NOT NULL AND own_box.id IS NULL
+            ORDER BY r.reporter_id, r.puzzle_box_id, r.decided_at, r.id
+        )
     ) s
     LEFT JOIN karma_undone_boxes undone ON undone.box_id = s.box_id
     WHERE undone.box_id IS NULL {$boxSuggesterFilter}
-    ORDER BY s.player_id, COALESCE(s.box_id, s.id::text), s.decided_at, s.id
 ),
 -- duplicate reports closed by the answer about the box: one press, and the box is what was decided
 karma_reports_closed_by_box AS (

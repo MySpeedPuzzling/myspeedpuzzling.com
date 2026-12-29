@@ -29,7 +29,7 @@ const TYPED = 'textarea, input:not([type]), input[type=text], input[type=email],
  */
 export function installSending(doc = document) {
     const win = doc.defaultView;
-    /** form → {button, since, limit} */
+    /** form → {button, since, limit, isAnswered} */
     const going = new Map();
     /** links that open the phone's browser */
     const opening = new Set();
@@ -89,6 +89,7 @@ export function installSending(doc = document) {
 
         if (detail?.success === true && detail.fetchResponse?.redirected === true && !isInFrame(form)) {
             clearTimeout(sent.limit);
+            sent.isAnswered = true;
             sent.limit = setTimeout(() => stop(form), NEXT_PAGE_MS);
 
             return;
@@ -171,10 +172,21 @@ export function installSending(doc = document) {
         });
     }
 
+    // "Leave without saving?" (leave_question_controller.js): the page the answer leads to waits, or never comes. On the window,
+    // after everybody on the document who may stop the visit. What is still on its way keeps its ring
+    win.addEventListener('turbo:before-visit', (event) => {
+        if (event.defaultPrevented) {
+            [...going].forEach(([form, sent]) => sent.isAnswered === true && stop(form));
+        }
+    });
+
     // No copy of a page and no page that comes back ever turns a ring
     ['turbo:before-cache', 'turbo:before-render', 'turbo:load'].forEach((type) => doc.addEventListener(type, stopAll));
-    ['beforeunload', 'pagehide'].forEach((type) => win.addEventListener(type, () => {
+    ['beforeunload', 'pagehide'].forEach((type) => win.addEventListener(type, (event) => {
         leavesAt = Date.now();
+        // The browser's own box asks, and never says what was chosen. Who leaves loses the ring too, and is asked again
+        // before a second tap sends anything
+        setTimeout(() => event.defaultPrevented && stopAll(), 0);
         // A page that stays after all (a file, "Stay on this page") tells again
         setTimeout(() => {
             leavesAt = null;

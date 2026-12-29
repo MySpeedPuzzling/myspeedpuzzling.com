@@ -62,7 +62,8 @@ script of its own (`showRing(button)`, `hideRing(button)`; `atMost` where nobody
   narrow button. Where that does not fit (a small button, one with only its icon) in the middle, in place of the words.
 - **How it looks:** the colour of what it replaces or stands beside; alone on a white button `$primary-ink`. A line of 2 px, 3 px with the
   largest letters.
-- It stays until the next page is there. A refused form gives the button back as it was. Back never brings a turning ring.
+- It stays until the next page is there. A refused form gives the button back as it was. Back never brings a turning ring, and it
+  stops when somebody answers "Leave without saving?" with staying. A form on its way asks nobody.
 - **No connection:** "Not sent, no connection. Your words are still here." floats at the bottom, without the second sentence where nothing was
   typed. When the connection drops on the way nobody knows: "The connection dropped. Check if it worked."
 - A screen reader hears "Loading" once, or what `data-working-words` on the button says ("Signing in…"). With less motion the ring turns all

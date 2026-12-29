@@ -306,6 +306,46 @@ const scenarios = {
         hideRing($('#comment button'));
         assert.deepEqual([ring('#comment'), $('#comment button').classList.contains('is-only-ring')], [null, false]);
     },
+    // "Leave without saving?" (leave_question_controller.js) stops the visit an answered form leads to
+    async 'who stays on the page has no ring: the question of the site'() {
+        await open({ takes: 1000 });
+        const stay = (event) => event.preventDefault();
+        document.addEventListener('turbo:before-visit', stay);
+        press($('#search button'));
+        await clock.advance(900);
+        assert.notEqual(ring('#search'), null);
+        await clock.advance(200);
+        document.removeEventListener('turbo:before-visit', stay);
+        assert.equal(ring('#search'), null);
+        assert.equal($('#search button').disabled, false);
+    },
+    async 'who stays on the page has no ring: the box of the browser'() {
+        await open();
+        const button = $('#browser button');
+        const stay = (event) => event.preventDefault();
+        window.addEventListener('beforeunload', stay);
+        const sent = () => button.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+        // jsdom sends no form: the browser would ask now
+        sent();
+        await clock.advance(500);
+        assert.notEqual(ring('#browser'), null);
+        window.dispatchEvent(new window.Event('beforeunload', { cancelable: true }));
+        window.removeEventListener('beforeunload', stay);
+        await clock.advance(1);
+        assert.equal(ring('#browser'), null);
+        // And it may be sent again at once
+        assert.equal(sent(), true);
+    },
+    async 'who stays while a form is on its way keeps its ring'() {
+        await open({ takes: 5000 });
+        press($('#comment button'));
+        await clock.advance(500);
+        const stopped = new window.CustomEvent('turbo:before-visit', { bubbles: true, cancelable: true, detail: { url: 'https://msp.test/there' } });
+        stopped.preventDefault();
+        document.documentElement.dispatchEvent(stopped);
+        await clock.advance(1);
+        assert.notEqual(ring('#comment'), null);
+    },
     async 'shown at once, and gone by itself'() {
         await open();
         showRing($('#page'), { after: 0, atMost: 3000 });

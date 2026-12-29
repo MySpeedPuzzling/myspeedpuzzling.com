@@ -124,6 +124,9 @@ loading_place:
     failed: "Esto no se ha cargado."
     again: "Intentar de nuevo"
     action_lost: "Se ha cortado la conexión. Comprueba si ha funcionado."
+sending:
+    not_sent: "No enviado, sin conexión."
+    not_sent_words_kept: "No enviado, sin conexión. Tu texto sigue aquí."
 "show_less": "Mostrar menos"
 "page_head":
   "show_all": "Ver todo"

@@ -122,6 +122,9 @@ loading_place:
     failed: "Das wurde nicht geladen."
     again: "Noch einmal versuchen"
     action_lost: "Die Verbindung ist abgebrochen. Prüf, ob es geklappt hat."
+sending:
+    not_sent: "Nicht gesendet, keine Verbindung."
+    not_sent_words_kept: "Nicht gesendet, keine Verbindung. Dein Text ist noch da."
 "show_less": "Weniger anzeigen"
 "page_head":
   "show_all": "Alle anzeigen"

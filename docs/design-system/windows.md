@@ -85,7 +85,7 @@ system's box. Whether to ask at all or to offer Undo: [undo.md](../features/undo
 - Organiser pages (`organizer/_confirm_dialog.html.twig`) and "Replace a saved result?" (`replace_results_dialog.js`) look the same,
   but the focus always starts on Cancel / "Go back": hosts press Enter fast. "Go back" stands above "Replace", outlined;
   "Replace" always has red words: a saved time is overwritten.
-- While it is sent the window stays: a wheel in the button after .4 s, "Close" after 10 s. A lost connection is said in it.
+- While it is sent the window stays: the button's ring after .4 s ([buttons.md](buttons.md#while-it-works)), "Close" after 10 s. A lost connection is said in it.
 - A question with a count, a small choice or a third answer stays a window of the page and looks the same, in the apps too (28px
   corners there): `_question_window.html.twig`. Three answers stand under each other everywhere: the main one, the other one
   outlined, Cancel. An answer that loses something is never the quiet Cancel ("Discard" is outlined).

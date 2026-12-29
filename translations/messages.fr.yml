@@ -124,6 +124,9 @@ loading_place:
     failed: "Ceci ne s'est pas chargé."
     again: "Réessayer"
     action_lost: "La connexion a été coupée. Vérifiez si cela a fonctionné."
+sending:
+    not_sent: "Pas envoyé, pas de connexion."
+    not_sent_words_kept: "Pas envoyé, pas de connexion. Votre texte est toujours là."
 "show_less": "Afficher moins"
 "page_head":
   "show_all": "Tout afficher"

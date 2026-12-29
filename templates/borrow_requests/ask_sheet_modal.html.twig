@@ -64,7 +64,7 @@
 
                 <p class="fs-sm text-muted">{{ 'borrow_request.sheet.what_happens'|trans }}</p>
 
-                {{ include('form/_end.html.twig', {main: 'borrow_request.sheet.send'|trans({'%count%': sheet.askedPeopleCount}), main_attributes: {'data-borrow-ask-sheet-target': 'submit', 'data-loading-text': 'forms.saving'|trans}, cancel: {attributes: {'data-bs-dismiss': 'modal'}}}, with_context: false) }}
+                {{ include('form/_end.html.twig', {main: 'borrow_request.sheet.send'|trans({'%count%': sheet.askedPeopleCount}), main_attributes: {'data-borrow-ask-sheet-target': 'submit'}, cancel: {attributes: {'data-bs-dismiss': 'modal'}}}, with_context: false) }}
             </form>
         {% endif %}
 

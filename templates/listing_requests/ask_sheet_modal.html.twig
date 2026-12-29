@@ -148,7 +148,7 @@
         </div>
         {% if asks %}
             <div class="modal-footer">
-                {{ include('form/_end.html.twig', {main: 'listing_request.sheet.send'|trans({'%count%': sheet.sellerCount}), main_attributes: {'data-listing-ask-sheet-target': 'submit', 'data-loading-text': 'forms.saving'|trans}, cancel: {attributes: {'data-bs-dismiss': 'modal'}}}, with_context: false) }}
+                {{ include('form/_end.html.twig', {main: 'listing_request.sheet.send'|trans({'%count%': sheet.sellerCount}), main_attributes: {'data-listing-ask-sheet-target': 'submit'}, cancel: {attributes: {'data-bs-dismiss': 'modal'}}}, with_context: false) }}
             </div>
             </form>
         {% endif %}

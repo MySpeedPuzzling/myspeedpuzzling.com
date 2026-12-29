@@ -13,6 +13,21 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   a phone and called "Stopwatch". Why round and not the gently rounded ones: reason not recorded.
 - **Turned down:** gently rounded corners; a second button on pale coral (warmer, louder).
 
+### A button while it works (`sending`, 28 December, being built)
+
+- **What:** after .4 s a ring turns in the pressed button, in the place of its icon or left of the words. The words stay, a second press
+  does nothing. Without a connection the page says that nothing was sent, and that your words are still here.
+  [buttons.md](../buttons.md#while-it-works)
+- **The problem:** Send and Save only went pale, so on a slow line nobody knew if the tap had counted. Six sign-in buttons changed their
+  words, twenty more were meant to and never did.
+- **Why this one:** Jan's pick. It comes only when it takes longer than a blink, it works for every button and in every language, and the
+  button keeps its width.
+- **The ring stands left of the words, not in their place,** ours: what was pressed can still be read. Only a small button and one with
+  only an icon give their place to it, there is no room beside them.
+- **Saving a result keeps its words:** they say how far the photos are, which a ring cannot.
+- **Turned down:** other words ("Sending…"): every button needs its own in six languages, and the button changes its width. Only pale, as
+  before.
+
 ### Registration on an event page (`regb`, 26 December, live)
 
 - **What:** "Registration" at the top and the button in the card are both coral; once you are in, the top one is white with a

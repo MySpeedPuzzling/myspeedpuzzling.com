@@ -38,7 +38,7 @@
 
                 {{ include('form/_end.html.twig', {
                     main: 'my_data.who_solved.submit'|trans({'%count%': count}),
-                    main_attributes: {'data-loading-text': 'forms.saving'|trans, 'data-testid': 'who-solved-submit'},
+                    main_attributes: {'data-testid': 'who-solved-submit'},
                     second: {words: 'my_data.who_solved.alone'|trans, attributes: {form: 'who-solved-alone', 'data-testid': 'who-solved-alone'}},
                 }, with_context: false) }}
             </form>

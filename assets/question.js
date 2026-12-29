@@ -16,6 +16,7 @@
  * A lost connection is said in the question, and the verb sends the form once more.
  */
 
+import { hideRing, showRing } from './button_ring.js';
 import { giveFocus } from './give_focus.js';
 import { hasNativeBridgeComponent, sendToNative } from './native_bridge.js';
 import { whenPageIsReplaced } from './page_replaced.js';
@@ -227,11 +228,15 @@ class Question {
         this.part('no').textContent = this.part('no').dataset.questionNo;
 
         if (busy) {
+            // Online events' pages stay as they are until March 2027 (docs/TODO.md)
+            showRing(this.part('yes'), { inMiddle: document.body.classList.contains('links-as-before') });
             this.part('failed').hidden = true;
             this.slow = setTimeout(() => {
                 this.part('no').textContent = this.part('no').dataset.questionClose;
                 this.part('no').disabled = false;
             }, SLOW_MS);
+        } else {
+            hideRing(this.part('yes'));
         }
     }
 
@@ -242,6 +247,7 @@ class Question {
 
         current = null;
         clearTimeout(this.slow);
+        hideRing(this.part('yes'));
         this.listeners.abort();
 
         if (this.box.open) {

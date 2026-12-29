@@ -458,8 +458,16 @@ export default class extends Controller {
             // iOS has panned the page, its client coordinates no longer start at the layout viewport
             const sheet = this.keyboardUp() ? wrapper.closest(OWN_SCROLLER) : null;
             const sheetRect = sheet ? sheet.getBoundingClientRect() : null;
-            const visibleTop = sheetRect ? sheetRect.top : (this.viewport ? visibleClientTop(this.viewport, window.scrollY) : 0);
-            const visibleBottom = sheetRect ? sheetRect.bottom : visibleTop + (this.viewport ? this.viewport.height : window.innerHeight);
+            let visibleTop = sheetRect ? sheetRect.top : (this.viewport ? visibleClientTop(this.viewport, window.scrollY) : 0);
+            let visibleBottom = sheetRect ? sheetRect.bottom : visibleTop + (this.viewport ? this.viewport.height : window.innerHeight);
+            // A window whose title and buttons stay while its fields scroll: the list ends where the fields end, never behind
+            // the buttons
+            const fields = wrapper.closest('.modal-dialog-scrollable .modal-body');
+            if (fields && getComputedStyle(fields).overflowY !== 'visible') {
+                const fieldsRect = fields.getBoundingClientRect();
+                visibleTop = Math.max(visibleTop, fieldsRect.top);
+                visibleBottom = Math.min(visibleBottom, fieldsRect.bottom);
+            }
             const margin = 8;
 
             // A bar docked on the keyboard (_native-app.scss `[data-native-keyboard-dock]`): nothing to scroll, the list
@@ -484,17 +492,18 @@ export default class extends Controller {
             if (wrapperRect.bottom + wanted + margin > visibleBottom && wrapperRect.top > visibleTop + above) {
                 // The field to the top of what is left: room for the list below it. The page's own scroller (or a
                 // modal's) moves, never the page behind a modal. Older shells still show the sticky web header
-                // (--header-height, 0 with native bar buttons): the field stops below it
+                // (--header-height, 0 with native bar buttons): the field stops below it. In a window there is none
                 if (!sheet) this.roomForPicker(wrapper, wrapperRect.top - visibleTop - above);
-                wrapper.style.scrollMarginTop = `calc(var(--header-height, 0px) + ${above}px)`;
+                wrapper.style.scrollMarginTop = wrapper.closest(OWN_SCROLLER) ? `${above}px` : `calc(var(--header-height, 0px) + ${above}px)`;
                 wrapper.scrollIntoView({ block: 'start', behavior: 'instant' });
                 wrapper.style.scrollMarginTop = '';
             }
 
             // The list down to the keyboard: more than Tom Select's two or three rows, never under the keyboard
             const room = Math.floor(visibleBottom - dropdown.getBoundingClientRect().top - margin - help);
-            // Two rows are enough to scroll in: an iPhone SE leaves the brands 111 px beside their help line
-            content.style.maxHeight = room >= (this.keepValue ? 64 : 120) ? `${Math.min(room, 480)}px` : '';
+            // Two rows are enough to scroll in: an iPhone SE leaves the brands 111 px beside their help line, a phone on its
+            // side a window hardly more
+            content.style.maxHeight = room >= (this.keepValue || fields ? 64 : 120) ? `${Math.min(room, 480)}px` : '';
         } catch {
             // Only comfort: a picker that cannot be measured keeps working as before
         }

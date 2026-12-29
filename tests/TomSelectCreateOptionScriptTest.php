@@ -12,7 +12,7 @@ use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
 /**
- * The brand and puzzle pickers (assets/tom_select_create_option.js, realMatchesFirst): "Add as a new …" was the first
+ * The pickers that can add something new (assets/tom_select_create_option.js, realMatchesFirst): "Add as a new …" was the first
  * row of the list, above the real matches, so the easy tap made a duplicate puzzle or brand (Jan, 2026-12-04). The
  * real matches come first now, the first of them highlighted (Enter picks it), the card last; with no match the card is
  * the only row. Runs the real Tom Select in jsdom under node (tests/tom-select-create-option-harness.mjs).
@@ -198,6 +198,28 @@ final class TomSelectCreateOptionScriptTest extends TestCase
 
         self::assertSame(['*Ravensburger', 'Travel Puzzles', 'MyRavensburger'], $result['rows']);
         self::assertSame('Ravensburger', $result['picked']);
+    }
+
+    /**
+     * "Move to…", "Copy to…", "Add to a collection": a field that names its row by `data-create-label` has it last without a
+     * word from its own script. "Mini shelf" lay under "Add as a new collection: Mini", hidden by the keyboard (2026-12-29)
+     */
+    public function testAFieldWithItsOwnWordsForTheRowHasItLastToo(): void
+    {
+        $collections = ['options' => [['value' => 'c1', 'name' => 'Mini shelf'], ['value' => 'c2', 'name' => 'Attic']], 'firstMatchFirst' => false, 'label' => 'Add as a new collection', 'typed' => 'Mini'];
+        [$enter, $new] = $this->answers([[...$collections, 'keys' => ['Enter']], [...$collections, 'keys' => ['ArrowDown', 'Enter']]]);
+
+        self::assertSame(['*Mini shelf', '+Mini'], $enter['rows']);
+        self::assertSame(['Add as a new collection', 'c1', true], [$enter['label'], $enter['value'], $enter['sticky']]);
+        self::assertSame('Mini', $new['value']);
+    }
+
+    public function testTheCollectionsOfTheScannersTrayStandAboveTheNewOne(): void
+    {
+        $tray = $this->answers([['groups' => ['Collections' => [['value' => 'c1', 'text' => 'Mini shelf']]], 'collections' => true, 'found' => [], 'searchTakes' => 10, 'typed' => 'Mini', 'keys' => ['Enter']]])[0];
+
+        self::assertSame(['*Mini shelf', '+Mini'], $tray['rows']);
+        self::assertSame('c1', $tray['value']);
     }
 
     /**

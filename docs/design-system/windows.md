@@ -62,6 +62,21 @@ PLAYWRIGHT=/path/to/node_modules/playwright LOGIN=… PASSWORD=… node tests/wi
 
 It fails with the name of what moved. 6 = six times slower than this computer.
 
+## A list over the keyboard
+
+On a phone the keyboard leaves a window with a list to choose from little room. So that nobody makes a second "Mini shelf":
+
+- **What exists comes first, "Add as a new …" last,** in every picker that can add something new. A field gets it by naming the row
+  (`data-create-label` in the form type); one that builds its own Tom Select calls `realMatchesFirst()` (`assets/tom_select_create_option.js`).
+- **While somebody types into the list the buttons step aside** and come back as soon as something is chosen or the keyboard goes.
+  Only where the keyboard leaves the window at most 26rem and only on a touch screen (`_window.scss`, `low-window`). The × stays.
+- **The field goes to the top, the list takes the rest,** down to the end of the fields and never behind the buttons
+  (`fit()` in `native_keyboard_fields_controller.js`, in the apps).
+- **At most 18.75rem left** (the smallest phones): the window takes most of the strip above it too, and "Add as a new …" gets lower.
+- **A phone on its side:** the title goes up with the page, and "Add as a new …" comes after the last row instead of staying in view.
+
+At 320 px with the keyboard up there are two and a half lines and "Add as a new …", on its side nearly three lines.
+
 ## The sheet in the apps
 
 On a phone in the apps, never on the website or a wide screen (Jan, 2026-12-27; being built: the player card and the result have

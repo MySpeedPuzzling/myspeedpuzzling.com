@@ -507,7 +507,7 @@
     background: rgba($primary, 0.14);
     color: $ink;
 }
-// The brand and puzzle pickers (`realMatchesFirst`, class `ts-create-last`): the card is the last row and stays in view
+// Every picker that can add something new (`realMatchesFirst`, class `ts-create-last`): the card is the last row and stays in view
 // at the bottom of the list - with a few tall puzzle rows it sat below the 200 px fold and a genuinely new puzzle had to
 // be scrolled for. Opaque (the tint over the list's ground) with a skirt of that ground and a line above, so the rows scroll under it.
 .ts-create-last .ts-dropdown-content > .create.create--new {
@@ -519,6 +519,29 @@
 }
 .ts-create-last .ts-dropdown-content > .create.create--new.active {
     background: linear-gradient(rgba($primary, 0.14), rgba($primary, 0.14)), $raised;
+}
+// A low window (the keyboard is up on a small phone, _window.scss): the card is one line, the rows get the rest. On a phone on its
+// side it comes after the last row, or it would leave room for one
+@container low-window (max-height: 18.75rem) {
+    .ts-dropdown .create.create--new {
+        padding-block: 0.3rem;
+
+        .create__icon {
+            width: 1.5rem;
+            height: 1.5rem;
+        }
+
+        .create__text {
+            flex-flow: row wrap;
+            align-items: baseline;
+            column-gap: 0.4rem;
+        }
+    }
+}
+@media #{$window-low-screen} and (max-height: 299.98px) {
+    .modal .ts-create-last .ts-dropdown-content > .create.create--new {
+        position: static;
+    }
 }
 // The puzzles are still on their way and Enter waits for them (`_holdEnter()` of the add form): the card can be tapped, but it
 // is not the row Enter takes

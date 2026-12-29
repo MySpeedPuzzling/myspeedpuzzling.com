@@ -7,8 +7,9 @@ namespace SpeedPuzzling\Web\Services\ResultPhotos;
 /**
  * A photo of a finished puzzle shows the picture that the others of an online round without the box picture (Unboxed)
  * still have to do without. Until such a round is over for everybody, ResultPhotosVisibility keeps the photos of its
- * results from everybody but the result's own people (docs/features/result-photos.md §4) - the same moment at which their
- * tables come back into view (LoungeAccess::roundsKeepingCameras()).
+ * results from everybody but the result's own people (docs/features/result-photos.md §4). They come into view at the same
+ * moment as the tables (LoungeAccess::roundsKeepingCameras()); the tables are kept from shortly before the start only,
+ * the photos from the moment a start is set.
  *
  * Read from the round's clock each time, nothing is stored: a round lengthened while it runs keeps them longer, one the
  * organiser ends lets them go at once. It is RoundClock in SQL (UnboxedRoundPhotosHoldTest compares the two):

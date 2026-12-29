@@ -181,6 +181,9 @@ final class UnboxedRoundPhotosTest extends WebTestCase
 
         self::assertStringNotContainsString('players/p/round-', $feed(null));
         self::assertStringNotContainsString('players/p/round-', $feed(self::STRANGER));
+        $browser->request('GET', '/en/hub/feed?chip=photos');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('players/p/round-', (string) $browser->getResponse()->getContent(), 'Nor under the chip Photos');
         self::assertStringContainsString('players/p/round-', $feed(self::JOHN));
         self::assertStringContainsString('players/p/round-', $feed(self::MATE));
 

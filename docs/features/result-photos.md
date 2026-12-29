@@ -353,8 +353,8 @@ shell), the Android workflow (build, `FileChooserCameraTest`, lint). Not walked 
   leaderboard's camera, the puzzle's and the player's photos, the Home feed, albums and their cards, others' share card.
   "Not over" is `RoundClock` in SQL: from the moment a start is set until the limit plus the extra time, read at `:now` -
   nothing is stored, no job runs; a lengthened round holds them longer, an ended one lets them go at once
-  (`UnboxedRoundPhotosHoldTest` compares both). The same moment as the tables in the lounge and on the Stage
-  (`LoungeAccess::roundsKeepingCameras()`). "Show to others" can be switched on meanwhile and works from the end. Kept
+  (`UnboxedRoundPhotosHoldTest` compares both). They show from the same moment as the tables in the lounge and on the
+  Stage (`LoungeAccess::roundsKeepingCameras()`; the tables are kept from a minute before the start only). "Show to others" can be switched on meanwhile and works from the end. Kept
   cards are versioned by the picture they show, so none stays from before. The own people's cards for sharing (the square
   one behind `?e=`, the signed story) keep the photo - sending it out is their own act. A round with the box picture and
   a round at a venue: nothing changes; the event's own Photos page keeps its longer hold (galleries.md §3.3)

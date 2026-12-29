@@ -4,7 +4,7 @@
     assets/phone_menu.js, its look is in _phone-menu.scss. The title takes the focus, as in the apps.
 #}
 <dialog class="phone-menu" id="phone-menu" aria-labelledby="phone-menu-title" data-testid="phone-menu">
-    <div class="phone-menu-panel side-menu" data-controller="native-menu">
+    <div class="phone-menu-panel side-menu is-lifted" data-controller="native-menu">
         <div class="phone-menu-head">
             <h2 class="page-title" id="phone-menu-title" tabindex="-1" autofocus>{{ 'native_chrome.more.title'|trans }}</h2>
             <button type="button" class="btn-close" aria-label="{{ 'forms.close'|trans }}" data-phone-menu-close></button>

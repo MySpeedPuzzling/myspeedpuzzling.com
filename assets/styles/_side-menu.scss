@@ -5,6 +5,24 @@
 // The ground under the page's cards, the same the app paints before the page is there. The dark look has its own
 $menu-ground: $back !default;
 
+// The same where the page beside it is dimmed more (`is-lifted`: the website's menu; the apps once they paint the same ground): in the
+// dark one step lighter, so the menu and the page are told apart. A pressed card has a name of its own: $fill on that ground is the
+// colour of the card
+$menu-ground-lifted: $menu-ground !default;
+$menu-card-lifted: $card !default;
+$menu-card-lifted-pressed: $fill !default;
+
+// The line of the page one is on: bolder by one step, and as wide as before, so no word goes to another line for it. Japanese letters
+// are as wide in every weight
+@mixin line-of-this-page($weight) {
+    font-weight: $weight;
+    letter-spacing: -.015em;
+
+    .lang-ja & {
+        letter-spacing: normal;
+    }
+}
+
 // One card with a line between its rows. A row grows with its words, none is cut
 .menu-lines {
     margin: 0;
@@ -54,10 +72,11 @@ $menu-ground: $back !default;
         @include focus-ring($inside: true);
     }
 
-    // The page one is on, on the website: marked as the lit place of its bar
+    // The page one is on, on the website: marked as the lit place of its bar, and a little bolder
     &[aria-current] {
         background: $primary-tint;
         color: $primary-ink;
+        @include line-of-this-page($font-weight-medium);
 
         > .own-icon,
         > .bi:first-child {
@@ -290,6 +309,7 @@ $menu-ground: $back !default;
     &[aria-current] {
         background: $primary-tint;
         color: $primary-ink;
+        @include line-of-this-page($font-weight-semibold);
     }
 
     > .own-icon {
@@ -407,6 +427,22 @@ $menu-ground: $back !default;
     margin: .5rem .25rem 0;
     color: $text-soft;
     font-size: .8125rem;
+}
+
+.side-menu-page.is-lifted,
+.side-menu.is-lifted {
+    background: $menu-ground-lifted;
+
+    .menu-lines,
+    .side-menu-guest,
+    .side-menu-shortcut:not([aria-current]),
+    .side-menu-languages [aria-current] {
+        background: $menu-card-lifted;
+    }
+
+    .side-menu-shortcut:active {
+        background: $menu-card-lifted-pressed;
+    }
 }
 
 // Material: 48 px for a finger

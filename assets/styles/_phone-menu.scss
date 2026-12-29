@@ -2,6 +2,11 @@
 // looks as in the apps: _side-menu.scss. The dialog is as big as the screen and is the dimmed page itself, so the page, the
 // header and the bar darken in one piece and a tap beside the panel is a tap on the dialog.
 
+// The page behind it: in the light as behind every window. In the dark the menu's ground is lighter, the page black (dark.scss)
+$phone-menu-dim: rgba($dim, $window-dim) !default;
+// Its edge towards the page, only in the dark
+$phone-menu-edge: transparent !default;
+
 $phone-menu-slide: .22s cubic-bezier(.2, .7, .2, 1);
 
 .phone-menu {
@@ -25,7 +30,7 @@ $phone-menu-slide: .22s cubic-bezier(.2, .7, .2, 1);
     }
 
     &[open] {
-        background: rgba($dim, $window-dim);
+        background: $phone-menu-dim;
 
         @starting-style {
             background: rgba($dim, 0);
@@ -40,7 +45,7 @@ $phone-menu-slide: .22s cubic-bezier(.2, .7, .2, 1);
         overflow-x: hidden;
         overflow-y: auto;
         overscroll-behavior: contain;
-        background: $menu-ground;
+        box-shadow: inset -1px 0 0 $phone-menu-edge;
         transform: translateX(-100%);
         transition: transform $phone-menu-slide;
     }

@@ -61,6 +61,11 @@ because "Sign in" stands in the header, languages that are links, and a mark on 
   gives the entry back, then it is tapped once more, so it is an ordinary link of the page: what asks about something unsaved asks, over the
   page and not over the menu, and Back from the next page leads here with the menu closed. `back_question.js` hears Back for it: a browser
   asks the window's listeners in the order they were added, and one added after Turbo's comes too late (Turbo loads the page again).
+- **In the dark** its ground is a card's colour and its cards are one step lighter (`is-lifted` in `_side-menu.scss`), the page behind is black at
+  50 %, and a fine line marks the edge: ground, page and edge are told apart. The apps' menu keeps the darker ground until the app paints this one
+  behind the clock; then the same class goes there.
+- **The line of the page one is on** has the bar's pink ground and is a little bolder, so colour is not its only mark. Its letters stand a little
+  closer: no word wraps differently for it.
 - **The page behind** is dimmed in one piece with its header and the bar, silent for a screen reader, and holds still under a finger.
 - Wider than a phone, and on a page without the bar, the same ☰ opens the list of before (`#navbarCollapse`).
 

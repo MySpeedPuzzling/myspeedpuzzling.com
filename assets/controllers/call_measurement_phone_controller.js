@@ -18,6 +18,8 @@ const LAG_EVERY_MS = 100;
 // A round takes a regular picture every 30 s
 const PHOTO_EVERY_MS = 30000;
 const PICTURES_WAIT_MS = 60000;
+// The made-up voice buzzes for the whole run: heard, but bearable
+const VOICE_VOLUME = 0.1;
 const BIG = { width: 1280, height: 720 };
 const SMALL = { width: 320, height: 180 };
 
@@ -51,6 +53,7 @@ export default class extends Controller {
 
     async start(event) {
         event.preventDefault();
+        this.errorTarget.hidden = true;
         const query = new URLSearchParams(window.location.search);
         this.settings = {
             mode: this.modeTarget.value,
@@ -72,7 +75,21 @@ export default class extends Controller {
             await this.describeDevice();
             this.measure();
         } catch (e) {
-            this.fail(e);
+            await this.giveUp(e);
+        }
+    }
+
+    /** A start that failed: everybody out (each open minute costs) and the button again */
+    async giveUp(e) {
+        this.fail(e);
+        this.stopEverything();
+        this.runningTarget.hidden = true;
+        this.setupTarget.hidden = false;
+
+        if (this.run) {
+            await this.api.ask({ do: 'end', run: this.run.id }).catch(() => {});
+            this.run = null;
+            this.pictures = null;
         }
     }
 
@@ -155,13 +172,21 @@ export default class extends Controller {
         this.hook ??= hookPeers();
         const { key } = await this.api.ask({ do: 'key', run: this.run.id, as: 'phone' });
         this.identity = key.identity;
-        this.session = await joinMeasurement({ key, codec: this.run.codec, puzzleCamera: true, audioContext: this.audioContext });
+        const session = await joinMeasurement({ key, codec: this.run.codec, puzzleCamera: true, audioContext: this.audioContext });
+        this.session = session;
+        this.voices?.stop();
         this.voices = new VoiceActivity({ createAnalysers: () => streamAnalysers({ context: () => this.audioContext }) });
-        this.session.onParticipants((list) => {
-            this.participants = list;
-            this.showStep();
+        session.onParticipants((list) => {
+            if (this.session === session) {
+                this.participants = list;
+                this.showStep();
+            }
         });
-        this.session.onConnectionState(({ state, reason }) => this.connectionChanged(state, reason));
+        session.onConnectionState(({ state, reason }) => {
+            if (this.session === session) {
+                this.connectionChanged(state, reason);
+            }
+        });
         // The session sends a copy of its own (track_copies.js), the proof pictures come from the page's track
         await this.session.publish(this.camera.track, { source: SOURCE_CAMERA });
         // A new connection knows nothing of the step's limits
@@ -416,7 +441,7 @@ export default class extends Controller {
                 track.attach(this.voiceElement);
             }
 
-            track?.setVolume(step.key === 'none_again' ? 0 : 1);
+            track?.setVolume(step.key === 'none_again' ? 0 : VOICE_VOLUME);
         });
         this.voices.follow(voices.map((entry) => ({ key: entry.identity, track: entry.microphone.track?.mediaStreamTrack })));
     }

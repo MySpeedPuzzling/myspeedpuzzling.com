@@ -39,7 +39,25 @@ $loading-slow: 10s;
     max-height: calc(100dvh - var(--header-height, 0px) - 7rem);
     overflow-y: clip;
 
-    > .ls-slow { right: 0; bottom: 0; left: 0; }
+    // Where the shapes end below the screen, they stand at its end: at the top of a list the shapes begin half way down.
+    // Over the last shapes, as everywhere: as much up as they are high
+    > .ls-slow {
+        position: sticky;
+        right: auto;
+        bottom: 7rem;
+        left: auto;
+        height: 100px;
+        margin-top: -100px;
+
+        // No shape looks out under them
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 100% 0 auto;
+            height: 7rem;
+            background: inherit;
+        }
+    }
 
     // As wide as the rows on a phone (`list-edge-to-edge`): the words cover the whole shapes, and Safari cuts what sticks out
     @media (max-width: 575.98px) {

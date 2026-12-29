@@ -10,6 +10,7 @@
  * Every card is kept by its own id until the page goes: an answer can only ever bring back the card it names.
  */
 import { whenPageIsReplaced } from './page_replaced.js';
+import { keepsPlaceOnce } from './scroll_anchoring.js';
 
 const kept = new Map();
 
@@ -71,12 +72,11 @@ export function putBack(id) {
         return false;
     }
 
-    const root = document.documentElement;
     const seen = [...list.children].find((child) => child.getBoundingClientRect().bottom > 0) ?? null;
     const before = seen?.getBoundingClientRect().top;
 
     // The browser would move the page as well, or not at all (Safari): here it is said once
-    root.style.setProperty('overflow-anchor', 'none');
+    keepsPlaceOnce();
     insert(card, list, order);
 
     if (box !== null && !box.isConnected) {
@@ -91,8 +91,6 @@ export function putBack(id) {
     if (!list.hasAttribute('data-keeps-place') && seen !== null && card.getBoundingClientRect().top < 0) {
         window.scrollBy({ top: seen.getBoundingClientRect().top - before, behavior: 'instant' });
     }
-
-    window.requestAnimationFrame(() => window.requestAnimationFrame(() => root.style.removeProperty('overflow-anchor')));
 
     // The Undo goes with its message; a filter chosen since may hide the card
     if (isBusy(document.activeElement) === false) {

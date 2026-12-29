@@ -46,6 +46,8 @@ globalThis.IntersectionObserver = window.IntersectionObserver = class {
     unobserve() {}
     disconnect() {}
 };
+// What it says is measured in a real browser: tests/far-rows-browser.mjs
+globalThis.ResizeObserver = window.ResizeObserver = globalThis.IntersectionObserver;
 
 // ---- The layout ----
 // Every row is `height(number)` px high, an empty place what its style says; `screen` px of it can be seen. By default the screen is so

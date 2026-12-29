@@ -276,6 +276,14 @@ final class FarRowsScriptTest extends TestCase
         self::assertMatchesRegularExpression('/^\.ls-far > \.ls \{(?:(?!^\}).)*max-width: 575\.98px\) \{\s*@include edge-to-edge;/ms', $styles);
     }
 
+    // At the top of a list the shapes begin half way down the screen, and their lower edge with the words was below it
+    public function testTheWordsAfterTenSecondsStandOnTheScreen(): void
+    {
+        $styles = (string) file_get_contents(__DIR__ . '/../assets/styles/_loading.scss');
+
+        self::assertMatchesRegularExpression('/^\.ls-far > \.ls \{(?:(?!^\}).)*> \.ls-slow \{\s*position: sticky;/ms', $styles);
+    }
+
     public function testARowNeverStandsAloneInALineOfTwo(): void
     {
         self::assertSame(['isAlone' => false, 'came' => true], $this->scenario('half'));

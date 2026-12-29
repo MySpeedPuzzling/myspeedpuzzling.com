@@ -108,6 +108,13 @@ Two jobs, because our image has no browser. The same on a computer: `bin/worktre
 tests/Controller/Compete/CompetePageLayoutTest.php && node tests/compete-layout.mjs` (built styles needed; pictures of every
 state with `LAYOUT_PICTURES=<folder>`).
 
+## A big list measured by a browser (`far-rows-browser.yml`)
+
+What the reader looks at stands still while a big collection's list grows, shrinks or gets something above it: jsdom has no layout and
+no scroll anchoring. `big list measured` (a plain runner, its own Chrome, nothing installed or built) runs
+`node tests/far-rows-browser.mjs`: the real scripts, the page and the server played. Only for pull requests that touch them, never part of
+the deploy. The same command runs on a computer, `SERVE=1` for another browser.
+
 ## PHPStan and PHPCS (measured 2026-10-04)
 
 Measured side by side on the runners (throwaway workflow on `ci/static-analysis-speed`):

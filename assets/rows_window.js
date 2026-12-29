@@ -1,4 +1,5 @@
 import { giveFocus } from './give_focus.js';
+import { keepsPlace } from './scroll_anchoring.js';
 
 /**
  * Which rows of a very long list stand in the page (far_rows.js, docs/design-system/long-lists.md): the ones around the screen,
@@ -9,6 +10,8 @@ import { giveFocus } from './give_focus.js';
  * - The height of a row that was here is known, of the others the average is taken. Where that was wrong the row at the upper edge
  *   stays where it is (`edge`), and the difference goes into the empty place above it: a page that is moved by a script while a
  *   finger's fling still runs stops on an iPhone. Once it stands still the place gets its own height, and the page moves with it.
+ * - The browser holds on to nothing while the list begins above the screen (scroll_anchoring.js): at the end of the first rows it held
+ *   on to the button below them, and "Show all" went past every new row. So whatever changes above the list is made up for here too.
  * - A row somebody is in (focus, an open menu) stays in the page wherever they scroll, and its neighbours: Tab goes on from there.
  */
 export const MOST = 150;
@@ -40,6 +43,7 @@ export class RowsWindow {
         this.from = 0;
         this.to = 0;
         this.width = window.innerWidth;
+        // No row either while it begins on the screen: with another order it is elsewhere
         this.rows.style.overflowAnchor = 'none';
         // Whoever puts a row in need not make up for it (taken_off.js)
         this.rows.dataset.keepsPlace = '';
@@ -51,6 +55,34 @@ export class RowsWindow {
         // A row that grows above the screen (the "More" of a long note) moves nothing; heard before anything is painted
         this.onChange = new MutationObserver(() => this.keepEdge());
         this.onChange.observe(rows, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden', 'style', 'open'] });
+        this.watchAbove();
+    }
+
+    // Something above the list comes late, or goes. Not the page's own height: it changes with the rows', and a ResizeObserver on
+    // it would be in one round with theirs (far_rows.js backToPlace())
+    watchAbove() {
+        const seen = new Set();
+        const look = () => {
+            for (let part = this.rows; part.parentElement !== null && part !== document.body; part = part.parentElement) {
+                for (let above = part.previousElementSibling; above !== null; above = above.previousElementSibling) {
+                    if (seen.has(above)) continue;
+
+                    seen.add(above);
+                    this.onAbove.observe(above);
+                }
+            }
+
+            this.keepList();
+        };
+
+        this.onAbove = new ResizeObserver(() => this.keepList());
+        this.onNewAbove = new MutationObserver(look);
+
+        for (let around = this.rows.parentElement; around !== null && around !== document.documentElement; around = around.parentElement) {
+            this.onNewAbove.observe(around, { childList: true });
+        }
+
+        look();
     }
 
     leave() {
@@ -59,6 +91,9 @@ export class RowsWindow {
         window.clearTimeout(this.still);
         window.cancelAnimationFrame(this.frame);
         this.onChange.disconnect();
+        this.onAbove.disconnect();
+        this.onNewAbove.disconnect();
+        keepsPlace(this, false);
         this.isOver = true;
     }
 
@@ -305,6 +340,8 @@ export class RowsWindow {
         const { top } = this.rows.getBoundingClientRect();
         let card = top >= 0 ? null : this.childAtEdge ?? null;
 
+        keepsPlace(this, top < 0);
+
         while (card !== null && card.dataset.emptyPlace !== undefined) card = card.nextElementSibling;
 
         const at = card?.getBoundingClientRect().top;
@@ -317,12 +354,30 @@ export class RowsWindow {
 
         if (this.isPainting || !edge || edge.card.parentElement !== this.rows) return;
 
-        // What is above the list may change too (the pills of the filters): that is not this one's
+        // What is above the list may have changed too: that is keepList()'s
         const listAt = this.rows.getBoundingClientRect().top + window.scrollY;
-        const by = edge.card.getBoundingClientRect().top + window.scrollY - edge.at - (listAt - edge.listAt);
 
+        this.makeUpFor(edge.card.getBoundingClientRect().top + window.scrollY - edge.at - (listAt - edge.listAt));
+    }
+
+    keepList() {
+        const { edge } = this;
+
+        // Also while other rows are on their way: the old ones are still read
+        if (this.isOver || this.rows.hidden || !edge || edge.card.parentElement !== this.rows) return;
+
+        const by = this.rows.getBoundingClientRect().top + window.scrollY - edge.listAt;
+
+        // From here on the list begins there, and the row is by as much further down
+        this.edge = { ...edge, listAt: edge.listAt + by };
+        this.makeUpFor(by);
+    }
+
+    /** The row at the edge stands `by` pixels too low on the page: the empty place above it takes them, else the page moves along */
+    makeUpFor(by) {
         if (Math.abs(by) < .5) return;
 
+        const { edge } = this;
         let place = edge.card.previousElementSibling;
 
         while (place !== null && place.dataset.emptyPlace === undefined) place = place.previousElementSibling;
@@ -333,7 +388,7 @@ export class RowsWindow {
             place.style.height = `${height - by}px`;
         } else {
             window.scrollBy({ top: by, behavior: 'instant' });
-            this.edge = { ...edge, at: edge.at + by, listAt };
+            this.edge = { ...edge, at: edge.at + by };
         }
     }
 

@@ -1242,6 +1242,7 @@ events_organizer:
         reason: "Reason: %reason%"
         next: "Next: %date%"
         editions: "%count% date|%count% dates"
+        events: "%count% event|%count% events"
         last: "Last: %date%"
         no_dates: "No dates yet"
         online: "Online"
@@ -21174,6 +21175,7 @@ league_manage:
             team: "1 of %total% teams has a result.|%count% of %total% teams have a result."
         publish_missing: "The others appear on the list as soon as their time is entered."
         publish_draft: "The event is a draft - its results pages stay hidden. The players are told about published results once the event's organisers publish it."
+        awards_hint: "Awards night on %date%. To keep the winners a surprise, publish the last week's results only then."
         publish_no_puzzle:
             solo: "1 person has no puzzle chosen.|%count% people have no puzzle chosen."
             duo: "1 pair has no puzzle chosen.|%count% pairs have no puzzle chosen."
@@ -24798,13 +24800,13 @@ event_manage:
         format:
             total:
                 title: "One result for the round"
-                text: "One time at the end, however many puzzles there are."
+                text: "Everyone solves all the puzzles and the clock stops once, after the last one. With one puzzle it is simply its time."
             all:
                 title: "{0}Solve all the puzzles|{1}Solve the puzzle|]1,Inf[Solve all %count% puzzles"
                 text: "The time of each puzzle and the order it was solved in are recorded."
             pick:
                 title: "Pick some of them"
-                text: "Everyone chooses which ones, in any order."
+                text: "Everyone chooses which ones. Also for a rotation: six puzzles in the room, each team solves one."
         looks: "How it looks"
         rare: "More options"
         secret: "Secret puzzles"
@@ -24817,6 +24819,9 @@ event_manage:
         outside: "This day is outside the event (%dates%)."
     puzzles:
         empty_title: "No puzzles yet"
+        one_result_hint: "This round has %count% puzzles. As it is set now, everyone solves all of them. If each team solves only some, choose “%pick%”."
+        add_picture: "Add a picture"
+        picture_after_reveal: "A picture you send is checked after the reveal."
         empty: "Add the puzzles of this round. You can keep them secret until the round starts."
         all: "All of them:"
         settings: "How this round handles them"
@@ -24899,6 +24904,7 @@ series_manage:
         goes: "{0,1}Deleted with it: its 1 date with its rounds, people and results you entered.|]1,Inf[Deleted with it: all %count% dates with their rounds, people and results you entered."
         date: "Delete this date"
     name: "Series name"
+    name_help: "It stands in front of the name of every date, so choose one that fits them all."
 
 # Settings (docs/features/settings.md)
 settings:
@@ -26300,6 +26306,8 @@ league_round:
             weeks: "Rounds"
         list:
             weeks: "1 round|%count% rounds"
+        night:
+            awards_hint: "Awards night on %date%. To keep the winners a surprise, publish the last round's results only then."
         overview:
             no_weeks: "Put your nights into rounds and the table starts here."
             in_no_week: "1 night of your events is in no round|%count% nights of your events are in no round"

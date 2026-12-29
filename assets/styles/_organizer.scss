@@ -268,7 +268,7 @@ $mng-under: rgba(33, 37, 41, .14) !default;
 // An action among the facts ("Set the day"): a 44px tap target that keeps the line of text it sits in
 .mng-fact-action > .mng-quiet {
     min-height: 0;
-    margin: -.75rem 0;
+    margin: -.75rem -.25rem;
     padding: .75rem .25rem;
 }
 
@@ -520,6 +520,26 @@ $mng-under: rgba(33, 37, 41, .14) !default;
 .mng-row-aside--edit {
     @include media-breakpoint-up(md) {
         margin-right: -.625rem;
+    }
+
+    // Its pencil hangs in the corner like the one that opens in place
+    &:has(.mng-edit-icon) {
+        @include media-breakpoint-down(md) {
+            position: absolute;
+            top: .25rem;
+            right: .375rem;
+
+            > .mng-quiet {
+                min-width: 2.75rem;
+                justify-content: center;
+            }
+        }
+    }
+}
+
+.mng-row:has(> .mng-row-aside--edit .mng-edit-icon) {
+    @include media-breakpoint-down(md) {
+        padding-right: 3.5rem;
     }
 }
 

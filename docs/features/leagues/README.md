@@ -47,7 +47,10 @@ Words people read: team, player, week, night, league, division, side - never "ri
   import backfills every night) - and duplicates nothing; partners arrive later (sheet, teams page or a partner
   column) - [roster-import.md](roster-import.md).
 - **J17** The final table is held until the awards night by keeping the last week's round results unpublished (only
-  published rounds count publicly); the publish card explains it - no separate hide switch.
+  published rounds count publicly); the publish card explains it - no separate hide switch. Where an awards night has a
+  date (a later week that never counts and has no night), the overview and the weeks page say it once above the last
+  week's nights, from their day on until they are published or the awards day has come (`RoundAwardsNight`), and none of
+  them gets the page's solid "Check and publish" (`LeagueNightsNow`); the results desk says nothing.
 - **J20** Every rule family is an open **strategy** chosen by a string key (see "Rules"): a new approach = one class +
   its translations + a test, no migration, no change to the calculator, forms or API.
 - Everything the organiser has not decided yet is a **setting** (`LeagueRules`), never a model choice.

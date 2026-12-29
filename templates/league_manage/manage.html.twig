@@ -112,7 +112,7 @@
         {% endembed %}
     {% elseif to_do_shown is not empty %}
         <section class="mng-section" data-league-to-do>
-            {{ include('organizer/_section_head.html.twig', {title: 'league_manage.overview.to_do'|trans}, with_context: false) }}
+            {{ include('organizer/_section_head.html.twig', {title: 'league_manage.overview.to_do'|trans, help: awards_night ? 'league_manage.night.awards_hint'|league_trans({'%date%': awards_night|events_date('MMMEd')}) : null, help_attr: 'data-league-awards-hint'}, with_context: false) }}
             <div class="mng-card mng-card--list">
                 <ul class="mng-list">
                     {% for night in to_do_shown %}

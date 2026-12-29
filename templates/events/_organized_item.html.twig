@@ -24,7 +24,7 @@
             <li{% if not item.isSeries %} class="mng-from-md"{% endif %}>{{ ('events_organizer.type.' ~ item.kind)|trans }}</li>
             {% if item.isSeries %}
                 <li{% if item.nextEditionDate %} class="mng-from-md"{% endif %}>{% if item.nextEditionDate %}{{ 'events_organizer.organize.next'|trans({'%date%': item.nextEditionDate|events_date('yMMMEd')}) }}{% elseif item.lastEditionDate %}{{ 'events_organizer.organize.last'|trans({'%date%': item.lastEditionDate|events_date('yMMMd')}) }}{% else %}{{ 'events_organizer.organize.no_dates'|trans }}{% endif %}</li>
-                <li>{{ 'events_organizer.organize.editions'|trans({'%count%': item.editionCount}) }}</li>
+                <li>{{ (item.editionsHoldSeveralDates ? 'events_organizer.organize.events' : 'events_organizer.organize.editions')|trans({'%count%': item.editionCount}) }}</li>
             {% elseif item.startDate and not (badge.value == 'under_way' and item.endDate is null) %}
                 {# One day: the leaf beside it says it on a phone #}
                 <li{% if item.endDate is null or item.endDate|date('Y-m-d', false) == item.startDate|date('Y-m-d', false) %} class="mng-from-md"{% endif %}>{{ events_date_range(item.startDate, item.endDate, 'yMMMd') }}</li>

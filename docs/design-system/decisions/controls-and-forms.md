@@ -352,6 +352,22 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   look for one.
 - **Lost:** before you tap the field, nothing says that you may type a new brand.
 
+### The town in the list of people (29 December, being built)
+
+- **What:** who looks for a player to add reads the name, the code and, where the profile shows one, the town. The chosen person keeps
+  name and code only. A private player has no town there. An online event's pages stay without it.
+- **The problem:** two people of one name could be told apart only by a code nobody knows by heart.
+- **Why the town:** the organiser knows where their helpers live, and the profile shows it to everybody anyway.
+- **On a narrow phone the town goes under the name:** cut to "Maple F…" it says nothing. So there is no dot before it.
+
+### "Wait for the awards night" is said once (29 December, being built)
+
+- **What:** one quiet line above the last week's nights: publish their results only at the awards night. While it stands, "Check and
+  publish" on them is white.
+- **The problem:** an organiser who published the last week as usual gave the winners away before the evening they were invited to.
+- **Turned down:** the line in every row: on a phone it took more room than the night itself. The coral button beside it: it said
+  "do it" where the line said "wait".
+
 ### A picker without the cursor, and after a refused save (26 December, live; being built: online events, after 28 February)
 
 - **What:** a picker of one thing is as high without the cursor as with it. Saved without a brand or a puzzle, the cursor is in the

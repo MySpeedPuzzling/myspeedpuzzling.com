@@ -10853,6 +10853,7 @@ participants_sheet_people:
     "reason": "Důvod: %reason%"
     "next": "Další: %date%"
     "editions": "%count% termín|%count% termíny|%count% termínů"
+    "events": "%count% událost|%count% události|%count% událostí"
     "last": "Poslední: %date%"
     "no_dates": "Zatím bez termínů"
     "online": "Online"
@@ -20918,6 +20919,7 @@ league_manage:
             team: "Výsledek má 1 z %total% týmů.|Výsledek mají %count% z %total% týmů.|Výsledek má %count% z %total% týmů."
         publish_missing: "Ostatní se na seznamu objeví, jakmile se jejich čas zadá."
         publish_draft: "Akce je zatím koncept - stránky s výsledky zůstanou skryté. Hráči se o zveřejněných výsledcích dozvědí, až ji její pořadatelé zveřejní."
+        awards_hint: "Vyhlášení je %date% večer. Aby vítězové zůstali překvapením, zveřejni výsledky posledního týdne až pak."
         publish_no_puzzle:
             solo: "%count% účastník nemá vybrané puzzle.|%count% účastníci nemají vybrané puzzle.|%count% účastníků nemá vybrané puzzle."
             duo: "%count% dvojice nemá vybrané puzzle.|%count% dvojice nemají vybrané puzzle.|%count% dvojic nemá vybrané puzzle."
@@ -24536,13 +24538,13 @@ event_manage:
         format:
             total:
                 title: "Jeden výsledek za kolo"
-                text: "Jeden čas na konci, ať je puzzlí kolik chce."
+                text: "Každý složí všechna puzzle a čas se zastaví jednou, po posledním. U jednoho puzzle je to prostě jeho čas."
             all:
                 title: "{0}Složit všechna puzzle|{1}Složit puzzle|[2,4]Složit všechna %count% puzzle|[5,Inf[Složit všech %count% puzzlí"
                 text: "Zaznamená se čas každého puzzle i pořadí, v jakém bylo složené."
             pick:
                 title: "Vybrat si jen některá"
-                text: "Každý si vybere která a v jakém pořadí."
+                text: "Každý si vybere, která. Také pro střídání: v místnosti je šest puzzlí a každý tým složí jedno."
         looks: "Jak vypadá"
         rare: "Další možnosti"
         secret: "Tajná puzzle"
@@ -24555,6 +24557,9 @@ event_manage:
         outside: "Tento den je mimo událost (%dates%)."
     puzzles:
         empty_title: "Zatím žádná puzzle"
+        one_result_hint: "Toto kolo má %count% puzzle. Podle nastavení je každý skládá všechna. Pokud každý tým skládá jen některá, zvol „%pick%“.|Toto kolo má %count% puzzle. Podle nastavení je každý skládá všechna. Pokud každý tým skládá jen některá, zvol „%pick%“.|Toto kolo má %count% puzzlí. Podle nastavení je každý skládá všechna. Pokud každý tým skládá jen některá, zvol „%pick%“."
+        add_picture: "Přidat obrázek"
+        picture_after_reveal: "Obrázek, který pošleš, se zkontroluje až po odhalení."
         empty: "Přidej puzzle tohoto kola. Do začátku kola je můžeš nechat tajná."
         all: "Všechna:"
         settings: "Jak s nimi kolo zachází"
@@ -24637,6 +24642,7 @@ series_manage:
         goes: "{0,1}Zmizí s ní: 1 termín s koly, lidmi a zadanými výsledky.|[2,4]Zmizí s ní: všechny %count% termíny s koly, lidmi a zadanými výsledky.|[5,Inf[Zmizí s ní: všech %count% termínů s koly, lidmi a zadanými výsledky."
         date: "Smazat tento termín"
     name: "Název série"
+    name_help: "Stojí před názvem každého termínu, vyber proto takový, který sedí ke všem."
 
 # Settings (docs/features/settings.md)
 settings:
@@ -26037,6 +26043,8 @@ league_round:
             weeks: "Kola"
         list:
             weeks: "%count% kolo|%count% kola|%count% kol"
+        night:
+            awards_hint: "Vyhlášení je %date% večer. Aby vítězové zůstali překvapením, zveřejni výsledky posledního kola až pak."
         overview:
             no_weeks: "Rozděl večery do kol a tady začne vznikat tabulka."
             in_no_week: "1 večer tvých akcí není v žádném kole|%count% večery tvých akcí nejsou v žádném kole|%count% večerů tvých akcí není v žádném kole"

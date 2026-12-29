@@ -117,6 +117,7 @@ words above the list are the same code as on a page with every row (`collection_
   before it, and that row stands there again. The row, not the pixel: rows above it still grow after they came (the "More" of a long comment),
   which Safari does not make up for. Whoever scrolls or types meanwhile is left where they are. The place is kept at every way out
   (`turbo:visit`, `popstate`, `pagehide`) under the list's own address: with the browser's Back the address is the next page's by then.
+- **A reload** in a browser does the same: Turbo gives the entry a new identifier then, `entry_over_reload.js` gives it the old one back.
 - **The grey shapes stand where somebody looks** (`.ls-far`): the room they wait in can be many screens high.
 - **The lines behind ⋯** of every answer go into the page's `row-menu-lines` once each (`takeMenuLines()`).
 

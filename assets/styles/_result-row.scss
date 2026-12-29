@@ -376,6 +376,17 @@ $you-edge-in-row: $primary !default;
             flex: none;
             white-space: nowrap;
 
+            // A result saved this very hour counts up: as wide as its longest words from the start, so nothing moves
+            &[data-longest]::before {
+                content: attr(data-longest);
+                display: block;
+                height: 0;
+                padding-left: var(--dot);
+                overflow: hidden;
+                visibility: hidden;
+                white-space: pre;
+            }
+
             > [aria-hidden] {
                 display: inline-block;
                 width: var(--dot);
@@ -679,6 +690,10 @@ $you-edge-in-row: $primary !default;
                     content: '';
                     display: inline-block;
                     width: var(--last-room);
+                }
+
+                .result-row-date[data-longest]::before {
+                    padding-right: var(--last-room);
                 }
             }
         }

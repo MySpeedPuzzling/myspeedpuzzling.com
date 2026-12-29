@@ -64,6 +64,7 @@ installPunctuationSearch();
 import { leftLiveEntryCleanup } from './live_entry_device.js';
 import { installAnchorAfterForm } from './anchor_after_form.js';
 import { installBackOnTheWeb } from './back_in_place.js';
+import { keepEntryOverReload } from './entry_over_reload.js';
 import { installErrorPage } from './error_page.js';
 import { installKeptRows } from './kept_rows.js';
 import { installStayInPlace } from './stay_in_place.js';
@@ -133,6 +134,8 @@ installSending();
 // its own restore visit (docs/features/mobile-apps/README.md D3)
 if (!window.isNativeApp) {
     installBackOnTheWeb(Turbo.session.history);
+    // A reload finds the rows that were shown and the old place (entry_over_reload.js)
+    keepEntryOverReload(Turbo.session.history);
 }
 
 // An error page inside the site runs no script a second time (error_page.js)

@@ -12273,6 +12273,7 @@ compete:
         lost_waiting: "De retour bientôt, restez ici."
     hearing:
         cant_hear: "Pas de son ?"
+        try_again: "Réessayer"
         title: "Vous n'entendez pas les hôtes ?"
         silent_iphone: "Désactivez le mode silencieux : avec l'interrupteur ou le bouton Action au-dessus des boutons de volume, ou avec la cloche du centre de contrôle."
         silent_maybe: "Sur un iPhone, désactivez le mode silencieux : avec l'interrupteur ou le bouton Action au-dessus des boutons de volume, ou avec la cloche du centre de contrôle."
@@ -12302,7 +12303,7 @@ compete:
         camera_back: "Touchez pour rallumer votre caméra"
         clock_alert: "Votre horloge n'est pas encore synchronisée avec la nôtre. Gardez cette page ouverte – Terminé fonctionne comme d'habitude."
         wake_tap: "Touchez ici une fois – pour entendre le départ et garder l'écran allumé"
-        wake_tap_running: "Touchez ici une fois – pour entendre la fin du temps et garder l'écran allumé"
+        wake_tap_running: "Touchez ici : son activé, écran allumé"
         keep_open: "Gardez cette page ouverte et au premier plan jusqu'à la fin."
         organiser_start: "Vous gérez cet événement : lancez la manche pour tout le monde sur sa page « Chronomètre de manche », puis revenez ici."
     puzzle:

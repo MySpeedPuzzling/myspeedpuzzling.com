@@ -27,6 +27,7 @@ const FINISH_GAP_PX = 8;
 // So much room left of Finished: the help stands there
 const BESIDE_FROM_PX = 240;
 const FINISH = '.compete-finish';
+const CLOCK = '.compete-clock';
 
 export class HearHelp {
     /**
@@ -139,12 +140,25 @@ export class HearHelp {
         }
     }
 
+    /** The button under the tips: "Play a test sound", after "I hear nothing" "Try again" */
+    again(on) {
+        for (const [part, hidden] of [['[data-hear-first]', on], ['[data-hear-again]', !on]]) {
+            const words = this.dialog.querySelector(part);
+
+            if (words !== null) {
+                words.hidden = hidden;
+            }
+        }
+    }
+
     answer(heard) {
         this.saveHeard(heard);
 
         if (heard) {
             this.closeHelp();
         } else {
+            // Nobody is told, so nothing is promised: the same three things to try, and the sound once more
+            this.again(true);
             this.step('help');
             this.focus(this.dialog.querySelector('[data-hear-title]'));
         }
@@ -157,6 +171,7 @@ export class HearHelp {
 
         const overPicture = this.screen === 'running';
         this.openedBy = button;
+        this.again(false);
         this.step('help');
         this.dialog.dataset.place = overPicture ? 'top' : 'sheet';
         this.dialog.style.maxHeight = '';
@@ -184,9 +199,10 @@ export class HearHelp {
         this.focus(this.dialog.querySelector('[data-hear-title]'));
     }
 
-    /** Finished under the picture: the help ends above it. Beside it (a phone on its side, a computer): left of it */
+    /** Under the picture: the help ends above the clock and Finished. Beside it (a phone on its side, a computer): left of them */
     keepClearOfFinish() {
-        const finish = this.root.querySelector(`[data-compete-screen="running"] ${FINISH}`)?.getBoundingClientRect?.();
+        const running = this.root.querySelector('[data-compete-screen="running"]');
+        const finish = running?.querySelector(FINISH)?.getBoundingClientRect?.();
 
         if (finish === undefined || finish.height === 0) {
             return;
@@ -196,7 +212,9 @@ export class HearHelp {
         if (finish.left >= BESIDE_FROM_PX) {
             this.dialog.style.setProperty('--compete-hear-room', `${Math.round(finish.left - FINISH_GAP_PX)}px`);
         } else {
-            this.dialog.style.maxHeight = `${Math.round(finish.top - FINISH_GAP_PX)}px`;
+            const clock = running.querySelector(CLOCK)?.getBoundingClientRect?.();
+            const top = clock !== undefined && clock.height > 0 ? Math.min(clock.top, finish.top) : finish.top;
+            this.dialog.style.maxHeight = `${Math.round(top - FINISH_GAP_PX)}px`;
         }
     }
 

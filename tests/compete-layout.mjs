@@ -33,7 +33,7 @@ const server = createServer((request, response) => {
     const { pathname } = new URL(request.url, 'http://localhost');
     const page = pathname.match(/^\/page\/([a-z]{2})$/);
     const file = page !== null ? path.join(PAGES, `${page[1]}.html`)
-        : pathname.startsWith('/build/') ? path.join(ROOT, 'public', path.normalize(pathname))
+        : /^\/(build|fonts)\//.test(pathname) ? path.join(ROOT, 'public', path.normalize(pathname))
             : pathname.startsWith('/assets/') ? path.join(ROOT, path.normalize(pathname)) : null;
 
     if (file === null || !existsSync(file)) {
@@ -125,7 +125,7 @@ function paint({ screen = 'running', camera = true, puzzle = true, clock = '12:3
     field('elapsed', clock);
     field('remaining', fill(texts.left, { time: '1:17:26' }));
     field('statusCamera', camera ? texts.status_camera_ok : '');
-    field('statusConnection', texts.status_online);
+    field('statusConnection', hosts === 'offline' || banner === 'offline' ? texts.status_offline : texts.status_online);
     field('videoStatus', texts.video_status_live);
     show('keepOpen', true);
 
@@ -145,6 +145,7 @@ function paint({ screen = 'running', camera = true, puzzle = true, clock = '12:3
 }
 
 function measure() {
+    const root = document.querySelector('.compete');
     const rect = (selector) => {
         const node = document.querySelector(selector);
 
@@ -168,6 +169,10 @@ function measure() {
         finish: rect(`${running} .compete-finish`),
         clock: rect(`${running} .compete-clock`),
         row: rect(`${running} .compete-hosts`),
+        help: rect(`${running} .compete-hosts__help`),
+        off: rect(`${running} .compete-hosts__switch`),
+        banner: rect('.compete-banner--wake'),
+        font: document.fonts.check('16px Rubik') && getComputedStyle(root).fontFamily.includes('Rubik'),
         camera: rect('.compete-camera'),
         cut,
     };
@@ -182,8 +187,12 @@ async function help(step) {
     window.hearHelp.update('running', true);
     root.querySelector('[data-compete-screen="running"] [data-hear-open]').click();
 
-    if (step === 'question') {
+    if (step !== 'help') {
         window.hearHelp.played();
+    }
+
+    if (step === 'nothing heard') {
+        root.querySelector('[data-hear-answer="no"]').click();
     }
 
     const dialog = document.querySelector('[data-hear-help]');
@@ -194,9 +203,11 @@ async function help(step) {
         return { text: node.textContent.trim(), top, bottom, left, right, whole: node.scrollWidth <= node.clientWidth + 1 };
     });
     const finish = root.querySelector('[data-compete-screen="running"] .compete-finish').getBoundingClientRect();
+    const clock = root.querySelector('[data-compete-screen="running"] .compete-clock').getBoundingClientRect();
 
     return {
         box: { top: box.top, bottom: box.bottom, left: box.left, right: box.right }, buttons,
+        clock: { top: clock.top, bottom: clock.bottom, left: clock.left, right: clock.right },
         finish: { top: finish.top, bottom: finish.bottom, left: finish.left, right: finish.right }, height: window.innerHeight,
     };
 }
@@ -259,6 +270,20 @@ try {
                             problems.push(`${state}: the row is ${px(at.row?.height ?? 0)} px high`);
                         }
 
+                        // "?" is hit by a thumb and ends before "Sound off"
+                        if (at.help !== null && (at.help.right - at.help.left < 48 || at.help.height < 48 || at.help.right > at.off.left)) {
+                            problems.push(`${state}: "?" is ${px(at.help.right - at.help.left)} x ${px(at.help.height)}`);
+                        }
+
+                        // "Tap here" is short: one line, on the narrowest phones two
+                        if (banner === 'reload' && at.banner.height > (width < 360 ? 80 : 60)) {
+                            problems.push(`${state}: the banner is ${px(at.banner.height)} px high`);
+                        }
+
+                        if (!at.font) {
+                            problems.push('not the page\'s own font');
+                        }
+
                         if (at.page > at.width) {
                             problems.push(`${state}: the page is ${at.page} px wide`);
                         }
@@ -273,8 +298,8 @@ try {
                             problems.push(`${state}: Finished moves from ${px(rest.finish.top)} to ${px(at.finish.top)}`);
                         }
 
-                        if (clock === CLOCKS[0]) {
-                            await picture(`${where} ${hosts} ${banner ?? ''}`);
+                        if (clock === CLOCKS[0] || hosts === 'talking') {
+                            await picture(`${where} ${hosts} ${banner ?? ''}${clock === CLOCKS[0] ? '' : ' after an hour'}`);
                         }
                     }
                 }
@@ -285,18 +310,20 @@ try {
             // "?" while puzzling: the buttons of both steps in view, Finished free
             await inPage('(input) => window.paint(input)', { hosts: 'talking' });
 
-            for (const step of ['help', 'question']) {
+            for (const step of ['help', 'question', 'nothing heard']) {
                 const at = await inPage('(step) => window.help(step)', step);
-                const problems = at.buttons.filter((button) => button.bottom > Math.min(at.height, at.box.bottom) || button.top < at.box.top || !button.whole)
+                const problems = at.buttons.filter((button) => button.bottom > Math.min(at.height, at.box.bottom) || button.top < at.box.top || button.right > at.box.right || !button.whole)
                     .map((button) => `"${button.text}" ends at ${px(button.bottom)}, the help at ${px(at.box.bottom)}`);
-                const covers = at.box.right > at.finish.left && at.box.left < at.finish.right && at.box.bottom > at.finish.top;
+                const covers = (part) => at.box.right > part.left && at.box.left < part.right && at.box.bottom > part.top;
 
                 if (at.buttons.length !== 2) {
                     problems.push(`${at.buttons.length} buttons`);
                 }
 
-                if (covers) {
-                    problems.push('the help covers Finished');
+                for (const part of ['finish', 'clock']) {
+                    if (covers(at[part])) {
+                        problems.push(`the help ends at ${px(at.box.bottom)} and covers ${part} from ${px(at[part].top)}`);
+                    }
                 }
 
                 check(`${locale} ${width}x${height} "Can't hear?" ${step}: its buttons in view, Finished free`, problems);

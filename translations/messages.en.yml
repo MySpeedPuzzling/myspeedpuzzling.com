@@ -12521,6 +12521,7 @@ compete:
         lost_waiting: "They will be back, stay here."
     hearing:
         cant_hear: "Can't hear?"
+        try_again: "Try again"
         title: "Can't hear the hosts?"
         silent_iphone: "Turn silent mode off: the switch or the Action button above the volume buttons, or the bell in Control Center."
         silent_maybe: "On an iPhone, turn silent mode off: the switch or the Action button above the volume buttons, or the bell in Control Center."
@@ -12550,7 +12551,7 @@ compete:
         camera_back: "Tap to turn your camera back on"
         clock_alert: "Your clock is not synced with ours yet. Keep this page open - Finished works as always."
         wake_tap: "Tap here once - so you hear the start and the screen stays on"
-        wake_tap_running: "Tap here once - so you hear time's up and the screen stays on"
+        wake_tap_running: "Tap here: sound on, screen stays on"
         keep_open: "Keep this page open and in front of you until the end."
         organiser_start: "You manage this event: start the round for everybody on its Round Stopwatch page, then come back here."
     puzzle:

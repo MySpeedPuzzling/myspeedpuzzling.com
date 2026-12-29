@@ -12277,6 +12277,7 @@ compete:
         lost_waiting: "Hned se vrátí, zůstaň tady."
     hearing:
         cant_hear: "Neslyšíš?"
+        try_again: "Zkusit znovu"
         title: "Neslyšíš pořadatele?"
         silent_iphone: "Vypni tichý režim: přepínačem nebo tlačítkem Akce nad tlačítky hlasitosti, nebo zvonkem v Ovládacím centru."
         silent_maybe: "Na iPhonu vypni tichý režim: přepínačem nebo tlačítkem Akce nad tlačítky hlasitosti, nebo zvonkem v Ovládacím centru."
@@ -12306,7 +12307,7 @@ compete:
         camera_back: "Klepnutím sem kameru znovu zapneš"
         clock_alert: "Tvoje hodiny ještě nejsou sladěné s našimi. Nech tuhle stránku otevřenou - Hotovo funguje jako vždy."
         wake_tap: "Klepni sem jednou - uslyšíš start a obrazovka zůstane zapnutá"
-        wake_tap_running: "Klepni sem jednou - uslyšíš konec času a obrazovka zůstane zapnutá"
+        wake_tap_running: "Klepni: zvuk zapnutý, displej nezhasne"
         keep_open: "Měj tuto stránku až do konce otevřenou a na očích."
         organiser_start: "Tuhle akci spravuješ: kolo pro všechny spustíš na jeho stránce Stopky kola, pak se sem vrať."
     puzzle:

@@ -167,7 +167,7 @@ final class CompetePageControllerTest extends WebTestCase
         self::assertSame('compete#wakeUp', $banner->attr('data-action'));
         self::assertSame('Tap here once - so you hear the start and the screen stays on', $banner->filter('[data-compete-show="wakeTapStart"]')->text());
         self::assertNull($banner->filter('[data-compete-show="wakeTapStart"]')->attr('hidden'));
-        self::assertSame("Tap here once - so you hear time's up and the screen stays on", $banner->filter('[data-compete-show="wakeTapTimeUp"]')->text());
+        self::assertSame("Tap here: sound on, screen stays on", $banner->filter('[data-compete-show="wakeTapTimeUp"]')->text());
         self::assertNotNull($banner->filter('[data-compete-show="wakeTapTimeUp"]')->attr('hidden'));
 
         // The practice is a quiet text link (never a second button under "I'm ready") with no hint, and gone after the round

@@ -9,6 +9,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaFeature;
 use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaRules;
 use SpeedPuzzling\Web\Services\SecretPuzzlesOnLists;
+use SpeedPuzzling\Web\Value\OfferedPuzzle;
 
 readonly final class GetPuzzleIdsForSitemap
 {
@@ -195,11 +196,13 @@ SQL;
     public function withMarketplaceOffers(): array
     {
         $shown = $this->secretPuzzlesOnLists->sqlOfferForAnybody('ssli');
+        $pairs = OfferedPuzzle::pairs();
 
         $query = <<<SQL
 SELECT DISTINCT p.id
 FROM puzzle p
-JOIN sell_swap_list_item ssli ON ssli.puzzle_id = p.id
+JOIN {$pairs} offered ON offered.puzzle_id = p.id
+JOIN sell_swap_list_item ssli ON ssli.id = offered.listing_id
 WHERE ssli.published_on_marketplace = true
 AND (p.hide_image_until IS NULL OR p.hide_image_until <= :now){$shown}
 SQL;

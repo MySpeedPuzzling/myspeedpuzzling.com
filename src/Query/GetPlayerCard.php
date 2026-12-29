@@ -46,7 +46,7 @@ readonly final class GetPlayerCard
     {
         $notHidden = $this->hiddenPlayers->sqlExclude('p.id');
         // As the page it leads to counts them for this viewer
-        $offerShown = $this->secretPuzzlesOnLists->sqlOnListOf($playerId, 'ssi.puzzle_id');
+        $offerShown = $this->secretPuzzlesOnLists->sqlOnSellSwapListOf($playerId, 'ssi');
         $monthlySolves = $withActivity ? 's.monthly_solves' : 'NULL';
         $bothSolved = '0';
         $parameters = [

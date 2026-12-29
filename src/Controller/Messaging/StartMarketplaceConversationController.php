@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Messaging;
 
 use Doctrine\DBAL\Exception as DbalException;
-use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\ConversationNotFound;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
@@ -14,6 +13,7 @@ use SpeedPuzzling\Web\Message\SendMessage;
 use SpeedPuzzling\Web\Message\StartConversation;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
+use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Repository\ConversationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
@@ -49,7 +49,7 @@ final class StartMarketplaceConversationController extends AbstractController
         readonly private ConversationRepository $conversationRepository,
         readonly private PlayerRepository $playerRepository,
         readonly private AskToBringMessage $askToBringMessage,
-        readonly private ClockInterface $clock,
+        readonly private GetSellSwapListItems $getSellSwapListItems,
     ) {
     }
 
@@ -117,11 +117,9 @@ final class StartMarketplaceConversationController extends AbstractController
             ]));
         }
 
-        // The offer of a puzzle still hidden is its seller's alone, as on the marketplace (SecretPuzzlesOnLists) - a
-        // conversation that already is stays open (above)
-        $hiddenUntil = $sellSwapListItem->puzzle->hideUntil;
-
-        if ($existingConversation === null && $hiddenUntil !== null && $hiddenUntil > $this->clock->now() && $sellSwapListItem->player->id->toString() !== $loggedPlayer->playerId) {
+        // The offer of a puzzle still hidden, alone or in its box, is its seller's alone, as on the marketplace
+        // (SecretPuzzlesOnLists) - a conversation that already is stays open (above)
+        if ($existingConversation === null && $sellSwapListItem->player->id->toString() !== $loggedPlayer->playerId && $this->getSellSwapListItems->isItsSellersAlone($sellSwapListItem->id->toString())) {
             throw new SellSwapListItemNotFound();
         }
 

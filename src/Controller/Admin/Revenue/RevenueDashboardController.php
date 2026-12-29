@@ -32,7 +32,7 @@ final class RevenueDashboardController extends AbstractController
 {
     private const int MONTHS = 24;
     // Raise when the cached numbers change shape - a deploy must not read the old shape under the same data version
-    private const int CACHE_SHAPE = 3;
+    private const int CACHE_SHAPE = 4;
 
     public function __construct(
         private readonly GetRevenueDashboard $getRevenueDashboard,

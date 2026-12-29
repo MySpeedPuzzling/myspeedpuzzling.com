@@ -1,0 +1,41 @@
+{% extends '_auth_layout.html.twig' %}
+
+{# The first e-mail to a new account came back (CorrectEmailAddressController, docs/features/email-confirmation.md): why, and
+   the address to correct. Neutral words: it is about the address, never the player #}
+
+{% block title %}{{ 'email_confirmation.correct.title'|trans }}{% endblock %}
+
+{# Asked for inside a Turbo frame: leave the frame, load the whole page (like two_factor/challenge.html.twig) #}
+{% block page_stylesheets %}{% if app.request.headers.has('Turbo-Frame') %}<meta name="turbo-visit-control" content="reload">{% endif %}{% endblock %}
+
+{% set hide_account_notices = true %}
+{% set hide_comparison_launcher = true %}
+{% set trying_again = confirmation.step.value == 'trying_again' %}
+
+{% block auth_content %}
+    <div {{ include('email_confirmation/_watch.html.twig', {step: confirmation.step}, with_context = false) }}>
+        <h1 class="auth-title">{{ 'email_confirmation.correct.title'|trans }}</h1>
+
+        {% if trying_again %}
+            <div class="mb-3" role="status" data-testid="email-trying-again">
+                {{ include('_notice.html.twig', {kind: 'waiting', icon: 'mail', title: 'email_confirmation.correct.trying_title'|trans, text: 'email_confirmation.correct.trying_text'|trans({'%provider%': confirmation.provider})}, with_context = false) }}
+            </div>
+        {% else %}
+            <div class="mb-3" role="alert" data-testid="email-wrong-address">
+                {{ include('_notice.html.twig', {kind: 'problem', text: include('email_confirmation/_reason.html.twig', {reason: confirmation.reason, provider: confirmation.provider}, with_context = false)}, with_context = false) }}
+            </div>
+        {% endif %}
+
+        <p>{{ 'email_confirmation.correct.why'|trans }}</p>
+
+        {% form_theme form 'form/fields.html.twig' %}
+        {{ form_start(form, {action: path('correct_email_address', return_path is null ? {} : {return: return_path}), attr: {novalidate: 'novalidate', class: 'keyboard-keep', 'data-turbo-action': 'replace'}}) }}
+            {{ form_row(form.email, {attr: {'data-email-confirmation-target': 'typed'}}) }}
+            <button type="submit" class="btn btn-primary w-100 mt-3">{{ 'email_confirmation.correct.submit'|trans }}</button>
+            {# The same form: the address in the field is sent as it is, and the receiving server is asked once more #}
+            {% if not trying_again %}<button type="submit" class="btn btn-outline-secondary w-100 mt-2">{{ 'email_confirmation.correct.again'|trans }}</button>{% endif %}
+        {{ form_end(form) }}
+
+        <p class="fs-sm mt-4 mb-0"><a class="text-decoration-none" href="{{ path('contact') }}">{{ 'two_factor.challenge.contact'|trans }}</a> · <a class="text-decoration-none" href="{{ path('logout') }}" data-turbo="false">{{ 'two_factor.challenge.log_out'|trans }}</a></p>
+    </div>
+{% endblock %}

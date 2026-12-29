@@ -1,0 +1,13 @@
+{# Which box picture the puzzle has now, under the pictures of a review. Expects: request (PuzzleChangeRequestOverview) #}
+{% if request.puzzleHidden %}
+    <p class="small text-muted mb-0 mt-2" data-role="box-picture-now">A box picture can be added once this puzzle is shown to everybody.</p>
+{% elseif request.puzzleBoxImage %}
+    <div class="picture-box-now small text-muted mt-2" data-role="box-picture-now">
+        <a class="gallery-item" href="{{ uploaded_asset(request.puzzleBoxImage) }}" target="_blank" rel="noopener">
+            <img src="{{ request.puzzleBoxImage|puzzle_image('puzzle_small') }}" alt="Box: {{ request.puzzleName }}" loading="lazy" decoding="async" class="rounded border">
+        </a>
+        Box picture now
+    </div>
+{% elseif request.puzzleImage %}
+    <p class="small text-muted mb-0 mt-2" data-role="box-picture-now">No box picture of its own yet</p>
+{% endif %}

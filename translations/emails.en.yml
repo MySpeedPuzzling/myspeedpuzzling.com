@@ -311,14 +311,16 @@ sign_in_link:
     not_requested: "Did not request this? You can safely ignore this email — nobody can sign in without the code or the link."
 
 verify_email:
-    subject: "Confirm your email address for MySpeedPuzzling.com"
-    preheader: "One click confirms your email address – then you're all set."
+    subject: "%code% is your MySpeedPuzzling confirmation code"
+    preheader: "Enter %code% on MySpeedPuzzling, or confirm your address with one tap."
     title: "Confirm your email address"
     content: |
         <p>Welcome to MySpeedPuzzling — you are in good company of over 10000 other puzzlers!</p>
         <p>Just confirm your email address and you are all set: time your solves, compare your results with the community and watch your personal bests fall.</p>
     button: "Confirm my email address"
-    expires: "The link is valid for %hours% hours."
+    enter_code: "Enter this code on MySpeedPuzzling:"
+    or_link: "Or confirm with one tap:"
+    expires: "The code and the link are valid for %hours% hours."
     not_requested: "Did not create this account? You can safely ignore this email."
 
 password_reset:
@@ -380,6 +382,28 @@ free_trial_ending:
         <p>Your free trial of membership ends on <b>%trialEndsAt%</b>. You do not have to do anything - it ends by itself and you will not be charged.</p>
         <p>If it turned out useful, you can become a member on the <a href="%membershipUrl%">membership page</a>. Subscribe before the trial ends and the remaining days stay yours - your first payment comes only after them.</p>
         <p>Whatever you decide - thank you for giving it a try, and happy puzzling!</p>
+
+email_changed:
+    subject: "Your MySpeedPuzzling e-mail address was changed"
+    preheader: "Wasn't you? You can put your address back within 7 days."
+    title: "Your e-mail address was changed"
+    content: |
+        <p>The e-mail address of your MySpeedPuzzling account was changed from <strong>%old%</strong> to <strong>%new%</strong> (%changedAt%). From now on we write to the new one.</p>
+        <p>If this was you, there is nothing else to do.</p>
+    not_you_title: "Wasn't you?"
+    not_you: |
+        <p>Then somebody else may be in your account. Put your address back: we sign out every device, and only you get back in. The button works until <strong>%until%</strong>.</p>
+    button: "Put my address back"
+
+email_changed_back:
+    subject: "Your MySpeedPuzzling e-mail address was changed back"
+    preheader: "Wasn't you? Write to us and we will sort it out."
+    title: "Your e-mail address was changed back"
+    content: |
+        <p>The e-mail address of your MySpeedPuzzling account was changed back from <strong>%old%</strong> to <strong>%new%</strong> (%changedAt%), with the link we had sent to that address. Every device is signed out.</p>
+        <p>If this was you, there is nothing else to do.</p>
+    not_you: |
+        <p>Then please <a href="%contactUrl%">write to us</a>. We will look into it and sort it out with you.</p>
 
 oauth_identity_linked:
     subject: "%provider% sign-in was connected to your MySpeedPuzzling account"

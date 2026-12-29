@@ -39,7 +39,11 @@ Two answers for a page that holds only some of a collection's rows (next part). 
 - **The list as data** (`collection_list_data`, `main_collection_list_data`): what the search, the filters and the orders read of
   every puzzle, a column per value, brands and artists once - about 55 bytes per puzzle on the way. `Services\CollectionListData`
   packs it, `assets/list_rows_data.js` unpacks it into objects with the names and values of a card's `dataset`, which is what
-  `list_rows.js` decides on. A comment, and who has a puzzle, are not in it.
+  `list_rows.js` decides on.
+- **The owner's search finds more:** their comments and the people a row names (lent to, borrowed from), because "Show all" and the
+  browser's own search found them. `data-comment` and `data-people` on the owner's rows, `comments` and `people` in the data (only of
+  the rows that have one; they come on top of the 55 bytes per puzzle, a comment has 500 characters at most) - for nobody else, also where their rows show the comment. A part of a row that is drawn anew brings its
+  words along: `<turbo-stream action="set_data">` (`assets/row_data.js`).
 - **Rows by their puzzles** (`collection_list_rows`, `main_collection_list_rows`, `?ids=` and `?boxes=`, at most 100 at once): the
   very rows of the page (`collections/_rows.html.twig` draws both) with the lines behind their ⋯. What is no longer on the list is
   left out.
@@ -64,7 +68,31 @@ words above the list are the same code as on a page with every row (`collection_
   On a full load a line in the page hides the first rows until the script knows (three seconds at most, should it never come).
 - **A search, a filter, an order:** the old rows stay until all of the new ones are there, after a second the grey shapes take their
   room. Something asked for later drops the answer before it. Rows that were in the page a moment ago come back without a question.
-- **"Show all"** brings the rows as somebody comes nearer to the end, one screen ahead.
+- **What stands in the page** (`rows_window.js`): the rows of the screen and 40 ahead and behind, 150 at most, however long the list is
+  and however far somebody scrolled. The rooms of the others are empty places of their height, so the scroll bar tells the truth. "Show
+  50 more" and "Show all" only say how far the list goes. Rows that left come back without a question, the last 100 of them.
+  - The height of a row that was here is known, the others count with the average. Where that was wrong the row at the upper edge stays
+    where it is. While the page still moves the room above it takes the difference: a page that a script moves stops a fling on an iPhone.
+  - While the list begins above the screen only this script holds the place, the browser's own scroll anchoring is off for the page
+    (`scroll_anchoring.js`): at the end of the first 50 rows it held on to the button under them, and "Show all" went past every new
+    row. So what changes above the list is made up for here as well. Whoever else keeps a place on the page asks there too, and leaves a
+    list with `data-keeps-place` alone. At the end of the page the browser moves it back by itself when it gets shorter: that much is
+    not moved again (`RowsWindow::movedBack`). `node tests/far-rows-browser.mjs` measures all of it in a real browser: run it after
+    every change of these scripts.
+  - Rows go and come by whole lines: two stand beside each other on a computer.
+  - The row with the focus or an open menu stays, with its neighbours, so Tab goes on from there. A tick is an id; Shift and a tap tick
+    the rows between also when they are not in the page.
+  - A fling past hundreds of rows does not ask for them; what is asked for is what somebody stops at. The rows' room shows the grey
+    shapes after a second, or "This did not load. Try again"; further on they are asked for again by themselves.
+  - A phone turned: other heights, the same row at the upper edge.
+  - Screen readers: the rows are a `list`, each with its place in the whole list (`aria-posinset`, `aria-setsize`).
+- **One wait, not two:** a remembered order needs the list and then its first rows. Which rows stood first (or around the place Back
+  returns to) is remembered on the device, for the last five lists, and they are asked for together with the list. Only a guess: the
+  list decides, and what it wants besides is fetched. A word somebody typed is not remembered.
+- **Printing:** a browser does not wait for rows that are still to come. "Print the list" behind the collection's ⋯ (web only, only
+  where the page has not every row) opens `collection_print`: small rows with picture, name, brand, pieces and comment, some 45 to 50
+  on a sheet, two beside each other. The page posts the puzzles its search and filters leave, in its order; nothing chosen = the
+  whole list. A part of it says so under the name ("212 of 1593 puzzles"), else a sheet found later looks like all of them. Owner only, `private, no-store`, `noindex`. The page itself printed says where the whole list is.
 - **When something does not come:**
   - no connection, or the server fails: "This did not load. Try again" under the rows that are there; what was typed or chosen stays;
   - the collection is closed or not theirs any more, or somebody signed out: "This page is out of date. Load it again";
@@ -72,6 +100,8 @@ words above the list are the same code as on a page with every row (`collection_
     would load for ever.
 
   In all three the search and the filters work on the rows that are there, no number is said, and "Show 50 more" is a plain link.
+  The button names the order the rows stand in: the page's own while the list did not come. The remembered one is taken with "Try
+  again", and choosing an order asks for the list once more.
 - **Without the script** that link opens the next part of the list (`?part=2`, arrows as in "Page numbers"): rows only, no filters, no
   ticks. Any address with `part` is `noindex`, its canonical address is the collection's.
 - **A change** (moved, lent, taken off, Undo) is read from the page or, for a row that is not in it, from the stream itself. An answer
@@ -83,8 +113,8 @@ words above the list are the same code as on a page with every row (`collection_
   answer came) the page is loaded again. Moving ticked puzzles has no Undo; lending them or marking them as solved loads the page again.
 - **"Display"** is part of the rows' address: rows that come later are drawn like those that are there, also when it was changed in
   another window since.
-- **Back** has the page as high as it was before its rows are there, then as many rows as were open, and the row that stood at the
-  upper edge stands there again. The row, not the pixel: rows above it still grow after they came (the "More" of a long comment),
+- **Back** has the page as high as it was before its rows are there, then the rows around the one that stood at the upper edge, not all
+  before it, and that row stands there again. The row, not the pixel: rows above it still grow after they came (the "More" of a long comment),
   which Safari does not make up for. Whoever scrolls or types meanwhile is left where they are. The place is kept at every way out
   (`turbo:visit`, `popstate`, `pagehide`) under the list's own address: with the browser's Back the address is the next page's by then.
 - **The grey shapes stand where somebody looks** (`.ls-far`): the room they wait in can be many screens high.

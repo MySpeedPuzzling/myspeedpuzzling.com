@@ -279,6 +279,7 @@ SQL;
             ? PuzzleHistoryChange::between($details['before'], $details['after'])
             : null;
         $decisionId = self::string($row['decision_id'] ?? null);
+        $boxAddedById = is_array($details['before'] ?? null) ? self::string($details['before']['boxImageAddedById'] ?? null) : null;
         // An approved image pipeline picture kept the one it replaced in the originals archive
         $archivePath = self::string($details['originalArchivePath'] ?? null) ?? self::string($row['original_archive_path'] ?? null);
 
@@ -297,6 +298,7 @@ SQL;
                     decisionId: $decisionId,
                     previousImage: self::replacedPicture('image', $changes ?? []),
                     previousBoxImage: self::replacedPicture('boxImage', $changes ?? []),
+                    previousBoxAddedById: $boxAddedById,
                 );
 
             case 'change_request_approved':
@@ -328,6 +330,7 @@ SQL;
                     decisionId: $decisionId,
                     previousImage: $approved ? self::replacedPicture('image', $changes ?? []) : null,
                     previousBoxImage: $approved ? self::replacedPicture('boxImage', $changes ?? []) : null,
+                    previousBoxAddedById: $boxAddedById,
                     previousImageArchivePath: $approved ? $archivePath : null,
                 );
 
@@ -477,6 +480,7 @@ SQL;
                     decisionId: $decisionId,
                     previousImage: self::replacedPicture('image', $changes ?? []),
                     previousBoxImage: self::replacedPicture('boxImage', $changes ?? []),
+                    previousBoxAddedById: $boxAddedById,
                 );
 
             case 'picture_confirmed':

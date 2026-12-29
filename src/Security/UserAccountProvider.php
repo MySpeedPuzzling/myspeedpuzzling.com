@@ -45,7 +45,17 @@ final readonly class UserAccountProvider implements UserProviderInterface, Passw
             throw new UnsupportedUserException(sprintf('Instances of "%s" are not supported.', $user::class));
         }
 
-        return $this->loadUserByIdentifier($user->getUserIdentifier());
+        $userAccount = $this->loadUserByIdentifier($user->getUserIdentifier());
+
+        // Signed out everywhere since this session was opened. "Not found" is how a provider ends a session
+        if ($userAccount->sessionGeneration !== $user->sessionGeneration) {
+            $exception = new UserNotFoundException('The session was ended by "sign out everywhere".');
+            $exception->setUserIdentifier($user->getUserIdentifier());
+
+            throw $exception;
+        }
+
+        return $userAccount;
     }
 
     public function supportsClass(string $class): bool

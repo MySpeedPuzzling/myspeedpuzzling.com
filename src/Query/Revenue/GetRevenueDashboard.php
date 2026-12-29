@@ -286,14 +286,14 @@ SQL, [
      * The subscriptions that started in the period, free trials included - the rows behind period()'s `new`. `status` is
      * how the subscription stands now; `price_czk` one period's price (0 = a store trial, nothing paid yet)
      *
-     * @return list<array{started_at: string, platform: string, billing_interval: string, status: string, trial_ends_at: null|string, cancelling: bool, price_czk: int, store_subscription_id: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_registered_from: null|string}>
+     * @return list<array{started_at: string, platform: string, billing_interval: string, status: string, trial_ends_at: null|string, cancelling: bool, price_czk: int, store_subscription_id: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_registered_at: null|string, player_registered_from: null|string}>
      */
     public function newSubscriptions(DateTimeImmutable $fromDay, DateTimeImmutable $toDay, int $limit = 100): array
     {
         $subscriptions = self::subscriptionsSql();
         $startedDay = sprintf(self::PRAGUE_DAY, 'started_at');
 
-        /** @var list<array{started_at: string, platform: string, billing_interval: string, status: string, trial_ends_at: null|string, cancelling: bool, price_czk: int, store_subscription_id: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_registered_from: null|string}> $rows */
+        /** @var list<array{started_at: string, platform: string, billing_interval: string, status: string, trial_ends_at: null|string, cancelling: bool, price_czk: int, store_subscription_id: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_registered_at: null|string, player_registered_from: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 {$subscriptions}
 SELECT subs.started_at, subs.platform, subs.billing_interval, subs.trial_ends_at, subs.cancelling, subs.store_subscription_id,
@@ -305,7 +305,7 @@ SELECT subs.started_at, subs.platform, subs.billing_interval, subs.trial_ends_at
         ELSE 'waiting'
     END AS status,
     (subs.mrr_czk * CASE WHEN subs.billing_interval = 'year' THEN 12 ELSE 1 END)::int AS price_czk,
-    p.id AS player_id, p.name AS player_name, p.code AS player_code, p.registered_from AS player_registered_from
+    p.id AS player_id, p.name AS player_name, p.code AS player_code, p.registered_at AS player_registered_at, p.registered_from AS player_registered_from
 FROM subs
 LEFT JOIN player p ON p.id = subs.player_id
 WHERE {$startedDay} BETWEEN :from AND :to
@@ -319,16 +319,16 @@ SQL, ['from' => $fromDay->format('Y-m-d'), 'to' => $toDay->format('Y-m-d')]);
     /**
      * The newest ledger rows of the period, with the player
      *
-     * @return list<array{paid_at: string, platform: string, kind: string, amount: int, currency: string, amount_czk: int, billing_interval: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_registered_from: null|string}>
+     * @return list<array{paid_at: string, platform: string, kind: string, amount: int, currency: string, amount_czk: int, billing_interval: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_registered_at: null|string, player_registered_from: null|string}>
      */
     public function latestPayments(DateTimeImmutable $fromDay, DateTimeImmutable $toDay, int $limit = 30): array
     {
         $paidDay = sprintf(self::PRAGUE_DAY, 'rp.paid_at');
 
-        /** @var list<array{paid_at: string, platform: string, kind: string, amount: int, currency: string, amount_czk: int, billing_interval: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_registered_from: null|string}> $rows */
+        /** @var list<array{paid_at: string, platform: string, kind: string, amount: int, currency: string, amount_czk: int, billing_interval: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_registered_at: null|string, player_registered_from: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 SELECT rp.paid_at, rp.platform, rp.kind, rp.amount, rp.currency, rp.amount_czk, rp.billing_interval,
-    p.id AS player_id, p.name AS player_name, p.code AS player_code, p.registered_from AS player_registered_from
+    p.id AS player_id, p.name AS player_name, p.code AS player_code, p.registered_at AS player_registered_at, p.registered_from AS player_registered_from
 FROM revenue_payment rp
 LEFT JOIN player p ON p.id = rp.player_id
 WHERE {$paidDay} BETWEEN :from AND :to AND rp.kind <> 'fee'

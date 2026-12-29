@@ -6,11 +6,16 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Exceptions\FreeTrialNeedsConfirmedEmail;
 use SpeedPuzzling\Web\Exceptions\FreeTrialNotAvailable;
+use SpeedPuzzling\Web\Message\ConfirmEmailWithCode;
+use SpeedPuzzling\Web\Message\RegisterUser;
 use SpeedPuzzling\Web\Message\StartFreeTrial;
 use SpeedPuzzling\Web\Query\GetPlayerMembership;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Repository\MembershipRepository;
+use SpeedPuzzling\Web\Repository\UserAccountRepository;
+use SpeedPuzzling\Web\Services\EmailConfirmationCode;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\FreeTrialConditions;
 use SpeedPuzzling\Web\Value\FreeTrial;
@@ -18,6 +23,7 @@ use SpeedPuzzling\Web\Value\FreeTrialSource;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 final class StartFreeTrialHandlerTest extends KernelTestCase
 {
@@ -105,6 +111,35 @@ final class StartFreeTrialHandlerTest extends KernelTestCase
         $container->get(MessageBusInterface::class)->dispatch(new StartFreeTrial(PlayerFixture::PLAYER_REGULAR, FreeTrialSource::MembershipPage));
 
         self::assertTrue($container->get(MembershipRepository::class)->getByPlayerId(PlayerFixture::PLAYER_REGULAR)->isFreeTrial());
+    }
+
+    /**
+     * docs/features/email-confirmation.md: only accounts created since the rule owe a confirmation
+     */
+    public function testANewAccountConfirmsItsEmailFirst(): void
+    {
+        $container = self::getContainer();
+        $messageBus = $container->get(MessageBusInterface::class);
+        $userId = $messageBus->dispatch(new RegisterUser('trial.waits@example.com', 'a-strong-passphrase-1', 'en'))->last(HandledStamp::class)?->getResult();
+        self::assertIsString($userId);
+        $profiles = $container->get(GetPlayerProfile::class);
+        $profile = $profiles->byUserId($userId);
+
+        self::assertTrue($profile->isOfferedFreeTrial(), 'Offered, with the confirmation in the way');
+        self::assertTrue($profile->freeTrialWaitsForConfirmedEmail());
+        self::assertFalse($profile->canStartFreeTrial());
+        $start = static fn () => $messageBus->dispatch(new StartFreeTrial($profile->playerId, FreeTrialSource::MembershipPage));
+        $this->expectFailure(FreeTrialNeedsConfirmedEmail::class, $start);
+
+        $account = $container->get(UserAccountRepository::class)->findByUserId($userId);
+        self::assertNotNull($account);
+        self::assertTrue($messageBus->dispatch(new ConfirmEmailWithCode($userId, $container->get(EmailConfirmationCode::class)->current($account)))->last(HandledStamp::class)?->getResult());
+
+        $profile = $profiles->byUserId($userId);
+        self::assertTrue($profile->canStartFreeTrial());
+        self::assertFalse($profile->freeTrialWaitsForConfirmedEmail());
+        $start();
+        self::assertTrue($container->get(MembershipRepository::class)->getByPlayerId($profile->playerId)->isFreeTrial());
     }
 
     private function expectFreeTrialNotAvailable(callable $dispatch): void

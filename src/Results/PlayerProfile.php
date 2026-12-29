@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Results;
 use DateTimeImmutable;
 use Nette\Utils\Json;
 use Nette\Utils\JsonException;
+use SpeedPuzzling\Web\Value\BounceType;
 use SpeedPuzzling\Web\Value\CollectionColor;
 use SpeedPuzzling\Web\Value\CollectionIcon;
 use SpeedPuzzling\Web\Value\CollectionLook;
@@ -15,6 +16,7 @@ use SpeedPuzzling\Web\Value\ComparisonView;
 use SpeedPuzzling\Web\Value\ContentDigestFrequency;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\EmailNotificationFrequency;
+use SpeedPuzzling\Web\Value\EmailBounceReason;
 use SpeedPuzzling\Web\Value\EmailSuppressionSource;
 use SpeedPuzzling\Web\Value\FeatureRequestEmails;
 use SpeedPuzzling\Web\Value\FreeTrial;
@@ -23,6 +25,7 @@ use SpeedPuzzling\Web\Value\LevelTable;
 use SpeedPuzzling\Web\Value\LineUp;
 use SpeedPuzzling\Web\Value\LineUpKind;
 use SpeedPuzzling\Web\Value\LineUpMember;
+use SpeedPuzzling\Web\Value\MailProviderName;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\SellSwapListSettings;
 use SpeedPuzzling\Web\Value\SkillTier;
@@ -110,7 +113,13 @@ use SpeedPuzzling\Web\Value\TimezoneIdentifier;
  *     email_undeliverable_diagnostic?: null|string,
  *     email_undeliverable_source?: null|string,
  *     email_undeliverable_reason?: null|string,
+ *     email_undeliverable_since?: null|string,
  *     email_unverified?: bool,
+ *     email_confirmation_due?: null|bool,
+ *     email_confirmation_sent_at?: null|string,
+ *     email_confirmation_bounce_type?: null|string,
+ *     email_confirmation_bounce_reason?: null|string,
+ *     email_confirmation_bounced_after_delivery?: null|bool,
  *     timezone?: null|string,
  *     birth_year?: null|int|string,
  *     default_collection_id?: null|string,
@@ -282,10 +291,15 @@ readonly final class PlayerProfile
         public null|EmailUndeliverable $emailUndeliverable = null,
         /**
          * The signed-in player's own profile only: the account e-mail is still not verified
-         * EMAIL_VERIFICATION_REMINDER_AFTER_DAYS after registering (or after changing it) - the banner offers a new link.
-         * Never together with $emailUndeliverable: a new link would bounce too
+         * EMAIL_VERIFICATION_REMINDER_AFTER_DAYS after registering (or after changing it), or our e-mail to it did not
+         * arrive - the banner offers a new code. Never together with $emailUndeliverable: a new one would bounce too
          */
         public bool $emailVerificationReminder = false,
+        /**
+         * The signed-in player's own profile only: how far confirming the address is (docs/features/email-confirmation.md),
+         * null once it is confirmed
+         */
+        public null|EmailConfirmation $emailConfirmation = null,
         /**
          * The signed-in player's own profile only (docs/features/player-timezone.md): their IANA time zone, null while
          * not known. Private - GetPlayerProfile::byId() never selects it, so it reaches no public page nor API.
@@ -381,11 +395,36 @@ readonly final class PlayerProfile
     }
 
     /**
-     * Never had a membership AND the account is old enough - the trial can be started right now.
+     * Who says whether an e-mail to this player arrives: "Gmail says this address does not exist"
+     */
+    public function emailProviderName(): string
+    {
+        return MailProviderName::of($this->email ?? '');
+    }
+
+    /**
+     * Never had a membership, the account is old enough AND a new one has confirmed its address - the trial can be started
+     * right now.
      */
     public function canStartFreeTrial(): bool
     {
+        return $this->isOfferedFreeTrial() && $this->freeTrialWaitsForConfirmedEmail() === false;
+    }
+
+    /**
+     * The trial is theirs to have, now or right after confirming the address: what a lock or a button may promise.
+     */
+    public function isOfferedFreeTrial(): bool
+    {
         return $this->freeTrialAvailable && $this->freeTrialOldEnoughAt === null;
+    }
+
+    /**
+     * Only an account registered since the rule (docs/features/free-trial/README.md D9), never an older one.
+     */
+    public function freeTrialWaitsForConfirmedEmail(): bool
+    {
+        return $this->isOfferedFreeTrial() && $this->emailConfirmation?->due === true;
     }
 
     /**
@@ -470,13 +509,35 @@ readonly final class PlayerProfile
                 $row['email_undeliverable_diagnostic'] ?? null,
                 EmailSuppressionSource::tryFrom($row['email_undeliverable_source'] ?? '') ?? EmailSuppressionSource::HardBounce,
                 $row['email_undeliverable_reason'] ?? null,
+                isset($row['email_undeliverable_since']) ? new DateTimeImmutable($row['email_undeliverable_since']) : null,
+            )
+            : null;
+
+        $emailConfirmation = ($row['email_unverified'] ?? false) === true && $row['email'] !== null
+            ? EmailConfirmation::of(
+                email: $row['email'],
+                due: ($row['email_confirmation_due'] ?? false) === true,
+                sentAt: isset($row['email_confirmation_sent_at']) ? new DateTimeImmutable($row['email_confirmation_sent_at']) : null,
+                undeliverable: $emailUndeliverable,
+                bounce: EmailBounceReason::ofAuditLog(
+                    BounceType::tryFrom($row['email_confirmation_bounce_type'] ?? ''),
+                    $row['email_confirmation_bounce_reason'] ?? null,
+                    afterDelivery: ($row['email_confirmation_bounced_after_delivery'] ?? false) === true,
+                ),
+                now: $now,
             )
             : null;
 
         $emailVerificationReminder = $emailUndeliverable === null
-            && ($row['email_unverified'] ?? false) === true
-            && isset($row['registered_at'])
-            && new DateTimeImmutable($row['registered_at'])->modify('+' . self::EMAIL_VERIFICATION_REMINDER_AFTER_DAYS . ' days') <= $now;
+            && $emailConfirmation !== null
+            && (
+                // It did not arrive: said at once, with the reason
+                $emailConfirmation->notAccepted()
+                || (
+                    isset($row['registered_at'])
+                    && new DateTimeImmutable($row['registered_at'])->modify('+' . self::EMAIL_VERIFICATION_REMINDER_AFTER_DAYS . ' days') <= $now
+                )
+            );
 
         $freeTrialOldEnoughAt = null;
 
@@ -597,6 +658,7 @@ readonly final class PlayerProfile
             skillPercentile: isset($row['skill_percentile']) ? (float) $row['skill_percentile'] : null,
             emailUndeliverable: $emailUndeliverable,
             emailVerificationReminder: $emailVerificationReminder,
+            emailConfirmation: $emailConfirmation,
             // As it can be printed (a stored zone may be newer than ICU, or an old name by now); one nothing is known of stays
             timezone: TimezoneIdentifier::normalize($row['timezone'] ?? null) ?? $row['timezone'] ?? null,
             birthYear: isset($row['birth_year']) ? (int) $row['birth_year'] : null,

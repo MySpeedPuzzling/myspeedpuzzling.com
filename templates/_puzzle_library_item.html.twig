@@ -150,6 +150,12 @@
      data-brand="{{ (item.manufacturerName ?? '')|search_fold }}"
      data-ean="{{ item.firstEan ?? '' }}"
      data-copies="{{ item.copies }}"
+     {#- What the owner's search finds besides (CollectionRowFacts::peopleOf()): their comment, and the people the row names. Said to
+        nobody else, and empty when there is none: a card drawn anew tells that it has gone #}
+     {%- if isOwnProfile %}
+     data-comment="{{ [item.comment]|search_lines }}"
+     data-people="{{ [puzzle_statuses.lentToNames[item.puzzleId] ?? null, puzzle_statuses.borrowedFromNames[item.puzzleId] ?? null]|search_lines }}"
+     {%- endif %}
      {%- endif %}
      {%- if wishlist_availability|default(null) is not null %}
      {%- set wishlist_offers = wishlist_availability.offersFor(item.puzzleId) %}

@@ -12,7 +12,7 @@ export const unpackRows = (answer) => {
         return null;
     }
 
-    const { ids, names, search, pieces, brands, brand, eans, artists, by, solved, lent, ownerSolved, tiers, scores, wishes, boxes } = answer;
+    const { ids, names, search, pieces, brands, brand, eans, artists, by, solved, lent, ownerSolved, tiers, scores, wishes, comments, people, boxes } = answer;
     const artistsOf = (at) => (by[at] === 0 ? [] : by[at].map((index) => artists[index]));
 
     const rows = ids.map((puzzleId, at) => {
@@ -32,6 +32,7 @@ export const unpackRows = (answer) => {
             ...(lent === undefined ? {} : { lent: lent[at] }),
             ...(ownerSolved === undefined ? {} : { ownerSolved: ownerSolved[at] }),
             ...(tiers === undefined ? {} : { difficultyTier: tiers[at], difficultyScore: scores[at] }),
+            ...(comments === undefined ? {} : { comment: comments[at] ?? '', people: people[at] ?? '' }),
             ...(wishes === undefined ? {} : { offers: String(wishes[at][0]), shipsToMe: String(wishes[at][1]), favorites: String(wishes[at][2]) }),
         };
     });

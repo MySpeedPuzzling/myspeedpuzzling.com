@@ -24,6 +24,8 @@ use Symfony\Contracts\Service\ResetInterface;
  * - its puzzle is not hidden: neither `hide_until` nor `hide_image_until` in the future - a secret competition puzzle
  *   before its reveal and a placeholder hidden by hand alike (the raw dates on purpose: PuzzleSecrecy leaves approved
  *   placeholders out);
+ * - it is no result of an online round without the box picture that is not over for everybody yet
+ *   (UnboxedRoundPhotosHold);
  * - nobody of it is masked for the viewer: its tracker and every registered member of a pair/team is public or on
  *   the viewer's allow list (PrivateProfileAccess). A blocked member hides the whole result already
  *   (HiddenPlayers::sqlExcludeTeam() of the calling query).
@@ -152,12 +154,13 @@ final class ResultPhotosVisibility implements ResetInterface
     }
 
     /**
-     * `$galleryOwnerExpr` null = everybody of the result is asked (the grids, the result card) - the string is then
-     * exactly what it always was
+     * `$galleryOwnerExpr` null = everybody of the result is asked (the grids, the result card)
      */
     private static function sqlShown(string $pstAlias, string $puzzleAlias, string $nowParameter, string $memberPrivate, null|string $galleryOwnerExpr = null): string
     {
         $notTheGalleryOwner = $galleryOwnerExpr === null ? '' : " AND photo_member.id <> CAST({$galleryOwnerExpr} AS UUID)";
+
+        $heldByItsRound = UnboxedRoundPhotosHold::sqlHeld($pstAlias, $nowParameter);
 
         // A CASE, so the cheap checks decide first (every result of a profile is asked): nearly every result has no row
         return "(CASE"
@@ -165,6 +168,7 @@ final class ResultPhotosVisibility implements ResetInterface
             . " WHEN {$pstAlias}.created_via IS NOT DISTINCT FROM 'event_import' THEN false"
             . " WHEN {$puzzleAlias}.hide_until IS NOT NULL AND {$puzzleAlias}.hide_until > {$nowParameter}::timestamp THEN false"
             . " WHEN {$puzzleAlias}.hide_image_until IS NOT NULL AND {$puzzleAlias}.hide_image_until > {$nowParameter}::timestamp THEN false"
+            . " WHEN {$heldByItsRound} THEN false"
             . ' ELSE NOT EXISTS (SELECT 1 FROM player photo_member'
             . " WHERE (photo_member.id = {$pstAlias}.player_id OR photo_member.id IN ("
             . "SELECT (photo_slot.puzzler ->> 'player_id')::uuid FROM json_array_elements({$pstAlias}.team -> 'puzzlers') AS photo_slot(puzzler)"

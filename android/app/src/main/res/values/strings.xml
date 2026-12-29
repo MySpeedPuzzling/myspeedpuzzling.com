@@ -12,13 +12,13 @@
     <string name="push_channel_together">Puzzling together</string>
     <string name="push_channel_events">Events and results</string>
     <string name="push_channel_catalogue">Puzzle catalogue</string>
-    <string name="push_channel_followed">Puzzlers you follow</string>
+    <string name="push_channel_followed">People you follow</string>
     <string name="push_channel_messages_description">New messages and conversation requests</string>
     <string name="push_channel_marketplace_description">Requests for your puzzles, answers to yours, lent and returned puzzles, ratings</string>
     <string name="push_channel_together_description">Partner finder, pairs and teams, results others add with you</string>
     <string name="push_channel_events_description">Official results, event participant lists and your spreadsheet imports</string>
     <string name="push_channel_catalogue_description">Your suggested changes, duplicate reports and moderator news</string>
-    <string name="push_channel_followed_description">Every result a puzzler you follow adds - this can be a lot</string>
+    <string name="push_channel_followed_description">Every result someone you follow adds - this can be a lot</string>
     <string name="push_channel_reactions">Applause</string>
     <string name="push_channel_reactions_description">Applause on your results</string>
     <string name="push_channel_comments">Comments</string>

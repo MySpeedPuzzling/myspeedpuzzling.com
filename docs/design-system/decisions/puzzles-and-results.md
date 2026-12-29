@@ -788,9 +788,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** (a) every row in the page as a light shape that is filled in when it comes near (the page still grows with the
   collection); (c) pages from the server, a search and a filter each a new request (every letter would wait for the server, and
   "Select all" and Back would have to be built twice). It stays the way of the lists the server already divides into pages.
-- **Lost:** the browser's own "Find in page" sees only the rows in the page; the list's search takes its place.
+- **Lost:** the browser's own "Find in page" sees only the rows in the page; the list's search takes its place. So the owner's search
+  also finds their comments and the people a row names. Nobody else's does, also where the row shows them: a visitor could search
+  a whole collection for a person.
 - **From 300 puzzles on**, for its owner first: a smaller page is quick as it is, prints whole and needs no second request.
 - **A remembered order waits for the list** (an empty place, then grey shapes) instead of being told to the server by a cookie: a
   guest's page is kept in a shared cache and must not hang on one, and rows in the wrong order that jump are worse than a moment's wait.
+- **The rows of the screen and 40 on both sides, 150 at most:** one question brings them on a phone, and that is several flicks of a
+  finger. The empty places have the height of what is missing, so the scroll bar stays true.
+- **The browser remembers which rows stood first in an order** and asks for them together with the list. Turned down: one answer with the
+  list and its first rows in it. The server would need a second copy of the page's sorting that must never differ from the first.
 - **A page that is out of date says so and is not loaded again by itself:** somebody may be ticking rows, and a script that is older
   than the site would load for ever.

@@ -193,6 +193,9 @@ final readonly class NativePathConfiguration
         // The two-factor code. Not a sheet like the sign-in pages: when the 30 days end every open tab asks for it, and
         // Android kept the other tabs' sheets after the code was given; a tab's page starts over with the sign-in
         'two_factor_challenge',
+        // The code of the confirmation e-mail and the address to correct: a page of the tab for the same reason
+        'confirm_email',
+        'correct_email_address',
         // A running clock, a live entry, the camera
         'round_stopwatch',
         'manage_round_stopwatch',

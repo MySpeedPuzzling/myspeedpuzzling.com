@@ -3,6 +3,8 @@
  * window closes, then the rows leave, the bar and the message follow - each thing moves once, and a long list that is laid
  * out anew does not hold the window up.
  */
+import { keepsPlaceOnce } from './scroll_anchoring.js';
+
 const WINDOW = '.modal.show, .modal-backdrop';
 // The window's own way down takes 300 ms. Whatever happens to it, the answer is never lost
 const LATEST_MS = 1500;
@@ -43,17 +45,14 @@ export function leaveTogether(rows) {
 
     const stays = [...list.children].find((row) => !going.has(row) && row.getBoundingClientRect().bottom > 0 && row.getClientRects().length > 0) ?? null;
     const before = stays?.getBoundingClientRect().top;
-    const root = document.documentElement;
 
-    root.style.setProperty('overflow-anchor', 'none');
+    keepsPlaceOnce();
     rows.forEach((row) => row.remove());
 
     const moved = stays === null ? 0 : stays.getBoundingClientRect().top - before;
 
-    // Only what went above the screen: rows that leave in sight let the next ones come up
-    if (moved !== 0 && before < 0) {
+    // Only what went above the screen: rows that leave in sight let the next ones come up. A big list keeps it itself (rows_window.js)
+    if (moved !== 0 && before < 0 && !list.hasAttribute('data-keeps-place')) {
         window.scrollBy({ top: moved, behavior: 'instant' });
     }
-
-    window.requestAnimationFrame(() => window.requestAnimationFrame(() => root.style.removeProperty('overflow-anchor')));
 }

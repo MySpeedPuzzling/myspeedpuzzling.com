@@ -1829,11 +1829,13 @@ edit_profile:
     change_password_forgot: "Do not know your current password?"
     change_email: "Email address"
     change_email_description: "You sign in with %email%. It is also where password resets and sign-in links are sent."
+    change_email_description_social: "Our emails and sign-in links go to %email%. Signing in with Google, Apple, Facebook or Microsoft works as before."
     change_email_new: "New email address"
     change_email_current_password: "Current password"
     change_email_button: "Change email address"
     change_email_saved: "Your email address is changed. Check the new inbox for a confirmation link."
     change_email_taken: "This email address already belongs to another account."
+    change_email_too_many: "You have changed your address several times now. Please try again in an hour."
     change_email_failed: "We could not change your email address. Please try again in a moment."
     danger_zone:
         sent: "We've sent a confirmation link to %email%. It's valid for one hour — check your inbox (and the spam folder)."
@@ -2565,6 +2567,7 @@ notifications:
         your_puzzle_passed: "Your puzzle was passed from %from% to %to%"
     puzzle_report:
         change_approved: "Your suggested changes were approved"
+        change_picture_is_box: "Your suggestion was approved: your picture is now the picture of the box"
         change_rejected: "Your suggested changes were rejected"
         change_already_applied: "Your suggestion was closed: this puzzle has it already. Thank you!"
         change_lost_to_another: "Another suggestion was used this time. Thank you!"
@@ -3343,6 +3346,8 @@ membership:
       keep_yearly: "Keep the yearly plan"
       keep_monthly: "Keep the monthly plan"
     have_voucher_code: "Have a voucher code?"
+    receipts_to: "Receipts go to %email%."
+    receipts_to_link: "Confirm or change it"
     redeem_voucher: "Enter a voucher code"
     discount_ready: "%discount%% discount ready!"
     discount_ready_info: "Your discount will be applied automatically at checkout."
@@ -4545,6 +4550,10 @@ collections:
     remove_confirm_button: "Remove"
     remove: "Remove"
     items_count: "%count% puzzle|%count% puzzles"
+    print_list:
+        button: "Print the list"
+        empty: "No puzzles to print."
+        on_this_page: "Only some of the puzzles are printed here. To print them all: ⋯, then “Print the list”."
     out_of_date:
         text: "This page is out of date."
         load: "Load it again"
@@ -5184,6 +5193,8 @@ admin:
         rejected: "Change request has been rejected."
         rejection_reason_required: "Rejection reason is required."
         no_picture_proposed: "This request proposes no picture - review it on its own page."
+        approved_old_is_box: "Approved. The old main picture is the box picture now."
+        box_picture_changed_meanwhile: "The box picture of this puzzle changed meanwhile, so nothing was decided. Look at the card again: it shows the one there is now."
         also_proposes_other_changes: "This request proposes more than a picture - decide it on its own page, so none of its changes is lost."
     puzzle_history:
         restored: "The picture is back, under a new file name. The picture it replaced stays in the history."
@@ -5192,6 +5203,8 @@ admin:
         restore_already_current: "The puzzle already has this picture."
         restore_picture_hidden: "The puzzle's picture is hidden for now - restore it after the reveal."
         used_as_box_picture: "The puzzle has this picture as its box picture now."
+        both_pictures_back: "Both pictures are back. The ones they replaced stay in the history."
+        restore_changed_since: "The puzzle has other pictures by now, so nothing was put back. Restore them one by one."
     puzzle_edit:
         saved: "Puzzle saved."
     box_text_mismatches:
@@ -8391,7 +8404,6 @@ auth:
         newsletter: "Keep me in the loop: one e-mail a month about what's new on MySpeedPuzzling. Strictly feature updates – no marketing, no promotions. Unsubscribe anytime."
     welcome:
         title: "Welcome to MySpeedPuzzling!"
-        verification_sent: "We sent a confirmation link to %email%. Open it to confirm the address is yours."
     verify_email:
         success:
             headline: "Email address confirmed"
@@ -8606,6 +8618,8 @@ account_activity:
         oauth_login: "Signed in with a connected account"
         oauth_identity_linked: "Sign-in method connected"
         oauth_identity_unlinked: "Sign-in method disconnected"
+        email_change_requested: "E-mail address changed"
+        email_change_undone: "Previous e-mail address put back"
         account_deletion_requested: "Account deletion requested"
         sign_in_code_used: "Signed in with an emailed code"
         sign_in_code_failed: "Wrong sign-in code entered"
@@ -9404,6 +9418,9 @@ onboarding:
 
 free_trial:
     topbar_badge: "Trial"
+    confirm_first:
+        button: "Confirm your e-mail first"
+        note: "Once your e-mail is confirmed, the free trial is one tap away."
     offer:
         title: "Try membership free for %days% days"
         reassurance: "No card. Nothing to cancel. It ends by itself."
@@ -13818,22 +13835,77 @@ online_rounds:
 
 email_unverified:
     title: "Confirm your e-mail"
-    text: "Open the link we sent to %email%."
-    resend: "Send the link again"
+    text: "We'll send a 6-digit code to %email%."
+    resend: "Send me the code"
     change_address: "Change address"
+    not_arrived: "Our e-mail to %email% didn't arrive"
 email_undeliverable:
     blocked_title: "We have stopped sending any e-mails to %email%."
     blocked_check: "Please check your address and change it if it is wrong."
     title: "We can't deliver e-mails to %email%."
     paused: "We have paused notifications to this address. Important e-mails, like sign-in links, are still sent."
+    paused_until_space: "We have paused notifications to this address. They start again with the next e-mail that gets through."
     reason:
-        no_email: "The receiving mail server says this address does not exist."
+        no_email: "%provider% says this address doesn't exist. Is there a typo?"
+        mailbox_unavailable: "%provider% says this mailbox isn't available. Is there a typo, or is the mailbox closed?"
         suppressed: "E-mails to this address have bounced before."
-        general: "The receiving mail server refused our e-mails."
-        domain_not_found: "The domain of this address does not exist (no mail server could be found for it)."
-        mailbox_full: "The inbox of this address is full, so our e-mails bounce. Free up some space - notifications start again with the next e-mail that gets through."
+        general: "The mail server refused our e-mail and didn't say clearly why."
+        domain_not_found: "There is no mail server for %provider%. Is there a typo?"
+        mailbox_full: "The inbox is full. Free up some space or use another address."
+        blocked: "%provider% is blocking our e-mails right now. It's nothing you did, and we are looking into it. Another address may work."
+        temporary: "%provider% hasn't accepted our e-mail yet. It often works a little later."
     server_said: "The server's answer: %answer%"
     change_address: "Change your e-mail address"
+undo_email_change:
+    title: "Put your old address back?"
+    text: "The address of your account was changed from %old% to %new% (%date%)."
+    note: "We then sign out every device and connected app, and you get back in with your old address. Sign-in methods and connected apps added around the change are removed."
+    button: "Put my address back"
+    keep: "It was me, keep the new address"
+    done_password: "%email% is your address again and every device is signed out. Now choose a new password."
+    done_sign_in: "%email% is your address again and every device is signed out. Sign in as you did before."
+    help: "Did somebody else change your address? Write to us and we will help you."
+    write: "Write to us"
+    dead_link:
+        expired:
+            title: "It's too late for this link"
+            text: "It worked for 7 days after your address was changed."
+        invalid:
+            title: "This link does not work"
+            text: "It may already have been used, or a part of it is missing."
+        taken:
+            title: "We can't put this address back"
+            text: "Another account uses it now."
+        failed:
+            title: "We could not put your address back"
+            text: "Something went wrong on our side. Nothing has been changed."
+
+email_confirmation:
+    title: "Confirm your e-mail"
+    sent_to: "We sent a 6-digit code to"
+    will_send_to: "We'll send a 6-digit code to"
+    sent_code_to: "We sent a 6-digit code to %email%."
+    not_arrived: "Our e-mail didn't arrive"
+    or_link: "Or open the link in the e-mail. Both work for 24 hours."
+    nothing_arrived: "Nothing arrived? Check your spam folder and whether the address is right."
+    send: "Send me the code"
+    later: "Not now"
+    confirmed: "Your e-mail is confirmed."
+    what_to_do: "What you can do"
+    code:
+        label: "6-digit code from the e-mail"
+        submit: "Confirm"
+        malformed: "Enter the 6 digits from the e-mail."
+        wrong: "That code isn't right. Check the newest e-mail from us."
+        too_many: "Too many tries. Open the link in the e-mail instead, or try again tomorrow."
+    correct:
+        title: "Check your e-mail address"
+        why: "Sign-in links and notifications go there, so it has to work before you go on. Everything you've saved is safe."
+        address: "E-mail address"
+        submit: "Save and send the code"
+        again: "This address is right, try again"
+        trying_title: "We sent it again"
+        trying_text: "Waiting for the answer from %provider%. It takes a minute at most."
 player_birth_year:
     label: "Year of birth"
     help: "Optional and private. Your year of birth is never shown to anyone and never shared – not with other players, organisers or partners. We'll use it only for age groups (for example 40–49) in statistics and filters, so others may see which group you're in, but never your year. You can remove it at any time."
@@ -25189,8 +25261,8 @@ settings:
         email: "E-mail"
         confirmed: "Confirmed"
         not_confirmed: "Not confirmed yet"
-        not_confirmed_help: "Open the link we sent to this address"
-        send_again: "Send again"
+        not_confirmed_help: "We'll send a code to this address"
+        send_again: "Send code"
         password_help: "Change it with your current one"
         add_password_help: "Then you can also sign in with your e-mail"
         one_tap: "Sign in with one tap"

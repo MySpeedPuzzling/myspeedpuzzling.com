@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use DateTimeImmutable;
+use SpeedPuzzling\Web\Value\EmailBounceReason;
 use SpeedPuzzling\Web\Value\EmailSuppressionSource;
 
 /**
@@ -20,6 +22,8 @@ readonly final class EmailUndeliverable
         public EmailSuppressionSource $source = EmailSuppressionSource::HardBounce,
         /** Blocked by hand: why, written by the team for the player */
         public null|string $reason = null,
+        /** The last bounce, or since when it is blocked */
+        public null|DateTimeImmutable $since = null,
     ) {
     }
 
@@ -32,23 +36,10 @@ readonly final class EmailUndeliverable
     }
 
     /**
-     * Translation key of the reason in plain words, null when SES gave none we can explain
+     * Null for an address blocked by hand: the team's own words are in $reason
      */
-    public function reasonKey(): null|string
+    public function bounceReason(): null|EmailBounceReason
     {
-        if ($this->source === EmailSuppressionSource::DomainNotFound) {
-            return 'email_undeliverable.reason.domain_not_found';
-        }
-
-        if ($this->source === EmailSuppressionSource::MailboxFull) {
-            return 'email_undeliverable.reason.mailbox_full';
-        }
-
-        return match ($this->bounceSubType) {
-            'NoEmail' => 'email_undeliverable.reason.no_email',
-            'Suppressed', 'OnAccountSuppressionList' => 'email_undeliverable.reason.suppressed',
-            'General' => 'email_undeliverable.reason.general',
-            default => null,
-        };
+        return EmailBounceReason::ofSuppression($this->source, $this->bounceSubType, $this->diagnosticCode);
     }
 }

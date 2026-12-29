@@ -102,6 +102,12 @@ final class SearchTextTest extends TestCase
         self::assertStringNotContainsString("\n", SearchText::fold("First line\nSecond line\u{2028}Third\u{2029}"));
     }
 
+    public function testLinesToSearchIn(): void
+    {
+        self::assertSame("top shelf left\nzoe\n", SearchText::lines(["Top shelf\nLeft", null, ' ', 'Zoë']));
+        self::assertSame('', SearchText::lines([null, '']));
+    }
+
     public function testFoldIsIdempotent(): void
     {
         $once = SearchText::fold('Straße ﬁsh Łódź ｶﾀｶﾅ ％Ａ Where´s ˘x');

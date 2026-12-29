@@ -67,13 +67,8 @@ class RepoCopy(unittest.TestCase):
             sys.argv = argv
         return code, out.getvalue()
 
-    def locale_files(self) -> list[tuple[Path, str]]:
-        files = []
-        for path in rn.target_files():
-            loc = rn.locale_of(path.relative_to(self.tmp))
-            if path.suffix == ".txt" and loc:
-                files.append((path, rn.SEPARATOR[loc]))
-        return files
+    def locale_files(self) -> list[Path]:
+        return [p for p in rn.target_files() if p.suffix == ".txt" and rn.locale_of(p.relative_to(self.tmp))]
 
 
 class RefreshEndToEnd(RepoCopy):
@@ -92,19 +87,19 @@ class RefreshEndToEnd(RepoCopy):
         self.assertEqual(floors, {k: saved[k] for k in rn.COUNTERS})
         self.assertEqual(datetime.date.today().isoformat(), saved[rn.CHECKED_ON])
 
-        for path, sep in self.locale_files():
+        for path in self.locale_files():
             text = path.read_text(encoding="utf-8")
             for name, old in p.items():
-                self.assertEqual(0, rn.count_number(text, old, sep), f"old {name} {old} left in {path}")
-        for line, sep in rn.caption_lines(self.tmp / COPIED[2]):
-            if sep:
+                self.assertEqual(0, rn.count_number(text, old), f"old {name} {old} left in {path}")
+        for line, is_caption in rn.caption_lines(self.tmp / COPIED[2]):
+            if is_caption:
                 for name, old in p.items():
-                    self.assertEqual(0, rn.count_number(line, old, sep), f"old {name} left in captions: {line}")
+                    self.assertEqual(0, rn.count_number(line, old), f"old {name} left in captions: {line}")
         slides = json.loads((self.tmp / COPIED[5]).read_text(encoding="utf-8"))
-        for loc, sep in rn.SEPARATOR.items():
-            self.assertEqual(1, rn.count_number(slides[loc]["8"]["n"], floors["solve_times"], sep), f"slide 8 {loc}")
+        for loc in rn.LOCALES:
+            self.assertEqual(1, rn.count_number(slides[loc]["8"]["n"], floors["solve_times"]), f"slide 8 {loc}")
         # the frame that carries the number got the new one
-        self.assertIn(rn.fmt(floors["solve_times"], ","), (self.tmp / COPIED[2]).read_text(encoding="utf-8"))
+        self.assertIn(rn.fmt(floors["solve_times"]), (self.tmp / COPIED[2]).read_text(encoding="utf-8"))
         self.assertEqual([], rn.verify())
 
     def test_play_files_keep_no_trailing_newline(self) -> None:
@@ -154,26 +149,30 @@ class Verify(RepoCopy):
 
     def test_a_locale_missing_a_number_fails(self) -> None:
         path = self.tmp / "ios/fastlane/metadata/de-DE/promotional_text.txt"
-        old = rn.fmt(self.published["solve_times"], ".")
+        old = rn.fmt(self.published["solve_times"])
         path.write_text(path.read_text(encoding="utf-8").replace(old, "viele"), encoding="utf-8")
         problems = rn.verify()
         self.assertEqual(1, len(problems), problems)
         self.assertIn("promotional_text.txt", problems[0])
 
-    def test_no_break_space_counts_and_is_kept_on_replace(self) -> None:
-        path = self.tmp / "ios/fastlane/metadata/fr-FR/promotional_text.txt"
+    def test_a_number_with_a_comma_fails(self) -> None:
+        path = self.tmp / "ios/fastlane/metadata/en-US/promotional_text.txt"
         old = self.published["solve_times"]
-        text = path.read_text(encoding="utf-8").replace(rn.fmt(old, " "), rn.fmt(old, " "))
-        path.write_text(text, encoding="utf-8")
-        self.assertEqual([], rn.verify())
-        replaced, n = rn.replace_number(text, old, old + 10_000, " ")
-        self.assertEqual(1, n)
-        self.assertIn(rn.fmt(old + 10_000, " "), replaced)
+        path.write_text(path.read_text(encoding="utf-8").replace(rn.fmt(old), f"{old:,}"), encoding="utf-8")
+        self.assertEqual(1, len(rn.verify()))
+
+    def test_numbers_are_written_as_on_the_site(self) -> None:
+        self.assertEqual("1900", rn.fmt(1_900))
+        self.assertEqual("99000", rn.fmt(99_000))
+        self.assertEqual("610\u00a0000", rn.fmt(610_000))
+
+    def test_a_plain_space_counts_and_becomes_a_no_break_one(self) -> None:
+        self.assertEqual(1, rn.count_number("610 000 temps", 610_000))
+        self.assertEqual(("620\u00a0000 temps", 1), rn.replace_number("610 000 temps", 610_000, 620_000))
 
     def test_number_inside_a_bigger_number_is_not_matched(self) -> None:
-        self.assertEqual(0, rn.count_number("11,900 brands", 1_900, ","))
-        self.assertEqual(1, rn.count_number("1,900+ brands", 1_900, ","))
-        self.assertEqual(1, rn.count_number("590 000 temps", 590_000, " "))
+        self.assertEqual(0, rn.count_number("11900 brands", 1_900))
+        self.assertEqual(1, rn.count_number("1900+ brands", 1_900))
 
 
 class MaxAge(RepoCopy):

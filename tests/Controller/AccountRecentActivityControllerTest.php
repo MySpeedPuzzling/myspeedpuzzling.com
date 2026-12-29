@@ -50,6 +50,21 @@ final class AccountRecentActivityControllerTest extends WebTestCase
         self::assertCount(2, $crawler->filter('.small-table code.text-nowrap'), 'An IPv4 address never breaks before its last digit');
     }
 
+    public function testAChangedAddressAndItsReturnAreThere(): void
+    {
+        $browser = self::createClient();
+        $userAccount = $this->seedNativeAccount($browser);
+        $connection = $browser->getContainer()->get(Connection::class);
+        $this->insertEvent($connection, $userAccount, 'email_change_requested', ipAddress: '203.0.113.80');
+        $this->insertEvent($connection, $userAccount, 'email_change_undone', ipAddress: '203.0.113.81');
+
+        $browser->loginUser($userAccount, 'main');
+        $rows = $browser->request('GET', '/en/account/recent-activity')->filter('[data-testid="activity-rows"]')->text();
+
+        self::assertStringContainsString('E-mail address changed', $rows);
+        self::assertStringContainsString('Previous e-mail address put back', $rows);
+    }
+
     public function testEmptyStateRenders(): void
     {
         $browser = self::createClient();

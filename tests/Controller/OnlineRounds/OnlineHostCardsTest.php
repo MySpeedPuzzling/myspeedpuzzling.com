@@ -32,7 +32,7 @@ final class OnlineHostCardsTest extends WebTestCase
 
         // A draft three weeks before, the link off: publishing or what is left comes first, the control room is an outline
         $crawler = $this->overview($browser);
-        self::assertSame('Wed, 4 Nov, 19:00', $crawler->filter('[data-host-when]')->text());
+        self::assertSame('Wed 4 Nov, 19:00', $crawler->filter('[data-host-when]')->text());
         self::assertSame('off', $crawler->filter('#online-join-link')->attr('data-online-join-link'));
         self::assertSame('Turn on', $crawler->filter('#online-join-link form button')->text());
         self::assertSame('/en/manage-event/' . self::EVENT, $crawler->filter('#online-join-link input[name="return"]')->attr('value'));

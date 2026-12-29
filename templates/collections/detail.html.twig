@@ -48,6 +48,8 @@
 
     {% set own_path = collection.collectionId ? path('collection_detail', {collectionId: collection.collectionId}) : path('system_collection_detail', {playerId: player.playerId}) %}
     {% set edit_path = collection.collectionId ? path('edit_collection', {collectionId: collection.collectionId, returnTo: 'detail', 'return': own_path, 'return_title': collection.name}) : path('edit_system_collection', {playerId: player.playerId, 'return': own_path, 'return_title': collection.name}) %}
+    {# The owner's list on paper, when its page cannot be printed whole. Printing inside the apps is unverified #}
+    {% set print_path = own_collection_page and items|length < total and not is_native_app() ? path('collection_print', {collectionId: collection.collectionId ?? system_collection_id}) : null %}
     {% set in_modal = {'data-turbo': 'true', 'data-turbo-frame': 'modal-frame'} %}
 
     {# The quiet line under the name: whose, how many, who sees it #}
@@ -200,6 +202,7 @@
             }
         </script>
         {% endif %}
+        {% if print_path is not null %}<p class="d-none d-print-block">{{ 'collections.print_list.on_this_page'|trans }}</p>{% endif %}
         <div class="row puzzle-rows mb-3{{ not fetches_rows and items|length > constant('SpeedPuzzling\\Web\\Value\\ShowAll::ROWS_IN_THE_PAGE') ? ' rows-in-steps' }}" data-collection-filter-target="rows">
             {{ include('collections/_rows.html.twig') }}
         </div>

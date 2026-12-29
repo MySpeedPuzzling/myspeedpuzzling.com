@@ -794,7 +794,7 @@ SQL,
         // Both things are told
         $page = $this->browser->followRedirect();
         // The unnamed weeks after it have moved up - the date says which one it is
-        self::assertMatchesRegularExpression('/Week 1 is removed from the league\. [^.]+ is now in Week 1, from \w{3}, [^.]+\./', $page->text());
+        self::assertMatchesRegularExpression('/Week 1 is removed from the league\. [^.]+ is now in Week 1, from \w{3} [^.]+\./', $page->text());
     }
 
     public function testANightMovedIntoAWeekRemovedInTheSameSaveStaysInItsOwnWeek(): void

@@ -153,7 +153,8 @@ final class YourCopyTest extends WebTestCase
         // The modal closes, nothing refreshes the page (its filter, sort and scroll stay)
         self::assertCount(1, $stream->filter('turbo-stream[action="update"][target="modal-frame"]'));
         self::assertCount(0, $stream->filter('turbo-stream[action="refresh"]'));
-        self::assertCount(0, $stream->filter('turbo-stream[target^="library-collection-"]'));
+        self::assertSame(['set_data'], $stream->filter('turbo-stream[target^="library-collection-"]')->each(static fn (Crawler $change): null|string => $change->attr('action')));
+        self::assertSame('{"comment":"two boxes - one sealed\n"}', $stream->filter('turbo-stream[action="set_data"]')->attr('values'), 'The search of the page finds it.');
 
         $comment = new Crawler((string) $stream->filter('turbo-stream[action="replace"][target="collection-item-' . self::ITEM . '-comment"] template')->html());
         self::assertStringContainsString('Two boxes - one sealed', $comment->filter('#collection-item-' . self::ITEM . '-comment')->text());
@@ -170,11 +171,17 @@ final class YourCopyTest extends WebTestCase
         $browser->request('POST', self::SHEET, ['_token' => 'csrf-token', 'context' => 'collection', 'comment' => '', 'copies' => '1'], [], self::MODAL_STREAM);
         self::assertResponseIsSuccessful();
         $stream = new Crawler((string) $browser->getResponse()->getContent());
+        self::assertSame('{"comment":""}', $stream->filter('turbo-stream[action="set_data"]')->attr('values'));
         $copies = new Crawler((string) $stream->filter('turbo-stream[target="collection-item-' . self::ITEM . '-copies"] template')->html());
         self::assertCount(1, $copies->filter('#collection-item-' . self::ITEM . '-copies'));
         self::assertCount(0, $copies->filter('[data-testid="collection-item-copies"]'));
         self::assertNull($this->stored('comment'));
         self::assertSame(1, $this->stored('copies'));
+
+        // Over another page a row may be the same puzzle of another list
+        $browser->request('POST', self::SHEET, ['_token' => 'csrf-token', 'context' => 'collection', 'return' => '/en/collection/' . CollectionFixture::COLLECTION_PRIVATE, 'comment' => 'Elsewhere'], [], self::MODAL_STREAM);
+        self::assertSame('Elsewhere', $this->stored('comment'));
+        self::assertCount(0, new Crawler((string) $browser->getResponse()->getContent())->filter('turbo-stream[action="set_data"]'));
     }
 
     public function testWithoutJavaScriptTheSaveGoesBackToTheCollectionPage(): void

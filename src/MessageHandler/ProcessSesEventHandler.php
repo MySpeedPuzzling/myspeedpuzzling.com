@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Entity\EmailSuppression;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Message\ProcessSesEvent;
 use SpeedPuzzling\Web\Message\PushNewsletterSubscriberToListmonk;
+use SpeedPuzzling\Web\Message\SendEmailVerificationLink;
 use SpeedPuzzling\Web\Repository\EmailAuditLogRepository;
 use SpeedPuzzling\Web\Repository\EmailSuppressionRepository;
 use SpeedPuzzling\Web\Repository\NewsletterSubscriberRepository;
@@ -18,6 +19,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
 use SpeedPuzzling\Web\Value\BounceType;
 use SpeedPuzzling\Web\Value\ContentDigestFrequency;
+use SpeedPuzzling\Web\Value\EmailBounceReason;
 use SpeedPuzzling\Web\Value\EmailSuppressionSource;
 use SpeedPuzzling\Web\Value\MailboxFullRule;
 use SpeedPuzzling\Web\Value\MailStream;
@@ -37,6 +39,10 @@ use Symfony\Component\Messenger\MessageBusInterface;
  *   SES's "5.4.4 Invalid domain" (a domain that cannot exist, gmail.coma) → suppressed on the first one;
  * - a full inbox on MailboxFullRule::BOUNCES e-mails within MailboxFullRule::WITHIN_DAYS → notifications pause until a
  *   delivery to the address (which lifts it) or MailboxFullRule::EXPIRES_AFTER_DAYS;
+ * - a confirmation e-mail delivered to an address that bounced before it → no longer suppressed: the player said the address
+ *   is right and asked for another try (docs/features/email-confirmation.md);
+ * - a provider that blocks us (EmailBounceReason::Blocked) → a warning also when SES calls it transient: only we can do
+ *   something about it;
  * - complaint → only the kind of e-mail complained about is switched off: newsletter, activity digest ("We miss
  *   you" included), unread-messages digest or "Your results"; a claim invitation (participant-linking.md R8) puts the
  *   address on the suppression list as `invitation_complaint` - no claim invitation from any event any more, nothing
@@ -107,7 +113,7 @@ readonly final class ProcessSesEventHandler
         switch ($event->type) {
             case 'Delivery':
                 $auditLog?->markAsDelivered($event->occurredAt);
-                $this->liftMailboxFull($event);
+                $this->liftWhatWasDelivered($event, $auditLog);
                 break;
 
             case 'Open':
@@ -147,7 +153,15 @@ readonly final class ProcessSesEventHandler
                         'email_type' => $this->emailType($event, $auditLog),
                         'bounce_sub_type' => $event->bounceSubType,
                         // Receiving servers often quote the address in their answer
-                        'diagnostic_code' => $event->diagnosticCode === null ? null : preg_replace('/[^\s<>"\'(),;:\[\]]+@[^\s<>"\'(),;:\[\]]+/', '<address>', $event->diagnosticCode),
+                        'diagnostic_code' => self::withoutAddresses($event->diagnosticCode),
+                        'audit_log_id' => $event->auditLogId,
+                    ]);
+                } elseif (EmailBounceReason::read(false, $event->bounceSubType, $event->diagnosticCode) === EmailBounceReason::Blocked) {
+                    $this->logger->warning('A mail provider blocks our e-mails', [
+                        'stream' => $event->stream?->value,
+                        'email_type' => $this->emailType($event, $auditLog),
+                        'bounce_sub_type' => $event->bounceSubType,
+                        'diagnostic_code' => self::withoutAddresses($event->diagnosticCode),
                         'audit_log_id' => $event->auditLogId,
                     ]);
                 }
@@ -167,6 +181,11 @@ readonly final class ProcessSesEventHandler
                 ]);
                 break;
         }
+    }
+
+    private static function withoutAddresses(null|string $answer): null|string
+    {
+        return $answer === null ? null : preg_replace('/[^\s<>"\'(),;:\[\]]+@[^\s<>"\'(),;:\[\]]+/', '<address>', $answer);
     }
 
     private function auditLog(SesEvent $event): null|EmailAuditLog
@@ -262,12 +281,14 @@ readonly final class ProcessSesEventHandler
         ]);
     }
 
-    private function liftMailboxFull(SesEvent $event): void
+    private function liftWhatWasDelivered(SesEvent $event, null|EmailAuditLog $auditLog): void
     {
+        $ofConfirmation = $this->emailType($event, $auditLog) === SendEmailVerificationLink::EMAIL_TYPE;
+
         foreach ($event->recipients as $recipient) {
             $suppression = $this->emailSuppressionRepository->findByEmail($recipient);
 
-            if ($suppression !== null && $suppression->isLiftedByDelivery() && $suppression->liftFullInbox($event->occurredAt)) {
+            if ($suppression !== null && $suppression->isLiftedByDelivery($ofConfirmation, $event->occurredAt) && $suppression->lift($event->occurredAt)) {
                 $this->emailSuppressionRepository->delete($suppression);
             }
         }

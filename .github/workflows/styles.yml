@@ -26,7 +26,7 @@ jobs:
     compare:
         name: styles compared
         runs-on: ubuntu-latest
-        container: ghcr.io/myspeedpuzzling/web-base-php85:main
+        container: ghcr.io/myspeedpuzzling/web-base-php85:new-extension-installer
         timeout-minutes: 10
         steps:
             # The pull request merged into main; its first parent is main

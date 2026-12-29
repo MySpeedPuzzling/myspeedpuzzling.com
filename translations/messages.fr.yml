@@ -1384,6 +1384,7 @@ competition_referees:
   "change_email_button": "Changer l'adresse e-mail"
   "change_email_saved": "Votre adresse e-mail a été changée. Consultez la nouvelle boîte de réception pour y trouver un lien de confirmation."
   "change_email_taken": "Cette adresse e-mail appartient déjà à un autre compte."
+  "change_email_too_many": "Vous avez changé d'adresse plusieurs fois. Réessayez dans une heure."
   "change_email_failed": "Nous n'avons pas pu changer votre adresse e-mail. Veuillez réessayer dans un instant."
   "danger_zone":
     "sent": "Nous avons envoyé un lien de confirmation à %email%. Il est valable une heure — vérifiez votre boîte de réception (et vos spams)."
@@ -8155,6 +8156,8 @@ account_activity:
         oauth_login: "Connexion avec un compte associé"
         oauth_identity_linked: "Méthode de connexion associée"
         oauth_identity_unlinked: "Méthode de connexion dissociée"
+        email_change_requested: "Adresse e-mail changée"
+        email_change_undone: "Ancienne adresse e-mail rétablie"
         account_deletion_requested: "Suppression du compte demandée"
         sign_in_code_used: "Connexion avec un code reçu par e-mail"
         sign_in_code_failed: "Code de connexion erroné saisi"
@@ -13578,6 +13581,30 @@ email_undeliverable:
         temporary: "%provider% n'a pas encore accepté notre e-mail. Cela fonctionne souvent un peu plus tard."
     server_said: "Réponse du serveur : %answer%"
     change_address: "Modifier votre adresse e-mail"
+undo_email_change:
+    title: "Rétablir votre ancienne adresse ?"
+    text: "L'adresse de votre compte a été changée de %old% en %new% (%date%)."
+    note: "Nous déconnectons alors tous les appareils et toutes les applications associées, et vous revenez dans votre compte avec votre ancienne adresse. Les méthodes de connexion et les applications associées ajoutées autour de ce changement sont retirées."
+    button: "Rétablir mon adresse"
+    keep: "C'était moi, garder la nouvelle"
+    done_password: "%email% est de nouveau votre adresse et tous les appareils sont déconnectés. Choisissez maintenant un nouveau mot de passe."
+    done_sign_in: "%email% est de nouveau votre adresse et tous les appareils sont déconnectés. Connectez-vous comme avant."
+    help: "Quelqu'un d'autre a changé votre adresse ? Écrivez-nous, nous vous aiderons."
+    write: "Nous écrire"
+    dead_link:
+        expired:
+            title: "Il est trop tard pour ce lien"
+            text: "Il était valable 7 jours après le changement d'adresse."
+        invalid:
+            title: "Ce lien ne fonctionne pas"
+            text: "Il a peut-être déjà été utilisé, ou il en manque une partie."
+        taken:
+            title: "Nous ne pouvons pas rétablir cette adresse"
+            text: "Un autre compte l'utilise maintenant."
+        failed:
+            title: "Nous n'avons pas pu rétablir votre adresse"
+            text: "Quelque chose s'est mal passé de notre côté. Rien n'a été modifié."
+
 email_confirmation:
     title: "Confirmez votre e-mail"
     sent_to: "Nous avons envoyé un code à 6 chiffres à"

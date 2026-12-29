@@ -40,6 +40,7 @@ final class ChangeAccountEmailController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly LoggerInterface $logger,
         private readonly RateLimiterFactoryInterface $currentPasswordWrongLimiter,
+        private readonly RateLimiterFactoryInterface $accountEmailChangeLimiter,
     ) {
     }
 
@@ -73,6 +74,17 @@ final class ChangeAccountEmailController extends AbstractController
                 return $this->renderPage($form, $user);
             }
 
+            // Counted below, once the password was right
+            $newAddresses = $this->accountEmailChangeLimiter->create($user->getUserIdentifier());
+
+            if ($newAddresses->consume(0)->getRemainingTokens() <= 0) {
+                $form->get('newEmail')->addError(
+                    new FormError($this->translator->trans('edit_profile.change_email_too_many')),
+                );
+
+                return $this->renderPage($form, $user);
+            }
+
             try {
                 $this->messageBus->dispatch(
                     new ChangeAccountEmail(
@@ -95,6 +107,8 @@ final class ChangeAccountEmailController extends AbstractController
                 }
 
                 if ($reason instanceof EmailAlreadyRegistered) {
+                    $newAddresses->consume();
+
                     $form->get('newEmail')->addError(
                         new FormError($this->translator->trans('edit_profile.change_email_taken')),
                     );
@@ -111,6 +125,8 @@ final class ChangeAccountEmailController extends AbstractController
                 // The form itself is valid, so render() would answer 200 - which Turbo Drive discards, flash included
                 return $this->renderPage($form, $user, Response::HTTP_UNPROCESSABLE_ENTITY);
             }
+
+            $newAddresses->consume();
 
             // Sent after the change is committed, so the token binds the new address
             $this->messageBus->dispatch(

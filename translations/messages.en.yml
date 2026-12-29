@@ -1835,6 +1835,7 @@ edit_profile:
     change_email_button: "Change email address"
     change_email_saved: "Your email address is changed. Check the new inbox for a confirmation link."
     change_email_taken: "This email address already belongs to another account."
+    change_email_too_many: "You have changed your address several times now. Please try again in an hour."
     change_email_failed: "We could not change your email address. Please try again in a moment."
     danger_zone:
         sent: "We've sent a confirmation link to %email%. It's valid for one hour — check your inbox (and the spam folder)."
@@ -8591,6 +8592,8 @@ account_activity:
         oauth_login: "Signed in with a connected account"
         oauth_identity_linked: "Sign-in method connected"
         oauth_identity_unlinked: "Sign-in method disconnected"
+        email_change_requested: "E-mail address changed"
+        email_change_undone: "Previous e-mail address put back"
         account_deletion_requested: "Account deletion requested"
         sign_in_code_used: "Signed in with an emailed code"
         sign_in_code_failed: "Wrong sign-in code entered"
@@ -13827,6 +13830,30 @@ email_undeliverable:
         temporary: "%provider% hasn't accepted our e-mail yet. It often works a little later."
     server_said: "The server's answer: %answer%"
     change_address: "Change your e-mail address"
+undo_email_change:
+    title: "Put your old address back?"
+    text: "The address of your account was changed from %old% to %new% (%date%)."
+    note: "We then sign out every device and connected app, and you get back in with your old address. Sign-in methods and connected apps added around the change are removed."
+    button: "Put my address back"
+    keep: "It was me, keep the new address"
+    done_password: "%email% is your address again and every device is signed out. Now choose a new password."
+    done_sign_in: "%email% is your address again and every device is signed out. Sign in as you did before."
+    help: "Did somebody else change your address? Write to us and we will help you."
+    write: "Write to us"
+    dead_link:
+        expired:
+            title: "It's too late for this link"
+            text: "It worked for 7 days after your address was changed."
+        invalid:
+            title: "This link does not work"
+            text: "It may already have been used, or a part of it is missing."
+        taken:
+            title: "We can't put this address back"
+            text: "Another account uses it now."
+        failed:
+            title: "We could not put your address back"
+            text: "Something went wrong on our side. Nothing has been changed."
+
 email_confirmation:
     title: "Confirm your e-mail"
     sent_to: "We sent a 6-digit code to"

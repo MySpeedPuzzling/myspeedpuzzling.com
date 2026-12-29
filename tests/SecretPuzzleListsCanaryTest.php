@@ -176,7 +176,7 @@ final class SecretPuzzleListsCanaryTest extends WebTestCase
         $database = $this->database();
         $database->executeStatement('UPDATE collection SET organization_id = :org WHERE id = :id', ['org' => OrganizationFixture::ORGANIZATION_RIVERBEND, 'id' => self::COLLECTION]);
         $database->executeStatement(
-            'INSERT INTO collection_librarian (id, collection_id, player_id, added_at) VALUES (:id, :collection, :player, now())',
+            'INSERT INTO collection_librarian (id, collection_id, player_id, added_at) VALUES (:id, :collection, :player, ' . TestClock::SQL_NOW . ')',
             ['id' => Uuid::uuid7()->toString(), 'collection' => self::COLLECTION, 'player' => self::LIBRARIAN],
         );
         $counts = [];
@@ -255,7 +255,7 @@ final class SecretPuzzleListsCanaryTest extends WebTestCase
         $database = $this->database();
         $database->executeStatement("UPDATE collection SET visibility = 'shared' WHERE id = :id", ['id' => self::COLLECTION]);
         $database->executeStatement(
-            'INSERT INTO collection_viewer (id, owner_id, collection_id, viewer_id, added_at, level) VALUES (:id, :owner, :collection, :viewer, now(), :level)',
+            'INSERT INTO collection_viewer (id, owner_id, collection_id, viewer_id, added_at, level) VALUES (:id, :owner, :collection, :viewer, ' . TestClock::SQL_NOW . ', :level)',
             ['id' => Uuid::uuid7()->toString(), 'owner' => self::OWNER, 'collection' => self::COLLECTION, 'viewer' => self::VISITOR, 'level' => $level],
         );
     }

@@ -56,3 +56,8 @@ It also asks whether the words can still be read (`assets/build/dark-words.js`):
 and less in the dark turns the run red, in every state, also one no test page shows. What stays on purpose is listed there with its
 reason (`KNOWN`), and a line that is found no longer must go from the list. It does not see a ground that comes from a parent, a
 picture or a custom property, nor a library's own sheet: those need a look at the page.
+
+And it asks whether a box in a box leaves its ground behind (`assets/build/box-grounds.js`): a rule that takes the shadow and the edge or
+the round corners off says `background: none` as well. A ground in the card's colour that never had an edge (`.lb-relax`, a list in a
+window) it cannot see: white on white in the light, a square in the dark. The rule for those: **what has no edge and no shadow has no
+ground**, only what covers something that scrolls has the ground it lies on.

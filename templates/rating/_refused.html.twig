@@ -2,7 +2,9 @@
     A deal that cannot be rated (any more): why, in place of the form, and what was written meanwhile as a text to take along
     (docs/design-system/forms.md "A text to copy"). `why` a translation key, `words`, `in_modal`: the page has Back.
 #}
-{{ include('_notice.html.twig', {kind: 'info', inside: true, text: why|trans}, with_context = false) }}
+<div{{ app.request.isMethod('POST') ? ' role="alert"' }}>
+    {{ include('_notice.html.twig', {kind: 'info', inside: true, text: why|trans}, with_context = false) }}
+</div>
 {% if words != '' %}
     <div class="field mt-3 mb-0" data-testid="review-to-take-along" data-controller="copy-link" data-copy-link-url-value="{{ words }}" data-copy-link-copied-value="{{ 'online_join.copied'|trans }}">
         {{ include('form/_label.html.twig', {words: 'rating.review_label'|trans, for: 'review_text'}, with_context: false) }}

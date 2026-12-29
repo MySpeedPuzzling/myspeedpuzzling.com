@@ -197,10 +197,12 @@ export function invitedLongAgo(expiresAtMs, serverNowMs) {
 // history: whoever is not in it is neither. So a newer snapshot replaces the older one whole (stageSnapshot()), and one
 // older than what is shown is dropped (newerStage()) - a slow poll never takes back the answer of a click.
 
-// Polling the stage's state from the control room: often while somebody is asked (their answer turns the tile), less while
+// Polling the stage's state from the control room: often while somebody is asked (their answer turns the tile); as the Stage
+// page itself while this host is live - muted on another device or in another browser nothing else tells this page; less while
 // somebody stands on the stage (only their leaving changes it - an interview takes minutes), rarely otherwise (the state
 // is the stage page's whole read - slides, board, wall)
 export const STAGE_OPEN_POLL_MS = 3000;
+export const STAGE_LIVE_POLL_MS = 5000;
 export const STAGE_STANDING_POLL_MS = 8000;
 export const STAGE_IDLE_POLL_MS = 15000;
 
@@ -262,17 +264,17 @@ export function stageIsBusy(stage, serverNowMs) {
 }
 
 export function stagePollDelay(stage, serverNowMs) {
-    if (!stageIsBusy(stage, serverNowMs)) {
-        return STAGE_IDLE_POLL_MS;
+    const guests = [...(stage?.guests?.values() ?? [])];
+
+    if (guests.some((guest) => !guest.onStage && guest.expiresAtMs !== null && guest.expiresAtMs > serverNowMs)) {
+        return STAGE_OPEN_POLL_MS;
     }
 
-    for (const guest of stage.guests.values()) {
-        if (!guest.onStage && guest.expiresAtMs !== null && guest.expiresAtMs > serverNowMs) {
-            return STAGE_OPEN_POLL_MS;
-        }
+    if (['live', 'muted', 'away'].includes(stage?.sign)) {
+        return STAGE_LIVE_POLL_MS;
     }
 
-    return STAGE_STANDING_POLL_MS;
+    return stageIsBusy(stage, serverNowMs) ? STAGE_STANDING_POLL_MS : STAGE_IDLE_POLL_MS;
 }
 
 /**

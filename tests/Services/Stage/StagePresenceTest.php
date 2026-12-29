@@ -204,5 +204,12 @@ final class StagePresenceTest extends TestCase
         self::assertNull($muted(), 'an open page of before beside it: nothing is claimed');
         $presence->beat(self::EVENT, self::DAY, self::ANNA, true, false, 1_400, microphone: true, device: 'laptop', muted: false);
         self::assertFalse($muted());
+
+        $presence->beat(self::EVENT, self::DAY, self::ANNA, true, false, 1_500, microphone: true, device: 'laptop', muted: true);
+        $presence->away(self::EVENT, self::DAY, self::ANNA, true, false, 1_600, microphone: true, device: 'phone');
+        self::assertTrue($muted(), 'the phone\'s page is closed: nobody hears them through it any more');
+        $presence->beat(self::EVENT, self::DAY, self::ANNA, true, false, 1_700, microphone: true, device: 'phone', muted: true);
+        $presence->away(self::EVENT, self::DAY, self::ANNA, true, false, 1_800, microphone: true, device: 'laptop');
+        self::assertTrue($muted(), 'whichever of them it is');
     }
 }

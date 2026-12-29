@@ -180,8 +180,9 @@ final readonly class StagePresence
     }
 
     /**
-     * Whether the host's own microphone is off, over all their pages: one open microphone is enough to be heard. Null = no
-     * microphone there, or a page of the release before, which does not say it
+     * Whether the host's own microphone is off, over all their pages: one open microphone is enough to be heard. A page
+     * that went (away) sends nothing: it only counts while no other page of the host is there. Null = no microphone there,
+     * or a page of the release before, which does not say it
      *
      * @param array<string, mixed> $beat
      * @param null|HostPresence $before
@@ -189,6 +190,12 @@ final readonly class StagePresence
     private static function mutedTogether(array $beat, null|array $before): null|bool
     {
         $muted = ($beat['microphone'] ?? false) === true && is_bool($beat['muted'] ?? null) ? $beat['muted'] : null;
+
+        $away = ($beat['away'] ?? false) === true;
+
+        if ($before !== null && $before['away'] !== $away) {
+            return $before['away'] ? $muted : $before['muted'];
+        }
 
         if ($before === null || $before['microphone'] === false) {
             return $muted;

@@ -1398,7 +1398,8 @@ Stage's own. Hosts believed they were live and were not, or were muted and did n
     host for its grace, and nobody hears them. The page then says "Not live" with "Go live again".
   - **The control room says the server's word** (`me.sign`: `off`, `live`, `muted`, `away`; `StageHostView`, from the beat's
     `muted`), empty until the first answer. The top bar's link says the same: "Stage · Live", or "Stage · Muted" (not red) while this host stands there muted; only
-    another host live = "Live". A Stage page of the release before does not send `muted`: plain "Live".
+    another host live = "Live". A Stage page of the release before does not send `muted`: plain "Live". A host with two Stage
+    windows: one open microphone is enough for "Live"; a window that was closed does not count while the other one is there.
 - **Beside the sign the one coral button of the Stage**: "Go live", or "Unmute" while live and muted. "Join the stage", "Join as
   co-host" and "Join the hosts" are all "Go live"; with one other host there the line "Another host is on the stage - you join
   them there, side by side" stays under it. "Without camera" is small beside it and is remembered in this browser

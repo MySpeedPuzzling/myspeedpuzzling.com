@@ -42,6 +42,7 @@ import {
     studioPollDelay,
     newerStage,
     STAGE_IDLE_POLL_MS,
+    STAGE_LIVE_POLL_MS,
     STAGE_OPEN_POLL_MS,
     STAGE_STANDING_POLL_MS,
     stageFree,
@@ -739,6 +740,12 @@ const scenarios = {
         assert.equal(stagePollDelay(snapshot([{ participantId: 'p', onStage: false, expiresAtMs: NOW - 5_000 }]), NOW), STAGE_IDLE_POLL_MS);
         assert.equal(stagePollDelay(snapshot([{ participantId: 'p', onStage: true, expiresAtMs: null }]), NOW), STAGE_STANDING_POLL_MS, 'standing: only their leaving changes the tile');
         assert.equal(stagePollDelay(snapshot([{ participantId: 'p', onStage: true, expiresAtMs: null }, { participantId: 'q', onStage: false, expiresAtMs: NOW + 5_000 }]), NOW), STAGE_OPEN_POLL_MS);
+
+        for (const [sign, ms] of [['live', STAGE_LIVE_POLL_MS], ['muted', STAGE_LIVE_POLL_MS], ['away', STAGE_LIVE_POLL_MS], ['off', STAGE_IDLE_POLL_MS]]) {
+            assert.equal(stagePollDelay({ ...snapshot([], true), sign }, NOW), ms, `this host is ${sign}`);
+        }
+
+        assert.equal(stagePollDelay({ ...snapshot([{ participantId: 'p', onStage: false, expiresAtMs: NOW + 5_000 }]), sign: 'live' }, NOW), STAGE_OPEN_POLL_MS);
         assert.equal(STAGE_OPEN_POLL_MS < STAGE_STANDING_POLL_MS && STAGE_STANDING_POLL_MS < STAGE_IDLE_POLL_MS, true);
 
         assert.deepEqual(stageLinkView(null, NOW), { known: false, live: false, muted: false, onStage: 0, asked: 0 });

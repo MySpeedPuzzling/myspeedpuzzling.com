@@ -26,7 +26,7 @@ registerHooks({
 });
 
 const { ASKING_SAYS_MS, HEARD_LEVEL, hearingOf, NOTHING_HEARD_MS, OwnVoice, roomSign, signLine, SNOOZE_MS, SpaceTalk, stageSign, STILL_LIVE_MS, TAP_MS } = await import('../assets/online/live_sign.js');
-const { ASK_EVERY_MS, HERE_FOR_MS, StageDoor, StageTab, windowName } = await import('../assets/online/stage_tab.js');
+const { ASK_EVERY_MS, FOCUS_AGAIN_MS, focusUntilHeld, HERE_FOR_MS, StageDoor, StageTab, windowName } = await import('../assets/online/stage_tab.js');
 const { ConsoleVideo } = await import('../assets/online/console_video.js');
 
 const html = fstatSync(0).isFIFO() || fstatSync(0).isFile() || fstatSync(0).isSocket() ? readFileSync(0, 'utf8') : '';
@@ -425,6 +425,38 @@ const scenarios = {
         now += HERE_FOR_MS;
         door.look();
         assert.deepEqual([door.isOpen(), changes], [false, 4]);
+    },
+
+    'the focus of a tab that comes to the front: asked again where the browser drops the first one, never taken from another part'() {
+        const page = { activeElement: 'body' };
+        const timers = [];
+        const win = { setTimeout: (run, ms) => timers.push([ms, run]) };
+        const button = (drops) => ({ ownerDocument: page, hidden: false, asked: 0, focus() { this.asked++; if (this.asked > drops) page.activeElement = this; } });
+
+        const heard = button(0);
+        focusUntilHeld(heard, { win });
+        assert.equal(page.activeElement, heard);
+        assert.deepEqual(timers.map(([ms]) => ms), FOCUS_AGAIN_MS);
+        timers[0][1]();
+        assert.deepEqual([page.activeElement === heard, heard.asked], [true, 2], 'it may only look focused');
+        // The host leaves the button: not brought back
+        page.activeElement = 'body';
+        timers.splice(0).slice(1).forEach(([, run]) => run());
+        assert.deepEqual([page.activeElement, heard.asked], ['body', 2]);
+
+        const dropped = button(1);
+        focusUntilHeld(dropped, { win });
+        assert.equal(page.activeElement, 'body');
+        timers[0][1]();
+        assert.equal(page.activeElement, dropped);
+        timers.splice(0);
+        page.activeElement = 'body';
+
+        const late = button(1);
+        focusUntilHeld(late, { win });
+        page.activeElement = 'a field';
+        timers.splice(0).forEach(([, run]) => run());
+        assert.deepEqual([page.activeElement, late.asked], ['a field', 1], 'the host is somewhere else by now');
     },
 
     'the control room says the server\'s word and the one way on; before the first answer it claims nothing'() {

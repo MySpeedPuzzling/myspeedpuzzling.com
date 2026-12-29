@@ -28,7 +28,7 @@ import { hostPerson } from '../online/host_voices.js';
 import { VoiceActivity } from '../online/voice_activity.js';
 import { othersOnAir, startLine, startWord } from '../online/stage_start.js';
 import { ASKING_SAYS_MS, OwnVoice, signLine, SpaceTalk, stageSign } from '../online/live_sign.js';
-import { StageTab } from '../online/stage_tab.js';
+import { focusUntilHeld, StageTab } from '../online/stage_tab.js';
 import { invitedLongAgo } from '../online/console_invites.js';
 import { chooseTranslation } from '../translation_choice.js';
 import { renderLivePreview, wallRefs } from '../online/stage_scenes_host.js';
@@ -1394,7 +1394,7 @@ export default class extends Controller {
             return;
         }
 
-        button.focus({ focusVisible: true });
+        focusUntilHeld(button);
 
         if (button === this.unmuteTarget) {
             this.space.arm(button);

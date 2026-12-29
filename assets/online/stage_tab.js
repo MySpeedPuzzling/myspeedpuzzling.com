@@ -21,6 +21,33 @@ export const windowName = (day) => `msp-stage-${String(day).replace(/[^A-Za-z0-9
 export const ASK_EVERY_MS = 4_000;
 // Silent for longer: the tab is gone (closed without a word, crashed)
 export const HERE_FOR_MS = 10_000;
+// Firefox drops a focus given while the tab is only just coming to the front
+export const FOCUS_AGAIN_MS = [0, 50, 250, 1_000];
+
+/**
+ * The focus on the button of a tab that comes to the front: asked again a few times, also when the button already looks
+ * focused (Firefox may say so before its keys arrive) - until another part of the page has it
+ */
+export function focusUntilHeld(button, { win = window } = {}) {
+    const page = button.ownerDocument;
+    let last = page.activeElement;
+    const ask = () => {
+        button.focus({ focusVisible: true });
+        last = page.activeElement;
+    };
+    let left = false;
+    ask();
+
+    for (const ms of FOCUS_AGAIN_MS) {
+        win.setTimeout(() => {
+            left = left || page.activeElement !== last || button.hidden;
+
+            if (!left) {
+                ask();
+            }
+        }, ms);
+    }
+}
 
 function channelOf(win, day) {
     try {

@@ -731,6 +731,34 @@ const scenarios = {
         ui.stop();
     },
 
+    async '"You\'re muted" goes after a quiet while and comes back whenever the host talks again'() {
+        const audio = fakeAudio();
+        const timers = manualTimers();
+        let now = 0;
+        const { ui, hint } = barWith({
+            meter: new MicMeter({ AudioContext: audio.AudioContext, timers, onLevel: (level) => ui.level(level) }),
+            muted: () => true,
+            hintable: () => true,
+            now: () => now,
+        });
+        const hears = (level, from, ms) => {
+            audio.level = level;
+
+            for (now = from; now <= from + ms; now += 100) {
+                timers.tick();
+            }
+        };
+
+        hears(0.6, 0, SPEECH_FOR_MS);
+        assert.equal(hint.hidden, false);
+        hears(0, 2_000, HINT_QUIET_MS + 200);
+        assert.equal(hint.hidden, true);
+        hears(0.6, 20_000, SPEECH_FOR_MS + 100);
+        assert.equal(hint.hidden, false);
+        assert.equal(hint.textContent, "You're muted");
+        ui.stop();
+    },
+
     async 'the speaker: every player under the page plays on the chosen one, new ones too'() {
         const { ui, chevrons, bar, root, storage } = barWith();
         const sinks = [];

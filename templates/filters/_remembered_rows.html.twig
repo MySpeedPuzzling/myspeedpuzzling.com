@@ -6,6 +6,7 @@
 
     Inputs:
       - remember: as in _remember.html.twig, null = somebody else's list
+      - shapes (null|html): of other rows than a puzzle's
       - order_key (null|string): where a collection keeps its order, for one whose other rows are fetched (assets/far_rows.js): its
         first rows are not the first ones of another order, nor of an address with a filter
 #}
@@ -13,21 +14,25 @@
 {%- set order_key = order_key|default(null) -%}
 {% if remember is not null or order_key is not null %}
 <div class="ls-on opens-later-shapes" {{ html_attr({'data-kept': remember is null ? null : 'msp-filters:' ~ remember.player ~ ':' ~ remember.list, 'data-order': order_key}) }}>
-    {{ include('_loading.html.twig', {shapes: include('puzzle/_rows_waiting.html.twig', with_context = false), again: ''}, with_context = false) }}
+    {{ include('_loading.html.twig', {shapes: shapes ?? include('puzzle/_rows_waiting.html.twig', with_context = false), again: ''}, with_context = false) }}
 </div>
 <script>
     if (document.readyState === 'loading') {
         ((shapes) => {
             const { kept, order } = shapes.dataset;
-            const list = shapes.closest('[data-controller~="collection-filter"]');
+            const list = shapes.closest('[data-controller~="collection-filter"], [data-controller~="remembered-results"]');
             let waits = order !== undefined && location.search !== '';
             try {
                 waits ||= order !== undefined && !!localStorage.getItem(order);
-                waits ||= kept !== undefined && !!JSON.parse(localStorage.getItem(kept))?.chosen;
+                const entry = kept === undefined ? null : JSON.parse(localStorage.getItem(kept));
+                // A list the server filters says what its address brought: with a filter in it the rows are right already, but for the private ones
+                const said = JSON.parse(list.querySelector('[data-state]')?.dataset.state ?? '{}').chosen ?? '';
+                waits ||= said === '' ? !!(entry?.chosen || entry?.private) : !!entry?.private && entry.chosen === said;
             } catch {}
             if (waits) {
                 list.classList.add('opens-later');
-                setTimeout(() => list.classList.remove('opens-later'), 3000);
+                // A list the server filters is asked for by then (remembered_results_controller.js) and takes the class away itself
+                setTimeout(() => 'asks' in list.dataset || list.classList.remove('opens-later'), 3000);
             }
         })(document.currentScript.previousElementSibling);
     }

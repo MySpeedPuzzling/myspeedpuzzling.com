@@ -408,6 +408,7 @@ filters:
         still_on: "[0,1]It is on from last time.|]1,Inf[They are on from last time."
         count_puzzles: "%found% of %count%[ puzzles]"
         count_offers: "%found% of %count%[ offers]"
+        count_results: "%found% of %count%[ results]"
         all_hidden: "[0,1]All %list% are hidden by your filter|]1,Inf[All %list% are hidden by your %count% filters"
 
 sorting:

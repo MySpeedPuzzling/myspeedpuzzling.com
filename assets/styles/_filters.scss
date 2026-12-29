@@ -1183,7 +1183,9 @@ html:where(:not(.native-app)) body:where(:has(.filter-sheet:is(.showing, .show:n
         display: none;
     }
 
-    .filter-row {
+    // The numbers of Solo, Pairs and Teams follow the filters too
+    .filter-row,
+    .puzzle-category-types {
         visibility: hidden;
     }
 }

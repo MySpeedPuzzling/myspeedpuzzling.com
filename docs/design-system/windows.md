@@ -78,8 +78,11 @@ On a phone the keyboard leaves a window with a list to choose from little room. 
   longer than its box goes under that card, and a single match never does (`_tom-select.scss`, `ts-create-last`).
 - **At most 18.75rem left** (the smallest phones, a phone on its side): "Add as a new …" is lower and comes after the last row instead
   of staying in view. A small phone's window takes most of the strip above it too; on its side the title goes up with the page.
+- **What follows looks out from below:** where "Add as a new …" is not in view, such a list ends in the middle of a row, never at its
+  edge (`listEnd()` in `native_keyboard_keep.js`, in the apps). A list that fits is whole.
+- **The way out** on its side, where the × went up with the title: the keyboard goes (Back on Android), and the × and the buttons are there.
 
-At 320 px with the keyboard up nearly three lines are seen, on its side two.
+At 320 px with the keyboard up two and a half lines are seen, on its side one and a half.
 
 ## The sheet in the apps
 

@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { isTextField, keepDelta, keptFieldOf, keyboardOverlap, OWN_SCROLLER, roomInUse, sheetDelta, sheetOfField, visibleClientTop } from '../native_keyboard_keep.js';
+import { isTextField, keepDelta, keptFieldOf, keyboardOverlap, listEnd, OWN_SCROLLER, roomInUse, sheetDelta, sheetOfField, visibleClientTop } from '../native_keyboard_keep.js';
 import { scrollBehavior } from '../reduced_motion.js';
 
 // The page's glide back once its room is no longer needed, at most
@@ -445,6 +445,20 @@ export default class extends Controller {
         return height > 0 && height <= 80 && room - height - (field.bottom - field.top) >= 160 ? height : 0;
     }
 
+    // Where a list's rows are, from its own top - none where "Add as a new …" sticks to its end
+    rowsOf(content) {
+        const start = content.getBoundingClientRect().top - content.scrollTop;
+        const rows = [...content.querySelectorAll('[data-selectable]')];
+
+        if (rows.some((row) => row.classList.contains('create') && getComputedStyle(row).position === 'sticky')) return [];
+
+        return rows.map((row) => {
+            const { top, bottom } = row.getBoundingClientRect();
+
+            return { top: top - start, bottom: bottom - start, last: row.classList.contains('create') };
+        });
+    }
+
     fit() {
         try {
             const wrapper = this.pickerOf(document.activeElement);
@@ -501,7 +515,9 @@ export default class extends Controller {
             }
 
             // The list down to the keyboard: more than Tom Select's two or three rows, never under the keyboard
-            const room = Math.floor(visibleBottom - dropdown.getBoundingClientRect().top - margin - help);
+            let room = Math.floor(visibleBottom - dropdown.getBoundingClientRect().top - margin - help);
+            // A low window: what follows looks out from below. Not where "Add as a new …" stays in view there itself
+            if (fields) room = listEnd(room, this.rowsOf(content));
             // Two rows are enough to scroll in: an iPhone SE leaves the brands 111 px beside their help line, a phone on its
             // side a window hardly more
             content.style.maxHeight = room >= (this.keepValue || fields ? 64 : 120) ? `${Math.min(room, 480)}px` : '';

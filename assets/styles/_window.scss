@@ -194,13 +194,16 @@
 // what exists is seen above "Add as new" (docs/design-system/windows.md "A list over the keyboard")
 $window-list-typed-in: '.modal-body .ts-wrapper.focus.dropdown-active';
 
-@media (pointer: coarse) {
+// A phone on its side has a low window without the keyboard too: there only while the keyboard is up (under 300px)
+@media (pointer: coarse) and (max-width: 575.98px), (pointer: coarse) and (min-height: 430.02px), (pointer: coarse) and (max-height: 299.98px) {
     @container low-window (max-height: 26rem) {
         .modal-content:has(#{$window-list-typed-in}) .modal-footer {
             display: none;
         }
     }
+}
 
+@media (pointer: coarse) {
     // The smallest phones: the window takes most of the strip above it too
     @media (max-width: 575.98px) {
         @container low-window (max-height: 18.75rem) {

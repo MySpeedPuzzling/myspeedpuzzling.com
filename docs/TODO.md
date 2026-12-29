@@ -84,6 +84,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The stopwatch (`_undoTextZoom()` in `stopwatch_controller.js`) and the app menu (`native_menu_controller.js`) still measure the
   letters themselves: they should read `data-letters` / `--letters` of `<html>`
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `large-letters` goes, the pages of online events get the same
+- [ ] At 200 % letters on 320 px a merge request's page scrolls sideways: the first line of "Always verify"
+      (`templates/admin/_moderation_traps.html.twig`) does not wrap.
 - [ ] In a phone's browser at 200 % the header is wider than the screen, so the whole page scrolls sideways
 - [ ] Letters twice as large on a phone: a window's buttons over the whole width, one under the other, as with normal letters. Every
       window with a form's end in its foot (`form/_end.html.twig`).

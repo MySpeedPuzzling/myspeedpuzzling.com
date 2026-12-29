@@ -187,6 +187,11 @@ class OnlineAdvanceRun
         $this->deviceId = $deviceId;
     }
 
+    public function startedAt(): null|DateTimeImmutable
+    {
+        return $this->startedAtMs === null ? null : new DateTimeImmutable('@' . intdiv($this->startedAtMs, 1000));
+    }
+
     /**
      * Its time is over - with a Done or without (the run was left)
      */

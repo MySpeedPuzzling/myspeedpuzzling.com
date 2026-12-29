@@ -30,7 +30,7 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 /**
  * Accepted runs become official results (docs/features/online-competitions/venue-parts.md §7, step 7): once the round has
  * ended by its own clock - never by its plan - through the official results' one write path, in the name of the host who
- * accepted. Idempotent: a run is released once, and another result standing on the entry is never overwritten, only said on
+ * accepted, marked "Solved offline" (HasOfficialResult::$resultSolvedOfflineAt). Idempotent: a run is released once, and another result standing on the entry is never overwritten, only said on
  * the hosts' page. Called under the participants' lock (ReleaseAdvanceRuns, PublishRoundResults).
  */
 readonly final class AdvanceRunRelease
@@ -136,6 +136,7 @@ readonly final class AdvanceRunRelease
             return $this->failed($run, OnlineAdvanceReleaseProblem::OtherResult, $outcome->reason ?? 'conflict');
         }
 
+        $officialEntry->markSolvedOffline($run->startedAt() ?? $run->createdAt);
         $run->release($now);
         $this->offerFinishPhoto($run);
 

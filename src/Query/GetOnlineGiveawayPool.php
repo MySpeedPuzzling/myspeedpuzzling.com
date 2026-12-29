@@ -26,7 +26,9 @@ use SpeedPuzzling\Web\Results\OnlineGiveawayPoolPerson;
  * Each person comes with `came` (checked in at the venue, or a phone of theirs took part in an online round of the event
  * - an `online_entry` of their entry or, in a pair/team, of their team's) and `finished` (an official finished time in a
  * round of the event - their own entry's or their pair's/team's) and `unofficial` (an accepted unofficial result naming
- * their row - part H; a sender not on the list has no row and is never drawn). OnlineGiveawayPoolRule applies the giveaway's pool,
+ * their row - part H; a sender not on the list has no row and is never drawn), and `offlineOnly`: an official result
+ * solved offline (`result_solved_offline_at`, so never before its round is over) and no round of the event taken part in
+ * live - a check-in alone is none. OnlineGiveawayPoolRule applies the giveaway's pool,
  * its excluded names and its earlier winners. Sorted by participant id: the order the draw stores.
  */
 readonly final class GetOnlineGiveawayPool
@@ -98,6 +100,31 @@ SELECT
         INNER JOIN competition_round r ON r.id = cpr.round_id AND r.competition_id = cp.competition_id
         LEFT JOIN competition_team t ON t.id = cpr.team_id
         WHERE cpr.participant_id = cp.id
+          AND (cpr.result_solved_offline_at IS NOT NULL OR t.result_solved_offline_at IS NOT NULL)
+    ) AS solved_offline,
+    EXISTS (
+        SELECT 1
+        FROM competition_participant_round cpr
+        INNER JOIN competition_round r ON r.id = cpr.round_id AND r.competition_id = cp.competition_id
+        LEFT JOIN competition_team t ON t.id = cpr.team_id
+        WHERE cpr.participant_id = cp.id
+          AND cpr.result_solved_offline_at IS NULL
+          AND t.result_solved_offline_at IS NULL
+          AND (
+              COALESCE(cpr.result_seconds, cpr.result_pieces_placed, t.result_seconds, t.result_pieces_placed) IS NOT NULL
+              OR EXISTS (SELECT 1 FROM online_entry oe WHERE oe.entry_id = cpr.id AND {$ownLive})
+              OR (cpr.team_id IS NOT NULL AND EXISTS (
+                  SELECT 1 FROM competition_participant_round mate INNER JOIN online_entry mate_entry ON mate_entry.entry_id = mate.id
+                  WHERE mate.team_id = cpr.team_id AND {$mateLive}
+              ))
+          )
+    ) AS took_part_live,
+    EXISTS (
+        SELECT 1
+        FROM competition_participant_round cpr
+        INNER JOIN competition_round r ON r.id = cpr.round_id AND r.competition_id = cp.competition_id
+        LEFT JOIN competition_team t ON t.id = cpr.team_id
+        WHERE cpr.participant_id = cp.id
           AND (cpr.result_seconds IS NOT NULL OR t.result_seconds IS NOT NULL)
     ) AS finished,
     EXISTS (
@@ -117,12 +144,13 @@ SELECT
     (array_agg(name ORDER BY participant_id))[1] AS name,
     bool_or(came) AS came,
     bool_or(finished) AS finished,
-    bool_or(unofficial) AS unofficial
+    bool_or(unofficial) AS unofficial,
+    bool_or(solved_offline) AND NOT bool_or(took_part_live) AS offline_only
 FROM rows
 GROUP BY person
 SQL;
 
-        /** @var list<array{participant_id: string, player_id: null|string, name: null|string, came: bool, finished: bool, unofficial: bool}> $rows */
+        /** @var list<array{participant_id: string, player_id: null|string, name: null|string, came: bool, finished: bool, unofficial: bool, offline_only: bool}> $rows */
         $rows = $this->database->fetchAllAssociative($query, [
             'competitionId' => strtolower($competitionId),
             'now' => $now->format('Y-m-d H:i:s'),
@@ -135,6 +163,7 @@ SQL;
             came: (bool) $row['came'],
             finished: (bool) $row['finished'],
             unofficial: (bool) $row['unofficial'],
+            offlineOnly: (bool) $row['offline_only'],
         ), $rows);
 
         usort($people, static fn (OnlineGiveawayPoolPerson $a, OnlineGiveawayPoolPerson $b): int => strcmp($a->participantId, $b->participantId));

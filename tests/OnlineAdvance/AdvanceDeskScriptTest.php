@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\OnlineAdvance;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use SpeedPuzzling\Web\Message\ReleaseAdvanceRuns;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
@@ -14,6 +15,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
@@ -125,7 +127,28 @@ final class AdvanceDeskScriptTest extends WebTestCase
     }
 
     /**
-     * @return array{errors: list<string>, buttons: array<string, array{page: list<string>, question: list<string>}>, rows: int, refs: list<string>, asked: bool, heldEntriesInside: bool, held: null|string, missing: null|string, unchecked: null|string, checkAt: null|string, confirm: null|string}
+     * "Solved offline" beside the name; when it was solved and who checked it instead of the moment it came in
+     */
+    public function testAReleasedResultSaysSolvedOfflineAndWhoCheckedIt(): void
+    {
+        $run = $this->scene->accept($this->scene->sent());
+        self::assertSame([], $this->desk()['offline'], 'held: only the question before publishing knows');
+        $this->scene->roundRan(61);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ReleaseAdvanceRuns(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND));
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $by = self::getContainer()->get(Connection::class)->fetchOne('SELECT name FROM player WHERE id = :id', ['id' => AdvanceRunScene::HOST]);
+        self::assertIsString($by);
+
+        $rows = $this->desk()['offline'];
+        self::assertCount(1, $rows);
+        self::assertStringEndsWith('Arthur Anonymous Solved offline', $rows[0]['name']);
+        $day = $run->startedAt()?->format('j M');
+        self::assertSame("Solved {$day}Checked by {$by}", $rows[0]['entered']);
+        self::assertSame("{$day}, checked by {$by}", $rows[0]['line']);
+    }
+
+    /**
+     * @return array{errors: list<string>, buttons: array<string, array{page: list<string>, question: list<string>}>, rows: int, refs: list<string>, asked: bool, heldEntriesInside: bool, held: null|string, missing: null|string, unchecked: null|string, checkAt: null|string, confirm: null|string, offline: list<array{name: string, entered: string, line: string}>}
      */
     private function desk(string $round = AdvanceRunScene::ROUND): array
     {
@@ -138,7 +161,7 @@ final class AdvanceDeskScriptTest extends WebTestCase
         $process = new Process([$node, __DIR__ . '/../results-desk-page-harness.mjs'], input: (string) $this->browser->getResponse()->getContent());
         $process->mustRun();
 
-        /** @var array{errors: list<string>, buttons: array<string, array{page: list<string>, question: list<string>}>, rows: int, refs: list<string>, asked: bool, heldEntriesInside: bool, held: null|string, missing: null|string, unchecked: null|string, checkAt: null|string, confirm: null|string} $facts */
+        /** @var array{errors: list<string>, buttons: array<string, array{page: list<string>, question: list<string>}>, rows: int, refs: list<string>, asked: bool, heldEntriesInside: bool, held: null|string, missing: null|string, unchecked: null|string, checkAt: null|string, confirm: null|string, offline: list<array{name: string, entered: string, line: string}>} $facts */
         $facts = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame([], $facts['errors']);
         self::assertTrue($facts['asked']);

@@ -90,11 +90,12 @@ SQL, ['leagueId' => $leagueId, 'asOrganiser' => $asOrganiser ? 'true' : 'false']
     {
         $rounds = self::sqlRounds();
 
-        /** @var list<array{id: string, day: string, points: int, events: int, place: null|int, field_size: null|int, unfinished: bool, event_name: string, round_name: null|string, note: null|string, imported: bool, event_key: string, double_key: null|string, double_rank: int, event_slug: null|string, series_slug: null|string, round_slug: null|string, matched_by: null|string, name: string}> $rows */
+        /** @var list<array{id: string, day: string, points: int, events: int, place: null|int, field_size: null|int, unfinished: bool, event_name: string, round_name: null|string, note: null|string, imported: bool, event_key: string, double_key: null|string, double_rank: int, event_slug: null|string, series_slug: null|string, round_slug: null|string, matched_by: null|string, name: string, solved_offline: bool}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 WITH rounds AS MATERIALIZED ({$rounds})
 SELECT pt.id, pt.day, pt.points, pt.events, pt.place, pt.field_size, pt.unfinished, COALESCE(c.name, pt.event_name, '') AS event_name, cr.name AS round_name, pt.note,
-    pt.import_id IS NOT NULL AS imported, COALESCE(r.count_key, '') AS event_key, pt.double_key, pt.double_rank, c.slug AS event_slug, cs.slug AS series_slug, cr.slug AS round_slug, pt.matched_by, pt.name
+    pt.import_id IS NOT NULL AS imported, COALESCE(r.count_key, '') AS event_key, pt.double_key, pt.double_rank, c.slug AS event_slug, cs.slug AS series_slug, cr.slug AS round_slug, pt.matched_by, pt.name,
+    e.result_solved_offline_at IS NOT NULL AS solved_offline
 FROM league_ranking_point pt
 LEFT JOIN rounds r ON r.id = pt.round_id
 LEFT JOIN league_ranking_import i ON i.id = pt.import_id
@@ -126,6 +127,7 @@ SQL, ['leagueId' => $leagueId, 'personId' => $personId, 'asOrganiser' => $asOrga
             $row['matched_by'] !== null ? RankingMatch::from($row['matched_by']) : null,
             $row['name'],
             new RankingLineInput(strtolower($row['id']), $row['day'], $row['points'], $row['events'], $row['event_key'], $row['double_key'], $row['double_rank'], $row['imported']),
+            solvedOffline: $row['solved_offline'],
         ), $rows);
     }
 

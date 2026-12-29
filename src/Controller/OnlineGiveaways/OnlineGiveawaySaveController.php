@@ -85,6 +85,7 @@ final class OnlineGiveawaySaveController extends AbstractController
             repeatWinners: $request->request->getBoolean('repeat_winners'),
             excludedParticipantIds: self::strings($request->request->all('excluded')),
             prizes: $prizes,
+            includeOffline: $request->request->getBoolean('include_offline'),
         ), $competitionId, $this->messageBus, $this->signal, $this->translator, 'online_giveaways.flash.saved');
 
         return $this->backToGiveaways($competitionId, $giveawayId);

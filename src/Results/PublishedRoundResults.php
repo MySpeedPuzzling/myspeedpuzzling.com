@@ -170,6 +170,11 @@ readonly final class PublishedRoundResults
         return $this->linkableTimeIds[$entry->ref->toString()] ?? null;
     }
 
+    public function hasSolvedOffline(): bool
+    {
+        return array_any($this->entries, static fn (PublishedRoundEntry $entry): bool => $entry->solvedOffline);
+    }
+
     public function hasQualified(): bool
     {
         foreach ($this->entries as $entry) {

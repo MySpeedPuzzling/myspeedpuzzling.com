@@ -55,14 +55,14 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  * **Extra time** (docs/features/online-competitions/extra-time.md, only in a round with it): a row's result carries the
  * mark - the official one's column, else OnlineExtraTime's rule over the events read (a finish after the limit, pieces of
  * whoever kept going) - so the places are the official ranking's four groups and nothing jumps at the confirmation; the row
- * says `inExtraTime: true`, only then. While the extra time runs `counts.stillGoing` says how many entries that made
+ * says `inExtraTime: true`, only then; an official one solved offline (venue-parts.md §7) `solvedOffline: true`. While the extra time runs `counts.stillGoing` says how many entries that made
  * contact have neither a finish, nor pieces, nor an "I have not finished" that stands - only then. Nobody still going
  * gets a row: every reader of the rows (the lounge, the publishing) takes a row for done.
  *
  * forget() runs after every write that moves the board (OnlineBoardSignal), before the pages are told: no answer worked out
  * before the commit is given after it (SharedAnswers).
  *
- * @phpstan-type OnlineBoardRow array{ids: list<string>, state: string, place: null|int, seconds: null|int, pieces: null|int, inExtraTime?: true}
+ * @phpstan-type OnlineBoardRow array{ids: list<string>, state: string, place: null|int, seconds: null|int, pieces: null|int, inExtraTime?: true, solvedOffline?: true}
  * @phpstan-type OnlineBoardAnswer array{
  *     roundId: string,
  *     asOfMs: int,
@@ -76,7 +76,7 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  */
 final readonly class OnlineBoard
 {
-    public const string KEY_PREFIX = 'online_board.v4.';
+    public const string KEY_PREFIX = 'online_board.v5.';
     // What `counts` counts: one entry per person in a solo round, per pair / team in the others
     public const string UNIT_PEOPLE = 'people';
     public const string UNIT_PAIRS = 'pairs';
@@ -172,7 +172,7 @@ final readonly class OnlineBoard
         [$fromMs, $toMs] = OnlineReviewAssessment::window($clock);
 
         $counts = ['total' => count($entries), 'ready' => 0, 'joined' => 0, 'finished' => 0, 'unfinished' => 0];
-        /** @var list<array{ids: list<string>, state: string, result: RoundEntryResult, ranked: bool}> $rows */
+        /** @var list<array{ids: list<string>, state: string, result: RoundEntryResult, ranked: bool, solvedOffline?: true}> $rows */
         $rows = [];
         $done = 0;
         $didNotStart = [];
@@ -265,22 +265,23 @@ final readonly class OnlineBoard
                 'seconds' => $rows[$index]['result']->seconds,
                 'pieces' => $rows[$index]['result']->piecesPlaced,
                 ...($rows[$index]['result']->inExtraTime ? ['inExtraTime' => true] : []),
+                ...(isset($rows[$index]['solvedOffline']) ? ['solvedOffline' => true] : []),
             ], $order), ...$withoutResult],
             'didNotStart' => $didNotStart,
         ];
     }
 
     /**
-     * @param array{entryId: string, participantIds: list<string>, resultSeconds: null|int, resultPiecesPlaced: null|int, resultDidNotStart: bool, resultInExtraTime: bool, resultEnteredByPerson: bool, resultEnteredAt: null|DateTimeImmutable, onlineEntryId: null|string, ready: bool, contacted: bool, reviewStatus: null|string, confirmedMomentMs: null|int, autoConfirmed: bool, reportedMeasure: null|string, reportedPieces: null|int, events: list<array{id: string, type: string, device_id: string, client_ms: int, received_at_ms: int, payload: array<string, mixed>, pictures: null|\SpeedPuzzling\Web\Value\OnlineFinishPictures}>} $entry
+     * @param array{entryId: string, participantIds: list<string>, resultSeconds: null|int, resultPiecesPlaced: null|int, resultDidNotStart: bool, resultInExtraTime: bool, resultSolvedOffline: bool, resultEnteredByPerson: bool, resultEnteredAt: null|DateTimeImmutable, onlineEntryId: null|string, ready: bool, contacted: bool, reviewStatus: null|string, confirmedMomentMs: null|int, autoConfirmed: bool, reportedMeasure: null|string, reportedPieces: null|int, events: list<array{id: string, type: string, device_id: string, client_ms: int, received_at_ms: int, payload: array<string, mixed>, pictures: null|\SpeedPuzzling\Web\Value\OnlineFinishPictures}>} $entry
      * @param array{confirmation: string, cameraMode: string, piecesTotal: null|int, resultsPublished: bool} $round
-     * @return null|array{ids: list<string>, state: string, result: RoundEntryResult, ranked: bool}
+     * @return null|array{ids: list<string>, state: string, result: RoundEntryResult, ranked: bool, solvedOffline?: true}
      */
     private static function rowOf(array $entry, array $round, RoundClock $clock, null|int $fromMs, null|int $toMs, bool $review, int $nowMs): null|array
     {
         $official = RoundEntryResult::fromColumns($entry['resultSeconds'], $entry['resultPiecesPlaced'], $entry['resultDidNotStart'], $entry['resultInExtraTime']);
 
         if ($official->isFinished() || $official->isUnfinished()) {
-            return ['ids' => $entry['participantIds'], 'state' => self::OFFICIAL, 'result' => $official, 'ranked' => true];
+            return ['ids' => $entry['participantIds'], 'state' => self::OFFICIAL, 'result' => $official, 'ranked' => true, ...($entry['resultSolvedOffline'] ? ['solvedOffline' => true] : [])];
         }
 
         if ($official->didNotStart || $entry['onlineEntryId'] === null || $fromMs === null || $clock->startedAtMs === null) {

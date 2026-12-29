@@ -43,6 +43,8 @@ readonly final class CompetitorPageEntry implements \JsonSerializable
         // within it - the round page's (OfficialEntrantsView)
         public null|RoundDivision $division = null,
         public null|int $divisionRank = null,
+        // The result shown was solved offline (online-competitions/venue-parts.md §7)
+        public bool $solvedOffline = false,
     ) {
     }
 

@@ -974,6 +974,9 @@
   @media (min-width: 992px) { margin-top: -1.75rem; }
 }
 
+// The page after a relax or an unfinished one is no grid: the same room above the line there
+.rp-saved .puzzle-misses { margin-top: .75rem; }
+
 // "Add to my collection" has a little more room behind its wide icon, but not in a column with the others
 .rp-next > span .own-icon {
   margin-right: calc(.25rem + .125em);

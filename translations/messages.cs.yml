@@ -14678,7 +14678,7 @@ puzzles_needing_improvement:
     scan:
         button: "Naskenovat kód"
         added: "Díky! Čárový kód %code% je teď u tohoto puzzle."
-        karma: "+1 karma"
+        karma: "+1 karma"
         proposed: "Díky! Čárový kód %code% je navržený - zkontroluje ho moderátor."
         already_assigned: "Tenhle čárový kód už má v databázi jiné puzzle. Pokud jde o stejné puzzle, nahlas ho jako duplikát."
         invalid: "Tohle nevypadá jako čárový kód puzzle - zkus to prosím znovu."

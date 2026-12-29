@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Native;
 
+use SpeedPuzzling\Web\Services\Native\NativeSideMenu;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -24,8 +25,11 @@ final class NativeSideMenuController extends AbstractController
     )]
     public function __invoke(Request $request): Response
     {
+        $userAgent = (string) $request->headers->get('User-Agent', '');
+
         $response = $this->render('native/side_menu.html.twig', [
-            'app_version' => PlatformDetector::appVersionWithBuild((string) $request->headers->get('User-Agent', '')),
+            'app_version' => PlatformDetector::appVersionWithBuild($userAgent),
+            'is_lifted' => NativeSideMenu::isLiftedIn($userAgent),
         ]);
         $response->headers->set('X-Robots-Tag', 'noindex');
 

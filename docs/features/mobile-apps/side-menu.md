@@ -14,7 +14,7 @@ page of the menu, its ☰ and the switch. For everybody whose app has it, from 1
 | ☰ | the `button` component's first button: `id: menu`, `side: left`, `style: side-menu`. On Home, Puzzles, Community and Me (for a guest also the pages that ask to sign in there), never on Add. The app hides it where the same page was opened further inside |
 | Width | what shows: 80 % of the screen, at most 340 px. 256 at 320, 288 at 360, 312 at 390 |
 | Room at the bars | the page leaves `env(safe-area-inset-top / -bottom)`; on Android the app does and both are 0 |
-| Ground | `$gray-200`, the colour the app paints before the page is there |
+| Ground | the colour the app paints before the page is there and behind the clock: "In the dark" below |
 | Loading | the app keeps it loaded and loads it again after signing in, signing out and a change of the language. The page sends nothing for that |
 | A tap | a normal address, the app opens it on the tab in front. Never `/native/tab/…` |
 | Language | chosen here: the menu comes back in it and `app-language` tells the app, which then loads its tabs again |
@@ -26,7 +26,19 @@ page and loads again after signing in, so with the site's layout it would swallo
 use up an announcement shown once and hold one more live connection. `NativeSideMenuTest` keeps them out.
 
 It turns dark with the site ([dark-mode.md](../dark-mode.md)): the same dark sheet in its head and the same word to the shell about the
-chosen look, both only while the look is open for the person. Its ground is `$menu-ground` (`_side-menu.scss`): `#f3f5f9`, in the dark `#0b1020`.
+chosen look, both only while the look is open for the person.
+
+### In the dark
+
+The app paints the menu's ground too, so the page has to have the colour of the version that asks (`NativeSideMenu::LIFTED_FROM_APP_VERSION`,
+`is-lifted` on `<body>`, the values in `dark.scss`):
+
+| App | Ground, light | Ground, dark | Cards, dark | Pressed card |
+|---|---|---|---|---|
+| up to 1.4.0 | `#f3f5f9` | `#0b1020` | `#1c243a` | `$fill` |
+| from 1.4.1 | the same | `#1c243a` | `#29324c` | `#353e59` |
+
+From 1.4.1 the app also dims the page beside the menu more and draws a fine line along its round side (Jan's pick, 2026-12-28).
 
 **Large letters:** it measures them by itself (`_letter_size.html.twig`, native-chrome.md "Large letters: one place that knows them"). The
 languages then stand two in a row or one under another, at least 44 / 48 px high, the lines lose their arrow and their glyphs stay

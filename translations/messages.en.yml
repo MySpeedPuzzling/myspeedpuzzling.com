@@ -18317,6 +18317,16 @@ competition_display:
             division: "This event has no division with the same name, so the whole round is shown instead."
             results: "It shows results once they are published."
             pictures: "A picture could not be found and was left out."
+    to_event:
+        open: "Use at another event"
+        title: "Use “%name%” at another event"
+        none_title: "No other event is coming up"
+        none: "Your events that are still to come are listed here."
+        copy: "Copy there"
+        live_there: "Show results before they are published there too"
+        added: "“%name%” is now at %event% too."
+        limit_reached: "%event% already has %max% displays. An event can have no more."
+        full: "All %max% displays are used."
     preset:
         group_any: "Screen or overlay"
         blank: "Blank"

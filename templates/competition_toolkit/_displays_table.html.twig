@@ -1,7 +1,7 @@
 {#
     An event's displays (D-displays-overlays.md §8.1) - in the toolkit's Displays line and on the displays page.
     Variables: displays (list<CompetitionDisplayOverview>), rounds (list<CompetitionRoundForManagement>), displays_return
-    (where the row buttons come back to), displays_return_title (that page's name, for "Back to …" on the settings page).
+    (where the row buttons come back to), has_other_events ("Use at another event"), displays_return_title (that page's name, for "Back to …" on the settings page).
     The link is the display's capability - organisers only.
 #}
 {% set round_names = {} %}
@@ -49,6 +49,7 @@
                                     <button type="submit" class="mng-menu-item" data-display-duplicate><i class="bi bi-copy" aria-hidden="true"></i>{{ 'competition_display.list.duplicate'|trans }}</button>
                                 </form>
                             </li>
+                            {% if has_other_events %}<li><a href="{{ path('competition_display_to_event', {displayId: display.id}) }}" class="mng-menu-item" data-display-to-event-link>{{ own_icon('event', 'line', 'bi') }}{{ 'competition_display.to_event.open'|trans }}</a></li>{% endif %}
                             <li>
                                 <form method="post" action="{{ path('regenerate_competition_display_token', {displayId: display.id}) }}"
                                       data-mng-confirm="{{ 'competition_toolkit.tools.new_link_question'|trans({'%name%': display.name}) }}" data-mng-confirm-text="{{ 'competition_toolkit.tools.new_link_text'|trans }}" data-mng-confirm-yes="{{ 'competition_display.list.new_link'|trans }}">

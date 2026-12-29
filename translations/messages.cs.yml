@@ -18065,6 +18065,16 @@ competition_display:
             division: "Tato událost nemá divizi se stejným názvem, proto se místo ní ukazuje celé kolo."
             results: "Výsledky ukáže, až budou zveřejněné."
             pictures: "Jeden z obrázků se nenašel a chybí."
+    to_event:
+        open: "Použít u jiné události"
+        title: "Použít „%name%“ u jiné události"
+        none_title: "Žádná jiná událost tě nečeká"
+        none: "Tady najdeš své události, které teprve budou."
+        copy: "Zkopírovat tam"
+        live_there: "I tam ukazovat výsledky před zveřejněním"
+        added: "„%name%“ je teď i u události %event%."
+        limit_reached: "Událost %event% už má %max% zobrazení. Víc jich mít nemůže."
+        full: "Všech %max% zobrazení je využito."
     preset:
         group_any: "Obrazovka nebo overlay"
         blank: "Prázdné"

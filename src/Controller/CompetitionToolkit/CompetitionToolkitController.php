@@ -145,6 +145,7 @@ final class CompetitionToolkitController extends AbstractController
             // Displays & overlays: the card's own forms post to their controllers and come back here
             'displays' => $displays,
             'other_displays' => $this->competitionDisplaysPage->displaysOfOtherEvents($competitionId, count($displays)),
+            'has_other_events' => $displays !== [] && $this->competitionDisplaysPage->hasOtherEvents($competitionId),
             'add_display_form' => $this->competitionDisplaysPage->addForm($request, $competitionId, $request->getRequestUri())->createView(),
             'displays_return' => $request->getRequestUri(),
             // Standings & bracket: the list, managed on competition_standings_manage

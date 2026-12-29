@@ -11,7 +11,7 @@
             <div>
                 <div class="mng-row-title">{{ item.name }}</div>
                 <ul class="mng-facts mng-facts--small">
-                    <li>{{ item.seriesName is not null ? item.seriesName ~ ' · ' : '' }}{{ item.eventName }}{% if item.isDraft %} {{ include('_label.html.twig', {kind: 'draft'}, with_context = false) }}{% endif %}</li>
+                    <li>{{ item.seriesName is not null ? item.seriesName ~ "\xC2\xA0· " : '' }}{{ item.eventName }}{% if item.isDraft %} {{ include('_label.html.twig', {kind: 'draft'}, with_context = false) }}{% endif %}</li>
                     {% if item.dateFrom is not null %}<li>{{ item.dateFrom|events_date('yMMMEd') }}</li>{% endif %}
                     <li>{{ ('competition_display.kind.' ~ item.kind.value)|trans }}</li>
                     <li><span class="visually-hidden">{{ 'competition_display.form.locale'|trans }}: </span>{{ item.locale|upper }}</li>

@@ -18058,6 +18058,16 @@ competition_display:
             division: "このイベントには同じ名前の部門がないため、ラウンド全体を表示します。"
             results: "結果は公開後に表示されます。"
             pictures: "見つからない画像があったため、省かれました。"
+    to_event:
+        open: "別のイベントで使う"
+        title: "「%name%」を別のイベントで使う"
+        none_title: "今後の別のイベントはありません"
+        none: "これから開催されるあなたのイベントがここに表示されます。"
+        copy: "そこへコピー"
+        live_there: "そこでも公開前の結果を表示する"
+        added: "「%name%」を%event%でも使えるようになりました。"
+        limit_reached: "%event%にはすでに%max%個のディスプレイがあります。これ以上は追加できません。"
+        full: "%max%個のディスプレイをすべて使用中です。"
     preset:
         group_any: "画面またはオーバーレイ"
         blank: "空白"

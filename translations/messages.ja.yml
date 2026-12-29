@@ -26144,6 +26144,10 @@ online_stage:
     preview_off_air: "オフエア中です。主催者の声は誰にも聞こえません。スライド、結果、休憩は表示されたままです。"
     preview_muted: "ミュート中"
     results_own_round: "各スマートフォンには、その人のラウンドの結果が表示されます。"
+    clock:
+        ended_by_stop: "「今すぐ終了」で終了"
+        ended_by_limit: "制限時間により終了"
+        extra_ended: "延長時間は終了しました"
     counts:
         before: "準備完了: %total%人中%ready%人"
         running: "挑戦中: %solving%人 · 完成: %total%人中%finished%人"

@@ -137,7 +137,7 @@ final class OnlineStageController extends AbstractController
     }
 
     /**
-     * What templates/online_stage/_clock.html.twig draws - the control room's own state and reveal list of the round
+     * What templates/online_stage/_clock.html.twig draws - the round's clock without anybody of it (OnlineLiveState::forClock()) and the control room's reveal list
      * (OnlineControlRoomController), null for a round whose online timing is gone
      *
      * @return null|array{round: CompetitionRound, online_round: OnlineRound, state: array<string, mixed>, csrf_token_id: string, reveal: array<mixed>, reveal_hash: null|string, reveal_unboxed: array<mixed>}
@@ -155,9 +155,7 @@ final class OnlineStageController extends AbstractController
         return [
             'round' => $round,
             'online_round' => $onlineRound,
-            // Without the people: the card draws a clock, and who solved in advance is said on the control room only
-            // (venue-parts.md §7 "The secret")
-            'state' => [...$this->onlineLiveState->forRound($round, $onlineRound), 'participants' => []],
+            'state' => $this->onlineLiveState->forClock($round, $onlineRound),
             'csrf_token_id' => AbstractRoundStopwatchController::CSRF_TOKEN_ID,
             'reveal' => $reveal,
             'reveal_hash' => $reveal !== [] ? SecretRevealPreview::stopwatchStartHash($reveal, $round) : null,

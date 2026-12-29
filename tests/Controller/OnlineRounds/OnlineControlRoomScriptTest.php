@@ -58,8 +58,6 @@ final class OnlineControlRoomScriptTest extends WebTestCase
         $stage = $browser->request('GET', self::STAGE_PAGE);
         self::assertResponseIsSuccessful();
         self::assertSame($waitingHash, $stage->filter('turbo-frame#online-stage-clock #online-control-reveal')->attr('data-reveal-hash'));
-        // Nobody of the round stands in the page: its list says who solved in advance (AdvanceRunSecrecyTest)
-        self::assertStringContainsString('"participants":[]', $stage->filter('#online-stage-clock [data-online-control-target="initialState"]')->text());
         $stagePage = (string) $browser->getResponse()->getContent();
         // The same round's Round Stopwatch, drawn before the start
         $browser->request('GET', '/en/manage-round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO);
@@ -107,6 +105,10 @@ final class OnlineControlRoomScriptTest extends WebTestCase
         ]);
         self::assertSame([], $results['errors']);
 
+        // A double tap never undoes itself: "Start in 10 s" and "Cancel the start" take each other's place, so the new one
+        // rests - one request a double tap, and after the rest it works. The same for a start another host made
+        $doubleTaps = [[['schedule'], true, false], [['cancel'], true, false], true];
+
         // The Stage page's card runs the control room's own start: the reveal goes with it, "Cancel the start" stands in
         // its place, "Test start" keeps the puzzle secret; "End now" is not here, and no phase breaks without the list
         $waits = ['screen' => 'waiting', 'buttons' => ['startInTen', 'testStart'], 'ticked' => true, 'errors' => 0];
@@ -126,6 +128,8 @@ final class OnlineControlRoomScriptTest extends WebTestCase
             'reset' => 'waiting',
             'refused' => true,
             'accepted' => null,
+            'doubleTaps' => $doubleTaps,
+            'phones' => '12 of 14 phones reporting back have the start',
             'errorsAfterRemoval' => 0,
         ], $results['stage']);
 
@@ -188,6 +192,7 @@ final class OnlineControlRoomScriptTest extends WebTestCase
             'resetAfterRun' => $ticked,
             'refused' => [...$unticked, 'disabled' => true, 'helpSays' => '', 'sent' => $revealed],
             'refusedThenCancelled' => [...$unticked, 'disabled' => true, 'helpSays' => ''],
+            'doubleTaps' => $doubleTaps,
         ], $results['reveal']);
         self::assertStringContainsString('Reset', (string) $waiting->filter('[data-action="online-control#testStart"]')->attr('data-confirm'));
 

@@ -26152,6 +26152,10 @@ online_stage:
     preview_off_air: "Mimo vysílání - pořadatele nikdo neslyší. Snímky, výsledky a přestávky se ukazují dál."
     preview_muted: "Ztlumený mikrofon"
     results_own_round: "Každý telefon ukazuje výsledky svého kola."
+    clock:
+        ended_by_stop: "Zastaveno tlačítkem „Ukončit hned“"
+        ended_by_limit: "Zastavil to časový limit"
+        extra_ended: "Prodloužení skončilo"
     counts:
         before: "Připraveno: %ready% z %total%"
         running: "Skládá: %solving% · Hotovo: %finished% z %total%"

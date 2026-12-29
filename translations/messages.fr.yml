@@ -26148,6 +26148,10 @@ online_stage:
     preview_off_air: "Hors antenne : personne n'entend les animateurs. Diapositives, résultats et pauses restent affichés."
     preview_muted: "Micro coupé"
     results_own_round: "Chaque téléphone affiche les résultats de sa propre manche."
+    clock:
+        ended_by_stop: "Arrêt par « Terminer maintenant »"
+        ended_by_limit: "Arrêt à la limite de temps"
+        extra_ended: "Le temps additionnel est terminé"
     counts:
         before: "Prêts : %ready% sur %total%"
         running: "En train de résoudre : %solving% · Terminé : %finished% sur %total%"

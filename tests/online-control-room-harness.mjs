@@ -53,7 +53,23 @@ async function open(html, { prepareState = null } = {}) {
     globalThis.EventSource = window.EventSource = class { addEventListener() {} removeEventListener() {} close() {} };
     window.addEventListener('error', (event) => errors.push(String(event.error ?? event.message)));
 
-    const page = { window, posts: [], answer: () => ({ status: 500, body: {} }) };
+    const page = { window, posts: [], answer: () => ({ status: 500, body: {} }), holdRest: false, rests: [] };
+    // The second a button rests in the place just pressed (REST_MS) - over at once, or when the harness says so
+    const later = window.setTimeout.bind(window);
+    window.setTimeout = (task, ms, ...more) => {
+        if (ms !== 1000) {
+            return later(task, ms, ...more);
+        }
+
+        if (page.holdRest) {
+            page.rests.push(task);
+        } else {
+            queueMicrotask(task);
+        }
+
+        return 0;
+    };
+    page.rested = () => page.rests.splice(0).forEach((task) => task());
     const room = window.document.querySelector('[data-controller~="online-control"]');
     const urls = JSON.parse(room.dataset.onlineControlUrlsValue);
     const routes = new Map([[urls.schedule, 'schedule'], [urls.cancel, 'cancel'], [urls.stop, 'stop']]);
@@ -85,6 +101,41 @@ async function open(html, { prepareState = null } = {}) {
     page.stop = () => application.stop();
 
     return page;
+}
+
+/**
+ * A finger that taps twice: "Start in 10 s" and "Cancel the start" take each other's place, so the second tap lands on the
+ * other one. What each tap sent, whether the new button rests, and that it works after its rest - also when the start came
+ * from another host's page
+ */
+async function doubleTaps(page) {
+    const doc = page.window.document;
+    const start = doc.querySelector('[data-action="online-control#startInTen"]');
+    const cancel = doc.querySelector('[data-action="online-control#cancelStart"]');
+    const sent = [];
+    const twice = async (first, second) => {
+        const before = page.posts.length;
+        first.click();
+        await settle();
+        const rests = second.disabled && second.closest('[hidden]') === null;
+        second.click();
+        await settle();
+        sent.push([page.posts.slice(before).map(({ route }) => route), rests]);
+        page.rested();
+        sent.at(-1).push(second.disabled);
+    };
+    page.holdRest = true;
+    page.answer = (route) => ({ status: 200, body: { stopwatch: route === 'schedule' ? clock(page, 'scheduled', Date.now() + 9000) : clock(page, null) } });
+    await twice(start, cancel);
+    await twice(cancel, start);
+    page.controller.received(clock(page, 'scheduled', Date.now() + 9000));
+    sent.push(cancel.disabled);
+    page.rested();
+    page.holdRest = false;
+    cancel.click();
+    await settle();
+
+    return sent;
 }
 
 /**
@@ -240,6 +291,7 @@ if (pages.reveal) {
     await settle();
     steps.refusedThenCancelled = look();
 
+    steps.doubleTaps = await doubleTaps(page);
     page.stop();
     results.reveal = steps;
 }
@@ -620,6 +672,15 @@ if (pages.stage) {
     page.answer = () => ({ status: 200, body: { stopwatch: clock(page, 'scheduled', Date.now() + 9000) } });
     await press('startInTen');
     steps.accepted = problem();
+    page.answer = () => ({ status: 200, body: { stopwatch: clock(page, null) } });
+    doc.querySelector('[data-action="online-control#cancelStart"]').click();
+    await settle();
+    steps.doubleTaps = await doubleTaps(page);
+    // The numbers alone, as the page's own answer has them (event_round_clock)
+    page.controller.received(clock(page, 'scheduled', Date.now() + 9000));
+    page.controller.state = { ...page.controller.state, startReach: { have: 12, present: 14 } };
+    page.controller.renderGrid();
+    steps.phones = doc.querySelector('[data-online-control-target="startReach"]').textContent;
     page.room.remove();
     await settle();
     steps.errorsAfterRemoval = errors.length;

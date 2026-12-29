@@ -26414,6 +26414,10 @@ online_stage:
     preview_off_air: "Off air - nobody hears the hosts. Slides, results and breaks still show."
     preview_muted: "Muted"
     results_own_round: "Each phone shows the results of its own round."
+    clock:
+        ended_by_stop: "Stopped with \"End now\""
+        ended_by_limit: "Stopped by the time limit"
+        extra_ended: "The extra time is over"
     counts:
         before: "Ready: %ready% of %total%"
         running: "Solving: %solving% · Finished: %finished% of %total%"

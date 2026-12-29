@@ -1162,14 +1162,45 @@ $online-danger: #b92740;
         font-size: 2rem;
     }
 
-    // On a phone "Cancel the start" fits beside the clock too, as "Start in 10 s" did
+    // On a phone one height in every phase and language: what stands below (Join the stage, Mute) never moves in the ten
+    // seconds before GO. The button keeps the place beside the clock, in two lines where its words are long; under them
+    // always two lines, a longer text is cut
     @media (max-width: 575.98px) {
         &__line {
-            column-gap: .25rem;
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            gap: 0 .5rem;
+            height: 3rem;
 
             .btn {
-                padding-inline: .75rem;
+                display: block;
+                max-width: 100%;
+                min-height: 2.75rem;
+                margin-inline-start: auto;
+                padding: .25rem .75rem;
+                line-height: 1.15;
+                white-space: normal;
             }
+        }
+
+        &__words {
+            display: -webkit-box;
+            height: 3rem;
+            overflow: hidden;
+            font-size: .875rem;
+            line-height: 1.5rem;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+
+            > * {
+                margin-inline-end: .375rem;
+            }
+        }
+    }
+
+    @media (max-width: 359.98px) {
+        .online-control-clock-digits {
+            font-size: 1.75rem;
         }
     }
 

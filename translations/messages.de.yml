@@ -26152,6 +26152,10 @@ online_stage:
     preview_off_air: "Nicht auf Sendung - niemand hört die Gastgeber. Folien, Ergebnisse und Pausen werden weiter gezeigt."
     preview_muted: "Stummgeschaltet"
     results_own_round: "Jedes Telefon zeigt die Ergebnisse seiner eigenen Runde."
+    clock:
+        ended_by_stop: "Mit „Jetzt beenden“ gestoppt"
+        ended_by_limit: "Durch das Zeitlimit beendet"
+        extra_ended: "Die Nachspielzeit ist um"
     counts:
         before: "Bereit: %ready% von %total%"
         running: "Am Puzzeln: %solving% · Fertig: %finished% von %total%"

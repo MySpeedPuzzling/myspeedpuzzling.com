@@ -26155,6 +26155,10 @@ online_stage:
     preview_off_air: "Fuera del aire: nadie oye a los anfitriones. Las diapositivas, los resultados y las pausas se siguen mostrando."
     preview_muted: "Silenciado"
     results_own_round: "Cada teléfono muestra los resultados de su propia ronda."
+    clock:
+        ended_by_stop: "Detenida con «Finalizar ahora»"
+        ended_by_limit: "Detenida por el límite de tiempo"
+        extra_ended: "El tiempo extra terminó"
     counts:
         before: "Listos: %ready% de %total%"
         running: "Resolviendo: %solving% · Terminados: %finished% de %total%"

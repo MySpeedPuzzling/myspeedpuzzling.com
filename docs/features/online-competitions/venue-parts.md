@@ -1822,9 +1822,13 @@ round has puzzles waiting for it.
   several rounds the others are links in the card.
 - **A frame of its own** (`online-stage-clock`): another round changes the card only, the host stays on air. The frame is
   rendered without a clock too - an answer without it would load the whole page.
-- **Nobody in the page**: the card's first state goes without the people - the control room's list says who solved in advance
-  (§7 "The secret"), and that stays on the control room's page. How many phones hold the start comes with the poll.
-- It polls the whole `online_live` answer for one card, as the control room does; the Stage page has a second poll then.
+- **Nobody in the page nor in its poll**: hosts share this page on a screen, and the control room's list says who solved in
+  advance (§7 "The secret"). The card reads its own answer, `event_round_clock` (`OnlineLiveState::forClock()`): the clock and
+  how many phones hold the start, numbers only - "Not yet: names" stays in the control room.
+- **A double tap never undoes itself**: "Start in 10 s" and "Cancel the start" stand in one place, so whichever comes rests
+  for a second (`online_control_controller.js` `REST_MS`) - in the control room too, and when another host started.
+- **One height on phones** in every phase and language: "Join the stage" and "Mute" below never move in the ten seconds
+  before GO.
 
 ### As built: A4 - the Stage and the Lounge video for simple-timer rounds (2026-12-24, branch `online-stage-simple-timer`)
 

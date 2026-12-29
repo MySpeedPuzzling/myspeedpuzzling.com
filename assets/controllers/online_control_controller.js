@@ -29,6 +29,9 @@ const STALE_AFTER_MS = 10000;
 const BACKOFF_MS = [5000, 10000, 20000, 30000];
 // The rows stay where they are while one is open and this long after a touch - nothing moves under a finger
 const HOLD_ORDER_MS = 3000;
+// "Start in 10 s" and "Cancel the start" take each other's place: the new one rests this long, so the second half of a
+// double tap never undoes the first - also when the start came from another host's page
+const REST_MS = 1000;
 
 /**
  * The control room of an online round (templates/online_rounds/control.html.twig, docs/features/online-competitions/
@@ -53,7 +56,8 @@ const HOLD_ORDER_MS = 3000;
  *   on a tap; whoever needs help first, the finished folded at the end, the order held while a row is open or touched.
  *   Drawing only - what is read and sent is the same with rows and with cards.
  * - On the hosts' Stage page (templates/online_stage/_clock.html.twig) the same controller has the clock and the start only:
- *   no `grid` target, so no list, counts or filters - one start logic for both pages.
+ *   no `grid` target, so no list, counts or filters - one start logic for both pages. Its answer (`event_round_clock`) has
+ *   nobody of the round in it: that page is shared on a screen.
  */
 export default class extends Controller {
     static targets = ['initialState', 'statusBadge', 'clock', 'clockLine', 'startReach', 'startAt', 'notice', 'presence', 'counts', 'updated', 'grid', 'empty', 'endDialog', 'actionButton', 'revealCheckbox', 'bar', 'summary', 'reviewCount', 'endedPublish', 'endedReview'];
@@ -97,6 +101,7 @@ export default class extends Controller {
         this.filter = 'all';
         this.tiles = new Map();
         this.busy = false;
+        this.resting = false;
         this.polling = null;
         this.failures = 0;
         this.lastAnswerAt = Date.now();
@@ -191,6 +196,7 @@ export default class extends Controller {
         this.video = null;
         window.clearInterval(this.renderTimer);
         window.clearTimeout(this.pollTimer);
+        window.clearTimeout(this.restTimer);
         document.removeEventListener('visibilitychange', this.onVisibility);
         this.puzzle?.stop();
         this.events.close();
@@ -364,7 +370,7 @@ export default class extends Controller {
 
     startInTen() {
         // A second press while the first one is on its way: no question, nothing sent (act() would drop it anyway)
-        if (this.busy) {
+        if (this.busy || this.resting) {
             return;
         }
 
@@ -378,7 +384,7 @@ export default class extends Controller {
     scheduleAt(event) {
         event.preventDefault();
 
-        if (this.busy) {
+        if (this.busy || this.resting) {
             return;
         }
 
@@ -402,7 +408,7 @@ export default class extends Controller {
      * after its own question (it says a Reset comes before the real start)
      */
     testStart(event) {
-        if (this.busy) {
+        if (this.busy || this.resting) {
             return;
         }
 
@@ -459,7 +465,7 @@ export default class extends Controller {
      * `{stopwatch}` taken at once, `{error}` said on the page; then the state again.
      */
     async act(url, fields, doneKey) {
-        if (this.busy) {
+        if (this.busy || this.resting) {
             return;
         }
 
@@ -746,6 +752,10 @@ export default class extends Controller {
         const phase = extraPhase(view);
 
         if (phase !== this.shownPhase) {
+            if (this.shownPhase !== null && (phase === 'waiting') !== (this.shownPhase === 'waiting')) {
+                this.rest();
+            }
+
             this.shownPhase = phase;
             this.statusBadgeTarget.textContent = this.t(`status_${phase}`);
             this.statusBadgeTarget.className = `mng-pill online-control-state online-control-state--${phase}`;
@@ -839,8 +849,19 @@ export default class extends Controller {
 
     renderBusy() {
         for (const button of this.actionButtonTargets) {
-            button.disabled = this.busy;
+            button.disabled = this.busy || this.resting;
         }
+    }
+
+    /** Another button stands in the place just pressed (REST_MS) */
+    rest() {
+        this.resting = true;
+        this.renderBusy();
+        window.clearTimeout(this.restTimer);
+        this.restTimer = window.setTimeout(() => {
+            this.resting = false;
+            this.renderBusy();
+        }, REST_MS);
     }
 
     renderStatus() {
@@ -983,7 +1004,8 @@ export default class extends Controller {
             this.startKnown = { startedAtMs: round.startedAtMs, since: performance.now() };
         }
 
-        const reach = startReach(views.map(({ participant, view }) => ({ name: participant.name, view })));
+        // The Stage page's answer has the numbers alone (event_round_clock): no names there
+        const reach = this.state.startReach ? { ...this.state.startReach, missing: [] } : startReach(views.map(({ participant, view }) => ({ name: participant.name, view })));
         let text = this.t('start_reach', { have: reach.have, present: reach.present });
 
         if (reach.missing.length > 0 && performance.now() - this.startKnown.since >= NAME_MISSING_AFTER_MS) {

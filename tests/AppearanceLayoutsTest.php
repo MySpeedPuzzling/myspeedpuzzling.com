@@ -26,7 +26,6 @@ final class AppearanceLayoutsTest extends KernelTestCase
     private const array LIGHT_BY_ADDRESS = [
         'puzzled/story.html.twig' => ['puzzled_story', 'puzzled_public'],
         'collections/labels.html.twig' => ['collection_labels'],
-        'collections/print.html.twig' => ['collection_print'],
         'league_manage/puzzle_plan_print.html.twig' => ['league_puzzle_plan_print'],
         'organizer_guide.html.twig' => ['organizer_guide'],
         'live_results/_layout.html.twig' => ['live_results', 'live_results_shell'],

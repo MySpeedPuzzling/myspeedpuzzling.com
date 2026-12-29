@@ -133,8 +133,7 @@
             {% endif %}
         {% endblock %}
 
-        {# Not again on an error page inside the site (assets/error_page.js) #}
-        {{ encore_entry_script_tags('app', attributes = {'data-turbo-eval': 'false'}) }}
+        {# Not again on an error page inside the site (assets/error_page.js) #}{{ encore_entry_script_tags('app', attributes = {'data-turbo-eval': 'false'}) }}
 
         <!-- JSON-LD Structured Data -->
         {% block json_ld %}

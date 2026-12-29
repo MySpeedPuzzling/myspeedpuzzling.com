@@ -33,9 +33,21 @@ function bringStyles(from, to) {
 
     from.querySelectorAll(STYLES).forEach((element) => {
         if (!there.has(styleOf(element))) {
+            there.add(styleOf(element));
             to.append(element.cloneNode(true));
         }
     });
+    // The new head declares the site's font anew, and `optional` never waits: the letters would stay the system's until the
+    // next full load. The same faces once more, after it, wait the moment the browser's cache takes. Only the faces: the
+    // rest of that style hides the page until the stylesheet after it is there
+    const faces = [...to.querySelectorAll('style')].flatMap(({ textContent }) => textContent.match(/@font-face\s*{[^}]*font-display:\s*optional[^}]*}/g) ?? []);
+    const waiting = faces.join('').replace(/font-display:\s*optional/g, 'font-display:block');
+
+    if (waiting !== '' && !there.has(waiting)) {
+        const style = to.ownerDocument.createElement('style');
+        style.textContent = waiting;
+        to.append(style);
+    }
 }
 
 export function installErrorPage(win = window, loadInFull = () => win.location.reload()) {

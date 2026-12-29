@@ -11,12 +11,13 @@ use Symfony\Component\Process\Process;
 /**
  * A link or a form inside the site that ends at an error page (assets/error_page.js), with the real Turbo: our bundle runs
  * once per document, whatever the visitor meets. Turbo alone runs it again with every error page - two sessions, two of every
- * controller - and drops the styles that were loaded later. Only Turbo's public events and attributes are used; this test
+ * controller - and drops the styles that were
+ * loaded later and the site's letters (`font-display: optional`). Only Turbo's public events and attributes are used; this test
  * fails when a new version changes one of them. The tags of the real pages: ErrorPagesTest.
  */
 final class ErrorPageScriptTest extends TestCase
 {
-    private const array ONCE = ['runs' => 1, 'late' => 2, 'loads' => 0];
+    private const array ONCE = ['runs' => 1, 'late' => 2, 'waits' => 1, 'loads' => 0];
 
     public function testAnErrorPageRunsNoScriptAgainAndKeepsTheStyles(): void
     {
@@ -33,7 +34,7 @@ final class ErrorPageScriptTest extends TestCase
     {
         foreach (['/deployed', '/nothing'] as $address) {
             self::assertSame(
-                ['link' => ['title' => 'List', 'at' => $address, 'runs' => 1, 'late' => 0, 'loads' => 1]],
+                ['link' => ['title' => 'List', 'at' => $address, 'runs' => 1, 'late' => 0, 'waits' => 0, 'loads' => 1]],
                 $this->walk($address),
                 $address,
             );
@@ -44,16 +45,16 @@ final class ErrorPageScriptTest extends TestCase
     public function testSomebodyElsesErrorPageIsShownAndTheNextLinkLoadsInFull(): void
     {
         self::assertSame([
-            'link' => ['title' => '502', 'at' => '/gateway', 'runs' => 1, 'late' => 0, 'loads' => 0],
-            'on' => ['title' => '502', 'at' => '/gateway', 'runs' => 1, 'late' => 0, 'loads' => 1],
+            'link' => ['title' => '502', 'at' => '/gateway', 'runs' => 1, 'late' => 0, 'waits' => 0, 'loads' => 0],
+            'on' => ['title' => '502', 'at' => '/gateway', 'runs' => 1, 'late' => 0, 'waits' => 0, 'loads' => 1],
         ], $this->walk('/gateway'));
     }
 
     public function testAFormThatMeetsADeploySaysSoAndTheNextLinkLoadsInFull(): void
     {
         self::assertSame([
-            'form' => ['title' => 'Broken', 'at' => '/list', 'runs' => 1, 'late' => 0, 'loads' => 0],
-            'on' => ['title' => 'Broken', 'at' => '/list', 'runs' => 1, 'late' => 0, 'loads' => 1],
+            'form' => ['title' => 'Broken', 'at' => '/list', 'runs' => 1, 'late' => 0, 'waits' => 0, 'loads' => 0],
+            'on' => ['title' => 'Broken', 'at' => '/list', 'runs' => 1, 'late' => 0, 'waits' => 0, 'loads' => 1],
         ], $this->walk('form'));
     }
 

@@ -15,6 +15,7 @@ const OURS = plain !== 'plain';
 const bundle = (build) => `<link rel="stylesheet" href="/build/app.${build}.css" data-turbo-track="reload">
     <script data-turbo-track="reload"${OURS ? ' data-turbo-eval="false"' : ''}>window.runs = (window.runs ?? 0) + 1;</script>`;
 const page = (title, { build = 'one', body = '' } = {}) => `<!DOCTYPE html><html><head><title>${title}</title>
+    <style>@font-face{font-family:Letters;font-display:optional;src:url(/letters.woff2)}main{visibility:hidden}</style>
     <meta name="turbo-cache-control" content="no-cache">${build === null ? '' : bundle(build)}</head><body><h1>${title}</h1>${body}</body></html>`;
 const FORM = '<form method="post" action="/save"><input name="words" value="typed"></form>';
 
@@ -77,6 +78,8 @@ const facts = (more = {}) => ({
     at: w.location.pathname,
     runs: w.runs,
     late: w.document.head.querySelectorAll('link[href="/build/late.css"]').length + [...w.document.head.querySelectorAll('style')].filter((style) => style.textContent === '.late{}').length,
+    // The site's own font: declared to wait, once, and nothing else of its style with it
+    waits: [...w.document.head.querySelectorAll('style')].filter((style) => style.textContent === '@font-face{font-family:Letters;font-display:block;src:url(/letters.woff2)}').length,
     loads,
     ...more,
 });

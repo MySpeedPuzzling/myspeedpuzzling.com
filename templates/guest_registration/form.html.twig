@@ -21,7 +21,7 @@
 
         <p class="gr-account">{{ 'guest_registration.form.have_account'|trans }} <a href="{{ path('join_competition', {competitionId: competition.id}) }}">{{ 'guest_registration.form.sign_in'|trans }}</a></p>
         {# For everybody, whatever the address has here - the form never tells #}
-        {% if choice %}<p class="gr-account" data-guest-been-here>{{ 'guest_registration.form.been_here'|trans }}</p>{% endif %}
+        {% if choice %}<p class="gr-account small text-muted" data-guest-been-here>{{ 'guest_registration.form.been_here'|trans }}</p>{% endif %}
 
         {% if errors.form is defined %}
             <div role="alert" tabindex="-1" autofocus data-guest-error="form">{{ include('_notice.html.twig', {kind: 'problem', text: errors.form|trans}, with_context = false) }}</div>

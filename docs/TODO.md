@@ -1038,10 +1038,6 @@ Shown 2026-12-12 evening to 2026-12-15. Production steps (prediction-history.md 
 - [ ] The apps: the filters as a native sheet (today the in-page Bootstrap sheet, fullscreen on phones) - part of
       "Modals and sheets: one approach per kind of screen" below
 - [ ] Compare filter from D5 (members: this period next to another one or another line-up) - agreed 2026-12-11, not built
-- [ ] Two columns, tablets and computers: "Records" as one row over the whole width under both cards, its four facts beside each
-      other, but only when "Personal bests" is on the page and has a hole under it. Without it (all time) "Records" stands beside
-      "How the puzzles were solved", as today. A long name in "Most solved puzzle" may take two lines at 744 px, never be cut (the
-      designer's proposal 2026-12-29, waits for Jan's yes)
 - [ ] Remove `statistics_page_is_new()` (three uses) and `insights_page_is_new()` (four uses), i.e. `NewPageBadgeTwigExtension`, after 2027-01-11
 
 ## Modals and sheets: one approach per kind of screen (Jan 2026-12-12)

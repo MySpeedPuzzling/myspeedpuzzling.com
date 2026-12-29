@@ -361,6 +361,17 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What:** no grey tiles, thin lines between, as the numbers above. **Why this one:** ours: one look for one job on one page
   (4).
 
+### "Records" in one row under the two columns (`recrow`, 29 December, being built)
+
+- **What:** on tablets and computers "Records" on Statistics takes the whole width under "Personal bests" and "How the puzzles
+  were solved", its numbers beside each other. A phone keeps its order, one card under the other.
+- **The problem:** it stood under "How the puzzles were solved" in the right column, and a short list of personal bests left a
+  large hole beside the two.
+- **Why this one:** ours. The hole gets smaller, the page shorter, and no fact is lost.
+- **Turned down:** as it was, in the right column.
+- **Use something else when:** there are no personal bests on the page (All time). Then "Records" stands beside "How the puzzles were
+  solved" as before, and no row has a hole.
+
 ### One rating chart (`rch`, 25 December, live)
 
 - **What:** one chart with a switch Rating / Place, as on the player card.

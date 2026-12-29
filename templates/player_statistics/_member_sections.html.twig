@@ -228,12 +228,9 @@
                 {% endblock %}{% endembed %}
             {% endif %}
         </section>
-        <div class="pstats-stack">
-            {{ mix_card }}
-            {{ records_card }}
-        </div>
-    {% else %}
-        {{ mix_card }}
-        {{ records_card }}
     {% endif %}
+    {{ mix_card }}
+    {% if report.personalBests is empty %}{{ records_card }}{% endif %}
 </div>
+{# With personal bests under both columns, over the whole width: in the right one it left a hole under them (`recrow`) #}
+{% if report.personalBests is not empty %}{{ records_card }}{% endif %}

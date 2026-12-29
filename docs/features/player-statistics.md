@@ -46,6 +46,7 @@ cut off with 7+ brands and colours repeated, MSP #216 / F77) and the screenshot 
   size solved only relax says "relax only", without the count again.
 - **Two cards beside each other from 720 px** (a small tablet held upright; before from 992). Half of a tablet is as wide as a phone,
   so the sizes stay the phone's list up to 991 px, with the pieces on a line of their own, and are the table from 992.
+  "Records" has a row of its own under both columns when there are personal bests; without them (all time) it is the second card.
 - **Sizes as a table**: the first column is as wide as the longest size in the reader's language. Rows are grids of their own, so
   each one and the head hold that size unseen (`data-longest`, `.pstats-size__room`); the bar gives way.
 - While filters are on, every member card says so under its title ("Filtered: 1st tries, 500 pc"); the activity

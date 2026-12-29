@@ -67,6 +67,30 @@ final class PlayerStatisticsTest extends WebTestCase
         self::assertLessThanOrEqual($solvesBefore, $this->solvesTile($filtered));
     }
 
+    /** A row of their own under the two columns, so that no hole is left under the personal bests; beside a card without them */
+    public function testRecordsStandUnderTheColumnsOnlyWithPersonalBests(): void
+    {
+        $client = self::createClient();
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
+        $component = $this->statistics($client, PlayerFixture::PLAYER_REGULAR);
+        $places = static function () use ($component): array {
+            $page = new Crawler($component->render()->toString());
+
+            return array_map(static fn(string $where): int => $page->filter($where)->count(), [
+                'bests' => '[data-testid="statistics-bests"]',
+                'records' => '[data-testid="statistics-records"]',
+                'in the columns' => '.pstats-columns [data-testid="statistics-records"]',
+            ]);
+        };
+
+        // All time has no personal bests
+        self::assertSame(['bests' => 0, 'records' => 1, 'in the columns' => 1], $places());
+
+        $component->set('from', '2025-01-01');
+        $component->set('to', TestClock::now()->format('Y-m-d'));
+        self::assertSame(['bests' => 1, 'records' => 1, 'in the columns' => 0], $places());
+    }
+
     public function testMemberPicksOwnDatesOneByOne(): void
     {
         $client = self::createClient();

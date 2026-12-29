@@ -5,6 +5,7 @@ import { createClock, fetchServerTime } from '../online/clock_sync.js';
 import { PUZZLE_MESSAGE, adoptRoundClock, adoptState, deriveView, formatClock } from '../online/round_state.js';
 import { createHostPuzzle } from '../online/host_puzzle.js';
 import { createSecretPuzzles, takeStartParts } from '../online/secret_puzzles.js';
+import { KEEP_AFTER_GO_MS, countingDown, secretWords, startOf } from '../online/stage_clock.js';
 import { keepHostsAwake } from '../online/hosts_awake.js';
 import { formatDelay } from '../online/review_logic.js';
 import { agoParts, countsOf, matchesFilter, participantView, photoChanged, startReach } from '../online/review_control.js';
@@ -32,6 +33,9 @@ const STALE_AFTER_MS = 10000;
 const BACKOFF_MS = [5000, 10000, 20000, 30000];
 // The rows stay where they are while one is open and this long after a touch - nothing moves under a finger
 const HOLD_ORDER_MS = 3000;
+// "Start in 10 s" and "Cancel the start" take each other's place: the new one rests this long, so the second half of a
+// double tap never undoes the first - also when the start came from another host's page
+const REST_MS = 1000;
 
 /**
  * The control room of an online round (templates/online_rounds/control.html.twig, docs/features/online-competitions/
@@ -55,9 +59,12 @@ const HOLD_ORDER_MS = 3000;
  * - Without live video the people are rows (../online/control_rows.js): a name, one word of state and a time, the rest
  *   on a tap; whoever needs help first, the finished folded at the end, the order held while a row is open or touched.
  *   Drawing only - what is read and sent is the same with rows and with cards.
+ * - On the hosts' Stage page (templates/online_stage/_clock.html.twig) the same controller has the clock and the start only:
+ *   no `grid` target, so no list, counts or filters - one start logic for both pages. Its answer (`event_round_clock`) has
+ *   nobody of the round in it: that page is shared on a screen.
  */
 export default class extends Controller {
-    static targets = ['initialState', 'statusBadge', 'clock', 'clockLine', 'startReach', 'startAt', 'notice', 'presence', 'counts', 'updated', 'grid', 'empty', 'endDialog', 'actionButton', 'revealCheckbox', 'bar', 'summary', 'reviewCount', 'endedPublish', 'endedReview', 'secretPuzzles'];
+    static targets = ['initialState', 'statusBadge', 'clock', 'clockLine', 'startReach', 'startAt', 'notice', 'presence', 'counts', 'updated', 'grid', 'empty', 'endDialog', 'actionButton', 'revealCheckbox', 'bar', 'summary', 'reviewCount', 'endedPublish', 'endedReview', 'secretPuzzles', 'secretPlace', 'secretLine', 'testMark'];
 
     static values = {
         urls: Object,
@@ -99,6 +106,7 @@ export default class extends Controller {
         this.filter = 'all';
         this.tiles = new Map();
         this.busy = false;
+        this.resting = false;
         this.polling = null;
         this.failures = 0;
         this.lastAnswerAt = Date.now();
@@ -112,7 +120,7 @@ export default class extends Controller {
         this.shownPhase = null;
         this.phase = null;
         // Rows (without live video): which are open, whether the finished are unfolded, when the list was last touched
-        this.rows = !this.hasVideoValue;
+        this.rows = this.hasGridTarget && !this.hasVideoValue;
         this.openRows = new Set();
         this.doneUnfolded = false;
         this.touchedAt = 0;
@@ -125,6 +133,14 @@ export default class extends Controller {
             };
             this.gridTarget.addEventListener('pointerdown', this.onGridTouch);
         }
+
+        // The hosts' Stage page (online_stage/_clock.html.twig): the card with the clock and the start only
+        this.onStage = this.element.dataset.onlineStageClock !== undefined;
+        // This page's own start until the server's answer says the same (stage_clock.js startOf())
+        this.ownStart = null;
+        // The place of "Reveal … at GO": its height while it is there, and whether it is kept after the tap
+        this.secretPlaceHeight = 0;
+        this.secretPlaceKept = null;
 
         this.watchBar();
 
@@ -152,6 +168,7 @@ export default class extends Controller {
 
         // The round's secret puzzles above the start, each with "Reveal now"
         this.secretPuzzles = createSecretPuzzles(this.hasSecretPuzzlesTarget ? this.secretPuzzlesTarget : null, {
+            url: this.urlsValue.secrets ?? (this.hasSecretPuzzlesTarget ? this.secretPuzzlesTarget.dataset.url : null),
             streamLive: () => this.events.isLive(),
             taken: (answer) => this.takeSecretPuzzles(answer),
         });
@@ -202,6 +219,7 @@ export default class extends Controller {
         this.video = null;
         window.clearInterval(this.renderTimer);
         window.clearTimeout(this.pollTimer);
+        window.clearTimeout(this.restTimer);
         document.removeEventListener('visibilitychange', this.onVisibility);
         this.puzzle?.stop();
         this.secretPuzzles?.stop();
@@ -381,7 +399,7 @@ export default class extends Controller {
 
     startInTen() {
         // A second press while the first one is on its way: no question, nothing sent (act() would drop it anyway)
-        if (this.busy) {
+        if (this.busy || this.resting) {
             return;
         }
 
@@ -395,7 +413,7 @@ export default class extends Controller {
     scheduleAt(event) {
         event.preventDefault();
 
-        if (this.busy) {
+        if (this.busy || this.resting) {
             return;
         }
 
@@ -419,7 +437,7 @@ export default class extends Controller {
      * after its own question (it says a Reset comes before the real start)
      */
     testStart(event) {
-        if (this.busy) {
+        if (this.busy || this.resting) {
             return;
         }
 
@@ -584,7 +602,7 @@ export default class extends Controller {
      * `{stopwatch}` taken at once, `{error}` said on the page; then the state again.
      */
     async act(url, fields, doneKey) {
-        if (this.busy) {
+        if (this.busy || this.resting) {
             return;
         }
 
@@ -634,6 +652,7 @@ export default class extends Controller {
 
         if (answer.stopwatch) {
             this.state = adoptRoundClock(this.state, answer.stopwatch);
+            this.noteOwnStart(doneKey === 'done_scheduled', fields.reveal === '1');
             this.notify(this.t(doneKey), 'success');
         } else {
             this.notify(this.refusalText(answer.error), 'danger');
@@ -745,6 +764,16 @@ export default class extends Controller {
 
     notify(text, kind) {
         const notice = this.noticeTarget;
+        const problem = notice.querySelector('[data-online-control-problem]');
+
+        // The Stage page's card: only what went wrong, in the site's notice - a start that went through is its clock
+        if (problem !== null) {
+            problem.textContent = kind === 'success' ? '' : text;
+            notice.hidden = kind === 'success';
+
+            return;
+        }
+
         notice.textContent = text;
         notice.className = `alert mt-3 mb-0 py-2 alert-${kind}`;
         notice.hidden = false;
@@ -788,7 +817,9 @@ export default class extends Controller {
     }
 
     view() {
-        return deriveView(this.state, this.clock.serverNow());
+        const view = deriveView(this.state, this.clock.serverNow());
+
+        return this.onStage ? countingDown(view) : view;
     }
 
     renderClock() {
@@ -837,6 +868,10 @@ export default class extends Controller {
         const phase = extraPhase(view);
 
         if (phase !== this.shownPhase) {
+            if (this.shownPhase !== null && (phase === 'waiting') !== (this.shownPhase === 'waiting')) {
+                this.rest();
+            }
+
             this.shownPhase = phase;
             this.statusBadgeTarget.textContent = this.t(`status_${phase}`);
             this.statusBadgeTarget.className = `mng-pill online-control-state online-control-state--${phase}`;
@@ -865,10 +900,9 @@ export default class extends Controller {
 
         if (screen === 'scheduled' || screen === 'countdown') {
             clock = formatClock(view.countdownMs, { ceil: true });
-            line = `${this.t('starts_in', { time: formatClock(view.countdownMs, { ceil: true }) })} · ${this.t('starts_at', {
-                time: this.zoned(view.startedAtMs),
-                zone: this.zoneNameValue || this.timezoneValue,
-            })}`;
+            const startsAt = this.t('starts_at', { time: this.zoned(view.startedAtMs), zone: this.zoneNameValue || this.timezoneValue });
+            // On the Stage's card the clock beside it counts down already
+            line = this.onStage ? startsAt : `${this.t('starts_in', { time: clock })} · ${startsAt}`;
         } else if (screen === 'running') {
             line = view.remainingMs === null ? '' : this.t('left', { time: formatClock(view.remainingMs, { ceil: true }) });
         } else if (phase === EXTRA) {
@@ -889,6 +923,65 @@ export default class extends Controller {
 
         if (this.clockLineTarget.textContent !== line) {
             this.clockLineTarget.textContent = line;
+        }
+
+        this.renderSecretPlace(view);
+    }
+
+    noteOwnStart(started, reveals) {
+        const count = this.state.secretAtStart?.count;
+        const startedAtMs = this.state.round?.startedAtMs;
+
+        if (!this.onStage || !started || !count || !this.hasRevealCheckboxTarget || !Number.isFinite(startedAtMs)) {
+            return;
+        }
+
+        const delayMs = Number(this.revealCheckboxTarget.dataset.revealDelayMinutes ?? 0) * 60_000;
+        this.ownStart = { count, startedAtMs, revealAtMs: reveals ? startedAtMs + delayMs : null };
+    }
+
+    /**
+     * On the Stage's card, what the start does with the secret puzzles: a test start is marked as one for as long as it
+     * counts, and from the tap until ten seconds after GO one line stands in the place of "Reveal … at GO" - as high as that
+     * was, so nothing below moves under the host's finger around GO.
+     */
+    renderSecretPlace(view) {
+        if (!this.onStage) {
+            return;
+        }
+
+        const start = startOf(view, [this.state.secretAtStart, this.ownStart]);
+        this.testMarkTarget.hidden = start === null || start.revealAtMs !== null;
+
+        if (!this.hasSecretPlaceTarget) {
+            return;
+        }
+
+        const place = this.secretPlaceTarget;
+        const nowMs = this.clock.serverNow();
+        const before = view.screen === 'scheduled' || view.screen === 'countdown';
+
+        if (before) {
+            this.secretPlaceKept ??= !this.revealGone;
+        } else if (view.screen !== 'running' || nowMs >= view.startedAtMs + KEEP_AFTER_GO_MS) {
+            this.secretPlaceKept = null;
+        }
+
+        const kept = this.secretPlaceKept === true;
+        const waiting = view.screen === 'waiting' && !this.revealGone;
+
+        if (waiting && !place.hidden) {
+            this.secretPlaceHeight = place.offsetHeight || this.secretPlaceHeight;
+        }
+
+        const words = kept && this.secretLineTarget.dataset.kept === undefined ? secretWords(start, nowMs) : null;
+        const text = words === null ? '' : this.tc(words.key, start.count, { minutes: words.minutes });
+        place.style.minHeight = kept ? `${this.secretPlaceHeight}px` : '';
+        place.hidden = !kept && !waiting;
+        this.secretLineTarget.hidden = text === '';
+
+        if (this.secretLineTarget.textContent !== text) {
+            this.secretLineTarget.textContent = text;
         }
     }
 
@@ -930,8 +1023,19 @@ export default class extends Controller {
 
     renderBusy() {
         for (const button of this.actionButtonTargets) {
-            button.disabled = this.busy;
+            button.disabled = this.busy || this.resting;
         }
+    }
+
+    /** Another button stands in the place just pressed (REST_MS) */
+    rest() {
+        this.resting = true;
+        this.renderBusy();
+        window.clearTimeout(this.restTimer);
+        this.restTimer = window.setTimeout(() => {
+            this.resting = false;
+            this.renderBusy();
+        }, REST_MS);
     }
 
     renderStatus() {
@@ -983,6 +1087,11 @@ export default class extends Controller {
         this.renderStartReach(round, views);
         paintPairsToConfirm(this.element, this.state);
         paintStayingPeople(this.element, this.state);
+
+        // The Stage page's card: the clock and the start, no list
+        if (!this.hasGridTarget) {
+            return;
+        }
 
         // "Offline" lists exactly the people the number beside the clock counts (still to come and gone)
         const shown = views.filter((item) => (this.filter === 'offline' ? offlineToCome(item.view, phase) : matchesFilter(item.view, this.filter)));
@@ -1069,7 +1178,8 @@ export default class extends Controller {
             this.startKnown = { startedAtMs: round.startedAtMs, since: performance.now() };
         }
 
-        const reach = startReach(views.map(({ participant, view }) => ({ name: participant.name, view })));
+        // The Stage page's answer has the numbers alone (event_round_clock): no names there
+        const reach = this.state.startReach ? { ...this.state.startReach, missing: [] } : startReach(views.map(({ participant, view }) => ({ name: participant.name, view })));
         let text = this.t('start_reach', { have: reach.have, present: reach.present });
 
         if (reach.missing.length > 0 && performance.now() - this.startKnown.since >= NAME_MISSING_AFTER_MS) {
@@ -1086,6 +1196,10 @@ export default class extends Controller {
     }
 
     renderCounts(counts) {
+        if (!this.hasCountsTarget) {
+            return;
+        }
+
         const items = [
             this.tc('count_entered', counts.entered),
             this.t('count_seen', { count: counts.seen }),

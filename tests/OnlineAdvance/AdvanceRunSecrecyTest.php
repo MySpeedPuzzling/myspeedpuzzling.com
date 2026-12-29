@@ -119,7 +119,7 @@ final class AdvanceRunSecrecyTest extends WebTestCase
         }
 
         // Two refusals would be equal as well: these have to answer
-        foreach (['event_detail.en as a guest', 'compete_api_state as a guest', 'compete_api_board as a guest', 'compete_api_people as a guest', 'online_control_room.en as a host', 'online_live.en as a host', 'online_review.en as a host', 'speedpuzzling_web_internalapi_roundresults__invoke as a host', 'api_rounds as a host', 'api_my_results as a host', 'api_my_statistics as a host', 'api_competition as a host'] as $page) {
+        foreach (['event_detail.en as a guest', 'compete_api_state as a guest', 'compete_api_board as a guest', 'compete_api_people as a guest', 'online_control_room.en as a host', 'online_live.en as a host', 'event_round_clock.en as a host', 'online_stage.en as a host', 'online_review.en as a host', 'speedpuzzling_web_internalapi_roundresults__invoke as a host', 'api_rounds as a host', 'api_my_results as a host', 'api_my_statistics as a host', 'api_competition as a host'] as $page) {
             self::assertArrayHasKey($page, $with);
             self::assertStringStartsWith('200', $with[$page], $page);
         }

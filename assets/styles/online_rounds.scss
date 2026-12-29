@@ -1128,6 +1128,115 @@ $online-danger: #b92740;
     flex-basis: auto;
 }
 
+// The same clock and start on the hosts' Stage page (online_stage/_clock.html.twig): one low card over the call
+.online-stage-clock {
+    padding: .75rem 1rem;
+    border-radius: .75rem;
+    background: $white;
+    box-shadow: 0 0.125rem 0.5rem rgba(0, 0, 0, 0.08);
+
+    &__line {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .25rem .75rem;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 2.75rem;
+
+        @media (min-width: 576px) {
+            justify-content: flex-start;
+            column-gap: 1.5rem;
+        }
+    }
+
+    &__words {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .25rem .75rem;
+        align-items: center;
+        margin-top: .25rem;
+        color: $online-muted;
+    }
+
+    .online-control-clock-digits {
+        font-size: 2rem;
+    }
+
+    // On a phone one height in every phase and language: what stands below (Join the stage, Mute) never moves in the ten
+    // seconds before GO. The button keeps the place beside the clock, in two lines where its words are long; under them
+    // always two lines, a longer text is cut
+    @media (max-width: 575.98px) {
+        &__line {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            gap: 0 .5rem;
+            height: 3rem;
+
+            .btn {
+                display: block;
+                max-width: 100%;
+                min-height: 2.75rem;
+                margin-inline-start: auto;
+                padding: .25rem .75rem;
+                line-height: 1.15;
+                white-space: normal;
+            }
+        }
+
+        &__words {
+            display: -webkit-box;
+            height: 3rem;
+            overflow: hidden;
+            font-size: .875rem;
+            line-height: 1.5rem;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+
+            > * {
+                margin-inline-end: .375rem;
+            }
+        }
+
+        // Words of their own line are not torn apart; the longer ones (a start by the clock, the extra time) flow
+        &:is([data-screen='waiting'], [data-screen='running'], [data-screen='ended']) &__limit {
+            display: inline-block;
+        }
+    }
+
+    @media (max-width: 359.98px) {
+        .online-control-clock-digits {
+            font-size: 1.75rem;
+        }
+    }
+
+    // Nothing moves at the start: the clock counts by itself, "Starts in 9 s" says it again
+    &[data-screen="countdown"] &__limit {
+        display: none;
+    }
+
+    // How fresh it is, only once it is not
+    &:not(.is-stale) .online-control-updated {
+        display: none;
+    }
+}
+
+// "Test start (the puzzle stays secret)" is longer than a narrow phone in some languages
+[data-online-control-test-start] {
+    max-width: 100%;
+
+    .btn {
+        max-width: 100%;
+        white-space: normal;
+    }
+}
+
+// The counts under it grow a line once the round runs, on a narrow phone: their place is there from the beginning
+@media (max-width: 399.98px) {
+    [data-online-stage-counts] {
+        min-height: 2lh;
+    }
+}
+
 // The state as a word: waiting grey, counting down coral, running green, ended dark
 .online-control-state {
     &--scheduled,

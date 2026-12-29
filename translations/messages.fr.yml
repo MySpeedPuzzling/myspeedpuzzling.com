@@ -26266,6 +26266,15 @@ online_stage:
     preview_off_air: "Hors antenne : personne n'entend les animateurs. Diapositives, résultats et pauses restent affichés."
     preview_muted: "Micro coupé"
     results_own_round: "Chaque téléphone affiche les résultats de sa propre manche."
+    clock:
+        ended_by_stop: "Arrêt par « Terminer maintenant »"
+        ended_by_limit: "Arrêt à la limite de temps"
+        extra_ended: "Le temps additionnel est terminé"
+        test_start: "Départ d'essai"
+        secret_at_go: "[0,1]Le puzzle secret est révélé au départ.|]1,Inf[Les %count% puzzles secrets sont révélés au départ."
+        secret_after_go: "[0,1]Le puzzle secret est révélé %minutes% min après le départ.|]1,Inf[Les %count% puzzles secrets sont révélés %minutes% min après le départ."
+        secret_stays: "[0,1]Le puzzle secret reste secret.|]1,Inf[Les %count% puzzles secrets restent secrets."
+        secret_out: "[0,1]Le puzzle secret est révélé.|]1,Inf[Les %count% puzzles secrets sont révélés."
     counts:
         before: "Prêts : %ready% sur %total%"
         running: "En train de résoudre : %solving% · Terminé : %finished% sur %total%"

@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Value\OnlineTimeUpStop;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
+use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 
 /**
  * What the control room of an online round shows (`online_live`, docs/features/online-competitions/implementation-plan.md
@@ -65,6 +66,8 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
 readonly final class OnlineLiveState
 {
     public const int PHOTO_URL_SECONDS = 120;
+    // A phone heard within it is there - the control room's own number (review_control.js ONLINE_FRESH_MS)
+    public const int PHONE_FRESH_MS = 45_000;
     // What a phone's heartbeat may say about its detector (OnlineHeartbeat) - anything else is not believed
     public const array DETECTOR_STATES = ['off', 'loading', 'ready', 'unsupported', 'error'];
     public const array DETECTOR_VIEWS = ['angled', 'topDown'];
@@ -193,6 +196,105 @@ readonly final class OnlineLiveState
         }
 
         return $state;
+    }
+
+    /**
+     * The round's clock alone, for the hosts' Stage page (`event_round_clock`): nobody of the round is in it, by name or by
+     * what they did - that page is shared on a screen, and forRound() says who solved in advance. `startReach` = the control
+     * room's own count (review_control.js startReach()): of the phones here now, how many hold the scheduled start.
+     *
+     * `secretAtStart` = secretAtStart(), without a name.
+     *
+     * @return array{serverNowMs: int, asOfMs: int, round: array<string, mixed>, presenceAvailable: bool, startReach: null|array{have: int, present: int}, secretAtStart: null|array{count: int, startedAtMs: null|int, revealAtMs: null|int}, mercure: null|array{url: string, topics: list<string>, token: string, expiresAt: string, expiresIn: int}}
+     */
+    public function forClock(CompetitionRound $round, OnlineRound $onlineRound): array
+    {
+        $roundId = $round->id->toString();
+        $asOf = $this->clock->now();
+        $clock = RoundClock::ofOnlineRound($onlineRound, $asOf);
+        $presenceAvailable = true;
+
+        try {
+            $presence = $this->onlinePresence->forRound($roundId);
+        } catch (\Throwable $exception) {
+            $presenceAvailable = false;
+            $presence = [];
+            $this->logger->warning('Reading the online presence for the clock on the Stage failed', [
+                'round_id' => $roundId,
+                'exception' => $exception,
+            ]);
+        }
+
+        return [
+            'serverNowMs' => RoundClock::milliseconds($this->clock->now()),
+            'asOfMs' => RoundClock::milliseconds($asOf),
+            'round' => self::round($round, $clock),
+            'presenceAvailable' => $presenceAvailable,
+            'startReach' => $clock->status === RoundClock::SCHEDULED ? $this->startReach($round, $clock, $presence, RoundClock::milliseconds($asOf)) : null,
+            'secretAtStart' => self::secretAtStart($round, $clock),
+            'mercure' => $this->officialResultsSubscription->forOnlineParticipant($roundId),
+        ];
+    }
+
+    /**
+     * The round's puzzles that wait for the stopwatch start, as a number: before a start how many wait, after it what that
+     * start does with them - `revealAtMs` is their moment, null = a test start, they stay secret. Whichever page started it.
+     *
+     * @return null|array{count: int, startedAtMs: null|int, revealAtMs: null|int}
+     */
+    private static function secretAtStart(CompetitionRound $round, RoundClock $clock): null|array
+    {
+        $waiting = 0;
+        $moments = [];
+
+        foreach ($round->roundPuzzles as $row) {
+            if ($row->hideUntilRoundStarts === false || $row->revealMode !== RoundPuzzleReveal::Stopwatch) {
+                continue;
+            }
+
+            if ($row->revealAt === null) {
+                $waiting++;
+            } elseif ($clock->startedAtMs !== null && RoundClock::milliseconds($row->revealAt) >= $clock->startedAtMs) {
+                $moments[] = RoundClock::milliseconds($row->revealAt);
+            }
+        }
+
+        if ($waiting > 0) {
+            return ['count' => $waiting, 'startedAtMs' => $clock->startedAtMs, 'revealAtMs' => null];
+        }
+
+        return $moments === [] ? null : ['count' => count($moments), 'startedAtMs' => $clock->startedAtMs, 'revealAtMs' => max($moments)];
+    }
+
+    /**
+     * @param array<string, array<string, mixed>> $presence of this round
+     * @return array{have: int, present: int}
+     */
+    private function startReach(CompetitionRound $round, RoundClock $clock, array $presence, int $nowMs): array
+    {
+        $have = 0;
+        $present = 0;
+
+        foreach ($this->getOnlineLiveParticipants->forRound($round->id->toString(), $clock->startedAtMs, $round->category !== RoundCategory::Solo, false) as $row) {
+            $beat = $presence[strtolower($row['presence_key'])] ?? null;
+
+            // Solved in advance: nobody to wait for (participantView())
+            if ($beat === null || $row['ahead'] !== null) {
+                continue;
+            }
+
+            $phone = self::presence($beat);
+
+            // A page that does not say which start it holds is in neither number
+            if ($phone['lastSeenMs'] === null || $nowMs - $phone['lastSeenMs'] > self::PHONE_FRESH_MS || $phone['startReported'] === false) {
+                continue;
+            }
+
+            $present++;
+            $have += $phone['startedAtMs'] === $clock->startedAtMs ? 1 : 0;
+        }
+
+        return ['have' => $have, 'present' => $present];
     }
 
     /**

@@ -41,6 +41,7 @@ final class OnlineControlRoomScriptTest extends WebTestCase
     use LiveVideoTesting;
 
     private const string PAGE = '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/control';
+    private const string STAGE_PAGE = '/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/stage?round=' . OnlineRoundsFixture::ROUND_ONLINE_SOLO;
 
     protected function setUp(): void
     {
@@ -60,6 +61,11 @@ final class OnlineControlRoomScriptTest extends WebTestCase
         $reveal = (string) $browser->getResponse()->getContent();
         $waitingHash = $waiting->filter('#online-control-reveal')->attr('data-reveal-hash');
         self::assertIsString($waitingHash);
+        // The same start on the hosts' Stage page (online_stage/_clock.html.twig)
+        $stage = $browser->request('GET', self::STAGE_PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertSame($waitingHash, $stage->filter('turbo-frame#online-stage-clock #online-control-reveal')->attr('data-reveal-hash'));
+        $stagePage = (string) $browser->getResponse()->getContent();
         // The same round's Round Stopwatch, drawn before the start
         $browser->request('GET', '/en/manage-round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         self::assertResponseIsSuccessful();
@@ -98,12 +104,69 @@ final class OnlineControlRoomScriptTest extends WebTestCase
         $results = self::harness([
             'reveal' => $reveal,
             'stopwatch' => $stopwatchPage,
+            'stage' => $stagePage,
             'scheduled' => $scheduled,
             'cancelAnswer' => $cancelAnswer,
             'talk' => $talk,
             'ended' => (string) $browser->getResponse()->getContent(),
         ]);
         self::assertSame([], $results['errors']);
+
+        // A double tap never undoes itself: "Start in 10 s" and "Cancel the start" take each other's place, so the new one
+        // rests - one request a double tap, and after the rest it works. The same for a start another host made
+        $doubleTaps = [[['schedule'], true, false], [['cancel'], true, false], true];
+
+        // The Stage page's card runs the control room's own start: the reveal goes with it, "Cancel the start" stands in
+        // its place, "Test start" keeps the puzzle secret; "End now" is not here, and no phase breaks without the list
+        $waits = ['screen' => 'waiting', 'buttons' => ['startInTen', 'testStart'], 'ticked' => true, 'errors' => 0];
+        $counts = ['screen' => 'countdown', 'buttons' => ['cancelStart'], 'ticked' => false, 'errors' => 0];
+        // Pushed from `waiting` (another page's start): the tick keeps its mark, hidden with its line
+        $quiet = ['buttons' => [], 'ticked' => true, 'errors' => 0];
+        self::assertSame([
+            'loaded' => $waits,
+            'reach' => true,
+            'started' => [...$counts, 'sent' => ['schedule', '10', '1', true]],
+            'cancelled' => [...$waits, 'sent' => ['cancel', null, null, null]],
+            'testStarted' => [...$counts, 'sent' => ['schedule', '10', null, null]],
+            'testCancelled' => [...$waits, 'sent' => ['cancel', null, null, null]],
+            'running' => ['screen' => 'running', ...$quiet],
+            'extra' => ['screen' => 'extra', ...$quiet],
+            'ended' => ['screen' => 'ended', ...$quiet],
+            'reset' => 'waiting',
+            'refused' => true,
+            'accepted' => null,
+            'doubleTaps' => $doubleTaps,
+            'phones' => '12 of 14 phones reporting back have the start',
+            'errorsAfterRemoval' => 0,
+        ], $results['stage']);
+
+        // The secret puzzle around GO: counting down from ten at the tap, one line in the place that keeps its height until
+        // ten seconds after GO, and a test start says that it is one for as long as its clock runs
+        [$atGo, $stays] = ['The secret puzzle is revealed at GO.', 'The secret puzzle stays secret.'];
+        $waitsForGo = ['00:00:00', 'Not started', '', '', ''];
+        self::assertSame([
+            'waiting' => $waitsForGo,
+            'real' => [
+                ['00:00:10', 'Counting down', '', '151px', $atGo],
+                ['00:00:10', 'Counting down', '', '151px', $atGo],
+                ['00:00:00', 'Running', '', '151px', 'The secret puzzle is revealed.'],
+                ['00:00:09', 'Running', '', '151px', 'The secret puzzle is revealed.'],
+                ['00:00:10', 'Running', '', null, ''],
+            ],
+            'back' => $waitsForGo,
+            'test' => [
+                ['00:00:10', 'Counting down', 'Test start', '151px', $stays],
+                ['00:00:09', 'Running', 'Test start', '151px', $stays],
+                ['00:00:10', 'Running', 'Test start', null, ''],
+            ],
+            'planned' => [
+                ['00:15:00', 'Start scheduled', '', '151px', 'The 2 secret puzzles are revealed 5 min after GO.'],
+                ['00:00:05', 'Running', '', '151px', 'The 2 secret puzzles are revealed 5 min after GO.'],
+            ],
+            'plannedLine' => 'Starts at TIME (Central European Time)',
+            'unknown' => ['00:15:00', 'Start scheduled', '', '151px', ''],
+            'reads' => true,
+        ], $results['stageSecret']);
 
         // Opened during the countdown: its own cancel gives the tick back with the hash of the round after the cancel,
         // and the ticked start sends that one (the page's own would be refused - the puzzle kept secret by accident). A
@@ -164,6 +227,7 @@ final class OnlineControlRoomScriptTest extends WebTestCase
             'resetAfterRun' => $ticked,
             'refused' => [...$unticked, 'disabled' => true, 'helpSays' => '', 'sent' => $revealed],
             'refusedThenCancelled' => [...$unticked, 'disabled' => true, 'helpSays' => ''],
+            'doubleTaps' => $doubleTaps,
         ], $results['reveal']);
         self::assertStringContainsString('Reset', (string) $waiting->filter('[data-action="online-control#testStart"]')->attr('data-confirm'));
 

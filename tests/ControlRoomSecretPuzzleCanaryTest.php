@@ -37,6 +37,9 @@ final class ControlRoomSecretPuzzleCanaryTest extends WebTestCase
     private const string ROUND = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
     private const string CONTROL_ROOM = '/en/online-rounds/' . self::ROUND . '/control';
     private const string SECRET_PUZZLES = '/en/online-rounds/' . self::ROUND . '/secret-puzzles';
+    // The hosts' Stage page has the same start on it
+    private const string STAGE = '/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/stage?round=' . self::ROUND;
+    private const string STAGE_CLOCK = '/en/online-rounds/' . self::ROUND . '/clock.json';
     private const string STOPWATCH = '/en/manage-round-stopwatch/' . self::ROUND;
 
     private KernelBrowser $browser;
@@ -97,11 +100,19 @@ final class ControlRoomSecretPuzzleCanaryTest extends WebTestCase
         self::assertSame('Secret puzzle Secret until GO · 750 pieces Reveal now', $page->filter('[data-secret-puzzle]')->text());
         self::assertSame('Reveal the puzzle at GO', trim($page->filter('label[for="online-control-reveal"]')->text()));
         $hash = (string) $page->filter('#online-control-reveal')->attr('data-reveal-hash');
+        $stage = $this->browser->request('GET', self::STAGE);
+        self::assertSame('Reveal the puzzle at GO', trim($stage->filter('label[for="online-control-reveal"]')->text()));
+        self::assertSame($hash, $stage->filter('#online-control-reveal')->attr('data-reveal-hash'));
+        self::assertNotNull($stage->filter('[data-online-control-target="testMark"]')->attr('hidden'));
+        self::assertSame(['count' => 1, 'startedAtMs' => null, 'revealAtMs' => null], $this->atStartOnTheStage());
 
         // A countdown that reveals
         $this->post('/en/round-stopwatch/' . self::ROUND . '/schedule', ['countdown' => '10', 'reveal' => '1', 'reveal_hash' => $hash]);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Secret until GO', $this->nothingOf([$atGo])->filter('[data-secret-puzzle]')->text());
+        $said = $this->atStartOnTheStage();
+        self::assertNotNull($said['startedAtMs']);
+        self::assertSame([1, $said['startedAtMs']], [$said['count'], $said['revealAtMs']]);
 
         // One that does not (a test start): the puzzle waits for the host now, not for GO
         $this->post('/en/round-stopwatch/' . self::ROUND . '/cancel', []);
@@ -109,6 +120,10 @@ final class ControlRoomSecretPuzzleCanaryTest extends WebTestCase
         $this->post('/en/round-stopwatch/' . self::ROUND . '/schedule', ['countdown' => '10']);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Secret until you reveal it', $this->nothingOf([$atGo])->filter('[data-secret-puzzle]')->text());
+        $said = $this->atStartOnTheStage();
+        self::assertNotNull($said['startedAtMs']);
+        self::assertSame([1, null], [$said['count'], $said['revealAtMs']]);
+        self::assertNull($this->browser->request('GET', self::STAGE)->filter('[data-online-control-target="testMark"]')->attr('hidden'));
 
         self::getContainer()->get(Connection::class)->executeStatement(
             "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = :at WHERE id = :id",
@@ -121,6 +136,23 @@ final class ControlRoomSecretPuzzleCanaryTest extends WebTestCase
         $this->post('/en/reveal-round-puzzle/' . $atGo['id'], [], 'wrong');
         self::assertResponseStatusCodeSame(403);
         self::assertSame('{"error":"invalid_csrf"}', $this->browser->getResponse()->getContent());
+    }
+
+    /**
+     * @return array{count: int, startedAtMs: null|int, revealAtMs: null|int}
+     */
+    private function atStartOnTheStage(): array
+    {
+        $this->browser->request('GET', self::STAGE_CLOCK);
+        self::assertResponseIsSuccessful();
+        $answer = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($answer);
+        self::assertIsArray($answer['secretAtStart']);
+
+        /** @var array{count: int, startedAtMs: null|int, revealAtMs: null|int} $said */
+        $said = $answer['secretAtStart'];
+
+        return $said;
     }
 
     /**
@@ -251,7 +283,7 @@ final class ControlRoomSecretPuzzleCanaryTest extends WebTestCase
         $read = $controlRoom->filter('[data-online-control-target="secretPuzzles"]')->attr('data-url');
         self::assertSame(self::SECRET_PUZZLES, $read);
 
-        foreach ([$urls['live'], $read, self::STOPWATCH, '/round-stopwatch-state/' . self::ROUND] as $url) {
+        foreach ([$urls['live'], $read, self::STAGE, self::STAGE_CLOCK, self::STOPWATCH, '/round-stopwatch-state/' . self::ROUND] as $url) {
             $this->browser->request('GET', $url);
             self::assertResponseIsSuccessful($url);
             // JSON escapes: read as the script reads it

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Admin\Revenue;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Message\EstimateStoreShares;
 use SpeedPuzzling\Web\Message\RecordExchangeRates;
 use SpeedPuzzling\Web\Message\RecordRevenuePayments;
@@ -20,10 +21,12 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\Revenue\RevenuePaymentFacts;
 use SpeedPuzzling\Web\Value\Revenue\RevenuePaymentKind;
+use SpeedPuzzling\Web\Value\Revenue\RevenuePeriod;
 use SpeedPuzzling\Web\Value\Revenue\RevenueSource;
 use SpeedPuzzling\Web\Value\Revenue\StripeSubscriptionFacts;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\TransportNamesStamp;
@@ -205,6 +208,47 @@ final class RevenueDashboardTest extends WebTestCase
         self::assertStringContainsString("won't renew", $rows->eq(1)->text());
         self::assertStringContainsString('CZK 1465', self::text($rows->eq(1)->text()), 'what the whole year brings, not a month of it');
         self::assertSame((string) $rows->count(), $crawler->filter('[data-card="new"] [data-total]')->text(), 'the card counts the same rows');
+    }
+
+    public function testTheMrrCardIsOneAnswerForEveryPeriod(): void
+    {
+        // Ended last month on this day, five minutes later than now
+        FakeStripeRevenueReader::$subscriptions = [
+            'sub_gone' => self::subscription('sub_gone', 'canceled', 'month', 20000, 'CZK', '2026-09-10 09:00', endedAt: '2026-09-14 12:05'),
+        ];
+        FakeStripeRevenueReader::$payments = [self::payment('txn_gone', RevenuePaymentKind::New, '2026-09-10 09:00', 20000, 'CZK', 20000, 0, 'sub_gone', 'ch_gone')];
+        $this->sync();
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $card = fn (string $period): string => self::text($this->browser->request('GET', '/admin/revenue?period=' . $period)->filter('[data-card="mrr"]')->text());
+
+        $today = $card('today');
+        self::assertStringContainsString('Last month by the 14th: +200', $today, 'still paying at this minute');
+        $clock = self::getContainer()->get(ClockInterface::class);
+        self::assertInstanceOf(MockClock::class, $clock);
+        $clock->sleep(600);
+
+        foreach (RevenuePeriod::cases() as $period) {
+            self::assertSame($today, $card($period->value), $period->value);
+        }
+
+        $this->sync();
+        self::assertStringContainsString('Last month by the 14th: +0', $card('today'), 'the next sync counts it again');
+    }
+
+    public function testTwoWritesInOneSecondAreBothShown(): void
+    {
+        $price = static fn (int $amount): array => ['sub_price' => self::subscription('sub_price', 'active', 'month', $amount, 'CZK', '2026-10-01 09:00')];
+        FakeStripeRevenueReader::$subscriptions = $price(20000);
+        FakeStripeRevenueReader::$payments = [self::payment('txn_price', RevenuePaymentKind::New, '2026-10-01 09:01', 20000, 'CZK', 20000, 0, 'sub_price', 'ch_price')];
+        $this->sync();
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $mrr = fn (): string => self::text($this->browser->request('GET', '/admin/revenue')->filter('[data-card="mrr"] [data-total]')->text());
+        self::assertSame('CZK 200', $mrr());
+
+        // The clock stands still: the times of the rows say nothing changed
+        FakeStripeRevenueReader::$subscriptions = $price(30000);
+        $this->sync();
+        self::assertSame('CZK 300', $mrr());
     }
 
     public function testAPaymentOutsideTheDailyFixingTakesTheMonthlyList(): void

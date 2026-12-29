@@ -208,18 +208,22 @@ SQL;
     }
 
     /**
-     * Changes whenever anything the dashboard reads changes - the cache key of the whole page
+     * Changes whenever anything the dashboard counts from changes. Made of the rows themselves: their times have whole
+     * seconds, so of two batches of a sync written in one second only the first would be noticed.
      */
     public function version(): string
     {
-        $value = $this->database->fetchOne(<<<SQL
-SELECT CONCAT_WS('|',
-    (SELECT CONCAT_WS(',', MAX(recorded_at), COUNT(*), MAX(id::text), SUM(amount_czk), SUM(tax_czk), SUM(fee_czk)) FROM revenue_payment),
-    (SELECT CONCAT_WS(',', MAX(synced_at), COUNT(*), MAX(id::text)) FROM stripe_subscription_record),
-    (SELECT MAX(updated_at) FROM store_subscription),
-    (SELECT CONCAT_WS(',', COUNT(*), MAX(used_at)) FROM voucher WHERE free_period_ends_at IS NOT NULL),
-    (SELECT MAX(day) FROM exchange_rate))
-SQL);
+        $rows = static fn (string $columns, string $from): string => "(SELECT CONCAT_WS(',', COUNT(*), SUM(hashtextextended(ROW({$columns})::text, 0))) FROM {$from})";
+
+        $value = $this->database->fetchOne('SELECT CONCAT_WS(' . implode(', ', [
+            "';'",
+            $rows('p.*', 'revenue_payment p'),
+            $rows('r.*', 'stripe_subscription_record r'),
+            // Without the store's whole last answer
+            $rows('id, store, store_key, linked_store_key, environment, marked_as_test_at, player_id, plan, state, auto_renew, offer_phase, free_trial_ends_at, ended_seen_at, created_at, updated_at', 'store_subscription'),
+            $rows('id, used_by_id, free_period_starts_at, free_period_ends_at', 'voucher WHERE free_period_ends_at IS NOT NULL'),
+            $rows('currency, day, czk_per_unit', 'exchange_rate'),
+        ]) . ')');
 
         return is_string($value) ? md5($value) : 'empty';
     }

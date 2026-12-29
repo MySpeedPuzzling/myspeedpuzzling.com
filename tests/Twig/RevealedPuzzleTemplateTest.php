@@ -60,11 +60,11 @@ final class RevealedPuzzleTemplateTest extends KernelTestCase
         self::assertStringNotContainsString('data-revealed-scope', $everywhere);
 
         self::assertStringContainsString(
-            'another round keeps it secret until Fri, 25 Oct 2030, 10:00, on this event too',
+            'another round keeps it secret until Fri, 25 Oct 2030, 10:00 (Austria Time), on this event too',
             $this->render($this->item(scope: SecretRevealPreview::SCOPE_EVENT, hiddenElsewhereUntil: $until), null),
         );
         self::assertStringContainsString(
-            'its name everywhere – its picture stays secret until Fri, 25 Oct 2030, 10:00, on this event too',
+            'its name everywhere – its picture stays secret until Fri, 25 Oct 2030, 10:00 (Austria Time), on this event too',
             $this->render($this->item(scope: SecretRevealPreview::SCOPE_NAME_EVERYWHERE, hiddenElsewhereUntil: $until), null),
         );
     }

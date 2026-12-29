@@ -200,9 +200,9 @@ readonly final class CollectionItemRepository
             ->join('item.puzzle', 'puzzle')
             ->leftJoin('item.collection', 'collection')
             ->where('item.player = :player')
-            ->andWhere('puzzle.id IN (:puzzleIds)')
+            ->andWhere('AMONG_UUIDS(IDENTITY(item.puzzle), :puzzleIds) = true')
             ->setParameter('player', $player->id->toString())
-            ->setParameter('puzzleIds', $puzzleIds, ArrayParameterType::STRING)
+            ->setParameter('puzzleIds', AmongUuidsFunction::listOf($puzzleIds))
             ->getQuery()
             ->getResult();
 

@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use SpeedPuzzling\Web\Services\PuzzlesIntoCollection;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
-use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
 use SpeedPuzzling\Web\Exceptions\MultiscanBatchRejected;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
@@ -42,13 +41,7 @@ readonly final class AddPuzzlesToCollectionHandler
     public function __invoke(AddPuzzlesToCollection $message): void
     {
         // A secret competition puzzle takes nothing personal before its reveal - from anybody (SecretPuzzleAccess)
-        $secret = $this->secretPuzzleAccess->pendingRevealAmong($message->puzzleIds);
-
-        foreach ($message->puzzleIds as $puzzleId) {
-            if (isset($secret[strtolower($puzzleId)])) {
-                $this->secretPuzzleAccess->assertWritableBy($puzzleId, $message->playerId);
-            }
-        }
+        $this->secretPuzzleAccess->assertAllWritableBy($message->puzzleIds, $message->playerId);
 
         $player = $this->playerRepository->get($message->playerId);
         $collection = null;
@@ -61,20 +54,16 @@ readonly final class AddPuzzlesToCollectionHandler
             }
         }
 
-        // Validate everything first, write afterwards
-        $puzzles = $this->puzzleRepository->findByIds($message->puzzleIds);
+        // Validate everything first (one puzzle refused refuses all), write afterwards
+        $puzzles = $this->puzzleRepository->getMany($message->puzzleIds);
 
-        foreach ($message->puzzleIds as $puzzleId) {
-            $puzzles[strtolower($puzzleId)] ?? throw new PuzzleNotFound();
-        }
-
-        $report = $this->guard->check(MultiscanAction::AddToLibrary, $message->playerId, $message->puzzleIds, $message->collectionId);
+        $this->guard->check(MultiscanAction::AddToLibrary, $message->playerId, $message->puzzleIds, $message->collectionId);
 
         // In the order they were picked
         $this->puzzlesIntoCollection->add(
             $player,
             $collection,
-            array_map(static fn (string $puzzleId): Puzzle => $puzzles[strtolower($puzzleId)], $report->eligible),
+            $puzzles,
             $message->comment,
         );
     }

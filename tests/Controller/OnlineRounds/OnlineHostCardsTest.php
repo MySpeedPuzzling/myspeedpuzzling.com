@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -107,6 +108,73 @@ final class OnlineHostCardsTest extends WebTestCase
         self::assertTrue(self::cardsFirst($crawler));
     }
 
+    /**
+     * The middle of an evening: the round that runs comes first, then the one whose start is set, whatever is still open in an earlier one
+     */
+    public function testTheRoundWhoseClockIsOnComesFirst(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $database = $this->database($browser);
+        $second = ['id' => self::SECOND, 'round' => self::ROUND];
+        $database->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => self::EVENT]);
+        $database->executeStatement("INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug, timezone) SELECT :id, competition_id, 'Second heat', 60, starts_at, 'second-heat', timezone FROM competition_round WHERE id = :round", $second);
+        $database->executeStatement("INSERT INTO online_round (id, round_id, enabled_at, detection_mode, video_enabled, participants_see_each_other, studio_enabled, recording_enabled, unfinished_measure, missing_piece_rule) SELECT gen_random_uuid(), :id, enabled_at, detection_mode, video_enabled, participants_see_each_other, studio_enabled, recording_enabled, unfinished_measure, missing_piece_rule FROM online_round WHERE round_id = :round", $second);
+        $this->move($database, "TIMESTAMP '2026-10-14 08:00:00'");
+        // The first round is played but for one result, the second has not started
+        $database->executeStatement('UPDATE competition_participant_round SET result_seconds = 900 WHERE id IN (SELECT id FROM competition_participant_round WHERE round_id = :round LIMIT 1)', ['round' => self::ROUND]);
+        $this->clock($database, self::ROUND, 'stopped', 120);
+        self::assertSame(self::ROUND, $this->controlRoomOf($this->overview($browser)));
+
+        // The second counts down: the host looks for its control room, the missing result is in Results
+        $this->clock($database, self::SECOND, 'scheduled', -5);
+        $crawler = $this->overview($browser);
+        self::assertSame(self::SECOND, $this->controlRoomOf($crawler));
+        self::assertSame(['Open the control room'], self::solid($crawler));
+
+        // Two starts set ahead: the one that comes first, whatever their order in the schedule
+        $this->clock($database, self::ROUND, 'scheduled', -90);
+        self::assertSame(self::SECOND, $this->controlRoomOf($this->overview($browser)));
+        $this->clock($database, self::SECOND, 'scheduled', -120);
+        self::assertSame(self::ROUND, $this->controlRoomOf($this->overview($browser)));
+
+        // One that runs comes before one whose start is set
+        $this->clock($database, self::SECOND, 'running', 10);
+        self::assertSame(self::SECOND, $this->controlRoomOf($this->overview($browser)));
+
+        // A start in the past and no clock running, or one set for another day: today's order again
+        $this->clock($database, self::ROUND, 'stopped', 120);
+        $this->clock($database, self::SECOND, 'stopped', 90);
+        self::assertSame(self::ROUND, $this->controlRoomOf($this->overview($browser)));
+        $database->executeStatement('UPDATE competition_round SET stopwatch_status = NULL WHERE id = :id', ['id' => self::SECOND]);
+        self::assertSame(self::ROUND, $this->controlRoomOf($this->overview($browser)));
+        $database->executeStatement("UPDATE competition_round SET starts_at = TIMESTAMP '2026-10-20 08:00:00' WHERE id = :id", ['id' => self::SECOND]);
+        $this->clock($database, self::SECOND, 'scheduled', -6 * 24 * 60);
+        self::assertSame(self::ROUND, $this->controlRoomOf($this->overview($browser)));
+        $database->executeStatement("UPDATE competition_round SET starts_at = TIMESTAMP '2026-10-14 08:00:00' WHERE id = :id", ['id' => self::SECOND]);
+
+        // The second runs: the card, More and the ⋯ menu lead there, with the page's one solid button
+        $this->clock($database, self::SECOND, 'running', 10);
+        $crawler = $this->overview($browser);
+        self::assertSame(self::SECOND, $this->controlRoomOf($crawler));
+        self::assertSame(['Open the control room'], self::solid($crawler));
+        self::assertTrue(self::cardsFirst($crawler));
+        self::assertStringContainsString('Online Round', $crawler->filter('[data-host-also]')->text());
+
+        // Both run: the one started last, whatever their order in the schedule
+        $this->clock($database, self::ROUND, 'running', 5);
+        self::assertSame(self::ROUND, $this->controlRoomOf($this->overview($browser)));
+        $this->clock($database, self::ROUND, 'running', 15);
+        self::assertSame(self::SECOND, $this->controlRoomOf($this->overview($browser)));
+
+        // A clock nobody stopped ends with its limit, and with the extra time after it
+        $this->clock($database, self::ROUND, 'stopped', 120);
+        $this->clock($database, self::SECOND, 'running', 65);
+        self::assertSame(self::ROUND, $this->controlRoomOf($this->overview($browser)));
+        $database->executeStatement('UPDATE online_round SET extra_minutes = 10 WHERE round_id = :id', ['id' => self::SECOND]);
+        self::assertSame(self::SECOND, $this->controlRoomOf($this->overview($browser)));
+    }
+
     public function testNoCardsWithoutOnlineTimingNorForAnEventInPerson(): void
     {
         $browser = self::createClient();
@@ -126,8 +194,30 @@ final class OnlineHostCardsTest extends WebTestCase
     {
         $crawler = $browser->request('GET', '/en/manage-event/' . self::EVENT);
         self::assertResponseIsSuccessful();
+        $this->assertTheSameRoundEverywhere($browser, $crawler);
 
         return $crawler;
+    }
+
+    /**
+     * "Control room" on More and in the event's ⋯ menu leads where the Overview's card does (OnlineRoundToRun)
+     */
+    private function assertTheSameRoundEverywhere(KernelBrowser $browser, Crawler $overview): void
+    {
+        $path = static fn (Crawler $link): null|string => $link->count() === 0 ? null : (string) parse_url((string) $link->attr('href'), PHP_URL_PATH);
+        $card = $path($overview->filter('[data-host-open]'));
+
+        $more = $browser->request('GET', '/en/manage-event/' . self::EVENT . '/more');
+        self::assertResponseIsSuccessful();
+        self::assertSame($card, $path($more->filter('[data-online-control-link]')), 'More');
+
+        if ($card !== null) {
+            self::assertStringContainsString(' · ' . $overview->filter('[data-host-when]')->text(), $more->filter('.mng-setting:has([data-online-control-link]) .mng-setting-value')->text());
+        }
+
+        $menu = $browser->request('GET', '/en/event-actions/competition/' . self::EVENT, server: ['HTTP_TURBO_FRAME' => 'event-manage-menu']);
+        self::assertResponseIsSuccessful();
+        self::assertSame($card, $path($menu->filter('[data-online-control-link]')), 'the ⋯ menu');
     }
 
     /**
@@ -147,6 +237,22 @@ final class OnlineHostCardsTest extends WebTestCase
     {
         $database->executeStatement("UPDATE competition_round SET starts_at = {$start} + CASE WHEN id = :second THEN INTERVAL '1 hour' ELSE INTERVAL '0' END WHERE competition_id = :event AND name <> 'Next week'", ['second' => self::SECOND, 'event' => self::EVENT]);
         $database->executeStatement("UPDATE competition SET date_from = {$start}, date_to = {$start} WHERE id = :event AND date_from IS NOT NULL", ['event' => self::EVENT]);
+    }
+
+    private function clock(Connection $database, string $roundId, string $status, int $minutesAgo): void
+    {
+        $started = TestClock::now()->modify(sprintf('%+d minutes', -$minutesAgo));
+        $database->executeStatement('UPDATE competition_round SET stopwatch_status = :status, stopwatch_started_at = :started, stopwatch_first_started_at = :started, stopwatch_stopped_at = :stopped WHERE id = :id', [
+            'id' => $roundId,
+            'status' => $status,
+            'started' => $started->format('Y-m-d H:i:s'),
+            'stopped' => $status === 'stopped' ? $started->modify('+60 minutes')->format('Y-m-d H:i:s') : null,
+        ]);
+    }
+
+    private function controlRoomOf(Crawler $overview): null|string
+    {
+        return $overview->filter('[data-host-control-room]')->attr('data-host-control-room');
     }
 
     private function database(KernelBrowser $browser): Connection

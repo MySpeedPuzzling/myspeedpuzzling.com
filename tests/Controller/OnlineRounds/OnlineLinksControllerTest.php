@@ -76,10 +76,10 @@ final class OnlineLinksControllerTest extends WebTestCase
 
         // The round uses online timing; the CSV and the QR sheet are one click away
         self::assertSame('on', $crawler->filter('[data-online-round="' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '"]')->attr('data-online'));
-        // ...and it is started from here: "Start timer" opens the round's stopwatch page
+        // ...and it is started from here: "Start timer" opens the control room
         $start = $crawler->filter('[data-online-round="' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '"] [data-online-round-start-timer]');
         self::assertSame('Start timer', $start->text());
-        self::assertSame('/en/manage-round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO, parse_url((string) $start->attr('href'), PHP_URL_PATH));
+        self::assertSame('/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/control', parse_url((string) $start->attr('href'), PHP_URL_PATH));
         self::assertSame(self::LINKS . '.csv', $crawler->filter('[data-online-links-csv]')->attr('href'));
         self::assertSame(self::LINKS . '/qr-sheet', $crawler->filter('[data-online-links-qr-sheet]')->attr('href'));
 
@@ -185,22 +185,33 @@ final class OnlineLinksControllerTest extends WebTestCase
     }
 
     /**
-     * Nobody is going: getting people in is the solid button, the start stays possible. And the event's join link is named
-     * here, with the way to where it is changed
+     * Nobody is going: getting people in is the solid button, the start stays possible. And the event's join link is the
+     * Overview's card: turned on and off here, its settings behind ⋯
      */
     public function testWithNobodyGoingThePeopleComeFirstAndTheJoinLinkIsNamed(): void
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
         $connection = $this->connection($browser);
-        $row = $browser->request('GET', self::LINKS)->filter('[data-online-join-link-row]');
-        self::assertSame('Join link Off', $row->filter('.mng-setting')->text());
-        self::assertStringEndsWith('#online-join-link', (string) $row->filter('a')->attr('href'));
+        $card = $browser->request('GET', self::LINKS)->filter('#online-join-link');
+        self::assertSame('off', $card->attr('data-online-join-link'));
+        self::assertStringStartsWith('Join link Off. Turn it on', $card->text());
+        $browser->submit($card->selectButton('Turn on')->form());
+        // Back on this page, at the card
+        self::assertResponseRedirects(self::LINKS . '#online-join-link', 303);
+        $card = $browser->followRedirect()->filter('#online-join-link');
+        self::assertSame('on', $card->attr('data-online-join-link'));
+        self::assertCount(1, $card->filter('#online-join-link-qr > svg'));
+        $settings = (string) $card->filter('[data-join-link-settings]')->attr('href');
+        self::assertStringStartsWith('/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/settings?', $settings);
+        self::assertStringEndsWith('#online-join-link', $settings);
+        self::assertCount(2, $card->filter('[data-mng-confirm]'), 'New link and Turn off ask first');
 
         $connection->executeStatement("UPDATE competition SET online_join_token = 'JoinTokenOfTheLinksTest1' WHERE id = :id", ['id' => self::COMPETITION]);
         $connection->executeStatement("UPDATE competition_participant SET source = 'join_link' WHERE id = :id", ['id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]);
         $connection->executeStatement('UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " + INTERVAL '5 hours' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         $crawler = $browser->request('GET', self::LINKS);
-        self::assertStringContainsString('1 person joined through the link.', $crawler->filter('[data-online-join-link-row]')->text());
+        self::assertStringContainsString('1 person joined through the link.', $crawler->filter('#online-join-link')->text());
+        self::assertStringEndsWith('/join/JoinTokenOfTheLinksTest1', $crawler->filter('#online-join-link [data-join-link-url]')->text());
         self::assertCount(0, $crawler->filter('[data-online-round-empty]'));
 
         $connection->executeStatement('UPDATE competition_participant SET deleted_at = ' . TestClock::SQL_NOW . ' WHERE competition_id = :id', ['id' => self::COMPETITION]);

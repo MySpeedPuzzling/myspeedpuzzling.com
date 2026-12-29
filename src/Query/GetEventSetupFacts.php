@@ -56,6 +56,7 @@ SELECT
     EXISTS (SELECT 1 FROM event_collection ec WHERE ec.series_id = c.series_id AND ec.enabled) AS series_has_collection,
     EXISTS (SELECT 1 FROM online_venue v WHERE v.organization_id = COALESCE(c.organization_id, cs.organization_id)) AS has_online_venue,
     {$checkInsWaiting} AS check_ins_waiting,
+    EXISTS (SELECT 1 FROM online_round o INNER JOIN competition_round cr ON cr.id = o.round_id WHERE cr.competition_id = c.id) AS uses_online_timing,
     c.online_join_token,
     -- Who came through the join link - CountOnlineJoiners' rule; counted only while the link is on
     CASE WHEN c.online_join_token IS NULL THEN 0 ELSE (
@@ -67,7 +68,7 @@ LEFT JOIN competition_series cs ON cs.id = c.series_id
 WHERE c.id = :competitionId
 SQL;
 
-        /** @var false|array{date_from: null|string, date_to: null|string, registration_managed: bool, capacity: null|int, registration_opens_at: null|string, registration_closes_at: null|string, registration_timezone: null|string, location_country_code: null|string, series_country_code: null|string, participant_names: null|string, participants: int, referees: int, page_sections: int, hidden_page_sections: int, official_photos: int, displays: int, divisions: int, collection_adders: null|string, series_has_collection: bool, has_online_venue: bool, check_ins_waiting: int, online_join_token: null|string, online_joiners: int} $row */
+        /** @var false|array{date_from: null|string, date_to: null|string, registration_managed: bool, capacity: null|int, registration_opens_at: null|string, registration_closes_at: null|string, registration_timezone: null|string, location_country_code: null|string, series_country_code: null|string, participant_names: null|string, participants: int, referees: int, page_sections: int, hidden_page_sections: int, official_photos: int, displays: int, divisions: int, collection_adders: null|string, series_has_collection: bool, has_online_venue: bool, check_ins_waiting: int, uses_online_timing: bool, online_join_token: null|string, online_joiners: int} $row */
         $row = $this->database->executeQuery($query, ['competitionId' => $competitionId])->fetchAssociative();
 
         if ($row === false) {
@@ -98,6 +99,7 @@ SQL;
             divisions: $row['divisions'],
             onlineJoinToken: $row['online_join_token'],
             onlineJoiners: $row['online_joiners'],
+            usesOnlineTiming: $row['uses_online_timing'],
         );
     }
 }

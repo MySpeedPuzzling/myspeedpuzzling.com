@@ -53,7 +53,7 @@ readonly final class RemovePuzzleFromSellSwapListHandler
             );
 
             // The chats about it stay; their link goes before a later flush of this request meets the deleted listing
-            foreach ($this->conversationRepository->findAllByListItem($item) as $conversation) {
+            foreach ($this->conversationRepository->findAllByListItems([$item]) as $conversation) {
                 $conversation->listingLeft();
             }
 

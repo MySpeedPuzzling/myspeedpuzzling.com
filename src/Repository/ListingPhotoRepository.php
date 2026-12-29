@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Repository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Doctrine\AmongUuidsFunction;
 use SpeedPuzzling\Web\Entity\CopyPhoto;
 use SpeedPuzzling\Web\Entity\ListingPhoto;
 use SpeedPuzzling\Web\Entity\SellSwapListItem;
@@ -70,11 +71,11 @@ readonly final class ListingPhotoRepository
         $photos = $this->entityManager->createQueryBuilder()
             ->select('photo')
             ->from(ListingPhoto::class, 'photo')
-            ->where('photo.listing IN (:listings)')
-            ->setParameter('listings', array_values(array_unique(array_map(
+            ->where('AMONG_UUIDS(IDENTITY(photo.listing), :listings) = true')
+            ->setParameter('listings', AmongUuidsFunction::listOf(array_map(
                 static fn (SellSwapListItem $listing): string => $listing->id->toString(),
                 $listings,
-            ))), ArrayParameterType::STRING)
+            )))
             ->orderBy('photo.listing', 'ASC')
             ->addOrderBy('photo.position', 'ASC')
             ->addOrderBy('photo.id', 'ASC')

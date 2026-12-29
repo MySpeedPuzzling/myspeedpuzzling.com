@@ -13,6 +13,6 @@
             {%- elseif not item.isApproved %} · {{ 'events_organizer.menu.waiting_suffix'|trans }}{% endif -%}
         </span>
     </div>
-    {{ include('events/_manage_items.html.twig', {item: item, return_url: return_url, return_title: return_title, delete_return: delete_return, unpublish_blockers: unpublish_blockers, deletion: deletion, list_class: 'ev-menu-list'}, with_context: false) }}
+    {{ include('events/_manage_items.html.twig', {item: item, return_url: return_url, return_title: return_title, delete_return: delete_return, unpublish_blockers: unpublish_blockers, deletion: deletion, control_round: control_round|default(null), list_class: 'ev-menu-list'}, with_context: false) }}
     {{ include('organizer/_confirm_dialog.html.twig') }}
 </div>

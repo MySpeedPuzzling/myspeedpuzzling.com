@@ -203,10 +203,13 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
   other event's Overview is as it was. No statement of their own: the page's rounds, the setup facts and `OnlineRoundTools`'
   one statement (only an online venue is read for the door's note).
   - **Control room:** the round to run big ("Today, 19:30"), its facts, the other rounds of that day as links to their control
-    rooms. Which round: today's first whose results are not all in, else today's that waits to be published, else the next
-    to come, else the one that waits longest, else the last one played. Those rounds have no button for the control room in their
+    rooms. Which round: the one whose clock runs (its extra time too; of several the one started last - an open result of an
+    earlier round never takes the card in the middle of an evening), else today's whose start is set (its countdown
+    runs; of several the one that starts first), else today's first whose results are not all in, else today's that waits to be published, else the next
+    to come, else the one that waits longest, else the last one played - one class, `OnlineRoundToRun`, which More and the
+    event's ⋯ menu ask too, so "Control room" leads to the same round from everywhere. Those rounds have no button for the control room in their
     rows below (`on_cards` of `_round.html.twig`; the Rounds tab keeps it).
-  - **Join link** (`online_rounds/_join_link.html.twig`, a component of its own): joined, address, Copy, Share, the QR code - in the page
+  - **Join link** (`online_rounds/_join_link.html.twig` + `OnlineJoinLinks`, a component of its own, also on Online timing): joined, address, Copy, Share, the QR code - in the page
     as an `<svg>`, open from 768 px and behind one tap on a phone - and ⋯ with the settings, New link and Turn off. Off = "Turn on".
   - **One solid button:** the control room's, also days before; an outline while the wizard goes on, on a draft before its day and
     while results wait to be published.
@@ -216,8 +219,12 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
   its ⋯ menu (`official_results/_round_tool_links.html.twig`, `layout: 'menu'`). A past round nobody is in asks for nothing.
 - **Details** (`edit_competition`, its old address): the event's form. **More**: registration, referees, names in results,
   page content, photos, the toolkit, divisions - each line with what is set now (`event_manage/_link_row.html.twig`). An online
-  event's More starts with "On the day" (Online timing, Check-ins, Giveaways, Lounge moderation, Stage, the toolkit) and
-  has no Referees row while it has no referee (2026-12-21).
+  event's More starts with "On the day" (Control room and Join link where a round uses online timing, Online timing,
+  Check-ins, Giveaways, Lounge moderation, Stage, the toolkit) and has no Referees row while it has no referee
+  (2026-12-21). Control room = the round the Overview's card leads to, with its name and time; Join link = on or off and who
+  joined, to the card on Online timing. The event's ⋯ menu (event page, events page) has "Control room" as well; it is
+  fetched for one event when opened, so the lists pay nothing - and the rows of "Manage events", drawn with the page, do
+  not have it.
 - **A round's name** is `<span class="mng-round-name" style="--round-color: …">`: dark words with a small square of its colour
   (the filled badge is the public page's). A page about one round starts with `event_manage/_round_head.html.twig`
   (`competition`, `round_id`, `current`: edit|puzzles|null): its day, name, facts, the way to its other pages and its ⋯ menu.
@@ -348,7 +355,8 @@ crumbs lead up to the event's Online timing, "Back to …" shows only with `?ret
   to confirm, and without online timing the next round that could still use it, today's included (rounds starting
   together share it). With nobody going, getting people in is the solid button and the start an outline. People not
   entered in the next round, nobody in a round of today (every one, not only the next), and on the day people without a
-  link are a line of the row. Then one row for the event's join link (on or off; it is changed in a round's settings), and
+  link are a line of the row. "Start timer" opens the control room (`OnlineRoundStartPage`). Then the event's join link, the Overview's card (its
+  "Online timing settings" in ⋯ leads where the old row's "Edit" did), and
   Personal links: a row per person with Copy, the rest in ⋯. The page says who sends them: the organiser. We send a link
   only to somebody who joined through the join link and left an e-mail address; whoever joined by "I'm going" finds it on the
   event's page; somebody claimed from the organiser's list does not until they have opened it once (`GetEventAttendance`).

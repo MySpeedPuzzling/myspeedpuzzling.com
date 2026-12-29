@@ -69,7 +69,7 @@ readonly final class PutListingRequestBackHandler
         assert($item->listing !== null);
 
         return array_any(
-            $this->listingRequestRepository->itemsForListing($item->listing),
+            $this->listingRequestRepository->itemsForListings([$item->listing]),
             static fn (ListingRequestItem $other): bool => $other->isOpen() && $other->buyer->id->equals($item->buyer->id),
         );
     }

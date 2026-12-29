@@ -30,7 +30,7 @@
     </section>
     {{ include('online_rounds/_join_link.html.twig', {
         competition: {id: competition.id, name: competition.name},
-        link: {url: cards.joinUrl, qr: cards.joinQr, joined: cards.joined, door_note: cards.joinDoorNote},
+        link: cards.joinLink,
         settings_url: path('online_round_settings', {roundId: round.id, _fragment: 'online-join-link'}|merge(back)),
         return_url: back.return,
         csrf: csrf_token('submit'),

@@ -52,6 +52,45 @@ final class SheetPullScriptTest extends TestCase
         ], $flicks);
     }
 
+    public function testTheSheetGoesToTheFingerWithItsFirstMove(): void
+    {
+        [$oneMove] = $this->scenarios(['oneMove']);
+
+        self::assertSame([
+            'a flick' => ['translateY(52px)', true],
+            'its smallest, 33 px' => ['translateY(25px)', true],
+            '32 px' => ['translateY(24px)', false],
+            'far enough, slowly' => ['translateY(97px)', true],
+            '90 px slowly' => ['translateY(90px)', false],
+            'one small move' => ['translateY(2px)', false],
+            'a rest on the handle, then slowly' => ['translateY(52px)', false],
+            'a rest on the handle, then a flick' => ['translateY(42px)', true],
+            'down and up again in the next' => ['translateY(0px)', false],
+            'the content, not at its top' => ['', false],
+        ], $oneMove, 'What is seen is what counts: 96 px and 24 px of the sheet, which is 8 px behind the finger');
+    }
+
+    public function testWhereTheFingerLiftsCounts(): void
+    {
+        [$lifts] = $this->scenarios(['lifts']);
+
+        self::assertSame([
+            'a flick, lifted further down' => ['translateY(70px)', true],
+            'one move, then further down' => ['translateY(12px)', true],
+            'slowly, lifted 97 px down' => ['translateY(80px)', true],
+            'slowly, lifted 96 px down' => ['translateY(80px)', false],
+            'a flick told ahead of the finger (Android, recorded)' => ['translateY(93px)', true],
+            'the same, 9 px ahead' => ['translateY(100px)', true],
+            'the page heard it going back up' => ['translateY(72px)', false],
+            'the same, lifted lower again' => ['translateY(72px)', false],
+            'down fast, lifted on its way back up' => ['translateY(60px)', false],
+            '100 px, lifted at 90' => ['translateY(100px)', false],
+            'a page that hangs, lifted 1 px further' => ['translateY(92px)', true],
+            'no move heard' => ['', false],
+            'another finger lifts far down' => ['translateY(40px)', false],
+        ], $lifts, 'A busy page misses the last moves of a flick: the sheet leaves, or springs back, from where it is seen');
+    }
+
     public function testWhatIsDraggedItselfKeepsItsFinger(): void
     {
         [$theirs, $scrolled] = $this->scenarios(['theirs', 'scrolled']);
@@ -118,7 +157,7 @@ final class SheetPullScriptTest extends TestCase
             'still' => true,
         ], $card);
         self::assertSame(['closed' => [false, true], 'dim' => true, 'after' => true, 'cardClosed' => true], $under, 'A pull closes only the upper one');
-        self::assertSame(['handle' => true, 'beside' => true, 'escape' => true, 'pull' => false, 'pulled' => true], $onlineEvent, 'The pages of online events stay as they are until 28 February 2027: only a pull slides');
+        self::assertSame(['handle' => true, 'beside' => true, 'escape' => true, 'pull' => false, 'pulled' => true, 'oneMove' => ['translateY(0px)', true], 'lifts' => true], $onlineEvent, 'The pages of online events stay as they are until 28 February 2027: only a pull slides');
         self::assertSame(['handles' => 0, 'atOnce' => true, 'pulled' => [false, false], 'gone' => true], $browser, 'The website stays as it was');
     }
 

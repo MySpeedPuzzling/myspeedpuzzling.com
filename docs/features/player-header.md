@@ -85,7 +85,7 @@ own ("Add a time", "Reveal it"), and a followed player's star is the filled one.
 `compact_bar_controller.js` and `_compact-bar.scss` are the puzzle page's alone.
 
 - Tabs are the shared `_tabs.html.twig` (`DESIGN.md` "The Tabs Rule"). They fill the row when they fit and scroll sideways otherwise, the hidden side fading; the current tab is scrolled
-  into view (`scroll_tabs_controller.js`). On a phone the words stand closer and the label "New" is left out, so that
+  into view (`scroll_tabs_controller.js`), again when a turned phone or a resized window hides it. On a phone the words stand closer and the label "New" is left out, so that
   five fit at 390 px. Statistics carries `rel="nofollow"` (SEO plan 2026-10).
 
 ### Who sees what

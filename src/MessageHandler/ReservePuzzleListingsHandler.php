@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Entity\SellSwapListItem;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\ReservePuzzleListings;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
@@ -34,20 +35,12 @@ readonly final class ReservePuzzleListingsHandler
         $player = $this->playerRepository->get($message->playerId);
         $puzzleIds = array_values(array_unique($message->puzzleIds));
         $items = $this->sellSwapListItemRepository->findByPlayerAndPuzzles($player, $puzzleIds);
-        $changed = 0;
-
-        foreach ($items as $item) {
-            if ($item->reserved) {
-                continue;
-            }
-
-            $this->listingReservation->reserve($item, null);
-            $changed++;
-        }
+        $free = array_values(array_filter($items, static fn (SellSwapListItem $item): bool => $item->reserved === false));
+        $this->listingReservation->reserve($free, null);
 
         return new SelectedPuzzlesOutcome(
-            changed: $changed,
-            alreadyThere: count($items) - $changed,
+            changed: count($free),
+            alreadyThere: count($items) - count($free),
             skipped: count($puzzleIds) - count($items),
         );
     }

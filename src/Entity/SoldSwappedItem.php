@@ -69,11 +69,12 @@ class SoldSwappedItem implements EntityWithEvents
         #[Column(type: Types::STRING, length: SellSwapListSettings::CURRENCY_LENGTH, nullable: true)]
         public null|string $currency = null,
     ) {
-        if ($this->seller !== null) {
+        // Asks both to rate the other: only with a buyer who has an account
+        if ($this->seller !== null && $this->buyerPlayer !== null) {
             $this->recordThat(new TransactionCompleted(
                 soldSwappedItemId: $this->id,
                 sellerId: $this->seller->id,
-                buyerPlayerId: $this->buyerPlayer?->id,
+                buyerPlayerId: $this->buyerPlayer->id,
             ));
         }
     }

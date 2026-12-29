@@ -442,6 +442,8 @@ final readonly class NativePathConfiguration
         'native_browser_open',
     ];
 
+    private const string ANY_QUERY = '(?:\\?.*)?$';
+
     /**
      * Where saving a time lands (`form_result`) and the add form itself (`add_form`): the shells that know these
      * properties (AddFlow.swift / AddFlow.kt) replace a pushed form by its result, keep the Add tab's root a form and
@@ -456,6 +458,24 @@ final readonly class NativePathConfiguration
     public const array FORM_RESULT_ROUTES = [
         'added_time_recap',
         'added_tracking_recap',
+    ];
+
+    /**
+     * The mark on the address of an ordinary page that a form of the apps has just led to ("Don't show this result yet" ->
+     * the profile, "Puzzle to collection" -> the collection). The page itself cannot be a `form_result`: opening a
+     * collection from the library would replace the library. Nothing on the server reads the mark.
+     */
+    public const array AFTER_FORM = ['added' => '1'];
+
+    /**
+     * Where those forms lead. The shells compare the address with the mark by its path only, so a form opened from the very
+     * page still goes back to it. The plain address is compared the same way: a form on the marked page that leads to the
+     * plain one stays there and does not lay the page over itself.
+     */
+    public const array FORM_LEADS_TO_ROUTES = [
+        'player_profile',
+        'collection_detail',
+        'system_collection_detail',
     ];
 
     public const array ADD_FORM_ROUTES = [
@@ -570,6 +590,8 @@ final readonly class NativePathConfiguration
                 ['patterns' => [self::FOLLOWING_WIDGET_TAP_PATTERN], 'properties' => $android ? ['presentation' => 'replace_root'] : ['presentation' => 'replace_root', 'animated' => false]],
                 ...($android ? [['patterns' => $this->exactPatternsFor(self::ANDROID_REPLACE_ROOT_ROUTES), 'properties' => ['presentation' => 'replace_root']]] : []),
                 ['patterns' => $this->exactPatternsFor(self::FORM_RESULT_ROUTES), 'properties' => ['form_result' => true]],
+                ['patterns' => $this->exactPatternsFor(self::FORM_LEADS_TO_ROUTES, array_fill_keys(self::FORM_LEADS_TO_ROUTES, http_build_query(self::AFTER_FORM))), 'properties' => ['form_result' => true, 'query_string_presentation' => 'replace']],
+                ['patterns' => $this->plainPatternsFor(self::FORM_LEADS_TO_ROUTES), 'properties' => ['query_string_presentation' => 'replace']],
                 ['patterns' => $android ? $this->patternsFor(self::ADD_FORM_ROUTES) : $this->blankPatternsFor(self::ADD_FORM_ROUTES), 'properties' => ['add_form' => true]],
                 [
                     'patterns' => [
@@ -760,7 +782,7 @@ final readonly class NativePathConfiguration
 
             $query = isset($requiredQueries[$canonicalName])
                 ? '\\?(?:.*&)?' . self::escape($requiredQueries[$canonicalName]) . '(?:&.*)?$'
-                : '(?:\\?.*)?$';
+                : self::ANY_QUERY;
 
             foreach ([false, true] as $encoded) {
                 $patterns[] = '^' . $this->exactPath($route, $encoded) . $query;
@@ -768,6 +790,17 @@ final readonly class NativePathConfiguration
         }
 
         return array_values(array_unique($patterns));
+    }
+
+    /**
+     * The same, but only without a query
+     *
+     * @param list<string> $routeNames canonical names
+     * @return list<string>
+     */
+    private function plainPatternsFor(array $routeNames): array
+    {
+        return array_map(static fn (string $pattern): string => substr($pattern, 0, -strlen(self::ANY_QUERY)) . '$', $this->exactPatternsFor($routeNames));
     }
 
     private function exactPath(Route $route, bool $encoded): string

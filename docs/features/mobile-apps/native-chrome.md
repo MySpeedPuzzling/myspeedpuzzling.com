@@ -70,6 +70,7 @@ landing - "Open RC issues #8, #9, #11"), `pull_to_refresh_enabled`, Android
 (`true`: the add flow, WP13), iOS `animated` (`false` on the sign-out landing - "QA fixes" below), iOS
 `view_controller` (`search`: the native search screen) and Android `fallback_uri` (`hotwire://fragment/web` for a shell
 without `hotwire://fragment/search`) - [site-search.md](../site-search.md). `link_menu` (`false`: a link to this URL gets no long-press menu - "Link menu" below).
+`query_string_presentation` (`replace`, read by Hotwire itself: the address is compared by its path only - "Back after a form that leads on" below).
 
 ### Endpoints
 
@@ -2015,6 +2016,41 @@ nothing is said on another page or twice. Going back asks for a list with the se
 leads to it without them: for a visit back the same path is enough. On the server nothing changed: it cannot know which answer a shell shows.
 Pin: `NativePageCacheScriptTest::testAMessageAfterAFormReachesThePageThatComesBack` and `…ReachesASearchedList`, on the real Turbo.
 Not covered: a form with `data-turbo="false"` (the app loads its answer itself).
+
+## Back after a form that leads on (2026-12-29)
+
+A form that leads back to the page under it is no problem: both libraries go back by themselves. A form that leads to **another**
+page laid that page over itself, and Back showed the form again, empty, as if nothing had been saved. Three repairs, all from the
+server, so every installed version has them after its next start. The website leads where it always did.
+
+- **"Don't show this result yet" and "Puzzle to collection"** (`PuzzleAddController`, `NativePathConfiguration::AFTER_FORM`): in the apps
+  these saves lead to the profile and to the collection with `?added=1`. Only that address is a `form_result`, so it takes the form's
+  place (over the Add tab's root form it is pushed, as after a result). Not the pages themselves: opening a collection from the library
+  would then replace the library. Not `replace` on the form: it is also the Add tab's first page, and Android goes blank there. The
+  profile is named directly, "my profile" would lose the mark on its way. **Nothing on the server reads the mark**: loading the page
+  again does nothing, and neither the canonical address nor a shared link carries it.
+- **`query_string_presentation: replace`** (Hotwire's own property) stands on the marked address *and* on the plain one of the same
+  pages (`FORM_LEADS_TO_ROUTES`). Both libraries compare addresses by the property of the one that is asked for, and then by the path
+  only. On the marked address: "Add puzzle" on a collection's page, saved into the same collection, still goes back to it. On the plain
+  one: a form on the marked page (show the hidden result now, edit the collection) leads to the plain address and stays on the page, it
+  does not lay the same page over itself. The price: a plain link to a collection that lies directly below with a search goes back to
+  it as it was left. An address with another query is a page of its own, as before.
+- **Which apps read it:** every version of ours, 1.0.0 included: they were all built with Hotwire iOS 1.3.1 (`URL+Compare.swift`, from
+  1.2.1 on) and Hotwire Android 1.4.1 (`NavigatorRule.locationsAreSame`). `form_result` needs our own add flow (WP13). An app that
+  starts without a connection has the rules it was built with, and one that was running during the deploy those of its start. There the
+  marked page lies over the form as before - also when the form was opened from that collection, where the app used to go back by itself.
+- **A save never shows the old page**: a sent form empties the kept copies, so the page an app goes back to is loaded again. "As it was
+  left" is its address, not its picture.
+- **"Finish your profile"**: Save and "Later" lead to `/recede_historical_location`, back to the page the form was opened from. It
+  led to Home, a second one over the first. The empty answer in between does not use up the message
+  (`NativeHistoricalLocationController`), the page that is loaded then says it. After signing up the page before is the one with the
+  choices, so there Home comes, in place of the form (`?from=welcome`, `data-turbo-action="replace"`).
+- **The first message to somebody**: its address leads to the conversation from then on, so Back opened the same conversation
+  again. In the apps the conversation takes the form's place (`data-turbo-action="replace"`), from a player's page and from an offer.
+- **Known price**: "Add puzzle" on a marked page takes that page's place, so leaving a half-filled form goes one page further back. On
+  Android for every add form, on the iPhone for the blank one only (the own profile without a result).
+- Pins: `PageAfterFormTest` (its table has every address of the three pages in six languages with all its properties);
+  `NativePageCacheScriptTest` (message and fresh page after the marked address); `NativeContractTest` keeps the property. Left: `docs/TODO.md` "Back after a form that leads on".
 
 ## The answer stays in the page (Android, 2026-12-29)
 

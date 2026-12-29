@@ -41,6 +41,9 @@ Opened on 2026-12-29, the day 1.4.0 came out. What else is meant to go in: "Plan
 - The clock of a time field is readable in the dark: its face stayed light under light numbers in 1.4.0 (build 2158). The
   windows of a date and of a time stand on the same ground as Android's other ones *(Android)* - [dark-mode.md](dark-mode.md)
   "Android's own windows"
+- The bundled path configuration knows the page a form leads to: Back after "Don't show this result yet" and after adding a
+  puzzle to a collection no longer shows the sent form. A copy of the server's, which already reaches every installed version
+  *(both)* - [native-chrome.md](native-chrome.md) "Back after a form that leads on"
 
 ## 1.4.0 - public 2026-12-29 in both stores: App Store build 1842, Google Play build 2158
 

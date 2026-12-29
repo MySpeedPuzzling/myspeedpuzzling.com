@@ -6,12 +6,14 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
+    {# In the apps both answers go one page back; after signing up Home takes the form's place (FinishProfileController) #}
+    {%- set home_replaces = is_native_app() and not goes_back %}
     <div class="onboarding-welcome mx-auto pb-4">
         <h1 class="page-title mb-1">{{ 'onboarding.finish_profile.title'|trans }}</h1>
         <p class="page-intro">{{ 'onboarding.finish_profile.intro'|trans }}</p>
 
         {% form_theme form 'form/fields.html.twig' %}
-        {{ form_start(form, {'action': path('finish_profile')}) }}
+        {{ form_start(form, home_replaces ? {action: path('finish_profile', {from: 'welcome'}), attr: form.vars.attr|merge({'data-turbo-action': 'replace'})} : {action: path('finish_profile')}) }}
             {{ include('form/_fill_in.html.twig') }}
             {{ form_row(form.name) }}
             {{ include('_country_field.html.twig', {field: form.country}) }}
@@ -48,7 +50,7 @@
                 </div>
             </details>
 
-            {{ include('form/_end.html.twig', {main: 'forms.save'|trans, cancel: {href: path('hub'), words: 'onboarding.finish_profile.later'|trans}, form: form}, with_context: false) }}
+            {{ include('form/_end.html.twig', {main: 'forms.save'|trans, cancel: {href: goes_back ? path('native_recede_historical_location') : path('hub'), words: 'onboarding.finish_profile.later'|trans, attributes: home_replaces ? {'data-turbo-action': 'replace'} : {}}, form: form}, with_context: false) }}
         {{ form_end(form) }}
 
         <p class="fs-sm text-muted mt-3 mb-0">

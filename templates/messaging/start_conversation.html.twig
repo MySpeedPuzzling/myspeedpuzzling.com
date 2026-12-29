@@ -26,7 +26,8 @@
                     </div>
                 {% endif %}
 
-                <form method="post">
+                {# In the apps the conversation takes the place of the first message, so Back does not open its address again #}
+                <form method="post"{{ is_native_app() ? ' data-turbo-action="replace"' }}>
                     <div class="field">
                         {{ include('messaging/_first_message_field.html.twig', {rows: 4}) }}
                     </div>

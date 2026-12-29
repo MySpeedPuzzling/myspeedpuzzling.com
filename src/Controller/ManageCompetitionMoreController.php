@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Query\GetEventSetupFacts;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundToRun;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -21,6 +22,7 @@ final class ManageCompetitionMoreController extends AbstractController
 {
     public function __construct(
         private readonly GetEventSetupFacts $getEventSetupFacts,
+        private readonly OnlineRoundToRun $onlineRoundToRun,
     ) {
     }
 
@@ -46,6 +48,8 @@ final class ManageCompetitionMoreController extends AbstractController
         return $this->render('event_manage/more.html.twig', [
             'competition_id' => $competitionId,
             'setup' => $setup,
+            // The one the Overview's card leads to - an event without online timing costs no statement more
+            'control_round' => $setup->usesOnlineTiming ? $this->onlineRoundToRun->ofEvent($competitionId) : null,
         ]);
     }
 }

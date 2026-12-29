@@ -1,8 +1,8 @@
 {#
     An online event's join link as a card, wherever its organiser hands it out (docs/features/online-competitions/join-link.md
     §3.4): who came through it, the address, Copy, Share, the QR code - open on a computer, behind one tap on a phone - and
-    New link / Turn off in the ⋯ menu; off = what it does and "Turn on". Variables: competition ({id, name}), link ({url -
-    null = off, qr - an <svg>, joined, door_note}), settings_url (where its rounds are chosen), return_url (this page), csrf.
+    New link / Turn off in the ⋯ menu; off = what it does and "Turn on". Variables: competition ({id, name}), link (OnlineJoinLink,
+    url null = off), settings_url (where its rounds are chosen), return_url (this page), csrf.
     Every button posts to OnlineJoinLinkSettingsController and comes back to this card.
 #}
 {% set action = path('online_join_link_settings', {competitionId: competition.id}) %}
@@ -50,7 +50,7 @@
         <div class="mng-join-body">
             <div class="mng-join-main">
                 <p class="mng-join-line" data-join-link-joined="{{ link.joined }}">{{ (key ~ 'joined')|trans({'%count%': link.joined}) }}</p>
-                {% if link.door_note %}<p class="mng-join-line" data-join-link-door="{{ link.door_note }}">{{ (key ~ link.door_note)|trans }}</p>{% endif %}
+                {% if link.doorNote %}<p class="mng-join-line" data-join-link-door="{{ link.doorNote }}">{{ (key ~ link.doorNote)|trans }}</p>{% endif %}
                 <code class="mng-join-address user-select-all" data-join-link-url>{{ link.url }}</code>
                 <div class="mng-join-ways mng-needs-script">
                     <button type="button" class="mng-quiet" data-action="online-join-copy#copy" data-online-join-copy-target="label"><i class="bi bi-clipboard" aria-hidden="true"></i>{{ 'online_join.copy'|trans }}</button>

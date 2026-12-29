@@ -353,6 +353,76 @@ readonly final class PuzzleChangeRequestOverview
         return $changes;
     }
 
+    /**
+     * What it proposes in a few words, one entry a field - "Pieces: 1500", "EAN: + 4005555011897". The admin pages are
+     * English.
+     *
+     * @return list<string>
+     */
+    public function proposedInShort(): array
+    {
+        $names = $this->proposedNamesDiff();
+        $changedNames = array_map(static fn (array $change): string => self::shown($change['to']), $names->changed);
+        $short = [
+            'Main title' => $this->hasNameChange() ? $this->proposedName : null,
+            'Language of the main title' => $this->hasNameLanguageChange()
+                ? ($this->proposedNameLanguage !== null ? PuzzleNameLanguageChoices::label($this->proposedNameLanguage, 'en') : 'none')
+                : null,
+            'Other names' => $this->hasAlternativeNamesChange()
+                ? self::addedAndRemoved([...array_map(self::shown(...), $names->added), ...$changedNames], array_map(self::shown(...), $names->removed))
+                : null,
+            'Brand' => $this->hasManufacturerChange() ? $this->proposedManufacturerShownName() : null,
+            'Pieces' => $this->hasPiecesCountChange() ? (string) $this->proposedPiecesCount : null,
+            'EAN' => $this->hasEanChange()
+                ? self::codesChange(EanList::fromStored($this->originalEan)->display(), EanList::fromStored($this->proposedEan)->display())
+                : null,
+            'Brand code' => $this->hasIdentificationNumberChange()
+                ? self::codesChange(BrandCodeList::fromStored($this->originalIdentificationNumber)->codes(), BrandCodeList::fromStored($this->proposedIdentificationNumber)->codes())
+                : null,
+            'Artists' => $this->hasArtistsChange() ? implode(', ', $this->proposedArtists?->names() ?? []) : null,
+        ];
+        $lines = [];
+
+        foreach ($short as $label => $value) {
+            if ($value !== null) {
+                $lines[] = $label . ': ' . ($value !== '' ? $value : 'none');
+            }
+        }
+
+        if ($this->hasEanAbsentChange()) {
+            $lines[] = 'No barcode on the box';
+        }
+
+        if ($this->hasImageChange()) {
+            $lines[] = 'Image';
+        }
+
+        return $lines;
+    }
+
+    /**
+     * @param list<string> $before
+     * @param list<string> $after
+     */
+    private static function codesChange(array $before, array $after): string
+    {
+        $change = self::addedAndRemoved(array_values(array_diff($after, $before)), array_values(array_diff($before, $after)));
+
+        return $change !== '' ? $change : 'another order';
+    }
+
+    /**
+     * @param list<string> $added
+     * @param list<string> $removed
+     */
+    private static function addedAndRemoved(array $added, array $removed): string
+    {
+        return implode(' ', [
+            ...array_map(static fn (string $value): string => '+ ' . $value, $added),
+            ...array_map(static fn (string $value): string => '- ' . $value, $removed),
+        ]);
+    }
+
     private static function shown(PuzzleName $name): string
     {
         return $name->name . ($name->language !== null ? ' (' . PuzzleNameLanguageChoices::label($name->language, 'en') . ')' : '');
@@ -392,6 +462,28 @@ readonly final class PuzzleChangeRequestOverview
     public function hasIdentificationNumberChange(): bool
     {
         return $this->proposedChanges()->changes(PuzzleProposalField::IdentificationNumber);
+    }
+
+    /**
+     * The codes the review starts from: the puzzle's now with what the proposal adds and removes
+     * (EanList::withChangeOf()) - a code that came since stays.
+     */
+    public function reviewEans(): EanList
+    {
+        $now = EanList::fromStored($this->puzzleEan);
+
+        return $this->hasEanChange()
+            ? $now->withChangeOf(EanList::fromStored($this->originalEan), EanList::fromStored($this->proposedEan))
+            : $now;
+    }
+
+    public function reviewBrandCodes(): BrandCodeList
+    {
+        $now = BrandCodeList::fromStored($this->puzzleIdentificationNumber);
+
+        return $this->hasIdentificationNumberChange()
+            ? $now->withChangeOf(BrandCodeList::fromStored($this->originalIdentificationNumber), BrandCodeList::fromStored($this->proposedIdentificationNumber))
+            : $now;
     }
 
     public function hasEanAbsentChange(): bool
@@ -515,10 +607,14 @@ readonly final class PuzzleChangeRequestOverview
             'Main title' => $this->hasNameChange() && $this->originalName !== null && $this->puzzleName !== $this->originalName,
             'Brand' => $this->hasManufacturerChange() && $this->puzzleManufacturerId !== $this->originalManufacturerId,
             'Pieces' => $this->hasPiecesCountChange() && $this->puzzlePiecesCount !== $this->originalPiecesCount,
-            'EAN' => $this->hasEanChange() && EanList::fromStored($this->puzzleEan)->equals(EanList::fromStored($this->originalEan)) === false,
+            // Codes add up (reviewEans()) - only a proposal that takes one away is worth a second look
+            'EAN' => $this->hasEanChange()
+                && array_diff(EanList::fromStored($this->originalEan)->display(), EanList::fromStored($this->proposedEan)->display()) !== []
+                && EanList::fromStored($this->puzzleEan)->equals(EanList::fromStored($this->originalEan)) === false,
             // An EAN came meanwhile - the box has a barcode after all, approving it is refused
             'No barcode on the box' => $this->hasEanAbsentChange() && EanList::fromStored($this->puzzleEan)->isEmpty() === false,
             'Brand code' => $this->hasIdentificationNumberChange()
+                && array_diff(BrandCodeList::fromStored($this->originalIdentificationNumber)->codes(), BrandCodeList::fromStored($this->proposedIdentificationNumber)->codes()) !== []
                 && BrandCodeList::fromStored($this->puzzleIdentificationNumber)->equals(BrandCodeList::fromStored($this->originalIdentificationNumber)) === false,
             'Artists' => $this->hasArtistsChange() && $this->artistsChangedSinceProposed(),
             // A hidden picture is not shown, so not compared

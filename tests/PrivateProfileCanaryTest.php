@@ -5192,8 +5192,8 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
-     * What waits for a moderator on a puzzle: its page, its window and the "Suggest a change" window while a duplicate
-     * report waits. Who suggested it follows their profile's setting - only moderators see everybody.
+     * What waits for a moderator on a puzzle: its page and its window; the form of "Suggest a change" says that
+     * something waits, never whose it is. Who suggested it follows their profile's setting - only moderators see everybody.
      */
     public function testTheWaitingListNamesHerToTheFriendHerselfAndModeratorsOnly(): void
     {
@@ -5210,7 +5210,6 @@ final class PrivateProfileCanaryTest extends WebTestCase
         $surfaces = [
             'page' => [$list, []],
             'window' => [$list, $window],
-            'window instead of the form' => ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_01 . '/suggest-change', $window],
         ];
 
         foreach ($surfaces as $surface => [$url, $server]) {
@@ -5226,6 +5225,14 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 $content = (string) preg_replace('/\s+/', ' ', $this->get($browser, $url, $server));
                 self::assertSame(2, substr_count($content, 'Reported by: ' . self::OWNER_NAME), "The {$surface} does not name her to: {$who}.");
             }
+        }
+
+        foreach ([self::STRANGERS['member'], self::FRIEND, PlayerFixture::PLAYER_ADMIN] as $viewer) {
+            TestingLogin::asPlayer($browser, $viewer);
+            $form = $this->get($browser, '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01 . '/suggest-change', $window);
+            self::assertStringContainsString('We are checking whether this is the same puzzle', $form, 'The form does not say that a report waits - no canary.');
+            self::assertStringNotContainsString(self::OWNER_NAME, $form);
+            self::assertStringNotContainsString(self::OWNER, $form);
         }
     }
 }

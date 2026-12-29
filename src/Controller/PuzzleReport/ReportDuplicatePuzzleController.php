@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Query\GetPuzzleRecord;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
+use SpeedPuzzling\Web\Exceptions\PuzzlesReportedAsTheSameAlready;
 use SpeedPuzzling\Web\FormData\ProposePuzzleChangesFormData;
 use SpeedPuzzling\Web\FormType\ProposePuzzleChangesFormType;
 use Symfony\Component\Form\FormError;
@@ -74,13 +75,6 @@ final class ReportDuplicatePuzzleController extends AbstractController
         $reportForm = $this->createForm(ReportDuplicatePuzzleFormType::class, new ReportDuplicatePuzzleFormData());
         $reportForm->handleRequest($request);
 
-        // Not while a pending proposal locks a field - a pending names-only change request does not count (GetPendingPuzzleProposals)
-        $locks = $this->getPendingPuzzleProposals->locks($puzzleId);
-
-        if ($locks->locksAnyField()) {
-            $reportForm->addError(new FormError($this->translator->trans('puzzle_report.flash.pending_proposal_exists')));
-        }
-
         if ($reportForm->isSubmitted() && $reportForm->isValid()) {
             /** @var ReportDuplicatePuzzleFormData $formData */
             $formData = $reportForm->getData();
@@ -110,6 +104,9 @@ final class ReportDuplicatePuzzleController extends AbstractController
                     ));
 
                     return $this->reported($request, $puzzleId);
+                } catch (PuzzlesReportedAsTheSameAlready) {
+                    // Somebody was first - nothing to correct, so the same way out as a filed one
+                    return $this->reported($request, $puzzleId, 'puzzle_report.flash.duplicate_reported_already');
                 } catch (PuzzleIsStillSecret) {
                     // Either side - "this puzzle" would point at the page's own puzzle
                     $reportForm->addError(new FormError($this->translator->trans('puzzle_report.flash.secret_puzzle_involved')));
@@ -128,7 +125,7 @@ final class ReportDuplicatePuzzleController extends AbstractController
             'same_box_picked' => $sameBoxPicked ?? [],
             'ask_same_picture' => $askSamePicture ?? [],
             'same_picture_box' => isset($askSamePicture) ? $this->getPuzzleBoxAnswers->boxOfAll([$puzzle->puzzleId, ...array_keys($askSamePicture)]) : null,
-            'locks' => $locks,
+            'locks' => $this->getPendingPuzzleProposals->locks($puzzleId),
             'selected_duplicate_option' => $this->selectedDuplicateOption($reportForm->getData(), $request->getLocale()),
         ];
         $response = new Response('', Response::HTTP_UNPROCESSABLE_ENTITY);
@@ -177,7 +174,7 @@ final class ReportDuplicatePuzzleController extends AbstractController
         return $this->puzzleChoicesBuilder->build([$puzzle], $locale)[0] ?? null;
     }
 
-    private function reported(Request $request, string $puzzleId): Response
+    private function reported(Request $request, string $puzzleId, string $message = 'puzzle_report.flash.duplicate_reported'): Response
     {
         // From the window only: the full page answered with a stream stays on its form (.claude/rules/frontend.md)
         if ($request->headers->get('Turbo-Frame') === 'modal-frame' && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
@@ -185,11 +182,11 @@ final class ReportDuplicatePuzzleController extends AbstractController
 
             return $this->render('puzzle-report/_stream.html.twig', [
                 'puzzle_id' => $puzzleId,
-                'message' => $this->translator->trans('puzzle_report.flash.duplicate_reported'),
+                'message' => $this->translator->trans($message),
             ]);
         }
 
-        $this->addFlash('success', $this->translator->trans('puzzle_report.flash.duplicate_reported'));
+        $this->addFlash('success', $this->translator->trans($message));
 
         return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);
     }

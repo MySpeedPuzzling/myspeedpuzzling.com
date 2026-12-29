@@ -4525,16 +4525,18 @@ recap_progress:
   "flash":
     "changes_submitted": "Tvoje navrhované změny byly odeslány ke kontrole. Děkujeme!"
     "duplicate_reported": "Tvoje nahlášení duplikátu bylo odesláno ke kontrole. Děkujeme!"
+    "duplicate_reported_already": "Tohle už je nahlášené a právě to kontrolujeme. Děkujeme!"
     "secret_puzzle_involved": "Jedno z těchto puzzlí drží soutěž v tajnosti až do jeho odhalení – do té doby ho nelze nahlásit ani sloučit."
     "login_required": "Pro návrh změn se prosím přihlas."
     "no_changes": "Nebyly provedeny žádné změny. Před odesláním prosím uprav alespoň jedno pole."
     "no_valid_duplicates": "Puzzle nejde nahlásit jako duplikát sebe sama. Vyber prosím jiné puzzle."
-    "pending_proposal_exists": "Návrh pro toto puzzle již čeká na kontrolu."
     "pending_proposal_fields": "Jiný návrh pro %fields% už čeká na kontrolu, takže tvoje změna tam odeslána nebyla. Pole ukazuje, co má puzzle teď - odešli formulář znovu a navrhneš zbytek."
     "validation_error": "Oprav prosím chyby a zkus to znovu."
+  "reported_same":
+    "propose": "Právě kontrolujeme, jestli je to stejné puzzle jako %puzzles%. Změny můžeš navrhnout i teď. Když je spojíme, tvůj návrh se přesune s nimi."
+    "report": "Už kontrolujeme, jestli je to stejné puzzle jako %puzzles%. Víš o dalším? Nahlas ho tady."
   "locked":
     "waiting": "Čeká na kontrolu: %value%"
-    "merge_pending": "Nahlášení duplikátu tohoto puzzle čeká na kontrolu."
     "show_pending": "Zobrazit, co čeká"
     "new_photo": "nová fotka"
     "no_codes": "žádný"
@@ -6079,7 +6081,6 @@ guest_registration:
         cancel_forgets: "Tvoji e-mailovou adresu z registrace odebereme a tento odkaz přestane fungovat."
         ends: "Bez kola tvoje registrace končí. E-mailovou adresu z ní odebereme a tento odkaz přestane fungovat."
         ends_button: "Zrušit registraci"
-        not_saved: "Ještě neuloženo: %rounds%"
     flash:
         forgotten: "Žádost je smazaná. Nikdo není zaregistrovaný."
         cancelled: "Tvoje registrace je zrušená. E-mailovou adresu jsme z ní odebrali."
@@ -6125,6 +6126,7 @@ round_registration:
         add_places: "{1}1 místo|[2,4]%count% místa|[0,Inf[%count% míst"
         add_waitlists: "{1}1 čekací listina|[2,4]%count% čekací listiny|[0,Inf[%count% čekacích listin"
         give_up: "Vracíš: %rounds%"
+        not_saved: "Ještě neuloženo: %rounds%"
         giving_up: "Vracíš"
         same_time: "Začíná ve stejný čas jako %rounds%."
         release_paid_rounds: "Máš zaplaceno: %rounds%. Místo se uvolní; na vrácení peněz se zeptej organizátora."
@@ -11066,6 +11068,8 @@ collection_selection:
     remove_message: "Zmizí jen ze sbírky %collection% - ve tvých ostatních sbírkách zůstanou."
     remove_submit: "Odebrat 1 puzzle|Odebrat %count% puzzle|Odebrat %count% puzzlí"
     nothing_selected: "Není vybráno žádné puzzle - zaškrtni aspoň jedno."
+    too_many_title: "Najednou je to moc"
+    too_many: "Najednou jde změnit nejvýš %max% puzzlí. Nic se nezměnilo - vyber jich méně a zbytek udělej potom."
     done:
         lent: "1 puzzle půjčeno: %name%.|%count% puzzle půjčena: %name%.|%count% puzzlí půjčeno: %name%."
         already_lent: "1 už bylo půjčené.|%count% už byla půjčená.|%count% už bylo půjčeno."

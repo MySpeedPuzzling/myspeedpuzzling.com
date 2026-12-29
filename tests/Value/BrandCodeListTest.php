@@ -70,4 +70,22 @@ final class BrandCodeListTest extends TestCase
         self::assertTrue(BrandCodeList::fromStored('rb 14709, 17481')->equals(BrandCodeList::fromInputs(['RB  14709', '17481'])));
         self::assertFalse(BrandCodeList::fromStored('12-345')->equals(BrandCodeList::fromStored('123-45')));
     }
+
+    #[DataProvider('changesOfAList')]
+    public function testAChangeOfOneListIsAppliedToAnother(string $before, string $after, string $now, string $expected): void
+    {
+        $changed = BrandCodeList::fromStored($now)->withChangeOf(BrandCodeList::fromStored($before), BrandCodeList::fromStored($after));
+
+        self::assertSame($expected, $changed->toStored());
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string, string}> before, after, the list now, the expected one
+     */
+    public static function changesOfAList(): iterable
+    {
+        yield 'nothing changed since: exactly as proposed' => ['14709', '17481, 14709', '14709', '17481, 14709'];
+        yield 'a newer code stays, whatever the case' => ['rb 1', 'RB 1, 14709', 'RB 1, 17481', 'RB 1, 17481, 14709'];
+        yield 'a corrected code goes, the newer one stays' => ['14709', '14710', '14709, 17481', '17481, 14710'];
+    }
 }

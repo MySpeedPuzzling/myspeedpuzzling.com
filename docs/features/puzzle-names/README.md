@@ -478,8 +478,8 @@ Taken by the delivering agent where the plan left room (2026-10-04 onwards).
   minimum, which cut "Italian" to "I." on a phone. In `.language-select` it is only a caret until something is typed; then
   the typed text takes the line (`:placeholder-shown`, so the picker's placeholder is blank and never removed).
 - **Phase 3 review - one proposal per field, names aside** (one proposal at a time until 2026-11-23): a pending change
-  request locks the fields it changes for other proposals, a pending merge request every field ("Suggest a change",
-  the internal API's 409, "Report duplicate" while anything is locked); the names (main title, its language, other
+  request locks the fields it changes for other proposals ("Suggest a change", the internal API's 409 - there a pending
+  merge request holds every field too); the names (main title, its language, other
   names) never lock, so several names proposals may wait at once next to full ones (`GetPendingPuzzleProposals::locks()`,
   docs/features/puzzle-approvals.md "Several proposals at once"; the puzzle page's "pending" badge still shows every
   one). A "Suggest a change" opened before another proposal was filed still files names.

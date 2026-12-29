@@ -228,6 +228,8 @@ final class PuzzleBoxPagesTest extends WebTestCase
     public function testAMergeRequestBecomesABox(): void
     {
         $this->database->executeStatement('DELETE FROM puzzle_change_request');
+        // The fixtures report the same two puzzles - a second report of them would not be filed
+        $this->database->executeStatement("DELETE FROM puzzle_merge_request WHERE status = 'pending'");
         TestingLogin::asPlayer($this->browser, self::MODERATOR);
         $id = '018d0002-0000-7000-8000-0000000000b0';
         $this->messageBus->dispatch(new SubmitPuzzleMergeRequest($id, self::A, PlayerFixture::PLAYER_REGULAR, [self::B]));

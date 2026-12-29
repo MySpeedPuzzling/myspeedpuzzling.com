@@ -4516,16 +4516,18 @@ competition_referees:
   "flash":
     "changes_submitted": "Vos modifications suggérées ont été soumises pour examen. Merci !"
     "duplicate_reported": "Votre signalement de doublon a été soumis pour examen. Merci !"
+    "duplicate_reported_already": "C'est déjà signalé et nous sommes en train de vérifier. Merci !"
     "secret_puzzle_involved": "Une compétition garde l’un de ces puzzles secret jusqu’à sa révélation – d’ici là, il ne peut être ni signalé ni fusionné."
     "login_required": "Veuillez vous connecter pour suggérer des modifications."
     "no_changes": "Aucune modification n'a été effectuée. Veuillez modifier au moins un champ avant de soumettre."
     "no_valid_duplicates": "Vous ne pouvez pas signaler un puzzle comme doublon de lui-même. Veuillez sélectionner un puzzle différent."
-    "pending_proposal_exists": "Une proposition pour ce puzzle est déjà en attente d'examen."
     "pending_proposal_fields": "Une autre suggestion pour %fields% attend déjà d'être examinée, votre modification de ce champ n'a donc pas été envoyée. Il affiche ce que le puzzle a maintenant - renvoyez le formulaire pour suggérer le reste."
     "validation_error": "Veuillez corriger les erreurs et réessayer."
+  "reported_same":
+    "propose": "Nous vérifions si ce puzzle est le même que %puzzles%. Vous pouvez proposer des modifications en attendant. Si nous les fusionnons, votre proposition suivra."
+    "report": "Nous vérifions déjà si ce puzzle est le même que %puzzles%. Vous en connaissez un autre ? Signalez-le ici."
   "locked":
     "waiting": "En attente d'examen : %value%"
-    "merge_pending": "Un signalement de doublon de ce puzzle attend d'être examiné."
     "show_pending": "Voir ce qui attend"
     "new_photo": "une nouvelle photo"
     "no_codes": "aucun"
@@ -6070,7 +6072,6 @@ guest_registration:
         cancel_forgets: "Nous retirons votre adresse e-mail de l'inscription et ce lien ne fonctionne plus."
         ends: "Sans manche, votre inscription prend fin. Nous retirons votre adresse e-mail et ce lien ne fonctionne plus."
         ends_button: "Annuler mon inscription"
-        not_saved: "Pas encore enregistré : %rounds%"
     flash:
         forgotten: "La demande est supprimée. Personne n'est inscrit."
         cancelled: "Votre inscription est annulée. Nous en avons retiré votre adresse e-mail."
@@ -6116,6 +6117,7 @@ round_registration:
         add_places: "{1}1 place|[0,Inf[%count% places"
         add_waitlists: "{1}1 liste d'attente|[0,Inf[%count% listes d'attente"
         give_up: "Vous rendez : %rounds%"
+        not_saved: "Pas encore enregistré : %rounds%"
         giving_up: "Vous la rendez"
         same_time: "Commence en même temps que %rounds%."
         release_paid_rounds: "Vous avez payé pour %rounds%. La place est libérée ; demandez un remboursement à l'organisateur."
@@ -11061,6 +11063,8 @@ collection_selection:
     remove_message: "Ils quittent seulement %collection% - vos autres collections les gardent."
     remove_submit: "Retirer 1 puzzle|Retirer %count% puzzles"
     nothing_selected: "Aucun puzzle sélectionné - cochez-en au moins un."
+    too_many_title: "Trop à la fois"
+    too_many: "On peut modifier au plus %max% puzzles à la fois. Rien n'a été modifié - sélectionnez-en moins, puis faites le reste."
     done:
         lent: "1 puzzle prêté à %name%.|%count% puzzles prêtés à %name%."
         already_lent: "1 était déjà prêté.|%count% étaient déjà prêtés."

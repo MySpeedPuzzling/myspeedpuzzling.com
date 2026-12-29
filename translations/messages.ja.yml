@@ -4435,16 +4435,18 @@ badges:
   "flash":
     "changes_submitted": "提案された変更がレビューのために送信されました。ありがとうございます！"
     "duplicate_reported": "重複報告がレビューのために送信されました。ありがとうございます！"
+    "duplicate_reported_already": "こちらはすでに報告されていて、現在確認中です。ありがとうございます！"
     "secret_puzzle_involved": "これらのパズルの1つは、公開まで大会によって非公開にされています。それまでは報告も統合もできません。"
     "login_required": "変更を提案するにはログインしてください。"
     "no_changes": "変更がありません。送信する前に少なくとも1つのフィールドを変更してください。"
     "no_valid_duplicates": "パズルを自身の重複として報告することはできません。別のパズルを選択してください。"
-    "pending_proposal_exists": "このパズルに対する提案はすでにレビュー待ちです。"
     "pending_proposal_fields": "%fields%には審査待ちの別の提案があるため、その変更は送信されませんでした。現在のパズルの値を表示しています。もう一度送信すると残りの変更を提案できます。"
     "validation_error": "エラーを修正して再試行してください。"
+  "reported_same":
+    "propose": "このパズルが%puzzles%と同じものかどうかを確認しています。その間も変更を提案できます。統合された場合、あなたの提案も引き継がれます。"
+    "report": "このパズルが%puzzles%と同じものかどうかを、すでに確認しています。ほかにもご存じの場合は、こちらから報告してください。"
   "locked":
     "waiting": "審査待ち: %value%"
-    "merge_pending": "このパズルの重複報告が審査待ちです。"
     "show_pending": "審査待ちの内容を見る"
     "new_photo": "新しい写真"
     "no_codes": "なし"
@@ -5989,7 +5991,6 @@ guest_registration:
         cancel_forgets: "登録からメールアドレスを削除し、このリンクは使えなくなります。"
         ends: "ラウンドがなくなると登録は終わります。メールアドレスを削除し、このリンクは使えなくなります。"
         ends_button: "登録を取り消す"
-        not_saved: "未保存：%rounds%"
     flash:
         forgotten: "申し込みを削除しました。登録はされていません。"
         cancelled: "登録を取り消し、登録からメールアドレスを削除しました。"
@@ -6035,6 +6036,7 @@ round_registration:
         add_places: "{1}枠 1件|[0,Inf[枠 %count%件"
         add_waitlists: "{1}キャンセル待ち 1件|[0,Inf[キャンセル待ち %count%件"
         give_up: "返すラウンド：%rounds%"
+        not_saved: "未保存：%rounds%"
         giving_up: "返します"
         same_time: "%rounds%と同じ時刻に始まります。"
         release_paid_rounds: "%rounds%は支払い済みです。枠は解放されます。返金については主催者に問い合わせてください。"
@@ -10968,6 +10970,8 @@ collection_selection:
     remove_message: "%collection%から外すだけで、ほかのコレクションには残ります。"
     remove_submit: "%count%件を削除"
     nothing_selected: "パズルが選択されていません。1件以上チェックしてください。"
+    too_many_title: "一度に選べる数を超えています"
+    too_many: "一度に変更できるパズルは%max%件までです。まだ何も変更されていません。数を減らして選び、残りは後で行ってください。"
     done:
         lent: "%count%件のパズルを%name%さんに貸し出しました。"
         already_lent: "%count%件はすでに貸し出し中でした。"

@@ -174,4 +174,15 @@ final class LinkEanToPuzzleHandlerTest extends KernelTestCase
 
         self::assertNull($this->puzzles->get(PuzzleFixture::PUZZLE_9000)->ean);
     }
+
+    public function testAWaitingDuplicateReportStopsNoProposedCode(): void
+    {
+        // PuzzleReportFixture: PUZZLE_500_02 is reported as a duplicate, no EAN of it waits
+        $this->messageBus->dispatch(new LinkEanToPuzzle(PuzzleFixture::PUZZLE_500_02, PlayerFixture::PLAYER_WITH_STRIPE, PuzzleFixture::EAN_UNKNOWN, proposeOnly: true));
+
+        self::assertSame(1, $this->database->fetchOne(
+            "SELECT COUNT(*) FROM puzzle_change_request WHERE puzzle_id = :id AND status = 'pending' AND proposed_ean LIKE '%' || :ean",
+            ['id' => PuzzleFixture::PUZZLE_500_02, 'ean' => PuzzleFixture::EAN_UNKNOWN],
+        ));
+    }
 }

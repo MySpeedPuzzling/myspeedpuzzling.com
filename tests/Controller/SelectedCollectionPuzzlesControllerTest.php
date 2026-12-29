@@ -61,7 +61,7 @@ final class SelectedCollectionPuzzlesControllerTest extends WebTestCase
         ], server: self::FRAME);
 
         self::assertResponseIsSuccessful();
-        self::assertCount(2, $crawler->filter('turbo-frame#modal-frame input[name="puzzleIds[]"]'));
+        self::assertSame(PuzzleFixture::PUZZLE_500_01 . ',' . PuzzleFixture::PUZZLE_500_04, $crawler->filter('turbo-frame#modal-frame input[name="puzzles"]')->attr('value'));
         self::assertSelectorTextContains('.modal-title', 'Move 2 puzzles');
     }
 

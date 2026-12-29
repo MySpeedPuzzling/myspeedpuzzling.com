@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\OnlineRounds;
 
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
@@ -189,8 +190,10 @@ final class OnlineControlRoomVideoTest extends WebTestCase
 
     private function statementsOf(KernelBrowser $browser): int
     {
-        // Warm-up: whatever the page caches, the counted request finds it cached
+        // Warm-up: whatever the page caches, the counted request finds it cached - but the board, kept for 2 real seconds
+        // only (OnlineBoard::TTL_SECONDS): on a slow machine one view found it and the other did not. Read anew by both
         $browser->request('GET', self::PAGE);
+        self::getContainer()->get(OnlineBoard::class)->forget(self::ROUND);
         $this->startCountingQueries($browser);
         $browser->request('GET', self::PAGE);
         self::assertResponseIsSuccessful();

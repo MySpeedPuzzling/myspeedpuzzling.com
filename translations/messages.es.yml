@@ -12283,6 +12283,7 @@ compete:
         talking: "Un anfitrión está hablando"
         talking_name: "%name% está hablando"
         quiet: "Nadie habla"
+        not_live: "Ningún anfitrión en directo"
         offline: "Sin conexión"
         offline_help: "Sigue, «Terminado» funciona."
         lost: "El anfitrión perdió la conexión"

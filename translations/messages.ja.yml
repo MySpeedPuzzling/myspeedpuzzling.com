@@ -12274,6 +12274,7 @@ compete:
         talking: "ホストが話しています"
         talking_name: "%name%が話しています"
         quiet: "今は誰も話していません"
+        not_live: "今はライブ中のホストがいません"
         offline: "接続がありません"
         offline_help: "続けてください。「完成」も使えます。"
         lost: "ホストの接続が切れました"

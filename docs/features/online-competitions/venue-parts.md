@@ -420,7 +420,15 @@ default - most people never heard them and nobody knew why.
   talking" / "Nobody is talking", "?" (= "Can't hear?"; in the lobby the words, under the row) and "Sound off". One state at a
   time, one height: 48 px between the puzzle's row and the clock, kept free also while it is empty. It appears once a host
   was live in this round and then stays. Who talks is the voice's level, not the open microphone; "Nobody is talking" comes
-  after 10 s without a word (`QUIET_AFTER_MS`), so the words do not blink with every breath.
+  after 10 s without a word (`QUIET_AFTER_MS`), so the words do not blink with every breath - and it is a live host who is
+  silent: once nobody is live the row says **"No host is live right now"** at once (after "Ida lost the connection", when that is
+  how they went; without "?" - there is nobody to hear), and a host who left the Stage is never "talking" for ten more seconds.
+- **A host whose page dies** goes off the Stage 30 s after its last sign (`StagePresence::GONE_AFTER_MS`; 25 s after a reload), only
+  that one of several. Nobody is left to signal it, so the answer names the moment (`changesAtMs`, also to somebody solving and
+  to a draft's link) and the pages read again then.
+- **Whether a page hears the hosts** goes with its heartbeat (`hosts`: `on`, `silenced`, `waiting` for a tap; `HostsVoice.sound()`)
+  - telemetry in the presence, never stored. A silenced page reads nothing of the Stage, so the heartbeat is the one thing that
+  can say it.
 - **"Sound off"** is one tap, for this round, on this device, also after a reload (`msp:compete:hosts-silenced` = the round's
   id); the next round begins with the sound. It silences the hosts, their guests and calls from the control room. The beeps,
   GO, the time's-up alarm and messages stay, and the row says so. **Whether a voice is received and how loud it plays are two
@@ -452,7 +460,7 @@ default - most people never heard them and nobody knew why.
   "Secret puzzle"), and does not move at GO: under the number it stood where Finished appears, so a late tap on "Sound off" would
   have been a finish. The number takes what is left of the first screen, so "Use a second device" begins under it (a host's message lies over the top of the page, above Finished). The puzzle's row is as high with a picture as without one, so its name at GO moves nothing. The same check compares
   every button's place in the countdown with Finished's. After the round the row is there only once
-  a host was live; with the round still to solve offline only while a voice is heard.
+  a host was live; with the round still to solve offline only while a voice is heard, or silenced while a host is live (its "Sound on").
 - Tests: `online-host-voices-harness.mjs` (who hears whom), `online-lounge-panel-harness.mjs` (the reads),
   `online-compete-video-harness.mjs` ("the row …"), `online-compete-page-harness.mjs` (the one tap on the real controller),
   `ApiStageControllerTest`, `BlocklistCanaryTest`, `DraftCanaryTest`.

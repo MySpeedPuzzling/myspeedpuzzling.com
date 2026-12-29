@@ -3423,13 +3423,95 @@ const scenarios = {
         page.snapshot.talking = ['Ida'];
         row();
         assert.equal(page.fields.get('hostsLine'), 'video_hosts_talking_name name=Ida');
-        // Off air for the rest of the round: the row stays, nothing jumps
+        // Nobody live any more: said at once, not after the ten seconds of a pause - and the row stays, nothing jumps
         page.snapshot.talking = [];
         page.page.stageAir(false);
-        page.wall += QUIET_AFTER_MS;
-        assert.equal(row(), 'quiet');
+        assert.equal(row(), 'not_live');
+        assert.equal(page.fields.get('hostsLine'), 'video_hosts_not_live');
+        page.wall += QUIET_AFTER_MS * 10;
+        assert.equal(row(), 'not_live');
         // One part of the row at a time
         assert.deepEqual(ROW_PARTS.filter((part) => page.shown.get(part)), ['hostsVoice']);
+    },
+
+    'the row: a host who left the Stage is not "talking" for ten more seconds, with another one still live; a call counts as live while it lasts'() {
+        const page = videoPage();
+        const row = rowOf(page);
+        page.page.plan(pageInput());
+        page.page.stageAir(true);
+        Object.assign(page.snapshot, { hostHere: true, talking: ['Ida'], listed: ['Ida', 'Ben'] });
+        assert.equal(row(), 'talking');
+        // A pause of somebody who is there
+        page.snapshot.talking = [];
+        page.wall += 1000;
+        assert.equal(row(), 'talking');
+        // Ida left, Ben is live and silent
+        page.snapshot.listed = ['Ben'];
+        assert.equal(row(), 'quiet');
+        page.snapshot.talking = ['Ben'];
+        row();
+        assert.equal(page.fields.get('hostsLine'), 'video_hosts_talking_name name=Ben');
+
+        // Nobody on the Stage, a call from the control room: live as long as the microphone is open
+        Object.assign(page.snapshot, { talking: ['Eva'], calling: true, listed: null });
+        page.page.stageAir(false);
+        assert.equal(row(), 'talking');
+        page.snapshot.talking = [];
+        assert.equal(row(), 'talking', 'a breath');
+        page.snapshot.calling = false;
+        assert.equal(row(), 'not_live');
+    },
+
+    'the row: a live host\'s page dies - "lost the connection", then "No host is live right now", never "Nobody is talking"'() {
+        const page = videoPage();
+        const row = rowOf(page);
+        page.page.plan(pageInput());
+        page.page.stageAir(true);
+        Object.assign(page.snapshot, { hostHere: true, talking: ['Ida'], listed: ['Ida'] });
+        row();
+        // Gone from the video, still on the server's list for its 30 s
+        Object.assign(page.snapshot, { hostHere: false, talking: [], hostLost: 'Ida' });
+        page.wall += 6000;
+        assert.equal(row(), 'lost');
+        // The server let them go
+        Object.assign(page.snapshot, { hostLost: null, listed: null });
+        page.page.stageAir(false);
+        page.wall += 24_000;
+        assert.equal(row(), 'lost');
+        page.wall += LOST_KEPT_MS;
+        assert.equal(row(), 'not_live');
+        // Back on the Stage
+        page.page.stageAir(true);
+        page.snapshot.hostHere = true;
+        assert.equal(row(), 'quiet');
+    },
+
+    'the heartbeat says whether this device hears the hosts: on, silenced, waiting for a tap - nothing where it is not its matter'() {
+        const page = videoPage();
+        const row = rowOf(page);
+        const says = () => { row(); return page.page.hearing(); };
+        assert.equal(page.page.hearing(), null, 'before the first frame');
+        page.page.plan(pageInput());
+        assert.equal(says(), 'on');
+        page.snapshot.audioBlocked = true;
+        assert.equal(says(), 'waiting');
+        page.page.silenceHosts();
+        assert.equal(says(), 'silenced');
+        // Whether the row has to stay for "Sound on" in a round still to solve (compete.scss)
+        assert.equal(page.data.get('hostsLive'), '0');
+        page.page.stageAir(true);
+        row();
+        assert.equal(page.data.get('hostsLive'), '1');
+        page.snapshot.audioBlocked = false;
+        page.page.hearHosts();
+        assert.equal(says(), 'on');
+        page.page.plan({ ...pageInput(), soundHere: false });
+        assert.equal(says(), null, 'the other device has the sound');
+
+        const simple = videoPage();
+        simple.page.plan({ ...pageInput(), state: simpleTimerState({ startedAtMs: START }), cameraTrack: null, cameraStatus: 'off' });
+        rowOf(simple)();
+        assert.equal(simple.page.hearing(), 'waiting', '"Hear the hosts" not tapped');
     },
 
     'the row: "Sound off" for this round on this device, also after a reload; the next round begins with the sound'() {

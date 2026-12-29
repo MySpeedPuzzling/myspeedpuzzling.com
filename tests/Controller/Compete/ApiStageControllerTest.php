@@ -84,7 +84,7 @@ final class ApiStageControllerTest extends WebTestCase
         // The Online Test Cup is a draft: its voices, and nothing else of the stage - no picture, no slide, no name
         $read = $this->read();
         unset($read['serverNowMs']);
-        self::assertSame(['stage' => null, 'live' => true, 'voices' => [self::HALL_ID]], $read);
+        self::assertSame(['stage' => null, 'live' => true, 'voices' => [self::HALL_ID], 'changesAtMs' => TestClock::timestamp() * 1000 + StagePresence::GONE_AFTER_MS], $read);
         $this->publish();
         self::assertSame('host', $this->stage()['scene'] ?? null);
     }
@@ -318,12 +318,14 @@ final class ApiStageControllerTest extends WebTestCase
 
             return $read;
         };
-        self::assertSame(['stage' => null, 'refused' => 'still_solving', 'live' => true, 'voices' => [self::HALL_ID]], $answer(), 'a draft event is heard too');
+        // `changesAtMs`: when to ask again - a host whose page died goes with nobody left to signal it
+        $goneAtMs = TestClock::timestamp() * 1000 + StagePresence::GONE_AFTER_MS;
+        self::assertSame(['stage' => null, 'refused' => 'still_solving', 'live' => true, 'voices' => [self::HALL_ID], 'changesAtMs' => $goneAtMs], $answer(), 'a draft event is heard too');
 
         $this->publish();
-        self::assertSame(['stage' => null, 'refused' => 'still_solving', 'live' => true, 'voices' => [self::HALL_ID]], $answer());
+        self::assertSame(['stage' => null, 'refused' => 'still_solving', 'live' => true, 'voices' => [self::HALL_ID], 'changesAtMs' => $goneAtMs], $answer());
         $this->act(StageAct::Leave, 1);
-        self::assertSame(['stage' => null, 'refused' => 'still_solving', 'live' => false, 'voices' => []], $answer());
+        self::assertSame(['stage' => null, 'refused' => 'still_solving', 'live' => false, 'voices' => [], 'changesAtMs' => null], $answer());
 
         // Whoever may not be there at all is not told
         $this->round("starts_at = '2026-10-14 08:00:00', stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 08:00:00', stopwatch_stopped_at = '2026-10-14 08:40:00'");
@@ -395,7 +397,7 @@ final class ApiStageControllerTest extends WebTestCase
         foreach ([OnlineRoundsFixture::TOKEN_CONNECTED, OnlineRoundsFixture::TOKEN_ANONYMOUS] as $token) {
             $read = $this->read($token);
             unset($read['serverNowMs']);
-            self::assertSame(['stage' => null, 'refused' => 'still_solving', 'live' => true, 'voices' => [self::HALL_ID]], $read, $token);
+            self::assertSame(['stage' => null, 'refused' => 'still_solving', 'live' => true, 'voices' => [self::HALL_ID], 'changesAtMs' => TestClock::timestamp() * 1000 + StagePresence::GONE_AFTER_MS], $read, $token);
         }
 
         // Olivia's Done: the call, without a wall

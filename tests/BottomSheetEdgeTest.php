@@ -58,6 +58,15 @@ final class BottomSheetEdgeTest extends TestCase
         self::assertSame([], $missing, 'A sheet from the bottom without `@include sheet-behind-the-menu(\'<selector of the open sheet>\')`: behind the iPhone app\'s menu it ends in a grey strip');
     }
 
+    /** Safari looks only at what lies on top there (docs/features/mobile-apps/native-chrome.md "Glass tab bar") */
+    public function testTheStripLiesAboveTheFiltersToo(): void
+    {
+        $styles = (string) file_get_contents(self::ROOT . '/assets/styles/_filters.scss');
+
+        self::assertStringContainsString('z-index: $zindex-offcanvas;', $styles);
+        self::assertMatchesRegularExpression('/\.filter-sheet[^{]*> \.bottom-edge \{\s*z-index: \$zindex-offcanvas \+ 1;/', $styles);
+    }
+
     public function testSomethingDarkOverTheWholeScreenIsNeverOverAWhiteStrip(): void
     {
         $dark = [];

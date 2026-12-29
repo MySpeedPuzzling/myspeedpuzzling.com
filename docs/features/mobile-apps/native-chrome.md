@@ -1237,7 +1237,8 @@ older shells. Owner decisions untouched (tab bar C, top bar v5, coral badge, lig
   white window, and in the dark look under every window. So the website prints the box too, and only WebKit on the iPhone and the
   iPad shows it (`@supports`, the property `-webkit-touch-callout`). The frame-by-frame colour is the app's alone; Bootstrap dims
   the page before it shows the window, so in Safari the box is there from the dim's first moment. The site's question (`_question.html.twig`)
-  has one inside: over a window the strip would stay white under the dim. The pages of online events, the Results desk and the
+  has one inside: over a window the strip would stay white under the dim. A ⋯ list is a popover and lies above the page's box too, so
+  `action_list.js` puts a copy into it while it is open (seen in the dark look only: under a white list Safari chose white by itself); the filters lie higher than any window, there the box is lifted above them (`_filters.scss`). The pages of online events, the Results desk and the
   participants sheet do not have it in a browser until after 28 February 2027 (`has_bottom_edge`, `BottomEdgeTest`).
 - **In-chat push (R1-9)** - `PushPresentation` (PushNotifications.swift): a push of category `messages` whose path is
   the conversation on screen (`/{locale}/messages/{id}`, compared by id, any locale; the top screen of the tab in front,

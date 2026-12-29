@@ -19,7 +19,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\Turbo\TurboBundle;
 
 /**
- * "Return all 4 from the box" next to "Return" of one loan (docs/features/multi-box/README.md "As built: part 8"). Free like every return.
+ * "Return all 4 from the box" next to "Return" of one loan (docs/features/multi-box/README.md "As built: part 9"). Free like every return.
  */
 final class ReturnBoxController extends AbstractController
 {

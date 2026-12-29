@@ -34,7 +34,7 @@ that would otherwise be forgotten. Newest section on top.
   went in.": hard on somebody who did nothing wrong. With that reason the calm grey look: "Another suggestion was used this time.
   Thank you!"
 
-## Lending a whole box (`docs/features/multi-box/README.md` "part 8", 2026-12-29)
+## Lending a whole box (`docs/features/multi-box/README.md` "part 9", 2026-12-29)
 
 - [ ] Both apps: the window of lending with "The whole box" picked and the keyboard open, a refused form keeps the pick; "Return all"
   in the list behind the three dots, with a note the phone's own box asks first

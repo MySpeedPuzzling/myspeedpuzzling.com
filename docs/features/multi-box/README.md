@@ -272,7 +272,7 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
   nothing closes it. The number is never compared aloud then: "the box says 5 already" would tell there is one more.
 - Tests: `PuzzleBoxChangeRequestHandlersTest`, `Value/PuzzleBoxProposalTest`, `PuzzleBoxKarmaTest`.
 
-## As built: part 8, a whole box is lent, borrowed and returned (2026-12-29)
+## As built: part 9, a whole box is lent, borrowed and returned (2026-12-29)
 
 - **The windows of lending and borrowing ask "Just this puzzle / The whole box"**, the collection's own question ("part 4"), only
   for a puzzle whose box has another one that can go. "Just this puzzle" is picked, today's way does not change.

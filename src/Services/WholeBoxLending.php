@@ -19,7 +19,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * "Just this puzzle / The whole box" when a puzzle is lent or borrowed (docs/features/multi-box/README.md "As built: part 8"). A loan
+ * "Just this puzzle / The whole box" when a puzzle is lent or borrowed (docs/features/multi-box/README.md "As built: part 9"). A loan
  * is always of one puzzle: the box's puzzles go together, those that cannot are left out and named.
  */
 readonly final class WholeBoxLending

@@ -6,7 +6,7 @@ namespace SpeedPuzzling\Web\Results;
 
 /**
  * The player's open loans of puzzles from one box between the same two people - they come back together
- * (docs/features/multi-box/README.md "As built: part 8"). Two at least.
+ * (docs/features/multi-box/README.md "As built: part 9"). Two at least.
  */
 readonly final class LoansTogether
 {

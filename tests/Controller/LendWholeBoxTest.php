@@ -21,7 +21,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * "Just this puzzle / The whole box" when a puzzle is lent or borrowed, and "Return all 3 from the box"
- * (docs/features/multi-box/README.md "As built: part 8").
+ * (docs/features/multi-box/README.md "As built: part 9").
  */
 final class LendWholeBoxTest extends WebTestCase
 {

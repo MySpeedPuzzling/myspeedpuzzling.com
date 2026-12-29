@@ -173,11 +173,18 @@ android {
     }
 }
 
+val hotwireVersion = "1.4.1"
+val hotwireLibrary: Configuration by configurations.creating { isTransitive = false }
+
 // Some unit tests read the site's styles and the iPhone app's sources: a change there runs them again. Without this Gradle
 // answers from its cache and a test that no longer fits stays green
 tasks.withType<Test>().configureEach {
     inputs.dir(rootProject.file("../assets/styles")).withPropertyName("siteStyles").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(rootProject.file("../ios/MySpeedPuzzling")).withPropertyName("iosSources").withPathSensitivity(PathSensitivity.RELATIVE)
+    // Hotwire's library as it is packed: AnswerStaysInPageTest reads the script we add to
+    val library = hotwireLibrary
+    inputs.files(library).withPropertyName("hotwireLibrary").withPathSensitivity(PathSensitivity.NAME_ONLY)
+    doFirst { systemProperty("hotwire.library", library.singleFile.path) }
 }
 
 kotlin {
@@ -217,8 +224,9 @@ configurations.configureEach {
 }
 
 dependencies {
-    implementation("dev.hotwire:core:1.4.1")
-    implementation("dev.hotwire:navigation-fragments:1.4.1")
+    implementation("dev.hotwire:core:$hotwireVersion")
+    implementation("dev.hotwire:navigation-fragments:$hotwireVersion")
+    hotwireLibrary("dev.hotwire:core:$hotwireVersion@aar")
     // The version Hotwire brings; the error screen asks whether it is being pulled down (ErrorScreen.kt)
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
     // Auth Tab for social sign-in (docs/features/mobile-apps/social-sign-in.md)

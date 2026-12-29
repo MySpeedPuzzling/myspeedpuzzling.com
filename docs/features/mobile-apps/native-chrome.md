@@ -2013,9 +2013,18 @@ It wraps the adapter, not `navigator.proposeVisit`, because a redirect on an ord
 - One web view per tab on Android, its sheets included (`Navigator` makes the only `Session`); the ☰ menu has its own.
 - **Not on the iPhone**: Hotwire iOS 1.3.1 carries the text too, but reads it (a cold boot shows it with `loadHTMLString`, and
   `redirected` decides whether a sheet closes), so the same script would break something there.
-- An app version does not matter: the repair is in the page, nothing in `android/` changed.
+- An app version does not matter: the repair is in the page.
+- **The app does it too, from the version after 1.4.0 on**, so it does not hang on a script of the website: `AnswerStaysInPage.kt`
+  puts `assets/js/answer_stays_in_page.js` into Hotwire's own `turbo.js` when Hotwire runs that in a page
+  (`MspWebView.evaluateJavascript`), between the adapter and its registration. It changes the adapter's class, so the website's
+  wrapper lies around it and takes the text first; alone it gives the page back the same way, without the care for messages.
+- **Before an update to Hotwire 1.5.0** (2026-12-22, read, not used yet): it does not cure this, the text still goes through the
+  app, and it now uses it there: a form that leads to the screen before shows the answer instead of loading the page again (its
+  #242). With the text taken off, the page is loaded again and the message said by our script, as today: to be walked then. The
+  JVM test `AnswerStaysInPageTest` reads the packed library and fails when the lines we rely on are gone.
 - Pins: `NativePageCacheScriptTest::testThePageAFormLeadsToDoesNotGoThroughTheApp`, `…testWithoutTheKeptPageTheVisitLoadsIt`
-  `…testTheMessageWaitsForItsPageInAnyWebView`
+  `…testTheMessageWaitsForItsPageInAnyWebView`,
+  `…testTheAppKeepsThePageWithoutTheWebsitesScript`, `…testTheAppsScriptTakesNothingFromTheWebsites`
   and `…testAMessageReachesThePageAndroidGoesBackTo`.
 - Not cured by it: how long a very long page takes to draw. Lists have to stay bounded on the server.
 

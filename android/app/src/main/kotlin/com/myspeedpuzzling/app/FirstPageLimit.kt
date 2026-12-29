@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.webkit.ValueCallback
 import dev.hotwire.core.turbo.errors.WebError
 import dev.hotwire.core.turbo.session.Session
 import dev.hotwire.core.turbo.webview.HotwireWebView
@@ -99,10 +100,15 @@ object FirstPageLimit {
     }
 }
 
-/**
- * A web view whose first load was given up has no address, and Hotwire 1.4.1's `refresh` does nothing without one: "Try
- * again" and pulling the error screen down were dead. It says about:blank then, as browsers do.
- */
+/** The web view of every tab and of the menu */
 class MspWebView(context: Context) : HotwireWebView(context, null) {
+    /**
+     * A web view whose first load was given up has no address, and Hotwire 1.4.1's `refresh` does nothing without one: "Try
+     * again" and pulling the error screen down were dead. It says about:blank then, as browsers do.
+     */
     override fun getUrl(): String = super.getUrl() ?: "about:blank"
+
+    /** Hotwire puts its script into a page this way: ours goes with it (AnswerStaysInPage.kt) */
+    override fun evaluateJavascript(script: String, resultCallback: ValueCallback<String>?) =
+        super.evaluateJavascript(AnswerStaysInPage.into(script) { AnswerStaysInPage.read(context) }, resultCallback)
 }

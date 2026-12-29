@@ -312,7 +312,7 @@ final class MergePuzzlePicturesTest extends KernelTestCase
      */
     private function merge(string $first, null|string $second = null, null|string $keep = null, null|string $main = null, array $boxPicturesShown = [], null|UploadedFile $photo = null): string
     {
-        $merged = array_values(array_filter([$first, $second], is_string(...)));
+        $merged = $second === null ? [$first] : [$first, $second];
         $request = Uuid::uuid7()->toString();
         $this->messageBus->dispatch(new SubmitPuzzleMergeRequest($request, self::SURVIVOR, PlayerFixture::PLAYER_REGULAR, $merged));
         $this->messageBus->dispatch(new ApprovePuzzleMergeRequest(

@@ -167,6 +167,35 @@ final class ControlRoomSecretPuzzleCanaryTest extends WebTestCase
     public function testAPuzzleAnotherRoundKeepsStaysNamelessAfterItsReveal(): void
     {
         $secret = $this->secret('Quokkavale', RoundPuzzleReveal::Manual);
+        $this->keptByAnotherRound($secret);
+
+        $page = $this->nothingOf([$secret]);
+        self::assertStringContainsString('Another round keeps it secret too, so nobody sees it yet.', (string) $page->filter('[data-secret-puzzle] button')->attr('data-reveal-question'));
+
+        $answer = $this->reveal($secret)['puzzles'];
+        self::assertStringContainsString('Revealed here. Another round still keeps it secret.', $answer);
+        $this->nothingOf([$secret]);
+    }
+
+    /**
+     * The same for a puzzle meant for GO: both pages of the start say that the start lets nothing out yet.
+     */
+    public function testAPuzzleForGoThatAnotherRoundKeepsSaysSoAtTheStart(): void
+    {
+        $secret = $this->secret('Quokkavale', RoundPuzzleReveal::Stopwatch);
+        $this->keptByAnotherRound($secret);
+
+        $page = $this->nothingOf([$secret]);
+        self::assertStringContainsString('owhere yet, another round still keeps it secret', $page->filter('[data-online-control-reveal]')->text());
+        $stopwatch = $this->browser->request('GET', self::STOPWATCH);
+        self::assertStringContainsString('– nowhere yet, another round still keeps it secret', $stopwatch->filter('[data-stopwatch-reveal-item]')->text());
+    }
+
+    /**
+     * @param array{id: string, puzzleId: string, name: string, picture: string} $secret
+     */
+    private function keptByAnotherRound(array $secret): void
+    {
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $row = $entityManager->find(CompetitionRoundPuzzle::class, $secret['id']);
         $otherRound = $entityManager->find(CompetitionRound::class, CompetitionRoundFixture::ROUND_CZECH_FINAL);
@@ -183,13 +212,6 @@ final class ControlRoomSecretPuzzleCanaryTest extends WebTestCase
         ));
         $entityManager->flush();
         $entityManager->clear();
-
-        $page = $this->nothingOf([$secret]);
-        self::assertStringContainsString('Another round keeps it secret too, so nobody sees it yet.', (string) $page->filter('[data-secret-puzzle] button')->attr('data-reveal-question'));
-
-        $answer = $this->reveal($secret)['puzzles'];
-        self::assertStringContainsString('Revealed here. Another round still keeps it secret.', $answer);
-        $this->nothingOf([$secret]);
     }
 
     /**

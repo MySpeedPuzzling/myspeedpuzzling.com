@@ -79,7 +79,7 @@ final class StopwatchRevealPagesTest extends WebTestCase
         self::assertSame('false', $page->filter('[data-round-stopwatch-reveal-preticked-value]')->attr('data-round-stopwatch-reveal-preticked-value'));
         self::assertCount(0, $page->filter('form[data-stopwatch-test-start]'));
         // Nameless until everybody sees it - the page stands on a screen in the hall (ControlRoomSecretPuzzleCanaryTest)
-        self::assertStringContainsString('Secret puzzle · 1000 pieces – everywhere on MySpeedPuzzling', $page->filter('[data-stopwatch-reveal]')->text());
+        self::assertStringContainsString('Secret puzzle 4 · 1000 pieces – everywhere on MySpeedPuzzling', $page->filter('[data-stopwatch-reveal]')->text());
         self::assertCount(3, $page->filter('form[data-stopwatch-reveal-start]'), 'Start, Start in 10 s, Start at');
 
         $this->post('/en/start-round-stopwatch/' . self::ROUND, ['_token' => 'csrf-token']);
@@ -90,7 +90,7 @@ final class StopwatchRevealPagesTest extends WebTestCase
         self::assertCount(1, self::hub()->getPublishedUpdates());
 
         $page = $this->browser->request('GET', '/en/manage-round-stopwatch/' . self::ROUND);
-        self::assertStringContainsString(': Secret puzzle.', $page->filter('[data-stopwatch-reveal-still-hidden]')->text());
+        self::assertStringContainsString(': Secret puzzle 4.', $page->filter('[data-stopwatch-reveal-still-hidden]')->text());
     }
 
     /**
@@ -220,7 +220,7 @@ final class StopwatchRevealPagesTest extends WebTestCase
         self::assertCount(2, self::hub()->getPublishedUpdates());
 
         $page = $this->browser->request('GET', '/en/manage-round-stopwatch/' . self::ROUND);
-        self::assertStringContainsString(': Secret puzzle.', $page->filter('[data-stopwatch-reveal-countdown]')->text());
+        self::assertStringContainsString(': Secret puzzle 4.', $page->filter('[data-stopwatch-reveal-countdown]')->text());
 
         // Cancelled: the reveal goes back, so the list the control room still shows is the list again - the tick it
         // gives back (online_control_controller.js) starts with the same hash
@@ -295,7 +295,7 @@ final class StopwatchRevealPagesTest extends WebTestCase
         self::assertNotNull($this->revealAt($roundPuzzleId));
 
         $page = $this->browser->request('GET', '/en/manage-round-stopwatch/' . self::ROUND);
-        self::assertStringContainsString(': Secret puzzle.', $page->filter('[data-stopwatch-reveal-delayed]')->text());
+        self::assertStringContainsString(': Secret puzzle 4.', $page->filter('[data-stopwatch-reveal-delayed]')->text());
         self::assertCount(0, $page->filter('[data-stopwatch-reveal-still-hidden]'));
 
         $page = $this->browser->request('GET', '/en/manage-round-puzzles/' . self::ROUND);

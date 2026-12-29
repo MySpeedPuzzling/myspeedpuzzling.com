@@ -55,7 +55,7 @@ final class ControlRoomSecretPuzzleCanaryTest extends WebTestCase
         $page = $this->nothingOf([$byHand, $atGo]);
         $rows = $page->filter('[data-secret-puzzle]');
         self::assertSame(
-            ['Secret puzzle 1 750 pieces Secret until you reveal it Reveal now: Secret puzzle 1', 'Secret puzzle 2 750 pieces Secret until GO Reveal now: Secret puzzle 2'],
+            ['Secret puzzle 1 Secret until you reveal it · 750 pieces Reveal now: Secret puzzle 1', 'Secret puzzle 2 Secret until GO · 750 pieces Reveal now: Secret puzzle 2'],
             $rows->each(static fn (Crawler $row): string => $row->text()),
         );
         self::assertCount(0, $rows->filter('img'));
@@ -94,7 +94,7 @@ final class ControlRoomSecretPuzzleCanaryTest extends WebTestCase
     {
         $atGo = $this->secret('Axolotlburg', RoundPuzzleReveal::Stopwatch);
         $page = $this->nothingOf([$atGo]);
-        self::assertSame('Secret puzzle 750 pieces Secret until GO Reveal now', $page->filter('[data-secret-puzzle]')->text());
+        self::assertSame('Secret puzzle Secret until GO · 750 pieces Reveal now', $page->filter('[data-secret-puzzle]')->text());
         self::assertSame('Reveal the puzzle at GO', trim($page->filter('label[for="online-control-reveal"]')->text()));
         $hash = (string) $page->filter('#online-control-reveal')->attr('data-reveal-hash');
 
@@ -114,7 +114,8 @@ final class ControlRoomSecretPuzzleCanaryTest extends WebTestCase
             "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = :at WHERE id = :id",
             ['at' => TestClock::now()->modify('-1 minute')->format('Y-m-d H:i:s'), 'id' => self::ROUND],
         );
-        self::assertStringContainsString('Secret until you reveal it', $this->nothingOf([$atGo])->filter('[data-secret-puzzle]')->text());
+        $whileItRuns = $this->nothingOf([$atGo]);
+        self::assertStringContainsString('Secret until you reveal it', $whileItRuns->filter('[data-secret-puzzle]')->text());
 
         // Neither a stale list nor a foreign press names it
         $this->post('/en/reveal-round-puzzle/' . $atGo['id'], [], 'wrong');
@@ -131,7 +132,7 @@ final class ControlRoomSecretPuzzleCanaryTest extends WebTestCase
 
         $page = $this->browser->request('GET', self::CONTROL_ROOM);
         self::assertStringNotContainsString($secret['picture'], (string) $this->browser->getResponse()->getContent());
-        self::assertSame($secret['name'] . ' 750 pieces Picture secret until you reveal it Reveal now', $page->filter('[data-secret-puzzle]')->text());
+        self::assertSame($secret['name'] . ' Picture secret until you reveal it · 750 pieces Reveal now', $page->filter('[data-secret-puzzle]')->text());
         self::assertStringStartsWith('Reveal the picture of “' . $secret['name'] . '” now? Everybody sees it at once', (string) $page->filter('[data-secret-puzzle] button')->attr('data-reveal-question'));
 
         self::assertStringContainsString($secret['picture'], $this->reveal($secret)['puzzles']);

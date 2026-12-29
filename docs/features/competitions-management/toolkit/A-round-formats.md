@@ -530,7 +530,8 @@ round with no such row, e.g. a stale page). Translations go in the existing `com
     The `RevealMomentAlreadyPassed` check treats `stopwatch` like `manual` (no moment).
 - **Manage stopwatch page** (`templates/manage_round_stopwatch.html.twig:92` start form, `:103`/`:144` schedule forms):
   - Only when the round has hidden mode-stopwatch rows: a checkbox "Reveal the puzzle when the stopwatch starts" with
-    the list under it ("Secret puzzle 2 · 500 pieces – {scope}") plus a hidden `reveal_hash`. **No name before everybody
+    the list under it ("Secret puzzle 2 · 500 pieces – {scope}"; coming out on this event only goes without
+    saying, `StopwatchRevealPuzzle::scopeKey()`) plus a hidden `reveal_hash`. **No name before everybody
     knows it** (2026-12-29): the page stands on a screen in the hall. `RoundSecretPuzzles::atStopwatchStart()`; the round's
     puzzles page is where an organiser reads the names.
   - **Unticked by default** for rounds in person. A forgotten tick leaves the puzzles hidden (a nuisance, fixable with

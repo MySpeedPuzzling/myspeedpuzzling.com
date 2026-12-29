@@ -488,6 +488,7 @@ moment until fully revealed it should even in the control room stay hidden" - a 
 - **Another round keeps the puzzle secret too:** revealed here nobody sees it, on this event neither, until that round
   reveals it - the public rule follows the puzzle's own hide. The question says so before; after the yes the row says
   "Revealed here. Another round still keeps it secret.", never "Revealed at". The round's puzzles page says the same.
+  A puzzle hidden by hand after it joined the round (`isKeptBySite`) blames no round: "Still secret on all of MySpeedPuzzling".
 - **Read again** (`online_round_secret_puzzles`, `assets/online/secret_puzzles.js` over `paced_reader.js`): on
   `online.puzzle`, a clock change, a stream opened again, right after the next reveal's moment, every 20 s without a stream.
   An answer older than the rows shown is dropped, one that comes while a question is open waits for it.

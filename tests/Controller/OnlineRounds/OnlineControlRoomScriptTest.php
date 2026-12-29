@@ -192,7 +192,7 @@ final class OnlineControlRoomScriptTest extends WebTestCase
         // the reveal, "Test start" never does
         self::assertSame([
             'beforeConnect' => ['checked' => false],
-            'loaded' => ['checked' => true, 'suffix' => true],
+            'loaded' => ['checked' => true, 'suffix' => true, 'button' => ["Start in 10\u{a0}s + reveal 1 puzzle"]],
             'startInTen' => ['countdown' => '10', 'reveal' => '1', 'hash' => true],
             'testStart' => ['countdown' => '10', 'reveal' => null, 'hash' => false],
             'unticked' => ['checked' => false, 'suffix' => false, 'sent' => ['countdown' => '10', 'reveal' => null, 'hash' => false]],

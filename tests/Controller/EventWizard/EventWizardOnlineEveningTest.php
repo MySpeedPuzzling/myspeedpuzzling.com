@@ -419,10 +419,11 @@ final class EventWizardOnlineEveningTest extends WebTestCase
         self::assertSame([10, 20, 20], array_column($rounds, 'extra_minutes'));
 
         foreach ($rounds as $round) {
+            self::assertIsString($round['category']);
             self::assertSame(
                 [3, false, false, 'round_end', 'placed', 'penalty_5s', 'required', 'review', true, false, 'everybody', 10, true, null],
                 [$round['unofficial_days'], $round['asks_ready'], $round['publishes_itself'], $round['join_closes'], $round['unfinished_measure'], $round['missing_piece_rule'], $round['camera_mode'], $round['confirmation'], $round['video_enabled'], $round['participants_see_each_other'], $round['advance_access'], $round['days_ahead'], $round['join_open'], $round['youtube_url']],
-                (string) $round['category'],
+                $round['category'],
             );
         }
 

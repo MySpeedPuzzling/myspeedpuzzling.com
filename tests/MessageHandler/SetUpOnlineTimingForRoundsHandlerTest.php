@@ -167,9 +167,9 @@ final class SetUpOnlineTimingForRoundsHandlerTest extends KernelTestCase
         self::assertCount(144, $this->onlineRounds());
         $inserts = array_filter($sql, static fn (string $statement): bool => str_starts_with($statement, 'INSERT INTO online_round'));
         self::assertCount(144, $inserts);
-        // Per date: its lock, the people without a link, the signal to its open pages, the preset of its lounge (one UPDATE, the
-        // first time only) - the rest is read once
-        self::assertLessThanOrEqual(24 * 6 + 13, count($sql) - count($inserts), implode("\n", array_unique($sql)));
+        // Per date: its lock, the people without a link, the signal to its open pages, the presets of an event new to online
+        // timing (one UPDATE for its lounge, one INSERT for its stage, the first time only) - the rest is read once
+        self::assertLessThanOrEqual(24 * 7 + 13, count($sql) - count($inserts), implode("\n", array_unique($sql)));
     }
 
     public function testTheMessageLocksEveryEventInOneOrderAndHasALimit(): void

@@ -450,7 +450,8 @@ default - most people never heard them and nobody knew why.
   `CompetePageLayoutTest` (6 languages, 10 sizes). Run both before changing anything on the running screen.
 - **In the countdown the row stands above the number, where it will stand while puzzling** (under the puzzle's row, a secret one as
   "Secret puzzle"), and does not move at GO: under the number it stood where Finished appears, so a late tap on "Sound off" would
-  have been a finish. The number takes what is left. The same check compares both places. After the round the row is there only once
+  have been a finish. The number takes what is left of the first screen, so "Use a second device" and a message begin under it. The same check compares
+  every button's place in the countdown with Finished's. After the round the row is there only once
   a host was live; with the round still to solve offline only while a voice is heard.
 - Tests: `online-host-voices-harness.mjs` (who hears whom), `online-lounge-panel-harness.mjs` (the reads),
   `online-compete-video-harness.mjs` ("the row …"), `online-compete-page-harness.mjs` (the one tap on the real controller),

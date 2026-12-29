@@ -151,6 +151,12 @@ async function paint({ screen = 'running', camera = true, puzzle = true, clock =
     show('cameraAlert', banner === 'camera');
     show('clockAlert', banner === 'clock');
 
+    // What stands under the screen: the second device's card and a message with its button
+    show('devices', true);
+    const message = root.querySelector('[data-compete-panel="messages"]');
+    message.hidden = screen !== 'countdown';
+    message.innerHTML = '<button type="button" class="btn btn-primary">OK</button>';
+
     show('hostsVoice', hosts === 'talking' || hosts === 'quiet');
     show('hostsSilenced', hosts === 'silenced');
     show('hostsTap', hosts === 'tap');
@@ -183,11 +189,11 @@ function measure() {
         return new Set([...words.getClientRects()].map(({ top }) => Math.round(top))).size;
     };
     const running = `[data-compete-screen="${root.dataset.screen}"]`;
-    // Everything of the row to tap, and what a thumb hits in the head
-    const taps = [...document.querySelectorAll(`${running} .compete-hosts button`)].filter((node) => node.getClientRects().length > 0).map((node) => {
+    // Everything to tap (`row`: of the hosts' row), and what a thumb hits in the head
+    const taps = [...root.querySelectorAll('button, a, summary, input')].filter((node) => node.getClientRects().length > 0).map((node) => {
         const { top, bottom, left, right } = node.getBoundingClientRect();
 
-        return { text: node.textContent.trim(), top, bottom, left, right };
+        return { text: node.textContent.trim().replace(/\s+/g, ' '), top, bottom, left, right, row: node.closest('.compete-hosts') !== null };
     });
     const retry = document.querySelector('.compete-video-retry');
     const retryBox = retry.getClientRects().length > 0 ? retry.getBoundingClientRect() : null;
@@ -412,7 +418,11 @@ try {
                             }
                         }
 
-                        if (['talking', 'silenced', 'tap', 'hear'].includes(hosts) && at.taps.length === 0) {
+                        if (at.taps.filter((tap) => !tap.row && tap.top >= at.caption.bottom - 0.5).length < 2) {
+                            start.push(`${state}: the message and the second device do not stand under the number`);
+                        }
+
+                        if (['talking', 'silenced', 'tap', 'hear'].includes(hosts) && at.taps.every((tap) => !tap.row)) {
                             start.push(`${state}: nothing to tap`);
                         }
 

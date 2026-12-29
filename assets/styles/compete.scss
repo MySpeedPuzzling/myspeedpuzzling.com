@@ -1753,14 +1753,32 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
 }
 
 // The countdown above it all the same: what stands over the number has the places it keeps while puzzling, the number takes
-// what is left
+// what is left of the first screen. Whatever follows ("Use a second device", a message) begins under it: nothing to tap
+// stands where Finished comes at GO
 .compete:has(.compete-hosts--countdown) .compete-screen--countdown {
     gap: 0.5rem;
+    min-height: calc(100dvh - var(--compete-head) - var(--compete-camera-height, 0px) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     padding-top: 0.625rem;
     padding-bottom: 1rem;
 }
 
+// The camera's picture above it, as high as its rules above and below let it be (beside it on a phone held sideways and on
+// wide screens)
+@media (max-width: 61.99rem) and (min-height: 34.01rem), (orientation: portrait) and (max-width: 61.99rem) {
+    .compete[data-screen='countdown']:has(.compete-camera:not([hidden])) {
+        --compete-camera-height: min(56.25vw, 28vh);
+    }
+}
+
 @media (orientation: portrait) and (max-width: 61.99rem) {
+    .compete[data-screen='countdown']:has(.compete-camera:not([hidden])) {
+        --compete-camera-height: min(56.25vw, clamp(3.5rem, 100dvh - var(--compete-under-camera, 29rem) - env(safe-area-inset-top) - env(safe-area-inset-bottom), 24vh));
+    }
+
+    .compete[data-screen='countdown'][data-device-mode='camera']:has(.compete-camera:not([hidden])) {
+        --compete-camera-height: min(56.25vw, 45vh);
+    }
+
     .compete:has(.compete-hosts--countdown) .compete-screen--countdown .compete-countdown {
         font-size: min(60vw, 26vh);
     }

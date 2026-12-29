@@ -1266,8 +1266,13 @@ const scenarios = {
         const talk = (...lounge) => told({ stage: new Set(), lounge });
         assert.deepEqual(asked, { lounge: true });
         assert.deepEqual([line.hidden, line.textContent], [false, ''], 'the place is kept, nobody talks');
-        talk({ identity: 'p:1', id: ID(1), name: 'name of the room' }, { identity: 'p:2', id: null, name: 'Cora' }, { identity: 'p:3', id: null, name: '' });
-        assert.equal(line.textContent, 'lounge_speaking_now Anna, Cora', 'the names this page knows them by');
+        talk({ identity: 'p:1', id: ID(1), name: 'name of the room' }, { identity: 'p:2', id: ID(2), name: '' });
+        assert.equal(line.textContent, 'lounge_speaking_now Anna, Ben', 'the names this viewer may see');
+        // Blocked by the viewer, or not known to them: never by the name the video carries
+        talk({ identity: 'p:9', id: ID(9), name: 'Raw Name' }, { identity: 'p:8', id: null, name: 'Raw Name' });
+        assert.equal(line.textContent, '', 'nobody named');
+        talk({ identity: 'p:9', id: ID(9), name: 'Raw Name' }, { identity: 'p:1', id: ID(1), name: 'Raw Name' });
+        assert.equal(line.textContent, 'lounge_speaking_now Anna');
         talk();
         assert.deepEqual([line.hidden, line.textContent], [false, '']);
         element.find(byClass('compete-lounge__hear')).click();

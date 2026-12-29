@@ -793,8 +793,9 @@ export function createLoungePanel({
         const open = (answer?.lounge?.voices ?? []).some((id) => String(id).toLowerCase() !== me);
         const names = talkers
             // "Hide this person" (this device) hides their name here too
-            .filter(({ id }) => id === null || !hidden.has(String(id).toLowerCase()))
-            .map(({ id, name }) => (id === null ? null : people?.personById?.(String(id).toLowerCase())?.name) || name)
+            .filter(({ id }) => id !== null && !hidden.has(String(id).toLowerCase()))
+            // By this viewer's `people` alone (masked, blocked: theirs) - whoever it does not know is not named
+            .map(({ id }) => people?.personById?.(String(id).toLowerCase())?.name)
             .filter((name) => typeof name === 'string' && name !== '');
         parts.talking.hidden = parts.voice.hidden || !hear || tableOfVideo() !== null || (!open && names.length === 0);
         parts.talking.textContent = parts.talking.hidden || names.length === 0 ? '' : `${context.t('lounge_speaking_now')} ${names.join(', ')}`;

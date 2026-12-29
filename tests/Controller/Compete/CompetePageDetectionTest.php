@@ -79,10 +79,10 @@ final class CompetePageDetectionTest extends WebTestCase
             'gestureModelUrl' => 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task',
         ], $detection['assets'], 'pinned versions - never latest');
 
-        // Get ready's third to-do of a camera round: its words once, its line only for what matters (CSS by data-code)
-        $row = $crawler->filter('[data-compete-screen="checklist"] .compete-todos[data-camera-only] > [data-compete-detection="check"]');
+        // Get ready's fourth to-do of a camera round (the number is the stylesheet's): its words once, its line only for what matters (CSS by data-code)
+        $row = $crawler->filter('[data-compete-screen="checklist"] .compete-todos[data-camera-only] > .compete-todo[data-compete-detection="check"]');
         self::assertCount(1, $row);
-        self::assertSame('3. Raise both hands once to test it', trim($row->filter('.compete-todo__label')->text()));
+        self::assertSame('Raise both hands once to test it', trim($row->filter('.compete-todo__label')->text()));
         self::assertSame('loading', $row->attr('data-code'));
         self::assertCount(1, $row->filter('.compete-todo__detail[data-compete-field="detectionCheck"]'));
 

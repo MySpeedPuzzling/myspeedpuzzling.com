@@ -11,6 +11,8 @@ use SpeedPuzzling\Web\Results\MergePuzzleInfo;
 use SpeedPuzzling\Web\Results\PendingFieldProposal;
 use SpeedPuzzling\Web\Results\PendingProposalLocks;
 use SpeedPuzzling\Web\Results\PendingPuzzleProposal;
+use SpeedPuzzling\Web\Services\HiddenPlayers;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Value\ChangeRequestArtists;
 use SpeedPuzzling\Web\Value\PuzzleProposalChanges;
 use SpeedPuzzling\Web\Value\PuzzleProposalField;
@@ -29,6 +31,8 @@ readonly final class GetPendingPuzzleProposals
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
+        private HiddenPlayers $hiddenPlayers,
+        private PrivateProfileAccess $privateProfileAccess,
     ) {
     }
 
@@ -160,9 +164,46 @@ SQL;
     }
 
     /**
+     * What waits for a moderator, for a player: who suggested it follows their profile's setting. A player private to
+     * the viewer is masked (reporterIsMasked), one the viewer may not be shown is not mentioned at all - the suggestion
+     * itself stays on the list, its field waits for everybody. The viewer's own suggestion always names them.
+     *
      * @return array<PendingPuzzleProposal>
      */
-    public function forPuzzle(string $puzzleId): array
+    public function forPuzzle(string $puzzleId, null|string $viewerId): array
+    {
+        $isMasked = "COALESCE({$this->privateProfileAccess->sqlIsPrivate('reporter')} AND reporter.id IS DISTINCT FROM :viewerId::uuid, false)";
+        $isShown = "(true{$this->hiddenPlayers->sqlExclude('reporter.id')})";
+
+        return $this->pendingOf($puzzleId, <<<SQL
+CASE WHEN {$isShown} AND NOT {$isMasked} THEN reporter.name END as reporter_name,
+    CASE WHEN {$isShown} AND NOT {$isMasked} THEN reporter.code END as reporter_code,
+    {$isShown} AND {$isMasked} as reporter_is_masked
+SQL, ['viewerId' => $viewerId]);
+    }
+
+    /**
+     * The same list for who decides about it - everybody by name, whatever their setting. Only behind
+     * PuzzleModerationVoter::PUZZLE_MODERATION_ACCESS.
+     *
+     * @return array<PendingPuzzleProposal>
+     */
+    public function forModerators(string $puzzleId): array
+    {
+        return $this->pendingOf($puzzleId, <<<SQL
+reporter.name as reporter_name,
+    reporter.code as reporter_code,
+    false as reporter_is_masked
+SQL, []);
+    }
+
+    /**
+     * @param string $reporterColumns reporter_name, reporter_code and reporter_is_masked of the `reporter` alias
+     * @param array<string, null|string> $reporterParameters
+     *
+     * @return array<PendingPuzzleProposal>
+     */
+    private function pendingOf(string $puzzleId, string $reporterColumns, array $reporterParameters): array
     {
         // A merge request with a secret competition puzzle in it is nobody's to see before the reveal
         $noSecretPuzzle = GetPuzzleMergeRequests::sqlNoSecretPuzzle();
@@ -171,8 +212,7 @@ SELECT
     pcr.id,
     'change_request' as type,
     pcr.submitted_at,
-    reporter.name as reporter_name,
-    reporter.code as reporter_code,
+    {$reporterColumns},
     CONCAT_WS(', ',
         CASE WHEN pcr.proposed_name IS NOT NULL AND pcr.proposed_name IS DISTINCT FROM pcr.original_name THEN 'Name' END,
         CASE WHEN pcr.proposed_alternative_names IS NOT NULL AND pcr.proposed_name_language IS DISTINCT FROM pcr.original_name_language THEN 'Name language' END,
@@ -196,8 +236,7 @@ SELECT
     pmr.id,
     'merge_request' as type,
     pmr.submitted_at,
-    reporter.name as reporter_name,
-    reporter.code as reporter_code,
+    {$reporterColumns},
     'Merge ' || jsonb_array_length(pmr.reported_duplicate_puzzle_ids::jsonb)::text || ' puzzles' as summary,
     pmr.reported_duplicate_puzzle_ids
 FROM puzzle_merge_request pmr
@@ -213,6 +252,7 @@ SQL;
             'puzzleId' => $puzzleId,
             'puzzleIdJson' => json_encode([$puzzleId]),
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+            ...$reporterParameters,
         ]);
 
         // Collect all puzzle IDs from merge requests to fetch in one query

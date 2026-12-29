@@ -562,6 +562,22 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **No ring for the clap and the comment** under a result, they turn coral. **Why:** Jan: a ring is too close to these small
   icons (10 December).
 
+### Getting ready for an online round: one short thing after another (`onready`, 28 December, being built)
+
+- **What:** four short lines (camera, "Can you hear us?", a photo of the empty mat, a time-lapse). One is open; an answer folds it
+  and opens the next. None of them holds back "I'm ready".
+- **The problem:** everything stood open at once, and people who heard nothing found out when the hosts were already talking.
+- **Why this one:** Jan's pick. The only proof that somebody hears is their own answer, because no website can see silent mode or
+  the volume. So the sound is tested the way a host's voice plays, not with the beeps, which play in silent mode too.
+- **Ours:** the time-lapse has two buttons and nothing chosen in advance, because it is a consent. "optional" stands at the photo,
+  so nobody thinks they must.
+
+### "Can't hear?" beside the speaking host (`onhear`, 28 December, being built)
+
+- **What:** a small button beside "… is speaking". It says what to try on this device and plays the test sound.
+- **Why this one:** Jan's pick. It is there in the moment somebody sees a host talk and hears nothing.
+- **Ours:** a sheet from the bottom, but at the top while puzzling: from the bottom it would cover Finished.
+
 ### The membership page's bar (`mbar`, 25 December, live)
 
 - **What:** its button is white. **Why this one:** ours: it often stood under another coral button that does the same (14).

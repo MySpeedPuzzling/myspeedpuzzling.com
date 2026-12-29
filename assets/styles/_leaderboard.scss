@@ -948,7 +948,6 @@ $lb-relax-ink: $ink !default;
 .lb-relax {
     padding: 10px 8px 6px;
     border-radius: 12px;
-    background: $lb-relax-ground;
     // The link above the leaderboard lands below the site header and the compact bar, like "Jump to me"
     scroll-margin-top: calc(var(--header-height, 101px) + var(--compact-bar-height, 0px) + .75rem);
 

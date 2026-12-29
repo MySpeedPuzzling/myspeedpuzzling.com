@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetPuzzleRecord;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Results\PuzzleRecord;
+use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use SpeedPuzzling\Web\Services\ArtistProposals;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ArtistChoices;
@@ -282,7 +283,10 @@ final class ProposeChangesController extends AbstractController
         if ($request->headers->get('Turbo-Frame') === 'modal-frame') {
             return $this->render('puzzle-report/pending_proposals_modal.html.twig', [
                 'puzzle' => $puzzle,
-                'proposals' => $this->getPendingPuzzleProposals->forPuzzle($puzzle->puzzleId),
+                // Who suggested it follows their profile's setting; who decides about it sees everybody
+                'proposals' => $this->isGranted(PuzzleModerationVoter::PUZZLE_MODERATION_ACCESS)
+                    ? $this->getPendingPuzzleProposals->forModerators($puzzle->puzzleId)
+                    : $this->getPendingPuzzleProposals->forPuzzle($puzzle->puzzleId, $this->retrieveLoggedUserProfile->getProfile()?->playerId),
             ]);
         }
 

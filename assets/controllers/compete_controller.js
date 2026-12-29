@@ -30,7 +30,11 @@ import { Camera } from '../online/camera.js';
 import { ScreenWakeLock } from '../online/wake_lock.js';
 import { Beeps } from '../online/beeps.js';
 import { PuzzlerAway } from '../online/puzzler_away.js';
+import { HearHelp } from '../online/hear_help.js';
 import { createVoiceContext, unlockVoiceContext } from '../online/page_voice.js';
+import { ReadyTodos, todoPlan } from '../online/ready_todos.js';
+import { TestSound } from '../online/sound_check.js';
+import { TimelapseConsent } from '../online/timelapse_consent.js';
 import { FrameGrabber } from '../online/frame_grabber.js';
 import { countsForConnection, createCompeteApi, isDeadLink } from '../online/compete_api.js';
 import {
@@ -42,7 +46,7 @@ import {
     buildEvent,
     CAMERA_NONE,
     cameraModeOf,
-    othersMayWatch,
+    cameraWatchers,
     cameraWanted,
     checklistRows,
     CONNECTION_FAILURES_SHOWN,
@@ -462,6 +466,27 @@ export default class extends Controller {
             this.wakeLock.request();
         }
 
+        this.timelapseConsent = new TimelapseConsent({
+            api: this.api,
+            storage: this.storage,
+            participantId: this.participantId,
+            preview: this.preview,
+            refresh: () => this.refreshState(),
+        });
+        this.readyTodos = new ReadyTodos({
+            root: this.element,
+            sound: this.testSound(() => this.readyTodos.played()),
+            timelapse: this.timelapseConsent,
+            saveHeard: (heard) => this.saveHeard(heard),
+            takePhoto: () => this.takeEmptyMat(),
+            changed: () => this.requestRender(),
+        });
+        this.hearHelp = new HearHelp({
+            root: this.element,
+            sound: this.testSound(() => this.hearHelp.played()),
+            saveHeard: (heard) => this.saveHeard(heard),
+        });
+
         this.openOutboxes();
         this.startStream();
         this.listen();
@@ -519,6 +544,8 @@ export default class extends Controller {
             // Closed already
         }
 
+        this.readyTodos.close();
+        this.hearHelp.close();
         this.timelapse.close();
         this.grabber.stop();
         this.camera.stop();
@@ -950,15 +977,18 @@ export default class extends Controller {
         this.camera.switchFacing();
     }
 
+    /** @returns {boolean} the photo was taken - a new one replaces the one before (the check takes the latest) */
     takeEmptyMat() {
         if (!this.mayRecord() || !this.grabber.hasFrames()) {
-            return;
+            return false;
         }
 
         this.progress.emptyMat = true;
         this.saveProgress();
         this.takeStill('empty_mat');
         this.requestRender();
+
+        return true;
     }
 
     /**
@@ -3608,11 +3638,13 @@ export default class extends Controller {
 
         // The lobby of a round without the "I'm ready" step holds the checks as information (ready-step.md)
         const lobbySetup = screen === 'waiting' && !this.asksReady() && !this.isControls();
-        this.setShown('lobbySetup', lobbySetup);
+        this.setShown('lobbyChecks', lobbySetup);
 
         if ((screen === 'checklist' || lobbySetup) && this.practice === null) {
             this.paintChecklist();
         }
+
+        this.paintTodos();
 
         if (screen === 'timeup' || screen === 'after') {
             this.paintTimeUp(round);
@@ -3866,8 +3898,10 @@ export default class extends Controller {
         const plan = this.devices();
         // A device of the same pairing is no surprise - the devices panel names it
         this.setShown('otherDevice', screen === 'checklist' && this.otherDeviceActive && plan.mode !== 'controls' && !this.isLinked());
-        // Get ready's line about the lounge's puzzle wall - by the state of the round shown, never a surprise later
-        this.setShown('othersWatch', othersMayWatch(this.state));
+        // Get ready: who can watch the camera - by the state of the round shown, never a surprise later
+        const watchers = cameraWatchers(this.state);
+        this.setShown('othersWatch', watchers !== null);
+        this.setField('othersWatch', watchers === null ? '' : this.t(`video_watched_${watchers}`));
         this.setShown('takenOverElsewhere', !this.unpaired);
         this.setShown('takenOverText', !this.unpaired && !isTeamRound(this.state));
         this.setShown('takenOverTeam', !this.unpaired && isTeamRound(this.state));
@@ -4081,7 +4115,53 @@ export default class extends Controller {
         this.setShown('readyFilm', blocker === 'partner' && this.filmAsk === null);
         this.setShown('cameraRetry', ['denied', 'unavailable', 'busy', 'error', 'ended', 'idle'].includes(this.camera.status) || this.away.cameraBanner(this.camera.status) === 'back');
         this.setShown('cameraSwitch', this.camera.status === 'live' && this.camera.offersSwitch());
-        this.setShown('emptyMatButton', !this.progress.emptyMat && this.camera.status === 'live' && this.mayRecord());
+    }
+
+    /**
+     * The short things of Get ready and the lobby (ready_todos.js): the sound, the mat's photo, the time-lapse - none of
+     * them holds "I'm ready". Every render, so leaving the screen stops a test sound
+     */
+    paintTodos() {
+        this.timelapseConsent.update(this.state);
+        const screen = this.shownScreen;
+        const plan = todoPlan({
+            screen,
+            camera: this.withCamera(),
+            asksReady: this.asksReady(),
+            hearsHosts: this.videoConfig !== null && this.hallWanted() && this.soundsHere() && this.look().look !== 'camera',
+            detection: this.detectionConfig !== null,
+            timelapse: this.timelapseConsent.offered(),
+        });
+
+        // The lobby's card: what is still open there (compete.scss)
+        this.setShown('lobbySetup', screen === 'waiting' && (Object.values(plan).includes(true) || !this.asksReady()));
+        this.readyTodos.update({
+            screen,
+            plan,
+            heard: this.progress.heard,
+            emptyMat: this.progress.emptyMat,
+            mayPhoto: this.camera.status === 'live' && this.mayRecord(),
+        });
+    }
+
+    /** The person's answer to the test sound - the only proof there is: no website can see silent mode or the volume */
+    saveHeard(heard) {
+        this.progress.heard = heard;
+        this.saveProgress();
+        this.requestRender();
+    }
+
+    /** A sound as a host's voice plays: through the voice context, inside the tap (sound_check.js) */
+    testSound(done) {
+        return new TestSound({
+            context: () => {
+                this.voiceContext ??= createVoiceContext(window);
+                unlockVoiceContext(this.voiceContext);
+
+                return this.voiceContext;
+            },
+            done,
+        });
     }
 
     paintTimeUp(round) {
@@ -4325,6 +4405,9 @@ export default class extends Controller {
         } catch (e) {
             console.error(e);
         }
+
+        // "Can't hear?" beside "… is speaking", and its help closed with every change of the screen (hear_help.js)
+        this.hearHelp.update(this.shownScreen, this.painted.get('s:videoSpeaking') === true);
     }
 
     loadVideo() {
@@ -4698,6 +4781,8 @@ export default class extends Controller {
             // When "I'm ready" was tapped on this page (Date.now()), null when it was ready before (a reload) - the
             // lobby's own +1 (lobby_panel.js)
             readyTappedAt: () => this.readyTappedAt ?? null,
+            // The answer to "A time-lapse of your puzzle?" - one for the to-do and the lobby's switch (timelapse_consent.js)
+            timelapse: () => this.timelapseConsent,
         });
     }
 

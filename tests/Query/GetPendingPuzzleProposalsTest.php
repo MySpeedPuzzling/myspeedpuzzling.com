@@ -32,7 +32,7 @@ final class GetPendingPuzzleProposalsTest extends KernelTestCase
     public function testForPuzzleReturnsPendingProposals(): void
     {
         // PUZZLE_500_01 has a pending change request and a pending merge request (as source puzzle)
-        $proposals = $this->query->forPuzzle(PuzzleFixture::PUZZLE_500_01);
+        $proposals = $this->query->forPuzzle(PuzzleFixture::PUZZLE_500_01, null);
 
         self::assertNotEmpty($proposals);
     }
@@ -41,7 +41,7 @@ final class GetPendingPuzzleProposalsTest extends KernelTestCase
     {
         self::proposeOtherName(PuzzleFixture::PUZZLE_1000_02, PlayerFixture::PLAYER_REGULAR, 'Jardín mágico', 'es');
 
-        $proposals = $this->query->forPuzzle(PuzzleFixture::PUZZLE_1000_02);
+        $proposals = $this->query->forPuzzle(PuzzleFixture::PUZZLE_1000_02, null);
 
         self::assertCount(1, $proposals);
         self::assertSame('Other names', $proposals[0]->summary);
@@ -52,7 +52,7 @@ final class GetPendingPuzzleProposalsTest extends KernelTestCase
         // PUZZLE_500_01 has a pending merge request with reported_duplicate_puzzle_ids
         // containing PUZZLE_500_01 and PUZZLE_500_02 - this triggers fetchPuzzleDetails
         // which previously had a parameter ordering bug (UUID passed as timestamp)
-        $proposals = $this->query->forPuzzle(PuzzleFixture::PUZZLE_500_01);
+        $proposals = $this->query->forPuzzle(PuzzleFixture::PUZZLE_500_01, null);
 
         $mergeProposals = array_filter(
             $proposals,
@@ -136,7 +136,7 @@ final class GetPendingPuzzleProposalsTest extends KernelTestCase
             originalNameLanguage: $puzzle->nameLanguage,
         ));
 
-        self::assertCount(3, $this->query->forPuzzle(PuzzleFixture::PUZZLE_1000_02));
+        self::assertCount(3, $this->query->forPuzzle(PuzzleFixture::PUZZLE_1000_02, null));
         self::assertTrue($this->query->hasPendingForPuzzle(PuzzleFixture::PUZZLE_1000_02), 'The puzzle page still says a proposal waits');
         self::assertFalse($this->query->locks(PuzzleFixture::PUZZLE_1000_02)->locksAnyField());
     }

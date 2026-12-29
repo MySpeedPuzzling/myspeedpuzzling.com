@@ -73,8 +73,8 @@ What the person sees when it went on without something:
   (`touched = false`), as after a reload.
 
 The lobby without the step shows the useful part of the Get ready screen as information
-(`templates/compete/_lobby_setup.html.twig`, the rows from `_check_row.html.twig` shared with `_screen_checklist`): camera,
-clock, connection, uploads, empty-mat photo - a row that is fine hides (`compete.scss`), the part goes with the last one;
+(`templates/compete/_lobby_setup.html.twig`, the rows from `_check_row.html.twig` and `_todo_row.html.twig` shared with
+`_screen_checklist`): the short things (venue-parts.md §2 "As built: four short things"), clock, connection, uploads - a row that is fine hides (`compete.scss`), the part goes with the last one;
 the camera's preview with its frame is the page's own. Not a panel (venue-parts.md §0) on purpose: the rows are the
 controller's `paintChecklist()` rows (`this.checks` = name → every copy), a panel would need a second checklist.
 

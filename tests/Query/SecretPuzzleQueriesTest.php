@@ -329,7 +329,7 @@ final class SecretPuzzleQueriesTest extends KernelTestCase
 
         // One filed before it became secret: not on the public puzzle's pages, no badge, no block
         $this->mergeRequestFiledEarlier(PuzzleFixture::PUZZLE_500_05, $secretId);
-        self::assertSame([], $proposals->forPuzzle(PuzzleFixture::PUZZLE_500_05));
+        self::assertSame([], $proposals->forPuzzle(PuzzleFixture::PUZZLE_500_05, null));
         self::assertFalse($proposals->hasPendingForPuzzle(PuzzleFixture::PUZZLE_500_05));
         self::assertFalse($proposals->locks(PuzzleFixture::PUZZLE_500_05)->locksAnyField());
     }

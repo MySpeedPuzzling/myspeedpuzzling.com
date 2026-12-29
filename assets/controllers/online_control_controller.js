@@ -5,6 +5,7 @@ import { createClock, fetchServerTime } from '../online/clock_sync.js';
 import { PUZZLE_MESSAGE, adoptRoundClock, adoptState, deriveView, formatClock } from '../online/round_state.js';
 import { createHostPuzzle } from '../online/host_puzzle.js';
 import { createSecretPuzzles, takeStartParts } from '../online/secret_puzzles.js';
+import { keepHostsAwake } from '../online/hosts_awake.js';
 import { formatDelay } from '../online/review_logic.js';
 import { agoParts, countsOf, matchesFilter, participantView, photoChanged, startReach } from '../online/review_control.js';
 import { paintPairsToConfirm } from '../online/pairs_to_confirm.js';
@@ -75,6 +76,7 @@ export default class extends Controller {
 
     connect() {
         this.state = JSON.parse(this.initialStateTarget.textContent);
+        this.letSleep = keepHostsAwake();
 
         // "Reveal … at GO" (only on a round with puzzles waiting for the stopwatch start) is set by the first
         // renderClock(): ticked on a page drawn in `waiting`, whatever a restored form left (giveRevealTickBack()).
@@ -195,6 +197,7 @@ export default class extends Controller {
 
     disconnect() {
         this.closed = true;
+        this.letSleep?.();
         this.video?.close();
         this.video = null;
         window.clearInterval(this.renderTimer);

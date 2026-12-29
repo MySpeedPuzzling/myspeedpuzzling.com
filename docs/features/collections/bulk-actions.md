@@ -56,7 +56,9 @@ seconds. For the sell/swap list the calls to the live hub come on top, two per c
 **The chats hear of it after the save** (`ShowSystemMessagesLive`, sent with `DispatchAfterCurrentBusStamp`): the lines are written
 with the sale, then, in the same request and with no transaction open, each goes out live on its own, and each reader's badge and
 list of chats once at the end. Before, the hub was called while the save still held its rows, and a hub that did not answer was asked
-again for every chat. Now the first call that fails ends it, with one warning; the lines are in the chats at the next load. Through the
+again for every chat. Now the first call that fails ends it, with one warning; the lines are in the chats at the next load. There is no
+time limit for all calls together: each has its own (`config/packages/mercure.php`, 2 s without an answer, 3 s in all), the first
+refusal ends it, and only listings somebody wrote about have a chat. Through the
 queue was turned down: somebody looking at the chat would see the line only when the worker gets to it.
 Guard: `ShowSystemMessagesLiveTest`.
 

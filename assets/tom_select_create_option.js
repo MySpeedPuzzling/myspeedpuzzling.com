@@ -1,9 +1,9 @@
 import { ownIconHtml } from './own_icon.js';
 
 // The "add it as new" row of the brand and puzzle pickers, Tom Select's `option_create`. A card of its own - it used to
-// be a grey line that read like a hint, and players searched for a way to add a puzzle right past it. The brand and
-// puzzle pickers list it below the real matches (realMatchesFirst). `label` is "Add as a new puzzle" / "Add as a new
-// brand", `input` what the player typed (escaped here).
+// be a grey line that read like a hint, and players searched for a way to add a puzzle right past it. It stands below
+// the real matches (realMatchesFirst). `label` is "Add as a new puzzle" / "Add as a new brand", `input` what the player
+// typed (escaped here).
 export const renderCreateOption = (label, input, escape) => `<div class="create create--new">`
     + `<span class="create__icon" aria-hidden="true">${ownIconHtml('plus')}</span>`
     + `<span class="create__text"><span class="create__label">${escape(label)}</span>`
@@ -11,7 +11,8 @@ export const renderCreateOption = (label, input, escape) => `<div class="create 
     + `</div>`;
 
 // Fields built by Symfony UX Autocomplete with `create` get the same card from a `data-create-label` attribute on the
-// input (set in the form type) - runs after the field's own controllers, so the attribute is the last word.
+// input (set in the form type) - runs after the field's own controllers, so the attribute is the last word. And they get it in
+// the same place, below what exists: a collection "Mini shelf" lay hidden under "Add as a new collection: Mini" (2026-12-29).
 export const installCreateOptionLabels = (root = document) => {
     root.addEventListener('autocomplete:pre-connect', (event) => {
         const label = event.target?.dataset?.createLabel;
@@ -21,9 +22,14 @@ export const installCreateOptionLabels = (root = document) => {
             render.option_create = (data, escape) => renderCreateOption(label, data.input, escape);
         }
     });
+    root.addEventListener('autocomplete:connect', (event) => {
+        if (event.target?.dataset?.createLabel) {
+            realMatchesFirst(event.detail?.tomSelect);
+        }
+    });
 };
 
-// The brand and puzzle pickers (Jan, 2026-12-04): the real matches first, the first of them highlighted, so a tap at the
+// Every picker that can add something new (Jan, 2026-12-04, brands and puzzles; collections and people since): the real matches first, the first of them highlighted, so a tap at the
 // top or Enter picks an existing puzzle; "Add as a new …" is the last row - on top it was the easy tap that created a
 // duplicate. Without any match it stays the only row (and so the highlighted one). Tom Select always puts the row first
 // and highlights the row after it (`addPrecedence` false); this moves it to the end once the list is built, nothing
@@ -42,7 +48,8 @@ export const realMatchesFirst = (tomSelect) => {
     tomSelect.wrapper?.classList.add('ts-create-last');
 
     // Tom Select scrolls the highlighted row into the list's full height - the bottom one would end up under the
-    // sticky card. The same scroll, with the card's height (and the white above it) taken off the bottom
+    // sticky card. The same scroll, with the card's height (and the white above it) taken off the bottom - where the card
+    // is not sticky it covers nothing
     tomSelect.hook('instead', 'scrollToOption', (option, behavior) => {
         if (!option) {
             return;
@@ -50,7 +57,8 @@ export const realMatchesFirst = (tomSelect) => {
 
         const content = tomSelect.dropdown_content;
         const card = content.lastElementChild;
-        const covered = card && card !== option && card.classList.contains('create') ? card.offsetHeight + 8 : 0;
+        const covers = card && card !== option && card.classList.contains('create') && getComputedStyle(card).position === 'sticky';
+        const covered = covers ? card.offsetHeight + 9 : 0;
         const height = content.clientHeight - covered;
         const scrollTop = content.scrollTop || 0;
         const top = option.getBoundingClientRect().top - content.getBoundingClientRect().top + scrollTop;
@@ -83,6 +91,11 @@ export const realMatchesFirst = (tomSelect) => {
         // While the list is on its way too: "Add as new" under the loading sign, not above it
         if (hasMatch || tomSelect.loading) {
             content.append(create);
+
+            // Tom Select scrolled to the first match while the card still stood above it: in a low list its top was cut off
+            if (tomSelect.activeOption && tomSelect.activeOption === content.querySelector('[data-selectable]')) {
+                tomSelect.scroll(0, 'auto');
+            }
         }
     });
 };

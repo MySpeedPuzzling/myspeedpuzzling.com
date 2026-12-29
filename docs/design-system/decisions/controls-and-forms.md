@@ -484,6 +484,21 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the grey shapes of any window (another height, so it jumped when the content came); the keyboard at once (half
   of the screen gone before anybody wants to type); a list that lies over the buttons.
 
+### A list over the keyboard (29 December)
+
+- **What:** in "Move to…" and every other list of collections what exists comes first and "Add as a new collection" last. While somebody
+  types and the keyboard leaves little room, the buttons of the window step aside. [windows.md](../windows.md#a-list-over-the-keyboard)
+- **The problem:** with the keyboard open one and a half lines of the list were seen. After "Mini" only "Add as a new collection:
+  Mini" stood there, the existing "Mini shelf" lay hidden behind the buttons, and a tap made a second collection.
+- **Why this one:** ours, the rule of the brand and puzzle lists. While you type there is nothing to press yet: the buttons need the
+  chosen collection. The filters do the same.
+- **Turned down:** a lower title or field (still under two lines on a small phone); a list over the buttons (it hides what it lies
+  on, and a tap beside a line presses them); hiding the title too, except on a phone on its side: it says what is being moved.
+- **Rows of 44px on touch** in every list with "Add as a new …", also Brand in the add form: they were 32px, and the card lay on
+  the lower 5px of the only match.
+- **Lost:** Cancel is one tap further away while the keyboard is up; the × is there. The higher rows cost about a line and a half. In
+  the lowest windows "Add as a new …" is no longer always in view.
+
 ### The computer's top bar with two menus, More and Me (`menu`, 27 December)
 
 - **What:** the site's sections as words with an icon above them, two menus (Me, More), one row of 64 px. "The Top Bar Rule".

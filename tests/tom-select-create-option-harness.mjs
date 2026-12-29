@@ -5,7 +5,7 @@
 
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { realMatchesFirst, renderCreateOption } from '../assets/tom_select_create_option.js';
+import { installCreateOptionLabels, realMatchesFirst, renderCreateOption } from '../assets/tom_select_create_option.js';
 import { showListHelp } from '../assets/tom_select_list_help.js';
 import { installPunctuationSearch } from '../assets/tom_select_punctuation.js';
 
@@ -22,6 +22,7 @@ for (const name of ['window', 'document', 'navigator', 'HTMLElement', 'Element',
 
 const TomSelect = require('tom-select');
 installPunctuationSearch(dom.window.document);
+installCreateOptionLabels(dom.window.document);
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const KEYS = { Enter: 13, ArrowDown: 40, ArrowUp: 38 };
@@ -44,15 +45,20 @@ function rows(tom) {
         + (row.classList.contains('create') ? '+' + row.querySelector('.create__name')?.textContent : row.textContent.trim()));
 }
 
-async function scenario({ options, create = true, firstMatchFirst = true, typed, wait = true, keys = [], later = null, help = null, searchField = ['name'] }) {
+async function scenario({ options, create = true, firstMatchFirst = true, typed, wait = true, keys = [], later = null, help = null, label = null, searchField = ['name'] }) {
     const element = dom.window.document.getElementById('field');
     element.value = '';
     delete element.dataset.listHelp;
+    delete element.dataset.createLabel;
     element.removeAttribute('aria-describedby');
 
     if (help !== null) {
         element.dataset.listHelp = help;
         element.setAttribute('aria-describedby', 'field_help');
+    }
+
+    if (label !== null) {
+        element.dataset.createLabel = label;
     }
 
     let tom;
@@ -81,6 +87,8 @@ async function scenario({ options, create = true, firstMatchFirst = true, typed,
     // As Symfony UX Autocomplete does right before it builds the picker
     element.dispatchEvent(new dom.window.CustomEvent('autocomplete:pre-connect', { bubbles: true, detail: { options: settings } }));
     tom = new TomSelect(element, settings);
+    // ... and right after
+    element.dispatchEvent(new dom.window.CustomEvent('autocomplete:connect', { bubbles: true, detail: { tomSelect: tom, options: settings } }));
 
     if (firstMatchFirst) {
         realMatchesFirst(tom);
@@ -104,6 +112,7 @@ async function scenario({ options, create = true, firstMatchFirst = true, typed,
     }
 
     const shown = rows(tom);
+    const createLabel = tom.dropdown_content.querySelector('.create__label')?.textContent ?? null;
     const lastRowIsCreate = tom.dropdown_content.lastElementChild?.classList.contains('create') ?? false;
 
     for (const key of keys) {
@@ -113,6 +122,7 @@ async function scenario({ options, create = true, firstMatchFirst = true, typed,
     const value = tom.getValue();
     const result = {
         rows: shown,
+        label: createLabel,
         lastRowIsCreate,
         // The lines under the rows, outside the list box, and what the field a screen reader stands in is described by
         help: Array.from(tom.dropdown.querySelectorAll(':scope > .ts-list-help[aria-hidden="true"]')).map((line) => line.textContent),
@@ -130,7 +140,7 @@ async function scenario({ options, create = true, firstMatchFirst = true, typed,
 
 // The real person picker (multiscan_picker_controller.js on its own <select>, with suggestions in groups and a player
 // search that answers after `searchTakes` ms) - the lend window of an organization's collection and the multiscan tray
-async function personPicker({ groups, found, searchTakes, typed, keys = [], brands = false, leave = false }) {
+async function personPicker({ groups, found, searchTakes, typed, keys = [], brands = false, collections = false, leave = false }) {
     const { Application } = await import('@hotwired/stimulus');
     const { default: PickerController } = await import('../assets/controllers/multiscan_picker_controller.js');
     const document = dom.window.document;
@@ -146,6 +156,10 @@ async function personPicker({ groups, found, searchTakes, typed, keys = [], bran
     Object.assign(select.dataset, { controller: 'multiscan-picker', multiscanPickerModeValue: 'person', multiscanPickerSearchUrlValue: 'https://example.test/players', multiscanPickerCreateLabelValue: 'Somebody without an account', multiscanPickerNoResultsLabelValue: 'Nobody' });
     if (brands) {
         Object.assign(select.dataset, { multiscanPickerModeValue: 'brand', multiscanPickerOptionsUrlValue: 'https://example.test/brands' });
+    }
+
+    if (collections) {
+        select.dataset.multiscanPickerModeValue = 'collection';
     }
 
     document.body.append(select);

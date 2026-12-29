@@ -506,3 +506,14 @@ its place after it.
   finger drags a short window with the keyboard up.
 
 Test: `WindowKeyboardScriptTest`.
+
+## 2026-12-29: the list in "Move to…" ended behind the buttons
+
+Seen in the iPhone app: with the keyboard up one and a half lines of the list, the rest behind the window's buttons. `fit()` measured
+the free room down to the end of the window (`.modal`), and since the buttons stay in a foot of their own, the fields end earlier. It
+now measures against `.modal-body` where only that scrolls, and no longer keeps the web header's height free above a field in a
+window. The buttons step aside while somebody types (`docs/design-system/windows.md` "A list over the keyboard"). Website only, every
+installed app gets it.
+
+Walked in headless Chrome with the apps' user agents and a page (Android) or a visual viewport (iPhone) as low as the keyboard leaves
+it: 390, 320, a phone on its side. Not walked: the simulator, the emulator, a real phone.

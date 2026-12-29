@@ -25,6 +25,16 @@ registerHooks({
     },
 });
 
+if (input.scenario === 'list-end') {
+    const { listEnd } = await import('../assets/native_keyboard_keep.js');
+    process.stdout.write(JSON.stringify({ ends: input.lists.map(({ room, rows, card }) => {
+        const all = Array.from({ length: rows }, (_, at) => ({ top: 5 + 44 * at, bottom: 49 + 44 * at, last: false }));
+
+        return listEnd(room, card ? [...all, { top: 14 + 44 * rows, bottom: 52 + 44 * rows, last: true }] : all);
+    }) }));
+    process.exit(0);
+}
+
 // The page: a result's comments with the composer last (result_comments/_composer.html.twig), the answer composer
 // (puzzle_qa/_composer.html.twig), a form of another kind and a web modal holding a composer
 const html = '<!doctype html><html><body><main>'

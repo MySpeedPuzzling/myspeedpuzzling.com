@@ -711,6 +711,7 @@ button.lpp-chip {
     text-align: left;
 
     &:hover,
+    &:active,
     &:focus-visible {
         background: $fill;
     }

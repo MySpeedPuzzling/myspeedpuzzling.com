@@ -212,11 +212,13 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 ### A whole box is lent and comes back in one step (29 December, decided by the coordinator)
 
 - **What:** the windows of lending and borrowing ask "Just this puzzle / The whole box" like the collection's window. Puzzles that
-  cannot go are named with the reason. A loan has "Return all 3 from the box" under "Return". The box's page has "Lend the box".
+  cannot go are named with the reason, and the choice says the number: "The whole box, 2 of 3 puzzles". A loan has "Return all 3 from the box" under "Return". The box's page has "Lend the box".
 - **The problem:** a box with four puzzles is handed over at once, and had to be lent and returned four times.
 - **Why this one:** the question is the one people know from the collection, so nothing new has to be learned. One puzzle stays
   picked: today's way takes no tap more. A puzzle that is away already is named, so that nobody thinks it was
   lent too. All come back or none, so the button never says three and returns two.
+  The number stands in the choice, so that nobody is surprised by what is lent. What somebody else has or has lent is theirs to tell:
+  when borrowing, a puzzle that stays out "cannot be borrowed right now", without a reason.
 - **Turned down:** ticks for each puzzle of the box (whoever lends a part lends single puzzles); a loan of the box as a thing
   of its own (each puzzle can be passed on and returned alone).
 

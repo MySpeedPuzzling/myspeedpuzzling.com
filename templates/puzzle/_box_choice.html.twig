@@ -3,14 +3,16 @@
 
    boxes: list<PuzzleBoxView>, chosen: null|PuzzleBoxView (null = just this puzzle), puzzle: PuzzleOverview,
    only_box: from the box's own page - there is no "this puzzle" there, question: translation key,
-   left_out: box id => sentences, which of its puzzles stay out and why (lend-borrow/_box_choice.html.twig) #}
+   left_out: box id => sentences, which of its puzzles stay out and why (lend-borrow/_box_choice.html.twig),
+   going: box id => how many of its puzzles go, all of them when left out #}
 {% set left_out = left_out ?? {} %}
+{% set going = going ?? {} %}
 {% if only_box and chosen is not null %}
     <input type="hidden" name="box" value="{{ chosen.boxId }}">
     <div class="box-choice mb-3">
         <div class="box-choice-option">
             {{ include('puzzle/_box_mini.html.twig', {box: chosen}, with_context = false) }}
-            <span class="box-choice-text"><b>{{ chosen.name }}</b><span>{{ 'puzzle_box.count'|trans({'%count%': chosen.count}) }}</span>{% for sentence in left_out[chosen.boxId] ?? [] %}<span data-testid="left-out">{{ sentence }}</span>{% endfor %}</span>
+            <span class="box-choice-text"><b>{{ chosen.name }}</b><span>{{ (going[chosen.boxId] ?? chosen.count) < chosen.count ? 'puzzle_box.some'|trans({'%going%': going[chosen.boxId], '%count%': chosen.count}) : 'puzzle_box.count'|trans({'%count%': chosen.count}) }}</span>{% for sentence in left_out[chosen.boxId] ?? [] %}<span data-testid="left-out">{{ sentence }}</span>{% endfor %}</span>
         </div>
     </div>
 {% elseif boxes is not empty %}
@@ -23,10 +25,10 @@
             {% endblock %}
         {% endembed %}
         {% for box in boxes %}
-            {% embed 'form/_choice.html.twig' with {kind: 'circle', class: 'box-choice-line', id: 'box-choice-' ~ box.boxId, name: 'box', value: box.boxId, checked: chosen is not null and chosen.boxId == box.boxId, box: box, left_out: left_out[box.boxId] ?? []} only %}
+            {% embed 'form/_choice.html.twig' with {kind: 'circle', class: 'box-choice-line', id: 'box-choice-' ~ box.boxId, name: 'box', value: box.boxId, checked: chosen is not null and chosen.boxId == box.boxId, box: box, left_out: left_out[box.boxId] ?? [], going: going[box.boxId] ?? box.count} only %}
                 {% block words %}
                     {{ include('puzzle/_box_mini.html.twig', {box: box}, with_context = false) }}
-                    <span class="box-choice-text"><b>{{ 'puzzle_box.choice.whole'|trans }}</b> <span>{{ box.name }}, {{ 'puzzle_box.count'|trans({'%count%': box.count}) }}</span>{% for sentence in left_out %} <span data-testid="left-out">{{ sentence }}</span>{% endfor %}</span>
+                    <span class="box-choice-text">{% if going < box.count %}<b>{{ 'puzzle_box.choice.whole'|trans }}, {{ 'puzzle_box.some'|trans({'%going%': going, '%count%': box.count}) }}</b> <span>{{ box.name }}</span>{% else %}<b>{{ 'puzzle_box.choice.whole'|trans }}</b> <span>{{ box.name }}, {{ 'puzzle_box.count'|trans({'%count%': box.count}) }}</span>{% endif %}{% for sentence in left_out %} <span data-testid="left-out">{{ sentence }}</span>{% endfor %}</span>
                 {% endblock %}
             {% endembed %}
         {% endfor %}

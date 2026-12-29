@@ -1756,6 +1756,7 @@ competition_referees:
   "title": "この箱には%count%個のパズル"
   "position": "%count%個中%number%個目"
   "count": "%count%個のパズル"
+  "some": "%count%個中%going%個のパズル"
   "whole_as_one": "すべてで1枚の絵"
   "solved": "完成済み"
   "choice":
@@ -4247,12 +4248,14 @@ badges:
   "box":
     "all_returned": "箱の%count%個をすべて返してもらった"
     "return_all": "箱の%count%個をすべて返却"
-    "borrowed": "%name%さんから%count%個のパズルを借りました。"
+    "borrowed": "%count%個のパズルを借用としてマークしました。"
     "without_lent": "貸出中のため対象外：%puzzles%"
     "without_borrowed": "借用中のため対象外：%puzzles%"
     "without_not_owned": "コレクションにないため対象外：%puzzles%"
+    "without_unavailable": "今は借りられないため対象外：%puzzles%"
     "nothing": "この箱には今貸し出せるパズルがありません。"
     "changed": "保存されませんでした。この箱のパズルはすでに貸出中か、箱の内容が変わっています。もう一度ご確認ください。"
+    "not_borrowed": "保存されませんでした。この箱のパズルは今借りられないか、箱の内容が変わっています。もう一度ご確認ください。"
     "not_returned": "返却されませんでした。いずれかのパズルはすでに返却されたか、他の人に渡されています。"
 "solved_puzzles":
   "description": "完成させたすべてのパズル"

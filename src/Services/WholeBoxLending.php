@@ -114,7 +114,9 @@ readonly final class WholeBoxLending
     public function borrow(string $borrowerId, BoxLoan $loan, LendBorrowParticipant $owner, null|string $notes): null|string
     {
         if ($owner->playerId !== null) {
-            // Known only now that the owner is named. One puzzle goes on from whoever has it; a box takes nothing from anybody
+            // Known only now that the owner is named. One puzzle goes on from whoever has it and nobody is told; a box takes
+            // nothing from anybody, so it has to name what it left - never why. What the owner does not have, a private profile
+            // and a block are not looked at, like for one puzzle
             $lentElsewhere = $this->getLentPuzzleIds->byOwnerId($owner->playerId);
             $puzzleIds = $leftOut = [];
 
@@ -125,7 +127,7 @@ readonly final class WholeBoxLending
             }
 
             if ($leftOut !== []) {
-                $loan = new BoxLoan($loan->box, $puzzleIds, [...$loan->leftOut, BoxLoan::LENT => [...$loan->leftOut[BoxLoan::LENT] ?? [], ...$leftOut]]);
+                $loan = new BoxLoan($loan->box, $puzzleIds, [...$loan->leftOut, BoxLoan::UNAVAILABLE => $leftOut]);
             }
         }
 

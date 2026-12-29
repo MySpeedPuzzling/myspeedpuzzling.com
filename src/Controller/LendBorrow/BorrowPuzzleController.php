@@ -122,7 +122,7 @@ final class BorrowPuzzleController extends AbstractController
 
                 if ($answer === null) {
                     // Never the one puzzle instead: the box was undone, or somebody has its puzzles meanwhile
-                    $form->addError(new FormError($this->translator->trans('lend_borrow.box.changed')));
+                    $form->addError(new FormError($this->translator->trans('lend_borrow.box.not_borrowed')));
 
                     return $this->window($request, $puzzle, $form, $loggedPlayer, $isAlreadyBorrowed);
                 }

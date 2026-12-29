@@ -1868,6 +1868,7 @@ puzzle_box:
     title: "{1}%count% puzzle in this box|[0,Inf[%count% puzzles in this box"
     position: "%number% of %count%"
     count: "{1}%count% puzzle|[0,Inf[%count% puzzles"
+    some: "%going% of %count% puzzles"
     whole_as_one: "All of them as one picture"
     solved: "Solved"
     choice:
@@ -4904,12 +4905,14 @@ lend_borrow:
     box:
         all_returned: "{2}Both from the box returned to me|[0,Inf[All %count% from the box returned to me"
         return_all: "{2}Return both from the box|[0,Inf[Return all %count% from the box"
-        borrowed: "{1}1 puzzle borrowed from %name%.|[0,Inf[%count% puzzles borrowed from %name%."
+        borrowed: "{1}1 puzzle marked as borrowed.|[0,Inf[%count% puzzles marked as borrowed."
         without_lent: "Left out, already lent: %puzzles%."
         without_borrowed: "Left out, already borrowed: %puzzles%."
         without_not_owned: "Left out, not in your collection: %puzzles%."
+        without_unavailable: "Left out, cannot be borrowed right now: %puzzles%."
         nothing: "No puzzle from this box can be lent right now."
         changed: "Nothing was saved. The puzzles from this box are already lent out, or the box has changed. Please have another look."
+        not_borrowed: "Nothing was saved. The puzzles from this box cannot be borrowed right now, or the box has changed. Please have another look."
         not_returned: "Nothing was returned. One of these puzzles has already been returned or passed on."
 
 status:

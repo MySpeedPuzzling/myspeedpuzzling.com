@@ -1414,6 +1414,7 @@ competition_referees:
   "title": "{1}%count% puzzle dans cette boîte|[0,Inf[%count% puzzles dans cette boîte"
   "position": "%number% sur %count%"
   "count": "{1}%count% puzzle|[0,Inf[%count% puzzles"
+  "some": "%going% puzzles sur %count%"
   "whole_as_one": "Tous en une seule image"
   "solved": "Terminé"
   "choice":
@@ -4328,12 +4329,14 @@ competition_referees:
   "box":
     "all_returned": "{2}Les deux de la boîte revenus chez moi|[0,Inf[Les %count% de la boîte revenus chez moi"
     "return_all": "{2}Retourner les deux de la boîte|[0,Inf[Retourner les %count% de la boîte"
-    "borrowed": "{1}1 puzzle emprunté à %name%.|[0,Inf[%count% puzzles empruntés à %name%."
+    "borrowed": "{1}1 puzzle marqué comme emprunté.|[0,Inf[%count% puzzles marqués comme empruntés."
     "without_lent": "Non inclus, déjà prêté : %puzzles%."
     "without_borrowed": "Non inclus, déjà emprunté : %puzzles%."
     "without_not_owned": "Non inclus, pas dans votre collection : %puzzles%."
+    "without_unavailable": "Non inclus, impossible à emprunter pour le moment : %puzzles%."
     "nothing": "Aucun puzzle de cette boîte ne peut être prêté pour le moment."
     "changed": "Rien n'a été enregistré. Les puzzles de cette boîte sont déjà prêtés, ou la boîte a changé. Veuillez vérifier."
+    "not_borrowed": "Rien n'a été enregistré. Les puzzles de cette boîte ne peuvent pas être empruntés pour le moment, ou la boîte a changé. Veuillez vérifier."
     "not_returned": "Rien n'a été retourné. L'un de ces puzzles a déjà été rendu ou transmis."
 "status":
   "borrowed": "Emprunté"

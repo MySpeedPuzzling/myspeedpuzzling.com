@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\TestWith;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\PuzzleBoxSeeding;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\RowMenus;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -40,6 +42,9 @@ final class LendWholeBoxTest extends WebTestCase
     // In none of the player's collections
     private const string FOREIGN_1 = PuzzleFixture::PUZZLE_6000;
     private const string FOREIGN_2 = PuzzleFixture::PUZZLE_5000;
+
+    // Whom the player borrows from
+    private const string OWNER = PlayerFixture::PLAYER_ADMIN;
 
     private KernelBrowser $browser;
     private MessageBusInterface $messageBus;
@@ -146,29 +151,97 @@ final class LendWholeBoxTest extends WebTestCase
         $this->browser->request('POST', '/en/borrow/' . self::FOREIGN_1, ['borrow_puzzle_form' => ['ownerCode' => 'Zoe', '_token' => 'csrf-token'], 'box' => $boxId], server: self::ORIGIN);
         self::assertResponseRedirects('/en/puzzle/' . self::FOREIGN_1);
         self::assertSame(['Zoe', 'Zoe'], $this->database->fetchFirstColumn('SELECT owner_name FROM lent_puzzle WHERE current_holder_player_id = ? AND puzzle_id IN (?, ?)', [self::PLAYER, self::FOREIGN_1, self::FOREIGN_2]));
-        self::assertStringContainsString('2 puzzles borrowed from Zoe. Left out, already borrowed: ' . $this->nameOf(self::BORROWED) . '.', $this->browser->followRedirect()->filter('body')->text());
+        self::assertStringContainsString('2 puzzles marked as borrowed. Left out, already borrowed: ' . $this->nameOf(self::BORROWED) . '.', $this->browser->followRedirect()->filter('body')->text());
     }
 
-    public function testABorrowedBoxTakesNothingFromSomebodyElse(): void
+    /**
+     * One puzzle goes on from whoever has it, and the borrower is told nothing. A box takes nothing from anybody: it names
+     * the puzzle, but not why it stays
+     */
+    public function testABorrowedBoxTakesNothingFromSomebodyElseAndDoesNotSayWhy(): void
     {
         $boxId = $this->box([self::FOREIGN_1, self::FOREIGN_2]);
-        $owner = $this->database->fetchOne('SELECT code FROM player WHERE id = ?', [PlayerFixture::PLAYER_ADMIN]);
-        assert(is_string($owner));
-        $this->lendTo(self::FOREIGN_1, PlayerFixture::PLAYER_ADMIN, 'Mia');
-        $borrow = fn (): Crawler => $this->browser->request('POST', '/en/borrow/' . self::FOREIGN_2, ['borrow_puzzle_form' => ['ownerCode' => '#' . $owner, '_token' => 'csrf-token'], 'box' => $boxId], server: self::ORIGIN);
+        $this->lendTo(self::FOREIGN_1, self::OWNER, 'Mia');
 
-        $borrow();
-        self::assertStringContainsString('Left out, already lent: ' . $this->nameOf(self::FOREIGN_1) . '.', $this->browser->followRedirect()->filter('body')->text());
+        // The window is opened before anybody is named: it knows the player's own things only
+        self::assertCount(0, $this->window('/en/borrow/' . self::FOREIGN_2)->filter('[data-testid="left-out"]'));
+        $said = $this->borrowFromOwner(self::FOREIGN_2, $boxId);
+        self::assertStringContainsString('1 puzzle marked as borrowed. Left out, cannot be borrowed right now: ' . $this->nameOf(self::FOREIGN_1) . '.', $said);
+        self::assertStringNotContainsString('already lent', $said);
+        self::assertStringNotContainsString('Mia', $said);
         self::assertEquals(
             [self::FOREIGN_1 => 'Mia', self::FOREIGN_2 => self::PLAYER],
-            array_intersect_key($this->holders(PlayerFixture::PLAYER_ADMIN), [self::FOREIGN_1 => true, self::FOREIGN_2 => true]),
+            array_intersect_key($this->holders(self::OWNER), [self::FOREIGN_1 => true, self::FOREIGN_2 => true]),
         );
 
         // All of them are with somebody: nothing to borrow, and nothing is taken
         $this->database->executeStatement('UPDATE lent_puzzle SET current_holder_player_id = NULL, current_holder_name = ? WHERE puzzle_id = ?', ['Mia', self::FOREIGN_2]);
-        $borrow();
+        $said = $this->borrowFromOwner(self::FOREIGN_2, $boxId);
         self::assertResponseStatusCodeSame(422);
-        self::assertSame('Mia', $this->holders(PlayerFixture::PLAYER_ADMIN)[self::FOREIGN_2]);
+        self::assertStringContainsString('cannot be borrowed right now', $said);
+        self::assertStringNotContainsString('already lent', $said);
+        self::assertStringNotContainsString('Mia', $said);
+        self::assertSame('Mia', $this->holders(self::OWNER)[self::FOREIGN_2]);
+    }
+
+    /**
+     * What one puzzle does not tell today, the box does not either: it is saved, the same words, no name
+     *
+     * @param array{collection?: true, private?: true, blocks?: true} $owner
+     */
+    #[TestWith([['collection' => true]], 'has them')]
+    #[TestWith([[]], 'does not have them')]
+    #[TestWith([['collection' => true, 'private' => true]], 'has a private profile')]
+    #[TestWith([['private' => true]], 'has a private profile and not the puzzles')]
+    #[TestWith([['collection' => true, 'blocks' => true]], 'blocks the borrower')]
+    #[TestWith([['blocks' => true]], 'blocks the borrower and does not have them')]
+    public function testABorrowedBoxTellsNoMoreOfItsOwnerThanOnePuzzleDoes(array $owner): void
+    {
+        $boxId = $this->box([self::FOREIGN_1, self::FOREIGN_2]);
+        $this->database->executeStatement('DELETE FROM collection_item WHERE player_id = ? AND puzzle_id IN (?, ?)', [self::OWNER, self::FOREIGN_1, self::FOREIGN_2]);
+        $this->database->executeStatement('DELETE FROM user_block WHERE blocker_id = ? OR blocked_id = ?', [self::OWNER, self::OWNER]);
+        $this->database->executeStatement("UPDATE player SET name = 'Canary Lender', is_private = ? WHERE id = ?", [isset($owner['private']) ? 1 : 0, self::OWNER]);
+
+        if (isset($owner['collection'])) {
+            $this->own(self::OWNER, self::FOREIGN_1, self::FOREIGN_2);
+        }
+
+        if (isset($owner['blocks'])) {
+            $this->database->executeStatement(
+                "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (gen_uuid_v7(), ?, ?, " . TestClock::SQL_NOW . ", 'self')",
+                [self::OWNER, self::PLAYER],
+            );
+        }
+
+        // One puzzle, today
+        self::assertSame('Puzzle was marked as borrowed.', $this->borrowFromOwner(self::FOREIGN_1, ''));
+        $this->database->executeStatement('DELETE FROM lent_puzzle WHERE owner_player_id = ? AND puzzle_id = ?', [self::OWNER, self::FOREIGN_1]);
+
+        self::assertStringNotContainsString('Canary Lender', $this->window('/en/borrow/' . self::FOREIGN_1)->text());
+        self::assertSame('2 puzzles marked as borrowed.', $this->borrowFromOwner(self::FOREIGN_1, $boxId));
+        self::assertEquals(
+            [self::FOREIGN_1 => self::PLAYER, self::FOREIGN_2 => self::PLAYER],
+            array_intersect_key($this->holders(self::OWNER), [self::FOREIGN_1 => true, self::FOREIGN_2 => true]),
+        );
+    }
+
+    public function testTheChoiceSaysHowManyGo(): void
+    {
+        $line = fn (string $url): string => $this->window($url)->filter('.box-choice-text b')->last()->text();
+        $boxId = $this->box([self::HOME_1, self::HOME_2, self::LENT]);
+        self::assertSame('The whole box, 2 of 3 puzzles', $line('/en/lend/' . self::HOME_1));
+
+        // From the box's page the name stands there, the number under it
+        $window = $this->window('/en/lend/' . self::HOME_1 . '?context=box&box=' . $boxId);
+        self::assertStringContainsString('2 of 3 puzzles', $window->filter('.box-choice-option')->text());
+
+        // Of two puzzles one is at home
+        $this->lendTo(self::HOME_2, self::PLAYER, 'Zoe');
+        self::assertStringContainsString('1 of 3 puzzles', $this->window('/en/lend/' . self::HOME_1 . '?context=box&box=' . $boxId)->filter('.box-choice-option')->text());
+
+        // All of them go: the words of the collection
+        $this->box([self::FOREIGN_1, self::FOREIGN_2]);
+        self::assertSame('The whole box', $line('/en/borrow/' . self::FOREIGN_1));
     }
 
     public function testABoxThatIsGoneLendsNothingAndTheWindowSaysSo(): void
@@ -328,6 +401,20 @@ final class LendWholeBoxTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         return $window;
+    }
+
+    /**
+     * @return string the message on the page, or the reason in the refused form
+     */
+    private function borrowFromOwner(string $puzzleId, string $boxId): string
+    {
+        $code = $this->database->fetchOne('SELECT code FROM player WHERE id = ?', [self::OWNER]);
+        assert(is_string($code));
+        $page = $this->browser->request('POST', '/en/borrow/' . $puzzleId, ['borrow_puzzle_form' => ['ownerCode' => '#' . $code, '_token' => 'csrf-token'], 'box' => $boxId], server: self::ORIGIN);
+
+        return $this->browser->getResponse()->isRedirection()
+            ? $this->browser->followRedirect()->filter('[data-flash="success"]')->text()
+            : $page->filter('main form')->text();
     }
 
     /**

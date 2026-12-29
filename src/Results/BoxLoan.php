@@ -15,6 +15,8 @@ readonly final class BoxLoan
     // The player has it from somebody: not theirs to lend, or nothing new to borrow
     public const string BORROWED = 'borrowed';
     public const string NOT_OWNED = 'not_owned';
+    // Something of the person it is borrowed from: what, is theirs to tell
+    public const string UNAVAILABLE = 'unavailable';
 
     // More are counted: an advent calendar has 24
     private const int NAMES_UP_TO = 5;

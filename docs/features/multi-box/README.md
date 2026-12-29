@@ -279,8 +279,12 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
 - **A loan stays one row per puzzle.** The box goes through the batch messages (`LendPuzzlesToPlayer`, `BorrowPuzzlesFromPlayer`)
   with the puzzles that can go; the box itself is remembered nowhere. Each puzzle is returned or passed on alone as before.
 - **What stays out is named with the reason**, in the window and in the message after it (`WholeBoxLending`, `BoxLoan`): lent out
-  already, borrowed, and when lending also "not in your collection". More than five names are counted. Borrowing from a player with an account
-  leaves out what that player has lent to somebody else: known only once the owner is named, so the message says it.
+  already, borrowed, and when lending also "not in your collection". More than five names are counted. The choice says how many go:
+  "The whole box, 2 of 3 puzzles" (`puzzle_box.some`).
+- **Borrowing tells nothing of the owner.** The window knows the borrower's own things only. One puzzle that its owner has lent to
+  somebody goes on from there and nobody is told; a box takes nothing from anybody, so it leaves the puzzle out and names it with one
+  neutral reason, "cannot be borrowed right now" (`BoxLoan::UNAVAILABLE`), only after the owner was named. An owner without the puzzle, with a private profile or
+  who blocks the borrower: saved and answered like for one puzzle, without a name.
 - **Nothing is saved instead:** a box that was undone while the window was open, or whose puzzles are all away, answers 422 with a
   sentence. The one puzzle is never lent in its place.
 - **The box's page** has "Lend the box" while one of its puzzles is at home (`can_lend`, from the statuses it reads anyway). The

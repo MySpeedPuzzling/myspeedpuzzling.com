@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\ListingPhotos;
 
+use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\SellSwapListItem;
 use SpeedPuzzling\Web\Repository\CopyPhotoRepository;
 use SpeedPuzzling\Web\Repository\ListingPhotoRepository;
@@ -24,6 +25,7 @@ readonly final class ListingPhotoPicker
         private CopyPhotoUrls $copyPhotoUrls,
         private ListingPhotoRepository $listingPhotoRepository,
         private CopyPhotoRepository $copyPhotoRepository,
+        private PuzzlesOfListingPhotos $puzzlesOfListingPhotos,
         #[Autowire(param: 'copyPhotos')]
         private bool $enabled,
     ) {
@@ -47,7 +49,10 @@ readonly final class ListingPhotoPicker
             return new ListingPhotoChoices();
         }
 
-        $photos = $this->copyPhotoUrls->ofOwnPuzzle($listing->puzzle->id->toString());
+        $photos = array_merge(...array_map(
+            fn (Puzzle $puzzle): array => $this->copyPhotoUrls->ofOwnPuzzle($puzzle->id->toString()),
+            $this->puzzlesOfListingPhotos->of($listing),
+        ));
         $sourcePaths = [];
         $orphans = [];
 

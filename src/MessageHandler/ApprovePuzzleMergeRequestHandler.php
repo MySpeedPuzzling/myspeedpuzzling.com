@@ -157,6 +157,9 @@ readonly final class ApprovePuzzleMergeRequestHandler
             throw new InvalidPuzzleValues('The puzzle that stays must be one of the reported puzzles.');
         }
 
+        // Sellers first, then puzzles: the order everybody who writes offers keeps (SellerOffersLock)
+        $lockedSellerIds = $this->mergedPuzzlesInOffers->lockSellers($currentPuzzleIds);
+
         // Every puzzle of the merge is locked (SELECT … FOR UPDATE) before the record versions are compared - the
         // message's lock covers the survivor only: an edit or an EAN link of a merged puzzle either committed before
         // (the check below refuses the merge) or waits until the merge commits
@@ -165,6 +168,8 @@ readonly final class ApprovePuzzleMergeRequestHandler
         foreach ($this->puzzleRepository->findByIdsForUpdate($currentPuzzleIds) as $puzzle) {
             $lockedPuzzles[$puzzle->id->toString()] = $puzzle;
         }
+
+        $this->mergedPuzzlesInOffers->assertNoOtherSeller($currentPuzzleIds, $lockedSellerIds);
 
         $survivorPuzzle = $lockedPuzzles[$survivorPuzzleId] ?? throw new PuzzleNotFound();
 

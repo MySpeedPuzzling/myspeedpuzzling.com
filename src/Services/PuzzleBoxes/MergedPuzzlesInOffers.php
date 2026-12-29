@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Entity\SellSwapListItem;
 use SpeedPuzzling\Web\Entity\SellSwapListItemBoxPuzzle;
 use SpeedPuzzling\Web\Entity\SoldSwappedItem;
 use SpeedPuzzling\Web\Entity\SoldSwappedItemBoxPuzzle;
+use SpeedPuzzling\Web\Exceptions\PuzzleChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\SellSwapListItemNotFound;
 use SpeedPuzzling\Web\Exceptions\SoldSwappedItemNotFound;
 use SpeedPuzzling\Web\Repository\SellSwapListItemBoxPuzzleRepository;
@@ -18,6 +19,7 @@ use SpeedPuzzling\Web\Repository\SoldSwappedItemBoxPuzzleRepository;
 use SpeedPuzzling\Web\Repository\SoldSwappedItemRepository;
 use SpeedPuzzling\Web\Services\ListingPhotos\ListingPhotosGoing;
 use SpeedPuzzling\Web\Services\ListingRequest\ListingRequestCloser;
+use SpeedPuzzling\Web\Services\SellSwap\SellerOffersLock;
 
 /**
  * What a puzzle merge does with sell/swap offers and sales (ApprovePuzzleMergeRequestHandler), and the part of its revert
@@ -33,6 +35,7 @@ use SpeedPuzzling\Web\Services\ListingRequest\ListingRequestCloser;
 readonly final class MergedPuzzlesInOffers
 {
     public function __construct(
+        private SellerOffersLock $sellerOffersLock,
         private SellSwapListItemRepository $sellSwapListItemRepository,
         private SellSwapListItemBoxPuzzleRepository $listingBoxPuzzleRepository,
         private SoldSwappedItemRepository $soldSwappedItemRepository,
@@ -40,6 +43,39 @@ readonly final class MergedPuzzlesInOffers
         private ListingRequestCloser $listingRequestCloser,
         private ListingPhotosGoing $listingPhotosGoing,
     ) {
+    }
+
+    /**
+     * Everybody who offers one of the puzzles writes no offers until the merge (or its revert) commits. Called before the
+     * puzzles are locked: a seller adding an offer holds this lock and then waits for the puzzle.
+     *
+     * @param list<string> $puzzleIds
+     * @return list<string> whose offers are locked, for assertNoOtherSeller()
+     */
+    public function lockSellers(array $puzzleIds): array
+    {
+        $sellerIds = $this->sellSwapListItemRepository->sellerIdsOf($puzzleIds);
+        $this->sellerOffersLock->lock($sellerIds);
+
+        return $sellerIds;
+    }
+
+    /**
+     * Called once the puzzles are locked: nobody can offer them any more, but somebody may have between the two locks.
+     * Holding the puzzles we wait for no seller - with one who is writing right now the moderator tries again.
+     *
+     * @param list<string> $puzzleIds
+     * @param list<string> $lockedSellerIds
+     *
+     * @throws PuzzleChangedMeanwhile
+     */
+    public function assertNoOtherSeller(array $puzzleIds, array $lockedSellerIds): void
+    {
+        $others = array_values(array_diff($this->sellSwapListItemRepository->sellerIdsOf($puzzleIds), $lockedSellerIds));
+
+        if ($this->sellerOffersLock->tryLock($others) === false) {
+            throw new PuzzleChangedMeanwhile();
+        }
     }
 
     /**

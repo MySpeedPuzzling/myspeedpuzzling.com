@@ -6,14 +6,11 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\RemovePuzzlesFromSellSwapList;
-use SpeedPuzzling\Web\Repository\ConversationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
-use SpeedPuzzling\Web\Services\SystemMessageSender;
-use SpeedPuzzling\Web\Value\SystemMessageType;
+use SpeedPuzzling\Web\Services\SellSwap\OffersLeaveList;
+use SpeedPuzzling\Web\Services\SellSwap\SellerOffersLock;
 use SpeedPuzzling\Web\Value\SelectedPuzzlesOutcome;
-use SpeedPuzzling\Web\Services\ListingPhotos\ListingPhotosGoing;
-use SpeedPuzzling\Web\Services\ListingRequest\ListingRequestCloser;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -23,12 +20,10 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 readonly final class RemovePuzzlesFromSellSwapListHandler
 {
     public function __construct(
-        private ListingRequestCloser $listingRequestCloser,
-        private ListingPhotosGoing $listingPhotosGoing,
-        private ConversationRepository $conversationRepository,
+        private SellerOffersLock $sellerOffersLock,
         private PlayerRepository $playerRepository,
         private SellSwapListItemRepository $sellSwapListItemRepository,
-        private SystemMessageSender $systemMessageSender,
+        private OffersLeaveList $offersLeaveList,
     ) {
     }
 
@@ -37,29 +32,19 @@ readonly final class RemovePuzzlesFromSellSwapListHandler
      */
     public function __invoke(RemovePuzzlesFromSellSwapList $message): SelectedPuzzlesOutcome
     {
+        $this->sellerOffersLock->lock([$message->playerId]);
+
         $player = $this->playerRepository->get($message->playerId);
         $puzzleIds = array_values(array_unique($message->puzzleIds));
-        $items = $this->sellSwapListItemRepository->findByPlayerAndPuzzles($player, $puzzleIds);
+        $selected = $this->sellSwapListItemRepository->findByPlayerAndPuzzles($player, $puzzleIds);
+        // Two ticked puzzles of one box are one offer
+        $items = $selected->chosen();
 
-        $this->listingRequestCloser->listingsGoing($items);
-        $this->listingPhotosGoing->listingsGoing($items);
-
-        // Every conversation is told before any listing is deleted: the sender flushes, and a flush must not meet a
-        // conversation whose listing an earlier step already deleted
-        $this->systemMessageSender->sendAboutListings($items, SystemMessageType::ListingRemoved);
-
-        // The chats about them stay; their link goes before a later flush of this request meets the deleted listing
-        foreach ($this->conversationRepository->findAllByListItems($items) as $conversation) {
-            $conversation->listingLeft();
-        }
-
-        foreach ($items as $item) {
-            $this->sellSwapListItemRepository->delete($item);
-        }
+        $this->offersLeaveList->remove($items);
 
         return new SelectedPuzzlesOutcome(
             changed: count($items),
-            skipped: count($puzzleIds) - count($items),
+            skipped: count($puzzleIds) - $selected->countPuzzles(),
         );
     }
 }

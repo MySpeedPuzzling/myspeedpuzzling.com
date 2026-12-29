@@ -75,6 +75,15 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Both apps: the window of lending with "The whole box" picked and the keyboard open, a refused form keeps the pick; "Return all"
   in the list behind the three dots, with a note the phone's own box asks first
 
+## Offering a whole box, before anybody can (`docs/features/multi-box/README.md` "Offering a whole box", 2026-12-29)
+
+- [ ] The number on the box beside a secret puzzle: the box's own page says no number while one is hidden, an offer of "a box of 4"
+  that lists three would tell. The card says the number only when the box's page does
+- [ ] The membership is asked where the window sends `OfferBox`, like in `AddPuzzleToSellSwapListController`
+- [ ] Words in all six languages for `PuzzleIsOfferedInBox` and `PuzzleIsReserved` (a plain 409 so far), also when one puzzle of an
+  offered box is added alone
+- [ ] After a sale the page shows what became of the first puzzle only (`SaleAtHome`): the other cards need theirs
+
 ## Boxes in the puzzle search (`docs/features/multi-box/README.md` "part 6", 2026-12-28)
 
 - [ ] The name of a box and a brand typed together ("lantern nights ravensburger") find neither the box nor its puzzles: words

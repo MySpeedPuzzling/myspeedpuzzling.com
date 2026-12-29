@@ -2930,9 +2930,11 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       (Jan 2026-12-15: separately, it does not block iOS).
 - [x] Moderators earn karma for time verifications (a decision on a suspicious time), like for other moderator
       decisions; done 2026-12-15 (`docs/features/karma.md`). Promised to Vroni (MSP #664, follow-up F317).
-- [ ] Puzzle catalogue: a separate box picture field and more pictures per puzzle, so a moderator does not have to
+- [x] Puzzle catalogue: a separate box picture field and more pictures per puzzle, so a moderator does not have to
       choose between the box and the artwork; update the moderator guide's picture advice too. Promised to Vroni (MSP
-      #664, follow-up F318).
+      #664, follow-up F318). Built 2026-12-29 ([puzzle-pictures.md](features/puzzle-pictures.md), steps 1 to 2b).
+- [ ] Players send a photo of the box with a new puzzle or a suggestion ([puzzle-pictures.md](features/puzzle-pictures.md),
+      step 3).
 - [ ] Apps: no blank white page and no endless loading. Done: a tab whose web process iOS ended loads itself again; a
       hanging connection ends in the error screen with Try again (iOS, and pages opened inside the Android app). The
       error screen names the reason and loads the page by itself (both). A page that stays white is reported, and loaded

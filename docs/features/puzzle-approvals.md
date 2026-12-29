@@ -338,7 +338,8 @@ button says what approving keeps, deletes and moves. Brand picker = every brand 
 autocomplete). Image: one of the reported puzzles' images (a choice when more of them have one), or a **new photo**
 dropped in the same card - used instead of all of them (`ApprovePuzzleMergeRequest::$uploadedImage`, stored by
 `PuzzleImageStorage` like the record form's upload, named after the merged brand/name/pieces; cropped with
-image-editor). Optional note → `ApprovePuzzleMergeRequest::$decisionNote`. The form (`PuzzleMergeReviewFormType`)
+image-editor). "Keep the other one as the box picture" in the same card: [puzzle-pictures.md](puzzle-pictures.md) "Merges".
+Optional note → `ApprovePuzzleMergeRequest::$decisionNote`. The form (`PuzzleMergeReviewFormType`)
 posts back to the page (422 keeps what was typed, the dropped photo too - `FormPhotoStash`) and carries every puzzle's
 record version - a puzzle saved in between refuses the merge. The approval queue's "merge" can say which language the new puzzle's name is in.
 

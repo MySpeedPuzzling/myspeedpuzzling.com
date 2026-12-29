@@ -28,7 +28,7 @@
     's-artists-proposed': {title: 'A player proposes the artists', where: 'Change requests', keywords: 'artist illustrator painter'},
     's-pipeline': {title: 'Filed by “Image pipeline” or “Internal API”', where: 'Change requests', keywords: 'confidence automatic tag analysis'},
     's-same-puzzle': {title: 'Is it really the same puzzle?', where: 'Merge requests', keywords: 'duplicate merge identical'},
-    's-which-keeps': {title: 'Which entry keeps its address?', where: 'Merge requests', keywords: 'survivor main keep url'},
+    's-which-keeps': {title: 'Which entry keeps its address?', where: 'Merge requests', keywords: 'survivor main keep url box picture both pictures'},
     's-different-pieces': {title: '“The puzzles have different piece counts”', where: 'Merge requests', keywords: 'pieces warning'},
     's-double-results': {title: 'People have results on more than one of the puzzles', where: 'Merge requests', keywords: 'saved twice first tries duplicate results'},
     's-multipack': {title: 'Same name, brand and codes - but a different picture', where: 'Merge requests', keywords: 'multipack wasgij box image non box image advent calendar 2x500 several puzzles one box'},
@@ -344,6 +344,7 @@
                             {% block body %}
                                 <p>By default the one with the most solving times is preselected - usually the right choice, because its address is the one people have linked and shared.</p>
                                 <p><strong>Do:</strong> Keep the default unless the other entry is clearly the better record; you can still pick the best name, brand and picture from any of them.</p>
+                                <p>One entry has the artwork and the other a good photo of the box? Pick the artwork and tick <em>Keep the other one as the box picture</em>, so both stay.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-different-pieces'].title, id: 's-different-pieces'}} %}

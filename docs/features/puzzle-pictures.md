@@ -7,7 +7,7 @@ its **box**, because the box tells two editions apart: brand, number, pieces. Th
 |---|---|---|
 | 1 | The table, moderators add / replace / remove the box picture, "Use as the box picture" on the history, the puzzle page shows it | built 2026-12-29 |
 | 2a | The four answers: moderators keep both pictures when a suggestion brings the other kind, "Put both pictures back" | built 2026-12-29 |
-| 2b | A merge of two puzzles keeps the other main picture as the box picture | open |
+| 2b | A merge keeps another main picture as the box picture | built 2026-12-29 |
 | 3 | Players send a photo of the box with a new puzzle or a suggestion, "This picture is wrong" | open |
 
 ## What there is (step 1)
@@ -95,6 +95,24 @@ their id (`details.before.boxImageAddedById`), "Use as the box picture" reads it
 box when there was none. With four further ones already, the row goes and its file stays. The audit holds every row as it was
 (`migrated.puzzlePictures`), and the revert gives them back, except a picture replaced or removed since
 (`notRestored.puzzlePictures`).
+
+**"Keep the other one as the box picture"** stands at the end of the review's picture card (`admin/_merge_box_picture.html.twig`,
+`merge_review_controller.js`), never ticked by itself. The merge then puts a copy of that main picture in the box's place
+(`ApprovePuzzleMergeRequest::$keptAsBoxPuzzleId`), whoever approves is the one who added it.
+
+- One row for every main picture that is not picked, each with the result as a small picture, at most one ticked. With two
+  pictures the tick means "the other one" and stays when the main picture is switched; with more it belongs to one picture and
+  goes when that one becomes the main picture. Beside a new photo every old one is offered.
+- **It comes first**: the box picture of the puzzle that stays goes to the history, the box of a merged one becomes a further
+  picture. "Box picture now" is the one the merged puzzle would have without the tick (`MergeBoxPictures`), and the line under
+  the words says which of the two happens to it.
+- **The server refuses** the main picture itself, a puzzle outside the merge, any hidden picture, and a box picture that is
+  another one than the page showed (`BoxPictureChangedMeanwhile`) - before anything changes.
+- **History**: the merge's line shows the box picture too (`details.before` / `details.after`), with "Use as the box picture"
+  for the one it replaced, and "Put both pictures back" when it changed the main picture as well.
+- **Revert**: that box picture goes, the one it replaced comes back with its uploader and date. Changed since, it stays
+  (`notRestored.puzzlePictures`).
+- The internal API and "merge" in the approval queue keep none: nobody looked at the two pictures there.
 
 ### Files
 

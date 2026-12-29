@@ -4446,16 +4446,18 @@ badges:
   "flash":
     "changes_submitted": "Tus cambios sugeridos han sido enviados para revisión. ¡Gracias!"
     "duplicate_reported": "Tu reporte de duplicado ha sido enviado para revisión. ¡Gracias!"
+    "duplicate_reported_already": "Esto ya está reportado y lo estamos revisando. ¡Gracias!"
     "secret_puzzle_involved": "Una competición mantiene en secreto uno de estos puzzles hasta que se revele: hasta entonces no se puede reportar ni fusionar."
     "login_required": "Por favor inicia sesión para sugerir cambios."
     "no_changes": "No se realizaron cambios. Por favor modifica al menos un campo antes de enviar."
     "no_valid_duplicates": "No puedes reportar un puzzle como duplicado de sí mismo. Por favor selecciona un puzzle diferente."
-    "pending_proposal_exists": "Ya existe una propuesta pendiente de revisión para este puzzle."
     "pending_proposal_fields": "Otra sugerencia para %fields% está esperando revisión, así que tu cambio ahí no se envió. El campo muestra lo que tiene el puzzle ahora: envía el formulario de nuevo para sugerir el resto."
     "validation_error": "Por favor corrige los errores e intenta de nuevo."
+  "reported_same":
+    "propose": "Estamos comprobando si este puzzle es el mismo que %puzzles%. Mientras tanto puedes sugerir cambios. Si los unimos, tu sugerencia se conserva."
+    "report": "Ya estamos comprobando si este puzzle es el mismo que %puzzles%. ¿Conoces otro? Repórtalo aquí."
   "locked":
     "waiting": "Esperando revisión: %value%"
-    "merge_pending": "Un aviso de duplicado de este puzzle está esperando revisión."
     "show_pending": "Ver qué está esperando"
     "new_photo": "una foto nueva"
     "no_codes": "ninguno"

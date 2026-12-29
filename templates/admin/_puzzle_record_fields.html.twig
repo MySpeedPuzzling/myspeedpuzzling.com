@@ -7,7 +7,7 @@
     Required variables: fields (label, widget, help, proposed, current, currentValue, proposedShown,
     proposedValue, original, originalDiffers). A code list (codes: true - the EANs, the brand codes) has one input
     per code (puzzle/_code_input_rows.html.twig, "+ another" on the label line); its current, proposed and original
-    values are lists, shown one code per line. The artists (artists: true) are the artist picker
+    values are lists, shown one code per line; keepsNewer: approving adds the proposed codes to newer ones. The artists (artists: true) are the artist picker
     (puzzle/_artist_picker.html.twig): currentValue / proposedValue are [{value, text}] in order, current /
     proposedShown / original the names joined.
 #}
@@ -59,6 +59,9 @@
                 <div class="col-12 col-sm-6">
                     <div class="text-muted">Proposed by the player</div>
                     <div class="text-break fw-semibold bg-warning bg-opacity-25 rounded px-2 py-1" data-role="proposed-value">{{ codes ? macros.shown_list(field.proposedShown) : macros.shown(field.proposedShown) }}</div>
+                    {% if field.keepsNewer|default(false) %}
+                        <div class="text-muted" data-role="keeps-newer">The codes that came since stay - they are in the field below.</div>
+                    {% endif %}
                 </div>
             </div>
         {% else %}

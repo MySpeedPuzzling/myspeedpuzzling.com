@@ -136,17 +136,28 @@ proposable field is a new case there + a line in `PuzzleProposalChanges`).
   by their diff. A request stores a whole snapshot (name, brand, pieces always; older ones the codes too), so a stored
   value alone never means "proposed".
 - **Field lock** (`GetPendingPuzzleProposals::locks()` → `PendingProposalLocks`): a field a pending change request
-  changes is locked for every other proposal until a moderator decides it; a pending merge request locks every field.
-  The names (main title, its language, other names) never lock - they apply as a diff. "Suggest a change" shows a
-  locked field read-only with "Waiting for review: <proposed value>" and a link to the waiting proposals
-  (`puzzle-report/_locked_field.html.twig`; the puzzle's value goes along in hidden inputs); the pending proposals are
-  shown instead of the form only when every field is locked (or a merge request waits). A submit changing a field locked
-  since the form was opened is refused with `puzzle_report.flash.pending_proposal_fields` (422): everything else typed is
+  changes is locked for every other proposal until a moderator decides it. The names (main title, its language, other
+  names) never lock - they apply as a diff. "Suggest a change" shows a locked field read-only with "Waiting for review:
+  <proposed value>" and a link to the waiting proposals (`puzzle-report/_locked_field.html.twig`; the puzzle's value
+  goes along in hidden inputs). The form always opens - until 2026-12 the list of what waits stood in its place while
+  every field was locked or a duplicate report waited. A submit changing a field locked since the form was opened is refused with `puzzle_report.flash.pending_proposal_fields` (422): everything else typed is
   kept (the photo through `FormPhotoStash`), the locked field comes back as the puzzle has it, so sending again files
-  the rest. The internal API answers `409 pending_proposal` with the refused `fields`. A duplicate report keeps its rule:
-  refused while any field is locked (`PendingProposalLocks::locksAnyField()`).
+  the rest. The internal API answers `409 pending_proposal` with the refused `fields`.
+- **A duplicate report and a suggestion never wait for each other** (since 2026-12; a player could not add a name because
+  somebody had reported a duplicate, and most reports wait for weeks). A merge takes the waiting suggestions along
+  (`PuzzleChangeRequest::puzzleMergedInto()`), so nothing is lost by taking both:
+  - The form says on top "We are checking whether this is the same puzzle as X" (`PendingProposalLocks::$reportedSameAs`,
+    `puzzle-report/_reported_same.html.twig`; never a secret puzzle, and not on a form that came back with a reason - One
+    Notice Rule) and every field stays open.
+  - A report is taken while suggestions wait. Exactly the same puzzles reported again are not filed twice
+    (`SubmitPuzzleMergeRequestHandler` throws `PuzzlesReportedAsTheSameAlready` with the waiting request): a player is
+    thanked, a moderator is led to the waiting review. One puzzle more or less is another question and is filed.
+  - The merge review lists what waits for its puzzles (`GetPuzzleChangeRequests::pendingOfPuzzles()`).
+  - **The internal API keeps waiting for both** (`PendingProposalLocks::heldForAutomationAmong()`: `409` for every field
+    but the names while a merge request is pending; it also files a report that waits already) - its contract did not
+    change, an automated caller simply comes again.
 - **Who suggested it** follows their profile's setting on the waiting list a player sees
-  (`GetPendingPuzzleProposals::forPuzzle()`: the page, its window, the window shown instead of the form): a player
+  (`GetPendingPuzzleProposals::forPuzzle()`: the page and its window; the form never says who): a player
   private to the viewer is a "Hidden Puzzler" without a code (`PrivateProfileAccess`), one the viewer blocked is not
   mentioned while the suggestion stays listed (`HiddenPlayers`), the viewer's own names them. Moderators read
   `forModerators()`: everybody by name. Pinned by `PrivateProfileCanaryTest` and `BlocklistCanaryTest`.
@@ -156,9 +167,15 @@ proposable field is a new case there + a line in `PuzzleProposalChanges`).
   with only this request's changes on it (`PuzzleRecordFormData::fromChangeRequest()`), so untouched fields carry the
   current values, and the record version refuses a save over a puzzle changed after the page was rendered - a
   moderator's own edit of any field still wins. The review lists the other waiting proposals of the puzzle.
+- **Codes add up like the names** (`EanList::withChangeOf()` / `BrandCodeList::withChangeOf()`, in both approval paths): an
+  approval adds the codes the proposal adds and removes the ones it removes - a code the puzzle got while it waited stays.
+  Until 2026-12 the proposed list replaced the puzzle's, so an older suggestion silently removed a newer code. While the
+  puzzle still has the list the player saw, the result is exactly the proposed one, its order too. The review card's "Use
+  proposed" gives the same list. Two lists that no longer fit the column together are refused (`InvalidPuzzleValues`).
 - **Changed since proposed:** a field this request changes that the puzzle has another value of now than when it was
   filed (another proposal or an edit got there first - with the lock only possible for data from before it, a merge
-  moving requests onto a survivor, or a direct edit) is named above the review form
+  moving requests onto a survivor, or a direct edit; codes only when the proposal takes one away, added ones are in
+  nobody's way) is named above the review form
   (`PuzzleChangeRequestOverview::changedSinceProposed()`) next to the per-field "When proposed" line, never overwritten
   silently by a default.
 - **Already done** (`PuzzleChangeRequest::nothingLeftToApply()`) looks at the changed fields only - another request's
@@ -405,7 +422,7 @@ queues). Jan, 2026-10-07: a one-time cleanup is no solution - it happens again.
   nothing** - nobody judged the report, and what it asked for happened. Not "rejected" (that tells the reporter they
   were wrong), not "approved" (that claims a review that never happened).
 - Before this, a stuck merge request had no buttons at all ("All reported puzzles have been deleted"), and kept
-  blocking new suggestions for its remaining puzzle (`GetPendingPuzzleProposals::locks()` - a merge request locks every field).
+  blocking new suggestions for its remaining puzzle (a merge request held every field for players too then).
 
 **Change requests move with a merge.** A merge says the two records were the same puzzle, so every change request of a
 merged puzzle - pending or decided - moves onto the survivor (`PuzzleChangeRequest::puzzleMergedInto()`, ids in the

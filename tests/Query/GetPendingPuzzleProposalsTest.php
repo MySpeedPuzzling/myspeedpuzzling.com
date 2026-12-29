@@ -76,12 +76,21 @@ final class GetPendingPuzzleProposalsTest extends KernelTestCase
         self::assertFalse($this->query->hasPendingForPuzzle(PuzzleFixture::PUZZLE_1000_05));
     }
 
-    public function testAPendingMergeRequestLocksEveryField(): void
+    public function testAPendingMergeRequestHoldsAutomatedProposalsOnlyAndNamesTheOtherPuzzle(): void
     {
-        // A merge request (PuzzleReportFixture)
-        self::assertTrue($this->query->locks(PuzzleFixture::PUZZLE_500_01)->locksEveryField());
-        self::assertTrue($this->query->locks(PuzzleFixture::PUZZLE_500_02)->locksEveryField());
-        self::assertFalse($this->query->locks(PuzzleFixture::PUZZLE_1000_05)->locksAnyField());
+        // A merge request of the two (PuzzleReportFixture)
+        foreach ([PuzzleFixture::PUZZLE_500_01 => PuzzleFixture::PUZZLE_500_02, PuzzleFixture::PUZZLE_500_02 => PuzzleFixture::PUZZLE_500_01] as $puzzleId => $otherId) {
+            $locks = $this->query->locks($puzzleId);
+            self::assertTrue($locks->mergeRequestPending);
+            self::assertSame([$otherId], array_column($locks->reportedSameAs, 'puzzleId'));
+            self::assertFalse($locks->isLocked(PuzzleProposalField::PiecesCount), 'A person suggests a change meanwhile');
+            self::assertSame(PuzzleProposalField::lockable(), $locks->heldForAutomationAmong(PuzzleProposalField::cases()));
+        }
+
+        $locks = $this->query->locks(PuzzleFixture::PUZZLE_1000_05);
+        self::assertFalse($locks->mergeRequestPending);
+        self::assertSame([], $locks->reportedSameAs);
+        self::assertSame([], $locks->heldForAutomationAmong(PuzzleProposalField::cases()));
     }
 
     public function testAPendingChangeRequestLocksTheFieldsItChangesOnly(): void
@@ -108,8 +117,7 @@ final class GetPendingPuzzleProposalsTest extends KernelTestCase
         // "No barcode on the box" says the opposite of a proposed EAN - locked together (PuzzleProposalField::lockedTogether())
         self::assertSame([PuzzleProposalField::Ean, PuzzleProposalField::EanAbsent], $locks->lockedAmong(PuzzleProposalField::cases()));
         self::assertSame('4005555011897', $locks->waitingFor(PuzzleProposalField::Ean)?->proposedValue);
-        self::assertTrue($locks->locksAnyField());
-        self::assertFalse($locks->locksEveryField());
+        self::assertSame([PuzzleProposalField::Ean, PuzzleProposalField::EanAbsent], $locks->heldForAutomationAmong(PuzzleProposalField::cases()));
     }
 
     public function testPendingChangesOfTheNamesOnlyBlockNothing(): void
@@ -138,6 +146,6 @@ final class GetPendingPuzzleProposalsTest extends KernelTestCase
 
         self::assertCount(3, $this->query->forPuzzle(PuzzleFixture::PUZZLE_1000_02, null));
         self::assertTrue($this->query->hasPendingForPuzzle(PuzzleFixture::PUZZLE_1000_02), 'The puzzle page still says a proposal waits');
-        self::assertFalse($this->query->locks(PuzzleFixture::PUZZLE_1000_02)->locksAnyField());
+        self::assertSame([], $this->query->locks(PuzzleFixture::PUZZLE_1000_02)->waiting);
     }
 }

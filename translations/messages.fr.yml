@@ -4516,16 +4516,18 @@ competition_referees:
   "flash":
     "changes_submitted": "Vos modifications suggérées ont été soumises pour examen. Merci !"
     "duplicate_reported": "Votre signalement de doublon a été soumis pour examen. Merci !"
+    "duplicate_reported_already": "C'est déjà signalé et nous sommes en train de vérifier. Merci !"
     "secret_puzzle_involved": "Une compétition garde l’un de ces puzzles secret jusqu’à sa révélation – d’ici là, il ne peut être ni signalé ni fusionné."
     "login_required": "Veuillez vous connecter pour suggérer des modifications."
     "no_changes": "Aucune modification n'a été effectuée. Veuillez modifier au moins un champ avant de soumettre."
     "no_valid_duplicates": "Vous ne pouvez pas signaler un puzzle comme doublon de lui-même. Veuillez sélectionner un puzzle différent."
-    "pending_proposal_exists": "Une proposition pour ce puzzle est déjà en attente d'examen."
     "pending_proposal_fields": "Une autre suggestion pour %fields% attend déjà d'être examinée, votre modification de ce champ n'a donc pas été envoyée. Il affiche ce que le puzzle a maintenant - renvoyez le formulaire pour suggérer le reste."
     "validation_error": "Veuillez corriger les erreurs et réessayer."
+  "reported_same":
+    "propose": "Nous vérifions si ce puzzle est le même que %puzzles%. Vous pouvez proposer des modifications en attendant. Si nous les fusionnons, votre proposition suivra."
+    "report": "Nous vérifions déjà si ce puzzle est le même que %puzzles%. Vous en connaissez un autre ? Signalez-le ici."
   "locked":
     "waiting": "En attente d'examen : %value%"
-    "merge_pending": "Un signalement de doublon de ce puzzle attend d'être examiné."
     "show_pending": "Voir ce qui attend"
     "new_photo": "une nouvelle photo"
     "no_codes": "aucun"

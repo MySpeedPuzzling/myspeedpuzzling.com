@@ -265,7 +265,8 @@
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-several-waiting'].title, id: 's-several-waiting'}} %}
                             {% block body %}
-                                <p>Several requests may wait for one puzzle - one per field. Each one changes only its own fields. On the player's side a field that is already proposed shows <em>“Waiting for review”</em> and cannot be proposed again (names never lock; a waiting merge request locks everything).</p>
+                                <p>Several requests may wait for one puzzle - one per field. Each one changes only its own fields. On the player's side a field that is already proposed shows <em>“Waiting for review”</em> and cannot be proposed again (names never lock). A merge request may wait at the same time: its review lists the suggestions for its puzzles, and merging moves them to the puzzle that stays.</p>
+                                <p>EANs and brand codes add up: approving adds the proposed code, one that came meanwhile stays.</p>
                                 <p><strong>Do:</strong> Decide them one by one - “Also waiting for this puzzle” links to the others.</p>
                             {% endblock %}
                         {% endembed %}

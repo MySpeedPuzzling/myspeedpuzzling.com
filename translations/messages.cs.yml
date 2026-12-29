@@ -4525,16 +4525,18 @@ recap_progress:
   "flash":
     "changes_submitted": "Tvoje navrhované změny byly odeslány ke kontrole. Děkujeme!"
     "duplicate_reported": "Tvoje nahlášení duplikátu bylo odesláno ke kontrole. Děkujeme!"
+    "duplicate_reported_already": "Tohle už je nahlášené a právě to kontrolujeme. Děkujeme!"
     "secret_puzzle_involved": "Jedno z těchto puzzlí drží soutěž v tajnosti až do jeho odhalení – do té doby ho nelze nahlásit ani sloučit."
     "login_required": "Pro návrh změn se prosím přihlas."
     "no_changes": "Nebyly provedeny žádné změny. Před odesláním prosím uprav alespoň jedno pole."
     "no_valid_duplicates": "Puzzle nejde nahlásit jako duplikát sebe sama. Vyber prosím jiné puzzle."
-    "pending_proposal_exists": "Návrh pro toto puzzle již čeká na kontrolu."
     "pending_proposal_fields": "Jiný návrh pro %fields% už čeká na kontrolu, takže tvoje změna tam odeslána nebyla. Pole ukazuje, co má puzzle teď - odešli formulář znovu a navrhneš zbytek."
     "validation_error": "Oprav prosím chyby a zkus to znovu."
+  "reported_same":
+    "propose": "Právě kontrolujeme, jestli je to stejné puzzle jako %puzzles%. Změny můžeš navrhnout i teď. Když je spojíme, tvůj návrh se přesune s nimi."
+    "report": "Už kontrolujeme, jestli je to stejné puzzle jako %puzzles%. Víš o dalším? Nahlas ho tady."
   "locked":
     "waiting": "Čeká na kontrolu: %value%"
-    "merge_pending": "Nahlášení duplikátu tohoto puzzle čeká na kontrolu."
     "show_pending": "Zobrazit, co čeká"
     "new_photo": "nová fotka"
     "no_codes": "žádný"

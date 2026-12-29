@@ -3,8 +3,7 @@
     not editable, with what waits for review. The puzzle's value goes along in hidden inputs, so the field is sent
     unchanged (the controller refuses a change of a locked field anyway).
 
-    Required: label (translated), current (shown value), waiting (PendingFieldProposal or null - a merge request waits),
-              waiting_shown (the proposed value as shown, '' when there is none to show), puzzle_id, in_modal,
+    Required: label (translated), current (shown value), waiting_shown (the proposed value as shown, '' when there is none to show), puzzle_id, in_modal,
               hidden_inputs - list of {name, value}
 #}
 <div class="field" data-locked-field>
@@ -14,11 +13,7 @@
 
     <div class="form-text">
         {{ own_icon('wait', 'line', 'bi me-1') -}}
-        {% if waiting is not null -%}
-            {{ 'puzzle_report.locked.waiting'|trans({'%value%': waiting_shown}) }}
-        {% else -%}
-            {{ 'puzzle_report.locked.merge_pending'|trans }}
-        {% endif %}
+        {{ 'puzzle_report.locked.waiting'|trans({'%value%': waiting_shown}) }}
         <a href="{{ path('puzzle_pending_proposals', {puzzleId: puzzle_id}) }}"
            class="ms-1"
            data-turbo-frame="{{ in_modal ? 'modal-frame' : '_top' }}">

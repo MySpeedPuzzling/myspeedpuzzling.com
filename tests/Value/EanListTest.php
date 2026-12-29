@@ -253,4 +253,25 @@ final class EanListTest extends TestCase
         self::assertSame('4005556195145', EanList::ravensburgerTruncationSuggestion('005556195145'));
         self::assertNull(EanList::ravensburgerTruncationSuggestion('005556195146'));
     }
+
+    #[DataProvider('changesOfAList')]
+    public function testAChangeOfOneListIsAppliedToAnother(string $before, string $after, string $now, string $expected): void
+    {
+        $changed = EanList::fromStored($now)->withChangeOf(EanList::fromStored($before), EanList::fromStored($after));
+
+        self::assertSame($expected, $changed->toStored());
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string, string}> before, after, the list now, the expected one
+     */
+    public static function changesOfAList(): iterable
+    {
+        yield 'nothing changed since: exactly as proposed, the order too' => ['4005556147090', '4005555001997, 4005556147090', '4005556147090', '4005555001997, 4005556147090'];
+        yield 'a newer code stays' => ['4005556147090', '4005556147090, 4005555001997', '4005556147090, 4005556202027', '4005556147090, 4005556202027, 4005555001997'];
+        yield 'a corrected code goes, the newer one stays' => ['4005556147090', '4005555001997', '4005556147090, 4005556202027', '4005556202027, 4005555001997'];
+        yield 'added by somebody else already' => ['4005556147090', '4005556147090, 4005555001997', '4005555001997, 4005556147090', '4005555001997, 4005556147090'];
+        yield 'every code removed, a newer one stays' => ['4005556147090', '', '4005556147090, 4005556202027', '4005556202027'];
+        yield 'only the order proposed, the list is another one now' => ['4005556147090, 4005555001997', '4005555001997, 4005556147090', '4005556147090, 4005555001997, 4005556202027', '4005556147090, 4005555001997, 4005556202027'];
+    }
 }

@@ -7,29 +7,29 @@ namespace SpeedPuzzling\Web\Results;
 use SpeedPuzzling\Web\Value\PuzzleProposalField;
 
 /**
- * What the pending proposals of a puzzle keep a new one from changing (GetPendingPuzzleProposals::locks()): a field a
- * pending change request changes is locked until a moderator decides it, a pending merge request locks every field.
- * The names are never locked (PuzzleProposalField::locksWhilePending()).
+ * What waits for a puzzle when somebody suggests a change (GetPendingPuzzleProposals::locks()): a field a pending change
+ * request changes is locked until a moderator decides it; the names are never locked
+ * (PuzzleProposalField::locksWhilePending()). A waiting duplicate report locks nothing for a person: a merge takes the
+ * waiting changes along (PuzzleChangeRequest::puzzleMergedInto()), so the form only says so. For the internal API it
+ * still holds every field (heldForAutomationAmong()) - an automated caller comes again once it is decided.
  */
 readonly final class PendingProposalLocks
 {
     /**
      * @param array<string, PendingFieldProposal> $waiting the locked fields (PuzzleProposalField values) with what is
      *                                                     proposed for them - the oldest pending proposal of each
+     * @param list<ReportedSamePuzzle> $reportedSameAs the other puzzles of the waiting duplicate reports, each once
      */
     public function __construct(
         public bool $mergeRequestPending,
         public array $waiting,
+        public array $reportedSameAs = [],
     ) {
     }
 
     public function isLocked(PuzzleProposalField $field): bool
     {
-        if ($field->locksWhilePending() === false) {
-            return false;
-        }
-
-        return $this->mergeRequestPending || $this->waitingFor($field) !== null;
+        return $field->locksWhilePending() && $this->waitingFor($field) !== null;
     }
 
     /**
@@ -68,30 +68,26 @@ readonly final class PendingProposalLocks
     }
 
     /**
-     * Nothing but the names can be proposed now - the form shows the pending proposals instead.
-     */
-    public function locksEveryField(): bool
-    {
-        foreach (PuzzleProposalField::lockable() as $field) {
-            if ($this->isLocked($field) === false) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    public function locksAnyField(): bool
-    {
-        return $this->mergeRequestPending || $this->waiting !== [];
-    }
-
-    /**
      * @param list<PuzzleProposalField> $fields what a new proposal changes
      * @return list<PuzzleProposalField> those of them that are locked
      */
     public function lockedAmong(array $fields): array
     {
         return array_values(array_filter($fields, $this->isLocked(...)));
+    }
+
+    /**
+     * What an automated proposal (the internal API) waits for: the locked fields, and every lockable one while a
+     * duplicate report is open.
+     *
+     * @param list<PuzzleProposalField> $fields what a new proposal changes
+     * @return list<PuzzleProposalField>
+     */
+    public function heldForAutomationAmong(array $fields): array
+    {
+        return array_values(array_filter(
+            $fields,
+            fn (PuzzleProposalField $field): bool => $this->isLocked($field) || ($this->mergeRequestPending && $field->locksWhilePending()),
+        ));
     }
 }

@@ -147,7 +147,7 @@ nothing for the field. The reviewer player is the reporter, unless `reporterId` 
 player's id, else `400`): a proposal a person found - a moderator's report filed in bulk - is filed in their name, so the
 approval's karma and notification go to them. Answers `400` for an invalid field or when nothing differs,
 `404` for an unknown puzzle and `409` when the puzzle already has a pending merge request or a pending change request of
-more than its names (the web form allows one at a time too). A secret competition puzzle (hidden until a round reveals
+more than its names (the web form takes a suggestion while a merge request waits; this endpoint keeps answering `409`). A secret competition puzzle (hidden until a round reveals
 it) is in no queue, and approving a change request of it answers `409` - unless the reviewer player
 (`INTERNAL_API_REVIEWER_PLAYER_ID`) is an admin: then the API approves it like the admin UI does (a correction the
 organiser asked for). Approving the puzzle itself and merges wait for the reveal for everybody. A proposal of the names only (`name`, `nameLanguage`,
@@ -190,7 +190,7 @@ is `SerializedByLock` on the puzzle, so two at once never both pass):
 - **Never twice:** an `image_pipeline` request of the same puzzle, `sourceImageFingerprint` and tag already exists, in
   **any** status (a rejected one is remembered): `409` with `"code": "already_proposed"` (the error names that request).
   A new picture has a new fingerprint and may be proposed again.
-- **One pending proposal per field, like the web form** (`GetPendingPuzzleProposals::locks()`, puzzle-approvals.md
+- **One pending proposal per field** (`PendingProposalLocks::heldForAutomationAmong()`, puzzle-approvals.md
   "Several proposals at once"): a field another pending change request of the puzzle changes (its proposed value
   differs from its original; `image` = it proposes a picture), or any field while a merge request of the puzzle is
   pending, answers `409` with `"code": "pending_proposal"` and `"fields"` - the refused fields as `selectedFields` names

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Results\MergePuzzleInfo;
 use SpeedPuzzling\Web\Results\PendingFieldProposal;
 use SpeedPuzzling\Web\Results\PendingProposalLocks;
 use SpeedPuzzling\Web\Results\PendingPuzzleProposal;
+use SpeedPuzzling\Web\Results\ReportedSamePuzzle;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Value\ChangeRequestArtists;
@@ -24,7 +25,7 @@ use SpeedPuzzling\Web\Value\PuzzleSecrecy;
  * "Suggest a change" form, the internal API's - until a moderator decides it; a pending merge request locks every
  * field. The names (main title, its language, other names) never lock: they apply as a diff, so several proposals of
  * them may wait next to each other, next to a full proposal or a merge request. A duplicate report waits while any
- * field is locked (PendingProposalLocks::locksAnyField()).
+ * field is locked (PendingProposalLocks).
  */
 readonly final class GetPendingPuzzleProposals
 {
@@ -65,29 +66,40 @@ SQL;
     }
 
     /**
-     * What a new proposal may not change now: every field a pending change request changes (PuzzleProposalChanges -
-     * its proposed value differs from its original; names never lock), every field while a merge request about the
-     * puzzle is pending.
+     * What waits for the puzzle when somebody suggests a change: every field a pending change request changes
+     * (PuzzleProposalChanges - its proposed value differs from its original; names never lock), and the puzzles a pending
+     * merge request says are the same one (PendingProposalLocks tells who has to wait for what).
      */
     public function locks(string $puzzleId): PendingProposalLocks
     {
         // A merge request involving a secret competition puzzle is in no queue until the reveal - it must not block
-        // proposals on a public puzzle meanwhile (forever, with a manual reveal)
+        // proposals on a public puzzle meanwhile (forever, with a manual reveal), nor name the secret one
         $noSecretPuzzle = GetPuzzleMergeRequests::sqlNoSecretPuzzle();
+        // A row per reported puzzle - without a name for this puzzle itself and one that is gone, the request waits anyway
         $mergeQuery = <<<SQL
-SELECT EXISTS (
-    SELECT 1 FROM puzzle_merge_request pmr
-    WHERE pmr.status = 'pending'
-      AND (pmr.source_puzzle_id = :puzzleId OR pmr.reported_duplicate_puzzle_ids::jsonb @> :puzzleIdJson::jsonb)
-      AND {$noSecretPuzzle}
-) as blocks
+SELECT other_p.id, other_p.name
+FROM puzzle_merge_request pmr
+CROSS JOIN LATERAL jsonb_array_elements_text(pmr.reported_duplicate_puzzle_ids::jsonb) WITH ORDINALITY AS reported(puzzle_id, position)
+LEFT JOIN puzzle other_p ON other_p.id = CAST(reported.puzzle_id AS uuid) AND other_p.id <> :puzzleId
+WHERE pmr.status = 'pending'
+  AND (pmr.source_puzzle_id = :puzzleId OR pmr.reported_duplicate_puzzle_ids::jsonb @> :puzzleIdJson::jsonb)
+  AND {$noSecretPuzzle}
+ORDER BY pmr.submitted_at, pmr.id, reported.position
 SQL;
 
-        $mergeRequestPending = $this->database->fetchOne($mergeQuery, [
+        /** @var list<array{id: null|string, name: null|string}> $mergeRows */
+        $mergeRows = $this->database->fetchAllAssociative($mergeQuery, [
             'puzzleId' => $puzzleId,
             'puzzleIdJson' => json_encode([$puzzleId]),
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),
-        ]) === true;
+        ]);
+        $reportedSameAs = [];
+
+        foreach ($mergeRows as $row) {
+            if ($row['id'] !== null && $row['name'] !== null) {
+                $reportedSameAs[$row['id']] ??= new ReportedSamePuzzle($row['id'], $row['name']);
+            }
+        }
 
         $query = <<<SQL
 SELECT
@@ -160,7 +172,7 @@ SQL;
             }
         }
 
-        return new PendingProposalLocks($mergeRequestPending, $waiting);
+        return new PendingProposalLocks($mergeRows !== [], $waiting, array_values($reportedSameAs));
     }
 
     /**

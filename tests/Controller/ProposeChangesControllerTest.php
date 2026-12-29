@@ -314,22 +314,53 @@ final class ProposeChangesControllerTest extends WebTestCase
         self::assertSame(2, $this->changeRequestCount(), 'Names only are filed regardless');
     }
 
-    public function testAPuzzleWithAWaitingMergeRequestShowsThePendingProposalsInstead(): void
+    public function testAPuzzleWithAWaitingDuplicateReportTakesSuggestionsAndSaysSo(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
-        // PuzzleReportFixture: a pending merge request of PUZZLE_500_01 - every field waits
-        $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01 . '/suggest-change');
-        self::assertResponseRedirects('/en/puzzle/' . PuzzleFixture::PUZZLE_500_01);
+        // PuzzleReportFixture: PUZZLE_500_02 is reported as the same puzzle as PUZZLE_500_01, and a picture waits for it
+        $url = '/en/puzzle/' . PuzzleFixture::PUZZLE_500_02 . '/suggest-change';
 
-        $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01 . '/suggest-change', server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('turbo-frame#modal-frame');
-        self::assertSelectorNotExists('form[name="propose_puzzle_changes_form"]');
+        foreach ([[], ['HTTP_TURBO_FRAME' => 'modal-frame']] as $server) {
+            $crawler = $browser->request('GET', $url, server: $server);
+            self::assertResponseIsSuccessful();
+            $notice = $crawler->filter('#propose-pane [data-testid="reported-same"]');
+            self::assertCount(1, $notice);
+            self::assertStringContainsString('We are checking whether this is the same puzzle as Puzzle 1.', $notice->text());
+            self::assertSame('/en/puzzle/' . PuzzleFixture::PUZZLE_500_01, $notice->filter('a')->attr('href'));
+            self::assertSame('_top', $notice->filter('a')->attr('data-turbo-frame'));
+            self::assertCount(1, $crawler->filter('[data-locked-field]'), 'Only the picture waits');
+        }
+
+        // The wish it was built for: another name while the report waits - and the pieces in the same go
+        $form = $crawler->filter('form[name="propose_puzzle_changes_form"]')->form();
+        $form['propose_puzzle_changes_form[names][name]'] = 'Puzzle 2 - the name on the box';
+        $form['propose_puzzle_changes_form[piecesCount]'] = '520';
+        $browser->submit($form);
+
+        self::assertResponseRedirects('/en/puzzle/' . PuzzleFixture::PUZZLE_500_02);
+        self::assertSame(1, self::getContainer()->get(Connection::class)->fetchOne(
+            "SELECT COUNT(*) FROM puzzle_change_request WHERE puzzle_id = :id AND status = 'pending' AND proposed_pieces_count = 520",
+            ['id' => PuzzleFixture::PUZZLE_500_02],
+        ));
     }
 
-    public function testEveryFieldWaitingShowsThePendingProposalsInstead(): void
+    public function testARefusedFormShowsItsReasonOnlyNotTheNoticeToo(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_02 . '/suggest-change');
+        $form = $crawler->filter('form[name="propose_puzzle_changes_form"]')->form();
+        $form['propose_puzzle_changes_form[names][name]'] = '';
+        $browser->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorNotExists('#propose-pane [data-testid="reported-same"]');
+    }
+
+    public function testTheFormOpensForTheNamesWhileEveryOtherFieldWaits(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
@@ -344,8 +375,15 @@ final class ProposeChangesControllerTest extends WebTestCase
             artists: ArtistChoices::fromSubmitted([ArtistFixture::ARTIST_CLARA]),
         );
 
-        $browser->request('GET', self::URL);
+        $crawler = $browser->request('GET', self::URL);
+        self::assertResponseIsSuccessful();
+        self::assertGreaterThan(4, $crawler->filter('[data-locked-field]')->count());
+
+        $form = $crawler->filter('form[name="propose_puzzle_changes_form"]')->form();
+        $form['propose_puzzle_changes_form[names][name]'] = 'Puzzle 8 - corrected name';
+        $browser->submit($form);
         self::assertResponseRedirects('/en/puzzle/' . PuzzleFixture::PUZZLE_1000_03);
+        self::assertSame(2, $this->changeRequestCount());
     }
 
     private function proposePieces(int $piecesCount): void

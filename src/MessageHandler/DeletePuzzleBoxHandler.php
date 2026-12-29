@@ -57,7 +57,7 @@ readonly final class DeletePuzzleBoxHandler
             PuzzleBoxDecisionLog::snapshot($box, $items),
         );
 
-        $this->changeRequests->afterBoxUndone($box);
+        $this->changeRequests->afterBoxUndone($box, $moderator);
         $this->puzzleBoxRepository->delete($box);
 
         // Whoever suggested it, or a change of it, loses the karma for it (docs/features/karma.md)

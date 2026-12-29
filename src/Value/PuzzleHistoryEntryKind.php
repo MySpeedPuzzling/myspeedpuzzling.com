@@ -41,4 +41,5 @@ enum PuzzleHistoryEntryKind: string
     case BoxSplit = 'box_split';
     case BoxDeleted = 'box_deleted';
     case BoxesSeparate = 'boxes_separate';
+    case BoxChangeDeclined = 'box_change_declined';
 }

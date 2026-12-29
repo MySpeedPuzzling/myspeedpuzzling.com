@@ -19,8 +19,11 @@ use SpeedPuzzling\Web\Message\EditPuzzleBox;
 use SpeedPuzzling\Web\Message\RecalculateKarma;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleBoxRepository;
+use SpeedPuzzling\Web\Services\ModerationEscalationGuard;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxChangeRequests;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxContents;
+use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PuzzleBoxChangeOutdatedReason;
 use SpeedPuzzling\Web\Value\PuzzleBoxState;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -38,6 +41,7 @@ readonly final class ApprovePuzzleBoxChangeRequestHandler
         private PuzzleBoxRepository $puzzleBoxRepository,
         private PuzzleBoxContents $contents,
         private PlayerRepository $playerRepository,
+        private ModerationEscalationGuard $moderationEscalationGuard,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
     ) {
@@ -59,6 +63,7 @@ readonly final class ApprovePuzzleBoxChangeRequestHandler
         $changeRequest = $this->changeRequests->lockedForDecision($message->changeRequestId);
         $box = $this->puzzleBoxRepository->get($changeRequest->puzzleBoxId->toString());
         $moderator = $this->playerRepository->get($message->moderatorId);
+        $this->moderationEscalationGuard->assertDecidable(EscalationSubject::PuzzleBoxChange, $message->changeRequestId, $moderator);
         $this->changeRequests->assertNothingSecret($changeRequest, $box);
 
         $content = $this->contents->check($message->name, $message->places, $message->puzzlesCount, $message->eans, $message->alternativeNames, $message->nameLanguage);
@@ -89,13 +94,14 @@ readonly final class ApprovePuzzleBoxChangeRequestHandler
         if ($isDone) {
             // The edit closed it when it changed anything
             if ($changeRequest->isPending()) {
-                $changeRequest->close(PuzzleBoxChangeOutdatedReason::AlreadyApplied, $this->clock->now());
+                $this->changeRequests->close($changeRequest, PuzzleBoxChangeOutdatedReason::AlreadyApplied, $moderator);
             }
 
             return;
         }
 
         $changeRequest->approve($moderator, $this->clock->now(), $wentIn);
+        $this->changeRequests->tellWhoSuggested($changeRequest, NotificationType::PuzzleBoxChangeApproved, $moderator);
         $this->messageBus->dispatch(RecalculateKarma::forPlayers($changeRequest->reporter, $moderator));
     }
 }

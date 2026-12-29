@@ -116,6 +116,6 @@ readonly final class EditPuzzleBoxHandler
             PuzzleBoxDecisionLog::idsOf(array_map(static fn (PuzzleBoxItem $item) => $item->puzzle, [...$items, ...array_values($left)])),
             [...$after, 'before' => $before, ...($message->changeRequestId !== null ? ['changeRequestId' => $message->changeRequestId] : [])],
         );
-        $this->changeRequests->afterBoxChange($box, $items, $message->changeRequestId);
+        $this->changeRequests->afterBoxChange($box, $items, $moderator, $message->changeRequestId);
     }
 }

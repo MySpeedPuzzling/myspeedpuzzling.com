@@ -1,11 +1,11 @@
 {#
     What another waiting change request proposes for the same field, beside the reviewed one's proposal (OtherProposal).
-    Required: other
+    Required: other. With other.url it is not a change request (a suggested change of a box)
 #}
 <div data-role="other-proposal">
     <div class="text-muted">{{ other.who }}</div>
     <div class="text-break fw-semibold bg-light rounded px-2 py-1">
         {%- for line in other.lines -%}<span class="d-block">{{ line }}</span>{%- endfor -%}
     </div>
-    <div class="text-muted">{{ other.submittedAt|ago }} &bull; <a href="{{ path('admin_puzzle_change_request_detail', {id: other.changeRequestId}) }}">Open</a></div>
+    <div class="text-muted">{{ other.submittedAt|ago }} &bull; <a href="{{ other.url|default(null) ?? path('admin_puzzle_change_request_detail', {id: other.changeRequestId}) }}">Open</a></div>
 </div>

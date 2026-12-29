@@ -8,7 +8,8 @@
     Optional variables: proposed (the review of a change request: the names the editor starts with - the puzzle's now
     with the proposal applied, same shape as current) and proposed_changes (what the player proposed, one line each:
     {kind: main_title | main_title_language | added | changed | removed, before, after}); others (list of OtherProposal: what
-    other waiting requests propose for the names)
+    other waiting requests propose for the names); name_parts (a suggested change of a box: which of `main` and `others` it
+    changes - puzzle_record_controller.js tells by it whether any of them goes in)
 #}
 {% set proposed = proposed|default(null) %}
 {% set proposed_changes = proposed_changes|default([]) %}
@@ -23,6 +24,7 @@
 <div class="border rounded-3 p-3 mb-3 shadow-sm {{ proposed is not null ? 'border-2 border-warning' : '' }}"
      data-puzzle-record-target="field"
      data-names
+     {% if name_parts is defined %}data-proposes="{{ name_parts|join(' ') }}"{% endif %}
      data-label="Names"
      data-current="{{ current|json_encode }}"
      {% if proposed is not null %}data-proposed="{{ proposed|json_encode }}"{% endif %}>

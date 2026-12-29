@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\PuzzleBoxes;
 
 use Psr\Clock\ClockInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Notification;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\PuzzleBox;
@@ -16,9 +18,11 @@ use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
 use SpeedPuzzling\Web\Exceptions\TooManyWaitingPuzzleBoxChanges;
 use SpeedPuzzling\Web\Query\GetCurrentPuzzleIds;
 use SpeedPuzzling\Web\Query\IsPuzzleKeptSecret;
+use SpeedPuzzling\Web\Repository\NotificationRepository;
 use SpeedPuzzling\Web\Repository\PuzzleBoxChangeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleBoxRepository;
 use SpeedPuzzling\Web\Value\MergeRequestPuzzles;
+use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PuzzleBoxChangeOutdatedReason;
 use SpeedPuzzling\Web\Value\PuzzleBoxProposal;
 use SpeedPuzzling\Web\Value\PuzzleBoxState;
@@ -36,6 +40,7 @@ readonly final class PuzzleBoxChangeRequests
         private PuzzleBoxContents $contents,
         private GetCurrentPuzzleIds $getCurrentPuzzleIds,
         private IsPuzzleKeptSecret $isPuzzleKeptSecret,
+        private NotificationRepository $notificationRepository,
         private ClockInterface $clock,
     ) {
     }
@@ -116,22 +121,51 @@ readonly final class PuzzleBoxChangeRequests
     }
 
     /**
+     * What came of it, for whoever suggested it - nobody is told what they decided themselves.
+     *
+     * @param null|Player $by Null = a merge or the daily check closed it
+     */
+    public function tellWhoSuggested(PuzzleBoxChangeRequest $request, NotificationType $type, null|Player $by): void
+    {
+        if ($request->reporter === null || ($by !== null && $request->isFrom($by))) {
+            return;
+        }
+
+        $this->notificationRepository->save(new Notification(
+            id: Uuid::uuid7(),
+            player: $request->reporter,
+            type: $type,
+            notifiedAt: $this->clock->now(),
+            targetBoxChangeRequest: $request,
+        ));
+    }
+
+    /**
      * @param list<PuzzleBoxItem> $items The places as they are after the change
      * @param null|string $exceptId The suggestion this change comes from
      */
-    public function afterBoxChange(PuzzleBox $box, array $items, null|string $exceptId = null): void
+    public function afterBoxChange(PuzzleBox $box, array $items, Player $by, null|string $exceptId = null): void
     {
         $this->closeDone(PuzzleBoxState::of($box, $items), array_values(array_filter(
             $this->repository->pendingOf($box->id),
             static fn (PuzzleBoxChangeRequest $request): bool => $request->id->toString() !== strtolower($exceptId ?? ''),
-        )));
+        )), $by);
     }
 
-    public function afterBoxUndone(PuzzleBox $box): void
+    public function afterBoxUndone(PuzzleBox $box, Player $by): void
     {
         foreach ($this->repository->pendingOf($box->id) as $request) {
-            $request->close(PuzzleBoxChangeOutdatedReason::BoxGone, $this->clock->now());
+            $this->close($request, PuzzleBoxChangeOutdatedReason::BoxGone, $by);
         }
+    }
+
+    /**
+     * Without a review - nobody judged it.
+     */
+    public function close(PuzzleBoxChangeRequest $request, PuzzleBoxChangeOutdatedReason $reason, null|Player $by): void
+    {
+        $request->close($reason, $this->clock->now());
+        $this->tellWhoSuggested($request, NotificationType::PuzzleBoxChangeClosed, $by);
     }
 
     /**
@@ -165,7 +199,7 @@ readonly final class PuzzleBoxChangeRequests
                 }
             }
 
-            $this->closeDone($state, $about, $mergedNow);
+            $this->closeDone($state, $about, mergedNow: $mergedNow);
         }
     }
 
@@ -186,7 +220,7 @@ readonly final class PuzzleBoxChangeRequests
             }
 
             foreach ($requests as $request) {
-                $request->close(PuzzleBoxChangeOutdatedReason::BoxGone, $this->clock->now());
+                $this->close($request, PuzzleBoxChangeOutdatedReason::BoxGone, null);
                 $closed++;
             }
         }
@@ -212,7 +246,7 @@ readonly final class PuzzleBoxChangeRequests
      * @param list<PuzzleBoxChangeRequest> $requests
      * @param array<string, string> $mergedNow
      */
-    private function closeDone(PuzzleBoxState $box, array $requests, array $mergedNow = []): int
+    private function closeDone(PuzzleBoxState $box, array $requests, null|Player $by = null, array $mergedNow = []): int
     {
         $closed = 0;
 
@@ -226,7 +260,7 @@ readonly final class PuzzleBoxChangeRequests
                 continue;
             }
 
-            $requests[$index]->close(PuzzleBoxChangeOutdatedReason::AlreadyApplied, $this->clock->now());
+            $this->close($requests[$index], PuzzleBoxChangeOutdatedReason::AlreadyApplied, $by);
             $closed++;
         }
 

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\SuspiciousTimeCase;
 use SpeedPuzzling\Web\Exceptions\ModerationItemNotEscalatable;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
+use SpeedPuzzling\Web\Exceptions\PuzzleBoxChangeRequestNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleChangeRequestNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleMergeRequestNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
@@ -19,12 +20,15 @@ use SpeedPuzzling\Web\Message\EscalateModerationItem;
 use SpeedPuzzling\Web\Query\IsPuzzleKeptSecret;
 use SpeedPuzzling\Web\Repository\ModerationEscalationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Repository\PuzzleBoxChangeRequestRepository;
+use SpeedPuzzling\Web\Repository\PuzzleBoxRepository;
 use SpeedPuzzling\Web\Repository\PuzzleBoxSuggestionRepository;
 use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleMergeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Repository\SuspiciousTimeCaseRepository;
 use SpeedPuzzling\Web\Repository\SuspiciousTimeNoticeRepository;
+use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxChangeRequests;
 use SpeedPuzzling\Web\Value\EscalationSubject;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
 use SpeedPuzzling\Web\Value\TimeVerificationPrivacy;
@@ -45,6 +49,9 @@ readonly final class EscalateModerationItemHandler
         private PuzzleMergeRequestRepository $puzzleMergeRequestRepository,
         private PuzzleRepository $puzzleRepository,
         private PuzzleBoxSuggestionRepository $puzzleBoxSuggestionRepository,
+        private PuzzleBoxChangeRequestRepository $puzzleBoxChangeRequestRepository,
+        private PuzzleBoxRepository $puzzleBoxRepository,
+        private PuzzleBoxChangeRequests $puzzleBoxChangeRequests,
         private SuspiciousTimeCaseRepository $suspiciousTimeCaseRepository,
         private SuspiciousTimeNoticeRepository $suspiciousTimeNoticeRepository,
         private IsPuzzleKeptSecret $isPuzzleKeptSecret,
@@ -55,6 +62,7 @@ readonly final class EscalateModerationItemHandler
     /**
      * @throws ModerationItemNotEscalatable
      * @throws PlayerNotFound
+     * @throws PuzzleBoxChangeRequestNotFound
      * @throws PuzzleChangeRequestNotFound
      * @throws PuzzleMergeRequestNotFound
      * @throws PuzzleNotFound
@@ -138,6 +146,17 @@ readonly final class EscalateModerationItemHandler
                         throw new PuzzleNotFound();
                     }
                 }
+
+                return null;
+
+            case EscalationSubject::PuzzleBoxChange:
+                $boxChange = $this->puzzleBoxChangeRequestRepository->get($subjectId);
+
+                if ($boxChange->isPending() === false) {
+                    throw new ModerationItemNotEscalatable('It was decided meanwhile.');
+                }
+
+                $this->puzzleBoxChangeRequests->assertNothingSecret($boxChange, $this->puzzleBoxRepository->get($boxChange->puzzleBoxId->toString()));
 
                 return null;
 

@@ -16,6 +16,8 @@ enum EscalationSubject: string
     case PuzzleApproval = 'puzzle_approval';
     // "Is this one box?" (PuzzleBoxSuggestion)
     case PuzzleBox = 'puzzle_box';
+    // A suggested change of a box (PuzzleBoxChangeRequest)
+    case PuzzleBoxChange = 'puzzle_box_change';
     // A pending case of the time verification queue
     case TimeCase = 'time_case';
 
@@ -26,6 +28,7 @@ enum EscalationSubject: string
             self::MergeRequest => 'Merge request',
             self::PuzzleApproval => 'New puzzle',
             self::PuzzleBox => 'Box',
+            self::PuzzleBoxChange => 'Change of a box',
             self::TimeCase => 'Time verification',
         };
     }

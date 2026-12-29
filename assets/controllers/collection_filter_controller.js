@@ -186,6 +186,11 @@ export default class extends Controller {
         return (this.far?.known ? this.far.rows() : [...this.away.values()]).filter(({ hidden }) => !hidden).map(({ id }) => id);
     }
 
+    /** From one ticked row or box to another, also over rows that are not in the page (Shift and a tap); null = every row is */
+    between(id, other) {
+        return this.far?.known ? this.far.between(id, other) : null;
+    }
+
     isAway(id) {
         return this.far?.known ? this.far.records.has(id) : this.away.has(id);
     }

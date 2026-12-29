@@ -5,11 +5,13 @@ import { announce } from './live_region.js';
 import { fromKeyboard, welcomeRow } from './new_rows.js';
 import { takeMenuLines } from './row_menu.js';
 import { ROWS_IN_A_STEP, RowsInSteps } from './rows_in_steps.js';
+import { RowsWindow } from './rows_window.js';
 
 /**
  * A big list whose page has only its first rows (Services\CollectionWindow, docs/design-system/long-lists.md): the whole list
  * comes once as data, a row when it is to be seen. collection_filter_controller.js decides on this one's records just as on the
- * cards of a list that is all in the page; here is which of them are in the page, and in which order.
+ * cards of a list that is all in the page; here is which of them are shown, and in which order. Which of those stand in the page -
+ * the ones around the screen - is rows_window.js's.
  *
  * - Until the data is there the first rows can be used, and nothing is said about a list nobody knows: no number, no "nothing
  *   found". Something chosen meanwhile (a remembered order, a filter in the address) waits with the room kept - never the rows
@@ -23,7 +25,10 @@ import { ROWS_IN_A_STEP, RowsInSteps } from './rows_in_steps.js';
 // As many as Controller\CollectionListRowsController answers at once
 const AT_ONCE = 100;
 // Rows that left the page and may be back with the next letter typed
-const ON_THE_SHELF = 200;
+const ON_THE_SHELF = 100;
+// Between two questions while somebody scrolls, and how many screens in that time are a fling past the rows
+const A_MOMENT = 100;
+const FLYING = 2;
 
 // Also the browser's own Back and Forward, and the apps' (no `turbo:before-visit` there)
 const LEAVING = ['turbo:visit', 'popstate', 'pagehide'];
@@ -53,14 +58,20 @@ export class FarRows {
         this.gone = new Map();
         this.shelf = new Map();
         this.changes = 0;
-        this.extent = ROWS_IN_A_STEP;
         this.steps = new RowsInSteps(places.end);
+        this.waiting = places.waits.cloneNode(true);
+        this.window = new RowsWindow(places.rows, {
+            isHere: (record) => this.isHere(record),
+            cardOf: (record, take = false) => (take ? this.cardOf(record) : record.card),
+            letGo: (card) => this.letGo(card),
+            moved: () => this.fillSoon(),
+            turned: (record, top) => this.turned(record, top),
+            emptyPlace: (isAsked) => this.emptyPlace(isAsked),
+        });
+        places.rows.setAttribute('role', 'list');
 
         this.onStream = (event) => this.streamed(event.target);
         this.onLeave = () => this.keepPlace();
-        this.onNear = new IntersectionObserver((entries) => {
-            if (entries.some(({ isIntersecting }) => isIntersecting)) this.comeNearer();
-        }, { rootMargin: '100% 0px' });
 
         document.addEventListener('turbo:before-stream-render', this.onStream);
         LEAVING.forEach((name) => window.addEventListener(name, this.onLeave));
@@ -74,7 +85,8 @@ export class FarRows {
         this.stop?.abort();
         window.clearTimeout(this.late);
         window.clearTimeout(this.renewal);
-        this.onNear.disconnect();
+        window.clearTimeout(this.filling);
+        this.window.leave();
         document.removeEventListener('turbo:before-stream-render', this.onStream);
         LEAVING.forEach((name) => window.removeEventListener(name, this.onLeave));
         this.letPlaceGo();
@@ -110,9 +122,6 @@ export class FarRows {
         this.take(list);
         this.state = 'known';
         this.isBehind = false;
-
-        // Back: as many rows as were shown
-        this.extent = this.steps.limit === Infinity ? this.kept?.extent ?? ROWS_IN_A_STEP : this.steps.limit;
         this.list.listIsKnown();
     }
 
@@ -187,19 +196,29 @@ export class FarRows {
         // "Try again" within the same second has its own second before the grey shapes
         window.clearTimeout(this.late);
         waits.classList.remove('ls-now');
-        this.onNear.disconnect();
         waits.style.minHeight = '';
-        waits.hidden = isOutOfDate;
+        // Of a list that is known the empty places say it, where the rows would stand
+        waits.hidden = isOutOfDate || this.known;
         outOfDate.hidden = !isOutOfDate;
         // The plain link to the next part of the list, for as long as nobody knows the whole one
         end.hidden = this.known;
 
-        if (!isOutOfDate) waits.dispatchEvent(new CustomEvent('loading-place:failed'));
+        if (!this.known) {
+            if (!isOutOfDate) waits.dispatchEvent(new CustomEvent('loading-place:failed'));
+            this.list.apply();
 
-        this.known ? this.paint(this.cardsUpTo(this.upTo()).filter((record) => this.isHere(record))) : this.list.apply();
+            return;
+        }
+
+        // Somebody who scrolls on asks for other rows (fill())
+        this.failed = new Set(this.missing.map(({ id }) => id));
+        this.onTheWay = null;
+        this.window.paint();
+        this.say(isOutOfDate ? 'waiting' : 'failed');
     }
 
     again() {
+        this.failed = null;
         this.known ? this.show() : this.ask();
     }
 
@@ -336,14 +355,6 @@ export class FarRows {
         return !this.list.sortsBoxesApart && members.every((record) => record !== undefined && !record.hidden);
     }
 
-    upTo() {
-        return Math.min(this.extent, this.steps.limit, this.lines.length);
-    }
-
-    cardsUpTo(count) {
-        return this.lines.slice(0, count).flatMap(({ cards }) => cards);
-    }
-
     isHere(record) {
         return record.card !== null || this.shelf.has(record.id);
     }
@@ -356,7 +367,7 @@ export class FarRows {
 
         if (this.laidFor !== undefined && criteria !== this.laidFor) {
             this.steps.startAgain();
-            this.extent = ROWS_IN_A_STEP;
+            this.letPlaceGo();
         }
 
         const isAnotherList = criteria !== this.laidFor;
@@ -372,11 +383,19 @@ export class FarRows {
             this.list.sortBy,
         ), together);
 
+        const all = this.lines.flatMap(({ cards }) => cards);
+        const shown = this.lines.slice(0, this.steps.limit).flatMap(({ cards }) => cards);
+
+        all.forEach((record, index) => { record.place = [index + 1, all.length]; });
+        this.window.show(shown, { around: this.placeIn(shown), isNew: isAnotherList });
+        this.failed = null;
+        this.onTheWay = null;
+
         const turn = this.turn = (this.turn ?? 0) + 1;
 
         try {
             for (;;) {
-                const missing = this.cardsUpTo(this.upTo()).filter((record) => !this.isHere(record));
+                const missing = this.missing;
 
                 if (missing.length === 0) break;
 
@@ -400,6 +419,90 @@ export class FarRows {
         this.settle();
 
         return true;
+    }
+
+    get missing() {
+        return this.window.inRange.filter((record) => !this.isHere(record));
+    }
+
+    /** While somebody scrolls: a moment later, and not for rows a fling goes past */
+    fillSoon() {
+        this.filling ??= window.setTimeout(() => {
+            this.filling = null;
+
+            const before = this.scrolledTo ?? window.scrollY;
+            this.scrolledTo = window.scrollY;
+
+            if (this.window.moves && Math.abs(window.scrollY - before) > FLYING * window.innerHeight) {
+                this.fillSoon();
+            } else {
+                this.fill();
+            }
+        }, A_MOMENT);
+    }
+
+    /** The rows around the screen that are not here; their room is kept meanwhile */
+    async fill() {
+        if (!this.known || this.places.rows.getAttribute('aria-busy') === 'true') return;
+
+        let { missing } = this;
+
+        if (missing.length === 0 || (this.onTheWay && missing.every(({ id }) => this.onTheWay.has(id)))) return;
+
+        if (this.failed && missing.every(({ id }) => this.failed.has(id))) {
+            this.say('failed');
+
+            return;
+        }
+
+        this.failed = null;
+
+        const turn = this.turn = (this.turn ?? 0) + 1;
+
+        try {
+            while (missing.length > 0) {
+                const asked = missing.slice(0, AT_ONCE);
+
+                this.onTheWay = new Set(asked.map(({ id }) => id));
+                this.say('waiting');
+
+                if (await this.bring(asked) === false || turn !== this.turn) return;
+
+                this.onTheWay = null;
+
+                if (this.isShorter) {
+                    this.isShorter = false;
+                    this.show();
+
+                    return;
+                }
+
+                this.window.paint();
+                ({ missing } = this);
+            }
+
+            this.window.stands();
+        } catch (error) {
+            this.fail(error);
+        }
+    }
+
+    // Room for rows that are not in the page; for the ones that were asked for with the grey shapes, or what went wrong
+    emptyPlace(isAsked) {
+        const place = isAsked ? this.waiting.cloneNode(true) : document.createElement('div');
+
+        delete place.dataset.collectionFilterTarget;
+        place.hidden = false;
+
+        if (!isAsked) place.setAttribute('aria-hidden', 'true');
+
+        return place;
+    }
+
+    say(word) {
+        [...this.places.rows.children].filter(({ dataset }) => dataset.emptyPlace === 'asked').forEach((place) => {
+            place.dispatchEvent(new CustomEvent(`loading-place:${word}`));
+        });
     }
 
     // Rows the server does not send have left the list since
@@ -462,60 +565,22 @@ export class FarRows {
     }
 
     settle() {
-        const { rows, waits, end, outOfDate } = this.places;
-        const upTo = this.upTo();
+        const { rows, waits, outOfDate } = this.places;
 
         window.clearTimeout(this.late);
-        this.paint(this.cardsUpTo(upTo));
-        this.steps.count(this.lines);
         rows.hidden = false;
         rows.removeAttribute('aria-busy');
         outOfDate.hidden = true;
         waits.classList.remove('ls-now');
         waits.style.minHeight = '';
-        // "Show all" brings a big list as somebody comes nearer to its end
-        this.onNear.disconnect();
-        waits.hidden = upTo >= Math.min(this.steps.limit, this.lines.length);
-
-        if (!waits.hidden) {
-            end.hidden = true;
-            this.onNear.observe(waits);
-        }
-
+        waits.hidden = true;
+        this.window.paint();
+        this.steps.count(this.lines);
         this.list.showChosen();
         this.placeKey = this.keyOfPlace();
         this.backToPlace();
-    }
-
-    comeNearer() {
-        this.onNear.disconnect();
-        this.extent = this.upTo() + ROWS_IN_A_STEP;
-        this.show();
-    }
-
-    paint(records) {
-        const { rows } = this.places;
-        const held = rows.contains(document.activeElement) ? document.activeElement : null;
-        const cards = records.map((record) => this.cardOf(record));
-        const wanted = new Set(cards);
-
-        [...rows.children].forEach((card) => {
-            if (!wanted.has(card)) this.letGo(card);
-        });
-
-        // Only what stands wrong is moved
-        let at = rows.firstElementChild;
-
-        cards.forEach((card) => {
-            if (card === at) {
-                at = at.nextElementSibling;
-            } else {
-                rows.insertBefore(card, at);
-            }
-        });
-
-        // A card that was moved lost it
-        if (held !== null && held.isConnected && document.activeElement !== held) held.focus({ preventScroll: true });
+        // Now the heights of these rows are known, and somebody may have scrolled while they were fetched
+        this.window.stands();
     }
 
     cardOf(record) {
@@ -528,8 +593,12 @@ export class FarRows {
             if (isNew && record.puzzles === undefined) record.data = { ...record.data, ...card.dataset };
         }
 
-        const { card } = record;
+        const { card, place } = record;
 
+        // A screen reader counts the list, not the rows in the page
+        card.setAttribute('role', 'listitem');
+        card.setAttribute('aria-posinset', place[0]);
+        card.setAttribute('aria-setsize', place[1]);
         card.style.display = '';
         card.classList.remove('row-waits');
 
@@ -570,11 +639,9 @@ export class FarRows {
 
         event.preventDefault();
 
-        const from = this.upTo();
-        const first = this.lines[from];
+        const first = this.lines[this.steps.limit];
 
         this.steps.raise(limit);
-        this.extent = limit === Infinity ? from + ROWS_IN_A_STEP : limit;
         this.wheel(true);
 
         const came = await this.show();
@@ -585,7 +652,7 @@ export class FarRows {
 
         const card = first?.cards[0]?.card;
 
-        if (card) welcomeRow(card, fromKeyboard(event));
+        if (card?.isConnected) welcomeRow(card, fromKeyboard(event));
 
         announce(this.steps.words);
     }
@@ -596,6 +663,14 @@ export class FarRows {
         box.open = !box.open;
         event.currentTarget.setAttribute('aria-expanded', box.open ? 'true' : 'false');
         this.show();
+    }
+
+    /** The puzzles from one row or box to another as they stand in the list, whether in the page or not (Shift and a tap) */
+    between(id, other) {
+        const ids = this.window.records.map((record) => record.id);
+        const [from, to] = [ids.indexOf(id), ids.indexOf(other)].sort((a, b) => a - b);
+
+        return from === -1 ? [] : [...new Set(this.window.records.slice(from, to + 1).flatMap(({ id: puzzle, puzzles }) => puzzles ?? [puzzle]))];
     }
 
     wheel(turns) {
@@ -624,13 +699,12 @@ export class FarRows {
         const { top } = rows.getBoundingClientRect();
         const bottom = Math.max(...[rows, end, waits].filter(({ hidden }) => !hidden).map((part) => part.getBoundingClientRect().bottom));
         // The row at the upper edge, not the pixel: rows above it may be higher or lower next time
-        const row = top >= 0 ? undefined : [...rows.children].find((card) => card.getBoundingClientRect().bottom > 0);
+        const edge = this.window.atEdge();
 
         try {
             sessionStorage.setItem(this.placeKey, JSON.stringify({
-                extent: this.extent,
                 height: Math.round(bottom - top),
-                ...(row === undefined ? {} : { row: row.id || row.dataset.boxId, top: row.getBoundingClientRect().top }),
+                ...(edge === null ? {} : { row: edge.record.id, top: edge.top }),
             }));
         } catch {
             // Blocked storage: Back shows the first rows
@@ -645,13 +719,29 @@ export class FarRows {
         }
 
         this.letPlaceGo();
-        this.place = this.kept?.row === undefined ? null : this.kept;
 
-        // Whoever moves the page meanwhile keeps what they moved to
-        if (this.place !== null) {
-            this.onHand = () => this.letPlaceGo();
-            HANDS.forEach((name) => window.addEventListener(name, this.onHand, { passive: true }));
+        if (this.kept?.row !== undefined) this.takePlace(this.kept);
+    }
+
+    // Whoever moves the page meanwhile keeps what they moved to
+    takePlace(place) {
+        this.place = place;
+        this.onHand = () => this.letPlaceGo();
+        HANDS.forEach((name) => window.addEventListener(name, this.onHand, { passive: true }));
+    }
+
+    placeIn(records) {
+        return records.find(({ id }) => id === this.place?.row) ?? null;
+    }
+
+    turned(record, top) {
+        if (record !== null) {
+            this.letPlaceGo();
+            this.takePlace({ row: record.id, top });
+            this.backToPlace();
         }
+
+        this.fillSoon();
     }
 
     backToPlace() {
@@ -670,7 +760,7 @@ export class FarRows {
 
     putInPlace() {
         const { row, top } = this.place;
-        const card = [...this.places.rows.children].find(({ id, dataset }) => (id || dataset.boxId) === row);
+        const card = [...this.places.rows.children].find(({ dataset }) => (dataset.puzzleId ?? dataset.boxId) === row);
         const by = card === undefined ? 0 : card.getBoundingClientRect().top - top;
 
         if (Math.abs(by) >= 1) window.scrollBy({ top: by, behavior: 'instant' });

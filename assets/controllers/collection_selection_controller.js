@@ -122,11 +122,14 @@ export default class extends Controller {
         const changed = [checkbox.value];
 
         if (event.shiftKey && this.lastToggled !== null && this.lastToggled !== checkbox) {
+            const between = this.list?.between(this.rowOf(this.lastToggled), this.rowOf(checkbox)) ?? null;
             const shown = this.shownCheckboxes();
             const from = shown.indexOf(this.lastToggled);
             const to = shown.indexOf(checkbox);
 
-            if (from !== -1 && to !== -1) {
+            if (between !== null) {
+                changed.push(...between);
+            } else if (from !== -1 && to !== -1) {
                 shown.slice(Math.min(from, to), Math.max(from, to) + 1).forEach((box) => {
                     changed.push(...(this.boxCheckboxTargets.includes(box) ? this.puzzlesOf(box) : [box.value]));
                 });
@@ -135,6 +138,11 @@ export default class extends Controller {
 
         this.lastToggled = checkbox;
         this.set(changed, checkbox.checked);
+    }
+
+    // Its puzzle, or its box
+    rowOf(checkbox) {
+        return checkbox.closest('[data-box-id]')?.dataset.boxId ?? checkbox.value;
     }
 
     // The whole box at once

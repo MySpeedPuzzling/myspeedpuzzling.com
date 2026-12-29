@@ -40,6 +40,7 @@ readonly final class GetPuzzleHistory
         'conversations' => 'conversations',
         'stopwatches' => 'stopwatches',
         'changeRequests' => 'change requests',
+        'puzzlePictures' => 'box and further pictures',
         'borrowRequestItems' => 'borrow requests',
         'listingRequestItems' => 'sell/swap requests',
         'listingRequestOffers' => 'puzzles offered in sell/swap requests',
@@ -292,7 +293,8 @@ SQL;
                     note: $note,
                     changes: $changes ?? [],
                     decisionId: $decisionId,
-                    previousImage: self::previousImage($changes ?? []),
+                    previousImage: self::replacedPicture('image', $changes ?? []),
+                    previousBoxImage: self::replacedPicture('boxImage', $changes ?? []),
                 );
 
             case 'change_request_approved':
@@ -322,7 +324,8 @@ SQL;
                     proposedByName: self::string($row['change_reporter_name']),
                     proposedByCode: self::string($row['change_reporter_code']),
                     decisionId: $decisionId,
-                    previousImage: $approved ? self::previousImage($changes ?? []) : null,
+                    previousImage: $approved ? self::replacedPicture('image', $changes ?? []) : null,
+                    previousBoxImage: $approved ? self::replacedPicture('boxImage', $changes ?? []) : null,
                     previousImageArchivePath: $approved ? $archivePath : null,
                 );
 
@@ -348,7 +351,7 @@ SQL;
                         : self::mergedPuzzles($row, $details, $names),
                     movedRecords: $mergedAway ? [] : self::movedRecords($row),
                     decisionId: $decisionId,
-                    previousImage: self::previousImage($survivorChanges),
+                    previousImage: self::replacedPicture('image', $survivorChanges),
                 );
 
             case 'merge_request_rejected':
@@ -469,7 +472,8 @@ SQL;
                     changes: $changes ?? [],
                     brandChoice: self::string($details['brandChoice'] ?? null),
                     decisionId: $decisionId,
-                    previousImage: self::previousImage($changes ?? []),
+                    previousImage: self::replacedPicture('image', $changes ?? []),
+                    previousBoxImage: self::replacedPicture('boxImage', $changes ?? []),
                 );
 
             case 'picture_confirmed':
@@ -517,15 +521,16 @@ SQL;
     }
 
     /**
-     * The picture a decision replaced - what "Restore this picture" puts back. Null when it changed no picture or the
-     * puzzle had none before.
+     * The picture a decision replaced - what "Restore this picture" and "Use as the box picture" put back. Null when it
+     * changed no picture or the puzzle had none before.
      *
+     * @param 'image'|'boxImage' $field
      * @param list<PuzzleHistoryChange> $changes
      */
-    private static function previousImage(array $changes): null|string
+    private static function replacedPicture(string $field, array $changes): null|string
     {
         foreach ($changes as $change) {
-            if ($change->image && $change->before !== null) {
+            if ($change->label === PuzzleHistoryChange::label($field) && $change->before !== null) {
                 return $change->before;
             }
         }

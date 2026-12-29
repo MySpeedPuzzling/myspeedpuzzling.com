@@ -193,6 +193,15 @@
                                                             </form>
                                                         </details>
                                                     {% endif %}
+                                                    {# An earlier main picture, or a box picture that was replaced or removed: a photo of the box comes back here #}
+                                                    {% set was = change.before is null ? null : (change.before == entry.previousImage ? 'main' : (change.before == entry.previousBoxImage ? 'box' : null)) %}
+                                                    {% if can_restore_images and entry.decisionId is not null and was is not null and change.before != puzzle.image and change.before != (box_picture.path ?? null) %}
+                                                        <form method="post" action="{{ path('admin_use_as_box_picture', {puzzleId: puzzle_id, decisionId: entry.decisionId}) }}" class="mt-1" data-role="use-as-box-picture">
+                                                            <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Admin\\UseEarlierPictureAsBoxPictureController::CSRF_TOKEN_ID')) }}">
+                                                            <input type="hidden" name="was" value="{{ was }}">
+                                                            <button type="submit" class="link-button small text-start">Use as the box picture</button>
+                                                        </form>
+                                                    {% endif %}
                                                 </td>
                                                 <td style="width: 40%;">{{ macros.thumbnail(change.after, 'After', 80) }}</td>
                                             {% else %}

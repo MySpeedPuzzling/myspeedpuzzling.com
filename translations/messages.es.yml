@@ -1150,6 +1150,10 @@ sending:
     "no": "No, son puzzles distintos"
 
 "puzzle_detail":
+  "main_picture": "Imagen"
+  "box_picture": "Caja"
+  "box_picture_open": "Caja, abrir en grande"
+  "box_picture_alt": "Caja de %puzzle%"
   "details": "Detalles"
   "no_barcode_on_box": "La caja no tiene código de barras"
   "more_actions": "Más acciones"
@@ -4419,6 +4423,7 @@ badges:
     "restore_nothing": "Esta línea del historial no sustituyó ninguna imagen; no hay nada que restaurar."
     "restore_already_current": "El puzzle ya tiene esta imagen."
     "restore_picture_hidden": "La imagen del puzzle está oculta por ahora; restáurala después de la revelación."
+    "used_as_box_picture": "El puzzle tiene ahora esta imagen como imagen de la caja."
   "puzzle_merge_request":
     "approved": "La solicitud de fusión ha sido aprobada. Los puzzles han sido fusionados."
     "rejected": "La solicitud de fusión ha sido rechazada."

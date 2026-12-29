@@ -1434,6 +1434,10 @@ competition_referees:
     "no": "Nein, verschiedene Puzzles"
 
 "puzzle_detail":
+  "main_picture": "Bild"
+  "box_picture": "Schachtel"
+  "box_picture_open": "Schachtel, groß öffnen"
+  "box_picture_alt": "Schachtel von %puzzle%"
   "details": "Details"
   "no_barcode_on_box": "Kein Strichcode auf der Schachtel"
   "more_actions": "Weitere Aktionen"
@@ -4418,6 +4422,7 @@ badges:
     "restore_nothing": "Diese Zeile des Verlaufs hat kein Bild ersetzt – es gibt nichts wiederherzustellen."
     "restore_already_current": "Das Puzzle hat dieses Bild bereits."
     "restore_picture_hidden": "Das Bild des Puzzles ist vorerst verborgen – stelle es nach der Enthüllung wieder her."
+    "used_as_box_picture": "Das Puzzle hat dieses Bild jetzt als Bild der Schachtel."
   "puzzle_merge_request":
     "approved": "Zusammenführungsanfrage wurde genehmigt. Die Puzzles wurden zusammengeführt."
     "rejected": "Zusammenführungsanfrage wurde abgelehnt."

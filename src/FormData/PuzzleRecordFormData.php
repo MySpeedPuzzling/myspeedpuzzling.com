@@ -7,6 +7,8 @@ namespace SpeedPuzzling\Web\FormData;
 use SpeedPuzzling\Web\Results\PuzzleChangeRequestOverview;
 use SpeedPuzzling\Web\Results\PuzzleRecord;
 use SpeedPuzzling\Web\Value\ArtistChoices;
+use SpeedPuzzling\Web\Value\BoxPictureChange;
+use SpeedPuzzling\Web\Value\BoxPictureChoice;
 use SpeedPuzzling\Web\Value\PuzzleImageChoice;
 use SpeedPuzzling\Web\Value\PuzzleRecordValues;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -43,6 +45,15 @@ final class PuzzleRecordFormData
     public PuzzleImageChoice $image = PuzzleImageChoice::Keep;
 
     public null|UploadedFile $puzzlePhoto = null;
+
+    // The picture of the box beside the main one (docs/features/puzzle-pictures.md): Keep or Remove - an uploaded photo is
+    // used instead of either
+    public BoxPictureChoice $boxPicture = BoxPictureChoice::Keep;
+
+    public null|UploadedFile $boxPhoto = null;
+
+    // The box picture the page showed, '' for none (BoxPictureChange::$shown) - a hidden field
+    public null|string $boxPictureShown = null;
 
     // Why - kept in the puzzle's history
     #[Length(max: 2000)]
@@ -129,7 +140,19 @@ final class PuzzleRecordFormData
             recordVersion: $this->recordVersion,
             eanAbsent: $this->eanAbsent,
             artists: $this->artists !== null ? ArtistChoices::fromSubmitted($this->artists) : null,
+            boxPicture: $this->boxPictureChange(),
         );
+    }
+
+    private function boxPictureChange(): null|BoxPictureChange
+    {
+        $shown = $this->boxPictureShown ?? '';
+
+        return match (true) {
+            $this->boxPhoto !== null => BoxPictureChange::upload($this->boxPhoto, $shown),
+            $this->boxPicture === BoxPictureChoice::Remove => BoxPictureChange::remove($shown),
+            default => null,
+        };
     }
 
     public function validate(ExecutionContextInterface $context): void

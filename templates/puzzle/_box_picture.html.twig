@@ -1,0 +1,16 @@
+{#
+    The box picture beside the puzzle's main one (docs/features/puzzle-pictures.md): small, on its corner. The second link of
+    the same .gallery, so both open in one viewer. Its picture is a CSS background - the page keeps one <img> of the puzzle,
+    the one search engines take (PuzzleDetailControllerTest).
+
+    Required variables: image (a stored picture), puzzle_name (with the brand; the picture's words in the viewer, which takes
+    them from `title`)
+#}
+<a class="gallery-item puzzle-head-second"
+   href="{{ image|thumbnail('puzzle_large') }}"
+   title="{{ 'puzzle_detail.box_picture_alt'|trans({'%puzzle%': puzzle_name}) }}"
+   aria-label="{{ 'puzzle_detail.box_picture_open'|trans }}"
+   data-sub-html="{{ 'puzzle_detail.box_picture'|trans }}">
+    <span class="puzzle-head-second-picture" style="background-image: url('{{ image|puzzle_image('puzzle_small')|e('css') }}')"></span>
+    <span class="puzzle-head-second-word">{{ 'puzzle_detail.box_picture'|trans }}</span>
+</a>

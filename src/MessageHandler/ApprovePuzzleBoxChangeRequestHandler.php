@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleBoxRepository;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxChangeRequests;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxContents;
+use SpeedPuzzling\Web\Value\PuzzleBoxChangeOutdatedReason;
 use SpeedPuzzling\Web\Value\PuzzleBoxState;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -62,10 +63,13 @@ readonly final class ApprovePuzzleBoxChangeRequestHandler
 
         $content = $this->contents->check($message->name, $message->places, $message->puzzlesCount, $message->eans, $message->alternativeNames, $message->nameLanguage);
         $before = PuzzleBoxState::of($box, $this->puzzleBoxRepository->itemsOf($box));
-        $wentIn = $this->changeRequests->proposalsOf([$changeRequest])[0]->wentIn($before, $before->changedTo($content));
+        $proposal = $this->changeRequests->proposalsOf([$changeRequest])[0];
+        // Done since, by something that does not close it (a puzzle inside was secret then): only the moderator's own edit
+        $isDone = $proposal->leftFor($before)->isEmpty();
+        $wentIn = $proposal->wentIn($before, $before->changedTo($content));
 
         // Before anything is changed: the player would read "approved" and find nothing of it
-        if ($wentIn->isNothing()) {
+        if ($isDone === false && $wentIn->isNothing()) {
             throw new InvalidPuzzleBox('Nothing of the suggestion is in the box - put a part of it in, or decline it.');
         }
 
@@ -79,8 +83,17 @@ readonly final class ApprovePuzzleBoxChangeRequestHandler
             shownPuzzleIds: $message->shownPuzzleIds,
             alternativeNames: $message->alternativeNames,
             nameLanguage: $message->nameLanguage,
-            changeRequestId: $changeRequest->id->toString(),
+            changeRequestId: $isDone ? null : $changeRequest->id->toString(),
         ));
+
+        if ($isDone) {
+            // The edit closed it when it changed anything
+            if ($changeRequest->isPending()) {
+                $changeRequest->close(PuzzleBoxChangeOutdatedReason::AlreadyApplied, $this->clock->now());
+            }
+
+            return;
+        }
 
         $changeRequest->approve($moderator, $this->clock->now(), $wentIn);
         $this->messageBus->dispatch(RecalculateKarma::forPlayers($changeRequest->reporter, $moderator));

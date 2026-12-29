@@ -223,6 +223,18 @@ final class PuzzleBoxChangeRequestHandlersTest extends KernelTestCase
         self::assertSame(2, $this->database->fetchOne('SELECT puzzles_count FROM puzzle_box WHERE id = :id', ['id' => $boxId]));
     }
 
+    public function testApprovingWhatTheBoxHasByNowIsNobodysApproval(): void
+    {
+        $boxId = PuzzleBoxSeeding::box($this->messageBus, [self::A, self::B]);
+        $id = $this->suggest($boxId, name: 'Happy Days 6');
+        $this->database->executeStatement("UPDATE puzzle_box SET name = 'Happy Days 6' WHERE id = :id", ['id' => $boxId]);
+        $this->entityManager->clear();
+
+        $this->approve($id, 'Happy Days 6', [new PuzzleBoxPlace(self::A), new PuzzleBoxPlace(self::B)], 2);
+
+        $this->assertClosed($id, PuzzleBoxChangeOutdatedReason::AlreadyApplied);
+    }
+
     public function testDecliningLeavesTheBoxAndSaysWhy(): void
     {
         $boxId = PuzzleBoxSeeding::box($this->messageBus, [self::A, self::B]);

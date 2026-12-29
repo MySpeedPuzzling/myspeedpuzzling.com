@@ -82,6 +82,11 @@ readonly final class ShowLoungeCameraHandler
             throw new LoungeRefused('solved_ahead');
         }
 
+        // Their round is without the box picture and not over: nobody would see it (LoungeAccess::withoutCameraAmong())
+        if ($this->loungeAccess->tablesKeptBackAmong($day, [$participantId]) !== []) {
+            throw new LoungeRefused('camera_waits');
+        }
+
         if ($message->identity === null) {
             throw new LoungeRefused('not_in_room');
         }

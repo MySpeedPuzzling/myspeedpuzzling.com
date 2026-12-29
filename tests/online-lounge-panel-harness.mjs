@@ -1238,6 +1238,37 @@ const scenarios = {
         assert.match(refused.element.find(byClass('compete-lounge__line')).textContent, /lounge_refused_solved_ahead/);
     },
 
+    'their round without the box picture is not over: no camera button, the reason in its place': async () => {
+        const waits = venue({ camera: 'off' });
+        waits.me.cameraWaits = true;
+        const { element, log, panel } = await mounted({ venues: [waits] });
+        assert.equal(element.find(byClass('compete-lounge__camera')).hidden, true);
+        assert.equal(element.find(byClass('compete-lounge__mic')).hidden, false, 'the microphone is theirs');
+        assert.equal(element.find(byClass('compete-lounge__camera-line')).textContent, 'lounge_camera_waits');
+        assert.equal(element.find(byClass('compete-lounge__tiles-empty')).textContent, '', 'one line, never "No cameras in the lounge yet" beside it');
+        assert.equal(element.find(byClass('compete-lounge__tabs')).hidden, true, 'no views to choose from');
+        assert.deepEqual(log.camera, []);
+        panel.unmount();
+    },
+
+    'their round without the box picture is not over: a guest on the stage reads it too, and no "You" as if the lounge saw them': async () => {
+        const track = { kind: 'video', readyState: 'live' };
+        const video = Object.assign(fakeVideo(), { standsOnStage: () => true, onStageStanding: () => () => {}, ownLoungePicture: () => ({ track, mirrored: true }) });
+        const ordinary = await mounted({ venues: [venue({ camera: 'off' })], video });
+        assert.equal(ordinary.element.findAll(byClass('compete-lounge__tile')).length, 1);
+        assert.equal(ordinary.element.find(byClass('compete-lounge__camera-line')).hidden, true);
+        assert.equal(ordinary.element.find(byClass('compete-lounge__tabs')).hidden, false);
+        ordinary.panel.unmount();
+
+        const waits = venue({ camera: 'off' });
+        waits.me.cameraWaits = true;
+        const { element, panel } = await mounted({ venues: [waits], video });
+        assert.equal(element.findAll(byClass('compete-lounge__tile')).length, 0);
+        assert.equal(element.find(byClass('compete-lounge__camera-line')).hidden, false);
+        assert.equal(element.find(byClass('compete-lounge__camera-line')).textContent, 'lounge_camera_waits');
+        panel.unmount();
+    },
+
     'let back in (a ban lifted): the next venue read that allows them joins the room again - no reload': async () => {
         const { panel, element, video, timers } = await mounted({ venues: [venue({ refused: 'taken_out' }), venue()] });
         assert.equal(element.find(byClass('compete-lounge__voice')).hidden, true);

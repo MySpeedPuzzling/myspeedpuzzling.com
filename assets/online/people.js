@@ -142,6 +142,8 @@ export class PeopleDirectory {
         this.self = null;
         // The round until whose end nobody but the hosts sees this person's own camera (solved in advance) - null: no such round
         this.cameraHostsOnly = null;
+        // The round is without the box picture and not over: nobody's table is shown yet - the page says why
+        this.camerasAfterRound = false;
         // Since when a newer answer is wanted (null: the one held is current), when one was asked for during the read under
         // way, the timer that tells the listeners that it is too old for the strip, and whether they were told
         this.wantedSinceMs = null;
@@ -587,14 +589,15 @@ export class PeopleDirectory {
         this.notBefore = this.now() + Math.max(wait, asked);
     }
 
-    take({ people, hosts, self = null, cameraHostsOnly = null }, wasOld = false) {
-        const answer = JSON.stringify([people, hosts, self, cameraHostsOnly]);
+    take({ people, hosts, self = null, cameraHostsOnly = null, camerasAfterRound = false }, wasOld = false) {
+        const answer = JSON.stringify([people, hosts, self, cameraHostsOnly, camerasAfterRound]);
         // Back after failing reads: the page may say the names again, the strip is whole again
         const changed = answer !== this.answer || this.wasFailing === true || wasOld;
         this.wasFailing = false;
         this.answer = answer;
         this.self = typeof self === 'string' ? self.toLowerCase() : null;
         this.cameraHostsOnly = typeof cameraHostsOnly === 'string' && cameraHostsOnly !== '' ? cameraHostsOnly : null;
+        this.camerasAfterRound = camerasAfterRound === true;
 
         if (changed) {
             const valid = people.filter((person) => typeof person?.id === 'string' && typeof person.name === 'string');

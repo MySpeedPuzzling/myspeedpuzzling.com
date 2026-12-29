@@ -94,7 +94,7 @@ final class CompetePageVideoTest extends WebTestCase
 
         // Everything starts hidden - the page shows what the round's state and the room say. The hosts' row: in the
         // lobby, the countdown, the run and after Done; a line on the second screen; the studio: its bar and its stage
-        foreach (['othersWatch' => 1, 'videoInvite' => 1, 'videoInviteElsewhere' => 1, 'videoAudioTap' => 1, 'videoSpeaking' => 1, 'hostsVoice' => 5, 'hostsSilenced' => 4, 'hostsTap' => 4, 'hostsHear' => 4, 'hostsNote' => 4, 'videoStudio' => 2, 'videoStudioBack' => 1, 'videoStudioLost' => 1, 'videoStrip' => 1, 'videoWatchLink' => 1] as $part => $count) {
+        foreach (['othersWatch' => 1, 'videoStripAfterRound' => 1, 'videoInvite' => 1, 'videoInviteElsewhere' => 1, 'videoAudioTap' => 1, 'videoSpeaking' => 1, 'hostsVoice' => 5, 'hostsSilenced' => 4, 'hostsTap' => 4, 'hostsHear' => 4, 'hostsNote' => 4, 'videoStudio' => 2, 'videoStudioBack' => 1, 'videoStudioLost' => 1, 'videoStrip' => 1, 'videoWatchLink' => 1] as $part => $count) {
             $elements = $crawler->filter(sprintf('[data-compete-show="%s"]', $part));
             self::assertCount($count, $elements, $part);
             $elements->each(static function (Crawler $element) use ($part): void {
@@ -177,6 +177,7 @@ final class CompetePageVideoTest extends WebTestCase
             '/<section class="compete-screen compete-screen--second".*?<\/section>/s',
             '/<section class="compete-studio(-bar)?".*?<\/section>/s',
             '/<aside class="compete-strip".*?<\/aside>/s',
+            '/<p class="compete-strip-empty" data-compete-show="videoStripAfterRound".*?<\/p>/s',
             '/<p class="compete-strip-empty" data-compete-show="videoHostsOnly".*?<\/p>/s',
             '/<div class="compete-audio"[^>]*><\/div>/',
             // The lobby's calm card keeps the live stage's 16:9 room only when there is video (venue-parts.md §3)

@@ -17,6 +17,8 @@ use SpeedPuzzling\Web\Entity\OnlineLounge;
  * day's).
  * `extraMinutes` (round id, lowercase => minutes) is the extra time after the limit of the event's rounds that have it
  * (extra-time.md): who keeps going in it is still solving - clockOf() is every clock of the lounge's rules.
+ * `withoutBoxPicture` (round ids, lowercase) are the event's rounds without the box picture (Unboxed, the round or one of its
+ * puzzles): nobody's table of such a round is shown before it is over (LoungeAccess::roundsKeepingCameras()).
  * `scope` is the day's hall (LiveVideoScope::hall()): the voices, hands, chat and switches of the lounge are all keyed by it.
  */
 final readonly class LoungeDay
@@ -28,6 +30,7 @@ final readonly class LoungeDay
      * @param non-empty-list<CompetitionRound> $rounds the day's online rounds, by start
      * @param list<CompetitionRound> $eventRounds
      * @param array<string, int> $extraMinutes
+     * @param list<string> $withoutBoxPicture
      */
     public function __construct(
         public string $scope,
@@ -39,6 +42,7 @@ final readonly class LoungeDay
         public array $eventRounds = [],
         public array $extraMinutes = [],
         public LoungeOpens $opens = LoungeOpens::FirstStart,
+        public array $withoutBoxPicture = [],
     ) {
     }
 
@@ -47,7 +51,7 @@ final readonly class LoungeDay
      */
     public function opening(LoungeOpens $opens): self
     {
-        return new self($this->scope, $this->competitionId, $this->rounds, $this->opensAt, $this->lastEndsAt, $this->lounge, $this->eventRounds, $this->extraMinutes, $opens);
+        return new self($this->scope, $this->competitionId, $this->rounds, $this->opensAt, $this->lastEndsAt, $this->lounge, $this->eventRounds, $this->extraMinutes, $opens, $this->withoutBoxPicture);
     }
 
     /**
@@ -159,6 +163,8 @@ final readonly class LoungeDay
             ...($this->extraMinutes === [] ? [] : [$this->extraMinutes]),
             // Only where an event chose another rule - the same
             ...($this->opens === LoungeOpens::FirstStart ? [] : [$this->opens->value]),
+            // Only with such a round - the same
+            ...($this->withoutBoxPicture === [] ? [] : [['withoutBoxPicture' => $this->withoutBoxPicture]]),
         ], JSON_THROW_ON_ERROR)), 0, 16);
     }
 

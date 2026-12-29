@@ -424,6 +424,26 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         drawGuest();
     };
 
+    // What the invitation promises; `heardOnly` = nobody sees their table yet (ApiStageController `me.cameraWaits`)
+    const truthText = (audience, heardOnly) => {
+        if (audience === 0) {
+            return heardOnly ? t('stage_truth_heard_alone') : t('stage_truth_alone');
+        }
+
+        const watching = tc('stage_watching', audience);
+
+        return heardOnly ? t('stage_truth_heard', { watching }) : t('stage_truth', { watching });
+    };
+
+    // The line of whoever stands on the stage
+    const standingText = (muted, heardOnly) => {
+        if (heardOnly) {
+            return muted ? t('stage_on_stage_heard_muted') : t('stage_on_stage_heard');
+        }
+
+        return muted ? t('stage_on_stage_muted') : t('stage_on_stage');
+    };
+
     const drawGuest = () => {
         if (parts === null) {
             return;
@@ -449,7 +469,9 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         const audience = Number.isFinite(lastRead?.me?.audience) ? Math.max(0, Math.round(lastRead.me.audience)) : null;
         const onAir = canGoOnAirHere();
         const muted = lastRead?.me?.muted === true;
-        const key = JSON.stringify([place?.kind ?? null, place?.inviteId ?? null, answering, audience, onAir, muted, micBusy]);
+        // Their round is without the box picture and not over: they are heard, nobody sees their table yet
+        const heardOnly = lastRead?.me?.cameraWaits === true;
+        const key = JSON.stringify([place?.kind ?? null, place?.inviteId ?? null, answering, audience, onAir, muted, micBusy, heardOnly]);
 
         if (key === parts.guestKey) {
             return;
@@ -458,7 +480,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         parts.guestKey = key;
         // The truth, from the server (§4.1): everybody watching sees and hears them - and how many that is now
         // Nobody else reads the stage yet (the hosts are not counted): the truth without "0 watching"
-        const truth = audience === null ? '' : (audience === 0 ? t('stage_truth_alone') : t('stage_truth', { watching: tc('stage_watching', audience) }));
+        const truth = audience === null ? '' : truthText(audience, heardOnly);
 
         if (place?.kind === 'asked') {
             parts.promptInvite = place.inviteId;
@@ -496,7 +518,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         }
 
         // Their own microphone off keeps them on the stage (StageGuests): the truth says nobody hears them
-        const words = muted ? t('stage_on_stage_muted') : t('stage_on_stage');
+        const words = standingText(muted, heardOnly);
         parts.guestWords.textContent = audience === null || audience === 0 ? words : `${words} · ${tc('stage_watching', audience)}`;
         const mic = button('', muted ? 'btn-primary' : 'btn-outline-secondary', () => microphone(muted ? 'open' : 'stop'));
         const micIcon = make('i', `bi ${muted ? 'bi-mic-mute-fill' : 'bi-mic-fill'} me-1`);

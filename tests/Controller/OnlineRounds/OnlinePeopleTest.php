@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Results\LiveVideoRemoval;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeople;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Services\RoundStopwatchLiveUpdates;
 use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
@@ -455,6 +456,73 @@ final class OnlinePeopleTest extends WebTestCase
         self::assertFalse($this->isOnOliviasStrip(self::NORA), 'solving another round - no test otherwise');
         self::assertTrue($this->isOnOliviasStrip(self::ARTHUR));
         self::assertTrue($this->staysOnOliviasStrip(self::ARTHUR), 'also on an old answer');
+    }
+
+    /**
+     * A round without the box picture (Unboxed): the others' tables would show it - and who has finished may still take the
+     * Done back and puzzle on. Until the round is over for everybody the page gets nobody's camera but the hosts'
+     */
+    public function testARoundWithoutTheBoxPictureShowsNobodysCameraUntilItIsOver(): void
+    {
+        $this->start();
+        $this->ask(OnlineRoundsFixture::TOKEN_ANONYMOUS);
+        $number = self::string(self::json($this->browser)['identity']);
+        $camera = function (): mixed {
+            $this->forget();
+            self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+            return self::people($this->asOlivia())[self::ARTHUR]['video'];
+        };
+        $this->clock(self::ROUND, 'running', '2026-10-14 11:50:00');
+        $this->database->executeStatement('UPDATE competition_participant_round SET result_seconds = 600 WHERE participant_id = :id AND round_id = :round', ['id' => self::OLIVIA, 'round' => self::ROUND]);
+        self::getContainer()->get(OnlineBoard::class)->forget(self::ROUND);
+        self::assertSame($number, $camera(), 'Olivia has finished, Arthur puzzles: in any other round she sees him - no test otherwise');
+
+        $this->database->executeStatement('UPDATE competition_round SET unboxed = true WHERE id = :id', ['id' => self::ROUND]);
+        self::assertNull($camera(), 'his table shows the picture nobody has');
+        self::assertTrue($this->asOlivia()['camerasAfterRound'] ?? null, 'the page says why nobody is there');
+        $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(self::ROUND);
+        $people = self::getContainer()->get(OnlinePeople::class);
+        self::assertSame($number, array_column($people->forOrganiser($round)['people'], 'video', 'id')[self::ARTHUR], 'the hosts see everybody');
+
+        // One unboxed puzzle of the round is enough
+        $this->database->executeStatement('UPDATE competition_round SET unboxed = false WHERE id = :id', ['id' => self::ROUND]);
+        self::assertSame($number, $camera());
+        self::assertSame(1, $this->database->executeStatement('UPDATE competition_round_puzzle SET unboxed = true WHERE id = (SELECT id FROM competition_round_puzzle WHERE round_id = :id LIMIT 1)', ['id' => self::ROUND]));
+        self::assertNull($camera());
+
+        // A voice stays: heard, without a picture
+        $this->database->insert('live_video_voice', [
+            'id' => Uuid::uuid7()->toString(),
+            'competition_id' => self::EVENT,
+            'scope' => LiveVideoScope::hall($round)->value,
+            'custom_participant_id' => $number,
+            'allowed_at' => '2026-10-14 11:55:00',
+        ]);
+        self::assertSame($number, $camera());
+        $arthur = self::people($this->asOlivia())[self::ARTHUR];
+        self::assertArrayHasKey('cameraConnection', $arthur);
+        self::assertNull($arthur['cameraConnection'], 'none of his connections is a camera');
+        $this->database->executeStatement('DELETE FROM live_video_voice');
+
+        // Her own pair's table is hers
+        $team = Uuid::uuid7()->toString();
+        $this->database->executeStatement("INSERT INTO competition_team (id, round_id, name) VALUES (:id, :round, 'Pair')", ['id' => $team, 'round' => self::ROUND]);
+        $pair = fn (null|string $of) => $this->database->executeStatement('UPDATE competition_participant_round SET team_id = :team WHERE round_id = :round AND participant_id IN (:ids)', ['team' => $of, 'round' => self::ROUND, 'ids' => [self::OLIVIA, self::ARTHUR]], ['ids' => ArrayParameterType::STRING]);
+        $pair($team);
+        self::assertSame($number, $camera());
+        $pair(null);
+        self::assertNull($camera(), 'nobody of hers any more');
+
+        // Over for everybody: seen again, nothing to explain. And before it: a start within a minute counts as running
+        $this->database->executeStatement("UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_stopped_at = '2026-10-14 11:59:00' WHERE id = :id", ['id' => self::ROUND]);
+        self::assertSame($number, $camera());
+        self::assertArrayNotHasKey('camerasAfterRound', $this->asOlivia());
+        $this->database->executeStatement('UPDATE competition_round SET stopwatch_stopped_at = NULL WHERE id = :id', ['id' => self::ROUND]);
+        $this->clock(self::ROUND, 'scheduled', '2026-10-14 12:10:00');
+        self::assertSame($number, $camera(), 'nothing on the tables yet');
+        $this->clock(self::ROUND, 'scheduled', '2026-10-14 12:00:10');
+        self::assertNull($camera());
     }
 
     private function staysOnOliviasStrip(string $participantId): bool

@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Value\LiveVideoIdentity;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
+use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -202,10 +203,13 @@ final class OnlinePeople implements ResetInterface
      * `cameraHostsOnly`: the round until whose end nobody but the hosts sees this person's own camera (AdvanceCamera) -
      * told to them alone, null for everybody else
      *
+     * `camerasAfterRound` (only when it is so): the link's round is without the box picture and not over, so the page has nobody's
+     * table to show yet and says why (LoungeAccess::roundsKeepingCameras())
+     *
      * `asOfMs`: as of when the strip's people are true - the oldest of what they are worked out from, the cached directory
      * and the boards that say who is done (ApiPeopleController sends it as the answer's age)
      *
-     * @return array{people: list<OnlinePerson>, hosts: list<OnlineHost>, self: string, cameraHostsOnly: null|string, stripChangesAtMs: null|int, asOfMs: int}
+     * @return array{people: list<OnlinePerson>, hosts: list<OnlineHost>, self: string, cameraHostsOnly: null|string, camerasAfterRound?: true, stripChangesAtMs: null|int, asOfMs: int}
      */
     public function forParticipant(OnlineAccessContext $access): array
     {
@@ -223,10 +227,11 @@ final class OnlinePeople implements ResetInterface
 
         $answer = $this->forViewer($access->competition->id->toString(), $access->round, $viewer === null ? null : strtolower($viewer), $relations);
         ['met' => $met, 'loungeCameras' => $loungeCameras, 'heard' => $heard] = $this->metBy($self, $access, [...$relations['blocked'], ...$relations['blockers']]);
-        $cameraOff = $this->cameraStaysOffAmong($access, $self);
+        $day = $access->round === null ? null : $this->loungeDays->ofRound($access->round);
+        $cameraOff = $this->cameraStaysOffAmong($access, $self, $day);
         ['people' => $strip, 'changesAtMs' => $stripChangesAtMs, 'boardsAsOfMs' => $boardsAsOfMs] = $this->stripPeopleOf($self, $access);
         $onTheBoard = $this->onTheBoardOf($access);
-        $inTheLounge = $this->inTheLoungeOf($access);
+        $inTheLounge = $this->inTheLoungeOf($access, $day);
         $people = [];
 
         foreach ($answer['people'] as $person) {
@@ -261,6 +266,7 @@ final class OnlinePeople implements ResetInterface
             'hosts' => $answer['hosts'],
             'self' => $self,
             'cameraHostsOnly' => $this->loungeAccess->cameraStaysOffFor($access->participant),
+            ...($this->camerasWaitForTheEnd($access, $day) ? ['camerasAfterRound' => true] : []),
             'stripChangesAtMs' => $stripChangesAtMs,
             'asOfMs' => min($directoryAsOfMs, $boardsAsOfMs ?? $directoryAsOfMs),
         ];
@@ -296,14 +302,8 @@ final class OnlinePeople implements ResetInterface
      *
      * @return array<string, true> by participant id
      */
-    private function inTheLoungeOf(OnlineAccessContext $access): array
+    private function inTheLoungeOf(OnlineAccessContext $access, null|LoungeDay $day): array
     {
-        if ($access->round === null) {
-            return [];
-        }
-
-        $day = $this->loungeDays->ofRound($access->round);
-
         if ($day === null) {
             return [];
         }
@@ -357,15 +357,17 @@ final class OnlinePeople implements ResetInterface
         $ownRounds = $own['rounds'] ?? [];
         $seeEachOther = $access->onlineRound?->participantsSeeEachOther === true;
 
+        $heard = [];
+
         foreach ($this->getOnlinePeople->guestsOnAirOf($roundId) as $guest) {
             $met[$guest] = true;
+            // On air they talk: whose camera stays off is still played
+            $heard[$guest] = true;
         }
 
         // Heard by everybody in the hall (LiveVideoVoices) - by their number of the day (LiveVideoKeys::identityOf())
         $voices = $this->liveVideoVoiceRepository->voicesOf(LiveVideoScope::hall($round)->value);
         $day = LiveVideoScope::day($round);
-
-        $heard = [];
 
         foreach ($people as $row) {
             if (isset($row['numbers'][$day]) && in_array($row['numbers'][$day], $voices, true)) {
@@ -406,22 +408,47 @@ final class OnlinePeople implements ResetInterface
     }
 
     /**
-     * The others of the event whose camera stays off because of a round solved in advance (AdvanceCamera) - the same for
-     * every viewer
+     * The others of the event whose camera stays off: because of a round solved in advance (AdvanceCamera) - the same for
+     * every viewer - or because their round is without the box picture and not over (LoungeAccess::roundsKeepingCameras()):
+     * nobody sees their table, but their pair or team of that very round, whose table it is
      *
      * @return array<string, true> by participant id
      */
-    private function cameraStaysOffAmong(OnlineAccessContext $access, string $self): array
+    private function cameraStaysOffAmong(OnlineAccessContext $access, string $self, null|LoungeDay $day): array
     {
         $off = [];
+        $people = $this->directory->of($access->competition->id->toString())['people'];
+        $keepingCameras = $day === null ? [] : $this->loungeAccess->roundsKeepingCameras($day);
+        $ownTeams = array_find($people, static fn (array $row): bool => $row['id'] === $self)['teams'] ?? [];
 
-        foreach ($this->directory->of($access->competition->id->toString())['people'] as $row) {
-            if ($row['id'] !== $self && $this->advanceCamera->staysOffFor($row) !== null) {
+        foreach ($people as $row) {
+            if ($row['id'] === $self) {
+                continue;
+            }
+
+            $keptBack = array_any(
+                array_intersect($row['rounds'], $keepingCameras),
+                static fn (string $roundId): bool => !isset($ownTeams[$roundId]) || ($row['teams'][$roundId] ?? null) !== $ownTeams[$roundId],
+            );
+
+            if ($keptBack || $this->advanceCamera->staysOffFor($row) !== null) {
                 $off[$row['id']] = true;
             }
         }
 
         return $off;
+    }
+
+    /**
+     * Would the page show the others of the link's round, were it not for the box picture they are without?
+     */
+    private function camerasWaitForTheEnd(OnlineAccessContext $access, null|LoungeDay $day): bool
+    {
+        return $day !== null
+            && $access->round !== null
+            && $access->onlineRound?->participantsSeeEachOther === true
+            && $access->onlineRound->videoEnabled
+            && in_array(strtolower($access->round->id->toString()), $this->loungeAccess->roundsKeepingCameras($day), true);
     }
 
     /**

@@ -3766,6 +3766,24 @@ const scenarios = {
         assert.equal(page.shown.get('videoHostsOnly'), true);
         assert.equal(page.fields.get('videoHostsOnly'), 'video_hosts_only round=Heat 1');
     },
+
+    'a round without the box picture: whoever has finished reads why nobody is there yet - never while puzzling, nor in another round': async () => {
+        const page = videoPage();
+        // The view goes by the clock alone: whoever has finished has a running round, whoever waits a scheduled one
+        const says = (screen, clock, camerasAfterRound) => {
+            const input = { ...pageInput(), state: state({ startedAtMs: START, seeEachOther: true }), screen, view: { screen: clock } };
+            page.page.people.take({ people: [], hosts: [], self: 'a', ...(camerasAfterRound ? { camerasAfterRound } : {}) });
+            page.page.plan(input);
+            page.page.tick();
+
+            return ['videoStripAfterRound', 'videoStripEmpty'].filter((line) => page.shown.get(line) === true);
+        };
+        // One line at a time: the reason, or that no camera is there yet
+        assert.deepEqual(says('finished', 'running', true), ['videoStripAfterRound']);
+        assert.deepEqual(says('running', 'running', true), []);
+        assert.deepEqual(says('waiting', 'scheduled', true), ['videoStripEmpty']);
+        assert.deepEqual(says('finished', 'running', false), ['videoStripEmpty']);
+    },
 };
 
 // The parts of the hosts' row, one shown at a time

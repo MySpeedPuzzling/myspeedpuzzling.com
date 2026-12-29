@@ -44,6 +44,8 @@ that would otherwise be forgotten. Newest section on top.
   letters themselves: they should read `data-letters` / `--letters` of `<html>`
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `large-letters` goes, the pages of online events get the same
 - [ ] In a phone's browser at 200 % the header is wider than the screen, so the whole page scrolls sideways
+- [ ] Letters twice as large on a phone: a window's buttons over the whole width, one under the other, as with normal letters. Every
+      window with a form's end in its foot (`form/_end.html.twig`).
 
 ## Add form - Back finds what was typed (`.claude/rules/features/add-form.md` "Back keeps what was typed", 2026-12-27)
 
@@ -2931,6 +2933,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       leaving white space under 4 rows (app 1.4.0). Promised to an Android beta tester (MSP #764, follow-up F398).
 - [ ] The rest of that promise (GitHub #1179, part 3; MSP #764, F398): a larger widget builds on what the smaller one
       shows, and a stopwatch shortcut that starts with scanning the puzzle.
+- [ ] A library with many puzzles (1,500 and more) opens and scrolls fast, and the window for moving puzzles stands still.
+      Promised to a player (MSP #808, follow-up F418): the window ships with this change, the short lists follow.
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

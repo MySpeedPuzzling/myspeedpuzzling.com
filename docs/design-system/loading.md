@@ -10,7 +10,8 @@ again" at once. In code: `_loading.html.twig` + `loading_place_controller.js`; t
 
 - The shapes are the real rows' own boxes with `ls-bar`, `ls-block` and `ls-face` in them, so nothing jumps. Headings stay above them.
 - A window somebody opened (the bell, a player's card, the line-up sheet) shows the shapes from the start: `ls-now` on the place.
-- The page's own window (`modal-frame`) opens with its content, or after 300 ms with shapes: a title, three lines, a button and a real
+- A window its button knows opens with the tap, in its own form ([a window that stands still](windows.md#a-window-that-stands-still)).
+- Any other window of the page (`modal-frame`) opens with its content, or after 300 ms with shapes: a title, three lines, a button and a real
   ×. Until then what was tapped answers: it stays pressed (the whole row, or the button of a menu that closed) and a second tap does
   nothing. No wheel on it. "Try again" after ten seconds drops the first request.
 - A screen reader hears one "Loading" and the words after a failure. "Try again" is a button, 44 px (48 px on Android).

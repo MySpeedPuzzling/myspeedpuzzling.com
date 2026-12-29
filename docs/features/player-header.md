@@ -70,6 +70,8 @@ own ("Add a time", "Reveal it"), and a followed player's star is the filled one.
   `<main>` - never a second one (the lesson of Home's chips, `HomeFeedOneClipTest`).
 - **In a window lower than 26em it does not stay** (`min-height: 26em`, in the styles and the script): it would take half of a phone
   held sideways (about 200 of 390 px), or of one whose browser has letters of 200 %. No other bar comes then, and the height it tells is 0.
+  Not while a window is open: the keyboard of the Android app makes the page that low too, and the row behind the window went and
+  came back. It keeps what it did when the window opened (`is-kept`).
 - **"Member" is there whole or not at all**: what does not fit beside the code wraps with its dot out of the one line. It stays in the
   page for a screen reader.
 - **A hidden private profile has no tabs** and so no line under it: it gets the thin line while the page runs under it.

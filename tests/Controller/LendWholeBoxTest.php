@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\PuzzleBoxSeeding;
+use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\RowMenus;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -22,6 +23,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final class LendWholeBoxTest extends WebTestCase
 {
+    use QueryCountAssertions;
+
     private const string PLAYER = PlayerFixture::PLAYER_WITH_STRIPE;
     private const array WINDOW = ['HTTP_TURBO_FRAME' => 'modal-frame'];
     private const array STREAM = self::WINDOW + ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml'];
@@ -79,6 +82,26 @@ final class LendWholeBoxTest extends WebTestCase
 
         // The page of its own asks the same
         self::assertSame(['', $boxId], $this->browser->request('GET', '/en/lend/' . self::HOME_1)->filter('main input[name="box"]')->extract(['value']));
+    }
+
+    /**
+     * The boxes of the puzzle are one statement for everybody with a membership; only with a box come the player's statuses
+     */
+    public function testWhatTheQuestionCosts(): void
+    {
+        $cost = function (string $url): int {
+            $this->window($url);
+            $this->startCountingQueries($this->browser);
+            $this->window($url);
+
+            return $this->queryCount($this->browser);
+        };
+        $without = array_map($cost, ['/en/lend/' . self::HOME_1, '/en/borrow/' . self::HOME_1]);
+        $this->box([self::HOME_1, self::HOME_2, self::LENT]);
+        $with = array_map($cost, ['/en/lend/' . self::HOME_1, '/en/borrow/' . self::HOME_1]);
+
+        self::assertSame([8, 8], $without);
+        self::assertSame([9, 9], $with);
     }
 
     public function testNoQuestionWhenNoOtherPuzzleOfTheBoxCanGo(): void

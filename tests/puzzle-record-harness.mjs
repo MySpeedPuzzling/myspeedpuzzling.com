@@ -1,5 +1,5 @@
 // Runs the real puzzle_record_controller.js and same_box_controller.js (with the real @hotwired/stimulus) in jsdom on the form the
-// server rendered, for tests/Controller/Admin/PuzzleBoxChangeReviewTest.php. Input: the form and what is typed or pressed; answer:
+// server rendered, for PuzzleBoxChangeReviewTest and PuzzleChangeRequestControllerTest (tests/Controller/Admin/). Input: the form and what is typed or pressed; answer:
 // what the form says before and after each step.
 
 import { createRequire, registerHooks } from 'node:module';
@@ -39,11 +39,11 @@ function says() {
     const kept = [...summary.querySelectorAll('p')].map(words).find((line) => line.startsWith('Proposed, but not applied:'));
 
     return {
-        save: !document.querySelector('[data-puzzle-record-target="save"]').disabled,
+        save: document.querySelector('[data-puzzle-record-target="save"]')?.disabled !== true,
         changes: items.length > 0 ? items : words(summary),
         kept: kept === undefined ? null : kept.replace('Proposed, but not applied: ', ''),
         tiles: [...document.querySelectorAll('[data-tile] [data-role="badge"]')].map(words),
-        group: words(document.querySelector('[data-role="group-badge"]')),
+        group: document.querySelector('[data-role="group-badge"]')?.textContent.trim() ?? null,
     };
 }
 

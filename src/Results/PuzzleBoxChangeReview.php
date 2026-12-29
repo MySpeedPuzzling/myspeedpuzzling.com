@@ -50,6 +50,8 @@ readonly final class PuzzleBoxChangeReview
         public array $others = [],
         public null|DateTimeImmutable $splitAt = null,
         public null|DateTimeImmutable $decidedAt = null,
+        // Null when it closed by itself, or the account is gone
+        public null|string $decidedBy = null,
         public null|string $rejectionReason = null,
         public null|PuzzleBoxChangeOutdatedReason $outdatedReason = null,
         public bool $approvedWithChanges = false,

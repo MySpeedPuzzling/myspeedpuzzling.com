@@ -59,9 +59,10 @@
                             {{- review.box.puzzlesCount }} puzzles &bull; <a href="{{ path('admin_puzzle_box_edit', {boxId: review.boxId}) }}" target="_blank">Edit box</a>
                         </p>
                     {% endif %}
+                    {% if review.box is null and review.boxExists %}<p class="mb-0 small"><a href="{{ path('admin_puzzle_box_edit', {boxId: review.boxId}) }}" target="_blank">Edit box</a></p>{% endif %}
                     <p class="mb-0 text-muted small text-break" data-role="suggested-by">
                         Suggested by {% if review.reporterId is not null %}{{ macros.player(review.reporterId, review.reporterName, review.reporterCode) }}{% else %}a player whose account is gone{% endif %}
-                        <time datetime="{{ review.submittedAt|date('c') }}" title="{{ review.submittedAt|format_datetime('medium', 'medium') }} UTC">{{ review.submittedAt|ago }}</time>
+                        &bull; <time datetime="{{ review.submittedAt|date('c') }}" title="{{ review.submittedAt|format_datetime('medium', 'medium') }} UTC">{{ review.submittedAt|ago }}</time>
                     </p>
                 </div>
             </div>
@@ -165,7 +166,7 @@
                     <span class="form-label fw-semibold mb-0">Puzzles</span>
                     <span class="badge {{ review.isAboutPuzzles ? 'bg-warning text-dark' : 'd-none' }}" data-role="group-badge">{{ review.isAboutPuzzles ? 'Proposed' }}</span>
                 </div>
-                <p class="small text-muted mb-2">Tap a picture to leave it out. The numbers put them in order.</p>
+                {% if not locked %}<p class="small text-muted mb-2">Tap a picture to leave it out. The numbers put them in order.</p>{% endif %}
                 <ul class="same-box-tiles is-large" data-same-box-target="list">
                     {% for place in review.changedFirst(editor.places) %}
                         {% if editor.puzzles[place.puzzleId] is defined %}
@@ -209,7 +210,7 @@
                             <li><a href="{{ path('admin_puzzle_box_change', {changeRequestId: other.id}) }}">{{ other.lines|join(', ') }}</a> <span class="text-muted">· {{ other.submittedAt|ago }}</span></li>
                         {% endfor %}
                     </ul>
-                    Saving this one changes only what it proposes and what you edit. The others stay waiting.
+                    {% if not locked %}Saving this one changes only what it proposes and what you edit. The others stay waiting.{% endif %}
                 </div>
             {% endif %}
 
@@ -249,5 +250,5 @@
     {% if review.rejectionReason is not null %}
         <div class="alert alert-danger text-break" data-role="reason"><strong>Declined, because:</strong><br>{{ review.rejectionReason|nl2br }}</div>
     {% endif %}
-    {% if review.decidedAt is not null %}<p class="small text-muted">{{ review.decidedAt|ago }}</p>{% endif %}
+    {% if review.decidedAt is not null %}<p class="small text-muted" data-role="reviewed">{{ review.outdatedReason is not null ? 'Closed' : 'Reviewed by ' ~ (review.decidedBy ?? 'a moderator whose account is gone') ~ ' •' }} {{ review.decidedAt|ago }}</p>{% endif %}
 {% endblock %}

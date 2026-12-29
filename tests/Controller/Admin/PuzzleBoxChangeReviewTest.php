@@ -147,6 +147,23 @@ final class PuzzleBoxChangeReviewTest extends WebTestCase
         ], $steps);
     }
 
+    /**
+     * The language of the main name, or another name alone, is something of the suggestion too
+     */
+    public function testTheScriptKnowsAnotherNameAlone(): void
+    {
+        $id = $this->suggest($this->box(), name: 'Happy Days', others: [new PuzzleName('Glückliche Tage', 'de')]);
+
+        $steps = ScriptHarnessProcess::run(__DIR__ . '/../../puzzle-record-harness.mjs', [
+            'html' => $this->asModerator($this->url($id))->filter('form[data-controller~="puzzle-record"]')->outerHtml(),
+            'steps' => [['type' => ['[data-names-editor-target="row"] [data-role="name"]', '']], ['type' => ['[name="names[name]"]', 'Happy Days 6']]],
+        ]);
+
+        self::assertIsArray($steps);
+        // The main name was not suggested: changing it is an own edit and no part of the suggestion
+        self::assertSame([true, false, false], array_column($steps, 'save'));
+    }
+
     public function testInABigBoxTheChangedPuzzlesComeFirstAndTheBoxKeepsItsOrder(): void
     {
         /** @var list<string> $puzzleIds */
@@ -184,6 +201,8 @@ final class PuzzleBoxChangeReviewTest extends WebTestCase
         self::assertCount(0, $decided->filter('[data-controller~="puzzle-record"], #declineModal'));
         self::assertStringContainsString('Approved with changes', $decided->text());
         self::assertStringContainsString('6 puzzles inside', $decided->filter('[data-role="went-in"]')->text());
+        self::assertStringStartsWith('Reviewed by ' . PlayerFixture::PLAYER_WITH_FAVORITES_NAME . ' • ', $decided->filter('[data-role="reviewed"]')->text());
+        self::assertCount(1, $decided->filter('a[href="/admin/puzzle-boxes/box/' . $boxId . '"]'), 'a mistake is repaired from here');
     }
 
     /**
@@ -237,6 +256,7 @@ final class PuzzleBoxChangeReviewTest extends WebTestCase
         $page = $this->browser->followRedirect();
         self::assertStringContainsString('Is it a new edition?', $page->filter('[data-role="with-the-team"]')->text());
         self::assertCount(1, $page->filter('fieldset[disabled][data-role="locked-review"]'));
+        self::assertStringNotContainsString('Tap a picture', $page->text(), 'nothing is said about what cannot be done');
         self::assertCount(0, $page->filter('#declineModal, [data-role="not-sure"], [data-puzzle-record-target="save"]'));
         self::assertCount(1, $this->asModerator('/admin/puzzle-boxes')->filter('[data-testid="box-change"] [data-role="with-the-team-badge"]'));
         self::assertCount(1, $this->asModerator('/admin/escalations')->filter('a[href="' . $this->url($id) . '"]'));

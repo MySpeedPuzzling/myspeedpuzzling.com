@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\PuzzleBoxes;
 
 use SpeedPuzzling\Web\Entity\PuzzleBoxChangeRequest;
 use SpeedPuzzling\Web\Exceptions\PuzzleBoxChangeRequestNotFound;
+use SpeedPuzzling\Web\Query\GetModerationItemDecision;
 use SpeedPuzzling\Web\Query\GetPuzzleBoxChanges;
 use SpeedPuzzling\Web\Query\GetPuzzleBoxForEditing;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
@@ -14,6 +15,7 @@ use SpeedPuzzling\Web\Repository\PuzzleBoxRepository;
 use SpeedPuzzling\Web\Results\PuzzleBoxChangeReview;
 use SpeedPuzzling\Web\Results\PuzzleBoxOtherChange;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
+use SpeedPuzzling\Web\Value\EscalationSubject;
 use SpeedPuzzling\Web\Value\PuzzleBoxNames;
 use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
 use SpeedPuzzling\Web\Value\PuzzleBoxProposal;
@@ -35,6 +37,7 @@ readonly final class PuzzleBoxChangeReviews
         private PuzzleBoxChangeRequests $changeRequests,
         private GetPuzzleBoxForEditing $getPuzzleBoxForEditing,
         private GetPuzzleOverview $getPuzzleOverview,
+        private GetModerationItemDecision $getModerationItemDecision,
     ) {
     }
 
@@ -124,6 +127,7 @@ readonly final class PuzzleBoxChangeReviews
             lines: self::lines($proposal, $names, $this->puzzlesOf([$proposal])),
             wentInLines: $wentIn !== null ? $this->wentInLines($wentIn) : [],
             decidedAt: $request->decidedAt,
+            decidedBy: $this->getModerationItemDecision->of(EscalationSubject::PuzzleBoxChange, $request->id->toString(), false)?->deciderLabel(),
             rejectionReason: $request->rejectionReason,
             outdatedReason: $request->outdatedReason,
             approvedWithChanges: $wentIn !== null && $wentIn->withChanges,

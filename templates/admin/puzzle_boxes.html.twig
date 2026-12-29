@@ -22,7 +22,7 @@
                                 {%- if row_escalation is not null and row_escalation.isOpen() %} <span class="badge bg-dark align-middle" data-role="with-the-team-badge">With the team</span>
                                 {%- elseif row_escalation is not null %} <span class="badge bg-info text-dark align-middle">Back from the team</span>{% endif %}
                                 {{- include('admin/_moderation_presence_badge.html.twig', {names: presence[change.id|lower] ?? []}) }}</span>
-                            <span class="d-block small text-muted text-break">Change of a box &bull; {{ change.reporter is not null ? 'Suggested by ' ~ change.reporter : 'Suggested by a player whose account is gone' }} {{ change.submittedAt|ago }}</span>
+                            <span class="d-block small text-muted text-break">Change of a box &bull; {{ change.reporter is not null ? 'Suggested by ' ~ change.reporter : 'Suggested by a player whose account is gone' }} &bull; {{ change.submittedAt|ago }}</span>
                         </span>
                         <i class="bi bi-chevron-right text-muted flex-shrink-0" aria-hidden="true"></i>
                     </a>

@@ -87,7 +87,7 @@ jobs:
                   convert -list delegate > im-delegates.txt
                   convert -list policy > im-policy.txt
                   ldd "$(find /usr/lib -path '*coders*' -name heic.so | head -1)" | grep -i heif | sed 's/ (0x.*//' > heic-coder-ldd.txt
-                  { node --version; npm --version; composer --version 2>/dev/null | head -1; sentry-cli --version; brotli --version; zstd --version | head -1; git --version; heif-info --version; php -v | head -1; frankenphp version; curl --version | head -1; } > versions.txt 2>&1
+                  { node --version; npm --version; composer --version 2>/dev/null | head -1; sentry-cli --version; brotli --version; zstd --version | head -1; git --version; (heif-info --version || true); php -v | head -1; frankenphp version; curl --version | head -1; } > versions.txt 2>&1
                   fc-list | sort > fc-list.txt
                   for f in sans-serif serif monospace "Noto Sans CJK JP" DejaVu; do echo "$f => $(fc-match "$f")"; done > fc-match.txt
                   dpkg-query -Wf '${Package}\n' | grep -i -E 'font|magick|heif|rsvg|cairo|pango|freetype|harfbuzz|png|jpeg|webp|tiff|ghostscript|poppler|inkscape|wkhtml|icu' | sort > image-font-pkgs.txt

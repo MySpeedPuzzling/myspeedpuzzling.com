@@ -354,6 +354,13 @@ html.platform-android .dropdown-menu.action-list[popover] {
     }
 }
 
+// The window opened by a line of the list takes over its dim as it is (list_dim.js): in full at once, whatever movement the dim of
+// that window has of its own (_sheet.scss in the apps, Bootstrap's elsewhere)
+body.dim-stays > .modal-backdrop {
+    transition: none !important;
+    animation: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .dropdown-menu.action-list[popover],
     .dropdown-menu.action-list[popover][data-closing],

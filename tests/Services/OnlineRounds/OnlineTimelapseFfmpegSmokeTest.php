@@ -55,7 +55,9 @@ final class OnlineTimelapseFfmpegSmokeTest extends TestCase
         for ($frame = 0; $frame < 45; $frame++) {
             $image = imagecreatetruecolor(320, 180);
             self::assertNotFalse($image);
-            imagefilledrectangle($image, $frame * 7, 40, $frame * 7 + 30, 140, (int) imagecolorallocate($image, 230, 120, 60));
+            imagefilledrectangle($image, $frame * 7, 60, $frame * 7 + 30, 140, (int) imagecolorallocate($image, 230, 120, 60));
+            // Stays in place: its colour is looked up in the video
+            imagefilledrectangle($image, 140, 20, 180, 50, (int) imagecolorallocate($image, 230, 120, 60));
             ob_start();
             imagejpeg($image, null, 80);
             $jpeg = (string) ob_get_clean();
@@ -92,6 +94,7 @@ final class OnlineTimelapseFfmpegSmokeTest extends TestCase
             /** @var array{streams: list<array{codec_name: string, width: int, height: int, pix_fmt: string}>, format: array{duration: string}} $info */
             $info = json_decode($probe->getOutput(), true, flags: JSON_THROW_ON_ERROR);
             self::assertSame(['codec_name' => 'h264', 'width' => 1280, 'height' => 720, 'pix_fmt' => 'yuv420p'], $info['streams'][0]);
+            self::assertColourKept($composition->outputPath, $this->directory . '/frame.png');
             self::assertEqualsWithDelta($composition->durationMs / 1000, (float) $info['format']['duration'], 0.3);
         }
     }
@@ -142,5 +145,21 @@ final class OnlineTimelapseFfmpegSmokeTest extends TestCase
         $this->expectExceptionMessage('ffmpeg');
 
         new ProcessOnlineTimelapseFfmpeg('ffmpeg')->run(['-hide_banner', '-nostdin', '-loglevel', 'error', '-y', '-f', 'mjpeg', '-i', OnlineTimelapseComposer::FRAMES_FILE, OnlineTimelapseComposer::OUTPUT_FILE], $this->directory, 60);
+    }
+
+    /**
+     * The colours come out as they were taken - a wrong colour range washes them out or makes them too strong
+     */
+    private static function assertColourKept(string $video, string $frame): void
+    {
+        new Process(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-ss', '1', '-i', $video, '-frames:v', '1', $frame])->mustRun();
+        $image = imagecreatefrompng($frame);
+        self::assertNotFalse($image);
+        // The middle of the rectangle that stays: 160×35 in a 320×180 frame, four times as large in the video
+        $colour = imagecolorsforindex($image, (int) imagecolorat($image, 640, 140));
+
+        self::assertEqualsWithDelta(230, $colour['red'], 6);
+        self::assertEqualsWithDelta(120, $colour['green'], 6);
+        self::assertEqualsWithDelta(60, $colour['blue'], 6);
     }
 }

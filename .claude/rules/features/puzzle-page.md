@@ -104,6 +104,8 @@ card. A tap opens it in other people's libraries, the lists of results, on Home 
 - The puzzle's page only, as a CSS background: one `<img>` of the puzzle stays the preview candidate, no extra statement.
 - Without its own box picture a puzzle in exactly one box shows that box's (`SharedBoxPicture`), never a copy.
 - A box picture is replaced **in its row** (`replaceWith()`): Doctrine inserts before it deletes, the one-box index would break.
+- **A suggested picture has four answers** (`PictureAnswer`): fixed order = keys 1-4, no coral. An answer is a pair of main and
+  box choice; the log's `details.image` keeps its three old words, `tools/puzzle-vision` refuses any other.
 - Without a main picture a photo of the box becomes the main one (`PuzzleRecordValues::withBoxPhotoAsOnlyPicture()`).
 - Not in `PuzzleRecordVersion`: the form sends which one it showed (`BoxPictureChange::$shown`).
 - File names are random, files of replaced ones stay (the history and merges name them).

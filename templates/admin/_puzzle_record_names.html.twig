@@ -28,7 +28,7 @@
      data-label="Names"
      data-current="{{ current|json_encode }}"
      {% if proposed is not null %}data-proposed="{{ proposed|json_encode }}"{% endif %}>
-    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
         <span class="form-label fw-semibold mb-0">Names</span>
         <span class="badge {{ proposed is not null ? 'bg-warning text-dark' : 'd-none' }}" data-role="badge">{{ proposed is not null ? 'Proposed' }}</span>
     </div>

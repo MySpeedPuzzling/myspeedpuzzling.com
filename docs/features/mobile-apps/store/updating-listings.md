@@ -70,8 +70,8 @@ never on the feature graphic):
 | `tools/store-assets/slides.json` slide 8 (6 locales) → the rendered slide | solve times |
 | storyboard.md, launch-plan.md (drafts) | as written there |
 
-Each locale writes them its own way: en/ja `590,000`, cs/fr `590 000` (a no-break or narrow no-break space is fine and
-is kept), de/es `590.000`. Type a number exactly as `numbers.json` has it, in the locale's format - the script finds
+Every locale writes them as the site does (`src/Value/PlainNumber.php`): never a comma or a dot between the thousands,
+`49000`, from 100000 on with a no-break space, `590 000`. Type a number exactly as `numbers.json` has it, in that format - the script finds
 and replaces only those.
 
 ```sh

@@ -44,6 +44,14 @@ readonly final class OauthIdentityRepository
             ]);
     }
 
+    /**
+     * @return list<OauthIdentity>
+     */
+    public function findAllForUserAccount(UserAccount $userAccount): array
+    {
+        return $this->entityManager->getRepository(OauthIdentity::class)->findBy(['userAccount' => $userAccount]);
+    }
+
     public function countForUserAccount(UserAccount $userAccount): int
     {
         $count = $this->entityManager->createQueryBuilder()

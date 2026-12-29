@@ -8,8 +8,8 @@ use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\FormData\PuzzleRecordFormData;
 use SpeedPuzzling\Web\Query\GetManufacturers;
 use SpeedPuzzling\Web\Value\BoxPictureChoice;
+use SpeedPuzzling\Web\Value\PictureAnswer;
 use SpeedPuzzling\Web\Value\PuzzleBoxPhoto;
-use SpeedPuzzling\Web\Value\PuzzleImageChoice;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -36,7 +36,7 @@ final class PuzzleRecordFormType extends AbstractType
     }
 
     /**
-     * @param array{has_proposed_image: bool, with_artists: bool, artists_shown_marker: bool, with_box_picture: bool} $options
+     * @param array{picture_answers: list<PictureAnswer>, with_artists: bool, artists_shown_marker: bool, with_box_picture: bool} $options
      */
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
@@ -95,16 +95,16 @@ final class PuzzleRecordFormType extends AbstractType
         }
 
         // Without a proposed image there is nothing to choose - the current one stays unless a photo is uploaded
-        if ($options['has_proposed_image']) {
-            $builder->add('image', EnumType::class, [
-                'class' => PuzzleImageChoice::class,
-                'choices' => [PuzzleImageChoice::Keep, PuzzleImageChoice::Proposed],
-                'choice_label' => static fn (PuzzleImageChoice $choice): string => match ($choice) {
-                    PuzzleImageChoice::Proposed => 'Proposed by the player',
-                    default => 'Keep current',
-                },
-                'expanded' => true,
-            ]);
+        // (their words: templates/admin/_picture_answer.html.twig)
+        if ($options['picture_answers'] !== []) {
+            $builder
+                ->add('image', EnumType::class, [
+                    'class' => PictureAnswer::class,
+                    'choices' => $options['picture_answers'],
+                    'choice_label' => false,
+                    'expanded' => true,
+                ])
+                ->add('boxPictureShown', HiddenType::class, ['required' => false]);
         }
     }
 
@@ -182,7 +182,8 @@ final class PuzzleRecordFormType extends AbstractType
         $resolver->setDefaults([
             'data_class' => PuzzleRecordFormData::class,
             'translation_domain' => false,
-            'has_proposed_image' => false,
+            // What may become of a change request's picture (PuzzleChangeRequestOverview::pictureAnswers()), none without one
+            'picture_answers' => [],
             'with_artists' => false,
             // ArtistPickerType::addShownMarker() - the change request review
             'artists_shown_marker' => false,
@@ -190,7 +191,7 @@ final class PuzzleRecordFormType extends AbstractType
             'with_box_picture' => false,
         ]);
 
-        $resolver->setAllowedTypes('has_proposed_image', 'bool');
+        $resolver->setAllowedTypes('picture_answers', PictureAnswer::class . '[]');
         $resolver->setAllowedTypes('with_artists', 'bool');
         $resolver->setAllowedTypes('artists_shown_marker', 'bool');
         $resolver->setAllowedTypes('with_box_picture', 'bool');

@@ -26,6 +26,8 @@ enum NotificationType: string
 
     // Puzzle report notifications
     case PuzzleChangeRequestApproved = 'PuzzleChangeRequestApproved';
+    // Approved, and the proposed picture became the box picture, not the main one (docs/features/puzzle-pictures.md)
+    case PuzzleChangeRequestPictureIsBox = 'PuzzleChangeRequestPictureIsBox';
     case PuzzleChangeRequestRejected = 'PuzzleChangeRequestRejected';
     // The puzzle has everything it proposed already - another suggestion, an edit or a merge (OutdatedPuzzleRequests);
     // in-app only, nobody judged it

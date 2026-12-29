@@ -66,7 +66,7 @@ final class CopyRoundPuzzlesControllerTest extends WebTestCase
         self::assertStringContainsString('2 puzzles Pick 1 of 2', $list->filter('[data-copy-puzzles-what]')->text());
         self::assertStringContainsString('Lantern Street Puzzle League', $list->filter('[data-copy-puzzles-form] .mng-section-help')->text());
         $row = $list->filter('[data-copy-night="' . $replaced . '"]')->text();
-        self::assertStringContainsString('Tue, 20 Oct · Tuesday', $row);
+        self::assertStringContainsString('Tue 20 Oct · Tuesday', $row);
         self::assertStringContainsString("Week\u{A0}1", $row);
         self::assertStringContainsString('Has 3 puzzles. They would be replaced.', $row);
         self::assertStringContainsString('No puzzles yet', $list->filter('[data-copy-night="' . $empty . '"]')->text());
@@ -120,7 +120,7 @@ final class CopyRoundPuzzlesControllerTest extends WebTestCase
         $this->makeSecret($this->season->rounds['Tuesday'][1], PuzzleFixture::PUZZLE_500_03);
         $this->submit($this->browser->request('GET', '/en/manage-round-puzzles/' . $this->from . '/copy'), [$kept, $this->season->rounds['Tuesday'][1]]);
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('is still secret on Tue, 20 Oct · Tuesday and would be replaced.', $this->browser->getCrawler()->filter('[data-copy-puzzles-error]')->text());
+        self::assertStringContainsString('is still secret on Tue 20 Oct · Tuesday and would be replaced.', $this->browser->getCrawler()->filter('[data-copy-puzzles-error]')->text());
 
         // One of this night: no list at all
         $this->makeSecret($this->from, PuzzleFixture::PUZZLE_500_01);

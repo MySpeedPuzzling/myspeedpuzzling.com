@@ -6,13 +6,13 @@
 "widget.puzzlers" = "人のパズラー";
 "widget.pieces" = "ピース";
 "widget.fastest" = "今日の最速";
-"widget.fastest_pieces %lld" = "%lldピース";
+"widget.fastest_pieces %@" = "%@ピース";
 "widget.latest" = "たった今完成";
 "widget.quiet" = "まだ静かです。今日最初の記録を追加しよう！";
 "widget.unavailable" = "接続できません。数字は自動で戻ります。";
 "widget.all_time %@" = "MySpeedPuzzlingで完成したパズル：%@";
 "widget.most_solved" = "今日いちばん完成";
-"widget.solved_times %lld" = "%lld回完成";
+"widget.solved_times %@" = "%@回完成";
 
 /* The quick-add widget (widget.md "Quick-add widget"); the actions' words as the app's quick actions */
 "quickadd.name" = "クイック追加";
@@ -36,9 +36,9 @@
 "stats.waiting" = "数字を準備しています。";
 
 /* The Puzzlers I follow widget (widget.md "Puzzlers I follow on iOS"); the pieces count is widget.fastest_pieces */
-"following.name" = "フォロー中のパズラー";
-"following.description" = "フォロー中のパズラーの最新タイム。";
+"following.name" = "フォロー中の人";
+"following.description" = "フォロー中の人の最新タイム。";
 "following.short" = "フォロー中";
-"following.empty" = "フォロー中のパズラーの新しい記録はまだありません。";
-"following.signed_out" = "アプリを開いてサインインすると、フォロー中のパズラーがここに表示されます。";
+"following.empty" = "フォロー中の人の新しい記録はまだありません。";
+"following.signed_out" = "アプリを開いてサインインすると、フォロー中の人がここに表示されます。";
 "following.waiting" = "最新タイムを準備しています。";

@@ -1,20 +1,22 @@
 {#
-    The image card of a puzzle's record (see _puzzle_record_fields): keep the current image / the proposed one, or
-    drop a new photo - used instead of either, kept on a refused submit by FormPhotoStash and cropped with
+    The image card of a puzzle's record (see _puzzle_record_fields): what becomes of the proposed picture (the answers of
+    PictureAnswer, as on a card of the picture review), or drop a new photo - used instead, kept on a refused submit by FormPhotoStash and cropped with
     image-editor like on the add form. The card carries image-editor itself, so a form only declares puzzle-record.
 
     Required variables: form (with puzzlePhoto, optionally image), current_image, proposed_image (null without
     one), kept_photo
+    With a proposed image also: request (PuzzleChangeRequestOverview)
     Optional: others (list of OtherProposal: other waiting pictures) - small beside the proposed one, each opens big
 #}
 {% import 'admin/_puzzle_macros.html.twig' as macros %}
 {% set image_proposed = proposed_image is not null %}
 {% set others = image_proposed ? others|default([]) : [] %}
+{% set answers = image_proposed ? request.pictureAnswers() : [] %}
 <div class="border rounded-3 p-3 mb-3 shadow-sm {{ image_proposed ? 'border-2 border-warning' : '' }}"
      data-puzzle-record-target="field"
      data-label="Image"
      data-current="keep"
-     {% if image_proposed %}data-proposed="proposed"{% endif %}
+     {% if image_proposed %}data-proposed="proposed" data-proposed-other-ways="proposed_old_is_box proposed_is_box"{% endif %}
      data-controller="image-editor"
      data-image-editor-title-value="{{ 'image_editor.title'|trans }}"
      data-image-editor-rotate-left-value="{{ 'image_editor.rotate_left'|trans }}"
@@ -22,27 +24,22 @@
      data-image-editor-cancel-value="{{ 'forms.cancel'|trans }}"
      data-image-editor-apply-value="{{ 'image_editor.apply'|trans }}"
      data-image-editor-edit-value="{{ 'forms.edit'|trans }}">
-    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
         <span class="form-label fw-semibold mb-0">Image</span>
         <span class="badge {{ image_proposed ? 'bg-warning text-dark' : 'd-none' }}" data-role="badge">{{ image_proposed ? 'Proposed' }}</span>
     </div>
 
     <div class="row g-2 gallery">
         {% if form.image is defined %}
-            {% for choice in form.image %}
-                {% set proposed_choice = choice.vars.value == 'proposed' %}
-                <div class="{{ others is empty ? 'col-6' : (proposed_choice ? 'col-6 col-sm-4' : 'col-12 col-sm-4') }}">
-                    <div class="border rounded-3 p-2 h-100 {{ proposed_choice ? 'bg-warning bg-opacity-10' }}"
-                         data-role="image-option{{ proposed_choice ? ' proposed-value' }}">
-                        {{ form_widget(choice, {attr: {'data-action': 'change->puzzle-record#imageChosen'}}) }}
-                        <div class="mt-2">
-                            {{ proposed_choice
-                                ? macros.thumbnail(proposed_image, 'Proposed image')
-                                : macros.thumbnail(current_image, 'Current image') }}
-                        </div>
-                    </div>
-                </div>
-            {% endfor %}
+            {% set side_class = others is empty ? 'col-6' : 'col-6 col-sm-4' %}
+            <div class="{{ side_class }}" data-role="current-picture">
+                <div class="small text-muted mb-1">Now</div>
+                {{ macros.thumbnail(current_image, 'Current image') }}
+            </div>
+            <div class="{{ side_class }}" data-role="proposed-picture proposed-value">
+                <div class="small text-muted mb-1">Proposed</div>
+                {{ macros.thumbnail(proposed_image, 'Proposed image') }}
+            </div>
             {% for other in others %}
                 <div class="col-6 col-sm-4">
                     <div class="border rounded-3 p-2 h-100" data-role="other-proposal">
@@ -52,6 +49,21 @@
                     </div>
                 </div>
             {% endfor %}
+            <div class="col-12">
+                {{ include('admin/_picture_box_now.html.twig', {request: request}, with_context = false) }}
+                {# Always the one this page shows - also when the form comes back because somebody changed it meanwhile #}
+                <input type="hidden" name="{{ field_name(form.boxPictureShown) }}" value="{{ request.puzzleBoxImage }}">
+                {% do form.boxPictureShown.setRendered() %}
+                <div class="picture-answers mt-3" role="radiogroup" aria-label="How should it be?" data-role="image-option">
+                    {% for choice in form.image %}
+                        <label class="picture-answer">
+                            {{ form_widget(choice, {attr: {'data-action': 'change->puzzle-record#imageChosen click->puzzle-record#imageChosen'}}) }}
+                            {{ include('admin/_picture_answer.html.twig', {answer: answers[loop.index0], request: request}, with_context = false) }}
+                        </label>
+                    {% endfor %}
+                </div>
+                {{ form_errors(form.image) }}
+            </div>
         {% else %}
             <div class="col-12 col-sm-6">
                 <div class="border rounded-3 p-2 h-100" data-role="image-option">
@@ -74,7 +86,7 @@
                 <span class="file-drop-message" data-kept-photo-target="message">{{ kept_photo is not null ? kept_photo.fileName : 'forms.drop_file'|trans }}</span>
                 {{ form_widget(form.puzzlePhoto, {attr: {class: 'file-drop-input', accept: 'image/*'}}) }}
                 <button type="button" class="file-drop-btn btn btn-outline-primary btn-sm">{{ 'forms.choose_file'|trans }}</button>
-                <div class="small text-muted mt-2">A new image is used instead {{ form.image is defined ? 'of both above' : 'of the current one' }}.</div>
+                <div class="small text-muted mt-2">{{ form.image is defined ? 'Or a photo of your own: it becomes the main picture, whatever is picked above.' : 'A new image is used instead of the current one.' }}</div>
                 {{ include('photo_stash/_kept_photo_input.html.twig', {photo: kept_photo, field: 'puzzlePhoto'}) }}
             </div>
             {{ form_errors(form.puzzlePhoto) }}

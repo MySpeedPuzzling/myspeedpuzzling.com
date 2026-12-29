@@ -378,6 +378,28 @@ free_trial_ending:
         <p>Wenn er sich als nützlich erwiesen hat, kannst du auf der <a href="%membershipUrl%">Mitgliedschaftsseite</a> Mitglied werden. Abonniere vor dem Ende des Tests und die verbleibenden Tage bleiben dir erhalten - deine erste Zahlung kommt erst danach.</p>
         <p>Wie auch immer du dich entscheidest - danke fürs Ausprobieren und viel Spaß beim Puzzeln!</p>
 
+email_changed:
+    subject: "Die E-Mail-Adresse deines MySpeedPuzzling-Kontos wurde geändert"
+    preheader: "Das warst nicht du? Du kannst deine Adresse 7 Tage lang wiederherstellen."
+    title: "Deine E-Mail-Adresse wurde geändert"
+    content: |
+        <p>Die E-Mail-Adresse deines MySpeedPuzzling-Kontos wurde von <strong>%old%</strong> auf <strong>%new%</strong> geändert (%changedAt%). Ab jetzt schreiben wir an die neue.</p>
+        <p>Wenn du das warst, musst du nichts weiter tun.</p>
+    not_you_title: "Das warst nicht du?"
+    not_you: |
+        <p>Dann ist vielleicht jemand anderes in deinem Konto. Stelle deine Adresse wieder her: Wir melden alle Geräte ab, und nur du kommst wieder hinein. Der Knopf funktioniert bis <strong>%until%</strong>.</p>
+    button: "Meine Adresse wiederherstellen"
+
+email_changed_back:
+    subject: "Die E-Mail-Adresse deines MySpeedPuzzling-Kontos wurde zurückgeändert"
+    preheader: "Das warst nicht du? Schreib uns, wir klären das."
+    title: "Deine E-Mail-Adresse wurde zurückgeändert"
+    content: |
+        <p>Die E-Mail-Adresse deines MySpeedPuzzling-Kontos wurde von <strong>%old%</strong> auf <strong>%new%</strong> zurückgeändert (%changedAt%), mit dem Link, den wir an diese Adresse geschickt hatten. Alle Geräte sind abgemeldet.</p>
+        <p>Wenn du das warst, musst du nichts weiter tun.</p>
+    not_you: |
+        <p>Dann <a href="%contactUrl%">schreib uns</a> bitte. Wir sehen es uns an und klären es mit dir.</p>
+
 oauth_identity_linked:
     subject: "Die Anmeldung mit %provider% wurde mit deinem MySpeedPuzzling-Konto verbunden"
     preheader: "Du kannst dich jetzt mit %provider% anmelden. Das warst nicht du? So gehst du vor."

@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Query\GetPuzzleBoxAnswers;
 use SpeedPuzzling\Web\Query\GetPuzzleBoxes;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Exceptions\BoxPictureChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
 use SpeedPuzzling\Web\Exceptions\PuzzleChangedMeanwhile;
@@ -119,7 +120,7 @@ final class PuzzleChangeRequestDetailController extends AbstractController
         $form = $this->createForm(
             PuzzleRecordFormType::class,
             PuzzleRecordFormData::fromChangeRequest($changeRequest),
-            ['has_proposed_image' => $changeRequest->hasImageChange(), 'with_artists' => true, 'artists_shown_marker' => true],
+            ['picture_answers' => $changeRequest->hasImageChange() ? $changeRequest->pictureAnswers() : [], 'with_artists' => true, 'artists_shown_marker' => true],
         );
 
         $player = $this->retrieveLoggedUserProfile->getProfile() ?? throw $this->createAccessDeniedException();
@@ -179,6 +180,10 @@ final class PuzzleChangeRequestDetailController extends AbstractController
             } catch (PuzzleChangedMeanwhile) {
                 // The form keeps what was typed - and the version it was loaded with, so it stays refused until reloaded
                 $form->addError(new FormError($this->translator->trans('puzzle_names.record_changed_meanwhile')));
+            } catch (BoxPictureChangedMeanwhile $exception) {
+                // The page names the box picture that goes to the history - it comes back with the one there is now
+                $form->addError(new FormError($exception->getMessage()));
+                $changeRequest = $this->getPuzzleChangeRequests->byId($id, includeSecret: $isAdmin) ?? $changeRequest;
             } catch (InvalidPuzzleValues $exception) {
                 $form->addError(new FormError($exception->getMessage()));
             }

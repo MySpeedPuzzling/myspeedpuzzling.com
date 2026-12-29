@@ -378,6 +378,28 @@ free_trial_ending:
         <p>お役に立ったなら、<a href="%membershipUrl%">メンバーシップページ</a>からメンバーになれます。トライアル終了前に登録すれば残り日数はそのまま引き継がれ、初回のお支払いはその後になります。</p>
         <p>どちらを選ばれても - お試しいただきありがとうございました。楽しいパズルライフを！</p>
 
+email_changed:
+    subject: "MySpeedPuzzlingアカウントのメールアドレスが変更されました"
+    preheader: "心当たりがない場合は、7日以内なら元のアドレスに戻せます。"
+    title: "メールアドレスが変更されました"
+    content: |
+        <p>MySpeedPuzzlingアカウントのメールアドレスが<strong>%old%</strong>から<strong>%new%</strong>に変更されました（%changedAt%）。今後は新しいアドレスにお送りします。</p>
+        <p>ご自身で操作された場合は、これ以上の対応は必要ありません。</p>
+    not_you_title: "心当たりがない場合"
+    not_you: |
+        <p>第三者があなたのアカウントに入っている可能性があります。元のアドレスに戻すと、すべての端末がサインアウトされ、ご本人だけが入り直せます。ボタンの有効期限は<strong>%until%</strong>です。</p>
+    button: "元のアドレスに戻す"
+
+email_changed_back:
+    subject: "MySpeedPuzzlingアカウントのメールアドレスが元に戻されました"
+    preheader: "心当たりがない場合は、お問い合わせください。"
+    title: "メールアドレスが元に戻されました"
+    content: |
+        <p>MySpeedPuzzlingアカウントのメールアドレスが<strong>%old%</strong>から<strong>%new%</strong>に戻されました（%changedAt%）。そのアドレスにお送りしたリンクから操作されました。すべての端末がサインアウトされています。</p>
+        <p>ご自身で操作された場合は、これ以上の対応は必要ありません。</p>
+    not_you: |
+        <p><a href="%contactUrl%">お問い合わせ</a>ください。確認のうえ、一緒に解決いたします。</p>
+
 oauth_identity_linked:
     subject: "MySpeedPuzzlingアカウントに%provider%でのログインが連携されました"
     preheader: "今後は%provider%でログインできます。心当たりがない場合の対処法もご案内します。"

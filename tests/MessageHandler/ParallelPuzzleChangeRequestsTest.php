@@ -23,7 +23,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\MergeDecisionSource;
-use SpeedPuzzling\Web\Value\PuzzleImageChoice;
+use SpeedPuzzling\Web\Value\PictureAnswer;
 use SpeedPuzzling\Web\Value\PuzzleProposalField;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -157,7 +157,7 @@ final class ParallelPuzzleChangeRequestsTest extends KernelTestCase
         self::assertSame(1500, $data->piecesCount);
         self::assertSame(EanList::fromStored(self::NEW_EAN)->display(), $data->eans);
         self::assertSame(ManufacturerFixture::MANUFACTURER_RAVENSBURGER, $data->manufacturerId);
-        self::assertSame(PuzzleImageChoice::Keep, $data->image);
+        self::assertSame(PictureAnswer::Keep, $data->image);
         self::assertTrue($review->hasEanChange());
         self::assertFalse($review->hasPiecesCountChange(), 'Its snapshot of the pieces is no change');
         self::assertSame([], $review->changedSinceProposed());

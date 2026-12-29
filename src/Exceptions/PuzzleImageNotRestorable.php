@@ -41,6 +41,14 @@ final class PuzzleImageNotRestorable extends ConflictHttpException
     }
 
     /**
+     * "Put both pictures back" on a line that did not change both, or whose pictures are not the puzzle's any more.
+     */
+    public static function changedSince(): self
+    {
+        return new self('restore_changed_since', 'The puzzle has other pictures by now than this line left - nothing was put back.');
+    }
+
+    /**
      * The puzzle's picture is hidden now (a secret competition puzzle, a placeholder before its reveal) - a restored
      * picture would get a name made from the public record.
      */

@@ -347,6 +347,9 @@ SQL,
         // The proposal's artists with their names of now (an artist deleted since by its name then)
         $proposedArtists = ChangeRequestArtists::sql('pcr.proposed_artists');
         $originalArtists = ChangeRequestArtists::sql('pcr.original_artists');
+        // The picture beside the main one, and whether the puzzle may have one now (docs/features/puzzle-pictures.md)
+        $boxPicture = GetPuzzlePictures::sqlBoxPicture('p');
+        $hidden = PuzzleArtists::sqlHidden('p');
         $query = <<<SQL
 SELECT
     pcr.id,
@@ -393,6 +396,8 @@ SELECT
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS puzzle_image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS puzzle_image_ratio,
     p.image AS puzzle_record_image,
+    {$boxPicture} AS puzzle_box_picture,
+    {$hidden} AS puzzle_hidden,
     pm.name as puzzle_manufacturer_name,
     reporter.id as reporter_id,
     reporter.name as reporter_name,
@@ -466,6 +471,9 @@ SQL;
         // The proposal's artists with their names of now (an artist deleted since by its name then)
         $proposedArtists = ChangeRequestArtists::sql('pcr.proposed_artists');
         $originalArtists = ChangeRequestArtists::sql('pcr.original_artists');
+        // The picture beside the main one, and whether the puzzle may have one now (docs/features/puzzle-pictures.md)
+        $boxPicture = GetPuzzlePictures::sqlBoxPicture('p');
+        $hidden = PuzzleArtists::sqlHidden('p');
         $page = '';
 
         if ($limit !== null) {
@@ -520,6 +528,8 @@ SELECT
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS puzzle_image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS puzzle_image_ratio,
     p.image AS puzzle_record_image,
+    {$boxPicture} AS puzzle_box_picture,
+    {$hidden} AS puzzle_hidden,
     pm.name as puzzle_manufacturer_name,
     reporter.id as reporter_id,
     reporter.name as reporter_name,

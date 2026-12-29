@@ -567,6 +567,58 @@ if (pages.extra) {
     results.extra = steps;
 }
 
+// ---------------------------------------------------------------- the clock and the start on the hosts' Stage page
+
+// The same controller on online_stage/_clock.html.twig - no list, no "End now", no "Start at": every phase drawn, the card
+// taken away while the round runs (another round's card in its frame)
+if (pages.stage) {
+    const page = await open(pages.stage);
+    const doc = page.window.document;
+    const tick = doc.querySelector('#online-control-reveal');
+    const look = () => ({
+        screen: page.room.dataset.screen,
+        buttons: [...page.room.querySelectorAll('[data-action^="online-control#"]')].filter((button) => button.matches('button') && !button.closest('[hidden]')).map((button) => button.dataset.action.replace('online-control#', '')),
+        ticked: tick.checked,
+        errors: errors.length,
+    });
+    const press = async (action) => {
+        doc.querySelector(`[data-action="online-control#${action}"]`).click();
+        await settle();
+        const { route, body } = page.posts.at(-1) ?? {};
+
+        return { ...look(), sent: [route, body?.countdown ?? null, body?.reveal ?? null, body?.reveal_hash === undefined ? null : body.reveal_hash === tick.dataset.revealHash] };
+    };
+    const push = async (...clockArgs) => {
+        page.controller.received(clock(page, ...clockArgs));
+        await settle();
+        page.controller.renderGrid();
+
+        return look();
+    };
+    page.answer = (route) => ({ status: 200, body: { stopwatch: route === 'schedule' ? clock(page, 'scheduled', Date.now() + 9000) : clock(page, null) } });
+    const steps = { loaded: look() };
+    page.controller.renderGrid();
+    steps.reach = doc.querySelector('[data-online-control-target="startReach"]').hidden;
+    steps.started = await press('startInTen');
+    page.controller.renderGrid();
+    steps.cancelled = await press('cancelStart');
+    steps.testStarted = await press('testStart');
+    steps.testCancelled = await press('cancelStart');
+    steps.running = await push('running', Date.now() - 60_000);
+    // The extra time after the limit, then its end
+    page.controller.state = { ...page.controller.state, round: { ...page.controller.state.round, startedAtMs: Date.now() - 31 * 60_000, endsAtMs: Date.now() - 60_000, minutesLimit: 30, extraEndsAtMs: Date.now() + 120_000 } };
+    page.controller.renderClock();
+    page.controller.renderGrid();
+    steps.extra = look();
+    steps.ended = await push('stopped', Date.now() - 60_000, Date.now() - 1000);
+    steps.reset = (await push(null)).screen;
+    page.room.remove();
+    await settle();
+    steps.errorsAfterRemoval = errors.length;
+    page.stop();
+    results.stage = steps;
+}
+
 results.errors = errors;
 process.stdout.write(JSON.stringify(results));
 process.exit(0);

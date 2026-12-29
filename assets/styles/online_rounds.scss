@@ -1128,6 +1128,25 @@ $online-danger: #b92740;
     flex-basis: auto;
 }
 
+// The same clock and start on the hosts' Stage page (online_stage/_clock.html.twig): one low card over the call
+.online-stage-clock {
+    padding: .75rem 1rem;
+    border-radius: .75rem;
+    background: $white;
+    box-shadow: 0 0.125rem 0.5rem rgba(0, 0, 0, 0.08);
+
+    &__line {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .25rem 1rem;
+        align-items: center;
+    }
+
+    .online-control-clock-digits {
+        font-size: 2.25rem;
+    }
+}
+
 // The state as a word: waiting grey, counting down coral, running green, ended dark
 .online-control-state {
     &--scheduled,

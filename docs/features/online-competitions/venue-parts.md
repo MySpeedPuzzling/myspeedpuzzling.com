@@ -1808,6 +1808,22 @@ Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §1
   "Extra time" tag (`extra_time.tag`), on the phones and in the hosts' preview, and the rows keep the official
   ranking's four groups (`official_results_ranking.js` `compareResults()`) - the board's places unchanged.
 
+### As built: the start on the Stage (2026-12-29, branch `online-stage-start`)
+
+A host on air with one tablet does not leave the Stage page to start the round: a hidden page loses its camera, and with it
+the microphone (`host_away.js`). `online_stage/_clock.html.twig` stands over the call: the round's clock, its state, how many
+phones hold the start, "Start in 10 s" and in its place "Cancel the start", with "Reveal … at GO" and "Test start" where the
+round has puzzles waiting for it.
+
+- **One start logic**: the control room's own controller (`online_control_controller.js`) without its `grid` target, the same
+  routes, the same partials. "Start at", "End now", the people and the review stay in the control room.
+- **Which round** (`LoungeDay::roundToStart()`): the one running (extra time too), else the next to start, else the last.
+  The counts and the messages keep `roundNow()`, the round just played - after its end the two may differ. On a day of
+  several rounds the others are links in the card.
+- **A frame of its own** (`online-stage-clock`): another round changes the card only, the host stays on air. The frame is
+  rendered without a clock too - an answer without it would load the whole page.
+- It reads the whole `online_live` answer for one card, as the control room does; the Stage page has a second poll then.
+
 ### As built: A4 - the Stage and the Lounge video for simple-timer rounds (2026-12-24, branch `online-stage-simple-timer`)
 
 A simple-timer round (`camera_mode` none) has no puzzle camera, and `changeSettings()` still forces its `video_enabled`

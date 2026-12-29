@@ -34,6 +34,7 @@ final class OnlineControlRoomScriptTest extends WebTestCase
     use LiveVideoTesting;
 
     private const string PAGE = '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/control';
+    private const string STAGE_PAGE = '/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/stage?round=' . OnlineRoundsFixture::ROUND_ONLINE_SOLO;
 
     protected function setUp(): void
     {
@@ -53,6 +54,11 @@ final class OnlineControlRoomScriptTest extends WebTestCase
         $reveal = (string) $browser->getResponse()->getContent();
         $waitingHash = $waiting->filter('#online-control-reveal')->attr('data-reveal-hash');
         self::assertIsString($waitingHash);
+        // The same start on the hosts' Stage page (online_stage/_clock.html.twig)
+        $stage = $browser->request('GET', self::STAGE_PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertSame($waitingHash, $stage->filter('turbo-frame#online-stage-clock #online-control-reveal')->attr('data-reveal-hash'));
+        $stagePage = (string) $browser->getResponse()->getContent();
         // The same round's Round Stopwatch, drawn before the start
         $browser->request('GET', '/en/manage-round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         self::assertResponseIsSuccessful();
@@ -91,12 +97,33 @@ final class OnlineControlRoomScriptTest extends WebTestCase
         $results = self::harness([
             'reveal' => $reveal,
             'stopwatch' => $stopwatchPage,
+            'stage' => $stagePage,
             'scheduled' => $scheduled,
             'cancelAnswer' => $cancelAnswer,
             'talk' => $talk,
             'ended' => (string) $browser->getResponse()->getContent(),
         ]);
         self::assertSame([], $results['errors']);
+
+        // The Stage page's card runs the control room's own start: the reveal goes with it, "Cancel the start" stands in
+        // its place, "Test start" keeps the puzzle secret; "End now" is not here, and no phase breaks without the list
+        $waits = ['screen' => 'waiting', 'buttons' => ['startInTen', 'testStart'], 'ticked' => true, 'errors' => 0];
+        $counts = ['screen' => 'countdown', 'buttons' => ['cancelStart'], 'ticked' => false, 'errors' => 0];
+        // Pushed from `waiting` (another page's start): the tick keeps its mark, hidden with its line
+        $quiet = ['buttons' => [], 'ticked' => true, 'errors' => 0];
+        self::assertSame([
+            'loaded' => $waits,
+            'reach' => true,
+            'started' => [...$counts, 'sent' => ['schedule', '10', '1', true]],
+            'cancelled' => [...$waits, 'sent' => ['cancel', null, null, null]],
+            'testStarted' => [...$counts, 'sent' => ['schedule', '10', null, null]],
+            'testCancelled' => [...$waits, 'sent' => ['cancel', null, null, null]],
+            'running' => ['screen' => 'running', ...$quiet],
+            'extra' => ['screen' => 'extra', ...$quiet],
+            'ended' => ['screen' => 'ended', ...$quiet],
+            'reset' => 'waiting',
+            'errorsAfterRemoval' => 0,
+        ], $results['stage']);
 
         // Opened during the countdown: its own cancel gives the tick back with the hash of the round after the cancel,
         // and the ticked start sends that one (the page's own would be refused - the puzzle kept secret by accident). A

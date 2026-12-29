@@ -10,12 +10,15 @@
     A frame of its own: on a day of several rounds another round is one tap away and nothing else of the page loads again -
     the host stays on air.
 
-    Variables: competition_id, day (LoungeDay), clock (OnlineStageController::clock()).
+    The frame stands even without a clock: an answer without it would make Turbo load the whole page - the host off air.
+
+    Variables: competition_id, day (LoungeDay), clock (null|OnlineStageController::clock()).
 #}
+<turbo-frame id="online-stage-clock">
+{% if clock is not null %}
 {% set round = clock.round %}
 {% set round_id = round.id.toString %}
 {% set status = clock.state.round.status %}
-<turbo-frame id="online-stage-clock">
     <section class="online-control online-stage-clock mb-3" aria-labelledby="online-stage-clock-title" data-online-stage-clock="{{ round_id }}"
              data-controller="online-control"
              data-online-control-urls-value="{{ {
@@ -66,4 +69,5 @@
         </div>
         <div class="alert mt-3 mb-0 py-2" role="status" aria-live="polite" data-online-control-target="notice" hidden></div>
     </section>
+{% endif %}
 </turbo-frame>

@@ -307,6 +307,8 @@ changing behaviour; update both when behaviour changes.
   Call bar ▾ (§3 "As built: choose camera…"): device names stay on the page (the SDK: a nameless clone); exact ids
   per kind in `msp:call:devices`, each falls back alone; 1.5 s of talk = "You're muted" for the host's own mute or a
   control-room ⌘D shut; push-to-talk's rest only "Hold Space to talk", once a page, another host spoke ≤ 10 s.
+- **The start on the Stage** (venue-parts.md §3 "As built: the start on the Stage"): `online_stage/_clock.html.twig` = the
+  control room's controller without its `grid` target - one start logic, a new target it reads needs a `has…Target`.
 - **Stage (A) vs Broadcast (B)** (venue-parts.md §3 "As built: A0" - read first): `online_stage.kind`, one row per day
   and kind, `ofDay()` = the Stage; which act a kind takes = `StageActPolicy` only (the Stage: no scenes, no Go live -
   joining is on air, `StageOnAir::forStage()`; `scene` stays in the old words, new `layout` call / presentation). Switches

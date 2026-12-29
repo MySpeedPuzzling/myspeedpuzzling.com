@@ -141,6 +141,8 @@ final class OnlineStageEndpointsTest extends WebTestCase
         self::assertMatchesRegularExpression('/^Ready: \d+ of \d+ · \d+ watching$/', trim($crawler->filter('[data-online-stage-counts]')->text()));
         self::assertCount(1, $crawler->filter('form[data-online-messages-send][action$="/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/messages/send"]'));
         self::assertCount(0, $crawler->filter('[data-online-stage-messages-of]'), 'one round that day: no choice of round');
+        self::assertSame(OnlineRoundsFixture::ROUND_ONLINE_SOLO, $crawler->filter('turbo-frame#online-stage-clock [data-online-stage-clock]')->attr('data-online-stage-clock'));
+        self::assertCount(0, $crawler->filter('[data-online-stage-clock-rounds]'));
 
         $browser->request('GET', self::BASE . '/state');
         $counts = $this->json($browser)['counts'] ?? null;
@@ -167,6 +169,18 @@ final class OnlineStageEndpointsTest extends WebTestCase
         $crawler = $browser->request('GET', self::BASE . '?day=' . rawurlencode(self::DAY) . '&round=' . $later);
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('form[data-online-messages-send][action$="/online-rounds/' . $later . '/messages/send"]'));
+
+        // The clock with "Start in 10 s" (_clock.html.twig): the round asked for; not asked, the one that runs - and once it
+        // is over the next one to start, never the one before
+        $clockOf = static fn (): null|string => $browser->request('GET', self::BASE . '?day=' . rawurlencode(self::DAY))->filter('[data-online-stage-clock]')->attr('data-online-stage-clock');
+        self::assertSame($later, $crawler->filter('[data-online-stage-clock]')->attr('data-online-stage-clock'));
+        self::assertCount(1, $crawler->filter('turbo-frame#online-stage-clock [data-online-stage-clock-rounds] a'));
+        self::assertSame(OnlineRoundsFixture::ROUND_ONLINE_SOLO, $clockOf());
+        $this->connection($browser)->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_stopped_at = '2026-10-14 11:55:00' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        self::assertSame($later, $clockOf());
     }
 
     public function testAHostRunsTheStageAndAnOlderClickIsRefused(): void

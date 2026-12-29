@@ -59,7 +59,7 @@
 
             {#- The apps' own Back asks while the host is on air (bridge `leave-guard`, shell 1.2.1+; on_air_guard.js) #}
             {% set native_guard = video and native_bridge_component('leave-guard') %}
-            {% if clock is not null %}{{ include('online_stage/_clock.html.twig', {competition_id: competition_id, day: day, clock: clock}, with_context = false) }}{% endif %}
+            {{ include('online_stage/_clock.html.twig', {competition_id: competition_id, day: day, clock: clock}, with_context = false) }}
             <div data-controller="online-stage{{ native_guard ? ' native-leave-guard' }}"
                  {% if native_guard %}data-native-leave-guard-held-value="false"{% endif %}
                  data-online-stage-urls-value="{{ {

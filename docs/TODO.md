@@ -11,6 +11,7 @@ that would otherwise be forgotten. Newest section on top.
   not shown to other puzzlers (decided 2026-12-29)
 - [ ] The hosts see who said "I hear it" and who said "I hear nothing" (today the answer stays on the device)
 - [ ] On a computer the dashed frame of Get ready stands around the whole camera column, not around the picture in it
+- [ ] A phone held sideways while puzzling: the own camera's picture stands in the middle of the whole page's height (`.compete-camera` stretches beside the panels under Finished), so most of what is on the screen is black - keep it as high as the screen (seen in the walk of #2104)
 
 ## Suggestions and duplicate reports together (`docs/features/puzzle-approvals.md` "Several proposals at once", 2026-12-29)
 

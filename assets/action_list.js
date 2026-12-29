@@ -85,6 +85,7 @@ class ActionList {
         this.menu = menu;
         this.shade = null;
         this.head = null;
+        this.edge = null;
         this.listeners = new AbortController();
 
         menu.addEventListener('click', (event) => this.click(event), { signal: this.listeners.signal });
@@ -160,6 +161,15 @@ class ActionList {
         this.menu.showPopover();
         this.menu.scrollTop = 0;
         this.menu.toggleAttribute('data-scrolls', this.menu.scrollHeight > this.menu.clientHeight);
+
+        // Safari takes the colour behind its bar from what lies above everything there, and that is the list: the page's own strip
+        // is under it. Only where the page has one, so not on the pages of online events; the apps say it another way
+        // (native_window_strips.js)
+        this.edge = document.documentElement.classList.contains('native-app') ? null : document.querySelector('body > .bottom-edge')?.cloneNode() ?? null;
+
+        if (this.edge !== null) {
+            this.menu.append(this.edge);
+        }
     }
 
     click(event) {
@@ -200,6 +210,7 @@ class ActionList {
         this.stopClosing?.();
         this.listeners.abort();
         this.head?.remove();
+        this.edge?.remove();
         this.shade?.remove();
         // Without the attribute it is a dropdown menu again, closed
         this.menu.removeAttribute('popover');

@@ -107,6 +107,26 @@ const scenarios = {
         assert.equal(list.outerHTML.replace(/ (style|class|data-popper-placement)="[^"]*"/g, ''), before.replace(/ (style|class|data-popper-placement)="[^"]*"/g, ''));
         assert.equal($('.action-list-shade, .action-list-head'), null);
     },
+    async 'the strip behind Safari\'s bar lies in the list, only where the page has one and not in the apps'() {
+        const root = window.document.documentElement;
+        const inTheList = async () => {
+            tap($('#dots'));
+            const strips = list.querySelectorAll('.bottom-edge').length;
+            tap($('.action-list-head button'));
+            await wait(CLOSING_MS + 50);
+            assert.equal(list.querySelector('.bottom-edge'), null, 'gone with the list');
+
+            return strips;
+        };
+
+        assert.equal(await inTheList(), 0, 'the page of an online event');
+        window.document.body.insertAdjacentHTML('beforeend', '<div class="bottom-edge" aria-hidden="true"></div>');
+        assert.equal(await inTheList(), 1);
+        root.classList.add('native-app');
+        assert.equal(await inTheList(), 0, 'in the apps');
+        root.classList.remove('native-app');
+        $('body > .bottom-edge').remove();
+    },
     async 'with the keyboard: the first line, the arrows, Escape back to the button'() {
         $('#dots').focus();
         key('Enter');

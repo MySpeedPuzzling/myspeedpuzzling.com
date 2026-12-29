@@ -196,6 +196,8 @@ On both phones with an app 1.4.0:
 - [ ] After 28 February: the pages of online events, the Results desk and the participants sheet get the dim of all others: `assets/native_window_dim.js`,
   `dim-as-before` in `_native-app.scss` (a second window makes those pages darker until then) / `_window.scss` / `native_window_strips.js` and its test go.
   With it `PAGES_AS_BEFORE`, which `assets/give_focus.js` asks too: no ring after a tap on those pages either
+- [ ] After 28 February: in Safari on the iPhone the strip behind the browser's bar goes on in the window's colour on those pages too: in `base.html.twig`
+  `has_bottom_edge` becomes `not is_android()`, `online_stage/_leave_dialog.html.twig` and `assets/window_html.js` the same, and the cases in `BottomEdgeTest` go
 - [ ] After 28 February: a page of an online event that held Back and leaves waits for the iPhone too, else its swipe back can stay dead on the next page:
   `isPageAsBefore()` in `native_leave_guard_controller.js` goes (stage, control room, the panels of the compete page)
 - [ ] After 28 February: Back closes what is open on the pages of online events too: `not links_as_before` at `native-leave-guard` in `base.html.twig`

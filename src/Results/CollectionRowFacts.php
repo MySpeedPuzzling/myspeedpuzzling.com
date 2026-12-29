@@ -76,7 +76,6 @@ readonly final class CollectionRowFacts
         return $this->isOwn ? [
             $this->ownerStatuses->lentToNames[$puzzleId] ?? null,
             $this->ownerStatuses->borrowedFromNames[$puzzleId] ?? null,
-            ($this->clubLoans[$puzzleId] ?? null)?->borrowerName,
         ] : [];
     }
 

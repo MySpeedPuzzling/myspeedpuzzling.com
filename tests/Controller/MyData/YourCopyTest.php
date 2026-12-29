@@ -171,12 +171,17 @@ final class YourCopyTest extends WebTestCase
         $browser->request('POST', self::SHEET, ['_token' => 'csrf-token', 'context' => 'collection', 'comment' => '', 'copies' => '1'], [], self::MODAL_STREAM);
         self::assertResponseIsSuccessful();
         $stream = new Crawler((string) $browser->getResponse()->getContent());
-        self::assertCount(0, $stream->filter('turbo-stream[action="set_data"]'), 'Not over its own page: a row there may be the same puzzle of another list.');
+        self::assertSame('{"comment":""}', $stream->filter('turbo-stream[action="set_data"]')->attr('values'));
         $copies = new Crawler((string) $stream->filter('turbo-stream[target="collection-item-' . self::ITEM . '-copies"] template')->html());
         self::assertCount(1, $copies->filter('#collection-item-' . self::ITEM . '-copies'));
         self::assertCount(0, $copies->filter('[data-testid="collection-item-copies"]'));
         self::assertNull($this->stored('comment'));
         self::assertSame(1, $this->stored('copies'));
+
+        // Over another page a row may be the same puzzle of another list
+        $browser->request('POST', self::SHEET, ['_token' => 'csrf-token', 'context' => 'collection', 'return' => '/en/collection/' . CollectionFixture::COLLECTION_PRIVATE, 'comment' => 'Elsewhere'], [], self::MODAL_STREAM);
+        self::assertSame('Elsewhere', $this->stored('comment'));
+        self::assertCount(0, new Crawler((string) $browser->getResponse()->getContent())->filter('turbo-stream[action="set_data"]'));
     }
 
     public function testWithoutJavaScriptTheSaveGoesBackToTheCollectionPage(): void

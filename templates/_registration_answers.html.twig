@@ -39,7 +39,7 @@
         {{ include('form/_end.html.twig', {main: 'registration_answers.save'|trans}, with_context: false) }}
     </form>
 {% else %}
-    {% set write %}{% if contact_url|default(null) %}<a href="{{ contact_url }}" class="link-underline text-reset">{{ 'registration_answers.write_to_organisers'|trans }}</a>{% else %}{{ 'registration_answers.write_to_organisers'|trans }}{% endif %}{% endset %}
+    {% set write %}{% if contact_url|default(null) %}<a href="{{ contact_url }}" class="link-underline text-reset"{% if contact_url starts with 'http' %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ 'registration_answers.write_to_organisers'|trans }}</a>{% else %}{{ 'registration_answers.write_to_organisers'|trans }}{% endif %}{% endset %}
     <p>{{ answers.lastDay ? 'registration_answers.closed_day'|trans({'%date%': answers.lastDay|events_date('yMMMMd')}) : 'registration_answers.closed_event'|trans }} {{ 'registration_answers.closed_then'|trans|e|replace({'%write%': write})|raw }}</p>
     {% if is_inside %}{{ _self.lines(answers.all) }}{% else %}<div class="card mb-3"><div class="card-body py-2">{{ _self.lines(answers.all) }}</div></div>{% endif %}
 {% endif %}

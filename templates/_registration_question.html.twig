@@ -35,7 +35,7 @@
     {% for number in 1..field.peopleAtOnce %}{{ _self.person(name, id, number, field.answer.people[number - 1]|default(''), field.error) }}{% endfor %}
     {% if most > field.peopleAtOnce %}
         <details class="own-question-more">
-            <summary data-action="registration-question#reveal"><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'registration_question.people.more'|trans }}</summary>
+            <summary data-action="click->registration-question#reveal"><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'registration_question.people.more'|trans }}</summary>
             {% for number in (field.peopleAtOnce + 1)..most %}{{ _self.person(name, id, number, '', false) }}{% endfor %}
         </details>
     {% endif %}
@@ -60,7 +60,7 @@
         {% endif %}
         {% if question.asksTeamName and question.asksPeople and field.isPair %}
             <details class="own-question-more"{{ field.answer.text != '' ? ' open' }}>
-                <summary data-action="registration-question#reveal"><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'registration_question.pair.add_name'|trans }}</summary>
+                <summary data-action="click->registration-question#reveal"><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'registration_question.pair.add_name'|trans }}</summary>
                 {{ include('form/_label.html.twig', {words: 'registration_question.pair.name'|trans, for: id ~ '-name', class: 'mt-2'}, with_context: false) }}
                 {{ _self.team_name(field, name, id, null) }}
             </details>

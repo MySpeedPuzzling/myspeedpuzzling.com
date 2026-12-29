@@ -4,9 +4,16 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use Doctrine\ORM\EntityManagerInterface;
+use SpeedPuzzling\Web\Message\AddRegistrationQuestion;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingImportedLine;
 use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
 use SpeedPuzzling\Web\Tests\OnlineCompetitions\PairsAndTeams\OnlineTeamSeeding;
+use SpeedPuzzling\Web\Value\RegistrationQuestionDraft;
+use SpeedPuzzling\Web\Value\RegistrationQuestionKind;
+use SpeedPuzzling\Web\Value\RegistrationQuestionOptionDraft;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -775,6 +782,60 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $browser->followRedirect();
         self::assertResponseIsSuccessful();
         $this->assertEscaped((string) $browser->getResponse()->getContent(), 'join page "You\'re in"');
+    }
+
+    /**
+     * The organiser's own questions of a registration (registration.md "Own questions"): their words, the round's name in a
+     * ready-made question and what people answered - on the form, a refused one and "Your answers", to change and to read
+     */
+    public function testTheOrganisersOwnQuestionsOfARegistration(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $connection = self::getContainer()->get(Connection::class);
+        $event = CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024;
+        $round = CompetitionRoundFixture::ROUND_CZECH_FINAL;
+        $connection->executeStatement("UPDATE competition SET name = ?, registration_managed = true, registration_opens_at = NULL, registration_closes_at = NULL, date_from = '2026-12-13', date_to = NULL WHERE id = ?", ['Cup ' . self::PAYLOAD, $event]);
+        $connection->executeStatement("UPDATE competition_round SET name = ?, category = 'duo' WHERE id = ?", ['Pairs ' . self::PAYLOAD, $round]);
+        $draft = static fn (string $what): RegistrationQuestionDraft => new RegistrationQuestionDraft($what . ' ' . self::PAYLOAD, 'Help ' . self::PAYLOAD, options: [new RegistrationQuestionOptionDraft('One ' . self::PAYLOAD), new RegistrationQuestionOptionDraft('Two')], maxPeople: 5);
+        $questions = [];
+
+        foreach ([RegistrationQuestionKind::ShortText, RegistrationQuestionKind::LongText, RegistrationQuestionKind::OneOfList, RegistrationQuestionKind::SeveralOfList, RegistrationQuestionKind::People, RegistrationQuestionKind::Number] as $kind) {
+            $questions[$kind->value] = Uuid::uuid7();
+            self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddRegistrationQuestion($event, $questions[$kind->value], $kind, $draft($kind->value)));
+        }
+
+        $questions['pair'] = Uuid::uuid7();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddRegistrationQuestion($event, $questions['pair'], RegistrationQuestionKind::PairOrTeam, new RegistrationQuestionDraft(asksTeamName: true, asksPeople: true, roundIds: [$round])));
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $own = [];
+
+        foreach (['short_text', 'long_text', 'people', 'pair'] as $kind) {
+            $own[$questions[$kind]->toString()] = ['asked' => '1', 'text' => 'Typed ' . self::PAYLOAD, 'people' => ['Kim ' . self::PAYLOAD]];
+        }
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $browser->request('GET', '/en/join-event/' . $event);
+        self::assertCount(7, $crawler->filter('[data-registration-question]'), 'No questions - no canary');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'join page with own questions');
+
+        $token = $crawler->filter('[data-registration-confirm] input[name="_token"]')->attr('value');
+        $browser->request('POST', '/en/join-event/' . $event, ['self_join' => '1', '_token' => $token, 'own' => [...$own, $questions['number']->toString() => ['asked' => '1', 'text' => self::PAYLOAD]]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorExists('[data-registration-mistakes="1"]');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'join page refused for an own question');
+
+        $browser->request('POST', '/en/join-event/' . $event, ['self_join' => '1', '_token' => $token, 'own' => $own]);
+        self::assertResponseRedirects();
+        $browser->request('GET', '/en/your-answers/' . $event);
+        self::assertSelectorExists('[data-own-answers="answered"] [data-registration-question="pair_or_team"]');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'your answers');
+
+        $connection->executeStatement("UPDATE competition SET registration_answers_until = '2026-10-13' WHERE id = ?", [$event]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $browser->request('GET', '/en/your-answers/' . $event);
+        self::assertSelectorExists('.own-answers [data-own-answer="people"]');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'your answers after the last day');
     }
 
     /**

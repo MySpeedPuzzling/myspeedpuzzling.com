@@ -39,10 +39,12 @@ installVirtualClock(clock, [window]);
 
 const { Application } = await import(stimulusUrl);
 const { default: RoundChoiceController } = await import('../assets/controllers/round_choice_controller.js');
+const { default: RegistrationQuestionController } = await import('../assets/controllers/registration_question_controller.js');
 
 const application = new Application(window.document.documentElement);
 await application.start();
 application.register('round-choice', RoundChoiceController);
+application.register('registration-question', RegistrationQuestionController);
 
 const settle = () => clock.advance(20);
 const plural = (one, many) => ({ message: `{1}1 ${one}|[0,Inf[%count% ${many}`, locale: 'en' });
@@ -56,10 +58,11 @@ const texts = {
     sameTime: 'Same time as %rounds%.',
     paidRounds: 'You paid for %rounds%.',
     paidAhead: 'You paid already.',
+    questionsAdded: plural('more question', 'more questions'),
 };
 
 // The page as templates/choose_registration_rounds.html.twig renders it: rounds of two places in two months
-async function mount(rounds, { paidAhead = false, asksPaid = false, ends = false, adds = null, refused = false } = {}) {
+async function mount(rounds, { paidAhead = false, asksPaid = false, ends = false, adds = null, refused = false, questions = '' } = {}) {
     const row = (round) => `
         <label data-round-choice-target="row" data-place="${round.place ?? ''}">
             <input type="checkbox" data-round-choice-target="box" value="${round.name}" data-name="${round.name}" data-had="${round.had ?? false}"
@@ -73,6 +76,7 @@ async function mount(rounds, { paidAhead = false, asksPaid = false, ends = false
             ${months.map((month) => `<details data-round-choice-target="month"><summary><span data-round-choice-target="monthTicked" hidden><span></span></span><span data-round-choice-target="monthCount">all</span></summary>${rounds.filter((round) => (round.month ?? 1) === month).map(row).join('')}</details>`).join('')}
             ${asksPaid ? '<div data-round-choice-target="paid"><input type="checkbox" id="paid"><label for="paid">I give back a paid round.</label></div>' : ''}
             ${ends ? '<div data-round-choice-target="ends"><input type="checkbox" id="ends"><label for="ends">My registration ends.</label></div>' : ''}
+            ${questions}
             <span data-round-choice-target="summary">Tick the rounds.</span>
             <button type="submit" class="btn btn-primary" data-round-choice-target="submit">Save</button>
         </form>`;
@@ -243,6 +247,47 @@ const scenarios = {
         await mount(rounds.slice(1), { refused: true });
 
         return { before, once, twice, everywhere, visit, gone: shown() };
+    },
+
+    // The organiser's own questions (templates/_registration_question.html.twig): one for two rounds, one for the last of them
+    async questions() {
+        await mount([{ name: 'Pairs' }, { name: 'Teams' }, { name: 'Solo' }], {
+            questions: `<p data-round-choice-target="questionAdded"></p>
+                <div data-round-choice-target="questions" hidden>
+                    <div data-registration-question data-round-choice-target="question" data-rounds="Pairs Teams" hidden><input id="both"></div>
+                    <fieldset data-registration-question data-round-choice-target="question" data-rounds="Teams" data-controller="registration-question" hidden>
+                        <input type="radio" name="size" id="small"><input type="radio" name="size" id="large">
+                        <button type="button" data-action="registration-question#takeBack">Take my answer back</button>
+                        <details><summary data-action="click->registration-question#reveal">Add more people</summary><input id="more"></details>
+                    </fieldset>
+                </div>`,
+        });
+        const facts = () => ({
+            card: !document.querySelector('[data-round-choice-target="questions"]').hidden,
+            asked: [...document.querySelectorAll('[data-registration-question]')].map((question) => !question.hidden),
+            said: document.querySelector('[data-round-choice-target="questionAdded"]').textContent,
+        });
+        tick('Solo');
+        const solo = facts();
+        tick('Teams');
+        const teams = facts();
+        document.getElementById('both').value = 'Typed';
+        document.getElementById('large').click();
+        const changes = [];
+        document.querySelector('form').addEventListener('change', (event) => changes.push(event.target.id));
+        document.querySelector('fieldset button').click();
+        const back = { marked: document.querySelectorAll('fieldset input:checked').length, changes: [...changes], focused: document.activeElement.id };
+        const names = document.getElementById('more').closest('details');
+        names.querySelector('summary').click();
+        // What a browser does with that tap and jsdom does not
+        names.open = true;
+        await settle();
+        const more = document.activeElement.id;
+        tick('Teams');
+        const none = facts();
+        tick('Pairs');
+
+        return { solo, teams, back, more, none, pairs: { ...facts(), typed: document.getElementById('both').value } };
     },
 
     async sameTime() {

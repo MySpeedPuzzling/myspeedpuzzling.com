@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\PuzzleReport;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleBox;
 use SpeedPuzzling\Web\Exceptions\PuzzleBoxAlreadyKnown;
 use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Message\SuggestPuzzleBox;
 use SpeedPuzzling\Web\Query\GetPuzzleBoxes;
+use SpeedPuzzling\Web\Query\GetPuzzleBoxSuggestions;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\SearchPuzzle;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
+use SpeedPuzzling\Web\Results\WaitingPuzzleBox;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
@@ -29,7 +32,8 @@ use Symfony\UX\Turbo\TurboBundle;
 
 /**
  * "Same box", the third tab of "Suggest changes" - a Turbo frame of its own, loaded when the tab is opened. A player's
- * answer is a suggestion, a moderator goes on to the prepared card.
+ * answer is a suggestion, a moderator goes on to the prepared card. What waits for the moderators already is said, and
+ * nobody ticks it again.
  */
 final class SameBoxController extends AbstractController
 {
@@ -40,11 +44,13 @@ final class SameBoxController extends AbstractController
     public function __construct(
         private readonly GetPuzzleOverview $getPuzzleOverview,
         private readonly GetPuzzleBoxes $getPuzzleBoxes,
+        private readonly GetPuzzleBoxSuggestions $getPuzzleBoxSuggestions,
         private readonly SearchPuzzle $searchPuzzle,
         private readonly SecretPuzzleAccess $secretPuzzleAccess,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -94,11 +100,16 @@ final class SameBoxController extends AbstractController
             }
         }
 
+        $card = $this->getPuzzleBoxSuggestions->waitingWith($puzzle->puzzleId, $this->retrieveLoggedUserProfile->getProfile()?->playerId);
+        $waiting = $this->waiting($puzzle, $card, $known);
+
         return $this->render('puzzle-report/same_box.html.twig', [
             'puzzle' => $puzzle,
             'puzzle_id' => $puzzle->puzzleId,
             'boxes' => $boxes,
-            'candidates' => $this->candidates($puzzle, $picked, $known),
+            'waiting' => $waiting,
+            'said_by_reader' => $card !== null && $card->saidByReader,
+            'candidates' => $this->candidates($puzzle, $picked, [...$known, ...array_map(static fn (PuzzleOverview $other): string => $other->puzzleId, $waiting)]),
             'picked' => $picked,
             'error' => $error,
             'error_box' => $boxName ?? '',
@@ -112,7 +123,16 @@ final class SameBoxController extends AbstractController
     {
         $player = $this->retrieveLoggedUserProfile->getProfile() ?? throw $this->createAccessDeniedException();
         $isModerator = $this->isGranted(PuzzleModerationVoter::PUZZLE_MODERATION_ACCESS);
-        $suggestionId = $this->messageBus->dispatch(new SuggestPuzzleBox($player->playerId, [$puzzleId, ...$picked], asModerator: $isModerator))->last(HandledStamp::class)?->getResult();
+        $suggestionId = null;
+
+        // Nothing to add to what waits: a moderator goes on to that card, a player says that it is the same in their box
+        if ($picked === [] && $isModerator) {
+            $suggestionId = $this->getPuzzleBoxSuggestions->waitingWith($puzzleId, $player->playerId)?->suggestionId;
+        } elseif ($picked === []) {
+            $picked = SubmittedPuzzleBox::shownPuzzleIds($request);
+        }
+
+        $suggestionId ??= $this->messageBus->dispatch(new SuggestPuzzleBox($player->playerId, [$puzzleId, ...$picked], asModerator: $isModerator))->last(HandledStamp::class)?->getResult();
 
         if ($isModerator) {
             return $this->redirectToRoute('admin_puzzle_box_card', [
@@ -136,6 +156,38 @@ final class SameBoxController extends AbstractController
     }
 
     /**
+     * The other puzzles of a card that waits. As with a box, one hidden until later - its picture alone too - is not named
+     * to anybody, and says nothing about itself: the others would tell what it is. None left = the card is not mentioned.
+     *
+     * @param list<string> $known
+     * @return list<PuzzleOverview>
+     */
+    private function waiting(PuzzleOverview $puzzle, null|WaitingPuzzleBox $card, array $known): array
+    {
+        $now = $this->clock->now();
+        $isHidden = static fn (PuzzleOverview $one): bool => $one->hideUntil > $now || $one->hideImageUntil > $now;
+
+        if ($isHidden($puzzle)) {
+            return [];
+        }
+
+        $others = array_values(array_diff($card->puzzleIds ?? [], $known));
+        $waiting = array_filter($this->getPuzzleOverview->byIds($others), static fn (PuzzleOverview $other): bool => $isHidden($other) === false);
+        uasort($waiting, self::sameBrandFirst($puzzle));
+
+        return array_values($waiting);
+    }
+
+    /**
+     * @return \Closure(PuzzleOverview, PuzzleOverview): int
+     */
+    private static function sameBrandFirst(PuzzleOverview $puzzle): \Closure
+    {
+        return static fn (PuzzleOverview $a, PuzzleOverview $b): int =>
+            [$a->manufacturerId !== $puzzle->manufacturerId, $a->puzzleName] <=> [$b->manufacturerId !== $puzzle->manufacturerId, $b->puzzleName];
+    }
+
+    /**
      * What was picked before a refusal, then the puzzles with the same barcode, those of the same brand first.
      *
      * @param list<string> $picked
@@ -154,8 +206,7 @@ final class SameBoxController extends AbstractController
             }
         }
 
-        uasort($sameCode, static fn (PuzzleOverview $a, PuzzleOverview $b): int =>
-            [$a->manufacturerId !== $puzzle->manufacturerId, $a->puzzleName] <=> [$b->manufacturerId !== $puzzle->manufacturerId, $b->puzzleName]);
+        uasort($sameCode, self::sameBrandFirst($puzzle));
 
         $all = array_diff_key([...$candidates, ...array_diff_key($sameCode, $candidates)], array_flip($known));
 

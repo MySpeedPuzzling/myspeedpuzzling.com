@@ -53,6 +53,8 @@ Design of record, Jan's six decisions and "As built": `docs/features/multi-box/R
 - **A new check for duplicates asks `GetPuzzleBoxAnswers`** (`sqlToldApart()`) and
   `PuzzleBoxDrafter::numberedApart()` first - puzzles told apart are never offered for merging.
 - Tiles to tick are `puzzle-report/_same_box_tile.html.twig` + `same_box_controller.js`, for players and moderators alike.
+- **A waiting card is said, not asked again** (`GetPuzzleBoxSuggestions::waitingWith()`, "Same box" tab only): its puzzles come
+  first with "Suggested" and no checkbox, never who said it, and none that is hidden until later - its picture alone too.
 - **What a scanned barcode means is asked in one place**, `GetScannedBarcodeMeaning` (table in the README "part 3"): one box = all
   of it; separate, mixed or undecided = ask, never pick silently. "All as one picture" never comes in with a box.
 - **Multiscan**: a box = one row per puzzle with one `boxId`; an unticked one stays as `left_out`. Whoever removes, replaces or counts

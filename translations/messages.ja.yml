@@ -5991,7 +5991,6 @@ guest_registration:
         cancel_forgets: "登録からメールアドレスを削除し、このリンクは使えなくなります。"
         ends: "ラウンドがなくなると登録は終わります。メールアドレスを削除し、このリンクは使えなくなります。"
         ends_button: "登録を取り消す"
-        not_saved: "未保存：%rounds%"
     flash:
         forgotten: "申し込みを削除しました。登録はされていません。"
         cancelled: "登録を取り消し、登録からメールアドレスを削除しました。"
@@ -6037,6 +6036,7 @@ round_registration:
         add_places: "{1}枠 1件|[0,Inf[枠 %count%件"
         add_waitlists: "{1}キャンセル待ち 1件|[0,Inf[キャンセル待ち %count%件"
         give_up: "返すラウンド：%rounds%"
+        not_saved: "未保存：%rounds%"
         giving_up: "返します"
         same_time: "%rounds%と同じ時刻に始まります。"
         release_paid_rounds: "%rounds%は支払い済みです。枠は解放されます。返金については主催者に問い合わせてください。"

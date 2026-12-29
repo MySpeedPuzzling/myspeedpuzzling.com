@@ -185,6 +185,7 @@ final class GuestRegistrationControllerTest extends WebTestCase
         self::assertEqualsCanonicalizing([self::ROUND, $second], $rounds->filter('.rr-tick[checked]')->extract(['value']));
         self::assertSame([self::ROUND], $rounds->filter('[name="had[]"]')->extract(['value']));
         self::assertStringContainsString('"adds":"Not saved yet: %rounds%"', (string) $rounds->filter('form')->attr('data-round-choice-texts-value'), 'The bar says that the tick is not enough');
+        self::assertCount(1, $crawler->filter('[data-controller="leave-question"]:not([data-leave-question-refused-value]) form [name="rounds[]"][value="' . $second . '"]'), 'Leaving asks only about a tick of their own');
         $roundsOfThem = static fn (): array => $database->fetchFirstColumn('SELECT r.round_id FROM competition_participant_round r JOIN guest_registration g ON g.participant_id = r.participant_id WHERE g.email = ?', ['more@example.com']);
         self::assertSame([self::ROUND], $roundsOfThem(), 'Opening it adds nothing');
 

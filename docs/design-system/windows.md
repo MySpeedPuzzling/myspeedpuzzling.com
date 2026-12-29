@@ -94,7 +94,8 @@ system's box. Whether to ask at all or to offer Undo: [undo.md](../features/undo
 
 A form that starts empty keeps its words quietly (`assets/kept_words.js`) and asks nothing. A form that changes something already
 saved asks "Leave without saving?" (`_leave_question.html.twig`, `leave_question_controller.js`): editing a result, a hidden result,
-an offer, the offers' settings, an artist's page. Edit profile asks the same with its own script.
+an offer, the offers' settings, an artist's page, the rounds of a registration (with and without an account; the first choice asks
+nothing). Edit profile asks the same with its own script.
 
 - "Keep editing" is the coral one, "Discard" white with red words. Back and a tap beside it keep editing. The same window in the
   apps, not the system's box.

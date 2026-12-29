@@ -300,7 +300,9 @@ could end one asks through it; the card's "Cancel registration" says that it is 
   only round there is comes ticked. The bar at the bottom says what the button will do ("1 place · 2 waitlists", "You give up:
   Evening 2") and holds the question about a paid round (`release_paid`); when registration closes stands above, at the entry fee. Under
   360px its button goes below the words, over the whole width. The form sends `rounds[]` (ticked) and `had[]` (what
-  the page showed as theirs); the difference is the add and the give-back list. What is said of a round ("You have a spot",
+  the page showed as theirs); the difference is the add and the give-back list. Once registered, the bar
+  says "Not saved yet:" before that, and leaving after a changed tick asks "Leave without saving?" (`_leave_question.html.twig`);
+  ticks set by an e-mail's link are no change. What is said of a round ("You have a spot",
   "Waitlist #2", "Full - waitlist") and "3 ticked" are the site's labels (`_label.html.twig`). Under the bar while it sticks
   the page's colour covers the gap to the edge (`.rr-bar-ground`, right before every `.rr-bar`). The message afterwards says where they stand
   ("Saved. You have a spot in 3 rounds and wait for 2."). Works without JavaScript (every month open to a click, no places).
@@ -389,7 +391,7 @@ to `guest_registration.email`** - what the organiser types in the sheet never re
   before they press Save there**: whoever knows the name and the address can cause such a mail, never a change. A round that is
   not on offer any more, theirs already, or asked for after the registration closed is not ticked; a registration the organiser
   manages or an account took over gets the plain mail. The division is asked on that page again. The bar there says "Not saved yet:"
-  before what the button will do (`guest_registration.link.not_saved`), so ticks that came with the link are not taken for a registration.
+  before what the button will do (`round_registration.page.not_saved`), so ticks that came with the link are not taken for a registration.
 - The form says to everybody, whatever the address has: "Registered here before? Add or change rounds by the button in our e-mail…".
 - "Send it again" on "Check your e-mail" says the same whether a mail went or not ("If another e-mail can go to this address today…").
 - The e-mail before the confirmation never repeats the typed name (a stranger's address must not become a way to deliver

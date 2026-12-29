@@ -6560,7 +6560,6 @@ guest_registration:
         cancel_forgets: "We remove your e-mail address from the registration, and this link stops working."
         ends: "Without a round your registration ends. We remove your e-mail address and this link stops working."
         ends_button: "Cancel my registration"
-        not_saved: "Not saved yet: %rounds%"
     flash:
         forgotten: "The request is deleted. Nobody is registered."
         cancelled: "Your registration is cancelled. We removed your e-mail address from it."
@@ -6606,6 +6605,7 @@ round_registration:
         add_places: "{1}1 spot|[0,Inf[%count% spots"
         add_waitlists: "{1}1 waitlist|[0,Inf[%count% waitlists"
         give_up: "You give up: %rounds%"
+        not_saved: "Not saved yet: %rounds%"
         giving_up: "Giving up"
         same_time: "Starts at the same time as %rounds%."
         release_paid_rounds: "You paid for %rounds%. The spot is released; ask the organiser about a refund."

@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeople;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
+use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Value\RoundClock;
 
@@ -26,6 +27,10 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * (OnlinePeople::hiddenParticipants()), and so is the viewer's own line-up. Whose camera
  * stays off for a round solved in advance is listed like everybody whose camera is off: `people` gives no video id for them
  * (OnlinePeople, AdvanceCamera), so the page draws neither - and one missing from the list would say why.
+ *
+ * A round without the box picture has no wall at all (LoungeDay::$withoutBoxPicture): a table shows the picture nobody has, and
+ * whoever solved the puzzle may take the Done back (LoungeAccess::roundsKeepingCameras()). The Broadcast's wall is the hosts' own
+ * choice of what they stream - forHosts() and forProgram() do not ask.
  *
  * The stage's Live scene shows the same wall (venue-parts.md §3 "As built: Live"): forViewer() for a phone, forHosts()
  * for the hosts' preview, forProgram() for the Broadcast's program page (stricter: only whose camera may be broadcast).
@@ -49,9 +54,14 @@ final readonly class LoungeWall
      *   the same answer too (the lounge's cameras) - asked once for both
      * @return list<array{kind: string, id: string}>
      */
-    public function forViewer(OnlineAccessContext $access, array $blocked, null|\Closure $blockersOf = null): array
+    public function forViewer(OnlineAccessContext $access, LoungeDay $day, array $blocked, null|\Closure $blockersOf = null): array
     {
         $round = $access->round;
+
+        if (self::waitsForTheEnd($day, $round)) {
+            return [];
+        }
+
         $finished = $this->finishedOf($round, $access->onlineRound);
 
         if ($round === null || $finished === null) {
@@ -131,6 +141,24 @@ final readonly class LoungeWall
         }
 
         return $wall;
+    }
+
+    /**
+     * The hosts' preview of the Stage: what a finisher's phone shows, so nothing of a round without the box picture
+     *
+     * @return list<array{kind: string, id: string}>
+     */
+    public function forStagePreview(LoungeDay $day, CompetitionRound $round, null|OnlineRound $settings): array
+    {
+        return self::waitsForTheEnd($day, $round) ? [] : $this->forHosts($round, $settings);
+    }
+
+    /**
+     * There is a wall only while the round is not over (finishedOf()) - so without the box picture there is none
+     */
+    private static function waitsForTheEnd(LoungeDay $day, null|CompetitionRound $round): bool
+    {
+        return $round !== null && in_array(strtolower($round->id->toString()), $day->withoutBoxPicture, true);
     }
 
     /**

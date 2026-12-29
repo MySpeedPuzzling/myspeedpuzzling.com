@@ -943,6 +943,8 @@ export class CompeteVideoPage {
         const hostsOnly = hall.room === 'camera' && !inStudio ? this.people.cameraHostsOnly : null;
         shown('videoHostsOnly', hostsOnly !== null);
         field('videoHostsOnly', hostsOnly === null ? '' : t('video_hosts_only', { round: hostsOnly }));
+        // Where the others would be, once this person has finished: why nobody is there yet
+        shown('videoStripAfterRound', strip.shown && this.people.camerasAfterRound === true && ['finished', 'after'].includes(input.screen));
         field('videoStripToggle', t(this.stripHidden ? 'video_strip_show' : 'video_strip_hide'));
 
         // The invitation

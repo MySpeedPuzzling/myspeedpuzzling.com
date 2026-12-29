@@ -169,7 +169,7 @@ final class ApiStageController extends AbstractController
             'muted' => $mutedVideos,
             // The Live scene's puzzle cameras: the lounge's Puzzle wall of this viewer, never part of the shared answer - and
             // only while the hosts are on air: a Live scene chosen Off air shows nothing of the wall
-            'wall' => $stage['live'] && $this->mayWatchTheWall($access) ? $this->loungeWall->forViewer($access, $blocked, $blockersOf) : [],
+            'wall' => $stage['live'] && $this->mayWatchTheWall($access) ? $this->loungeWall->forViewer($access, $day, $blocked, $blockersOf) : [],
             'me' => $me,
         ]);
     }

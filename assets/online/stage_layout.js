@@ -193,10 +193,10 @@ export function stageLayout({ stage = null, video = null, wall = [], puzzleSlots
 
     // The break shows no cameras, the pair has both hosts in the main part; elsewhere every visible camera but the main one
     // People on the stage (§3): the spotlight's guests beside the hosts, at most MAX_GUESTS - the server lists only who
-    // stands there now (nobody solving) and only while on air
+    // stands there now (nobody solving) and only while on air. One whose table nobody may see yet (`cameraOff`) is heard only
     const guests = (Array.isArray(stage.spotlight) ? stage.spotlight : [])
         .map(refOf)
-        .filter((ref) => ref !== null && ref.kind === 'participant' && visible(ref))
+        .filter((ref) => ref !== null && ref.kind === 'participant' && visible(ref) && !ref.noPicture)
         .slice(0, MAX_GUESTS);
     const tiles = scene === 'break' ? [] : [
         ...(main.kind === 'pair' ? [] : cameras.filter((ref) => ref.video !== mainVideo && !ref.noPicture).slice(0, MAX_TILES)),

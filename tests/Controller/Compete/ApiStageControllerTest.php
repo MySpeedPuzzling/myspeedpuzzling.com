@@ -457,6 +457,50 @@ final class ApiStageControllerTest extends WebTestCase
     }
 
     /**
+     * A round without the box picture that is not over: a guest who has finished talks on the stage, their table is shown to
+     * nobody - the finished puzzle is the picture (LoungeAccess::tablesKeptBackAmong())
+     */
+    public function testAGuestOfARoundWithoutTheBoxPictureIsHeardAndNotSeenBeforeItIsOver(): void
+    {
+        $this->publish();
+        $this->round("starts_at = '2026-10-14 11:30:00', stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:30:00', unboxed = true");
+        $this->connection->executeStatement(
+            'UPDATE competition_participant_round SET result_seconds = 600 WHERE participant_id = :id AND round_id = :round',
+            ['id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        self::resetLiveVideoDoubles();
+        self::turnRoundVideoOn($this->connection);
+        $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::giveVideoNumber($this->connection, $round, OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'p:stageguest01');
+        $this->hostOnAir();
+        $day = self::getContainer()->get(StageDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope);
+        self::assertNotNull($day);
+        self::cameraDeviceHere(self::getContainer(), OnlineRoundsFixture::PARTICIPANT_CONNECTED);
+        self::assertNull(self::getContainer()->get(StageGuestActs::class)->ask($day, OnlineRoundsFixture::PARTICIPANT_CONNECTED, self::HOST));
+        self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
+        $this->postAsThePage('/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/stage/answer', ['inviteId' => self::at($this->read(), 'me', 'invite'), 'answer' => 'join']);
+        self::assertResponseIsSuccessful();
+
+        $answer = $this->read();
+        self::assertSame(
+            [['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'video' => 'p:stageguest01', 'cameraOff' => true]],
+            self::at($answer, 'stage', 'spotlight'),
+        );
+        self::assertSame([self::HALL_ID, 'p:stageguest01'], $answer['voices'] ?? null, 'the guest is heard');
+        $day = self::getContainer()->get(StageDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope);
+        self::assertNotNull($day);
+        $public = self::getContainer()->get(OnlineStageView::class)->forPublic($day, $round->competition);
+        self::assertSame([['kind' => 'participant', 'video' => 'p:stageguest01', 'cameraOff' => true]], $public['spotlight'] ?? null, 'whoever takes part may open "Watch the stage" too');
+
+        $this->round('unboxed = false');
+        self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
+        self::assertSame(
+            [['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'video' => 'p:stageguest01']],
+            self::at($this->read(), 'stage', 'spotlight'),
+        );
+    }
+
+    /**
      * People on the stage (venue-parts.md §3): the invitation reaches the person's page with the stage's read (no
      * statement - the cache), "Join" stands them on it - in the spotlight while on air, their id in `guests` - and a
      * viewer who blocked them gets neither their picture nor their id. "Leave the stage" from a page that knows no

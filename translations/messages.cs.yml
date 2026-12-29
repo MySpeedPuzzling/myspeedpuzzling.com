@@ -12451,6 +12451,7 @@ compete:
         strip_hide: "Skrýt"
         strip_show: "Zobrazit"
         strip_empty: "Zatím tu nejsou žádné další kamery."
+        strip_after_round: "Toto kolo je bez obrázku krabice, takže se navzájem uvidíte, až skončí."
         hosts_only: "Kolo %round% máš složené předem. Dokud neskončí, vidí tvou kameru jen pořadatelé."
         second_offer: "Použít jako druhou obrazovku"
         second_offer_hint: "Čas kola a pořadatel na tomto zařízení - tlačítko Hotovo zůstává na telefonu s kamerou."

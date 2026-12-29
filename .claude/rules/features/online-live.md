@@ -311,7 +311,8 @@ changing behaviour; update both when behaviour changes.
   refs), `stage_layout.js` pure, read `/api/compete/{token}/stage`, hosts' `online_stage` tab; guests: `studio_invite.place`;
   the control room brings people only to the stage (its `ask_guest` / `thank_guest`; the studio invite = 409
   `studio_retired`, the studio page stays for "Watch live" - §3 "As built: Bring to the stage");
-  live `wall` = `LoungeWall` per viewer. Host's mic = the stage's (a call `h:…call` only from a control room of the release before): `host_voices.js`.
+  live `wall` = `LoungeWall` per viewer. **A round without the box picture shows nobody's table but to the hosts before it is
+  over** (`LoungeAccess::tablesKeptBackAmong()`, venue-parts.md §7): every new way to a camera asks it. Host's mic = the stage's (a call `h:…call` only from a control room of the release before): `host_voices.js`.
   Never style `.compete-stage` - the card is `.compete-live-stage`; back with a new peer id = rejoin. A host on air is
   asked before leaving (`on_air_guard.js`); gone unasked = away 25 s. A guest goes on air by a tap only (reload = "Go
   back to the studio", `LeaveStudio`/`LeftStudios`, also without video); a host's change of the own result reaches the

@@ -1238,6 +1238,17 @@ const scenarios = {
         assert.match(refused.element.find(byClass('compete-lounge__line')).textContent, /lounge_refused_solved_ahead/);
     },
 
+    'their round without the box picture is not over: no camera button, the reason in its place': async () => {
+        const waits = venue({ camera: 'off' });
+        waits.me.cameraWaits = true;
+        const { element, log, panel } = await mounted({ venues: [waits] });
+        assert.equal(element.find(byClass('compete-lounge__camera')).hidden, true);
+        assert.equal(element.find(byClass('compete-lounge__mic')).hidden, false, 'the microphone is theirs');
+        assert.equal(element.find(byClass('compete-lounge__camera-line')).textContent, 'lounge_camera_waits');
+        assert.deepEqual(log.camera, []);
+        panel.unmount();
+    },
+
     'let back in (a ban lifted): the next venue read that allows them joins the room again - no reload': async () => {
         const { panel, element, video, timers } = await mounted({ venues: [venue({ refused: 'taken_out' }), venue()] });
         assert.equal(element.find(byClass('compete-lounge__voice')).hidden, true);

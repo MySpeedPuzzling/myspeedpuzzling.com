@@ -385,6 +385,10 @@ const scenarios = {
         const one = stageLayout({ stage: deepFreeze(stage({ cameras: [HOST, CO_HOST, { kind: 'host', video: 'h:cid' }], spotlight: guests })), video: IN_HALL });
         assert.deepEqual(one.tiles.map((tile) => tile.video), ['h:ben', 'h:cid', 'p:0', 'p:1', 'p:2', 'p:3'], 'three hosts: the others first, then the guests');
         assert.deepEqual(layout.videos.cameras, ['h:anna', 'h:ben', 'p:0', 'p:1', 'p:2', 'p:3']);
+        // Whose table nobody may see yet (a round without the box picture): heard, no tile and no picture asked for
+        const kept = stageLayout({ stage: deepFreeze(stage({ cameras: [HOST, CO_HOST], spotlight: [{ ...guests[0], cameraOff: true }, guests[1]] })), video: IN_HALL });
+        assert.deepEqual(kept.tiles.map((tile) => tile.video), ['p:1']);
+        assert.deepEqual(kept.videos.cameras, ['h:anna', 'h:ben', 'p:1']);
         const pause = stageLayout({ stage: stage({ scene: 'break', spotlight: guests }), video: IN_HALL });
         assert.deepEqual(pause.tiles, []);
     },

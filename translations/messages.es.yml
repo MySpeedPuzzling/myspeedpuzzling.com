@@ -12452,6 +12452,7 @@ compete:
         strip_hide: "Ocultar"
         strip_show: "Mostrar"
         strip_empty: "Aún no hay otras cámaras."
+        strip_after_round: "Esta ronda es sin imagen de la caja: las cámaras de los demás se ven cuando termine."
         hosts_only: "Has hecho %round% por adelantado. Hasta que termine esa ronda, solo los organizadores ven tu cámara."
         second_offer: "Usar como segunda pantalla"
         second_offer_hint: "En este dispositivo, el reloj de la ronda y el anfitrión; «Terminado» se queda en el móvil que hace de cámara."

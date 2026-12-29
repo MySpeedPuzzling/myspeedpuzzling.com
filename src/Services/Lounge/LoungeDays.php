@@ -50,6 +50,7 @@ final readonly class LoungeDays
         $byScope = [];
         $eventRounds = [];
         $extraMinutes = [];
+        $withoutBoxPicture = [];
         $opens = LoungeOpens::FirstStart;
 
         foreach ($this->competitionRoundRepository->withOnlineTimingAndExtraTimeOf($competitionId) as $row) {
@@ -60,6 +61,10 @@ final readonly class LoungeDays
 
             if ($row['extraMinutes'] !== null) {
                 $extraMinutes[strtolower($round->id->toString())] = $row['extraMinutes'];
+            }
+
+            if ($row['withoutBoxPicture']) {
+                $withoutBoxPicture[] = strtolower($round->id->toString());
             }
         }
 
@@ -88,6 +93,7 @@ final readonly class LoungeDays
                 eventRounds: $eventRounds,
                 extraMinutes: $extraMinutes,
                 opens: $opens,
+                withoutBoxPicture: $withoutBoxPicture,
             );
         }
 

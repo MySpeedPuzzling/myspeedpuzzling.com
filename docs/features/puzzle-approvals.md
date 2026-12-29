@@ -482,7 +482,12 @@ record writer); the history comes back with a flash.
 kept a copy (`originalArchivePath`, image pipeline approvals), else from the old object itself, to a **new file name**
 (`PuzzleImageStorage::useCopyOf()` - never a name written before: the image caches key on it, and the new fingerprint
 makes the image analyses run again). Nothing is deleted: the object it was copied from, the replaced picture and the
-archive copy all stay. Saved through `PuzzleRecordUpdater` as a moderator's direct edit (`PuzzleImageChoice::Restored`,
+archive copy all stay. **So a clean-up of the storage never deletes a replaced puzzle picture:** the general one
+(`DeleteUnreferencedStoredFiles`) also asks `GetStoredFileReferences::neededByHistoryAmong()` - the decision log, the
+merge snapshots, the archive. The one exception is the guessable old name of a puzzle that became secret
+(`DeleteObsoletePuzzleImage`): it goes although a log names it, and that line can then not be restored.
+
+Saved through `PuzzleRecordUpdater` as a moderator's direct edit (`PuzzleImageChoice::Restored`,
 every other field as the puzzle has it now; only an admin for a secret puzzle), logged as `puzzle_edited` with
 `details.image = restored`, `restoredFromDecisionId` and `restoredFrom` (the stored object copied) - the history shows
 it as **"Picture restored"** (`PuzzleHistoryEntryKind::ImageRestored`), itself restorable, and it counts as a direct

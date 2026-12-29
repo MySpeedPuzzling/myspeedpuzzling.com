@@ -14,6 +14,9 @@ use SpeedPuzzling\Web\Query\GetStoredFileReferences;
  * of uploaded pictures (page sections, competition displays). A path some row still references stays: the change did
  * not commit after all, or another section / display (a duplicate shares its source's files) still shows it.
  *
+ * A replaced puzzle picture stays although no puzzle shows it: "Restore this picture" and taking a merge back need it
+ * (GetStoredFileReferences::neededByHistoryAmong()).
+ *
  * A storage problem never fails the caller: the change is committed already, a stray object is only logged.
  */
 readonly final class DeleteUnreferencedStoredFiles
@@ -37,7 +40,8 @@ readonly final class DeleteUnreferencedStoredFiles
             return [];
         }
 
-        $referenced = $this->getStoredFileReferences->referencedAmong($paths);
+        $referenced = $this->getStoredFileReferences->referencedAmong($paths)
+            + $this->getStoredFileReferences->neededByHistoryAmong($paths);
         $deleted = [];
 
         foreach ($paths as $path) {

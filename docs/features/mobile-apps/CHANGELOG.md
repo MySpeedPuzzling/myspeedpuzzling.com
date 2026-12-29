@@ -47,6 +47,9 @@ Opened on 2026-12-29, the day 1.4.0 came out. What else is meant to go in: "Plan
 - The bundled path configuration knows the two pages of confirming the e-mail address: pulling down does not load them again over
   a code or an address being typed. A copy of the server's, which already reaches every installed version *(both)* -
   [email-confirmation.md](../email-confirmation.md)
+- The bundled path configuration knows the page that puts an account's old e-mail address back (`/undo-email-change/…`): its
+  address carries a secret, so a long press offers no sharing. A copy of the server's as well *(both)* -
+  [email-change-notice.md](../auth-hardening/email-change-notice.md)
 - The windows of a choice list, a date and a time in the light look: the chosen dot in our coral instead of Android's green, and
   the buttons "Clear", "Cancel" and "Set" in the darker coral of the website's words *(Android)* - [dark-mode.md](dark-mode.md)
   "Android's own windows"

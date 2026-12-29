@@ -29,6 +29,8 @@ readonly final class GetAuthAuditEvents
         'oauth_login',
         'oauth_identity_linked',
         'oauth_identity_unlinked',
+        'email_change_requested',
+        'email_change_undone',
         'account_deletion_requested',
     ];
 

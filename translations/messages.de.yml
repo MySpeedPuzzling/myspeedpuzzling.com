@@ -1337,6 +1337,7 @@ competition_referees:
   "change_email_button": "E-Mail-Adresse ändern"
   "change_email_saved": "Deine E-Mail-Adresse wurde geändert. Schau im neuen Postfach nach dem Bestätigungslink."
   "change_email_taken": "Diese E-Mail-Adresse gehört bereits zu einem anderen Konto."
+  "change_email_too_many": "Du hast deine Adresse jetzt mehrmals geändert. Bitte versuche es in einer Stunde noch einmal."
   "change_email_failed": "Wir konnten deine E-Mail-Adresse nicht ändern. Bitte versuche es gleich noch einmal."
   "danger_zone":
     "sent": "Wir haben einen Bestätigungslink an %email% geschickt. Er ist eine Stunde gültig – schau in dein Postfach (und in den Spam-Ordner)."
@@ -8083,6 +8084,8 @@ account_activity:
         oauth_login: "Mit einem verbundenen Konto angemeldet"
         oauth_identity_linked: "Anmeldemethode verbunden"
         oauth_identity_unlinked: "Anmeldemethode getrennt"
+        email_change_requested: "E-Mail-Adresse geändert"
+        email_change_undone: "Frühere E-Mail-Adresse wiederhergestellt"
         account_deletion_requested: "Kontolöschung angefordert"
         sign_in_code_used: "Mit einem per E-Mail gesendeten Code angemeldet"
         sign_in_code_failed: "Falscher Anmeldecode eingegeben"
@@ -13583,6 +13586,30 @@ email_undeliverable:
         temporary: "%provider% hat unsere E-Mail noch nicht angenommen. Oft klappt es etwas später."
     server_said: "Antwort des Servers: %answer%"
     change_address: "E-Mail-Adresse ändern"
+undo_email_change:
+    title: "Alte Adresse wiederherstellen?"
+    text: "Die Adresse deines Kontos wurde von %old% auf %new% geändert (%date%)."
+    note: "Wir melden dann alle Geräte und verbundenen Apps ab, und du kommst mit deiner alten Adresse wieder hinein. Anmeldemethoden und verbundene Apps, die rund um die Änderung dazukamen, werden entfernt."
+    button: "Meine Adresse wiederherstellen"
+    keep: "Das war ich, neue Adresse behalten"
+    done_password: "%email% ist wieder deine Adresse, und alle Geräte sind abgemeldet. Wähle jetzt ein neues Passwort."
+    done_sign_in: "%email% ist wieder deine Adresse, und alle Geräte sind abgemeldet. Melde dich an wie vorher."
+    help: "Hat jemand anderes deine Adresse geändert? Schreib uns, wir helfen dir."
+    write: "Schreib uns"
+    dead_link:
+        expired:
+            title: "Für diesen Link ist es zu spät"
+            text: "Er war nach der Änderung deiner Adresse 7 Tage gültig."
+        invalid:
+            title: "Dieser Link funktioniert nicht"
+            text: "Er wurde vielleicht schon verwendet, oder ein Teil davon fehlt."
+        taken:
+            title: "Wir können diese Adresse nicht wiederherstellen"
+            text: "Sie gehört jetzt zu einem anderen Konto."
+        failed:
+            title: "Wir konnten deine Adresse nicht wiederherstellen"
+            text: "Auf unserer Seite ist etwas schiefgelaufen. Es wurde nichts geändert."
+
 email_confirmation:
     title: "Bestätige deine E-Mail-Adresse"
     sent_to: "Wir haben einen 6-stelligen Code geschickt an"

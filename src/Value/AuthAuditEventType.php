@@ -20,6 +20,7 @@ enum AuthAuditEventType: string
     case PasswordChanged = 'password_changed';
     case Registration = 'registration';
     case EmailChangeRequested = 'email_change_requested';
+    case EmailChangeUndone = 'email_change_undone';
     case EmailVerified = 'email_verified';
     case OauthLogin = 'oauth_login';
     case OauthRegistration = 'oauth_registration';

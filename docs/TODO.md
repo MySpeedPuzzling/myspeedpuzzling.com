@@ -1678,6 +1678,12 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Two weeks after the release, on production read-only: new accounts held up, addresses corrected, share confirmed (31 % did
       not before), and trials started by new accounts against the weeks before
 
+## "Your e-mail address was changed" (`docs/features/auth-hardening/email-change-notice.md`, 2026-12-29)
+
+- [ ] Notices for the other silent changes: a password added to an account that had none, a sign-in method disconnected
+- [ ] Jan decides: hold an account deletion back while an undo of its address is open (whoever took the account over can delete
+      it before the owner reads the notice)
+
 ## Free trial without a waiting period (`docs/features/free-trial/README.md`, 2026-12-02)
 
 Jan dropped the 7-day account age on 2026-12-02 (`FreeTrial::MINIMUM_ACCOUNT_AGE_DAYS = 0`); brand-new accounts get the

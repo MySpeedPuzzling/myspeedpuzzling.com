@@ -32,18 +32,25 @@
   font-size: .75em;
 }
 
+// The two pictures of a card side by side, below each other only when large letters need the width
+.picture-proposal-side {
+  flex: 1 0 7rem;
+}
+
 // The answers to a suggested picture (templates/admin/_picture_answer.html.twig, picked as pzboxm): each shows the result -
 // large the main picture, small the box picture on its corner. On a card they are buttons, on the request's page the
 // labels of radios. None is coloured: which one is right differs from picture to picture.
 .picture-answers {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: .5rem;
 }
 
 .picture-answer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: .75rem;
+  gap: .5rem .75rem;
   width: 100%;
   min-height: 60px;
   padding: .5rem .75rem .5rem .5rem;
@@ -109,9 +116,11 @@
   box-shadow: 0 0 0 2px $card, $shadow-on-picture;
 }
 
+// Below the small picture where there is no room beside it: large letters, a narrow phone
 .picture-answer-words {
-  flex: 1 1 0;
+  flex: 1 1 8rem;
   min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .picture-answer-title {
@@ -133,6 +142,10 @@
   display: flex;
   align-items: center;
   gap: .5rem;
+
+  a {
+    flex: none;
+  }
 
   img {
     display: block;

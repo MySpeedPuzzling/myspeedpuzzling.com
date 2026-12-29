@@ -94,7 +94,7 @@
                     {label: 'Now', path: request.puzzleImage, role: 'current-picture'},
                     {label: 'Proposed', path: request.proposedImage, role: 'proposed-picture'},
                 ] %}
-                    <figure class="col-6 mb-0" data-role="{{ side.role }}">
+                    <figure class="picture-proposal-side mb-0" data-role="{{ side.role }}">
                         <figcaption class="small text-muted mb-1">{{ side.label }}</figcaption>
                         {% if side.path %}
                             <a class="gallery-item d-block" href="{{ uploaded_asset(side.path) }}" target="_blank" rel="noopener" tabindex="-1">

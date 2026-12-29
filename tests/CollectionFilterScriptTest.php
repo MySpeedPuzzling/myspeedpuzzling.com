@@ -431,7 +431,7 @@ final class CollectionFilterScriptTest extends TestCase
     {
         ['ownWords' => $facts] = $this->scenarios(['ownWords']);
 
-        self::assertSame(['Top shelf' => 'lake', 'Nová' => 'cats', 'trefl shelf' => 'lake', 'cellar' => ''], $facts['before']);
+        self::assertSame(['Top shelf' => 'lake', 'Nová' => 'cats', 'trefl shelf' => 'lake', 'cellar' => '', 'laketop' => ''], $facts['before']);
         // A saved comment is found at once - on a row that says none to this person it does not begin to be
         self::assertSame(['shelf' => '', 'cellar' => 'lake'], $facts['after']);
     }

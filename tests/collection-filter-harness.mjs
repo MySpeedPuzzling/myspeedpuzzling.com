@@ -1181,7 +1181,7 @@ const scenarios = {
 
             return shown().join(' ');
         };
-        const before = Object.fromEntries(['Top shelf', 'Nová', 'trefl shelf', 'cellar'].map((words) => [words, found(words)]));
+        const before = Object.fromEntries(['Top shelf', 'Nová', 'trefl shelf', 'cellar', 'laketop'].map((words) => [words, found(words)]));
         ['lake', 'sea'].forEach((id) => setData(document.querySelector(`[data-puzzle-id="${id}"]`), { comment: 'cellar\n' }));
         setData(null, { comment: 'nobody' });
 

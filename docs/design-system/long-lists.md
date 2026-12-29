@@ -42,7 +42,7 @@ Two answers for a page that holds only some of a collection's rows (next part). 
   `list_rows.js` decides on.
 - **The owner's search finds more:** their comments and the people a row names (lent to, borrowed from), because "Show all" and the
   browser's own search found them. `data-comment` and `data-people` on the owner's rows, `comments` and `people` in the data (only of
-  the rows that have one) - for nobody else, also where their rows show the comment. A part of a row that is drawn anew brings its
+  the rows that have one; they come on top of the 55 bytes per puzzle, a comment has 500 characters at most) - for nobody else, also where their rows show the comment. A part of a row that is drawn anew brings its
   words along: `<turbo-stream action="set_data">` (`assets/row_data.js`).
 - **Rows by their puzzles** (`collection_list_rows`, `main_collection_list_rows`, `?ids=` and `?boxes=`, at most 100 at once): the
   very rows of the page (`collections/_rows.html.twig` draws both) with the lines behind their ⋯. What is no longer on the list is

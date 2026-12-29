@@ -25,9 +25,9 @@ export const artistsOf = (data) => {
 
 /**
  * What the search reads of a row: its names and codes - and for the owner of the list the comment and the people the row names
- * (who has the puzzle), which nobody else's rows say
+ * (who has the puzzle), which nobody else's rows say. Lines of their own: the end of a name and the start of a comment are no word
  */
-export const searchedIn = ({ search = '', comment = '', people = '' }) => search + comment + people;
+export const searchedIn = ({ search = '', comment = '', people = '' }) => `${search}\n${comment}\n${people}`;
 
 /** Inclusive bounds, null = no bound */
 export const inRange = (value, { min, max }) => (min === null || value >= min) && (max === null || value <= max);

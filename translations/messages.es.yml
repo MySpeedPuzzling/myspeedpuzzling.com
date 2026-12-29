@@ -22887,7 +22887,6 @@ home_feed:
         puzzles: "{1}%n% puzzle|[0,Inf[%n% puzzles"
         puzzlers: "{1}de %m% puzzlero|[0,Inf[de %m% puzzleros"
     card:
-        no_picture: "Sin imagen"
         milestone: "%n% puzzles terminados"
         open_result: "Abrir el resultado: %puzzle%"
         puzzle_group: "%count% puzzlers terminaron %puzzle%"

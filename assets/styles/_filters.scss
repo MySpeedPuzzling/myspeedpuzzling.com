@@ -378,8 +378,10 @@
 .filter-row-end {
     display: flex;
     flex: none;
+    // No room for the order's name beside the count and "Clear all": the order has a line of its own, its name is never cut
+    flex-wrap: wrap;
     align-items: center;
-    gap: .35rem;
+    gap: 0 .35rem;
     min-width: 0;
     min-height: 36px;
 
@@ -410,7 +412,8 @@
     flex-wrap: wrap;
     align-items: flex-start;
     gap: .35rem .75rem;
-    min-width: 0;
+    // With less than a count needs, the order goes to its own line
+    min-width: min(7rem, 100%);
 
     > .filter-count,
     > .filter-clear {
@@ -423,6 +426,7 @@
 
     @include media-breakpoint-up(lg) {
         flex: 0 1 auto;
+        min-width: 0;
 
         // A long name of a team goes on inside its pill and leaves the filters their room
         > .filter-pills {
@@ -503,28 +507,8 @@
 
 .filter-sort-words {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-// The narrowest phones: no room for the order's name beside the count and "Clear all", so the icon stands alone (a screen reader
-// says the name)
-@media (max-width: 359.98px) {
-    .filter-row-end > .dropdown {
-        min-width: 44px;
-    }
-
-    .filter-sort-button {
-        justify-content: flex-end;
-        width: 100%;
-        padding: 0;
-    }
-
-    // Large letters give the order a line of its own: there it has its name
-    :where(html:not([data-letters]), body.links-as-before) .filter-sort-words {
-        @include visually-hidden;
-    }
+    overflow-wrap: anywhere;
+    text-align: right;
 }
 
 // ---- The period of a page's numbers: a select before the pills, its own days under the row ----

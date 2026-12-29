@@ -4362,3 +4362,7 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 ## `:has()` rules every page pays for (`HasRulesGuardTest`, 2026-12-29)
 
 - [ ] The 42 rules that look for "anything" inside `:has()` (`:has(> *)`, `:has(:checked)`; the list: `node assets/build/has-rules.js`) cost about 28 ms of a page with 150 puzzles on a Mac: name what is looked for when such a place is touched anyway.
+
+## Warnings of the assets' build (2026-12-29)
+
+- [ ] `encore production` prints two warnings of postcss-calc ("Parse error … unexpected RPAREN", `online_rounds` and `online_program`): it cannot read a `calc()` in the fallback of a `var()` (`--online-stage-bar-room` in `online_rounds.scss`). Harmless, the rule comes out whole. Write it without the inner `calc()` when these styles may change (after 28 February 2027).

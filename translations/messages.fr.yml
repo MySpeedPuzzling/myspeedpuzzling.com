@@ -22880,7 +22880,6 @@ home_feed:
         puzzles: "{1}%n% puzzle|[0,Inf[%n% puzzles"
         puzzlers: "{1}par %m% puzzleur|[0,Inf[par %m% puzzleurs"
     card:
-        no_picture: "Pas d'image"
         milestone: "%n% puzzles terminés"
         open_result: "Ouvrir le résultat : %puzzle%"
         puzzle_group: "%count% puzzleurs ont terminé %puzzle%"

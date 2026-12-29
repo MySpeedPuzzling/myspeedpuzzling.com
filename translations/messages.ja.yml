@@ -22876,7 +22876,6 @@ home_feed:
         puzzles: "%n%個のパズル"
         puzzlers: "%m%人のパズラー"
     card:
-        no_picture: "画像なし"
         milestone: "%n%個のパズルを完成"
         open_result: "結果を開く：%puzzle%"
         puzzle_group: "%count%人が%puzzle%を完成"

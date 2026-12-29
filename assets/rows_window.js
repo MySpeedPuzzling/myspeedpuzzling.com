@@ -13,7 +13,7 @@ export const MOST = 150;
 // Rows ahead and behind of what is on the screen: with a phone's screen one question to the server (far_rows.js AT_ONCE)
 const AROUND = 40;
 // The screens that have to be there: closer to the end of the rows in the page than this and the next ones come
-const NEAR = 1;
+const NEAR = 2;
 const STANDS_STILL = 160;
 const GUESS = 110;
 // Bootstrap's `lg`: the rows are `col-lg-6`
@@ -355,7 +355,12 @@ export class RowsWindow {
         this.of.moved();
     }
 
-    /** The empty places get their own height again, now that a script may move the page */
+    /** New rows are in: their heights are known now. While somebody scrolls that waits until the page stands */
+    corrected() {
+        if (!this.moves) this.stands();
+    }
+
+    // The empty places get their own height again, now that a script may move the page
     stands() {
         this.moves = false;
 

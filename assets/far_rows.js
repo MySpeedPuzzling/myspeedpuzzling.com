@@ -555,7 +555,7 @@ export class FarRows {
                 ({ missing } = this);
             }
 
-            this.window.stands();
+            this.window.corrected();
         } catch (error) {
             this.fail(error);
         }
@@ -661,7 +661,7 @@ export class FarRows {
         this.keepFirstRows();
         this.backToPlace();
         // Now the heights of these rows are known, and somebody may have scrolled while they were fetched
-        this.window.stands();
+        this.window.corrected();
     }
 
     cardOf(record) {

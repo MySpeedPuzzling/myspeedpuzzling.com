@@ -169,9 +169,9 @@ final class NativePageCacheScriptTest extends TestCase
         $late = $this->harness([...self::ANDROID, 'startsAfter' => 11000]);
         self::assertSame(['/en/faq fetched', ['Paid', 'Saved'], [], ['/en/save', '/en/faq']], [$late['text'], $late['messages'], $late['messagesLater'], $late['requested']]);
 
-        // Another address: that page, and nothing said on it
+        // Another address: that page, and nothing said on it - only on the message's own, opened later
         $elsewhere = $this->harness([...self::ANDROID, 'wanders' => true]);
-        self::assertSame(['/en/hub fetched', [], [], ['/en/save', '/en/hub']], [$elsewhere['text'], $elsewhere['messages'], $elsewhere['messagesLater'], $elsewhere['requested']]);
+        self::assertSame(['/en/hub fetched', [], ['Paid', 'Saved'], ['/en/save', '/en/hub']], [$elsewhere['text'], $elsewhere['messages'], $elsewhere['messagesLater'], $elsewhere['requested']]);
 
         // Another person signed in meanwhile, in another tab: never the first one's page or message
         foreach ([0, 11000] as $startsAfter) {
@@ -192,6 +192,37 @@ final class NativePageCacheScriptTest extends TestCase
         self::assertSame(['/en/faq fetched', []], [$never['textAgain'], $never['messagesAgain']]);
     }
 
+    /**
+     * The app shows another screen first (the one under a sheet, a page from a notification), or opens the page in another
+     * tab than the form's, a web view of its own: the text is gone, its message is said on that page, there and once
+     */
+    public function testTheMessageWaitsForItsPageInAnyWebView(): void
+    {
+        $first = $this->harness([...self::ANDROID, 'first' => '/en/hub', 'startsAfter' => 500]);
+        self::assertSame(['/en/faq fetched', ['Paid', 'Saved'], [], ['/en/save', '/en/hub', '/en/faq']], [$first['text'], $first['messages'], $first['messagesLater'], $first['requested']]);
+
+        $stored = $first['stored'];
+        self::assertIsString($stored);
+        self::assertStringNotContainsString('answer', str_replace('isFormsAnswer', '', $stored), 'the words only, never the page');
+
+        $otherTab = [...self::SAVED, 'scenario' => 'forward-revisit', 'throughTheApp' => true, 'keptAnswer' => true, 'stored' => $stored];
+        $tab = $this->harness($otherTab);
+        self::assertSame([['Paid', 'Saved'], null], [$tab['messages'], $tab['storedAfterwards']]);
+
+        $wrongPage = $this->harness([...$otherTab, 'first' => '/en/hub']);
+        self::assertSame([[], ['Paid', 'Saved']], [$wrongPage['messagesFirst'], $wrongPage['messages']], 'never on another page');
+
+        $person = $this->harness([...$otherTab, 'anotherViewer' => 'p2']);
+        self::assertSame([], $person['messages']);
+
+        $old = $this->harness([...$otherTab, 'stored' => (string) preg_replace('/"until":\\d+/', '"until":1', $stored)]);
+        self::assertSame([[], null], [$old['messages'], $old['storedAfterwards']]);
+
+        // Said there: the form's own web view does not say it again
+        $said = $this->harness([...self::ANDROID, 'saidElsewhere' => true]);
+        self::assertSame(['/en/faq fetched', [], []], [$said['text'], $said['messages'], $said['messagesLater']]);
+    }
+
     /** The form leads back to the screen before: Android loads that page again, and the message is said there */
     public function testAMessageReachesThePageAndroidGoesBackTo(): void
     {
@@ -204,7 +235,7 @@ final class NativePageCacheScriptTest extends TestCase
         $picture = $this->harness([...self::ANDROID, 'goesBackTo' => '/en/faq', 'picture' => true, 'module' => false, 'cacheControl' => 'cache']);
         self::assertSame(['the picture', ['Paid', 'Saved']], [$picture['text'], $picture['messages']]);
 
-        foreach ([['answerViewer' => 'p2'], ['answerViewer' => ''], ['startsAfter' => 11000]] as $case) {
+        foreach ([['answerViewer' => 'p2'], ['answerViewer' => ''], ['startsAfter' => 61000]] as $case) {
             $not = $this->harness([...self::ANDROID, 'goesBackTo' => '/en/faq', ...$case]);
             self::assertSame(['/en/faq fetched', [], []], [$not['text'], $not['messages'], $not['messagesLater']], json_encode($case, JSON_THROW_ON_ERROR));
         }

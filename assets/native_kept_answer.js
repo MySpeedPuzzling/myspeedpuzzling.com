@@ -7,8 +7,10 @@
 // that address gets the text back here. Whatever goes wrong (too late, a very long page, another address, another person, the
 // app started anew), the visit has no answer and Turbo loads the page as for any link; the form is never sent again.
 //
-// The message of the form ("Saved") is in that answer only. It is said once: by the answer when it is shown, else on the page
-// the app opens instead, or goes back to. The iPhone reads the text and needs it: there native_handed_message.js says it.
+// The message of the form ("Saved") is in that answer only, and whoever sees nothing saves twice. So its words - never the
+// page - are kept for a minute where every web view of the app finds them: the app may show another screen first, or open the
+// page in another tab than the form's. They are said once, on the page of that address, for the person they were meant for.
+// The iPhone reads the text and needs it: there native_handed_message.js says the message.
 
 import { cacheKeyOf, VIEWER_KEY } from './native_page_cache.js';
 import { messagesOf, sameList, sayMessages } from './native_handed_message.js';
@@ -19,8 +21,9 @@ export const KEPT_MS = 10 * 1000;
 /** Characters. A longer page is loaded again rather than held twice */
 export const KEPT_LENGTH = 5 * 1000 * 1000;
 
-/** What a late visit still gets is the message - as long as a kept copy of a page may be old */
-export const MESSAGES_MS = 10 * 60 * 1000;
+/** The words of the message, for a visit without the text */
+export const MESSAGE_MS = 60 * 1000;
+export const MESSAGE_KEY = 'msp-form-message';
 
 export function installNativeKeptAnswer(Turbo, win = window) {
     const doc = win.document;
@@ -34,7 +37,7 @@ export function installNativeKeptAnswer(Turbo, win = window) {
     let formLedTo = null;
     let kept = null;
     let given = null;
-    let toSay = null;
+    let goesBack = false;
 
     // Whose page was loaded last in any of the app's web views (native_page_cache.js)
     const viewer = () => {
@@ -45,11 +48,46 @@ export function installNativeKeptAnswer(Turbo, win = window) {
         }
     };
 
-    const onlyTheMessages = (answer) => {
-        if (answer.response !== null) {
-            answer.messages = messagesOf(answer.response.responseHTML, win);
-            answer.response = null;
+    const waitingMessage = () => {
+        try {
+            return JSON.parse(win.localStorage.getItem(MESSAGE_KEY));
+        } catch {
+            return null;
         }
+    };
+
+    const forgetMessage = () => {
+        try {
+            win.localStorage.removeItem(MESSAGE_KEY);
+        } catch {
+            // Nothing was kept then
+        }
+    };
+
+    // True once the words wait for whichever page says them
+    const keepMessage = (address, responseHTML) => {
+        const messages = messagesOf(responseHTML, win);
+
+        if (messages === null) {
+            return false;
+        }
+
+        const words = (nodes) => nodes.map((node) => node.outerHTML).join('');
+
+        try {
+            win.localStorage.setItem(MESSAGE_KEY, JSON.stringify({
+                address,
+                isFormsAnswer: address === formLedTo,
+                until: Date.now() + MESSAGE_MS,
+                viewer: messages.viewer,
+                notices: words(messages.notices),
+                floating: words(messages.floating),
+            }));
+        } catch {
+            return false;
+        }
+
+        return true;
     };
 
     const tooLate = (answer) => {
@@ -62,19 +100,19 @@ export function installNativeKeptAnswer(Turbo, win = window) {
             return;
         }
 
-        answer.isFresh = false;
-        onlyTheMessages(answer);
+        kept = null;
     };
 
     const keep = (location, { statusCode, responseHTML }) => {
         const address = cacheKeyOf(location);
-        // What the app gave back until now: the status and the text, nothing else
-        const answer = { address, isFormsAnswer: address === formLedTo, viewer: viewer(), since: Date.now(), isFresh: true, response: { statusCode, responseHTML }, messages: null };
+        const messageWaits = keepMessage(address, responseHTML);
 
         if (responseHTML.length > KEPT_LENGTH) {
-            onlyTheMessages(answer);
+            return;
         }
 
+        // What the app gave back until now: the status and the text, nothing else
+        const answer = { address, messageWaits, viewer: viewer(), response: { statusCode, responseHTML } };
         kept = answer;
         win.setTimeout(() => tooLate(answer), KEPT_MS);
     };
@@ -127,34 +165,35 @@ export function installNativeKeptAnswer(Turbo, win = window) {
         const answer = kept;
         kept = null;
         given = null;
-        toSay = null;
+        goesBack = options?.action === 'restore';
 
-        if (answer === null || options?.response || viewer() !== answer.viewer || Date.now() - answer.since > MESSAGES_MS) {
-            return startVisit.call(this, location, entry, options, ...rest);
-        }
+        // Its message was said in another web view already: the page is loaded again, or it would say it twice
+        const isSaid = answer?.messageWaits && waitingMessage() === null;
 
-        if (options?.action === 'restore') {
-            // Back to the screen the form was opened from: that page is loaded again, the answer thrown away
-            if (answer.isFresh && answer.isFormsAnswer && sameList(location, answer.address)) {
-                onlyTheMessages(answer);
-                toSay = answer.messages;
-            }
-        } else if (cacheKeyOf(location) === answer.address) {
+        if (answer !== null && !options?.response && !goesBack && !isSaid && cacheKeyOf(location) === answer.address && viewer() === answer.viewer) {
             given = answer.response;
-            toSay = answer.messages;
         }
 
         return startVisit.call(this, location, entry, given === null ? options : { ...options, response: given }, ...rest);
     };
 
     doc.addEventListener('turbo:load', () => {
-        // The app's adapter holds on to the visit, and that to its answer, until the next one
-        if (given !== null) {
-            given.responseHTML = '';
-            given = null;
+        const message = waitingMessage();
+        // Back to the screen the form was opened from: a list comes with the search it was left with
+        const isItsPage = message !== null
+            && (cacheKeyOf(win.location) === message.address || (goesBack && message.isFormsAnswer && sameList(win.location, message.address)));
+
+        if (isItsPage) {
+            forgetMessage();
         }
 
-        sayMessages(toSay, doc);
-        toSay = null;
+        if (given !== null) {
+            // The app's adapter holds on to the visit, and that to its answer, until the next one. The text said its message
+            given.responseHTML = '';
+            given = null;
+        } else if (isItsPage && Date.now() < message.until) {
+            const nodes = (words) => [...new win.DOMParser().parseFromString(words, 'text/html').body.children].map((node) => doc.importNode(node, true));
+            sayMessages({ viewer: message.viewer, notices: nodes(message.notices), floating: nodes(message.floating) }, doc);
+        }
     });
 }

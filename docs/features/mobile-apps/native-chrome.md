@@ -2002,14 +2002,18 @@ It wraps the adapter, not `navigator.proposeVisit`, because a redirect on an ord
   return. A page longer than 5 million characters is not held at all, the app's visit loads it again.
 - **It falls back to loading the page**, never to sending the form again: too late, too long, another address, another
   person's page loaded in between (`msp-page-cache-viewer`), an app started anew.
-- **The message of the form is said once**: by the text itself, or on the page loaded instead. For that only the messages are
-  kept (up to 10 minutes), read from both ends of the text: the list between them may be megabytes. A visit back to the
-  screen before says it as described in "A message after a form"; on Android this script does it, so no second copy of the
-  text is made for it.
+- **The message of the form is said once**: by the text itself, or on the page loaded instead. Its words (never the page) wait
+  up to a minute in `localStorage` (`msp-form-message`), which every web view of the app shares, for the page of that address
+  and the person of that answer. So it survives a screen the app shows first, and a page that opens in another tab than the
+  form's (a result saved in Add while somebody already looks at Home: `AddFlow.kt` opens it in the tab in front). They are read
+  from both ends of the text: the list between them may be megabytes. On the way back to the screen before (see "A message after
+  a form") this script does it on Android, so no second copy of the text is made for it.
+- One web view per tab on Android, its sheets included (`Navigator` makes the only `Session`); the ☰ menu has its own.
 - **Not on the iPhone**: Hotwire iOS 1.3.1 carries the text too, but reads it (a cold boot shows it with `loadHTMLString`, and
   `redirected` decides whether a sheet closes), so the same script would break something there.
 - An app version does not matter: the repair is in the page, nothing in `android/` changed.
 - Pins: `NativePageCacheScriptTest::testThePageAFormLeadsToDoesNotGoThroughTheApp`, `…testWithoutTheKeptPageTheVisitLoadsIt`
+  `…testTheMessageWaitsForItsPageInAnyWebView`
   and `…testAMessageReachesThePageAndroidGoesBackTo`.
 - Not cured by it: how long a very long page takes to draw. Lists have to stay bounded on the server.
 

@@ -111,7 +111,7 @@ async function run(input) {
             answer.clone = () => slow(clone());
             return Object.defineProperties(answer, { redirected: { value: true }, url: { value: `https://msp.test${input.leadsTo}` } });
         }
-        return new Response(page(`${target.pathname} fetched`, { body: input.fetchedBody ?? '' }), { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+        return new Response(page(`${target.pathname} fetched`, { body: input.fetchedBody ?? '', viewer: input.anotherViewer ?? 'p1' }), { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     };
     globalThis.fetch = fetchStub;
     w.fetch = fetchStub;
@@ -132,8 +132,17 @@ async function run(input) {
                 const { action, snapshotHTML, response: carried } = JSON.parse(sent);
                 options = { action: action ?? 'advance', ...(snapshotHTML ? { snapshotHTML } : {}), ...(carried ? { response: { statusCode: carried.statusCode, responseHTML: carried.responseHTML } } : {}) };
             }
+            out.stored = w.localStorage.getItem('msp-form-message');
             if (input.neverStarts) {
                 return;
+            }
+            // Another screen comes first: the one under a sheet that closes, or a page a notification opens
+            if (input.first) {
+                setTimeout(() => Turbo.navigator.startVisit(new URL(input.first, location), `r${++restoration}`, { action: 'restore' }), 0);
+            }
+            // The page opened in another web view meanwhile, and said the message there
+            if (input.saidElsewhere) {
+                w.localStorage.removeItem('msp-form-message');
             }
             // The shell routes the proposal back into this web view (a push or a replace). Android goes back to the screen
             // before when it has that address: the answer is thrown away, the page loaded again
@@ -271,7 +280,7 @@ async function run(input) {
             await visit('/en/edit', { response: response(page('edit', { body: `<form method="${input.picture ? 'get' : 'post'}" action="/en/save"><button></button></form><div id="toast-container"></div>` })) });
             log.length = 0;
             w.document.querySelector('form').requestSubmit(w.document.querySelector('button'));
-            await until(input.iosPopsAfter === undefined ? ended(0) : () => text().endsWith('fetched'), 3000 + (input.startsAfter ?? 0));
+            await until(input.iosPopsAfter === undefined ? ended(0, input.first ? input.leadsTo : undefined) : () => text().endsWith('fetched'), 3000 + (input.startsAfter ?? 0));
             const messages = () => [...w.document.querySelectorAll('main > [data-flash], #toast-container > *')].map((message) => message.textContent);
             out.text = text();
             out.address = `${w.location.pathname}${w.location.search}`;
@@ -335,8 +344,18 @@ async function run(input) {
         // A forward visit to a page with a copy: `no-preview` = never shown as a preview, the page is fetched
         case 'forward-revisit': {
             await leaveFaq();
+            // What a form in another web view of the app left (localStorage is one for all)
+            if (input.stored) {
+                w.localStorage.setItem('msp-form-message', input.stored);
+            }
             log.length = 0;
+            if (input.first) {
+                await visit(input.first);
+                out.messagesFirst = [...w.document.querySelectorAll('main > [data-flash], #toast-container > *')].map((message) => message.textContent);
+            }
             await visit('/en/faq');
+            out.messages = [...w.document.querySelectorAll('main > [data-flash], #toast-container > *')].map((message) => message.textContent);
+            out.storedAfterwards = w.localStorage.getItem('msp-form-message');
             break;
         }
         case 'age-cap': {

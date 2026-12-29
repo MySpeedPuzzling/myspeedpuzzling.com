@@ -327,6 +327,9 @@ SQL,
      * column, docs/features/online-competitions/README.md §5.4) - a removed person none; the event's online timing is
      * read once in the same statement, every other event's state stays as it was.
      *
+     * Phone numbers are there where the event asks for one, or somebody has one (registration.md "Phone number") - read
+     * the same way, once.
+     *
      * @return list<ParticipantsSheetPerson>
      */
     private function people(string $competitionId, null|string $participantId, null|bool $registrationManaged, null|string $viewerPlayerId): array
@@ -339,6 +342,7 @@ SQL,
         }
 
         $waitlisted = RegistrationStatus::Waitlisted->value;
+        $asksForPhone = GetRegistrationPhones::sqlAsked('asking');
 
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
@@ -386,7 +390,12 @@ FROM (
                 INNER JOIN competition_round online_timing_round ON online_timing_round.id = online_round.round_id
                 WHERE online_timing_round.competition_id = :competitionId
             )
-        ) AS uses_online_timing
+        ) AS uses_online_timing,
+        cp.phone,
+        (
+            SELECT EXISTS (SELECT 1 FROM competition asking WHERE asking.id = :competitionId AND {$asksForPhone})
+                OR EXISTS (SELECT 1 FROM competition_participant with_phone WHERE with_phone.competition_id = :competitionId AND with_phone.phone IS NOT NULL)
+        ) AS has_phones
     FROM competition_participant cp
     INNER JOIN competition c ON c.id = cp.competition_id
     LEFT JOIN player p ON p.id = cp.player_id
@@ -420,7 +429,7 @@ SQL,
 
         $people = [];
         foreach ($rows as $row) {
-            /** @var array{id: string, name: string, country: null|string, external_id: null|string, organizer_note: null|string, email: null|string, claim_invited_at: null|string, claim_invitations_refused_at: null|string, source: string, deleted_at: null|string, connected_at: null|string, connected_via: null|string, registration_status: null|string, registered_at: null|string, paid_at: null|string, checked_in_at: null|string, waitlist_position: null|int|string, registration_managed: bool, registration_by_round: bool, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool, online_token: null|string, guest_email: null|string, uses_online_timing: bool} $row */
+            /** @var array{id: string, name: string, country: null|string, external_id: null|string, organizer_note: null|string, email: null|string, claim_invited_at: null|string, claim_invitations_refused_at: null|string, source: string, deleted_at: null|string, connected_at: null|string, connected_via: null|string, registration_status: null|string, registered_at: null|string, paid_at: null|string, checked_in_at: null|string, waitlist_position: null|int|string, registration_managed: bool, registration_by_round: bool, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool, online_token: null|string, guest_email: null|string, uses_online_timing: bool, phone: null|string, has_phones: bool} $row */
             $playerId = $row['player_id'] !== null ? strtolower($row['player_id']) : null;
             $managed = $registrationManaged ?? $row['registration_managed'];
             // A removed participant's link opens nothing any more (OnlineAccess) - not shown
@@ -467,6 +476,8 @@ SQL,
                     link: $onlineToken !== null ? OnlineLinkUrl::generate($this->urlGenerator, $onlineToken) : null,
                 ) : null,
                 guestEmail: $row['guest_email'],
+                phone: $row['phone'],
+                hasPhones: $row['has_phones'],
             );
         }
 

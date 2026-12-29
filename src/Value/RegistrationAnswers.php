@@ -13,11 +13,23 @@ readonly final class RegistrationAnswers
 {
     public function __construct(
         public bool $privacyTicked = false,
+        public string $phone = '',
     ) {
     }
 
     public static function fromRequest(Request $request): self
     {
-        return new self(privacyTicked: $request->request->getBoolean('privacy_read'));
+        return new self(
+            privacyTicked: $request->request->getBoolean('privacy_read'),
+            phone: $request->request->getString('phone'),
+        );
+    }
+
+    /** As it is kept; null also for what is no number (RegistrationQuestions::missingIn() refuses it) */
+    public function phoneNumber(): null|string
+    {
+        $phone = RegistrationPhone::read($this->phone);
+
+        return $phone === false ? null : $phone;
     }
 }

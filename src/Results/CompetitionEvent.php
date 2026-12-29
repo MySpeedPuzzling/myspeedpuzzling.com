@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Value\EventLogo;
 use SpeedPuzzling\Web\Value\EventTypes;
 use SpeedPuzzling\Web\Value\ParticipantNamesShown;
 use SpeedPuzzling\Web\Value\RegistrationDivisionQuestion;
+use SpeedPuzzling\Web\Value\RegistrationPhoneQuestion;
 use SpeedPuzzling\Web\Value\RegistrationQuestions;
 
 /**
@@ -46,6 +47,7 @@ use SpeedPuzzling\Web\Value\RegistrationQuestions;
  *     participant_names?: null|string,
  *     registration_privacy_text?: null|string,
  *     registration_privacy_tick?: null|bool|string,
+ *     registration_phone_question?: null|string,
  *     capacity?: null|int|string,
  *     registration_opens_at?: null|string,
  *     registration_closes_at?: null|string,
@@ -216,7 +218,12 @@ readonly final class CompetitionEvent
             registrationByRound: self::parseBool($row['registration_managed'] ?? false) && self::parseBool($row['registration_by_round'] ?? false),
             registrationDivisionQuestion: RegistrationDivisionQuestion::tryFrom((string) ($row['registration_division_question'] ?? '')) ?? RegistrationDivisionQuestion::Off,
             registrationWithoutAccount: self::parseBool($row['registration_managed'] ?? false) && self::parseBool($row['registration_without_account'] ?? false),
-            registrationQuestions: new RegistrationQuestions($row['registration_privacy_text'] ?? null, self::parseBool($row['registration_privacy_tick'] ?? false)),
+            registrationQuestions: new RegistrationQuestions(
+                $row['registration_privacy_text'] ?? null,
+                self::parseBool($row['registration_privacy_tick'] ?? false),
+                RegistrationPhoneQuestion::tryFrom($row['registration_phone_question'] ?? '') ?? RegistrationPhoneQuestion::Off,
+                hasEventDate: $row['date_from'] !== null || $row['date_to'] !== null,
+            ),
             participantNames: ParticipantNamesShown::tryFrom($row['participant_names'] ?? ''),
             hasPageSections: self::parseBool($row['has_page_sections'] ?? false),
             hasPublishedOfficialResults: self::parseBool($row['has_published_official_results'] ?? false),

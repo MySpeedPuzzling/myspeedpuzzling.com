@@ -141,7 +141,7 @@ readonly final class CompetitionRegistrationMailer
                 'entryFeeText' => $paymentDetails ? $competition->entryFeeText : null,
                 'paymentInstructions' => $paymentDetails ? $competition->paymentInstructions : null,
                 // The organiser's own privacy text - for the e-mails that say somebody is registered
-                'privacyQuestions' => $competition->registrationManaged && $competition->registrationQuestions()->saysSomething() ? $competition->registrationQuestions() : null,
+                'privacyQuestions' => $competition->registrationManaged && $competition->registrationQuestions()->privacyText !== null ? $competition->registrationQuestions() : null,
                 ...$context,
             ]);
         $email->getHeaders()->addTextHeader('X-Transport', 'transactional');

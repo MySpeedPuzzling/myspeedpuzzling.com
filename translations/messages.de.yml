@@ -3448,7 +3448,7 @@ badges:
     <ul>
         <li><strong>Teilnehmer:</strong> Sie können sich einer Veranstaltung selbst anschließen, oder die Veranstalter fügen Sie hinzu – auch wenn Sie kein Konto bei uns haben, zum Beispiel aus ihrer Liste der Anmeldungen. Sie tragen Ihren Namen und Ihr Land ein, die Runden, Paare oder Teams, in denen Sie sind, Ihren Tisch und den Stand Ihrer Anmeldung (angemeldet, auf der Warteliste, bezahlt – laut Bestätigung des Veranstalters, vor Ort eingecheckt). Startgebühren verarbeiten wir nie.</li>
         <li><strong>Anmeldung ohne Konto:</strong> Wenn die Veranstalter es erlauben, können Sie sich mit Ihrem Namen und Ihrer E-Mail-Adresse anmelden; Ihr Land ist freiwillig. Wir schicken Ihnen einen Link, und Sie sind angemeldet, sobald Sie ihn öffnen und bestätigen. Eine Anfrage, die niemand innerhalb von 24 Stunden bestätigt, wird gelöscht. Wir verwenden die Adresse nur für E-Mails zu dieser Anmeldung (auch für die Einladung der Veranstalter, sie mit einem Konto zu verbinden), um Sie als dieselbe Person zu erkennen, wenn die Veranstaltung für eine Liga oder Rangliste zählt (die Adresse wird dort nie angezeigt), und, wenn Sie ein Konto mit derselben bestätigten Adresse haben, um Ihnen dort die Verbindung anzubieten. Die Adresse sehen die Veranstalter, und auch wir als Betreiber der Website können sie sehen; sonst niemand. Sobald Sie einen Platz haben, stehen Ihr Name und Ihr Land in der öffentlichen Teilnehmerliste der Veranstaltung; solange Sie nur auf einen warten, nicht. Wer den Link hat, kann die Anmeldung ansehen, ändern und stornieren oder mit einem Konto verbinden. Über den Link lässt sie sich nicht mehr ändern, sobald die Veranstalter den Eintrag übernehmen, er ein Ergebnis hat oder ein Konto ihn verwaltet. Wenn Sie stornieren, entfernen wir Ihre Adresse sofort aus der Anmeldung; die Veranstalter sehen weiterhin Ihren Namen, Ihr Land und das Datum einer Zahlung. Sonst entfernen wir die Adresse 60 Tage nach dem letzten Tag der Veranstaltung. Hat die Veranstaltung kein Datum mehr, entfernen wir sie 12 Monate nach Ihrer Bestätigung oder 60 Tage nach ihrer letzten Runde, falls das später ist. In jedem Fall bewahren wir Kopien der E-Mails an Sie, in denen Ihre Adresse steht, 90 Tage auf (Abschnitt 23). Wenn Sie die E-Mail mit dem Link als Spam markieren, behalten wir die Adresse auf einer Liste, damit wir ihr keine solchen E-Mails mehr schicken.</li>
-        <li><strong>Was Veranstalter noch abfragen können:</strong> Die Veranstalter können einen eigenen Text dazu ergänzen, was sie mit Ihren Daten machen, und Sie bei der Anmeldung mit oder ohne Konto bestätigen lassen, dass Sie ihn gelesen haben; wir speichern, wann Sie das bestätigt haben.</li>
+        <li><strong>Was Veranstalter noch abfragen können:</strong> Bei manchen Veranstaltungen wird bei der Anmeldung auch nach einer Telefonnummer gefragt, mit oder ohne Konto. Die Veranstalter sehen sie, und auch wir als Betreiber der Website können sie sehen; auf den Seiten der Veranstaltung wird sie nicht angezeigt. Wir entfernen sie sofort, wenn Sie stornieren, sonst 60 Tage nach dem letzten Tag der Veranstaltung. Hat die Veranstaltung kein Datum mehr, entfernen wir sie 12 Monate nach Ihrer Anmeldung oder 60 Tage nach der letzten Runde, falls das später ist. Die Veranstalter können einen eigenen Text dazu ergänzen, was sie mit Ihren Daten machen, und Sie bei der Anmeldung mit oder ohne Konto bestätigen lassen, dass Sie ihn gelesen haben; wir speichern, wann Sie das bestätigt haben.</li>
         <li><strong>Öffentlich:</strong> Sobald die Veranstaltung veröffentlicht ist, werden ihre Teilnehmer (Name, Land und Runden) und die offiziellen Ergebnisse ihrer Runden auf ihren Seiten angezeigt; die Veranstalter können sie auch auf Bildschirmen vor Ort und in Einblendungen ihrer eigenen Übertragung zeigen. Die öffentlichen Analyseseiten der Veranstaltung, gedacht für Kommentatoren, können außerdem die Statistiken, die Wertung und die vorhergesagten Zeiten eines Teilnehmers zeigen – nie bei einem privaten Profil, und keine vorhergesagten Zeiten, wenn Sie diese in Ihren Einstellungen ausgeschaltet haben.</li>
         <li><strong>Ligen:</strong> Ein Veranstalter kann Veranstaltungen zu einer Liga verbinden. Sobald sie veröffentlicht ist, zeigt ihre Seite allen die Teams, ihre Mitglieder und die Tabelle, und dieselbe Tabelle kann auch auf anderen Websites angezeigt werden.</li>
         <li><strong>Nur die Veranstalter sehen:</strong> ihre private Notiz zu einem Teilnehmer und eine E-Mail-Adresse, die sie für einen Teilnehmer eintragen. Diese Adresse verwenden wir nur, um die Person einzuladen, den Eintrag mit einem Konto auf MySpeedPuzzling zu verbinden – höchstens einmal am Tag, mit einem Link, mit dem sie weitere Einladungen zu dieser Veranstaltung ablehnen kann – und um dieselbe Person zu erkennen, wenn die Veranstaltung für eine Liga oder Rangliste zählt (die Adresse wird dort nie angezeigt). Wir löschen sie automatisch 60 Tage nach dem letzten Tag der Veranstaltung (Kopien der gesendeten Einladungen bewahren wir 90 Tage auf, Abschnitt 23). Wenn Sie darum bitten, mit einem Eintrag verbunden zu werden, sehen die Veranstalter Ihren öffentlichen Namen und Ihren Spielercode, auch wenn Ihr Profil privat ist.</li>
@@ -6055,7 +6055,9 @@ guest_registration:
             both: "Du bist angemeldet. Für die Runden mit „Warteliste“ schreiben wir dir eine E-Mail, wenn du einen Platz bekommst."
         compete: "Meine Wettkampfseite öffnen"
         change_person: "Namen oder Land ändern"
+        change_person_phone: "Namen, Land oder Telefonnummer ändern"
         cancel_forgets: "Wir entfernen deine E-Mail-Adresse aus der Anmeldung, und dieser Link funktioniert nicht mehr."
+        cancel_forgets_phone: "Wir entfernen deine E-Mail-Adresse und Telefonnummer aus der Anmeldung, und dieser Link funktioniert nicht mehr."
         ends: "Ohne Runde endet deine Anmeldung. Wir entfernen deine E-Mail-Adresse, und dieser Link funktioniert nicht mehr."
         ends_button: "Anmeldung stornieren"
     flash:
@@ -6085,12 +6087,17 @@ registration_privacy:
         title: "Wer bekommt meine Daten?"
         organisers: "<strong>Die Organisation</strong> bekommt, was du hier angibst, um dieses Event durchzuführen."
         organisers_account: "<strong>Die Organisation</strong> sieht deinen Namen, dein Land, dein Profil und deine Runden, um diese Veranstaltung durchzuführen."
-        everybody: "<strong>Alle</strong> können deinen Namen, dein Land und deine Runden öffentlich sehen, sobald du einen Platz hast, später auch deine Ergebnisse. Nie deine E-Mail-Adresse."
-        everybody_after_event: "<strong>Alle</strong> können deinen Namen, dein Land und deine Runden öffentlich sehen, sobald du einen Platz hast, später auch deine Ergebnisse. Später wird dein Name dort gekürzt (etwa „Anna S.“). Nie deine E-Mail-Adresse."
-        everybody_always: "<strong>Alle</strong> können deinen gekürzten Namen (etwa „Anna S.“), dein Land und deine Runden öffentlich sehen, sobald du einen Platz hast, später auch deine Ergebnisse. Nie deine E-Mail-Adresse."
-        everybody_always_account: "<strong>Alle</strong> können deinen gekürzten Namen (etwa „Anna S.“), dein Land und deine Runden öffentlich sehen, sobald du einen Platz hast, später auch deine Ergebnisse. Daneben steht dein Profil, außer es ist privat. Nie deine E-Mail-Adresse."
+        organisers_account_phone: "<strong>Die Organisation</strong> sieht deinen Namen, dein Land, dein Profil und deine Runden und die Telefonnummer, die du hier angibst, um diese Veranstaltung durchzuführen."
+        everybody: "<strong>Alle</strong> können deinen Namen, dein Land und deine Runden öffentlich sehen, sobald du einen Platz hast, später auch deine Ergebnisse."
+        everybody_after_event: "<strong>Alle</strong> können deinen Namen, dein Land und deine Runden öffentlich sehen, sobald du einen Platz hast, später auch deine Ergebnisse. Nach der Veranstaltung wird dein Name dort gekürzt (etwa „Anna S.“)."
+        everybody_always: "<strong>Alle</strong> können deinen gekürzten Namen (etwa „Anna S.“), dein Land und deine Runden öffentlich sehen, sobald du einen Platz hast, später auch deine Ergebnisse."
+        everybody_always_account: "<strong>Alle</strong> können deinen gekürzten Namen (etwa „Anna S.“), dein Land und deine Runden öffentlich sehen, sobald du einen Platz hast, später auch deine Ergebnisse. Daneben steht dein Profil, außer es ist privat."
+        never: "Nie deine E-Mail-Adresse."
+        never_phone: "Nie deine E-Mail-Adresse oder Telefonnummer."
         site: "<strong>MySpeedPuzzling</strong> speichert deine Anmeldung und verschickt die E-Mails dazu. Wir entfernen deine E-Mail-Adresse 60 Tage nach dem Event daraus, oder sofort, wenn du stornierst. Kopien der E-Mails bewahren wir 90 Tage auf."
+        site_phone: "<strong>MySpeedPuzzling</strong> speichert deine Anmeldung und verschickt die E-Mails dazu. Wir entfernen deine E-Mail-Adresse und Telefonnummer 60 Tage nach dem Event daraus, oder sofort, wenn du stornierst. Kopien der E-Mails bewahren wir 90 Tage auf."
         site_account: "<strong>MySpeedPuzzling</strong> speichert deine Anmeldung und verschickt die E-Mails dazu. Kopien der E-Mails bewahren wir 90 Tage auf."
+        site_account_phone: "<strong>MySpeedPuzzling</strong> speichert deine Anmeldung und verschickt die E-Mails dazu. Wir entfernen deine Telefonnummer 60 Tage nach der Veranstaltung, oder sofort, wenn du stornierst. Kopien der E-Mails bewahren wir 90 Tage auf."
         contact: "Wenn etwas geändert oder gelöscht werden soll, schreib der Organisation oder an %email%."
         policy: "Mehr in unserer Datenschutzerklärung"
         own_text: "Von der Organisation:"
@@ -6099,6 +6106,30 @@ registration_privacy:
     read_it_above: "Hier lesen"
     refusal:
         privacy_not_ticked: "Bitte bestätige, dass du es gelesen hast."
+
+# The phone number a registration asks for (registration.md "Phone number")
+registration_phone:
+    settings:
+        title: "Was du abfragst"
+        always: "Alle geben einen Namen an. Ohne Konto kommt eine E-Mail-Adresse dazu und, wer möchte, das Land."
+        help: "Nur du und dein Organisationsteam sehen sie, in der Teilnehmertabelle und ihrem Export. Wir löschen sie 60 Tage nach der Veranstaltung."
+        question:
+            'off': "Nicht fragen"
+            optional: "Fragen, darf leer bleiben"
+            required: "Fragen, Pflichtangabe"
+        needs_date: "Deine Veranstaltung hat noch kein Datum. Wir fragen nach der Nummer, sobald sie eines hat, denn wir löschen sie 60 Tage nach der Veranstaltung."
+    label: "Telefonnummer"
+    why: "Nur die Organisation sieht sie, falls sie dich erreichen muss."
+    mine: "Meine Telefonnummer"
+    saved: "Deine Telefonnummer ist gespeichert."
+    refusal:
+        missing: "Bitte gib deine Telefonnummer an."
+        invalid: "Bitte prüfe die Telefonnummer."
+    sheet:
+        column: "Telefon"
+        column_title: "Nur die Organisation sieht sie."
+        paste_change: "Telefon %from% → %to%"
+        reason_invalid: "„%phone%“ ist keine Telefonnummer."
 
 round_registration:
     category:

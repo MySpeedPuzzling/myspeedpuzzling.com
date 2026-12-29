@@ -254,6 +254,7 @@ final class ParticipantClaimsTest extends KernelTestCase
         self::assertSame(ClaimOutcome::Requested, $this->claim(PlayerFixture::PLAYER_WITH_FAVORITES, Wjpc::PARTICIPANT_UNCONNECTED));
         // Still going as their own row meanwhile
         self::assertSame(PlayerFixture::PLAYER_WITH_FAVORITES, $this->linkedPlayer(Wjpc::PARTICIPANT_SELF_JOINED));
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE competition_participant SET phone = '012 345 678' WHERE id = ?", [Wjpc::PARTICIPANT_SELF_JOINED]);
 
         $applied = $this->applySheetChanges([self::sheetGroup(self::playerChange(Wjpc::PARTICIPANT_UNCONNECTED, null, PlayerFixture::PLAYER_WITH_FAVORITES))], competitionId: self::EVENT, actingPlayerId: self::ORGANISER);
 
@@ -263,6 +264,9 @@ final class ParticipantClaimsTest extends KernelTestCase
         $own = $this->row(Wjpc::PARTICIPANT_SELF_JOINED);
         self::assertNotNull($own['deleted_at']);
         self::assertSame('self_joined', $own['source']);
+        // The number they gave when they registered goes along
+        self::assertNull($own['phone']);
+        self::assertSame('012 345 678', $this->row(Wjpc::PARTICIPANT_UNCONNECTED)['phone']);
     }
 
     public function testApprovingAClaimantOnAnotherOrganisersRowUnlinksThatRow(): void

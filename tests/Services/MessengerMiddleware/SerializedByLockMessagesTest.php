@@ -113,6 +113,7 @@ use SpeedPuzzling\Web\Message\ChangeTimeProposalPuzzles;
 use SpeedPuzzling\Web\Message\ChangeWhoSolvedResults;
 use SpeedPuzzling\Web\Message\CheckInParticipant;
 use SpeedPuzzling\Web\Message\CheckOnlineRoundFinishPhotos;
+use SpeedPuzzling\Web\Message\ChangeRegistrationPhone;
 use SpeedPuzzling\Web\Message\ChooseRegistrationRounds;
 use SpeedPuzzling\Web\Message\ChooseSolvingTimeRound;
 use SpeedPuzzling\Web\Message\ClaimEventResultSlot;
@@ -427,6 +428,7 @@ final class SerializedByLockMessagesTest extends TestCase
         self::assertSame($key, (new LeaveCompetition($competitionId, 'player'))->lockKey());
         // People choose their rounds: the last place of a round is given once
         self::assertSame($key, (new ChooseRegistrationRounds($competitionId, 'player', ['round']))->lockKey());
+        self::assertSame($key, (new ChangeRegistrationPhone($competitionId, 'player', '012 345 678', ''))->lockKey());
         self::assertSame($key, (new ManageRoundRegistration($competitionId, $participantId, RoundRegistrationAction::MarkPaid))->lockKey());
         self::assertSame($key, (new MarkParticipantPaid($competitionId, $participantId))->lockKey());
         self::assertSame($key, (new UnmarkParticipantPaid($competitionId, $participantId))->lockKey());

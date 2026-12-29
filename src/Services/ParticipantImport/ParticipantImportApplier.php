@@ -272,6 +272,10 @@ readonly final class ParticipantImportApplier
                 $participant->updateEmail($operation['email']);
             }
 
+            if (array_key_exists('phone', $operation) && $operation['phone'] !== $participant->phone) {
+                $participant->updatePhone($operation['phone']);
+            }
+
             if (($operation['disconnect'] ?? false) === true) {
                 // "Not this person" (the sheet's notThem) is a refused pair from now on (participant-linking.md D11)
                 $why = ($operation['notThem'] ?? false) === true ? ParticipantLinkAction::NotThisPerson : ParticipantLinkAction::Unlinked;

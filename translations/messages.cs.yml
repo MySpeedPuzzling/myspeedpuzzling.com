@@ -3536,7 +3536,7 @@ recap_progress:
     <ul>
         <li><strong>Účastníci:</strong> k akci se můžete přihlásit sami, nebo vás přidají organizátoři – i když u nás účet nemáte, například ze svého seznamu přihlášek. Zadávají vaše jméno a zemi, kola, dvojice nebo týmy, ve kterých jste, váš stůl a stav vaší registrace (registrován, na čekací listině, zaplaceno – podle potvrzení organizátora, odbaven na místě). Startovné nikdy nezpracováváme.</li>
         <li><strong>Registrace bez účtu:</strong> pokud to organizátoři dovolí, můžete se zaregistrovat jménem a e-mailovou adresou; země je nepovinná. Pošleme vám odkaz a zaregistrováni jste, až ho otevřete a registraci potvrdíte. Žádost, kterou nikdo do 24 hodin nepotvrdí, smažeme. Adresu používáme jen pro e-maily o této registraci (také pro pozvánku organizátorů k jejímu propojení s účtem), k tomu, abychom poznali, že jde o stejnou osobu, když se akce počítá do ligy nebo žebříčku (adresa se tam nikdy nezobrazuje), a pokud máte účet se stejnou ověřenou adresou, abychom vám v něm propojení nabídli. Adresu vidí organizátoři akce a můžeme ji vidět i my jako provozovatel webu; nikdo jiný. Jakmile máte místo, jsou vaše jméno a země ve veřejném seznamu účastníků akce; dokud na místo jen čekáte, nejsou v něm. Kdo má odkaz, může registraci vidět, změnit a zrušit, nebo ji propojit s účtem. Odkazem už ji nejde změnit, když zápis převezmou organizátoři, když má výsledek nebo když ji spravuje účet. Když registraci zrušíte, adresu z ní hned odebereme; organizátoři dál vidí vaše jméno, zemi a datum případné platby. Jinak adresu odebereme 60 dní po posledním dni akce. Pokud akce už nemá datum, odebereme ji 12 měsíců po vašem potvrzení, nebo 60 dní po jejím posledním kole, pokud je to později. Kopie e-mailů, které jsme vám poslali a ve kterých je vaše adresa, uchováváme ve všech případech 90 dní (oddíl 23). Pokud e-mail s odkazem označíte jako spam, necháme si adresu na seznamu, abychom na ni takové e-maily už neposílali.</li>
-        <li><strong>Na co se organizátoři mohou ještě ptát:</strong> organizátoři mohou přidat vlastní text o tom, co s vašimi údaji dělají, a při registraci s účtem i bez něj vás nechat zaškrtnout, že jste ho četli; ukládáme, kdy jste to zaškrtli.</li>
+        <li><strong>Na co se organizátoři mohou ještě ptát:</strong> u některých akcí se registrace ptá i na telefonní číslo, s účtem i bez něj. Vidí ho organizátoři akce a můžeme ho vidět i my jako provozovatel webu; na stránkách akce se nezobrazuje. Když registraci zrušíte, odebereme ho hned, jinak 60 dní po posledním dni akce. Pokud akce už nemá datum, odebereme ho 12 měsíců po vaší registraci, nebo 60 dní po jejím posledním kole, pokud je to později. Organizátoři mohou přidat vlastní text o tom, co s vašimi údaji dělají, a při registraci s účtem i bez něj vás nechat zaškrtnout, že jste ho četli; ukládáme, kdy jste to zaškrtli.</li>
         <li><strong>Veřejné:</strong> jakmile je akce zveřejněná, zobrazují se na jejích stránkách její účastníci (jméno, země a kola) a oficiální výsledky jejích kol; organizátoři je mohou ukazovat i na obrazovkách na místě a v grafice svého vlastního přenosu. Veřejné analytické stránky akce, určené pro komentátory, mohou ukazovat také statistiky, hodnocení a předpokládané časy účastníka – nikdy u soukromého profilu a předpokládané časy ne, pokud jste si je v nastavení vypnuli.</li>
         <li><strong>Ligy:</strong> organizátor může akce spojit do ligy. Jakmile je zveřejněná, její stránka ukazuje všem týmy, jejich členy a pořadí a stejná tabulka se může zobrazovat i na jiných webech.</li>
         <li><strong>Jen organizátoři vidí:</strong> svou soukromou poznámku k účastníkovi a e-mailovou adresu, kterou k účastníkovi zadají. Tu používáme jen k tomu, abychom dotyčného pozvali k propojení záznamu s účtem na MySpeedPuzzling – nejvýše jednou denně, s odkazem, kterým další pozvánky k této akci odmítne – a abychom poznali, že jde o stejnou osobu, když se akce počítá do ligy nebo žebříčku (adresa se tam nikdy nezobrazuje). Automaticky ji smažeme 60 dní po posledním dni akce (kopie odeslaných pozvánek uchováváme 90 dní, bod 23). Když požádáte o propojení se záznamem, organizátoři uvidí vaše veřejné jméno a hráčský kód, i když máte soukromý profil.</li>
@@ -6135,7 +6135,9 @@ guest_registration:
             both: "Máš registraci. U kol s označením „Čekací listina“ ti napíšeme e-mail, když dostaneš místo."
         compete: "Otevřít moji soutěžní stránku"
         change_person: "Změnit jméno nebo zemi"
+        change_person_phone: "Změnit jméno, zemi nebo telefon"
         cancel_forgets: "Tvoji e-mailovou adresu z registrace odebereme a tento odkaz přestane fungovat."
+        cancel_forgets_phone: "Tvoji e-mailovou adresu a telefonní číslo z registrace odebereme a tento odkaz přestane fungovat."
         ends: "Bez kola tvoje registrace končí. E-mailovou adresu z ní odebereme a tento odkaz přestane fungovat."
         ends_button: "Zrušit registraci"
     flash:
@@ -6165,12 +6167,17 @@ registration_privacy:
         title: "Kdo dostane moje údaje?"
         organisers: "<strong>Organizátoři</strong> dostanou to, co tu vyplníš, aby mohli událost uspořádat."
         organisers_account: "<strong>Organizátoři</strong> vidí tvoje jméno, zemi, profil a kola, aby mohli událost uspořádat."
-        everybody: "<strong>Všichni</strong> uvidí na stránce události tvoje jméno, zemi a kola, jakmile budeš mít místo, a později i tvoje výsledky. Nikdy tvou e-mailovou adresu."
-        everybody_after_event: "<strong>Všichni</strong> uvidí na stránce události tvoje jméno, zemi a kola, jakmile budeš mít místo, a později i tvoje výsledky. Po události se tam tvoje jméno zkrátí (třeba „Anna N.“). Nikdy tvou e-mailovou adresu."
-        everybody_always: "<strong>Všichni</strong> uvidí na stránce události tvoje zkrácené jméno (třeba „Anna N.“), zemi a kola, jakmile budeš mít místo, a později i tvoje výsledky. Nikdy tvou e-mailovou adresu."
-        everybody_always_account: "<strong>Všichni</strong> uvidí na stránce události tvoje zkrácené jméno (třeba „Anna N.“), zemi a kola, jakmile budeš mít místo, a později i tvoje výsledky. Vedle něj bude tvůj profil, pokud není soukromý. Nikdy tvou e-mailovou adresu."
+        organisers_account_phone: "<strong>Organizátoři</strong> vidí tvoje jméno, zemi, profil a kola a telefonní číslo, které tu vyplníš, aby mohli událost uspořádat."
+        everybody: "<strong>Všichni</strong> uvidí na stránce události tvoje jméno, zemi a kola, jakmile budeš mít místo, a později i tvoje výsledky."
+        everybody_after_event: "<strong>Všichni</strong> uvidí na stránce události tvoje jméno, zemi a kola, jakmile budeš mít místo, a později i tvoje výsledky. Po události se tam tvoje jméno zkrátí (třeba „Anna N.“)."
+        everybody_always: "<strong>Všichni</strong> uvidí na stránce události tvoje zkrácené jméno (třeba „Anna N.“), zemi a kola, jakmile budeš mít místo, a později i tvoje výsledky."
+        everybody_always_account: "<strong>Všichni</strong> uvidí na stránce události tvoje zkrácené jméno (třeba „Anna N.“), zemi a kola, jakmile budeš mít místo, a později i tvoje výsledky. Vedle něj bude tvůj profil, pokud není soukromý."
+        never: "Nikdy tvou e-mailovou adresu."
+        never_phone: "Nikdy tvou e-mailovou adresu ani telefonní číslo."
         site: "<strong>MySpeedPuzzling</strong> ukládá tvou registraci a posílá e-maily, které se jí týkají. Tvou e-mailovou adresu z ní odebereme 60 dní po události, nebo hned, když registraci zrušíš. Kopie e-mailů uchováváme 90 dní."
+        site_phone: "<strong>MySpeedPuzzling</strong> ukládá tvou registraci a posílá e-maily, které se jí týkají. Tvou e-mailovou adresu a telefonní číslo z ní odebereme 60 dní po události, nebo hned, když registraci zrušíš. Kopie e-mailů uchováváme 90 dní."
         site_account: "<strong>MySpeedPuzzling</strong> ukládá tvou registraci a posílá e-maily, které se jí týkají. Kopie e-mailů uchováváme 90 dní."
+        site_account_phone: "<strong>MySpeedPuzzling</strong> ukládá tvou registraci a posílá e-maily, které se jí týkají. Tvoje telefonní číslo odebereme 60 dní po události, nebo hned, když registraci zrušíš. Kopie e-mailů uchováváme 90 dní."
         contact: "Když chceš něco změnit nebo smazat, napiš organizátorům nebo na %email%."
         policy: "Více v našich zásadách ochrany osobních údajů"
         own_text: "Od organizátorů této události:"
@@ -6179,6 +6186,30 @@ registration_privacy:
     read_it_above: "Přečíst si to"
     refusal:
         privacy_not_ticked: "Zaškrtni prosím, že to máš přečtené."
+
+# The phone number a registration asks for (registration.md "Phone number")
+registration_phone:
+    settings:
+        title: "Na co se ptáš"
+        always: "Každý zadá jméno. Bez účtu ještě e-mailovou adresu, a kdo chce, i zemi."
+        help: "Vidíš ho jen ty a ostatní organizátoři, v tabulce účastníků a v jejím exportu. Smažeme ho 60 dní po události."
+        question:
+            'off': "Neptat se"
+            optional: "Zeptat se, nepovinné"
+            required: "Zeptat se, povinné"
+        needs_date: "Tvoje událost ještě nemá datum. Na číslo se začneme ptát, až ho bude mít, protože ho mažeme 60 dní po události."
+    label: "Telefonní číslo"
+    why: "Vidí ho jen organizátoři, aby se ti kvůli této události mohli ozvat."
+    mine: "Moje telefonní číslo"
+    saved: "Telefonní číslo je uložené."
+    refusal:
+        missing: "Vyplň prosím telefonní číslo."
+        invalid: "Zkontroluj prosím telefonní číslo."
+    sheet:
+        column: "Telefon"
+        column_title: "Vidí ho jen organizátoři."
+        paste_change: "Telefon %from% → %to%"
+        reason_invalid: "„%phone%“ není telefonní číslo."
 
 round_registration:
     category:

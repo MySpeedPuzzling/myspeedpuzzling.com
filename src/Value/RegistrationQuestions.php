@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Value;
 
+use SpeedPuzzling\Web\Exceptions\RegistrationAnswersMissing;
+
 /**
  * What an event's registration asks and says beyond the name (docs/features/competitions-management/registration.md
- * "Who gets my data?") - the organiser's settings, the same for a registration with and without an account.
+ * "Who gets my data?", "Phone number") - the organiser's settings, the same for a registration with and without an account.
  */
 readonly final class RegistrationQuestions
 {
@@ -17,6 +19,9 @@ readonly final class RegistrationQuestions
         public null|string $privacyText = null,
         // Whoever registers ticks that they have read it
         public bool $privacyTick = false,
+        public RegistrationPhoneQuestion $phoneQuestion = RegistrationPhoneQuestion::Off,
+        // The number goes a set time after the event's last day: an event without one asks for none
+        public bool $hasEventDate = true,
     ) {
     }
 
@@ -26,10 +31,26 @@ readonly final class RegistrationQuestions
         return $this->privacyTick && $this->privacyText !== null;
     }
 
+    public function asksForPhone(): bool
+    {
+        return $this->phoneQuestion !== RegistrationPhoneQuestion::Off && $this->hasEventDate;
+    }
+
+    public function needsPhone(): bool
+    {
+        return $this->phoneQuestion === RegistrationPhoneQuestion::Required && $this->hasEventDate;
+    }
+
+    /** Something somebody may forget or mistype: the page says it at its place, not the browser */
+    public function asksSomething(): bool
+    {
+        return $this->asksForPrivacyTick() || $this->asksForPhone();
+    }
+
     /** The registration with an account speaks about data only where the organiser asks or says something */
     public function saysSomething(): bool
     {
-        return $this->privacyText !== null;
+        return $this->privacyText !== null || $this->asksForPhone();
     }
 
     /** The address, when the text is nothing but one */
@@ -57,7 +78,10 @@ readonly final class RegistrationQuestions
     /** Only what was asked is ever kept, whatever was sent */
     public function asked(RegistrationAnswers $answers): RegistrationAnswers
     {
-        return new RegistrationAnswers(privacyTicked: $answers->privacyTicked && $this->asksForPrivacyTick());
+        return new RegistrationAnswers(
+            privacyTicked: $answers->privacyTicked && $this->asksForPrivacyTick(),
+            phone: $this->asksForPhone() ? $answers->phone : '',
+        );
     }
 
     /**
@@ -67,6 +91,40 @@ readonly final class RegistrationQuestions
      */
     public function missingIn(RegistrationAnswers $answers): array
     {
-        return $this->asksForPrivacyTick() && $answers->privacyTicked === false ? [RegistrationAnswerRefusal::PrivacyNotTicked] : [];
+        $phone = RegistrationPhone::read($answers->phone);
+
+        return array_values(array_filter([
+            match (true) {
+                $this->asksForPhone() && $phone === false => RegistrationAnswerRefusal::PhoneInvalid,
+                $this->needsPhone() && $phone === null => RegistrationAnswerRefusal::PhoneMissing,
+                default => null,
+            },
+            $this->asksForPrivacyTick() && $answers->privacyTicked === false ? RegistrationAnswerRefusal::PrivacyNotTicked : null,
+        ]));
+    }
+
+    /**
+     * The number of somebody registered after they changed it on their page. Left as the page showed it, it stays what it is
+     * now; once the organiser asks for none it can only be corrected or removed.
+     *
+     * @throws RegistrationAnswersMissing
+     */
+    public function changedPhone(string $typed, string $shown, null|string $current): null|string
+    {
+        if (RegistrationPhone::canonicalize($typed) === RegistrationPhone::canonicalize($shown)) {
+            return $current;
+        }
+
+        $phone = RegistrationPhone::read($typed);
+
+        if ($phone === false) {
+            throw new RegistrationAnswersMissing([RegistrationAnswerRefusal::PhoneInvalid]);
+        }
+
+        if ($phone === null && $this->needsPhone()) {
+            throw new RegistrationAnswersMissing([RegistrationAnswerRefusal::PhoneMissing]);
+        }
+
+        return $this->asksForPhone() || $current !== null ? $phone : null;
     }
 }

@@ -8,6 +8,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Controller\ParticipantClaim\ParticipantClaimController;
 use SpeedPuzzling\Web\Exceptions\GuestRegistrationNotFound;
 use SpeedPuzzling\Web\Exceptions\GuestRegistrationRefused;
+use SpeedPuzzling\Web\Exceptions\RegistrationAnswersMissing;
 use SpeedPuzzling\Web\Exceptions\RegistrationNotOpen;
 use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
 use SpeedPuzzling\Web\Message\CancelGuestRegistration;
@@ -159,8 +160,11 @@ final class GuestRegistrationLinkController extends AbstractController
                     'country' => $request->request->getString('country'),
                     'had_name' => $request->request->getString('had_name'),
                     'had_country' => $request->request->getString('had_country'),
+                    'phone' => $request->request->getString('phone'),
+                    'had_phone' => $request->request->getString('had_phone'),
                 ]
-                : ['name' => $view->name, 'country' => $view->country, 'had_name' => $view->name, 'had_country' => $view->country],
+                : ['name' => $view->name, 'country' => $view->country, 'had_name' => $view->name, 'had_country' => $view->country, 'phone' => $view->phone, 'had_phone' => $view->phone],
+            'has_phone' => $view->phone !== null || $competition->registrationQuestions->asksForPhone(),
             'division_id' => $request->request->getString('division'),
             'countries' => CountryCode::choices($request->getLocale()),
             'csrf_id' => self::CSRF_TOKEN_ID,
@@ -205,6 +209,8 @@ final class GuestRegistrationLinkController extends AbstractController
                 country: $request->request->getString('country'),
                 shownName: $request->request->getString('had_name'),
                 shownCountry: $request->request->getString('had_country'),
+                phone: $request->request->getString('phone'),
+                shownPhone: $request->request->getString('had_phone'),
             ),
             'cancel', 'forget' => new CancelGuestRegistration($view->competitionId, $view->id, $payments),
             default => null,
@@ -220,6 +226,8 @@ final class GuestRegistrationLinkController extends AbstractController
             return 'round_registration.refusal.' . $refused->refusal->value;
         } catch (GuestRegistrationRefused $refused) {
             return 'guest_registration.refusal.' . $refused->refusal->value;
+        } catch (RegistrationAnswersMissing $missing) {
+            return $missing->refusals[0]->message();
         } catch (GuestRegistrationNotFound) {
             // Cancelled in another tab meanwhile
             return $action === 'cancel' || $action === 'forget' ? null : throw new GuestRegistrationNotFound();

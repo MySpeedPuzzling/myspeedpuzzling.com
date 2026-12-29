@@ -11,13 +11,14 @@
 {% set own_url = questions.privacyUrl %}
 {% set own_link = own_url ? {href: own_url, target: '_blank', rel: 'noopener nofollow ugc', 'data-turbo': 'false'} : null %}
 {% set account = guest ? '' : '_account' %}
+{% set phone = questions.asksForPhone ? '_phone' : '' %}
 {% set short_names = names is null ? '' : '_' ~ names.value ~ (names.value == 'always' ? account : '') %}
 <div class="fold-list rp-who">
     {% embed '_fold.html.twig' with {fold: {title: 'registration_privacy.who.title'|trans, test_id: 'registration-privacy'}} %}
         {% block body %}
-            <p>{{ ('registration_privacy.who.organisers' ~ account)|trans|raw }}</p>
-            <p>{{ ('registration_privacy.who.everybody' ~ short_names)|trans|raw }}</p>
-            <p>{{ ('registration_privacy.who.site' ~ account)|trans|raw }}</p>
+            <p>{{ ('registration_privacy.who.organisers' ~ account ~ (guest ? '' : phone))|trans|raw }}</p>
+            <p>{{ ('registration_privacy.who.everybody' ~ short_names)|trans|raw }} {{ ('registration_privacy.who.never' ~ phone)|trans }}</p>
+            <p>{{ ('registration_privacy.who.site' ~ account ~ phone)|trans|raw }}</p>
             <p>{{ 'registration_privacy.who.contact'|trans({'%email%': constant('SpeedPuzzling\\Web\\Value\\SupportContact::EMAIL')}) }} <a href="{{ path('privacy_policy') }}#competitions" target="_blank" rel="noopener" data-turbo="false">{{ 'registration_privacy.who.policy'|trans }}</a></p>
             {% if questions.privacyText %}
                 <p id="registration-privacy-text" class="rp-own" tabindex="-1">

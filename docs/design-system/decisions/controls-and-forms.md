@@ -750,3 +750,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   thing: it may be long, and the button to the registration must not go down with it.
 - **Turned down:** leaving it at the link to the privacy policy (nothing about this event there, no place for the organiser's words);
   a tick at every event: it is the organiser's choice and starts switched off.
+
+### A phone number at a registration (`regph`, 29 December)
+
+- **What:** the organiser chooses "Do not ask", "Ask, may be left empty" or "Ask, has to be filled in". Every event starts with "Do not ask".
+- **The problem:** organisers of real events call people on the day (late, a changed hall) and collected the numbers in a form elsewhere.
+- **Why this one:** Jan's pick. A number is more personal than a name: nobody is asked for it because the site can, and whoever does not switch it
+  on sees no change, in the forms or in the sheet.
+- **Under the field stands who sees it and what for** (ours), and the fold above the button says when it is deleted.
+- **Any way of writing a number is right** (ours): a strict format would refuse real numbers, and an organiser only dials them.
+- **Asked once, changed in a fold of its own** (ours): on the page of the rounds it would stand between the rounds and their button every time.
+- **Turned down:** a field at every event (most need none); one free question of the organiser's own (nobody could then say who sees the answer
+  and when it goes).

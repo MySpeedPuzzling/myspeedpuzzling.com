@@ -35,6 +35,7 @@ use SpeedPuzzling\Web\Value\ParticipantNamesShown;
 use SpeedPuzzling\Web\Value\QrTagMode;
 use SpeedPuzzling\Web\Value\RegistrationAvailability;
 use SpeedPuzzling\Web\Value\RegistrationDivisionQuestion;
+use SpeedPuzzling\Web\Value\RegistrationPhoneQuestion;
 use SpeedPuzzling\Web\Value\RegistrationQuestions;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use SpeedPuzzling\Web\Value\VenueDoorPolicy;
@@ -101,6 +102,11 @@ class Competition implements EntityWithEvents
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(options: ['default' => false])]
     public bool $registrationPrivacyTick = false;
+
+    /** "Phone number" (registration.md) */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 10, enumType: RegistrationPhoneQuestion::class, options: ['default' => 'off'])]
+    public RegistrationPhoneQuestion $registrationPhoneQuestion = RegistrationPhoneQuestion::Off;
 
     /**
      * Competitor pages & QR (docs/features/competitions-management/toolkit/B-qr-competitor-page.md §2) - the defaults
@@ -552,11 +558,17 @@ class Competition implements EntityWithEvents
     {
         $this->registrationPrivacyText = $questions->privacyText;
         $this->registrationPrivacyTick = $questions->privacyTick;
+        $this->registrationPhoneQuestion = $questions->phoneQuestion;
     }
 
     public function registrationQuestions(): RegistrationQuestions
     {
-        return new RegistrationQuestions($this->registrationPrivacyText, $this->registrationPrivacyTick);
+        return new RegistrationQuestions(
+            $this->registrationPrivacyText,
+            $this->registrationPrivacyTick,
+            $this->registrationPhoneQuestion,
+            hasEventDate: $this->dateFrom !== null || $this->dateTo !== null,
+        );
     }
 
     /**

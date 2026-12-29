@@ -28,9 +28,12 @@
             {{ include('event_parts/_registration_closes.html.twig', {registration: registration, class: 'mb-3'}, with_context: false) }}
         {% endif %}
 
-        <form method="post" action="{{ path('join_competition', {'competitionId': competition.id}) }}"{% if questions.asksForPrivacyTick %} novalidate{% endif %}>
+        <form method="post" action="{{ path('join_competition', {'competitionId': competition.id}) }}"{% if questions.asksSomething %} novalidate{% endif %}>
             <input type="hidden" name="self_join" value="1">
             <input type="hidden" name="_token" value="{{ csrf_token(register_csrf_id) }}">
+            {% if questions.asksForPhone %}
+                {{ include('_registration_phone.html.twig', {class: 'mt-3', needed: questions.needsPhone, value: answers.phone, error: missing.phone is defined ? missing.phone|trans : null}, with_context: false) }}
+            {% endif %}
             {% if questions.saysSomething %}
                 {{ include('_registration_privacy.html.twig', {questions: questions, guest: false, ticked: answers.privacyTicked, error: missing.privacy is defined ? missing.privacy|trans : null, names: competition.participantNames}, with_context: false) }}
             {% endif %}

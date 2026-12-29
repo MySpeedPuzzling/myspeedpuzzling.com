@@ -29,6 +29,7 @@ switch management off or wipe the settings.
 | `entry_fee_text` | free text, public, ≤ 255 |
 | `payment_instructions` | free text, ≤ 2000, shown only to registered players and in their e-mail |
 | `registration_privacy_text`, `registration_privacy_tick` | the organiser's own words about the data or a link to them (≤ 5000), and whether people tick that they have read them ("Who gets my data?" below) |
+| `registration_phone_question` | `off` (default) / `optional` / `required`: whether a registration asks for a phone number ("Phone number" below) |
 
 The page says before saving: how many people already said "I'm going" (they hold a spot when management goes on), and
 how many are on the waitlist (they become going when it goes off - see below). The external `registrationLink` is
@@ -487,6 +488,29 @@ MySpeedPuzzling keeps and for how long, whom to write to - and the organiser's o
 - A copied event keeps the text and the tick; the copy page asks to read the text again. The event wizard does not ask
   (`ChangeCompetitionRegistrationSettings::$questions` null = left as it is).
 - Nothing typed into the registration forms goes to Sentry (`RegistrationSentryScrubber`, `GenericObjectSerializer`).
+
+## Phone number (decision `regph` a, 2026-12-29)
+
+The organiser chooses in the settings ("What you ask for"): "Do not ask" (every event, old or new, starts so), "may be left empty" or "has to
+be filled in". `RegistrationPhoneQuestion`, `Competition::$registrationPhoneQuestion`.
+
+- **Asked** at a new registration only, like the tick: on the form without an account, on the join page and at the first choice of rounds
+  (`_registration_phone.html.twig`), on the page and in the handlers. **An event without a date does not ask** (`asksForPhone()`): there would be no day
+  to count the deleting from; the settings say so.
+- **Kept as written** (`RegistrationPhone`): people write numbers in many ways and organisers only call them. Refused is only what cannot be one:
+  letters, fewer than 6 or more than 18 digits, over 32 characters. The sheet's script reads it the same way (`cleanPhone()`, `looksLikePhone()`).
+- **Who sees it:** the person, on their own page, and the event's organisers in the participants sheet and its export. Nobody else: no public page,
+  API, e-mail, log or error report. `RegistrationPhoneCoverageTest` lists every file that reads it with its reason.
+- **Changed by the person:** without an account by their link (with the name and country), with one under "Your rounds", in a form of its own
+  (`ChangeRegistrationPhone`). Left as the page showed it, an organiser's correction stays. Switched off later, a number that is there can still be
+  removed. An account at an event **without** rounds has no page for it: the fold tells them to write to the organisers (docs/TODO.md).
+- **The sheet** has the column "Phone" and the field in the person's panel only while the event asks or somebody has a number; the state of every other
+  event has no `phone` key at all, and its version is what it was. The receipts of the sheet's changes (90 days) say that a number changed, never the number
+  (`SheetChange::forReceipt()`). The export has the column `phone` last, under the same condition; the import reads nothing from it.
+- **Deleted** with the registration (cancelled, disconnected), with the account, and by `erase-participant-emails` 60 days after the event, whoever gave
+  or typed it. The event lost its date: 12 months after the person registered, or 60 days after its last round if that is later.
+- Somebody who picks their name from the organiser's list after registering takes the number (and the moment of the tick) along
+  (`CompetitionParticipant::takeRegistrationAnswersOf()`); an approval in the sheet does the same for the number.
 
 ## Import / export
 

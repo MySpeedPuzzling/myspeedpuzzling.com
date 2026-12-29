@@ -54,6 +54,11 @@ class GuestRegistration
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $privacyTickedAt = null;
 
+    /** Asked for in the form, until the confirmation hands it to the participant */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 32, nullable: true)]
+    public null|string $phone = null;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -109,11 +114,12 @@ class GuestRegistration
     public function answer(RegistrationAnswers $answers, DateTimeImmutable $now): void
     {
         $this->privacyTickedAt = $answers->privacyTicked ? $now : null;
+        $this->phone = $answers->phoneNumber();
     }
 
     public function answers(): RegistrationAnswers
     {
-        return new RegistrationAnswers(privacyTicked: $this->privacyTickedAt !== null);
+        return new RegistrationAnswers(privacyTicked: $this->privacyTickedAt !== null, phone: $this->phone ?? '');
     }
 
     public function openWith(string $tokenHash): void
@@ -128,6 +134,7 @@ class GuestRegistration
         $this->roundIds = [];
         $this->divisionId = null;
         $this->privacyTickedAt = null;
+        $this->phone = null;
     }
 
     public function rename(string $name, null|string $country): void

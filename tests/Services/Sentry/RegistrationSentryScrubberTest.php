@@ -14,7 +14,11 @@ use Sentry\SentryBundle\Integration\RequestFetcher;
 use Sentry\SentryBundle\Sentry;
 use Sentry\SentrySdk;
 use Sentry\Stacktrace;
+use SpeedPuzzling\Web\Message\ApplyParticipantSheetChanges;
 use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
+use SpeedPuzzling\Web\Message\ChangeRegistrationPhone;
+use SpeedPuzzling\Web\Message\ChooseRegistrationRounds;
+use SpeedPuzzling\Web\Message\JoinCompetition;
 use SpeedPuzzling\Web\Message\RenameGuestRegistration;
 use SpeedPuzzling\Web\Message\RequestGuestRegistration;
 use SpeedPuzzling\Web\Services\Sentry\GenericObjectSerializer;
@@ -25,6 +29,12 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestDouble\TracedSentry;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\RegistrationAnswers;
+use SpeedPuzzling\Web\Value\RegistrationPhoneQuestion;
+use SpeedPuzzling\Web\Value\RegistrationQuestions;
+use SpeedPuzzling\Web\Value\SheetChange;
+use SpeedPuzzling\Web\Value\SheetChangeField;
+use SpeedPuzzling\Web\Value\SheetChangeGroup;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -43,8 +53,9 @@ final class RegistrationSentryScrubberTest extends WebTestCase
     private const string EVENT = CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024;
     private const string TYPED = 'Wilhelmina Typed-Here';
     private const string EMAIL = 'typed-here@example.com';
+    private const string PHONE = '012 345 678';
 
-    private const array ROUTES = ['guest_registration', 'guest_registration_link', 'join_competition', 'choose_registration_rounds'];
+    private const array ROUTES = ['guest_registration', 'guest_registration_link', 'join_competition', 'choose_registration_rounds', 'participants_sheet_changes'];
 
     public function testEveryRegistrationFormInEveryLanguageWithholdsWhatWasTyped(): void
     {
@@ -57,7 +68,7 @@ final class RegistrationSentryScrubberTest extends WebTestCase
                 continue;
             }
 
-            $path = (string) preg_replace('/\{[^}]+\}/', '018d0050-0000-0000-0000-000000000001', $route->getPath());
+            $path = (string) preg_replace('/\{[^}]+\}/', '018d0050-0000-0000-0000-000000000001', str_replace('{_locale}', 'en', $route->getPath()));
 
             // A browser sends イベント参加 percent-encoded
             foreach ([$path, implode('/', array_map(rawurlencode(...), explode('/', $path)))] as $sentPath) {
@@ -73,7 +84,7 @@ final class RegistrationSentryScrubberTest extends WebTestCase
             $checked++;
         }
 
-        self::assertSame(24, $checked, 'Four forms in six languages');
+        self::assertSame(25, $checked, 'Four forms in six languages, and what the organisers type into their sheet');
     }
 
     public function testOtherPagesKeepTheirBody(): void
@@ -90,12 +101,17 @@ final class RegistrationSentryScrubberTest extends WebTestCase
     {
         $serializer = new GenericObjectSerializer();
         $sent = (string) json_encode([
-            $serializer(new RequestGuestRegistration(competitionId: self::EVENT, name: self::TYPED, email: self::EMAIL, country: null, locale: 'en')),
-            $serializer(new RenameGuestRegistration(self::EVENT, Uuid::uuid7()->toString(), self::TYPED, null, self::TYPED, null)),
+            $serializer(new RequestGuestRegistration(competitionId: self::EVENT, name: self::TYPED, email: self::EMAIL, country: null, locale: 'en', answers: new RegistrationAnswers(phone: self::PHONE))),
+            $serializer(new JoinCompetition(self::EVENT, PlayerFixture::PLAYER_ADMIN, answers: new RegistrationAnswers(phone: self::PHONE))),
+            $serializer(new ChooseRegistrationRounds(self::EVENT, PlayerFixture::PLAYER_ADMIN, [], answers: new RegistrationAnswers(phone: self::PHONE))),
+            $serializer(new ChangeRegistrationPhone(self::EVENT, PlayerFixture::PLAYER_ADMIN, self::PHONE, self::PHONE)),
+            $serializer(new ApplyParticipantSheetChanges(self::EVENT, PlayerFixture::PLAYER_ADMIN, null, [new SheetChangeGroup('a', [SheetChange::field(self::EVENT, SheetChangeField::Phone, self::PHONE, self::PHONE)])])),
+            $serializer(new RenameGuestRegistration(self::EVENT, Uuid::uuid7()->toString(), self::TYPED, null, self::TYPED, null, self::PHONE, self::PHONE)),
         ]);
 
         self::assertStringNotContainsString(self::TYPED, $sent);
         self::assertStringNotContainsString(self::EMAIL, $sent);
+        self::assertStringNotContainsString(self::PHONE, $sent);
         self::assertStringContainsString(self::EVENT, $sent, 'The ids stay - they explain the failure');
     }
 
@@ -111,12 +127,15 @@ final class RegistrationSentryScrubberTest extends WebTestCase
             'name' => self::TYPED,
             'email' => self::EMAIL,
             'country' => '',
+            'phone' => self::PHONE,
             'cf-turnstile-response' => TurnstileHttpMock::PASSING_GUEST_TOKEN,
         ]);
 
         self::assertStringContainsString(self::EMAIL, $before, 'The error knows it - or this proves nothing');
 
-        foreach ([self::TYPED, self::EMAIL] as $typed) {
+        self::assertStringContainsString(self::PHONE, $before);
+
+        foreach ([self::TYPED, self::EMAIL, self::PHONE] as $typed) {
             self::assertStringNotContainsString($typed, $after);
         }
     }
@@ -150,6 +169,7 @@ final class RegistrationSentryScrubberTest extends WebTestCase
             entryFeeText: null,
             paymentInstructions: null,
             withoutAccount: true,
+            questions: new RegistrationQuestions(phoneQuestion: RegistrationPhoneQuestion::Optional),
         ));
         $browser->disableReboot();
 

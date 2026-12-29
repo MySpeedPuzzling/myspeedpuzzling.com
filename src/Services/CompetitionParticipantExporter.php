@@ -10,6 +10,7 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipantsForManagement;
 use SpeedPuzzling\Web\Query\GetCompetitionRoundsForManagement;
+use SpeedPuzzling\Web\Query\GetRegistrationPhones;
 use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Results\PersonsRounds;
@@ -46,6 +47,9 @@ readonly final class CompetitionParticipantExporter
      */
     public const array REGISTRATION_HEADERS = ['registration_status', 'paid_at', 'checked_in_at'];
 
+    /** Last, only where the registration asks for a phone number or somebody has one (registration.md "Phone number") - never read back */
+    public const string PHONE_HEADER = 'phone';
+
     /** A column "division: <round>" holds the entry's division in that round (ColumnMapping reads it back) */
     public const string DIVISION_COLUMN_PREFIX = 'division:';
 
@@ -55,6 +59,7 @@ readonly final class CompetitionParticipantExporter
         private Connection $database,
         private CompetitionRepository $competitionRepository,
         private GetRoundRegistrations $getRoundRegistrations,
+        private GetRegistrationPhones $getRegistrationPhones,
     ) {
     }
 
@@ -108,6 +113,12 @@ readonly final class CompetitionParticipantExporter
 
         if ($registrationTimezone !== null) {
             $headers = [...$headers, ...self::REGISTRATION_HEADERS];
+        }
+
+        $phones = $this->getRegistrationPhones->areShownAt($competitionId) ? $this->getRegistrationPhones->ofCompetition($competitionId) : null;
+
+        if ($phones !== null) {
+            $headers[] = self::PHONE_HEADER;
         }
 
         $spreadsheet = new Spreadsheet();
@@ -164,6 +175,10 @@ readonly final class CompetitionParticipantExporter
                 $values[] = $status->value;
                 $values[] = $paidAt !== null ? RoundTimezone::toLocal($paidAt, $registrationTimezone)->format('Y-m-d H:i') : null;
                 $values[] = $participant->checkedInAt !== null ? RoundTimezone::toLocal($participant->checkedInAt, $registrationTimezone)->format('Y-m-d H:i') : null;
+            }
+
+            if ($phones !== null) {
+                $values[] = $phones[$participant->participantId] ?? null;
             }
 
             $col = 1;

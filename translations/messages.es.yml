@@ -3458,7 +3458,7 @@ badges:
     <ul>
         <li><strong>Participantes:</strong> puedes apuntarte tú a un evento, o te añaden los organizadores – también si no tienes cuenta con nosotros, por ejemplo desde su lista de inscripciones. Introducen tu nombre y tu país, las rondas, parejas o equipos en los que estás, tu mesa y el estado de tu inscripción (inscrito, en lista de espera, pagado según lo confirme el organizador, registrado a la llegada). Nunca tramitamos cuotas de inscripción.</li>
         <li><strong>Inscripción sin cuenta:</strong> si los organizadores lo permiten, puedes inscribirte con tu nombre y tu dirección de correo; el país es opcional. Te enviamos un enlace y la inscripción vale cuando lo abres y confirmas. Una solicitud que nadie confirma en 24 horas se borra. Usamos la dirección solo para los correos sobre esta inscripción (también la invitación de los organizadores a conectarla a una cuenta), para reconocer que eres la misma persona cuando el evento cuenta para una liga o clasificación (la dirección nunca se muestra allí) y, si tienes una cuenta con la misma dirección verificada, para ofrecerte en ella la conexión. Ven la dirección los organizadores del evento, y también podemos verla nosotros como operador del sitio; nadie más. Cuando tienes plaza, tu nombre y tu país aparecen en la lista pública de participantes del evento; mientras solo la esperas, no. Quien tenga el enlace puede ver, cambiar y cancelar la inscripción, o conectarla a una cuenta. El enlace ya no la cambia cuando los organizadores se hacen cargo de ella, tiene un resultado o la gestiona una cuenta. Si la cancelas, quitamos tu dirección de la inscripción de inmediato; los organizadores siguen viendo tu nombre, tu país y la fecha de un pago, si lo hubo. Si no, quitamos la dirección 60 días después del último día del evento. Si el evento ya no tiene fecha, la quitamos 12 meses después de tu confirmación, o 60 días después de su última ronda si es más tarde. En todos los casos guardamos durante 90 días copias de los correos que te enviamos, con tu dirección en ellos (sección 23). Si marcas como spam el correo con el enlace, guardamos la dirección en una lista para no enviarle más correos de ese tipo.</li>
-        <li><strong>Qué más pueden pedir los organizadores:</strong> los organizadores pueden añadir su propio texto sobre lo que hacen con tus datos y pedirte que marques que lo has leído, cuando te inscribes con o sin cuenta; guardamos cuándo lo marcaste.</li>
+        <li><strong>Qué más pueden pedir los organizadores:</strong> en algunos eventos la inscripción pide también un número de teléfono, con cuenta o sin ella. Lo ven los organizadores del evento, y también podemos verlo nosotros como operador del sitio; no se muestra en las páginas del evento. Lo quitamos de inmediato si cancelas y, si no, 60 días después del último día del evento. Si el evento ya no tiene fecha, lo quitamos 12 meses después de tu inscripción, o 60 días después de su última ronda si eso es más tarde. Los organizadores pueden añadir su propio texto sobre lo que hacen con tus datos y pedirte que marques que lo has leído, cuando te inscribes con o sin cuenta; guardamos cuándo lo marcaste.</li>
         <li><strong>Público:</strong> una vez publicado el evento, sus participantes (nombre, país y rondas) y los resultados oficiales de sus rondas se muestran en las páginas del evento, y los organizadores pueden mostrarlos también en pantallas en el lugar y en los gráficos de su propia retransmisión. Las páginas públicas de análisis del evento, pensadas para los comentaristas, pueden mostrar además las estadísticas, la puntuación y los tiempos previstos de un participante – nunca de un perfil privado, y sin tiempos previstos si los has desactivado en tu configuración.</li>
         <li><strong>Ligas:</strong> un organizador puede unir eventos en una liga. Una vez publicada, su página muestra a todos los equipos, sus miembros y la clasificación, y la misma tabla se puede mostrar en otros sitios web.</li>
         <li><strong>Solo los organizadores ven:</strong> su nota privada sobre un participante y la dirección de correo que introduzcan para un participante. Usamos esa dirección solo para invitar a la persona a vincular la entrada con una cuenta de MySpeedPuzzling – como mucho una vez al día, con un enlace para rechazar más invitaciones a ese evento – y para reconocer a la misma persona cuando el evento cuenta para una liga o clasificación (la dirección nunca se muestra allí). La borramos automáticamente 60 días después del último día del evento (las copias de las invitaciones enviadas se conservan 90 días, sección 23). Cuando pides que te vinculen a una entrada, los organizadores ven tu nombre público y tu código de jugador, aunque tu perfil sea privado.</li>
@@ -6056,7 +6056,9 @@ guest_registration:
             both: "Tienes tu inscripción. En las rondas marcadas «Lista de espera» te escribiremos un correo si consigues plaza."
         compete: "Abrir mi página de competición"
         change_person: "Cambiar mi nombre o país"
+        change_person_phone: "Cambiar mi nombre, país o teléfono"
         cancel_forgets: "Quitamos tu dirección de correo de la inscripción y este enlace deja de funcionar."
+        cancel_forgets_phone: "Quitamos tu dirección de correo y tu número de teléfono de la inscripción y este enlace deja de funcionar."
         ends: "Sin ninguna ronda, tu inscripción termina. Quitamos tu dirección de correo y este enlace deja de funcionar."
         ends_button: "Cancelar mi inscripción"
     flash:
@@ -6086,12 +6088,17 @@ registration_privacy:
         title: "¿Quién recibe mis datos?"
         organisers: "<strong>La organización</strong> recibe lo que escribes aquí para llevar a cabo este evento."
         organisers_account: "<strong>La organización</strong> ve tu nombre, tu país, tu perfil y tus rondas para llevar a cabo este evento."
-        everybody: "<strong>Todo el mundo</strong> puede ver tu nombre, tu país y tus rondas en la página del evento cuando tengas plaza y, más adelante, tus resultados. Nunca tu dirección de correo."
-        everybody_after_event: "<strong>Todo el mundo</strong> puede ver tu nombre, tu país y tus rondas en la página del evento cuando tengas plaza y, más adelante, tus resultados. Después del evento, tu nombre se acorta allí (por ejemplo, «Ana G.»). Nunca tu dirección de correo."
-        everybody_always: "<strong>Todo el mundo</strong> puede ver tu nombre acortado (por ejemplo, «Ana G.»), tu país y tus rondas en la página del evento cuando tengas plaza y, más adelante, tus resultados. Nunca tu dirección de correo."
-        everybody_always_account: "<strong>Todo el mundo</strong> puede ver tu nombre acortado (por ejemplo, «Ana G.»), tu país y tus rondas en la página del evento cuando tengas plaza y, más adelante, tus resultados. Al lado aparece tu perfil, salvo que sea privado. Nunca tu dirección de correo."
+        organisers_account_phone: "<strong>La organización</strong> ve tu nombre, tu país, tu perfil y tus rondas, y el número de teléfono que escribes aquí, para llevar a cabo este evento."
+        everybody: "<strong>Todo el mundo</strong> puede ver tu nombre, tu país y tus rondas en la página del evento cuando tengas plaza y, más adelante, tus resultados."
+        everybody_after_event: "<strong>Todo el mundo</strong> puede ver tu nombre, tu país y tus rondas en la página del evento cuando tengas plaza y, más adelante, tus resultados. Después del evento, tu nombre se acorta allí (por ejemplo, «Ana G.»)."
+        everybody_always: "<strong>Todo el mundo</strong> puede ver tu nombre acortado (por ejemplo, «Ana G.»), tu país y tus rondas en la página del evento cuando tengas plaza y, más adelante, tus resultados."
+        everybody_always_account: "<strong>Todo el mundo</strong> puede ver tu nombre acortado (por ejemplo, «Ana G.»), tu país y tus rondas en la página del evento cuando tengas plaza y, más adelante, tus resultados. Al lado aparece tu perfil, salvo que sea privado."
+        never: "Nunca tu dirección de correo."
+        never_phone: "Nunca tu dirección de correo ni tu número de teléfono."
         site: "<strong>MySpeedPuzzling</strong> guarda tu inscripción y envía los correos sobre ella. Quitamos de ella tu dirección de correo 60 días después del evento, o de inmediato si cancelas. Las copias de los correos se guardan 90 días."
+        site_phone: "<strong>MySpeedPuzzling</strong> guarda tu inscripción y envía los correos sobre ella. Quitamos de ella tu dirección de correo y tu número de teléfono 60 días después del evento, o de inmediato si cancelas. Las copias de los correos se guardan 90 días."
         site_account: "<strong>MySpeedPuzzling</strong> guarda tu inscripción y envía los correos sobre ella. Las copias de los correos se guardan 90 días."
+        site_account_phone: "<strong>MySpeedPuzzling</strong> guarda tu inscripción y envía los correos sobre ella. Quitamos tu número de teléfono 60 días después del evento, o de inmediato si cancelas. Las copias de los correos se guardan 90 días."
         contact: "Si quieres cambiar o borrar algo, escribe a la organización o a %email%."
         policy: "Más en nuestra política de privacidad"
         own_text: "De la organización de este evento:"
@@ -6100,6 +6107,30 @@ registration_privacy:
     read_it_above: "Leerlo"
     refusal:
         privacy_not_ticked: "Marca que lo has leído."
+
+# The phone number a registration asks for (registration.md "Phone number")
+registration_phone:
+    settings:
+        title: "Qué preguntas"
+        always: "Todos dan su nombre. Sin cuenta dan también una dirección de correo y, si quieren, el país."
+        help: "Solo lo ven tú y los demás organizadores, en la hoja de participantes y en su exportación. Lo borramos 60 días después del evento."
+        question:
+            'off': "No preguntar"
+            optional: "Preguntar, es opcional"
+            required: "Preguntar, es obligatorio"
+        needs_date: "Tu evento todavía no tiene fecha. Preguntaremos el número cuando la tenga, porque lo borramos 60 días después del evento."
+    label: "Número de teléfono"
+    why: "Solo lo ve la organización, para contactarte sobre este evento."
+    mine: "Mi número de teléfono"
+    saved: "Tu número de teléfono está guardado."
+    refusal:
+        missing: "Escribe tu número de teléfono."
+        invalid: "Revisa el número de teléfono."
+    sheet:
+        column: "Teléfono"
+        column_title: "Solo lo ve la organización."
+        paste_change: "Teléfono %from% → %to%"
+        reason_invalid: "\"%phone%\" no es un número de teléfono."
 
 round_registration:
     category:

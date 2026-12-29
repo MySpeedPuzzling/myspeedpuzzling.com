@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\Sentry;
 
 use DateTimeInterface;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CopyPhoto;
 use SpeedPuzzling\Web\Entity\GuestRegistration;
 use SpeedPuzzling\Web\Entity\HiddenResult;
@@ -13,6 +14,7 @@ use SpeedPuzzling\Web\Entity\OnlineCheckInRequest;
 use SpeedPuzzling\Web\Entity\OnlineVenue;
 use SpeedPuzzling\Web\Message\CaptionCopyPhoto;
 use SpeedPuzzling\Web\Message\AnswerVenueCheckInRequest;
+use SpeedPuzzling\Web\Message\ChangeRegistrationPhone;
 use SpeedPuzzling\Web\Message\CheckInToVenue;
 use SpeedPuzzling\Web\Message\RegisterPushDevice;
 use SpeedPuzzling\Web\Message\RemovePushDevice;
@@ -27,6 +29,8 @@ use SpeedPuzzling\Web\Results\CustomFieldsForm;
 use SpeedPuzzling\Web\Results\Export\OwnCustomColumns;
 use SpeedPuzzling\Web\Value\CustomValues;
 use SpeedPuzzling\Web\Value\GuestRegistrationForm;
+use SpeedPuzzling\Web\Value\RegistrationAnswers;
+use SpeedPuzzling\Web\Value\SheetChange;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Messenger\Envelope;
 use UnitEnum;
@@ -75,10 +79,15 @@ final class GenericObjectSerializer
         OnlineVenue::class => ['passcode'],
         OnlineCheckInRequest::class => ['typedName', 'insteadOfName', 'waitToken', 'teams'],
         // A registration without an account (docs/features/competitions-management/registration.md)
-        GuestRegistrationForm::class => ['name', 'email'],
+        GuestRegistrationForm::class => ['name', 'email', 'phone'],
         RequestGuestRegistration::class => ['name', 'email'],
-        RenameGuestRegistration::class => ['name', 'shownName'],
-        GuestRegistration::class => ['name', 'email'],
+        RegistrationAnswers::class => ['phone'],
+        ChangeRegistrationPhone::class => ['phone', 'shownPhone'],
+        CompetitionParticipant::class => ['phone'],
+        RenameGuestRegistration::class => ['name', 'shownName', 'phone', 'shownPhone'],
+        GuestRegistration::class => ['name', 'email', 'phone'],
+        // The organisers' participants sheet: names, addresses and phone numbers as typed into its cells
+        SheetChange::class => ['name', 'from', 'to'],
     ];
 
     /**

@@ -29,6 +29,14 @@ readonly final class SheetGroupOutcome
     }
 
     /**
+     * @param list<SheetChangeOutcome> $changes
+     */
+    public function withChanges(array $changes): self
+    {
+        return new self($this->id, $this->status, $changes, $this->warnings, $this->deletedTeams);
+    }
+
+    /**
      * @return array{id: string, status: string, changes: list<array<string, mixed>>, warnings: list<array<string, mixed>>, deletedTeams: list<string>}
      */
     public function toArray(): array

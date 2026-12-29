@@ -30,6 +30,8 @@ export const NAME_MAX_LENGTH = 255;
 export const NOTE_MAX_LENGTH = 255;
 // ParticipantEmail::MAX_LENGTH
 export const EMAIL_MAX_LENGTH = 254;
+// RegistrationPhone::MAX_LENGTH
+export const PHONE_MAX_LENGTH = 32;
 export const EXTERNAL_ID_MAX_LENGTH = 255;
 export const TEAM_NAME_MAX_LENGTH = 255;
 
@@ -42,6 +44,13 @@ const PHP_TRIM = /^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g;
 /** A person's or a team's name as the server stores it: white space runs collapsed, trimmed (CompetitionTeam::cleanName). */
 export function cleanName(value) {
     return String(value ?? '').replace(WHITE_SPACE, ' ').replace(PHP_TRIM, '');
+}
+
+/** A phone number as the server keeps it (RegistrationPhone::canonicalize()): as written, plain digits, dashes and spaces - empty = none. */
+export function cleanPhone(value) {
+    const phone = String(value ?? '').normalize('NFKC').replace(/[\p{Pd}−ー]/gu, '-').replace(/[\s\p{Cf}]+/gu, ' ').trim();
+
+    return phone === '' ? null : phone;
 }
 
 /** A team name: cleaned, empty = no name (null). */
@@ -320,6 +329,8 @@ export class Working {
                     value = cleanOptionalText(value);
                 } else if (change.field === 'email') {
                     value = cleanOptionalText(value)?.toLowerCase() ?? null;
+                } else if (change.field === 'phone') {
+                    value = cleanPhone(value);
                 }
 
                 this.write('people', person.id, { ...person, [change.field]: value });

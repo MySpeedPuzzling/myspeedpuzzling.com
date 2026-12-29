@@ -14,6 +14,7 @@
 {% set landing = refused ? form_landing(form, {
     'registration-places': ['capacity'],
     'registration-rounds': ['registrationByRound'],
+    'registration-questions': ['phoneQuestion'],
     'registration-privacy': ['privacyText'],
     'registration-dates': ['opensAt', 'closesAt', 'timezone'],
     'registration-payment': ['entryFeeText', 'paymentInstructions'],
@@ -97,6 +98,17 @@
                     {% if competition.dateFrom is null and competition.dateTo is null %}
                         {% set needs_date %}{{ 'guest_registration.settings.needs_date'|trans }} <a href="{{ path('edit_competition', {competitionId: competition.id}|merge(here)) }}">{{ 'guest_registration.settings.add_date'|trans }}</a>{% endset %}
                         {{ include('organizer/_form_fact.html.twig', {words: needs_date, attributes: {class: ['rr-choice-on'], 'data-guest-needs-date': ''}}, with_context: false) }}
+                    {% endif %}
+                </div>
+            </section>
+
+            <section class="mng-form-section">
+                {{ include('organizer/_section_head.html.twig', {title: 'registration_phone.settings.title'|trans, help: 'registration_phone.settings.always'|trans}, with_context: false) }}
+                <div class="mng-card mng-form-card" id="registration-questions">
+                    {{ form_row(form.phoneQuestion) }}
+                    {% if not competition.registrationQuestions.hasEventDate %}
+                        {% set needs_date %}{{ 'registration_phone.settings.needs_date'|trans }} <a href="{{ path('edit_competition', {competitionId: competition.id}|merge(here)) }}">{{ 'guest_registration.settings.add_date'|trans }}</a>{% endset %}
+                        {{ include('organizer/_form_fact.html.twig', {words: needs_date, attributes: {'data-phone-needs-date': ''}}, with_context: false) }}
                     {% endif %}
                 </div>
             </section>

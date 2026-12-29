@@ -45,6 +45,12 @@ readonly final class SheetChangeOutcome
     ) {
     }
 
+    /** What happened, without the value it happened to */
+    public function withoutValue(): self
+    {
+        return new self($this->index, $this->status, $this->reason, null, array_map(static fn (): string => '…', $this->parameters), $this->cause);
+    }
+
     /**
      * What a change set receipt keeps (ParticipantSheetChangeReceipt::$outcomes) - codes and parameters, never
      * translated texts, so a replay is answered in the language it asks in.
@@ -83,6 +89,10 @@ readonly final class SheetChangeOutcome
 
         if (in_array($this->reason, self::INVITATION_REASONS, true)) {
             return 'participant_claim_invitation.sheet.reason.' . $this->reason;
+        }
+
+        if ($this->reason === 'invalid_phone') {
+            return 'registration_phone.sheet.reason_invalid';
         }
 
         if (in_array($this->reason, self::DIVISION_REASONS, true)) {

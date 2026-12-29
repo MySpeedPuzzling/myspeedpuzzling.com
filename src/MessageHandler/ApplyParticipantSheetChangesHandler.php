@@ -21,10 +21,13 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\ParticipantSheetChangeReceiptRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Results\AppliedParticipantSheetChanges;
+use SpeedPuzzling\Web\Results\SheetChangeOutcome;
+use SpeedPuzzling\Web\Results\SheetGroupOutcome;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePersonalLinks;
 use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportApplier;
 use SpeedPuzzling\Web\Services\ParticipantsSheet\SheetChangesPlanner;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
+use SpeedPuzzling\Web\Value\SheetChangeField;
 use SpeedPuzzling\Web\Value\SheetChangeGroup;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -145,7 +148,7 @@ readonly final class ApplyParticipantSheetChangesHandler
             id: Uuid::fromString($changesetId),
             competition: $competition,
             receivedAt: $this->clock->now(),
-            outcomes: $applied->outcomes(),
+            outcomes: self::withoutPhoneNumbers($applied, $message->groups)->outcomes(),
             versionBefore: $versionBefore,
             versionAfter: $versionAfter,
             actingPlayer: $actingPlayer,
@@ -153,6 +156,27 @@ readonly final class ApplyParticipantSheetChangesHandler
         ));
 
         return $applied;
+    }
+
+    /**
+     * SheetChange::forReceipt() of the answer: a page that lost it reads the sheet again anyway, its version has moved
+     *
+     * @param list<SheetChangeGroup> $groups
+     */
+    private static function withoutPhoneNumbers(AppliedParticipantSheetChanges $applied, array $groups): AppliedParticipantSheetChanges
+    {
+        $changes = array_column($groups, 'changes', 'id');
+
+        return new AppliedParticipantSheetChanges(
+            dryRun: $applied->dryRun,
+            replayed: $applied->replayed,
+            versionBefore: $applied->versionBefore,
+            versionAfter: $applied->versionAfter,
+            groups: array_map(static fn (SheetGroupOutcome $group): SheetGroupOutcome => $group->withChanges(array_map(
+                static fn (SheetChangeOutcome $outcome): SheetChangeOutcome => ($changes[$group->id][$outcome->index] ?? null)?->field === SheetChangeField::Phone ? $outcome->withoutValue() : $outcome,
+                $group->changes,
+            )), $applied->groups),
+        );
     }
 
     /**

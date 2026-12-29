@@ -11,7 +11,7 @@ import {
     matchesRoundFilter,
     matchesSearch,
     offeredFor,
-    onlineLinksOffered,
+    onlineLinksOffered, phonesOffered,
     parseRoundFilter,
     readColumnPrefs,
     readCountry,
@@ -337,5 +337,15 @@ export default function (test) {
         assert.equal(onlineLinksOffered([person('a', 'A'), person('b', 'B', { online: { link: null } })]), true);
         assert.equal(shownOnlineLink('https://myspeedpuzzling.com/en/compete/2ConnectedTestCupToken'), 'myspeedpuzzling.com/en/compete/2ConnectedTestCupToken');
         assert.equal(shownOnlineLink(null), '');
+    });
+
+    test('the "Phone" column is offered only while the people come with their numbers - every other event has the columns it had', () => {
+        assert.equal(phonesOffered([person('a', 'A'), person('b', 'B')]), false);
+        assert.equal(phonesOffered([person('a', 'A', { phone: null })]), true, 'the event asks, nobody has answered yet');
+        assert.ok(!offeredFor(COLUMN_OPTIONS, { registrationManaged: true }).some((column) => column.key === 'phone'));
+        assert.deepEqual(
+            offeredFor(COLUMN_OPTIONS, { registrationManaged: false }, [], { phones: true }).map((column) => column.key),
+            ['name', 'country', 'player', 'rounds', 'externalId', 'source', 'joined', 'note', 'phone', 'email', 'invited'],
+        );
     });
 }

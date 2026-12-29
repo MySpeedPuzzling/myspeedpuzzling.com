@@ -90,6 +90,27 @@ export default function (test) {
         assert.equal(setField(m, 'p-ana', 'name', '   ').groups.length, 0);
     });
 
+    test('phone numbers are read as the server reads them (RegistrationPhoneTest)', () => {
+        const kept = [
+            [' +00 (0)12 345-67.89 ', '+00 (0)12 345-67.89'],
+            ['０９０ー１２３４－５６７８', '090-1234-5678'],
+            ['090−1234−5678', '090-1234-5678'],
+            ['\u202A012\u2013345\u202F678\u202C', '012-345 678'],
+            ['0000 (0) 1234 5678 90 12', '0000 (0) 1234 5678 90 12'],
+        ];
+
+        for (const [typed, phone] of kept) {
+            assert.deepEqual(setField(model(), 'p-ana', 'phone', typed).groups[0].changes, [{ op: 'field', participant: 'p-ana', field: 'phone', from: null, to: phone }]);
+        }
+
+        for (const typed of ['12345', '1234567890123456789', '1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7', 'robin@example.com', '012 345 678 evenings']) {
+            const { errors } = setField(model(), 'p-ana', 'phone', typed);
+            assert.deepEqual(errors.map((e) => e.reason), ['invalid_phone'], typed);
+        }
+
+        assert.equal(setField(model(), 'p-ana', 'phone', ' ').groups.length, 0, 'nothing to nothing');
+    });
+
     test('the results guard and the connect rule are checked on what the page knows', () => {
         const m = model();
         assert.deepEqual(setPlace(m, 'p-kim', ROUND_SOLO, 'out').errors.map((e) => e.reason), ['has_result_in_round']);

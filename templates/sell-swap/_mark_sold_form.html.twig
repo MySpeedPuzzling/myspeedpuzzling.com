@@ -36,7 +36,7 @@
             kind: 'switch',
             id: 'sold-remove-' ~ item_id,
             name: 'remove_from_collection',
-            checked: true,
+            checked: not keeps|default(false),
             words: 'previously_owned.dialog.remove'|trans,
             help: 'previously_owned.dialog.remove_help'|trans,
             input_attributes: {'data-testid': 'sold-remove-switch'},
@@ -54,7 +54,7 @@
                     id: 'sold-how-' ~ how ~ '-' ~ item_id,
                     name: 'how',
                     value: how,
-                    checked: loop.first,
+                    checked: how == (how_chosen|default('sold')),
                     words: ('previously_owned.how.' ~ how)|trans,
                 }, with_context: false) }}
             {% endfor %}
@@ -73,6 +73,7 @@
                 id: 'sold-list-' ~ item_id,
                 name: 'sold_list',
                 value: sold_list_id,
+                checked: sold_list_chosen|default('') == sold_list_id,
                 words: 'collections.sold.add_to'|trans({'%collection%': sold_lists[sold_list_id]}),
                 label_class: 'text-break',
                 input_attributes: {'data-testid': 'sold-list-switch'},
@@ -83,7 +84,7 @@
                 <select class="form-select" id="sold-list-{{ item_id }}" name="sold_list">
                     <option value="">{{ 'collections.sold.no_list'|trans }}</option>
                     {% for id, name in sold_lists %}
-                        <option value="{{ id }}">{{ name }}</option>
+                        <option value="{{ id }}"{{ sold_list_chosen|default('') == id ? ' selected' }}>{{ name }}</option>
                     {% endfor %}
                 </select>
             </div>

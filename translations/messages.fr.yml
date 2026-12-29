@@ -4235,6 +4235,7 @@ competition_referees:
     confirm_button: "Retirer"
     "success": "Le puzzle a été retiré de votre liste vente/échange."
   "already_in_list": "Ce puzzle est déjà dans votre liste vente/échange."
+  "selling_paused": "Vos ventes sont suspendues, vous ne pouvez donc pas ajouter d’offre pour le moment."
   "membership_required":
     "message": "La liste vente/échange est disponible exclusivement aux membres."
   "mark_sold":

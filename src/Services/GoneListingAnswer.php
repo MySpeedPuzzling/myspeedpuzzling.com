@@ -15,9 +15,9 @@ use Symfony\UX\Turbo\TurboBundle;
 use Twig\Environment;
 
 /**
- * A form about an offer was sent, but the offer was sold, swapped or removed meanwhile (another tab, the other phone). There is
- * nothing left to do in the window, so it closes, and the page under it is loaded again: the offer goes from it and the page
- * says why.
+ * A window about an offer was opened or sent, but the offer was sold, swapped or removed meanwhile (another tab, the other
+ * phone). There is nothing left to do in it, so it closes, and the page under it is loaded again: the offer goes from it and
+ * the page says why.
  */
 readonly final class GoneListingAnswer
 {
@@ -29,6 +29,11 @@ readonly final class GoneListingAnswer
     ) {
     }
 
+    public static function isWindow(Request $request): bool
+    {
+        return $request->headers->get('Turbo-Frame') === 'modal-frame';
+    }
+
     /**
      * @param null|string $backTo where a form of a page leads, the seller's own list without it
      */
@@ -38,8 +43,9 @@ readonly final class GoneListingAnswer
         assert($session instanceof FlashBagAwareSessionInterface);
         $session->getFlashBag()->add('warning', $this->translator->trans('sell_swap_list.listing_unavailable'));
 
-        // A stream only for the window: a page's own form answered with one stays on the page (.claude/rules/frontend.md)
-        if ($request->headers->get('Turbo-Frame') === 'modal-frame' && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
+        // A stream only for the window: a page's own form answered with one stays on the page (.claude/rules/frontend.md). A
+        // link into the window does not ask for one, but Turbo takes it
+        if (self::isWindow($request) && ($request->isMethod('GET') || TurboBundle::STREAM_FORMAT === $request->getPreferredFormat())) {
             return new Response(
                 $this->twig->render('_refresh_in_place_stream.html.twig'),
                 headers: ['Content-Type' => TurboBundle::STREAM_MEDIA_TYPE],

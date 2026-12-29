@@ -4163,6 +4163,7 @@ badges:
     confirm_button: "Entfernen"
     "success": "Puzzle wurde von deiner Verkauf/Tausch-Liste entfernt."
   "already_in_list": "Dieses Puzzle ist bereits auf deiner Verkauf/Tausch-Liste."
+  "selling_paused": "Dein Verkauf ist pausiert, deshalb kannst du gerade kein Angebot hinzufügen."
   "not_in_collection": "Zuerst zur Sammlung hinzufügen"
   "membership_required":
     "message": "Die Verkauf/Tausch-Liste ist ausschließlich für Mitglieder verfügbar."

@@ -269,6 +269,7 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
 - [ ] Real iPhone / Android walk: the prompt over the result sheet (bottom sheet / centred dialog), "Watch the stage here" on a pair's second phone
 - [x] The Stage and the Lounge video for simple-timer rounds: "Hear the stage" while solving, a talking camera after Done by the person's tap, Bring to the stage (2026-12-24, §3 "As built: A4")
 - [ ] Simple-timer rounds (A4): Bring to the stage works only from the Lounge moderation ("Ask to the stage" on a person) - fine for now (coordinator, 2026-12-24); nobody can be brought while the Lounge is closed (no talking camera then), and the control room has no camera tiles for them - decide whether either needs a way
+- [ ] "Bring to the stage" in the control room hangs on an open Lounge (`console_invites.js`, `lounge.open`): an event with "No lounge" (`LoungeOpens::Nobody`) can never use it there, any event not before its first round has started - the server would allow it (§4 "As built: when it opens")
 - [ ] Simple-timer rounds (A4): a real iPhone and Android walk of the talking camera's permission prompt (Safari asks per page load; the Android app's WebView permission)
 ## The puzzler's page in the background (`docs/features/online-competitions/join-link.md` "As built: the puzzler's page in the background", 2026-12-22)
 - [ ] Real iPhone (Safari and our app): app switch, lock, Control Center, App Switcher - does the away beat arrive, does

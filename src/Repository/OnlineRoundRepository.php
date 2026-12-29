@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Repository;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\OnlineRoundNotFound;
 
@@ -142,6 +143,32 @@ readonly final class OnlineRoundRepository
             ->getResult();
 
         return $onlineRounds;
+    }
+
+    /**
+     * Which of these events have an online round
+     *
+     * @param list<string> $competitionIds
+     * @return array<string, true> by competition id
+     */
+    public function withOnlineTimingAmong(array $competitionIds): array
+    {
+        if ($competitionIds === []) {
+            return [];
+        }
+
+        /** @var list<array{id: UuidInterface}> $rows */
+        $rows = $this->entityManager->createQueryBuilder()
+            ->select('DISTINCT competition.id AS id')
+            ->from(OnlineRound::class, 'onlineRound')
+            ->innerJoin('onlineRound.round', 'round')
+            ->innerJoin('round.competition', 'competition')
+            ->where('competition.id IN (:competitionIds)')
+            ->setParameter('competitionIds', $competitionIds)
+            ->getQuery()
+            ->getResult();
+
+        return array_fill_keys(array_map(static fn (array $row): string => $row['id']->toString(), $rows), true);
     }
 
     public function save(OnlineRound $onlineRound): void

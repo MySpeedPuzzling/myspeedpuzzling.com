@@ -25533,6 +25533,13 @@ online_moderation:
         chat_closed: "Fermer le chat"
         close: "Fermer le salon"
         reopen: "Rouvrir le salon"
+        not_started: "Le salon ouvre quand la première manche du jour démarre, pas à l'heure prévue."
+        for_finished: "Il accueille alors ceux qui ont terminé."
+        nobody: "Cet événement n'a pas de salon."
+        change_opens: "Modifier son ouverture"
+        keep_closed: "Garder le salon fermé"
+        kept_closed: "Le salon reste fermé aujourd'hui."
+        let_open: "Le laisser ouvrir"
     chat:
         title: "Chat"
         write: "Écrire à tout le salon"
@@ -26336,6 +26343,19 @@ online_stage:
         is_off: "Désactivé"
         turn_on: "Activer"
         turn_off: "Désactiver"
+        lounge:
+            title: "Ouverture du salon"
+            line: "On s'y retrouve par la voix, la caméra et le chat."
+            finished:
+                title: "Pour ceux qui ont terminé"
+                text: "Aussi pour ceux dont le temps est écoulé. Il se ferme pour eux une minute avant leur prochain départ."
+            first_start:
+                title: "Au départ de la première manche"
+                text: "Pour tous ceux qui participent ce jour-là, même entre leurs manches."
+            nobody:
+                title: "Pas de salon"
+                text: "La scène fonctionne comme d'habitude."
+            saved: "Enregistré. Vous pouvez toujours le fermer à la main pendant l'événement."
         spectators:
             title: "Autoriser les spectateurs"
             "on": "Les personnes sans lien personnel peuvent regarder la scène."

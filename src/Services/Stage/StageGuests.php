@@ -127,6 +127,6 @@ final readonly class StageGuests
      */
     public static function isWithinWindow(LoungeDay $day, \DateTimeImmutable $now): bool
     {
-        return $now >= $day->opensAt && $now < $day->closesAt();
+        return $day->isUnderWayAt($now);
     }
 }

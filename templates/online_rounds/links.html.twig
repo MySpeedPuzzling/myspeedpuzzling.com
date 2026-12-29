@@ -102,7 +102,7 @@
             </div>
         </div>
 
-        {{ include('online_rounds/_stage_card.html.twig', {competition_id: competition_id, switches: stage_switches, csrf: csrf_token('submit')}, with_context: false) }}
+        {{ include('online_rounds/_stage_card.html.twig', {competition_id: competition_id, switches: stage_switches, lounge_opens: competition.loungeOpens, csrf: csrf_token('submit')}, with_context: false) }}
 
         <section class="mng-section" data-online-links aria-labelledby="online-links-title"{% if links|length > 8 %} data-controller="organizer-filter"{% endif %}>
             {% embed 'organizer/_section_head.html.twig' with {title: 'online_rounds.links.list_title'|trans, id: 'online-links-title'} %}

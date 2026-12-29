@@ -25799,6 +25799,13 @@ online_moderation:
         chat_closed: "Close the chat"
         close: "Close the lounge"
         reopen: "Reopen the lounge"
+        not_started: "The lounge opens when the first round of the day starts, not at the planned time."
+        for_finished: "Then it lets in whoever has finished."
+        nobody: "This event has no lounge."
+        change_opens: "Change when it opens"
+        keep_closed: "Keep the lounge closed"
+        kept_closed: "The lounge stays closed today."
+        let_open: "Let it open"
     chat:
         title: "Chat"
         write: "Write to everybody in the lounge"
@@ -26602,6 +26609,19 @@ online_stage:
         is_off: "Off"
         turn_on: "Turn on"
         turn_off: "Turn off"
+        lounge:
+            title: "The lounge opens"
+            line: "People meet there by voice, camera and chat."
+            finished:
+                title: "For whoever has finished"
+                text: "Also for people whose time ran out. It closes for them a minute before their next start."
+            first_start:
+                title: "When the first round starts"
+                text: "For everybody who takes part that day, also between their rounds."
+            nobody:
+                title: "No lounge"
+                text: "The stage works as usual."
+            saved: "Saved. You can still close it by hand during the event."
         spectators:
             title: "Allow spectators"
             "on": "People without a personal link may watch the stage."

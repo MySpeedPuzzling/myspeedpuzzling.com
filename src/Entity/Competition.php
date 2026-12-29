@@ -24,6 +24,7 @@ use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Events\SeriesEditionsChanged;
 use SpeedPuzzling\Web\Exceptions\OrganizationOnEdition;
 use SpeedPuzzling\Web\Query\EventIsOnline;
+use SpeedPuzzling\Web\Value\LoungeOpens;
 use SpeedPuzzling\Web\Value\CompetitorPageSettings;
 use SpeedPuzzling\Web\Value\DuplicateDateShift;
 use SpeedPuzzling\Web\Value\EventTypes;
@@ -150,6 +151,14 @@ class Competition implements EntityWithEvents
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(name: 'online_door', type: Types::JSONB, nullable: true)]
     public null|array $onlineDoorSettings = null;
+
+    /**
+     * When the lounge of its online days opens (docs/features/online-competitions/venue-parts.md §4 "As built: when it
+     * opens") - null = never chosen: with the first round's start. Read through loungeOpens().
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 16, nullable: true, enumType: LoungeOpens::class)]
+    public null|LoungeOpens $onlineLoungeOpens = null;
 
     /**
      * @param Collection<int, Player> $maintainers
@@ -589,6 +598,16 @@ class Competition implements EntityWithEvents
     public function changeOnlineDoor(null|VenueDoorPolicy $door): void
     {
         $this->onlineDoorSettings = $door?->toArray();
+    }
+
+    public function loungeOpens(): LoungeOpens
+    {
+        return $this->onlineLoungeOpens ?? LoungeOpens::FirstStart;
+    }
+
+    public function changeLoungeOpens(null|LoungeOpens $opens): void
+    {
+        $this->onlineLoungeOpens = $opens;
     }
 
     public function changeParticipantNames(null|ParticipantNamesShown $shown, ParticipantNameOrder $order): void

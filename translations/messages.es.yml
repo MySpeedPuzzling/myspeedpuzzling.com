@@ -25540,6 +25540,13 @@ online_moderation:
         chat_closed: "Cerrar el chat"
         close: "Cerrar la sala"
         reopen: "Reabrir la sala"
+        not_started: "La sala se abre cuando empieza la primera ronda del día, no a la hora prevista."
+        for_finished: "Entonces entra quien haya terminado."
+        nobody: "Este evento no tiene sala."
+        change_opens: "Cambiar cuándo se abre"
+        keep_closed: "Mantener la sala cerrada"
+        kept_closed: "La sala sigue cerrada hoy."
+        let_open: "Dejar que se abra"
     chat:
         title: "Chat"
         write: "Escribir a todos en la sala"
@@ -26343,6 +26350,19 @@ online_stage:
         is_off: "Desactivado"
         turn_on: "Activar"
         turn_off: "Desactivar"
+        lounge:
+            title: "Cuándo se abre la sala"
+            line: "Allí la gente se encuentra con voz, cámara y chat."
+            finished:
+                title: "Para quien haya terminado"
+                text: "También para quienes se quedaron sin tiempo. Se les cierra un minuto antes de su siguiente salida."
+            first_start:
+                title: "Cuando empieza la primera ronda"
+                text: "Para todos los que participan ese día, también entre sus rondas."
+            nobody:
+                title: "Sin sala"
+                text: "El escenario funciona como siempre."
+            saved: "Guardado. Durante el evento aún puede cerrarla a mano."
         spectators:
             title: "Permitir espectadores"
             "on": "Las personas sin enlace personal pueden ver el escenario."

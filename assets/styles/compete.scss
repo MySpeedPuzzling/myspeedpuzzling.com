@@ -1753,7 +1753,7 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
 }
 
 // The countdown above it all the same: what stands over the number has the places it keeps while puzzling, the number takes
-// what is left of the first screen. Whatever follows ("Use a second device", a message) begins under it: nothing to tap
+// what is left of the first screen. Whatever follows ("Use a second device") begins under it: nothing to tap
 // stands where Finished comes at GO
 .compete:has(.compete-hosts--countdown) .compete-screen--countdown {
     gap: 0.5rem;

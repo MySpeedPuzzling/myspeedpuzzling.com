@@ -103,7 +103,7 @@ const inPage = async (run, ...args) => {
 
 // ---- the page in a state of the solve - what the controller paints (compete_controller.js, compete_video_page.js)
 
-async function paint({ screen = 'running', camera = true, puzzle = true, clock = '12:34', limit = 60, hosts = 'none', banner = null, name = 'Ida', digit = '3', stillToSolve = false }) {
+async function paint({ screen = 'running', camera = true, puzzle = true, picture = true, clock = '12:34', limit = 60, hosts = 'none', banner = null, name = 'Ida', digit = '3', stillToSolve = false }) {
     const { clockText, shortClock } = await import('/assets/online/compete_flow.js');
     const { chooseTranslation } = await import('/assets/translation_choice.js');
     const root = document.querySelector('.compete');
@@ -126,7 +126,7 @@ async function paint({ screen = 'running', camera = true, puzzle = true, clock =
     root.querySelector('[data-compete-target="cameraBox"]').hidden = !camera;
     root.querySelectorAll('[data-puzzle-card="card"]').forEach((card) => {
         card.hidden = !puzzle;
-        card.querySelector('[data-puzzle-card="box"]').hidden = false;
+        card.querySelector('[data-puzzle-card="box"]').hidden = !picture;
         card.querySelector('[data-puzzle-card="name"]').textContent = 'A quite long name of a puzzle with 500 pieces of many colours';
         card.querySelector('[data-puzzle-card="meta"]').textContent = 'Ravensburger · 500';
     });
@@ -401,6 +401,16 @@ try {
                 await inPage('(input) => window.paint(input)', { camera, puzzle, hosts: 'talking' });
                 const solving = await inPage('() => window.measure()');
                 await picture(`${where} start 2 just after`);
+
+                // A secret puzzle has a placeholder; one without a picture has none once its name comes - at GO or later
+                if (puzzle) {
+                    await inPage('(input) => window.paint(input)', { camera, puzzle, picture: false, hosts: 'talking' });
+                    const revealed = await inPage('() => window.measure()');
+
+                    if (px(revealed.row.top) !== px(solving.row.top) || px(revealed.finish.top) !== px(solving.finish.top)) {
+                        start.push(`the name of a puzzle without a picture moves the row from ${px(solving.row.top)} to ${px(revealed.row.top)}, Finished from ${px(solving.finish.top)} to ${px(revealed.finish.top)}`);
+                    }
+                }
 
                 for (const digit of ['10', '3', '0']) {
                     for (const [hosts, banner] of [...(camera ? HOSTS : [...HOSTS, 'hear']).map((state) => [state, null]), ['none', 'reload'], ['talking', 'clock']]) {

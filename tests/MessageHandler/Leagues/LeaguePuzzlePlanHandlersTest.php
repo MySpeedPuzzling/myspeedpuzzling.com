@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\MessageHandler\Leagues;
 
 use DateTimeImmutable;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\LeagueAccessDenied;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
@@ -31,6 +32,7 @@ use SpeedPuzzling\Web\Value\League\LeaguePuzzlePlanCellState;
 use SpeedPuzzling\Web\Value\League\LeaguePuzzlePlanProblemKind;
 use SpeedPuzzling\Web\Value\League\LeaguePuzzleSetEntry;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
+use Symfony\Component\Clock\MockClock;
 
 /**
  * The puzzle plan end to end through its messages and LeaguePuzzlePlanReader (docs/features/leagues/puzzle-plan.md). The
@@ -384,6 +386,72 @@ final class LeaguePuzzlePlanHandlersTest extends LeagueHandlerTestCase
         } catch (PuzzleIsStillSecret) {
             self::assertSame(0, $this->rows('SELECT COUNT(*) FROM competition_round_puzzle WHERE round_id = :round', ['round' => $round]));
         }
+    }
+
+    /**
+     * Secret on its own night's pages only (a puzzle the site knew already): the site-wide dates say nothing of it.
+     */
+    #[DataProvider('hideModes')]
+    public function testAPuzzleOneNightKeepsSecretIsNeverOpenOnAnother(string $hideMode): void
+    {
+        $season = $this->season(self::teams(6), weeks: 2, onEveryNight: false);
+        $this->connection->executeStatement(
+            'UPDATE competition_round_puzzle SET hide_until_round_starts = true, hides_everywhere = false, hide_mode = :mode WHERE round_id = :round AND puzzle_id = :puzzle',
+            ['mode' => $hideMode, 'round' => $season->rounds['Monday'][1], 'puzzle' => self::PUZZLES[1]],
+        );
+        $this->setCopies($season, 1);
+        $this->messageBus->dispatch(new PlanLeaguePuzzles($season->leagueId, 1));
+        $this->clear();
+        $round = $season->rounds['Monday'][2];
+
+        try {
+            $this->messageBus->dispatch(new AddLeaguePlanPuzzlesToNights($season->leagueId, [$round => $season->events['Monday']], null));
+            self::fail('PuzzleIsStillSecret expected.');
+        } catch (PuzzleIsStillSecret) {
+            self::assertSame(0, $this->rows('SELECT COUNT(*) FROM competition_round_puzzle WHERE round_id = :round', ['round' => $round]));
+        }
+    }
+
+    /**
+     * Week 1 lets the puzzle out ten minutes after its start: a minute earlier the other night refuses it, a minute later
+     * it takes it - by the time alone, nobody has to do anything.
+     */
+    public function testTheOtherNightTakesThePuzzleOnceItIsOut(): void
+    {
+        /** @var MockClock $clock the test environment's clock (config/services_test.php) */
+        $clock = self::getContainer()->get('clock');
+        $season = $this->season(self::teams(6), weeks: 2, onEveryNight: false);
+        $this->connection->executeStatement(
+            "UPDATE competition_round_puzzle SET hide_until_round_starts = true, hides_everywhere = false, hide_mode = 'entirely' WHERE round_id = :round AND puzzle_id = :puzzle",
+            ['round' => $season->rounds['Monday'][1], 'puzzle' => self::PUZZLES[1]],
+        );
+        $this->setCopies($season, 1);
+        $this->messageBus->dispatch(new PlanLeaguePuzzles($season->leagueId, 1));
+        $this->clear();
+        $round = $season->rounds['Monday'][2];
+        $add = new AddLeaguePlanPuzzlesToNights($season->leagueId, [$round => $season->events['Monday']], null);
+        $clock->modify('2026-10-20 00:09:00');
+
+        try {
+            $this->messageBus->dispatch($add);
+            self::fail('PuzzleIsStillSecret expected.');
+        } catch (PuzzleIsStillSecret $secret) {
+            self::assertSame([$season->rounds['Monday'][1], '2026-10-20 00:10'], [$secret->keptBy?->roundId, $secret->keptBy?->until?->format('Y-m-d H:i')]);
+        }
+
+        $this->clear();
+        $clock->modify('2026-10-20 00:11:00');
+        $this->messageBus->dispatch($add);
+        self::assertSame(6, $this->rows('SELECT COUNT(*) FROM competition_round_puzzle WHERE round_id = :round AND NOT hide_until_round_starts', ['round' => $round]));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function hideModes(): iterable
+    {
+        yield 'entirely' => ['entirely'];
+        yield 'picture only' => ['image_only'];
     }
 
     public function testMergedTeamsBringTheirNightsAlong(): void

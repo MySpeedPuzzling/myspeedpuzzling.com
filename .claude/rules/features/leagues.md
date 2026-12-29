@@ -247,7 +247,8 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
 - Entry surfaces get `plannedPuzzles` ("pick 1" rounds, `PlannedRoundPuzzles`, absent when none) and only **start** from it
   (`assets/planned_puzzles.js`): saved record > draft > proposal > planned; never saved without a result, never "replaced".
   On a make-up night = the puzzle the team missed that week (`MissedNightPuzzles`, per team, nothing when unsure).
-- "Add the puzzles to the nights" goes through the round-puzzle messages, all nights or none, never a secret.
+- "Add the puzzles to the nights" goes through the round-puzzle messages, all nights or none, never a secret - nor one a
+  night nearby hides on its own pages only (`GetPuzzlesKeptByRelatedRounds`).
 - Merging puzzles or teams moves the plan (`ApprovePuzzleMergeRequestHandler`, its revert, `MergeLeagueEntrantsHandler`).
 
 ## Roster import (ROSTER) - as built

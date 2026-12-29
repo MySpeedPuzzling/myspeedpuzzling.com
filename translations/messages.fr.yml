@@ -9559,6 +9559,11 @@ puzzle_names:
   "held_elsewhere": "Un autre puzzle de cette manche reste secret jusqu’à sa révélation (%time%) – il apparaîtra ici, et les temps pourront être enregistrés, ensuite."
   "held_elsewhere_manual": "Un autre puzzle de cette manche reste secret jusqu’à ce que l’organisateur le révèle – il apparaîtra ici, et les temps pourront être enregistrés, ensuite."
   "not_revealed_yet_title": "Pas encore révélé"
+  "kept_by_night":
+    "until": "« %puzzle% » est encore secret pour la soirée « %night% ». Révélation : %time%. Révélez-le d'abord là-bas, ou attendez ce moment. Rien n'a été changé."
+    "reveal": "« %puzzle% » est encore secret pour la soirée « %night% », jusqu'à sa révélation là-bas. Révélez-le d'abord là-bas, puis réessayez. Rien n'a été changé."
+    "results": "« %puzzle% » est encore secret pour la soirée « %night% », jusqu'à la publication des résultats de cette soirée. Publiez-les d'abord, puis réessayez. Rien n'a été changé."
+    "not_yours": "L'un des puzzles est encore secret. Réessayez après sa révélation. Rien n'a été changé."
 api_usage:
     title: "Utilisation de l'API"
     description: "Toutes les requêtes que vos jetons d'accès personnels et vos applications connectées envoient à l'API MySpeedPuzzling, et toutes les requêtes des applications que vous avez enregistrées. Mis à jour toutes les 5 minutes, jours en UTC."

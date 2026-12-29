@@ -723,7 +723,7 @@ update, like the pages.
 | `PUT` | `…/puzzle-plan/sets` | "Puzzles and copies" (`SetLeaguePuzzleSets`) | `entries` [{`divisionId`?, `puzzleId`, `copies` 1-99}] - the whole list in letter order, every entry with a division or none; 422 `unknown`, `duplicate`, `division_required`, `out_of_range`, `too_many` |
 | `POST` | `…/puzzle-plan/make` | "Make the plan" / "Shuffle" (`PlanLeaguePuzzles`) | `seed`?, `shuffle`?, `alsoByHand`? - fills the empty places; `shuffle` plans the nights to come anew. What does not fit is in `issues`, never an error |
 | `PUT` | `…/puzzle-plan/places` | a place picked by hand (`SetLeaguePlannedPuzzles`) | `choices` [{`entrantId`, `roundId`, `puzzleId` (null empties)}]; a conflict is saved and told in `issues`; 422 `unknown`, `duplicate`, `already_played` |
-| `POST` | `…/puzzle-plan/nights` | "Add the puzzles to the nights" (`AddLeaguePlanPuzzlesToNights`) | - ; every night with `lacksPuzzles`, all or none; 409 for a puzzle still secret or a round that cannot change its format |
+| `POST` | `…/puzzle-plan/nights` | "Add the puzzles to the nights" (`AddLeaguePlanPuzzlesToNights`) | - ; every night with `lacksPuzzles`, all or none; 409 for a puzzle still secret (on the whole site, or on another night of the event, series or league) or a round that cannot change its format |
 
 - **Rules** (`rules`): `scoring`, `count`, `missedWeek`, `sides` = `{"key", "params"}`; `tieBreaks`, `awards` = lists of
   them; `penaltySecondsPerPiece`, `penaliseFinishedMissing`, `order`. A key is a strategy of its family's registry and
@@ -1526,8 +1526,10 @@ it may go back to draft - is checked before anything of it is written.
 `puzzleIds` (`[]` removes all): a puzzle no longer listed is removed, a new one attached, the others keep their secret
 reveal (new ones are not hidden - a secret puzzle and its reveal are set on the round's page in the UI). A hidden
 puzzle - a competition's secret one, or a placeholder hidden by hand - is never attached unhidden: the event page
-would show it (`409`, nothing changes; on create, no round is created). **Several rounds of one category may share a
-puzzle** (a team challenge and an open round on one puzzle - since 2026-11,
+would show it (`409`, nothing changes; on create, no round is created). The same `409` for a puzzle that another
+round of the event, of its series or of its league still keeps secret, also when only on its own event's pages: `error`
+names that round and its reveal ("Reveal it there first, or wait until then."); a puzzle the round has already is never
+asked about. **Several rounds of one category may share a puzzle** (a team challenge and an open round on one puzzle - since 2026-11,
 [shared-puzzles-and-divisions.md](./competitions-management/shared-puzzles-and-divisions.md)): a solving time's round
 then follows from each player's entry in those rounds ([round-results.md](./competitions-management/round-results.md)),
 and every round puzzle of an answer carries `sharedWithRounds` - the names of the other rounds of the competition in

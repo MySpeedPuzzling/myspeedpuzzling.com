@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Exceptions;
 
+use SpeedPuzzling\Web\Results\PuzzleKeptByRound;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /**
@@ -19,6 +20,8 @@ final class PuzzleIsStillSecret extends ConflictHttpException
     public function __construct(
         readonly public string $puzzleId,
         null|string $message = null,
+        // The round nearby that keeps it, where the refusal says it (SecretPuzzleKeptMessage)
+        readonly public null|PuzzleKeptByRound $keptBy = null,
     ) {
         parent::__construct($message ?? sprintf('Puzzle %s is still secret', $puzzleId));
     }

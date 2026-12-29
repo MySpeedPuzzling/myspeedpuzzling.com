@@ -1644,7 +1644,9 @@ paths:
       description: |
         The round's puzzles become exactly `puzzleIds` (`[]` removes all); puzzles
         kept keep their secret reveal, new ones are not hidden - so a hidden puzzle
-        (a competition's secret one, a placeholder) is refused (409). Several rounds
+        (a competition's secret one, a placeholder) is refused (409), and so is one that
+        another round of the event, its series or its league still keeps secret, also
+        when only on its own event's pages. Several rounds
         of one category may share a puzzle - each round puzzle names the others in
         `sharedWithRounds`. Removing a secret puzzle that comes out right away by it
         (another round revealed it already) is refused (409, `revealedPuzzles`)

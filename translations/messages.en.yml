@@ -1923,8 +1923,8 @@ puzzle_box:
         show_all: "Show all %count%"
         inside: "{1}%count% puzzle inside|[0,Inf[%count% puzzles inside"
         a_puzzle: "a puzzle"
-        brand: "The brand is wrong?"
-        brand_link: "Suggest it at the puzzle"
+        brand: "Is the brand wrong?"
+        brand_link: "Suggest it on the puzzle's page"
         photo: "A photo of the box?"
         photo_link: "Send it with one of its puzzles"
         check: "Something is too long, or there are too many names or puzzles. Please check it."
@@ -12049,7 +12049,7 @@ karma:
                 value: "+1"
             box:
                 what: "A suggested box with several puzzles"
-                when: "Once a moderator confirms it. It counts for whoever suggested it first. A change of a box counts too, one point for each person and box. If the box is undone later, it stops counting."
+                when: "Once a moderator confirms it. It counts for whoever suggested it first. A suggested change to a box counts too: one point per person and box. If the box is undone later, it stops counting."
                 value: "+1"
             box_decision:
                 what: "A moderator's work on a box"

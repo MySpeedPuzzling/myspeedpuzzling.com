@@ -146,9 +146,9 @@ final class SuggestBoxChangeTest extends WebTestCase
         $added = $this->nameOf(self::C);
 
         $window = $this->window($boxId);
-        self::assertSame('Waiting for review: 6', $window->filter('#waiting-count [data-testid="waiting-value"]')->text());
+        self::assertSame('Waiting for review: 6', $window->filter('#waiting-count [data-testid="waiting-value"] .cut-text-words')->text());
         self::assertStringContainsString('Your suggestion waits for review: 5.', $window->filter('#waiting-count [data-testid="own-waiting-value"]')->text());
-        self::assertSame('Waiting for review: remove ' . $this->nameOf(self::A), $window->filter('#waiting-puzzles [data-testid="waiting-value"]')->text());
+        self::assertSame('Waiting for review: remove ' . $this->nameOf(self::A), $window->filter('#waiting-puzzles [data-testid="waiting-value"] .cut-text-words')->text());
         self::assertStringContainsString('Suggested', $window->filter('#suggested-' . self::C)->text());
         self::assertCount(0, $window->filter('#suggested-' . self::C . ' input'));
         self::assertStringNotContainsString(PlayerFixture::PLAYER_WITH_STRIPE_NAME, $window->html(), 'never who');
@@ -209,8 +209,15 @@ final class SuggestBoxChangeTest extends WebTestCase
         self::assertCount(0, $window->filter('[data-testid="waiting-value"]'));
         self::assertCount(2, $window->filter('.same-box-tile'));
 
+        // Too few of its puzzles left to see: as if there was no box, for what an open window sends too
+        $this->hide(self::B);
+        $this->browser->request('GET', '/en/box/' . $boxId . '/suggest-change');
+        self::assertResponseStatusCodeSame(404);
+        $this->send($window, ['puzzles_count' => '4']);
+        self::assertResponseStatusCodeSame(404);
+
         $this->database->executeStatement('UPDATE puzzle SET hide_until = NULL, approved = true');
-        $boxId = $this->box();
+        $boxId = PuzzleBoxSeeding::box($this->messageBus, [PuzzleFixture::PUZZLE_1000_01, PuzzleFixture::PUZZLE_1000_03], name: 'Sunny Days');
         $this->suggest($boxId, self::PLAYER, toAdd: [self::C]);
         $this->hide(self::C);
         $window = $this->window($boxId);

@@ -27,11 +27,11 @@
         <span class="same-box-name">{{ puzzle.puzzleName }}</span>
         <span class="same-box-facts">{{ brand is not null ? brand ~ ' · ' }}{{ puzzle.piecesCount }}</span>
         {% if suggest == 'inside' %}<input type="hidden" name="shown[]" value="{{ puzzle.puzzleId }}">{{ include('_label.html.twig', {icon: 'bi-x-lg', label: 'puzzle_box.suggest.not_in'|trans, class: 'mt-1 when-unticked'}, with_context = false) }}{% endif %}
-        {% if suggest == 'new' %}{{ include('_label.html.twig', {icon: 'bi-plus-lg', label: 'puzzle_box.suggest.belongs_in'|trans, class: 'mt-1 when-ticked'}, with_context = false) }}{% endif %}
+        {% if suggest == 'new' %}{{ include('_label.html.twig', {icon: 'plus', label: 'puzzle_box.suggest.belongs_in'|trans, class: 'mt-1 when-ticked'}, with_context = false) }}{% endif %}
         {% if suggested %}{% if suggest is null %}<input type="hidden" name="shown[]" value="{{ puzzle.puzzleId }}">{% endif %}{{ include('_label.html.twig', {kind: 'waiting', label: 'puzzle_box.same_box.suggested'|trans, class: 'mt-1'}, with_context = false) }}{% endif %}
     </{{ suggested ? 'div' : 'label' }}>
     {% if suggest == 'new' %}
-        <div class="same-box-number when-ticked">
+        <div class="same-box-number">
             {{ include('form/_label.html.twig', {words: 'puzzle_box.suggest.number'|trans, for: 'same-box-number-' ~ puzzle.puzzleId, mark: 'optional'}, with_context = false) }}
             <input type="text" class="form-control" id="same-box-number-{{ puzzle.puzzleId }}" name="label[{{ puzzle.puzzleId }}]" value="{{ label|default('') }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\PuzzleBoxItem::LABEL_MAX_LENGTH') }}" placeholder="{{ 'puzzle_box.suggest.number_example'|trans }}">
         </div>

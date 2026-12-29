@@ -1481,7 +1481,7 @@ competition_referees:
     "inside": "{1}%count% puzzle uvnitř|]1,4]%count% puzzle uvnitř|[0,Inf[%count% puzzlí uvnitř"
     "a_puzzle": "jedno puzzle"
     "brand": "Nesedí značka?"
-    "brand_link": "Navrhni ji u puzzle"
+    "brand_link": "Navrhni ji na stránce puzzle"
     "photo": "Máš fotku krabice?"
     "photo_link": "Pošli ji s některým z jejích puzzlí"
     "check": "Něco je moc dlouhé, nebo je tu moc názvů či puzzlí. Zkontroluj to prosím."
@@ -11804,7 +11804,7 @@ karma:
                 value: "+1"
             box:
                 what: "Navržená krabice s několika puzzle"
-                when: "Jakmile ji moderátor potvrdí. Počítá se tomu, kdo ji navrhl první. Počítá se i návrh změny krabice, jeden bod za krabici pro každého. Když se krabice později zruší, přestane se počítat."
+                when: "Jakmile ji moderátor potvrdí. Počítá se tomu, kdo ji navrhl první. Počítá se i návrh změny krabice: jeden bod na osobu a krabici. Když se krabice později zruší, přestane se počítat."
                 value: "+1"
             box_decision:
                 what: "Práce moderátora na krabici"

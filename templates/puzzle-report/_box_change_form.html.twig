@@ -39,7 +39,7 @@
         {{ include('form/_fill_in.html.twig', {show: 'mixed'}, with_context = false) }}
 
         {% form_theme names 'form/fields.html.twig' %}
-        <div class="field">
+        <div class="field box-change-names">
             {{ include('puzzle/_names_editor.html.twig', {names: names, mark: 'needed'}) }}
             {{ include('puzzle-report/_waiting_values.html.twig', {place: 'names', suggestions: waiting}, with_context = false) }}
         </div>
@@ -88,7 +88,7 @@
 
         <div class="field">
             {{ include('form/_label.html.twig', {words: 'puzzle_box.same_box.missing'|trans, for: 'same-box-search', mark: 'optional'}, with_context = false) }}
-            {{ include('puzzle-report/_same_box_search.html.twig', {class: 'is-suggested', space: ''}) }}
+            {{ include('puzzle-report/_same_box_search.html.twig', {suggest: true}, with_context = false) }}
         </div>
 
         {% set first = (inside|first).puzzleId %}

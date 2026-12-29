@@ -1470,7 +1470,7 @@ competition_referees:
     "inside": "{1}%count% puzzle dans la boîte|[0,Inf[%count% puzzles dans la boîte"
     "a_puzzle": "un puzzle"
     "brand": "La marque est fausse ?"
-    "brand_link": "Suggérez-la sur le puzzle"
+    "brand_link": "Suggérez-la sur la page du puzzle"
     "photo": "Une photo de la boîte ?"
     "photo_link": "Envoyez-la avec l'un de ses puzzles"
     "check": "Quelque chose est trop long, ou il y a trop de noms ou de puzzles. Veuillez vérifier."
@@ -11800,7 +11800,7 @@ karma:
                 value: "+1"
             box:
                 what: "Une boîte de plusieurs puzzles suggérée"
-                when: "Dès qu'un modérateur la confirme. Elle compte pour la première personne qui l'a suggérée. Une modification d'une boîte compte aussi, un point par personne et par boîte. Si la boîte est défaite par la suite, elle ne compte plus."
+                when: "Dès qu'un modérateur la confirme. Elle compte pour la première personne qui l'a suggérée. Une modification suggérée pour une boîte compte aussi : un point par personne et par boîte. Si la boîte est défaite par la suite, elle ne compte plus."
                 value: "+1"
             box_decision:
                 what: "Le travail d'un modérateur sur une boîte"

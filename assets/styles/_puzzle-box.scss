@@ -632,9 +632,14 @@
 .same-box-tiles.is-suggested {
   row-gap: 1rem;
 
-  // What a tick means is said by the page: no word stands there that is not true
-  .same-box-tile:has(input[type="checkbox"]:checked) .when-unticked,
-  .same-box-tile:not(:has(input[type="checkbox"]:checked)) .when-ticked {
+  // No word stands there that is not true, also where a browser has no :has(): the words are beside their tick
+  input[type="checkbox"]:checked ~ .when-unticked,
+  input[type="checkbox"]:not(:checked) ~ .when-ticked {
+    display: none;
+  }
+
+  // The number is outside of the label. Without :has() its field is always there, which says nothing untrue
+  .same-box-tile:not(:has(input[type="checkbox"]:checked)) > .same-box-number {
     display: none;
   }
 
@@ -646,6 +651,11 @@
 
 .same-box-number {
   margin-top: .5rem;
+}
+
+// Under "Add another name"
+.box-change-names .waiting-value:first-child {
+  margin-top: .75rem;
 }
 
 .box-change-count {

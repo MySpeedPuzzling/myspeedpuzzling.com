@@ -1139,7 +1139,7 @@ sending:
     "inside": "{1}%count% puzzle dentro|[0,Inf[%count% puzzles dentro"
     "a_puzzle": "un puzzle"
     "brand": "¿La marca no es correcta?"
-    "brand_link": "Sugiérelo en el puzzle"
+    "brand_link": "Sugiérelo en la página del puzzle"
     "photo": "¿Una foto de la caja?"
     "photo_link": "Envíala con uno de sus puzzles"
     "check": "Algo es demasiado largo, o hay demasiados nombres o puzzles. Revísalo, por favor."
@@ -11805,7 +11805,7 @@ karma:
                 value: "+1"
             box:
                 what: "Una caja con varios puzzles que alguien sugiere"
-                when: "Cuando un moderador la confirma. Cuenta para quien la sugirió primero. También cuenta un cambio de una caja, un punto por persona y caja. Si la caja se deshace después, deja de contar."
+                when: "Cuando un moderador la confirma. Cuenta para quien la sugirió primero. También cuenta un cambio sugerido en una caja: un punto por persona y caja. Si la caja se deshace después, deja de contar."
                 value: "+1"
             box_decision:
                 what: "El trabajo de un moderador en una caja"

@@ -17225,7 +17225,7 @@ competition_toolkit:
         picture_until_results: "絵柄は結果の公開まで非公開"
         revealed_at: "%time%に公開済み"
         scope_kept:
-            all: "まだどこにも表示されません（別のラウンドが非公開にしています）"
+            all: "まだ誰にも見えません（別のラウンドが非公開にしています）"
             picture: "名前のみ（絵柄は別のラウンドがまだ非公開にしています）"
         question:
             only: "非公開のパズルを今すぐ公開しますか？"

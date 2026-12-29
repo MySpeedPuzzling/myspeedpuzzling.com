@@ -17232,8 +17232,8 @@ competition_toolkit:
         picture_until_results: "Obrázek tajný do zveřejnění výsledků"
         revealed_at: "Odhaleno v %time%"
         scope_kept:
-            all: "zatím nikde, jiné kolo ho stále tají"
-            picture: "jeho název, obrázek stále tají jiné kolo"
+            all: "zatím ho nikdo nevidí, jiné kolo ho stále tají"
+            picture: "jen jeho název, obrázek stále tají jiné kolo"
         question:
             only: "Odhalit tajné puzzle teď?"
             numbered: "Odhalit tajné puzzle %number% teď?"

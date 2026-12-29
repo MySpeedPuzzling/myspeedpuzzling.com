@@ -17229,8 +17229,8 @@ competition_toolkit:
         picture_until_results: "Image secrète jusqu'à la publication des résultats"
         revealed_at: "Dévoilé à %time%"
         scope_kept:
-            all: "nulle part pour l'instant, une autre manche le garde encore secret"
-            picture: "son nom, une autre manche garde encore son image secrète"
+            all: "personne ne le voit encore, une autre manche le garde secret"
+            picture: "seulement son nom, une autre manche garde encore son image secrète"
         question:
             only: "Dévoiler le puzzle secret maintenant ?"
             numbered: "Dévoiler le puzzle secret %number% maintenant ?"

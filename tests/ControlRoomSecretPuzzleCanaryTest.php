@@ -186,9 +186,9 @@ final class ControlRoomSecretPuzzleCanaryTest extends WebTestCase
         $this->keptByAnotherRound($secret);
 
         $page = $this->nothingOf([$secret]);
-        self::assertStringContainsString('owhere yet, another round still keeps it secret', $page->filter('[data-online-control-reveal]')->text());
+        self::assertStringContainsString('Nobody sees it yet, another round still keeps it secret', $page->filter('[data-online-control-reveal]')->text());
         $stopwatch = $this->browser->request('GET', self::STOPWATCH);
-        self::assertStringContainsString('– nowhere yet, another round still keeps it secret', $stopwatch->filter('[data-stopwatch-reveal-item]')->text());
+        self::assertStringContainsString('– nobody sees it yet, another round still keeps it secret', $stopwatch->filter('[data-stopwatch-reveal-item]')->text());
     }
 
     /**

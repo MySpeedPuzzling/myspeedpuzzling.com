@@ -17477,8 +17477,8 @@ competition_toolkit:
         picture_until_results: "Picture secret until the results are published"
         revealed_at: "Revealed at %time%"
         scope_kept:
-            all: "nowhere yet, another round still keeps it secret"
-            picture: "its name, another round still keeps its picture secret"
+            all: "nobody sees it yet, another round still keeps it secret"
+            picture: "only its name, another round still keeps its picture secret"
         question:
             only: "Reveal the secret puzzle now?"
             numbered: "Reveal secret puzzle %number% now?"

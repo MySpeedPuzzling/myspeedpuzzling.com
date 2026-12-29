@@ -51,7 +51,7 @@ final class RememberedFiltersScriptTest extends TestCase
             'asLeft' => null,
             'writes' => 0,
         ], self::$facts['address']);
-        self::assertSame(['back' => true, 'link' => false, 'reload' => true, 'browserBack' => true, 'typed' => false], self::$facts['leftHere']);
+        self::assertSame(['back' => true, 'link' => false, 'refreshInPlace' => true, 'reload' => true, 'browserBack' => true, 'typed' => false], self::$facts['leftHere']);
     }
 
     public function testNobodyElseOnTheSameDeviceGetsThem(): void

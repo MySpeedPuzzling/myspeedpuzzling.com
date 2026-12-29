@@ -124,8 +124,8 @@ facts.blocked = { opens: visit(), turned: page({ list: 'x' }).turn(true, 'pieces
 mode = 'full';
 facts.full = { opens: visit(), turned: page({ list: 'x' }).turn(true, 'pieces=500') };
 
-const arrives = (action, type) => {
-    session.navigator.currentVisit = action === null ? null : { action };
+const arrives = (action, type, refresh = {}) => {
+    session.navigator.currentVisit = action === null ? null : { action, refresh };
     globalThis.window = { performance: { getEntriesByType: () => [{ type }] } };
 
     return isLeftHere();
@@ -133,6 +133,7 @@ const arrives = (action, type) => {
 facts.leftHere = {
     back: arrives('restore', 'navigate'),
     link: arrives('advance', 'reload'),
+    refreshInPlace: arrives('replace', 'navigate', { scroll: 'preserve' }),
     reload: arrives(null, 'reload'),
     browserBack: arrives(null, 'back_forward'),
     typed: arrives(null, 'navigate'),

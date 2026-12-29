@@ -132,11 +132,11 @@ export class RememberedFilters {
     }
 }
 
-/** Back, Forward or a reload, not a new visit */
+/** Back, Forward, a reload or a refresh in place after a save in a window (stay_in_place.js), not a new visit */
 export function isLeftHere() {
     const visit = session.navigator?.currentVisit;
 
-    return visit ? visit.action === 'restore' : ['back_forward', 'reload'].includes(window.performance?.getEntriesByType?.('navigation')[0]?.type);
+    return visit ? visit.action === 'restore' || Boolean(visit.refresh?.scroll ?? visit.refresh?.method) : ['back_forward', 'reload'].includes(window.performance?.getEntriesByType?.('navigation')[0]?.type);
 }
 
 /** The list's rows waited out of sight (templates/filters/_remembered_rows.html.twig): they are right now */

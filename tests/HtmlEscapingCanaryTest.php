@@ -412,6 +412,22 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         self::assertStringNotContainsString('want this puzzle', $content, 'The reactions row mentions the wants.');
         self::assertStringNotContainsString('wants this puzzle', $content, 'The reactions row mentions the wants.');
 
+        // A time PLAYER_REGULAR (payload-named) added with the reader, and the bell's line with their face
+        foreach (['TimeAddedWithYou', 'SubscribedPlayerAddedTime'] as $type) {
+            $connection->executeStatement(
+                'INSERT INTO notification (id, type, notified_at, player_id, target_solving_time_id) VALUES (:id, :type, ' . TestClock::SQL_NOW . ', :player, :time)',
+                ['id' => Uuid::uuid7()->toString(), 'type' => $type, 'player' => PlayerFixture::PLAYER_WITH_FAVORITES, 'time' => PuzzleSolvingTimeFixture::TIME_01],
+            );
+        }
+        $connection->executeStatement(
+            'UPDATE puzzle SET name = :name WHERE id = (SELECT puzzle_id FROM puzzle_solving_time WHERE id = :time)',
+            ['name' => 'Puzzle ' . self::PAYLOAD, 'time' => PuzzleSolvingTimeFixture::TIME_01],
+        );
+        $crawler = $browser->request('GET', '/en/notifications');
+        self::assertCount(1, $crawler->filter('.ntf-row[data-type="TimeAddedWithYou"]'), 'No row of the added time - no canary.');
+        self::assertGreaterThan(0, $crawler->filter('.ntf-times-line .lb-avatar')->count(), 'No line with a face - no canary.');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the added time and the line for the times');
+
         // "Faster than you": PLAYER_REGULAR's (payload-named) finish beats PLAYER_WITH_STRIPE's earlier best
         /** @var string $puzzle */
         $puzzle = $connection->fetchOne('SELECT id FROM puzzle p WHERE NOT EXISTS (SELECT 1 FROM puzzle_solving_time t WHERE t.puzzle_id = p.id) AND p.hide_until IS NULL ORDER BY id LIMIT 1');

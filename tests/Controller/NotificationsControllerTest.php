@@ -8,10 +8,10 @@ use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
-use SpeedPuzzling\Web\Controller\NotificationsController;
 use SpeedPuzzling\Web\Controller\NotificationsDropdownController;
 use SpeedPuzzling\Web\Events\GroupSolvingTimeEdited;
 use SpeedPuzzling\Web\MessageHandler\NotifyWhenGroupSolvingTimeEdited;
+use SpeedPuzzling\Web\Services\NotificationsPage;
 use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
@@ -57,8 +57,7 @@ final class NotificationsControllerTest extends WebTestCase
     }
 
     /**
-     * The page marks every notification read, so the layout's bell shows nothing new there without asking again: one
-     * COUNT - whether there is anything to mark - and never the bell's own statement
+     * The page marks every notification read, so the layout's bell shows nothing new there without asking a second time
      */
     public function testThePageKnowsItsBellWithoutAsking(): void
     {
@@ -82,13 +81,13 @@ final class NotificationsControllerTest extends WebTestCase
         self::assertSame('', $crawler->filter(self::BADGE)->text());
         self::assertNotNull($crawler->filter(self::BADGE)->attr('hidden'));
         self::assertSame('Notifications', $crawler->filter('a.navbar-tool[href="/en/notifications"]')->attr('aria-label'));
-        self::assertSame(1, $this->unreadCountQueries($browser));
+        self::assertSame(2, $this->unreadCountQueries($browser), 'The bell once and the new times of its line');
         self::assertSame(0, $this->unreadCount($connection));
 
         $this->startCountingQueries($browser);
         $browser->request('GET', '/en/notifications');
         self::assertResponseIsSuccessful();
-        self::assertSame(1, $this->unreadCountQueries($browser));
+        self::assertSame(2, $this->unreadCountQueries($browser));
     }
 
     public function testOnlyNewFinishesAreADotWithoutANumber(): void
@@ -133,7 +132,7 @@ final class NotificationsControllerTest extends WebTestCase
 
         foreach ($queriesByConnection as $queries) {
             foreach ($queries as $query) {
-                // GetNotifications::countUnreadForPlayer() - COUNT(*), answered by an index-only scan
+                // GetNotifications::bellForPlayer(), countUnreadForPlayer(), countNewSince()
                 if (str_contains($query['sql'], 'FROM notification') && str_contains($query['sql'], 'COUNT(*)')) {
                     $count++;
                 }
@@ -225,17 +224,17 @@ final class NotificationsControllerTest extends WebTestCase
     public function testThePageShowsOnePageAndShowMoreLoadsTheNextIntoItsFrame(): void
     {
         $browser = self::createClient();
-        $this->addNotifications($browser, PlayerFixture::PLAYER_WITH_FAVORITES, NotificationsController::PAGE_SIZE + 5);
+        $this->addNotifications($browser, PlayerFixture::PLAYER_WITH_FAVORITES, NotificationsPage::PAGE_SIZE + 5);
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
 
         $crawler = $browser->request('GET', '/en/notifications');
         self::assertResponseIsSuccessful();
-        self::assertCount(NotificationsController::PAGE_SIZE, $crawler->filter('.ntf-page .ntf-row'));
-        $frameId = 'notifications-from-' . NotificationsController::PAGE_SIZE;
+        self::assertCount(NotificationsPage::PAGE_SIZE, $crawler->filter('.ntf-page .ntf-row'));
+        $frameId = 'notifications-from-' . NotificationsPage::PAGE_SIZE;
         self::assertCount(1, $crawler->filter("turbo-frame#{$frameId}"));
         self::assertSame(0, $this->unreadCount($browser->getContainer()->get(Connection::class)));
 
-        $crawler = $browser->request('GET', '/en/notifications?offset=' . NotificationsController::PAGE_SIZE, server: ['HTTP_TURBO_FRAME' => $frameId]);
+        $crawler = $browser->request('GET', '/en/notifications?offset=' . NotificationsPage::PAGE_SIZE, server: ['HTTP_TURBO_FRAME' => $frameId]);
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter("turbo-frame#{$frameId}"));
         self::assertCount(5, $crawler->filter('.ntf-row'));
@@ -266,7 +265,7 @@ final class NotificationsControllerTest extends WebTestCase
     public function testWhatIsNewStaysMarkedWithinOneLookOnly(): void
     {
         $browser = self::createClient();
-        $this->addNotifications($browser, PlayerFixture::PLAYER_WITH_FAVORITES, NotificationsController::PAGE_SIZE + 5);
+        $this->addNotifications($browser, PlayerFixture::PLAYER_WITH_FAVORITES, NotificationsPage::PAGE_SIZE + 5);
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
         $frame = ['HTTP_TURBO_FRAME' => 'notifications-dropdown'];
 
@@ -286,11 +285,11 @@ final class NotificationsControllerTest extends WebTestCase
     public function testShowMoreKeepsTheMarksOfTheVisit(): void
     {
         $browser = self::createClient();
-        $this->addNotifications($browser, PlayerFixture::PLAYER_WITH_FAVORITES, NotificationsController::PAGE_SIZE + 5);
+        $this->addNotifications($browser, PlayerFixture::PLAYER_WITH_FAVORITES, NotificationsPage::PAGE_SIZE + 5);
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
 
         $page = $browser->request('GET', '/en/notifications');
-        $frameId = 'notifications-from-' . NotificationsController::PAGE_SIZE;
+        $frameId = 'notifications-from-' . NotificationsPage::PAGE_SIZE;
         $more = $page->filter("turbo-frame#{$frameId} a")->attr('href');
         self::assertNotNull($more);
         self::assertStringContainsString('since=', $more);
@@ -406,18 +405,17 @@ final class NotificationsControllerTest extends WebTestCase
     }
 
     /**
-     * The player's only notifications: finishes one a day, so none are folded together
+     * The player's only notifications: news about them, one a day
      */
     private function addNotifications(KernelBrowser $browser, string $playerId, int $count): void
     {
         $database = $browser->getContainer()->get(Connection::class);
         $database->executeStatement('DELETE FROM notification WHERE player_id = :player', ['player' => $playerId]);
-        $solvingTimeIds = $database->fetchFirstColumn('SELECT id FROM puzzle_solving_time WHERE team IS NULL ORDER BY id LIMIT 5');
 
         for ($i = 0; $i < $count; $i++) {
             $database->executeStatement(
-                "INSERT INTO notification (id, player_id, type, notified_at, target_solving_time_id) VALUES (:id, :player, 'SubscribedPlayerAddedTime', " . TestClock::SQL_NOW . " - make_interval(days => :days), :time)",
-                ['id' => Uuid::uuid7()->toString(), 'player' => $playerId, 'days' => $i, 'time' => $solvingTimeIds[$i % count($solvingTimeIds)]],
+                "INSERT INTO notification (id, player_id, type, notified_at) VALUES (:id, :player, 'UnlistedPuzzlesFound', " . TestClock::SQL_NOW . " - make_interval(days => :days))",
+                ['id' => Uuid::uuid7()->toString(), 'player' => $playerId, 'days' => $i],
             );
         }
     }

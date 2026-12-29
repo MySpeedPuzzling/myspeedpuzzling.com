@@ -737,16 +737,20 @@ sending:
     "today": "今日"
     "this_week": "今週"
     "earlier": "それ以前"
-  "filter":
-    "label": "表示する通知"
-    "all": "すべて"
-    "about_you": "あなたについて"
-    "nothing_about_you": "あなたについての通知はまだありません。拍手やコメント、あなたのパズルについてのお知らせがここに表示されます。"
+  "nothing_about_you": "あなたについての通知はまだありません。拍手やコメント、あなたのパズルについてのお知らせがここに表示されます。"
+  "times":
+    "page": "タイム"
+    "title": "新しいタイム"
+    "line": "フォロー中の人のタイム"
+    "new": "新しいタイム%number%件"
+    "from": "フォロー中の人から"
+    "empty": "フォロー中の人のタイムはまだありません。"
   "fold":
     "puzzles": "%count%個のパズル"
     "show": "%player%：%count%個のパズルを表示"
   "unfinished": "未完成: %pieces%"
   "new_notification": "新しい通知"
+  "time_added_with_you": "%name%が共有の記録を追加しました：%puzzle%"
   "group_time_edited": "が共有の記録を編集しました："
   "group_time_edited_now": "現在のタイム："
   "lending":

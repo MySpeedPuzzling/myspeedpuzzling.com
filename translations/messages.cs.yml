@@ -2028,6 +2028,7 @@ competition_referees:
 "notifications":
   "settings": "Nastavení notifikací"
   "title": "Notifikace"
+  "time_added_with_you": "%name% přidal(a) váš společný výsledek u %puzzle%"
   "group_time_edited": "upravil(a) váš společný výsledek u"
   "group_time_edited_now": "čas je nyní"
   "no_notifications": "Tady budou tvoje oznámení. Sleduj puzzlery a jejich nové časy budou tady."
@@ -2041,11 +2042,14 @@ competition_referees:
     "today": "Dnes"
     "this_week": "Tento týden"
     "earlier": "Dříve"
-  "filter":
-    "label": "Které notifikace zobrazit"
-    "all": "Vše"
-    "about_you": "O tobě"
-    "nothing_about_you": "Zatím tu o tobě nic není. Najdeš tu potlesk, komentáře a zprávy kolem tvého skládání."
+  "nothing_about_you": "Zatím tu o tobě nic není. Najdeš tu potlesk, komentáře a zprávy kolem tvého skládání."
+  "times":
+    "page": "Časy"
+    "title": "Nové časy"
+    "line": "Časy lidí, které sleduješ"
+    "new": "%number% nový čas|%number% nové časy|%number% nových časů"
+    "from": "Od lidí, které sleduješ"
+    "empty": "Zatím tu nejsou žádné časy lidí, které sleduješ."
   "fold":
     "puzzles": "%count% puzzle|%count% puzzle|%count% puzzlí"
     "show": "%player%: zobrazit puzzle|%player%: zobrazit všechna %count% puzzle|%player%: zobrazit všech %count% puzzlí"

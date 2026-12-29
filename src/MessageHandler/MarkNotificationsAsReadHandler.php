@@ -27,6 +27,6 @@ readonly final class MarkNotificationsAsReadHandler
             throw new PlayerNotFound();
         }
 
-        $this->notificationRepository->markNotificationAsReadForPlayer($message->playerId, $message->onlyAboutYou);
+        $this->notificationRepository->markNotificationAsReadForPlayer($message->playerId, $message->only);
     }
 }

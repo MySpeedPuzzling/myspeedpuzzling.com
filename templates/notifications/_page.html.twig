@@ -1,10 +1,11 @@
 {#
     One page of the notifications list and the "Show more" frame that loads the next one into its place - the frame's
     answer is this partial again inside the same frame (notifications/_more.html.twig).
-      - sections, look, position_offset (int), next_offset (null|int: null = nothing more), new_since, only_about_you
+      - sections, look, position_offset (int), next_offset (null|int: null = nothing more), new_since, list (NotificationList)
+      - times (null|FollowedTimesLine): only in the bell's first answer
 #}
 <div class="ntf-page">
-    {{ include('notifications/_sections.html.twig', {surface: 'notifications'}) }}
+    {{ include('notifications/_sections.html.twig', {times: times|default(null), times_url: path('notifications_followed_times')}) }}
 </div>
 
 {% if next_offset is not null %}
@@ -15,7 +16,7 @@
             {{ include('_show_more.html.twig', {
                 list: '.ntf-page .ntf-row',
                 button: {
-                    href: path('notifications', {offset: next_offset}|merge(only_about_you ? {filter: 'you'} : {})|merge(new_since is not null ? {since: new_since.timestamp} : {})),
+                    href: path(list.value == 'times' ? 'notifications_followed_times' : 'notifications', {offset: next_offset}|merge(new_since is not null ? {since: new_since.timestamp} : {})),
                     rel: 'nofollow',
                     'data-turbo-frame': 'notifications-from-' ~ next_offset,
                 },

@@ -76,7 +76,7 @@ frame().setAttribute = (name, value) => {
 const requests = () => loads;
 const answer = async (newRows, lookedAt) => {
     frame().innerHTML = `<data hidden data-looked-at="${lookedAt}" data-all="Show all, 14 more new" data-all-url="/en/notifications?since=${lookedAt}"></data>`
-        + (newRows > 0 ? '<h2 class="ntf-heading is-new" data-new-heading="For you">New for you</h2><h2 class="ntf-heading is-new" data-new-heading="Today">New finishes</h2>' : '')
+        + (newRows > 0 ? '<h2 class="ntf-heading is-new" data-new-heading="For you">New for you</h2><h2 class="ntf-heading is-new" data-only-new>New times</h2><a class="ntf-times-line is-new" data-new><span data-new-word>New: </span><b data-new-heading="Times from people you follow">7 new times</b><small data-only-new>From people you follow</small></a>' : '')
         + '<h2 class="ntf-heading">Today</h2><ul class="ntf-list">'
         + '<li class="ntf-row is-new" data-new></li>'.repeat(newRows) + '<li class="ntf-row"></li></ul>';
     frame().dispatchEvent(new window.Event('turbo:frame-load', { bubbles: true }));
@@ -93,6 +93,7 @@ const list = () => ({
 });
 const around = () => ({
     headings: [...frame().querySelectorAll('.ntf-heading')].map((heading) => heading.textContent + (heading.classList.contains('is-new') ? ' *' : '')),
+    times: [frame().querySelector('.ntf-times-line').textContent, frame().querySelector('.ntf-times-line').matches('.is-new, [data-new]')],
     all: [$('[data-notifications-dropdown-target="all"]').textContent, $('[data-notifications-dropdown-target="all"]').getAttribute('href')],
 });
 const bell = async (name) => {

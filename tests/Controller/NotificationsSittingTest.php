@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
-use SpeedPuzzling\Web\Controller\NotificationsController;
+use SpeedPuzzling\Web\Services\NotificationsPage;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -26,6 +26,8 @@ final class NotificationsSittingTest extends WebTestCase
     use QueryCountAssertions;
 
     private const string READER = PlayerFixture::PLAYER_WITH_FAVORITES;
+    private const string BELL = '/en/notifications';
+    private const string TIMES = '/en/notifications/times';
 
     private KernelBrowser $browser;
     private int $minute = 0;
@@ -65,7 +67,7 @@ final class NotificationsSittingTest extends WebTestCase
         $this->finishes(65);
         $more = $this->page()->filter('.ntf-page-more a')->attr('href');
         self::assertNotNull($more);
-        $this->more(NotificationsController::PAGE_SIZE, $more);
+        $this->more(NotificationsPage::PAGE_SIZE, $more);
 
         $this->minutesLater(5);
         $back = $this->page();
@@ -78,14 +80,34 @@ final class NotificationsSittingTest extends WebTestCase
         self::assertCount(61, $this->page()->filter('.ntf-row'));
     }
 
-    public function testAboutYouHasItsOwnLength(): void
+    public function testEachOfTheTwoListsHasItsOwnLengthInOneSitting(): void
     {
         $this->add(65, NotificationType::UnlistedPuzzlesFound->value);
-        $this->page();
-        $this->more(NotificationsController::PAGE_SIZE, '/en/notifications?offset=30&since=' . TestClock::now()->getTimestamp());
+        $this->finishes(65);
+        $this->page(self::BELL);
+        $this->more(NotificationsPage::PAGE_SIZE, self::BELL . '?offset=30&since=' . TestClock::now()->getTimestamp());
 
-        self::assertCount(60, $this->page()->filter('.ntf-row'));
-        self::assertCount(30, $this->page('?filter=you')->filter('.ntf-row'));
+        self::assertCount(60, $this->page(self::BELL)->filter('.ntf-row'));
+        self::assertCount(30, $this->newRows($this->page()), 'Read with the bell, new all the same');
+    }
+
+    public function testTheLineHasItsDotUntilItsListWasOpened(): void
+    {
+        $this->finishes(2);
+        self::assertCount(1, $this->page(self::BELL)->filter('.ntf-times-line.is-new'));
+
+        $this->minutesLater(5);
+        self::assertCount(1, $this->page(self::BELL)->filter('.ntf-times-line.is-new'), 'Still not opened');
+        $this->page();
+        $line = $this->page(self::BELL)->filter('.ntf-times-line');
+        self::assertStringContainsString('2 new times', $line->text());
+        self::assertStringNotContainsString('is-new', (string) $line->attr('class'));
+
+        $this->minutesLater(5);
+        $this->finishes(1);
+        $line = $this->page(self::BELL)->filter('.ntf-times-line.is-new');
+        self::assertCount(1, $line, 'Another one came in');
+        self::assertStringContainsString('3 new times', $line->text());
     }
 
     public function testAPrefetchIsNoLook(): void
@@ -94,7 +116,7 @@ final class NotificationsSittingTest extends WebTestCase
         self::assertCount(1, $this->newRows($this->page()));
 
         $this->minutesLater(20);
-        $this->browser->request('GET', '/en/notifications', server: ['HTTP_X_SEC_PURPOSE' => 'prefetch']);
+        $this->browser->request('GET', self::TIMES, server: ['HTTP_X_SEC_PURPOSE' => 'prefetch']);
         self::assertResponseIsSuccessful();
 
         $this->minutesLater(20);
@@ -119,7 +141,7 @@ final class NotificationsSittingTest extends WebTestCase
         self::assertContains($fold->attr('data-ntf'), $ids);
 
         $this->add(1, NotificationType::UnlistedPuzzlesFound->value);
-        self::assertCount(2, $this->page()->filter('.ntf-row[data-ntf]'));
+        self::assertCount(1, $this->page(self::BELL)->filter('[data-controller="notifications-place"] .ntf-row[data-ntf]'));
     }
 
     public function testAnotherDeviceHasASittingOfItsOwn(): void
@@ -141,8 +163,8 @@ final class NotificationsSittingTest extends WebTestCase
         $statements = [];
 
         foreach ([50, KeptRows::UP_TO] as $rows) {
-            $from = $rows - NotificationsController::PAGE_SIZE;
-            $this->more($from, "/en/notifications?offset={$from}&since={$since}");
+            $from = $rows - NotificationsPage::PAGE_SIZE;
+            $this->more($from, self::TIMES . "?offset={$from}&since={$since}");
             $this->startCountingQueries($this->browser);
             self::assertCount($rows, $this->page()->filter('.ntf-row'));
             $statements[$rows] = $this->queryCount($this->browser);
@@ -151,9 +173,9 @@ final class NotificationsSittingTest extends WebTestCase
         self::assertSame($statements[50], $statements[KeptRows::UP_TO]);
     }
 
-    private function page(string $query = ''): Crawler
+    private function page(string $address = self::TIMES): Crawler
     {
-        $page = $this->browser->request('GET', '/en/notifications' . $query);
+        $page = $this->browser->request('GET', $address);
         self::assertResponseIsSuccessful();
 
         return $page;

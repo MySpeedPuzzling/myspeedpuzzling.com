@@ -53,9 +53,9 @@ final class LoungeVenueQueryCountTest extends WebTestCase
             }
         }));
         $this->connection = self::getContainer()->get(Connection::class);
-        // The round began half an hour ago (TestClock 12:00 UTC), its clock not running: the lounge is open
+        // The round began half an hour ago (TestClock 12:00 UTC), and is over: the lounge is open
         $this->connection->executeStatement(
-            "UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id",
+            "UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 11:30:00', stopwatch_stopped_at = '2026-10-14 11:40:00' WHERE id = :id",
             ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
         );
         $this->connection->executeStatement(
@@ -188,6 +188,10 @@ final class LoungeVenueQueryCountTest extends WebTestCase
      */
     public function testAnEventOfManyRoundsCostsNoMoreStatements(): void
     {
+        // Their own round runs and they are done: whose round is over is looked for in each of the next ones
+        // (OnlineAccess::nextOfTheirs()), which is not what is counted here
+        $this->connection->executeStatement("UPDATE competition_round SET stopwatch_status = 'running', stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $this->connection->executeStatement('UPDATE competition_participant_round SET result_seconds = 1500 WHERE round_id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         $this->camera(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         $few = $this->statementsOfReads();
         $entityManager = self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class);

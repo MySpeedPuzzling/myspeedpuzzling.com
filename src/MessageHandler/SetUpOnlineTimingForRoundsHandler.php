@@ -92,6 +92,7 @@ readonly final class SetUpOnlineTimingForRoundsHandler
         $leftAlone = [];
         // event id => whom its people may meet changed
         $events = [];
+        $online = $this->onlineRoundRepository->withOnlineTimingAmong(array_map(strval(...), array_keys($message->roundIds)));
         // An edition never has an organisation of its own
         $hasVenue = $this->onlineRoundSetUp->hasVenue($series->organization);
 
@@ -105,6 +106,7 @@ readonly final class SetUpOnlineTimingForRoundsHandler
             }
 
             $competitionId = $round->competition->id->toString();
+            $this->onlineRoundSetUp->presetEvent($round->competition, isset($online[$competitionId]));
             $onlineRound = $this->onlineRoundSetUp->turnOn($round, $hasVenue, $actor, $now);
             $whoMeetsWhomChanged = $this->onlineRoundSetUp->changeSettings($onlineRound, $message->settingsOf($roundId), $now);
             $events[$competitionId] = ($events[$competitionId] ?? false) || $whoMeetsWhomChanged;

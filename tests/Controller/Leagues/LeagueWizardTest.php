@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use SpeedPuzzling\Web\Tests\Controller\InternalApi\InternalApiRequests;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\FileFormField;
@@ -33,6 +34,8 @@ use Symfony\Component\DomCrawler\Field\ChoiceFormField;
  */
 final class LeagueWizardTest extends WebTestCase
 {
+    use InternalApiRequests;
+
     private const string ORGANISER = PlayerFixture::PLAYER_WITH_STRIPE;
     // A Monday after the frozen test clock (2026-10-14)
     private const string FIRST_NIGHT = '2026-11-02';
@@ -726,6 +729,54 @@ final class LeagueWizardTest extends WebTestCase
         ));
     }
 
+    /**
+     * A season runs for months: the event the wizard makes of it, and a copy of that event (which is in no league), save
+     * like every other - on the Details page, in the wizard and through the internal API. A wrong year is still refused
+     */
+    public function testTheEventOfALongSeasonCanBeSaved(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $crawler = $this->browser->request('GET', '/en/league-wizard?organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND);
+        $this->post('/en/league-wizard?organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND, $this->fill($this->values($crawler, 'form[data-league-wizard-basics]'), [
+            'name' => 'Riverbend Long Season',
+            'category' => RoundCategory::Solo->value,
+            'home' => 'organization:' . OrganizationFixture::ORGANIZATION_RIVERBEND,
+        ]));
+        $leagueId = $this->leagueId('Riverbend Long Season');
+        $crawler = $this->browser->request('GET', $this->placesUrl($leagueId));
+        $this->createNights($this->placesUrl($leagueId), $this->fill($this->values($crawler, 'form[data-league-wizard-places]'), [
+            'places' => [['name' => 'Riverside Community Room', 'weekday' => '4', 'startTime' => '18:00', 'timezone' => 'America/New_York']],
+            'firstNight' => self::FIRST_NIGHT,
+            'weeks' => '40',
+            'minutesLimit' => '60',
+            'hasDivisions' => '0',
+        ]));
+        $eventId = $this->eventId('Riverbend Long Season');
+        $dates = ['date_from' => '2026-11-05', 'date_to' => '2027-08-05'];
+        self::assertSame($dates, $this->eventDates($eventId));
+
+        // Details, saved with a small change; a last day a year later is a slip
+        $details = '/en/edit-event/' . $eventId;
+        $this->browser->request('GET', $details);
+        $this->browser->submitForm('Save changes', ['competition_form[shortcut]' => 'RLS']);
+        self::assertResponseRedirects($details);
+        $this->browser->request('GET', $details);
+        $this->browser->submitForm('Save changes', ['competition_form[dateTo]' => '05.08.2028']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('The event cannot be longer than', (string) $this->browser->getResponse()->getContent());
+        self::assertSame($dates, $this->eventDates($eventId));
+
+        // The next season: every date moves along with the first day
+        $copy = self::callInternalApi($this->browser, 'POST', '/internal-api/competitions/' . $eventId . '/duplicate', ['name' => 'Riverbend Next Season', 'dateFrom' => '2027-11-04']);
+        self::assertResponseStatusCodeSame(201);
+        self::assertIsString($copy['competitionId']);
+        self::assertSame(['date_from' => '2027-11-04', 'date_to' => '2028-08-03'], $this->eventDates($copy['competitionId']));
+        self::callInternalApi($this->browser, 'PATCH', '/internal-api/competitions/' . $copy['competitionId'], ['shortcut' => 'RNS']);
+        self::assertResponseIsSuccessful();
+        self::callInternalApi($this->browser, 'PATCH', '/internal-api/competitions/' . $copy['competitionId'], ['dateTo' => '2029-08-03']);
+        self::assertResponseStatusCodeSame(400);
+    }
+
     public function testASoloWeeklyLeagueAtOnePlaceOfAnOrganization(): void
     {
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
@@ -1179,6 +1230,14 @@ SQL, ['player' => self::ORGANISER]);
         self::assertIsString($id);
 
         return $id;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function eventDates(string $eventId): array
+    {
+        return $this->database->fetchAssociative('SELECT date_from::date::text AS date_from, date_to::date::text AS date_to FROM competition WHERE id = :id', ['id' => $eventId]) ?: [];
     }
 
     private function assertShape(string $leagueId, int $events, int $rounds, int $weeks): void

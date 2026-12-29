@@ -470,6 +470,20 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Its buttons are round** like every button here (Jan: "Round"); the drawing had soft corners.
 - **Large letters** that do not fit: the header of before, until the phones have their new one.
 
+### The website's bar on a phone (`bar`, `mshell`, 26 and 27 December, being built)
+
+- **What:** the five places of the apps at the bottom of the website on a phone, ☰ on the left of a lower header. "The Phone Bar Rule".
+- **The problem:** two rows of 101 px on top, nine lines behind ☰ and more than twenty behind the picture, in another order than in the apps.
+- **The same as in the apps:** who uses both finds everything in the same place.
+- **It never moves,** also on a page with a bar of its own: both stand there. A bar that leaves with the first letter and comes back after
+  Save is two jumps for 56 px, and while somebody types it is away anyway.
+- **The address decides which place is lit,** not the place somebody came from as in the apps: a website has no pile of pages per place, and
+  a reload or Back would show another one.
+- **The level ring stays** around the picture in the bar, and is around the large picture on Me.
+- **A guest's header keeps "Sign in",** "Create an account" moves into ☰ and on Me: both do not fit beside the search at 320 px.
+- **Turned down:** one column of tiles on Me on a narrow phone (hyphens instead, as in the apps' menu); room for another bar by
+  letting this one step aside.
+
 ### One dim for the whole screen (27 December, being built)
 
 - **What:** in the apps every window dims the page in the same dark blue, once, and in the iPhone app the strips behind the glass
@@ -571,3 +585,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Ours:** "phone" only on a phone, "device" on everything wider: on a computer or an iPad "your phone" would be wrong. The quiet
   word before the arrow in the menu is there whole or not at all, because a cut word says nothing. No link at the foot of a page
   that never turns, where the choice would seem broken.
+
+### Leave without saving? (`askl`, 28 December)
+
+- **What:** the question of Edit profile for four more forms over something already saved: a result (a hidden one too), an offer, the
+  offers' settings, an artist's page. A new offer and the request for API access keep their words instead.
+- **The problem:** × , Cancel or Back threw away a changed result or a long description without a word.
+- **Why this one:** Jan's pick. Keeping the words quietly works only in a field that starts empty: over a saved text an old draft
+  would look like the saved one and could hide a change made on another device.
+- **Cancel asks too** (ours): on a phone it stands right under Save, and in a window it does the same as ×.
+- **"Fix time" of a hidden result does not ask** (ours): it holds hardly more than a time, which is quickly typed again.
+- **Turned down:** the phones' own box in the apps, because Edit profile already asks with the page's window there; a question at a
+  second tap on the same tab or a push message, which needs new apps.

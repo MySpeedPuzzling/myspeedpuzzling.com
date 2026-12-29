@@ -21,8 +21,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Stream W of the join link (docs/features/online-competitions/join-link.md §3.6, D2-D4): the Extras step's "Online
- * timing" row of an online event with rounds (one round and several rounds), Review's line, and the "Get ready" rows
- * "Join link - share it" and "Do a test run" - within the checklist's two statements.
+ * timing" row of an online event with rounds (one round and several rounds), Review's line, and the "Get ready" row
+ * "Do a test run" - within the checklist's two statements.
  */
 final class EventWizardOnlineTimingTest extends WebTestCase
 {
@@ -317,7 +317,7 @@ final class EventWizardOnlineTimingTest extends WebTestCase
         self::assertNull($crawler->filter('input[name="' . self::FORM . '[onlineTiming]"]')->attr('checked'));
     }
 
-    public function testTheChecklistHasTheJoinLinkAndTheTestRunWithinTwoStatements(): void
+    public function testTheOverviewHasTheJoinLinkAndTheTestRunWithinTwoStatements(): void
     {
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
         $competitionId = $this->startDraft(online: true);
@@ -329,19 +329,18 @@ final class EventWizardOnlineTimingTest extends WebTestCase
 
         $crawler = $this->editPage($competitionId);
         $rows = self::rows($crawler);
-        self::assertSame('todo', $rows['join_link'] ?? null);
+        // The link and the control room are the host's cards on top (OnlineHostCardsTest), not lines of the checklist
+        self::assertArrayNotHasKey('join_link', $rows);
+        self::assertArrayNotHasKey('start_timer', $rows);
         self::assertSame('tip', $rows['online_test_run'] ?? null);
-        self::assertSelectorTextContains('[data-get-ready-row="join_link"]', 'Join link - share it');
-        self::assertSelectorTextContains('[data-get-ready-row="join_link"]', 'Nobody has joined through the link yet.');
-        self::assertStringEndsWith('/join/' . $token, $crawler->filter('[data-get-ready-row="join_link"] [data-get-ready-copy-url]')->text());
-        self::assertStringEndsWith('/join/' . $token, (string) $crawler->filter('[data-get-ready-row="join_link"] [data-get-ready-copy]')->attr('data-online-join-copy-url-value'));
-        self::assertStringContainsString('/en/online-rounds/' . $round . '/settings', (string) $crawler->filter('[data-get-ready-row="join_link"] a')->attr('href'));
+        self::assertSelectorTextContains('#online-join-link', 'Nobody has joined through the link yet.');
+        self::assertStringEndsWith('/join/' . $token, $crawler->filter('[data-join-link-url]')->text());
+        self::assertStringEndsWith('/join/' . $token, (string) $crawler->filter('#online-join-link')->attr('data-online-join-copy-url-value'));
+        self::assertStringContainsString('/en/online-rounds/' . $round . '/settings', (string) $crawler->filter('[data-join-link-settings]')->attr('href'));
+        self::assertStringContainsString('/en/online-rounds/' . $round . '/control', (string) $crawler->filter('[data-host-open]')->attr('href'));
         self::assertSelectorTextContains('[data-get-ready-row="online_test_run"]', 'Join with your own link on a phone');
         // The clean-up keeps its order and every step
         self::assertSelectorTextContains('[data-get-ready-row="online_test_run"]', 'clean up in this order: Results desk → "No result", then Reset the stopwatch, then remove your test entry');
-        // "On the day": the round is started in its control room
-        self::assertStringStartsWith('Control room: ', trim($crawler->filter('[data-get-ready-row="start_timer"] .mng-row-aside a')->text()));
-        self::assertStringContainsString('/en/online-rounds/' . $round . '/control', (string) $crawler->filter('[data-get-ready-row="start_timer"] a')->attr('href'));
         self::assertStringContainsString('/en/manage-round-stopwatch/' . $round, (string) $crawler->filter('[data-get-ready-row="online_test_run"] a')->attr('href'));
 
         // Somebody joined: done, counted - and a participant who is not a joiner is not counted
@@ -352,9 +351,8 @@ final class EventWizardOnlineTimingTest extends WebTestCase
             );
         }
 
-        $crawler = $this->editPage($competitionId);
-        self::assertSame('done', self::rows($crawler)['join_link'] ?? null);
-        self::assertSelectorTextContains('[data-get-ready-row="join_link"]', '1 person joined through the link.');
+        $this->editPage($competitionId);
+        self::assertSelectorTextContains('[data-join-link-joined]', '1 person joined through the link.');
 
         // Still the checklist's two statements
         $this->startCountingQueries($this->browser);
@@ -374,7 +372,7 @@ final class EventWizardOnlineTimingTest extends WebTestCase
         self::assertResponseRedirects();
 
         $rows = self::rows($this->editPage($competitionId));
-        self::assertArrayNotHasKey('join_link', $rows);
+        self::assertSelectorTextContains('[data-online-join-link="off"]', 'Off. Turn it on and anyone with the link can join.');
         self::assertArrayNotHasKey('online_test_run', $rows);
     }
 

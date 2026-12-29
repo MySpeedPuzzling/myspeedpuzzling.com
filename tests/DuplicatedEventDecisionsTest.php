@@ -45,7 +45,8 @@ final class DuplicatedEventDecisionsTest extends KernelTestCase
     private const string LOUNGE = 'event_duplicate.online.lounge_again';
     private const string COLLECTION = 'event_duplicate.again_collection';
     private const string LEAGUE = 'event_duplicate.again_league';
-    // Not a setting of the event: a ranking over time counts every new round of its organisation until it is left out there
+    // A ranking over time belongs to a series or an organisation, never to one event: the copy is a new event there, and its
+    // rounds count like those of any other new event
     private const string CHOSEN_IN_THE_RANKING = 'chosen in the ranking, round by round';
 
     /** The tables whose rows are copied, their columns decided below (online_round: DuplicatedOnlineRoundTest) */
@@ -127,6 +128,7 @@ final class DuplicatedEventDecisionsTest extends KernelTestCase
             'registration_by_round', 'registration_division_question', 'registration_without_account', 'entry_fee_text',
             'payment_instructions', 'competitor_pages', 'competitor_pages_live_results', 'time_proposals', 'qr_tag_mode',
             'participant_claims', 'participant_names', 'participant_name_order', 'online_door',
+            'online_lounge_opens',
         ],
         'competition_round' => [
             'name', 'minutes_limit', 'badge_background_color', 'badge_text_color', 'category', 'slug', 'timezone', 'table_numbers_off',
@@ -219,6 +221,7 @@ final class DuplicatedEventDecisionsTest extends KernelTestCase
             'time_proposals' => true, 'qr_tag_mode' => 'table', 'participant_claims' => 'approval', 'participant_names' => 'always',
             'participant_name_order' => 'last_first',
             'online_door' => '{"who": "list", "passcode": "everyone", "qr": false, "remember_days": 0, "account": true, "signed_in": "wait"}',
+            'online_lounge_opens' => 'nobody',
         ],
         'competition_round' => [
             'name' => 'Teams', 'minutes_limit' => 77, 'badge_background_color' => '#112233', 'badge_text_color' => '#445566', 'category' => 'team',

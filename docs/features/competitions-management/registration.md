@@ -497,7 +497,9 @@ that language (an edition's own page). Main's conventions (`email_document`, pre
 `X-Transport: transactional`). Everything the organiser typed is escaped (`competitionName|e` before the translation's
 markup, fee and instructions autoescaped / `nl2br`), payment instructions are labelled as the organiser's with the
 "does not process payments" line. Where people choose rounds one e-mail lists all rounds of a submission with their state
-(`competition_registration_rounds*.html.twig`), and one is sent per place given or payment marked. Texts: `competition_registration.*` in `emails.*.yml`.
+(`competition_registration_rounds*.html.twig`), and one is sent per place given or payment marked. A round added to a
+registration is said as an addition ("Your other rounds did not change"), never as everything they have
+(`RoundChoicePlan::$keepsOthers`). Texts: `competition_registration.*` in `emails.*.yml`.
 
 ## Edge cases
 

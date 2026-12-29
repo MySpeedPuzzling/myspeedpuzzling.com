@@ -689,8 +689,8 @@ paths:
         redirect. The slug cannot be cleared (400). `maintainerIds` replaces the whole
         list (`null` keeps it). `"isOnline": true` clears the location; dates stay.
         A PATCH holding any competition field (even one sent with its stored value)
-        validates the whole record as it would be stored (a stored span over 30 days
-        must be fixed in the same PATCH); a PATCH of only `organizationId` / `draft`
+        validates the whole record as it would be stored (a stored span too long for
+        its rounds must be fixed in the same PATCH); a PATCH of only `organizationId` / `draft`
         validates nothing else.
 
         `organizationId` moves a one-time event into an organization or out of it
@@ -6826,7 +6826,8 @@ components:
       description: |
         Validated by the web form's rules: name required; an in-person event
         (`isOnline` false) needs `location`, `dateFrom` and `dateTo` (an edition of
-        a series needs neither); `dateTo` not before `dateFrom`, at most 30 days apart;
+        a series needs neither); `dateTo` not before `dateFrom`, at most 92 days
+        apart plus the days between its first and last round (a whole season fits);
         links must be URLs. `null` or `""` clears a field. An unknown field is a 400.
       properties:
         name:

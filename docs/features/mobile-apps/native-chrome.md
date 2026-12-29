@@ -424,14 +424,11 @@ tile columns are `minmax(min(100%, max(9.5em, 50% - gap/2)), 1fr)` - never more 
 guest buttons and the language row (`max(3.25em, a sixth)`) wrap the same way. **Android's** `textZoom` does not touch
 `em` (Blink resolves it from the specified size - measured: the grid stayed two columns at 2.0 and labels broke
 mid-word), but the computed font size shows it (the root's 16 px reads 32 px). `native_menu_controller.js` therefore
-adds `is-large-text` (one column) when the text scale is 1.25 or more, **or when any word of a tile's label is wider
-than the tile's line** (measured with the label's computed font, so it covers both platforms, every width and every
-locale; Japanese breaks anywhere and is left out; a sheet not laid out yet - width 0 - is measured again on the
-next animation frame, at most 10 times, and keeps two columns meanwhile). Measured on a 360 dp Android: all 6 locales two columns at 1.0;
-at 1.15 German and Spanish switch to one ("Veranstaltungen", "Clasificaciones"), the others stay two; on the iPhone 17
-English keeps two columns up to XXXL, German goes to one from XXL. Labels clamp at two
-lines (`overflow-wrap: anywhere` for a word longer than a line, no hyphenation - Safari hyphenated "Exporter les
-don-nées"; Japanese `line-break: strict`, `word-break: auto-phrase`). Short labels where the page's own name is long:
+adds `is-large-text` (one column) when the text scale is 1.25 or more (a sheet not laid out yet - width 0 - is measured
+again on the next animation frame, at most 10 times, and keeps two columns meanwhile). **A long word never makes one
+column (2026-12-28):** it is hyphenated ("Veranstal-tungen", at least four letters on each side), and a label has as many
+lines as it needs, none is cut; below 360 px 8 px instead of 12 at a tile's sides, so "Einstellungen" is whole at 320
+(Japanese `line-break: strict`, `word-break: auto-phrase`). Short labels where the page's own name is long:
 `native_app.menu.short.*` (latest times, brands, improve puzzles, WJPC, guides, import; activity calendar, favourite
 puzzlers and artists are short only in Japanese - カレンダー, お気に入り, アーティスト - where the katakana words broke
 mid-word; German "Kalender", since "Aktivitätskalender" did not fit a 360 dp tile), heading `native_app.menu.learn`.
@@ -608,7 +605,8 @@ asks too, with the page's own window - one question everywhere, no texts in the 
 - **The page decides** (`leave-guard`, `native_leave_guard_controller.js`): its own controller sets `held` while something is
   not saved, on Edit profile from `isUnsaved()` (`profile_form_controller.js`). Not `mspHasUnsavedWork()`: that guess is good
   enough to keep a tab where it is, a wrong yes here would hold Back on every form. Another page joins by putting the
-  controller on its element, setting `data-native-leave-guard-held-value` and answering `native-leave-guard:back`.
+  controller on its element, setting `data-native-leave-guard-held-value` and answering `native-leave-guard:back`. Five forms
+  do since 2026-12-28 (`leave_question_controller.js`, `docs/design-system/windows.md` "Leaving with something not saved").
 - **The shell holds Back only while `held`**, so an untouched page keeps the system's swipe and predictive Back.
   - iOS (`LeaveGuardComponent.swift`): `backAction` on the bar's Back; the stack's swipes are off and a swipe from the edge
     asks instead; the long press of Back has no menu of the screens below (choosing one popped past `backAction`).
@@ -626,6 +624,10 @@ asks too, with the page's own window - one question everywhere, no texts in the 
   both in turn, so its answer says that Back is free. No answer within a second: the visit goes anyway. A page needs nothing
   for it: end the hold, then visit. The website and Android leave at once, as before; so do the pages of online events until
   March 2027 (`body.links-as-before`).
+- **The question is gone before the page is left** (2026-12-28, web only): the apps keep a picture of the page they leave and
+  show it on the way back until the page is there again. "Discard" left at once, so the question stood in that picture. Now the
+  visit waits until the question is closed (`question_gone.js`, about a third of a second). Not in it: the grey behind the
+  iPhone's bars, which clears a moment later, may still be in the picture.
 - A second tap on Me still goes to the menu (above) - no question there.
 - **The host on air** (2026-12-22, web only): the stage page and the control room with its call open hold Back the same way
   while the host is seen or heard ("You're on air." - `on_air_guard.js`, venue-parts.md §3 "As built: the host stays on
@@ -3030,8 +3032,7 @@ leading ☰ or the drawer to a build that would draw it wrong.
   in the menu's language through the router (`/en/events` → `/eventy` in Czech); a page of the menu itself or an unknown
   path marks nothing (`NativeMoreController::pageUnderTheMenu()`). A language switch inside the drawer is a replace
   visit whose `Referer` is the menu, so the drawer's language links carry the page on as `?under=` (same checks); `native_menu_controller.js` marks that tile or chip `aria-current="page"`
-  (exact path, else the longest prefix). The word check that turns the sheet into one column is off in the drawer (a
-  long word is hyphenated instead); a text scale ≥ 1.25 still gives one column. Slim content as the sheet (Variant C): the account
+  (exact path, else the longest prefix). A long word is hyphenated, a text scale ≥ 1.25 gives one column. Slim content as the sheet (Variant C): the account
   block on top is the guest's sign-in card; a signed-in player's things stay on the Me tab.
 - Web, iOS and Android without `nav-drawer` render byte for byte as before (checked by rendering hub, FAQ, puzzle,
   Puzzlers, events, a profile, `/menu`, `/more`, welcome for web, iOS, iOS 1.0.0, Android with and without `top-bar`,

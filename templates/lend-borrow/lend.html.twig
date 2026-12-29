@@ -8,7 +8,7 @@
     <div class="mx-auto" style="max-width: 500px;">
         {% set locked = not logged_user.profile.activeMembership %}
         {% set puzzle_link %}<a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">{{ puzzle.puzzleName }}</a>{% endset %}
-        {{ include('_page_head.html.twig', {title: 'lend_borrow.lend.title'|trans, facts: [locked ? puzzle_link : null]}, with_context = false) }}
+        {{ include('_page_head.html.twig', {title: (context == 'box' ? 'puzzle_box.page.lend' : 'lend_borrow.lend.title')|trans, facts: [locked ? puzzle_link : null]}, with_context = false) }}
 
         <div class="card">
             {# The glass has its own space at the sides #}

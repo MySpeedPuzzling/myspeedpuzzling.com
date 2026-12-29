@@ -233,6 +233,7 @@ final class LendWholeBoxTest extends WebTestCase
 
         // From the box's page the name stands there, the number under it
         $window = $this->window('/en/lend/' . self::HOME_1 . '?context=box&box=' . $boxId);
+        self::assertSame('Lend the box', $window->filter('.modal-title')->text());
         self::assertStringContainsString('2 of 3 puzzles', $window->filter('.box-choice-option')->text());
 
         // Of two puzzles one is at home

@@ -72,18 +72,20 @@
         {% endif %}
 
         {% if signed_in and box.count > 1 %}
-            <a href="{{ path('collection_add', {puzzleId: box.puzzles[0].puzzleId, box: box.boxId, context: 'box'}) }}" class="btn btn-primary mt-3" rel="nofollow" data-turbo="true" data-turbo-frame="modal-frame" data-testid="add-box">
-                {{ own_icon('list', 'line', 'bi me-1') }}{{ 'puzzle_box.page.add'|trans }}
-            </a>
-            {% if can_lend and logged_user.profile.activeMembership %}
-                <a href="{{ path('lend_puzzle', {puzzleId: box.puzzles[0].puzzleId, box: box.boxId, context: 'box'}) }}" class="btn btn-outline-secondary mt-3" rel="nofollow" data-turbo="true" data-turbo-frame="modal-frame" data-testid="lend-box">
-                    {{ own_icon('lent', 'line', 'bi me-1') }}{{ 'puzzle_box.page.lend'|trans }}
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <a href="{{ path('collection_add', {puzzleId: box.puzzles[0].puzzleId, box: box.boxId, context: 'box'}) }}" class="btn btn-primary" rel="nofollow" data-turbo="true" data-turbo-frame="modal-frame" data-testid="add-box">
+                    {{ own_icon('list', 'line', 'bi me-1') }}{{ 'puzzle_box.page.add'|trans }}
                 </a>
-            {% elseif can_lend %}
-                <button type="button" class="btn btn-outline-secondary mt-3" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" data-testid="lend-box">
-                    {{ own_icon('lock', 'line', 'bi me-1') }}{{ 'puzzle_box.page.lend'|trans }}<span class="visually-hidden"> ({{ 'membership.members_exclusive_short'|trans }})</span>
-                </button>
-            {% endif %}
+                {% if can_lend and logged_user.profile.activeMembership %}
+                    <a href="{{ path('lend_puzzle', {puzzleId: box.puzzles[0].puzzleId, box: box.boxId, context: 'box'}) }}" class="btn btn-outline-secondary" rel="nofollow" data-turbo="true" data-turbo-frame="modal-frame" data-testid="lend-box">
+                        {{ own_icon('lent', 'line', 'bi me-1') }}{{ 'puzzle_box.page.lend'|trans }}
+                    </a>
+                {% elseif can_lend %}
+                    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" data-testid="lend-box">
+                        {{ own_icon('lock', 'line', 'bi me-1') }}{{ 'puzzle_box.page.lend'|trans }}<span class="visually-hidden"> ({{ 'membership.members_exclusive_short'|trans }})</span>
+                    </button>
+                {% endif %}
+            </div>
         {% endif %}
 
         {% if box.showsPictures %}

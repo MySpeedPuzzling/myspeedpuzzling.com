@@ -25804,7 +25804,7 @@ organization_collection:
     ask:
         team_items: "Tahle puzzle jsou v kolekci organizace. Může si je %name% půjčit? Odpověz u každého puzzle - zatím se nic nepředává."
         not_owned: "Už v naší kolekci není"
-        team_hint: "Ano otevře chat s hráčem %name%, kde se domluvíte na předání. Až puzzle předáš, zapiš to v kolekci organizace přes \"Půjčit\" - půjčku uvidí celý tým."
+        team_hint: "Ano otevře chat s hráčem %name%, kde se domluvíte na předání. Až puzzle předáš, zapiš to přes „Půjčit“ – půjčku uvidí celý tým."
         lent_out: "Právě je půjčené"
         button: "Požádat o půjčení"
         hint: "Chceš si nějaké půjčit? Požádej %organization%."
@@ -25814,11 +25814,16 @@ organization_collection:
         send: "Poslat žádost"
         team_explain: "%name% žádá %organization% – odpovídáš za organizaci."
         lend_from_collection: "Půjčit z kolekce organizace"
+        answered_by: "Odpověděl(a) %name%"
+        answered_by_you: "Tvoje odpověď"
+        answered: "Zodpovězeno"
         flash:
             sent: "Hotovo. %organization% ti odpoví tady."
             lent_out: "%organization% má tohle puzzle právě půjčené."
             already_asked: "O tohle puzzle už %organization% žádáš."
             unavailable: "O tohle puzzle teď požádat nejde."
+            too_late: "Nic se neuložilo: žádost se od otevření stránky změnila. Takhle vypadá teď."
+            partly_too_late: "Odpovědi jsou odeslané, ale ne u všech puzzlí: u některých se to od otevření stránky změnilo. Takhle žádost vypadá teď."
         button_label: "Požádat o půjčení %puzzle%"
         sign_in: "Přihlas se a požádej o puzzle."
     page:

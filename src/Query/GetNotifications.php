@@ -443,6 +443,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -647,6 +648,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -800,6 +802,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -943,6 +946,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -1093,6 +1097,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -1240,6 +1245,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -1385,6 +1391,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -1528,6 +1535,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -1678,6 +1686,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -1822,6 +1831,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -1966,6 +1976,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -2110,6 +2121,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -2256,6 +2268,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -2411,6 +2424,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -2559,6 +2573,9 @@ SELECT * FROM (
         (SELECT COUNT(item.id) FROM borrow_request_item item WHERE item.request_id = borrow_request.id)::int AS borrow_items_total,
         club.name AS borrow_organization_name,
         (SELECT COUNT(item.id) FROM borrow_request_item item WHERE item.request_id = borrow_request.id AND item.status IN ('yes', 'lent'))::int AS borrow_items_yes,
+        -- An organization's ask that waits for nobody any more: somebody else on the team answered (O25)
+        (borrow_request.organization_id IS NOT NULL AND notification.type = 'BorrowRequested'
+            AND NOT EXISTS (SELECT 1 FROM borrow_request_item item WHERE item.request_id = borrow_request.id AND item.status = 'waiting')) AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -2706,6 +2723,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields: listing_items_yes = the agreed listings (yes, sold), for ListingRequestUnavailable the
         -- listings that became unavailable
         listing_request.id AS listing_request_id,
@@ -2857,6 +2875,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -3016,6 +3035,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -3169,6 +3189,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -3312,6 +3333,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,

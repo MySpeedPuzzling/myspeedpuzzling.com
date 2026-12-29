@@ -25796,7 +25796,7 @@ organization_collection:
     ask:
         team_items: "団体のコレクションにこれらのパズルがあります。%name%さんに貸しますか？パズルごとに答えてください。まだ何も受け渡されません。"
         not_owned: "もうコレクションにありません"
-        team_hint: "「はい」と答えると%name%さんとのチャットが開き、受け渡しを相談できます。パズルを渡したら、団体のコレクションで「貸す」から記録してください。チーム全員に貸出が見えます。"
+        team_hint: "「はい」と答えると%name%さんとのチャットが開き、受け渡しを相談できます。パズルを渡したら、「貸す」から記録してください。チーム全員に貸出が見えます。"
         lent_out: "現在貸出中"
         button: "借りたいと頼む"
         hint: "借りたいものがあれば %organization% に頼んでください。"
@@ -25806,11 +25806,16 @@ organization_collection:
         send: "依頼を送る"
         team_explain: "%name% さんが %organization% に頼んでいます。団体として返事をしてください。"
         lend_from_collection: "団体のコレクションから貸し出す"
+        answered_by: "%name%さんが返事をしました"
+        answered_by_you: "あなたが返事をしました"
+        answered: "返事済み"
         flash:
             sent: "依頼しました。%organization% がここで返事をします。"
             lent_out: "%organization% はこのパズルを今貸し出し中です。"
             already_asked: "このパズルはすでに %organization% に頼んでいます。"
             unavailable: "今はこのパズルを頼めません。"
+            too_late: "何も保存されませんでした。開いた後に依頼の状態が変わりました。現在の状態はこちらです。"
+            partly_too_late: "返事を送りましたが、一部のパズルは開いた後に状態が変わっていたため送られませんでした。現在の状態はこちらです。"
         button_label: "%puzzle% を借りたいと頼む"
         sign_in: "ログインするとパズルを借りたいと頼めます。"
     page:

@@ -26067,7 +26067,7 @@ organization_collection:
     ask:
         team_items: "The organization's collection has these puzzles. Could %name% borrow them? Answer for each puzzle - nothing changes hands yet."
         not_owned: "Not in our collection any more"
-        team_hint: "A yes opens a chat with %name% so you can agree on the hand-over. Once the puzzle changes hands, record it in the organization's collection with \"Lend\" - everybody on the team sees the loan."
+        team_hint: "A yes opens a chat with %name% so you can agree on the hand-over. Once the puzzle changes hands, record it with \"Lend\" - everybody on the team sees the loan."
         lent_out: "Lent out right now"
         button: "Ask to borrow"
         hint: "Want one? Ask %organization% to lend it."
@@ -26077,11 +26077,16 @@ organization_collection:
         send: "Send the ask"
         team_explain: "%name% asks %organization% - you answer for the organization."
         lend_from_collection: "Lend it from the organization's collection"
+        answered_by: "Answered by %name%"
+        answered_by_you: "Answered by you"
+        answered: "Answered"
         flash:
             sent: "Asked. %organization% will answer you here."
             lent_out: "%organization% has lent this puzzle out right now."
             already_asked: "You have asked %organization% for this puzzle already."
             unavailable: "This puzzle can not be asked for right now."
+            too_late: "Nothing was saved: this request has changed since you opened it. This is how it stands now."
+            partly_too_late: "Your answers were sent, but not for every puzzle: some had changed since you opened the request. This is how it stands now."
         button_label: "Ask to borrow %puzzle%"
         sign_in: "Sign in to ask for a puzzle."
     page:

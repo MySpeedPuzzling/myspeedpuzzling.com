@@ -56,7 +56,13 @@
                                 {% if not asks %}
                                     <div class="d-flex flex-wrap align-items-center gap-2 btn-hit-row">
                                         {{ include('borrow_requests/_status_badge.html.twig', {status: item.status}) }}
-                                        {% if item.status.value == 'yes' and club %}
+                                        {% if item.clubsAnswer is not null %}
+                                            {{ include('borrow_requests/_answered_by.html.twig', {answer: item.clubsAnswer}, with_context = false) }}
+                                        {% endif %}
+                                        {% if item.lendFromCollectionId is not null %}
+                                            <a class="btn btn-sm btn-outline-primary btn-hit" data-turbo-frame="modal-frame" rel="nofollow" data-testid="borrow-request-lend"
+                                               href="{{ path('organization_collection_lend', {collectionId: item.lendFromCollectionId, puzzleId: item.puzzleId, request: request_overview.requestId}) }}">{{ 'borrow_request.detail.lend_to'|trans({'%name%': name}) }}</a>
+                                        {% elseif item.status.value == 'yes' and club %}
                                             <a class="btn btn-sm btn-outline-primary btn-hit" href="{{ path('organization_detail', {slug: request_overview.organizationSlug}) }}#collections">{{ 'organization_collection.ask.lend_from_collection'|trans }}</a>
                                         {% elseif item.status.value == 'yes' %}
                                             {% if has_membership %}
@@ -97,11 +103,16 @@
                         {% endfor %}
                     </div>
 
-                    {{ include('form/_help.html.twig', {words: (club ? 'organization_collection.ask.team_hint' : 'borrow_request.detail.owner_hint')|trans({'%name%': name})}, with_context: false) }}
+                    {# A club's team: only while a puzzle waits or a yes is not lent yet #}
+                    {% if not club or request_overview.isOpen %}
+                        {{ include('form/_help.html.twig', {words: (club ? 'organization_collection.ask.team_hint' : 'borrow_request.detail.owner_hint')|trans({'%name%': name})}, with_context: false) }}
+                    {% endif %}
                     {% set chat_words %}{{ own_icon('chat', 'line', 'bi') }}{{ (request_overview.replied ? 'borrow_request.detail.open_chat' : 'borrow_request.detail.reply_in_chat')|trans }}{% endset %}
                     {{ include('form/_end.html.twig', {
                         main: request_overview.isWaiting ? 'borrow_request.detail.send_answers'|trans : null,
                         second: {words: chat_words, attributes: {name: 'chat', value: '1'}},
+                        # The chat alone follows the text above it: on the left (the row runs from the right)
+                        class: request_overview.isWaiting ? '' : 'justify-content-end',
                     }, with_context: false) }}
                 </form>
             {% else %}

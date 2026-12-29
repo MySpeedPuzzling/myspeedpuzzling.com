@@ -7,7 +7,7 @@
     <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" data-participants-sheet-tools>
         <i class="bi bi-tools" aria-hidden="true"></i><span class="participants-sheet-bar__label">{{ 'participants_sheet.tools.button'|trans }}</span>
     </button>
-    <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: competition.name}, with_context = false) }}>
+    <ul class="dropdown-menu dropdown-menu-end action-list" data-native-list="page" {{ include('action_list/_attributes.html.twig', {title: competition.name}, with_context = false) }}>
         <li><h2 class="dropdown-header">{{ 'participants_sheet.tools.group_file'|trans }}</h2></li>
         <li>
             <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#participants-sheet-import" data-sheet-tool="import">

@@ -46,6 +46,8 @@ struct ActionList: Decodable {
         let members: String?
         let icon: String?
         let group: Int
+        /// The small words over its group, on the group's first line
+        let heading: String?
         let chosen: Bool
         let danger: Bool
         let off: Bool
@@ -60,7 +62,7 @@ struct ActionList: Decodable {
     /// so "New" is left out, and the lock of a line for members is on its icon, as on the page's scan button - said in
     /// words to who hears the menu
     func menu(chosen: @escaping (Int) -> Void) -> UIMenu {
-        var groups: [[UIAction]] = []
+        var groups: [(heading: String?, lines: [UIAction])] = []
         var last: Int?
 
         for (index, line) in lines.enumerated() {
@@ -76,13 +78,13 @@ struct ActionList: Decodable {
                 state: line.chosen ? .on : .off
             ) { _ in chosen(index) }
 
-            if line.group != last { groups.append([]) }
-            groups[groups.count - 1].append(action)
+            if line.group != last { groups.append((line.heading, [])) }
+            groups[groups.count - 1].lines.append(action)
             last = line.group
         }
 
-        guard groups.count > 1 else { return UIMenu(title: row ?? "", children: groups.first ?? []) }
-        return UIMenu(title: row ?? "", children: groups.map { UIMenu(options: .displayInline, children: $0) })
+        guard groups.count > 1 else { return UIMenu(title: row ?? "", children: groups.first?.lines ?? []) }
+        return UIMenu(title: row ?? "", children: groups.map { UIMenu(title: $0.heading ?? "", options: .displayInline, children: $0.lines) })
     }
 
     /// The icon with a small lock at its corner, the icon cut out around it

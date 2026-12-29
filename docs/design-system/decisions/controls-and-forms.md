@@ -96,7 +96,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours. A time can't be lost by mistake (11), and the website and the apps do the same.
 - **Turned down:** no question on the web, as before: one tap less every time you reset.
 
-### The list behind ⋯ (`dots`, `ddots`, 23 December, live on the web, the phones' own menus come with a new app version)
+### The list behind ⋯ (`dots`, `ddots`, 23 December, live on the web, the phones' own menus from app version 1.5.0)
 
 - **What:** the iPhone's own menu, Android's own sheet, from the bottom on the web, beside its button on a computer. "The
   List Rule".
@@ -104,6 +104,11 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   of both apps, and until people update they see the web's list. We had suggested the web's list everywhere.
 - **Turned down:** beside the button on a phone too: little room at the end of a page, and it doesn't say which puzzle it is
   about.
+- **In the apps** (29 December, Jan saw both phones in light and dark: "i love it"): the pick had no title in Apple's menu. A row's list has one after
+  all, small and grey, because the menu lies over the row and nothing said which puzzle it was. "New" and the second line under
+  "Suggest a change" are left out there, so more of the list is seen at once. [action-lists.md](../action-lists.md#in-the-apps)
+- **"Share" of a result has Android's own sign in the Android app** (29 December), as every other Share since 15 December; the box with the
+  arrow on every platform was the word of 9 December for the feed.
 - On a computer the name on top was turned down: one more line in every list, and the button is right there.
 - **In a library every line stands once on the page** (29 December, nothing to see). Closed lists were two thirds of a long page, and a phone
   runs out of memory. Turned down: fetching the list on the tap (a wait, and nothing without a connection), and rules in the browser for

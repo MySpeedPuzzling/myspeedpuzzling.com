@@ -9,6 +9,7 @@ import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.lifecycle.Lifecycle
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.color.MaterialColors
@@ -48,7 +49,10 @@ class ActionListComponent(
 
     override fun onStop() {
         // The page is left (a link from outside, another tab): nothing of it stays over the next one
-        shown?.takeIf { it.isShowing && delegate.destination.fragment.activity?.isFinishing == true }?.dismiss()
+        val activity = delegate.destination.fragment.activity ?: return
+
+        // Not when the whole app only goes to the background: the sheet is still there on the way back
+        if (activity.isFinishing || activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) shown?.dismiss()
     }
 
     private fun answer(line: Int?) {
@@ -71,6 +75,10 @@ class ActionListComponent(
         list.lines.forEachIndexed { index, line ->
             if (index > 0 && line.group != list.lines[index - 1].group) {
                 lines.addView(inflater.inflate(R.layout.msp_action_list_divider, lines, false))
+            }
+
+            line.heading?.let { words ->
+                lines.addView((inflater.inflate(R.layout.msp_action_list_heading, lines, false) as TextView).apply { text = words })
             }
 
             lines.addView(row(inflater, lines, line).apply {
@@ -163,6 +171,8 @@ data class ActionList(val title: String, val note: String?, val picture: String?
         val members: String?,
         val icon: String?,
         val group: Int,
+        /** The small words over its group, on the group's first line */
+        val heading: String?,
         val chosen: Boolean,
         val danger: Boolean,
         val off: Boolean
@@ -188,6 +198,7 @@ data class ActionList(val title: String, val note: String?, val picture: String?
                         members = line.words("members"),
                         icon = line.words("icon"),
                         group = line.optInt("group"),
+                        heading = line.words("heading"),
                         chosen = line.optBoolean("chosen"),
                         danger = line.optBoolean("danger"),
                         off = line.optBoolean("off")

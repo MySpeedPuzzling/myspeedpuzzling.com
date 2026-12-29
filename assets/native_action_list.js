@@ -4,17 +4,18 @@
  * app answers with the number of the tapped one, and the page clicks its real line - a link, a form, a question or a script
  * behaves as in the page's own list.
  *
- * A list the phone cannot show whole (a field in it, faces, words between the lines) stays the page's own, and so does every list
- * in an app without the component.
+ * A list the phone cannot show whole (a field in it, faces, a clock) stays the page's own and says so with
+ * `data-native-list="page"` (ActionListsInTheAppsTest knows every list), and so does every list in an app without the component.
  */
 import { hasNativeBridgeComponent, sendToNative } from './native_bridge.js';
 
-const COMPONENT = 'action-list';
 // Sharp on every phone: a line's icon is 24 points wide
 const ICON_SIZE = 24 * 3;
 
 const pictures = new Map();
-let asked = null;
+// A second tap while the first one is on its way. Only for a moment: an app that never answers must not hold every other list
+const ON_ITS_WAY_MS = 1000;
+let asked = -Infinity;
 
 /**
  * @param {HTMLElement} toggle The button that was tapped
@@ -22,7 +23,7 @@ let asked = null;
  * @returns {boolean} true: the app shows it, the page's own list must not open
  */
 export function openNativeList(toggle, menu) {
-    if (!hasNativeBridgeComponent(COMPONENT)) {
+    if (!hasNativeBridgeComponent('action-list')) {
         return false;
     }
 
@@ -32,21 +33,20 @@ export function openNativeList(toggle, menu) {
         return false;
     }
 
-    // A second tap while the first one is on its way
-    if (asked !== null) {
+    if (performance.now() - asked < ON_ITS_WAY_MS) {
         return true;
     }
 
-    const question = asked = {};
-    void show(toggle, menu, lines, () => { asked = asked === question ? null : asked; });
+    asked = performance.now();
+    void show(toggle, menu, lines);
 
     return true;
 }
 
-async function show(toggle, menu, lines, done) {
+async function show(toggle, menu, lines) {
     toggle.setAttribute('aria-expanded', 'true');
     const over = () => {
-        done();
+        asked = -Infinity;
         toggle.setAttribute('aria-expanded', 'false');
     };
 
@@ -54,7 +54,7 @@ async function show(toggle, menu, lines, done) {
         const icons = await Promise.all(lines.map(({ icon }) => pictureOf(icon)));
         const { left, top, width, height } = toggle.getBoundingClientRect();
 
-        const sent = await sendToNative(COMPONENT, 'open', {
+        const sent = await sendToNative('action-list', 'open', {
             title: menu.dataset.listTitle ?? '',
             note: menu.dataset.listNote ?? null,
             row: menu.dataset.listRow ?? null,
@@ -89,6 +89,7 @@ export function linesOf(menu) {
 
     const lines = [];
     let group = 0;
+    let heading = null;
 
     for (const part of menu.querySelectorAll('.dropdown-item, .dropdown-divider, .dropdown-header, input:not([type="hidden"]), select, textarea')) {
         if (!isShown(part, menu)) {
@@ -97,6 +98,13 @@ export function linesOf(menu) {
 
         if (part.matches('.dropdown-divider')) {
             group++;
+            continue;
+        }
+
+        if (part.matches('.dropdown-header')) {
+            // Its own group also without a line above it
+            group++;
+            heading = part.textContent.replace(/\s+/g, ' ').trim();
             continue;
         }
 
@@ -115,6 +123,8 @@ export function linesOf(menu) {
             element: part,
             icon: part.closest('[aria-current]') === part ? null : glyph,
             group,
+            // The small words over a group, with its first line
+            heading,
             label: textOf(words, small),
             note: small === null ? null : small.textContent.trim(),
             // Words Apple's menu, which is lower than a sheet, does without
@@ -125,6 +135,7 @@ export function linesOf(menu) {
             danger: part.matches('.action-list-danger'),
             off: part.matches('.disabled, :disabled'),
         });
+        heading = null;
     }
 
     return lines.length > 0 ? lines : null;

@@ -612,6 +612,14 @@ if (pages.stage) {
     steps.extra = look();
     steps.ended = await push('stopped', Date.now() - 60_000, Date.now() - 1000);
     steps.reset = (await push(null)).screen;
+    // A start that is refused is said in the card, one that goes through takes the words away
+    const problem = () => { const box = doc.querySelector('[data-online-control-target="notice"]'); return box.hidden ? null : box.querySelector('.notice.is-problem p').textContent !== ''; };
+    page.answer = () => ({ status: 422, body: { error: 'start_in_the_past' } });
+    await press('startInTen');
+    steps.refused = problem();
+    page.answer = () => ({ status: 200, body: { stopwatch: clock(page, 'scheduled', Date.now() + 9000) } });
+    await press('startInTen');
+    steps.accepted = problem();
     page.room.remove();
     await settle();
     steps.errorsAfterRemoval = errors.length;

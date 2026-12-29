@@ -1138,12 +1138,49 @@ $online-danger: #b92740;
     &__line {
         display: flex;
         flex-wrap: wrap;
-        gap: .25rem 1rem;
+        gap: .25rem .75rem;
         align-items: center;
+        justify-content: space-between;
+        min-height: 2.75rem;
+
+        @media (min-width: 576px) {
+            justify-content: flex-start;
+            column-gap: 1.5rem;
+        }
+    }
+
+    &__words {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .25rem .75rem;
+        align-items: center;
+        margin-top: .25rem;
+        color: $online-muted;
     }
 
     .online-control-clock-digits {
-        font-size: 2.25rem;
+        font-size: 2rem;
+    }
+
+    // On a phone "Cancel the start" fits beside the clock too, as "Start in 10 s" did
+    @media (max-width: 575.98px) {
+        &__line {
+            column-gap: .25rem;
+
+            .btn {
+                padding-inline: .75rem;
+            }
+        }
+    }
+
+    // Nothing moves at the start: the clock counts by itself, "Starts in 9 s" says it again
+    &[data-screen="countdown"] &__limit {
+        display: none;
+    }
+
+    // How fresh it is, only once it is not
+    &:not(.is-stale) .online-control-updated {
+        display: none;
     }
 }
 

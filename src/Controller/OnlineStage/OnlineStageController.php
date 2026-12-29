@@ -155,7 +155,9 @@ final class OnlineStageController extends AbstractController
         return [
             'round' => $round,
             'online_round' => $onlineRound,
-            'state' => $this->onlineLiveState->forRound($round, $onlineRound),
+            // Without the people: the card draws a clock, and who solved in advance is said on the control room only
+            // (venue-parts.md §7 "The secret")
+            'state' => [...$this->onlineLiveState->forRound($round, $onlineRound), 'participants' => []],
             'csrf_token_id' => AbstractRoundStopwatchController::CSRF_TOKEN_ID,
             'reveal' => $reveal,
             'reveal_hash' => $reveal !== [] ? SecretRevealPreview::stopwatchStartHash($reveal, $round) : null,

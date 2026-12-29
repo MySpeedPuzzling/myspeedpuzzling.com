@@ -47,27 +47,38 @@
 
         <div class="online-stage-clock__line">
             <div class="online-control-clock-digits" data-online-control-target="clock" aria-live="off">00:00:00</div>
-            <span class="mng-pill online-control-state" data-online-control-target="statusBadge" role="status">{{ ('online_rounds.control.clock.status.' ~ status)|trans }}</span>
-            <span class="online-control-updated" data-online-control-target="updated" aria-live="polite"></span>
-        </div>
-        <p class="online-control-line" data-online-control-target="clockLine">{{ round.minutesLimit > 0 ? 'online_rounds.control.clock.limit'|trans({'%count%': round.minutesLimit}) }}</p>
-        <p class="online-control-reach" data-online-control-target="startReach" role="status" hidden></p>
-        <div class="alert alert-warning py-2" role="status" data-online-control-target="presence" {{ clock.state.presenceAvailable ? 'hidden' }}>{{ 'online_rounds.control.presence_unavailable'|trans }}</div>
-
-        <div class="online-control-actions">{{ clock.reveal is not empty ? include('competition_toolkit/_online_control_reveal.html.twig', {reveal: clock.reveal, reveal_hash: clock.reveal_hash, stopwatch_reveal_unboxed: clock.reveal_unboxed, status: status, round: round}, with_context: false) }}
             <div data-online-control-when="waiting" {{ status != 'waiting' ? 'hidden' }}>
                 <button type="button" class="btn btn-outline-primary" data-action="online-control#startInTen" data-online-control-target="actionButton">
                     <i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'online_rounds.control.actions.start_in_10'|trans }}{{ clock.reveal is not empty ? include('competition_toolkit/_online_control_test_run_mark.html.twig', {status: status}, with_context: false) }}
                 </button>
-            </div>{{ clock.reveal is not empty ? include('competition_toolkit/_online_control_test_start.html.twig', {count: clock.reveal|length, status: status}, with_context: false) }}
+            </div>
             {# In the place of "Start in 10 s", so a wrong start is taken back where it was made #}
             <div data-online-control-when="scheduled countdown" {{ status != 'scheduled' ? 'hidden' }}>
-                <button type="button" class="btn btn-dark btn-lg" data-action="online-control#cancelStart" data-online-control-target="actionButton">
+                <button type="button" class="btn btn-dark" data-action="online-control#cancelStart" data-online-control-target="actionButton">
                     <i class="bi bi-x-circle me-1" aria-hidden="true"></i>{{ 'online_rounds.control.actions.cancel'|trans }}
                 </button>
             </div>
         </div>
-        <div class="alert mt-3 mb-0 py-2" role="status" aria-live="polite" data-online-control-target="notice" hidden></div>
+        {# One line under the clock whatever the phase: the host's own picture below never moves at the tap that starts the round #}
+        <div class="online-stage-clock__words">
+            <span class="mng-pill online-control-state" data-online-control-target="statusBadge" role="status">{{ ('online_rounds.control.clock.status.' ~ status)|trans }}</span>
+            <span class="online-stage-clock__limit" data-online-control-target="clockLine">{{ round.minutesLimit > 0 ? 'online_rounds.control.clock.limit'|trans({'%count%': round.minutesLimit}) }}</span>
+            <span class="fw-medium" data-online-control-target="startReach" role="status" hidden></span>
+            <span class="online-control-updated" data-online-control-target="updated" aria-live="polite"></span>
+        </div>
+        <div class="mt-2" role="status" data-online-control-target="presence" {{ clock.state.presenceAvailable ? 'hidden' }}>{{ include('_notice.html.twig', {kind: 'waiting', inside: true, text: 'online_rounds.control.presence_unavailable'|trans}, with_context = false) }}</div>
+        {% if clock.reveal is not empty %}
+            <div class="online-control-actions mt-2">
+                {{ include('competition_toolkit/_online_control_reveal.html.twig', {reveal: clock.reveal, reveal_hash: clock.reveal_hash, stopwatch_reveal_unboxed: clock.reveal_unboxed, status: status, round: round}, with_context: false) }}
+                {{ include('competition_toolkit/_online_control_test_start.html.twig', {count: clock.reveal|length, status: status}, with_context: false) }}
+            </div>
+        {% endif %}
+        {# What went wrong only: a start or a cancel that went through is what the clock itself shows (.online-stage-clock) #}
+        <div class="mt-2" role="status" aria-live="polite" data-online-control-target="notice" hidden>
+            {% embed '_notice.html.twig' with {kind: 'problem', inside: true} only %}
+                {% block body %}<p data-online-control-problem></p>{% endblock %}
+            {% endembed %}
+        </div>
     </section>
 {% endif %}
 </turbo-frame>

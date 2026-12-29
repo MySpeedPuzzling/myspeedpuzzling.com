@@ -644,6 +644,16 @@ export default class extends Controller {
 
     notify(text, kind) {
         const notice = this.noticeTarget;
+        const problem = notice.querySelector('[data-online-control-problem]');
+
+        // The Stage page's card: only what went wrong, in the site's notice - a start that went through is its clock
+        if (problem !== null) {
+            problem.textContent = kind === 'success' ? '' : text;
+            notice.hidden = kind === 'success';
+
+            return;
+        }
+
         notice.textContent = text;
         notice.className = `alert mt-3 mb-0 py-2 alert-${kind}`;
         notice.hidden = false;

@@ -58,6 +58,8 @@ final class OnlineControlRoomScriptTest extends WebTestCase
         $stage = $browser->request('GET', self::STAGE_PAGE);
         self::assertResponseIsSuccessful();
         self::assertSame($waitingHash, $stage->filter('turbo-frame#online-stage-clock #online-control-reveal')->attr('data-reveal-hash'));
+        // Nobody of the round stands in the page: its list says who solved in advance (AdvanceRunSecrecyTest)
+        self::assertStringContainsString('"participants":[]', $stage->filter('#online-stage-clock [data-online-control-target="initialState"]')->text());
         $stagePage = (string) $browser->getResponse()->getContent();
         // The same round's Round Stopwatch, drawn before the start
         $browser->request('GET', '/en/manage-round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO);
@@ -122,6 +124,8 @@ final class OnlineControlRoomScriptTest extends WebTestCase
             'extra' => ['screen' => 'extra', ...$quiet],
             'ended' => ['screen' => 'ended', ...$quiet],
             'reset' => 'waiting',
+            'refused' => true,
+            'accepted' => null,
             'errorsAfterRemoval' => 0,
         ], $results['stage']);
 

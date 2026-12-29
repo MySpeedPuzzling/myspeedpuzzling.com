@@ -342,18 +342,26 @@
 
 .compete-live-stage__heard-person {
     display: inline-flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.35rem;
     min-width: 0;
     max-width: 100%;
     padding: 0.2rem 0.6rem;
     border: 2px solid transparent;
-    border-radius: 999px;
+    // Round ends on one line, still a calm shape on two
+    border-radius: 1.25rem;
     // On the card, not on a picture as the caption: the page's own ground makes the pill in light and dark
     background: var(--compete-bg);
     color: var(--compete-text);
     font-size: 0.875rem;
     font-weight: 600;
+
+    // In the middle of the first line, also beside two
+    .bi {
+        display: flex;
+        align-items: center;
+        height: 1.5em;
+    }
 
     .bi::before {
         vertical-align: 0;
@@ -364,11 +372,14 @@
     }
 }
 
+// The whole name, on a second line where it needs one; "…" only after that
 .compete-live-stage__heard-name {
+    display: -webkit-box;
     min-width: 0;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
 }
 
 // The speaker named in the pill: the name once, never also in their tile's corner (stage_panel.js markNamedAbove())

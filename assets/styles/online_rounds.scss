@@ -2158,17 +2158,25 @@ $online-danger: #b92740;
 
 .online-stage__heard-person {
     display: inline-flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.35rem;
     min-width: 0;
     max-width: 100%;
     padding: 0.125rem 0.5rem;
     border: 2px solid transparent;
-    border-radius: 999px;
+    // Round ends on one line, still a calm shape on two
+    border-radius: 1.25rem;
     background: #2a3142;
     color: #fff;
     font-size: 0.8125rem;
     font-weight: 600;
+
+    // In the middle of the first line, also beside two
+    .bi {
+        display: flex;
+        align-items: center;
+        height: 1.5em;
+    }
 
     .bi::before {
         vertical-align: 0;
@@ -2179,11 +2187,14 @@ $online-danger: #b92740;
     border-color: #4fd18b;
 }
 
+// The whole name, on a second line where it needs one; "…" only after that
 .online-stage__heard-name {
+    display: -webkit-box;
     min-width: 0;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
 }
 
 // A host's camera in the preview (online_stage_controller.js hostTile()): their name, a crossed microphone while they are

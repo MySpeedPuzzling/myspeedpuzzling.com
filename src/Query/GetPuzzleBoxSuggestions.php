@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\PuzzleBoxCard;
+use SpeedPuzzling\Web\Results\WaitingPuzzleBox;
 use SpeedPuzzling\Web\Value\MergeRequestPuzzles;
 use SpeedPuzzling\Web\Value\PuzzleBoxSuggestionSource;
 use SpeedPuzzling\Web\Value\PuzzleBoxSuggestionStatus;
@@ -83,6 +84,51 @@ SQL;
     }
 
     /**
+     * What the next suggestion about this puzzle would join (PuzzleBoxSuggestions), null = nothing waits. A card written
+     * before another puzzle was merged into this one is about this one too.
+     */
+    public function waitingWith(string $puzzleId): null|WaitingPuzzleBox
+    {
+        $puzzleId = strtolower($puzzleId);
+        $noSecretPuzzle = self::sqlNoSecretPuzzle();
+        /** @var array<string, string> $rows */
+        $rows = $this->database->fetchAllKeyValue(<<<SQL
+SELECT suggestion.id, suggestion.puzzle_ids
+FROM puzzle_box_suggestion suggestion
+WHERE suggestion.status = :pending
+    AND suggestion.puzzle_ids @> ANY (ARRAY(
+        SELECT to_jsonb(:puzzleId::text)
+        UNION ALL
+        SELECT to_jsonb(redirect.old_puzzle_id::text) FROM puzzle_redirect redirect WHERE redirect.survivor_puzzle_id = :puzzleId::uuid
+    ))
+    AND {$noSecretPuzzle}
+ORDER BY suggestion.suggested_at, suggestion.id
+SQL, ['pending' => PuzzleBoxSuggestionStatus::Pending->value, 'puzzleId' => $puzzleId, 'now' => $this->now()]);
+
+        if ($rows === []) {
+            return null;
+        }
+
+        $reported = array_merge(...array_map(self::puzzleIds(...), array_values($rows)));
+
+        return new WaitingPuzzleBox(
+            array_key_first($rows),
+            MergeRequestPuzzles::resolve($reported, $this->getCurrentPuzzleIds->of($reported))->currentIds(),
+        );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function puzzleIds(string $json): array
+    {
+        /** @var list<string> $puzzleIds */
+        $puzzleIds = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+
+        return $puzzleIds;
+    }
+
+    /**
      * @param array<string, string> $parameters
      * @return list<PuzzleBoxCard>
      */
@@ -105,12 +151,7 @@ ORDER BY (said.players > 0) DESC, jsonb_array_length(suggestion.puzzle_ids), sug
 LIMIT {$limit} OFFSET {$offset}
 SQL, [...$parameters, 'now' => $this->now()]);
 
-        $reported = array_map(static function (array $row): array {
-            /** @var list<string> $puzzleIds */
-            $puzzleIds = json_decode($row['puzzle_ids'], true, flags: JSON_THROW_ON_ERROR);
-
-            return $puzzleIds;
-        }, $rows);
+        $reported = array_map(static fn (array $row): array => self::puzzleIds($row['puzzle_ids']), $rows);
         $current = $this->getCurrentPuzzleIds->of(array_merge([], ...$reported));
         $cards = [];
 

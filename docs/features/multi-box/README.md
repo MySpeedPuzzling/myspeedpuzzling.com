@@ -81,6 +81,12 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
 - **Players**: "Same box", third tab of "Suggest changes" - a lazy Turbo frame of its own (`SameBoxController`), so opening the
   modal costs nothing more. Puzzles with the same barcode first, then search or scan. Also reachable while other proposals
   lock the form. A moderator goes on to the card; its form targets `_top`.
+- **What waits is said** (2026-12-29, `GetPuzzleBoxSuggestions::waitingWith()`): while a card with the puzzle waits, whoever or
+  whatever suggested it, "Already suggested. A moderator will check it." stands instead of the help text (never who said it).
+  The card's puzzles come first with the label "Suggested" and nothing to tick, so they do not count as picked; what is
+  missing can be added and joins the card. A moderator who adds nothing goes on to the card all the same. A card with a
+  secret puzzle is not mentioned, a puzzle hidden until later (its picture alone too) is left out, and its own page says
+  nothing. The add form and the scanner's tray do not look at waiting cards: their questions also save something else.
 - **Report a duplicate**: only when both share a barcode, "Is it the same picture?" is asked with both pictures. "No" opens
   "Same box" with the other one ticked. The server asks, no script.
 - **Moderators**: key menu → Boxes (list, card, next card after an answer; Not sure, presence and the queue number like the

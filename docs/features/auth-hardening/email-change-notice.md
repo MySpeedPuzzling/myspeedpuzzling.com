@@ -44,7 +44,8 @@ Somebody else was in the account, so putting the address back is not enough:
   connecting such an app again takes one tap;
 - what was added since one day before the change goes: connected sign-ins, two-factor sign-in, API tokens, permissions of
   apps. Older ones stay. A connected sign-in goes also when it names the old address: `oauth_identity.email_at_link` may be
-  one the provider never checked. The owner's own Google or Apple connects again by itself at the next sign-in;
+  one the provider never checked. The owner's own Google or Apple connects again by itself at the next sign-in, on an
+  account with two-factor sign-in only in Settings (`SocialAccountResolver`);
 - the audit log gets `email_change_undone`, both events are on "Recent activity", and **a warning reaches Sentry**: it is
   rare and somebody should look;
 - the address that lost gets a notice too when it was confirmed, without a link: "write to us".
@@ -70,7 +71,8 @@ an ex-partner), and also after the owner changed the address to get away from ex
 one at once. An account without a password signs nobody in by itself, but it has the old address again, so an e-mailed sign-in
 code opens it. That is why links for a new password die with a change. The undo is the opposite trade, chosen on purpose: it
 needs an address that was confirmed, it is loud (the new address is told, Sentry too), it ends after 7 days, and two-factor
-sign-in from before the change still stands in the way.
+sign-in turned on more than a day before the change still stands in the way. Turned on in the same sitting as the change it is
+removed with the rest: the undo cannot tell the owner's from somebody else's.
 
 Two things live a moment longer than the undo, each used once and only by whoever began it before: the hand-off of a social
 sign-in to the apps (2 minutes, `NativeAuthHandoffStore`) and a page the apps open in the system browser (1 minute,

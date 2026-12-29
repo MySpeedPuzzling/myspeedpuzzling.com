@@ -1678,11 +1678,16 @@ every modal and sheet on the site and in the apps and unify:
 
 - [ ] A walk on an iPhone and an Android phone: the welcome screen's code field with the keyboard up, the code offered from the
       notification, the page for correcting the address
+- [ ] The first real "try again" to an address that bounced, on production read-only (`email_audit_log`): it is really sent
 - [ ] Two weeks after the release, on production read-only: new accounts held up, addresses corrected, share confirmed (31 % did
       not before), and trials started by new accounts against the weeks before
 
 ## "Your e-mail address was changed" (`docs/features/auth-hardening/email-change-notice.md`, 2026-12-29)
 
+- [ ] The first real change on production (live since 2026-12-29 20:52 UTC, none by then): an `email_changed` row in
+      `email_audit_log`, nothing in the failure transport. The worker has not sent one yet, only tests and a local walk
+- [ ] Jan decides: two-factor sign-in turned on less than a day before a change goes with the undo - also the owner's own, when
+      they secure the account and leave an old mailbox in one sitting
 - [ ] Notices for the other silent changes: a password added to an account that had none, a sign-in method disconnected
 - [ ] Jan decides: hold an account deletion back while an undo of its address is open (whoever took the account over can delete
       it before the owner reads the notice)

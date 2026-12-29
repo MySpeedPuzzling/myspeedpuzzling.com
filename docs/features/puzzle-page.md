@@ -12,6 +12,7 @@ One centred column on every width, `templates/puzzle_detail.html.twig` + `assets
    known (`puzzle_image_ratio`) its place is kept before the picture comes. Behind it its own blurred copy, a CSS
    background of the small preset (the compact bar loads it anyway): the box stays the page's one `<img>` for search
    engines. No picture, no light.
+   On its corner the photo of the real box, small, with the word "Box" ([puzzle-pictures.md](puzzle-pictures.md)).
 2. **Share** in the corner, beside the name from 992 px. Nothing for a secret puzzle (`sharing.md`).
 3. **The name**, whole however long it is: smaller letters over 32 and over 60 characters. Then "500 pieces · Brand" and
    the artists.

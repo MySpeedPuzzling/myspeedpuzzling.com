@@ -65,6 +65,7 @@ use SpeedPuzzling\Web\Repository\PuzzleMergeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Services\PuzzleImageStorage;
 use SpeedPuzzling\Web\Services\PuzzleModerationDecisionRecorder;
+use SpeedPuzzling\Web\Services\PuzzlePictures\MergedPuzzlePictures;
 use SpeedPuzzling\Web\Services\PuzzleMergeSnapshotBuilder;
 use SpeedPuzzling\Web\Value\PuzzleModerationAction;
 use SpeedPuzzling\Web\Value\PuzzleQaKind;
@@ -108,6 +109,7 @@ readonly final class ApprovePuzzleMergeRequestHandler
         private PuzzleBoxRepository $puzzleBoxRepository,
         private PuzzleBoxSeparationRepository $puzzleBoxSeparationRepository,
         private MergedPuzzlesInOffers $mergedPuzzlesInOffers,
+        private MergedPuzzlePictures $mergedPuzzlePictures,
     ) {
     }
 
@@ -490,6 +492,8 @@ readonly final class ApprovePuzzleMergeRequestHandler
             'tags' => [],
             // Sell/swap offers and sales, of one puzzle and of a whole box
             ...$this->mergedPuzzlesInOffers->moveOntoSurvivor($puzzlesToMerge, $survivorPuzzle),
+            // The box picture and the further ones, each written down as it was (docs/features/puzzle-pictures.md)
+            'puzzlePictures' => $this->mergedPuzzlePictures->moveToSurvivor($puzzlesToMerge, $survivorPuzzle),
         ];
         // What this merge already moved onto the survivor, by the key of each unique constraint: with several merged
         // puzzles the second one's lookup goes to the database, which does not hold the first one's moves before the

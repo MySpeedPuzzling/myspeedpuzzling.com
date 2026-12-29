@@ -1823,6 +1823,10 @@ competition_referees:
     "no": "いいえ、別のパズルです"
 
 "puzzle_detail":
+  "main_picture": "絵柄"
+  "box_picture": "箱"
+  "box_picture_open": "箱、大きく表示"
+  "box_picture_alt": "%puzzle%の箱"
   "details": "詳細"
   "no_barcode_on_box": "箱にバーコードなし"
   "more_actions": "その他の操作"
@@ -4406,6 +4410,7 @@ badges:
     "restore_nothing": "この履歴の行では画像が置き換えられていないため、元に戻すものがありません。"
     "restore_already_current": "パズルはすでにこの画像です。"
     "restore_picture_hidden": "パズルの画像は現在非公開です。公開後に元に戻してください。"
+    "used_as_box_picture": "この画像がパズルの箱の画像になりました。"
   "puzzle_merge_request":
     "approved": "統合リクエストが承認されました。パズルが統合されました。"
     "rejected": "統合リクエストが却下されました。"

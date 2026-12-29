@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\TagFixture;
 use SpeedPuzzling\Web\Tests\OAuth2TestHelper;
 use SpeedPuzzling\Web\Tests\ReadsRoundAutomaticReveal;
+use SpeedPuzzling\Web\Tests\PuzzlePictureSeeding;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -51,6 +52,9 @@ final class UnboxedRoundTest extends WebTestCase
         CompetitionApiFixture::IMAGE_HIDDEN_ENTIRELY,
     ];
 
+    // The picture of the box beside the main one: on the puzzle's own page only (docs/features/puzzle-pictures.md)
+    private const string BOX_PICTURE = 'box-of-api-visible.jpg';
+
     private const string ROUND = CompetitionApiFixture::ROUND_FUTURE;
     private const string COMPETITION = CompetitionApiFixture::COMPETITION_API;
 
@@ -69,6 +73,8 @@ final class UnboxedRoundTest extends WebTestCase
         $this->database->executeStatement("UPDATE competition_round SET slug = 'future-round', puzzle_format = 'pick', puzzles_to_solve = 1 WHERE id = :id", ['id' => self::ROUND]);
         $this->database->executeStatement('UPDATE competition SET competitor_pages = true, tag_id = :tag WHERE id = :id', ['id' => self::COMPETITION, 'tag' => TagFixture::TAG_ONLINE]);
         $this->database->executeStatement('INSERT INTO tag_puzzle (tag_id, puzzle_id) VALUES (:tag, :puzzle)', ['tag' => TagFixture::TAG_ONLINE, 'puzzle' => CompetitionApiFixture::PUZZLE_VISIBLE]);
+
+        PuzzlePictureSeeding::picture($this->database, CompetitionApiFixture::PUZZLE_VISIBLE, self::BOX_PICTURE);
 
         $this->participantId = Uuid::uuid7()->toString();
         $this->database->executeStatement(
@@ -257,6 +263,8 @@ final class UnboxedRoundTest extends WebTestCase
     private function assertSurfaces(bool $pictures, string $when): void
     {
         foreach ($this->surfaces() as $surface => $content) {
+            self::assertStringNotContainsString(self::BOX_PICTURE, $content, "{$when}: {$surface} shows the box");
+
             if ($pictures) {
                 self::assertStringContainsString(CompetitionApiFixture::IMAGE_VISIBLE, $content, "{$when}: {$surface}");
                 continue;

@@ -49,6 +49,8 @@ readonly final class PuzzleHistoryEntry
         // Its copy in the originals archive, when the approval of an image pipeline proposal kept one
         // (PuzzleOriginalImageArchive) - restored from there first
         public null|string $previousImageArchivePath = null,
+        // The box picture this decision replaced or took away - "Use as the box picture" brings it back
+        public null|string $previousBoxImage = null,
     ) {
     }
 }

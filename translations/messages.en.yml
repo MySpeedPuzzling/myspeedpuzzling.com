@@ -1935,6 +1935,10 @@ puzzle_box:
         no: "No, different puzzles"
 
 puzzle_detail:
+    main_picture: "Picture"
+    box_picture: "Box"
+    box_picture_open: "Box, open large"
+    box_picture_alt: "Box of %puzzle%"
     details: "Details"
     no_barcode_on_box: "No barcode on the box"
     more_actions: "More actions"
@@ -5148,6 +5152,7 @@ admin:
         restore_nothing: "This line of the history replaced no picture - there is nothing to restore."
         restore_already_current: "The puzzle already has this picture."
         restore_picture_hidden: "The puzzle's picture is hidden for now - restore it after the reveal."
+        used_as_box_picture: "The puzzle has this picture as its box picture now."
     puzzle_edit:
         saved: "Puzzle saved."
     box_text_mismatches:

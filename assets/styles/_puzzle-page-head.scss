@@ -72,6 +72,50 @@ $puzzle-head-gap: .75rem;
     }
 }
 
+// The box picture (docs/features/puzzle-pictures.md): a small card on the picture's corner, no overlay and no zoom sign
+.puzzle-head-box > .puzzle-head-second {
+    position: absolute;
+    right: -22px;
+    bottom: -6px;
+    z-index: 1;
+    display: grid;
+    min-width: 60px;
+    padding: 2px 5px 0;
+    overflow: visible;
+    -webkit-mask-image: none;
+    background: $raised;
+    box-shadow: $shadow-on-picture;
+    color: $ink;
+    font-size: .75rem;
+    font-weight: 500;
+    line-height: 1.5;
+    text-align: center;
+    white-space: nowrap;
+
+    &::before,
+    &::after {
+        content: none;
+    }
+
+    @include media-breakpoint-up(lg) {
+        right: -14px;
+        bottom: -12px;
+        min-width: 88px;
+        font-size: .875rem;
+    }
+}
+
+.puzzle-head-second-picture {
+    height: 38px;
+    margin-inline: -3px;
+    border-radius: 6px;
+    background: center / cover;
+
+    @include media-breakpoint-up(lg) {
+        height: 58px;
+    }
+}
+
 .puzzle-head-share {
     position: absolute;
     top: .5rem;

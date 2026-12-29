@@ -71,6 +71,8 @@ final class ReplacedPuzzlePicturesStayTest extends KernelTestCase
         yield 'the survivor before a merge' => ['survivorBefore'];
         yield 'the survivor after a merge' => ['survivorAfter'];
         yield 'a puzzle merged away' => ['merged'];
+        yield 'the box picture before an edit' => ['boxImageBefore'];
+        yield 'the box picture after an edit that was replaced since' => ['boxImageAfter'];
     }
 
     #[DataProvider('sources')]
@@ -160,6 +162,9 @@ final class ReplacedPuzzlePicturesStayTest extends KernelTestCase
             'archiveOnRequest' => $this->changeRequest(null)->originalArchived($path),
             'survivorBefore' => $this->merge(['survivorPuzzle' => $merge, 'mergedPuzzles' => []], ['survivorPuzzle' => []]),
             'survivorAfter' => $this->merge(['survivorPuzzle' => []], ['survivorPuzzle' => $merge]),
+            // Written by PuzzleRecordUpdater (EditPuzzleBoxPictureTest); those of a merge: MergePuzzlePicturesTest
+            'boxImageBefore' => $this->decision(['image' => 'keep', 'before' => ['boxImage' => $path], 'after' => ['boxImage' => null]]),
+            'boxImageAfter' => $this->decision(['image' => 'keep', 'before' => ['boxImage' => null], 'after' => ['boxImage' => $path]]),
             'merged' => $this->merge(['survivorPuzzle' => [], 'mergedPuzzles' => [['image' => null], $merge]], ['survivorPuzzle' => []]),
             default => self::fail("Unknown source $source"),
         };

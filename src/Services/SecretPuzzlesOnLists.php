@@ -66,13 +66,44 @@ SQL;
         return ' AND (' . implode(' OR ', $shown) . ')';
     }
 
+    /**
+     * For offers on the marketplace (`$itemAlias` = sell_swap_list_item): a hidden puzzle's is its seller's alone.
+     */
+    public function sqlOffer(string $itemAlias): string
+    {
+        // A valid uuid, else null (CollectionAccess::viewerId())
+        $viewerId = $this->collectionAccess->viewerId();
+
+        return $viewerId === null
+            ? " AND {$this->sqlNotHidden("{$itemAlias}.puzzle_id")}"
+            : " AND ({$this->sqlNotHidden("{$itemAlias}.puzzle_id")} OR {$itemAlias}.player_id = '{$viewerId}'::uuid)";
+    }
+
+    /**
+     * The same for an answer everybody gets alike (a cached one, the sitemap): without the seller's own.
+     */
+    public function sqlOfferForAnybody(string $itemAlias): string
+    {
+        // An array read once instead of the NOT IN of the others: the events with sellers join the listings once per event, and
+        // there the planner counts the NOT IN's set into every round and scans all listings each time (2 -> 14 ms)
+        return " AND {$itemAlias}.puzzle_id <> ALL (ARRAY({$this->sqlStillHidden()}))";
+    }
+
     private function sqlNotHidden(string $puzzleIdColumn): string
+    {
+        // Sets that do not depend on the item, here and above: with an EXISTS per item the planner's estimate for a big library
+        // passes the limit of the just-in-time compilation (2 -> 50 ms). Neither id is ever null
+        return "{$puzzleIdColumn} NOT IN ({$this->sqlStillHidden()})";
+    }
+
+    /**
+     * The few puzzles hidden right now (custom_puzzle_hidden serves it).
+     */
+    private function sqlStillHidden(): string
     {
         // The moment is written in: the counts bind none, and nobody can forget it
         $now = $this->clock->now()->format('Y-m-d H:i:s');
 
-        // Sets that do not depend on the item, here and above: with an EXISTS per item the planner's estimate for a big library
-        // passes the limit of the just-in-time compilation (2 -> 50 ms). Neither id is ever null; custom_puzzle_hidden serves it
-        return "{$puzzleIdColumn} NOT IN (SELECT hidden_puzzle.id FROM puzzle hidden_puzzle WHERE hidden_puzzle.hide_until > '{$now}'::timestamp)";
+        return "SELECT hidden_puzzle.id FROM puzzle hidden_puzzle WHERE hidden_puzzle.hide_until > '{$now}'::timestamp";
     }
 }

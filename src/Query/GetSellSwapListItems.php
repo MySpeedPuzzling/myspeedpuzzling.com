@@ -323,7 +323,7 @@ SQL;
      */
     public function marketplaceOffersByPuzzleId(string $puzzleId): array
     {
-        $notHidden = $this->hiddenPlayers->sqlExclude('player.id');
+        $notHidden = $this->hiddenPlayers->sqlExclude('player.id') . $this->secretPuzzlesOnLists->sqlOffer('ssli');
 
         $query = <<<SQL
 SELECT ssli.price, ssli.condition, player.sell_swap_list_settings->>'currency' AS currency
@@ -359,7 +359,7 @@ SQL;
      */
     public function countByPuzzleId(string $puzzleId): int
     {
-        $notHidden = $this->hiddenPlayers->sqlExclude('sell_swap_list_item.player_id');
+        $notHidden = $this->hiddenPlayers->sqlExclude('sell_swap_list_item.player_id') . $this->secretPuzzlesOnLists->sqlOffer('sell_swap_list_item');
 
         $query = <<<SQL
 SELECT COUNT(*) as item_count
@@ -378,10 +378,12 @@ SQL;
 
     public function offersOfPuzzle(string $puzzleId): null|PuzzleOffers
     {
+        $shown = $this->secretPuzzlesOnLists->sqlOffer('sell_swap_list_item');
+
         $query = <<<SQL
 SELECT puzzle.name AS puzzle_name, COUNT(sell_swap_list_item.id) AS offer_count
 FROM puzzle
-LEFT JOIN sell_swap_list_item ON sell_swap_list_item.puzzle_id = puzzle.id AND sell_swap_list_item.published_on_marketplace = true
+LEFT JOIN sell_swap_list_item ON sell_swap_list_item.puzzle_id = puzzle.id AND sell_swap_list_item.published_on_marketplace = true{$shown}
 WHERE puzzle.id = :puzzleId
 GROUP BY puzzle.id
 SQL;

@@ -87,7 +87,7 @@ final class ReturnBoxController extends AbstractController
         if ($request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
             $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
-            return $this->render('collections/_refresh_stream.html.twig');
+            return $this->render('_refresh_in_place_stream.html.twig');
         }
 
         return $puzzleId === null

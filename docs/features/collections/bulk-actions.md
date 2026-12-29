@@ -109,7 +109,7 @@ by puzzle; it also counts the saves and compares the pushes.
 - **Lend**: `LendSelectedPuzzlesController` (`collection_selected_lend`): one person for the whole selection (the
   single lend's `LendPuzzleFormType` + favorites select), puzzles already lent out are left out up front
   (`MultiscanEligibility`) and named in the modal; dispatches the multiscan's `LendPuzzlesToPlayer`. The lent badge
-  changes every card, so the answer closes the modal and refreshes the page (`<turbo-stream action="refresh">`) with
+  changes every card, so the answer closes the modal and refreshes the page in its place (`_refresh_in_place_stream.html.twig`) with
   the message as a flash.
 - **Write**: `MovePuzzlesToCollection` / `CopyPuzzlesToCollection` / `RemovePuzzlesFromCollection` - the items are
   read with two statements (`CollectionItemRepository::findByCollectionPlayerAndPuzzles()`: the selection's source items
@@ -195,7 +195,7 @@ How it works:
   batch fails ("A new entity was found through the relationship Conversation#sellSwapListItem").
   `MarkPuzzleAsSoldOrSwappedHandler` is split into `recordSales()` + `removeEverywhere()` for that.
 - Answer: `PuzzleListSelectionResponder` - streams for wishlist remove and sell/swap sold/remove (cards, count, empty
-  state, toast), the page loaded again (`<turbo-stream action="refresh">` + flash) for the rest, a redirect to the
+  state, toast), the page loaded again in its place (`_refresh_in_place_stream.html.twig` + flash) for the rest, a redirect to the
   list page without the modal frame.
 
 Tests: `tests/MessageHandler/SelectedListPuzzlesHandlersTest.php`, `tests/Controller/SelectedListPuzzlesControllerTest.php`.
@@ -254,7 +254,7 @@ How it works:
   modal `puzzle_selection/mark_solved_modal.html.twig` (explicit `action`). The bar's post opens it; its own submit
   (`confirm`) marks. 403 for non-members, 404 for another player's collection, **422 for a refused date** (the modal
   again with the date as typed and why - nothing written). Done: the modal closes and the page loads again
-  (`<turbo-stream action="refresh">` + flash - the cards' solved state and the unsolved list change); without the
+  (`_refresh_in_place_stream.html.twig` + flash - the cards' solved state and the unsolved list change); without the
   modal frame a redirect with the flash.
 - **Multiscan:** `MultiscanAction::MarkSolved`, reason `already_solved` (an "already done" reason), LiveProps
   `solvedYear` / `solvedMonth` / `solvedDay` in the bar's second row (README §4).

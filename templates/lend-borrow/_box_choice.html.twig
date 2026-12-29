@@ -3,7 +3,8 @@
     (puzzle/_box_choice.html.twig), with the puzzles that stay out. Nothing for a puzzle that comes in no box.
 
     Inputs: loans (list<BoxLoan>), chosen (null|BoxLoan), only_box (from the box's page), puzzle_id (it is in
-      each of the boxes), question (translation key)
+      each of the boxes), question (translation key),
+      model (null|string): the field of the Live Component it stands in (puzzle/_box_choice.html.twig)
 #}
 {% set puzzle = ((loans|first).box.puzzles ?? [])|filter(item => item.puzzleId == puzzle_id)|first %}
 {% set left_out = {} %}
@@ -16,4 +17,4 @@
     {% set left_out = left_out|merge({(loan.box.boxId): sentences}) %}
     {% set going = going|merge({(loan.box.boxId): loan.puzzleIds|length}) %}
 {% endfor %}
-{{ include('puzzle/_box_choice.html.twig', {boxes: loans|map(loan => loan.box), chosen: chosen.box ?? null, puzzle: puzzle, only_box: only_box, question: question, left_out: left_out, going: going}, with_context = false) }}
+{{ include('puzzle/_box_choice.html.twig', {boxes: loans|map(loan => loan.box), chosen: chosen.box ?? null, puzzle: puzzle, only_box: only_box, question: question, left_out: left_out, going: going, model: model|default(null)}, with_context = false) }}

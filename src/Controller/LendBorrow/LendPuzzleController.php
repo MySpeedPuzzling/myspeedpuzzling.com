@@ -227,7 +227,7 @@ final class LendPuzzleController extends AbstractController
         if ($request->headers->get('Turbo-Frame') === 'modal-frame' && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
             $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
-            return $this->render('collections/_refresh_stream.html.twig');
+            return $this->render('_refresh_in_place_stream.html.twig');
         }
 
         return $context === WholeBoxLending::FROM_BOX

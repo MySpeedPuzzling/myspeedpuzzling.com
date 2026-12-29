@@ -258,6 +258,10 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
 - [x] The Stage and the Lounge video for simple-timer rounds: "Hear the stage" while solving, a talking camera after Done by the person's tap, Bring to the stage (2026-12-24, §3 "As built: A4")
 - [ ] Simple-timer rounds (A4): Bring to the stage works only from the Lounge moderation ("Ask to the stage" on a person) - fine for now (coordinator, 2026-12-24); nobody can be brought while the Lounge is closed (no talking camera then), and the control room has no camera tiles for them - decide whether either needs a way
 - [ ] Simple-timer rounds (A4): a real iPhone and Android walk of the talking camera's permission prompt (Safari asks per page load; the Android app's WebView permission)
+- [ ] A guest brought to the Stage before the lounge's hours (after a Reset, or a plan moved later) is hidden until the planned
+      moment and comes back by the clock alone, but the Stage's `changesAtMs` does not name that moment: pages show it at their
+      next answer. Name it in `OnlineStageView`, with a test
+
 ## The puzzler's page in the background (`docs/features/online-competitions/join-link.md` "As built: the puzzler's page in the background", 2026-12-22)
 - [ ] Real iPhone (Safari and our app): app switch, lock, Control Center, App Switcher - does the away beat arrive, does
   the camera come back by itself after 10 s / 70 s / 5 min, is the iPhone's prompt asked only by the banner's tap

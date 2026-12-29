@@ -296,6 +296,21 @@ const scenarios = {
         await back('p4');
         facts.boxAgain = [seen(), inTheDom()];
 
+        // The same with ticks: the whole box, one of it goes, and comes back
+        await start(CARDS, { selection: true });
+        putBox('happy days', ['p4', 'p2']);
+        await settle();
+        const boxTick = () => document.querySelector('[data-collection-selection-target="boxCheckbox"]');
+        const boxState = () => [posted().sort(), boxTick() === null ? 'no box' : boxTick().indeterminate ? 'half' : boxTick().checked];
+        boxTick().click();
+        facts.boxTicks = [boxState()];
+        await off('p4');
+        facts.boxTicks.push(boxState());
+        await back('p4');
+        facts.boxTicks.push(boxState());
+        boxTick().click();
+        facts.boxTicks.push(boxState());
+
         // Long: what was opened stays open
         const many = Array.from({ length: 120 }, (_, index) => ({ id: `n${index + 1}`, name: `puzzle ${index}`, brand: '', pieces: 500, solved: '1', lent: '0', added: null, ean: '', score: '' }));
         await start(many, { steps: true });
@@ -702,7 +717,13 @@ const scenarios = {
             twoRows.push([posted(), document.querySelectorAll('#list input:checked').length]);
         }
 
-        return { besideTheBox, overTheBox, all, twoRows };
+        // One of the two rows leaves: the other is there and ticked
+        other.querySelector('input').click();
+        other.remove();
+        await settle();
+        const oneRowLeft = [posted(), document.querySelectorAll('#list input:checked').length];
+
+        return { besideTheBox, overTheBox, all, twoRows, oneRowLeft };
     },
 
     // The add dialog: "The whole box" follows the picked collection until the player chooses

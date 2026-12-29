@@ -206,6 +206,7 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame(['p1', 'p2', 'p3', 'p4', 'p5'], $range['all']);
         // A puzzle on both tabs of lend/borrow: ticked once, both rows show it, and either one unticks it
         self::assertSame([[['p5'], 2], [[], 0]], $range['twoRows']);
+        self::assertSame([['p5'], 1], $range['oneRowLeft']);
 
         // Where this puzzle is already the rest of the box is meant, elsewhere this puzzle alone
         self::assertSame(['box-1', '', 'box-1', ''], $choice['answers']);
@@ -350,6 +351,9 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame(['seen' => ['p1', 'p3', 'p4', 'p5'], 'count' => '4', 'focus' => 'p3'], $facts['off']);
         self::assertTrue($facts['answer']);
         self::assertSame(['seen' => $all, 'dom' => $all, 'count' => '5', 'focus' => 'p2', 'same' => true, 'ticked' => false, 'look' => false], $facts['back']);
+
+        // A ticked box whose puzzle goes is off the page, the rest stays ticked; back, it is half ticked and can be ticked whole
+        self::assertSame([[['p2', 'p4'], true], [['p2'], 'no box'], [['p2'], 'half'], [['p2', 'p4'], true]], $facts['boxTicks']);
 
         // Twice, or never taken off: nothing
         self::assertSame([true, $all], $facts['again']);

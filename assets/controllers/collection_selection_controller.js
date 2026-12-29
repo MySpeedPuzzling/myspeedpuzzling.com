@@ -59,11 +59,27 @@ export default class extends Controller {
             }
 
             // Unticked as well: Undo brings the very same card back (taken_off.js)
-            this.set(gone, false);
+            const still = new Set(this.checkboxTargets.filter((box) => box.checked).map((box) => box.value));
+            this.mark(gone, false);
+            // Lent and borrowed: the puzzle's row on the other tab is there, and ticked
+            gone.filter((box) => still.has(box.value)).forEach((box) => this.selected.add(box.value));
+            this.update();
         });
     }
 
+    // A box drawn again, or back with Undo (not yet while the page starts: connect())
+    boxCheckboxTargetConnected(boxCheckbox) {
+        if (this.selected !== undefined) {
+            this.showBox(boxCheckbox);
+        }
+    }
+
     set(checkboxes, checked) {
+        this.mark(checkboxes, checked);
+        this.update();
+    }
+
+    mark(checkboxes, checked) {
         checkboxes.forEach((checkbox) => {
             checkbox.checked = checked;
             checkbox.closest('[data-collection-filter-target~="item"]')?.classList.toggle('collection-item-selected', checked);
@@ -74,8 +90,6 @@ export default class extends Controller {
                 this.selected.delete(checkbox.value);
             }
         });
-
-        this.update();
     }
 
     // A tick is about the puzzle: lent and borrowed, it has a row on both tabs
@@ -113,6 +127,7 @@ export default class extends Controller {
         this.set(this.checkboxesOf(boxCheckbox), checked);
     }
 
+    // Exactly the ones with a row here: a box that lost one is taken off the page (collection_filter_controller.js syncBoxes())
     puzzlesOf(boxCheckbox) {
         return JSON.parse(boxCheckbox.closest('[data-box-puzzles]').dataset.boxPuzzles);
     }
@@ -221,19 +236,21 @@ export default class extends Controller {
         });
     }
 
+    showBox(boxCheckbox) {
+        const ids = this.puzzlesOf(boxCheckbox);
+        const checked = ids.filter((id) => this.selected.has(id)).length;
+
+        boxCheckbox.checked = checked > 0 && checked === ids.length;
+        boxCheckbox.indeterminate = checked > 0 && checked < ids.length;
+        boxCheckbox.closest('[data-box-puzzles]').classList.toggle('collection-item-selected', boxCheckbox.checked);
+    }
+
     update() {
         const count = this.selected.size;
 
         this.element.classList.toggle('collection-selecting', count > 0);
 
-        this.boxCheckboxTargets.forEach((boxCheckbox) => {
-            const ids = this.puzzlesOf(boxCheckbox);
-            const checked = ids.filter((id) => this.selected.has(id)).length;
-
-            boxCheckbox.checked = checked > 0 && checked === ids.length;
-            boxCheckbox.indeterminate = checked > 0 && checked < ids.length;
-            boxCheckbox.closest('[data-box-puzzles]').classList.toggle('collection-item-selected', boxCheckbox.checked);
-        });
+        this.boxCheckboxTargets.forEach((boxCheckbox) => this.showBox(boxCheckbox));
 
         if (!this.hasBarTarget) {
             return;

@@ -159,16 +159,17 @@ final readonly class LoungeDay
     }
 
     /**
-     * Why it is not open, for its hosts - null: it is. `nobody` = the event has none, `host` = one of them closed it,
-     * `not_started` = no round of the day has started yet, `over` = the day's end.
+     * Why it is not open, for its hosts - null: it is. `nobody` = the event has none, `kept_closed` = one of them closed it
+     * before the day began, `host` = later, `not_started` = no round of the day has started yet, `over` = the day's end.
      *
-     * @return null|'nobody'|'host'|'not_started'|'over'
+     * @return null|'nobody'|'kept_closed'|'host'|'not_started'|'over'
      */
     public function closedBecause(DateTimeImmutable $now): null|string
     {
         return match (true) {
             $this->isOpenAt($now) => null,
             $this->opens === LoungeOpens::Nobody => 'nobody',
+            $this->wasClosedBeforehand() && $now < $this->closesAt() => 'kept_closed',
             $this->lounge?->closedAt !== null => 'host',
             $this->hasStartedAt($now) === false => 'not_started',
             default => 'over',

@@ -25538,6 +25538,9 @@ online_moderation:
         for_finished: "Entonces entra quien haya terminado."
         nobody: "Este evento no tiene sala."
         change_opens: "Cambiar cuándo se abre"
+        keep_closed: "Mantener la sala cerrada"
+        kept_closed: "La sala sigue cerrada hoy."
+        let_open: "Dejar que se abra"
     chat:
         title: "Chat"
         write: "Escribir a todos en la sala"

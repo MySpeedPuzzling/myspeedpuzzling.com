@@ -25797,6 +25797,9 @@ online_moderation:
         for_finished: "Then it lets in whoever has finished."
         nobody: "This event has no lounge."
         change_opens: "Change when it opens"
+        keep_closed: "Keep the lounge closed"
+        kept_closed: "The lounge stays closed today."
+        let_open: "Let it open"
     chat:
         title: "Chat"
         write: "Write to everybody in the lounge"
@@ -26611,7 +26614,7 @@ online_stage:
                 text: "For everybody who takes part that day, also between their rounds."
             nobody:
                 title: "No lounge"
-                text: "The Stage works as usual."
+                text: "The stage works as usual."
             saved: "Saved. You can still close it by hand during the event."
         spectators:
             title: "Allow spectators"

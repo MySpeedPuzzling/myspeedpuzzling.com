@@ -177,11 +177,12 @@
     <section class="card shadow-sm mb-3" aria-labelledby="moderation-switches-title" data-moderation-switches>
         <div class="card-body">
             <h2 class="h5" id="moderation-switches-title">{{ 'online_moderation.switches.title'|trans }}</h2>
-            <p class="small mb-2">{{ ('online_moderation.switches.chat_is.' ~ venue.chat)|trans }} · {{ (venue.handsForced ? 'online_moderation.switches.hands_forced' : 'online_moderation.switches.hands_free_now')|trans }}</p>
-            {% if view.closedBecause in ['not_started', 'nobody'] %}
+            <p class="mb-2">{{ ('online_moderation.switches.chat_is.' ~ venue.chat)|trans }} · {{ (venue.handsForced ? 'online_moderation.switches.hands_forced' : 'online_moderation.switches.hands_free_now')|trans }}</p>
+            {% if view.closedBecause in ['not_started', 'kept_closed', 'nobody'] %}
                 <p class="mb-2" data-moderation-lounge-closed="{{ view.closedBecause }}">
                     {{- ('online_moderation.switches.' ~ view.closedBecause)|trans -}}
-                    {%- if view.closedBecause == 'not_started' and day.opens.value == 'finished' %} {{ 'online_moderation.switches.for_finished'|trans }}{% endif %} <a href="{{ path('online_links', {competitionId: day.competitionId, _fragment: 'online-lounge-opens'}) }}">{{ 'online_moderation.switches.change_opens'|trans }}</a>
+                    {%- if view.closedBecause == 'not_started' and day.opens.value == 'finished' %} {{ 'online_moderation.switches.for_finished'|trans }}{% endif -%}
+                    {%- if view.closedBecause != 'kept_closed' %} <a href="{{ path('online_links', {competitionId: day.competitionId, _fragment: 'online-lounge-opens'}) }}">{{ 'online_moderation.switches.change_opens'|trans }}</a>{% endif -%}
                 </p>
             {% endif %}
             <div class="d-flex flex-wrap gap-2">
@@ -190,11 +191,13 @@
                 {% for chat in ['open', 'slow', 'closed']|filter(chat => chat != venue.chat) %}
                     {{ moderation.act_form(act, day, 'chat_' ~ chat, ('online_moderation.switches.chat_' ~ chat)|trans) }}
                 {% endfor %}
-                {# Before the start there is nothing to open by hand; a lounge nobody wants can be closed ahead #}
-                {% if view.closedBecause in [null, 'not_started'] %}
+                {# Before the day's first start nothing opens it by hand: a host can only keep it closed, and take that back #}
+                {% if view.closedBecause is null %}
                     {{ moderation.act_form(act, day, 'close_lounge', 'online_moderation.switches.close'|trans, {}, 'btn-outline-danger') }}
+                {% elseif view.closedBecause == 'not_started' %}
+                    {{ moderation.act_form(act, day, 'close_lounge', 'online_moderation.switches.keep_closed'|trans) }}
                 {% elseif view.closedBecause != 'nobody' %}
-                    {{ moderation.act_form(act, day, 'reopen_lounge', 'online_moderation.switches.reopen'|trans) }}
+                    {{ moderation.act_form(act, day, 'reopen_lounge', ('online_moderation.switches.' ~ (view.closedBecause == 'kept_closed' ? 'let_open' : 'reopen'))|trans) }}
                 {% endif %}
             </div>
         </div>

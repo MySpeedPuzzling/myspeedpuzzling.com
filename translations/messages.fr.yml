@@ -25531,6 +25531,9 @@ online_moderation:
         for_finished: "Il accueille alors ceux qui ont terminé."
         nobody: "Cet événement n'a pas de salon."
         change_opens: "Modifier son ouverture"
+        keep_closed: "Garder le salon fermé"
+        kept_closed: "Le salon reste fermé aujourd'hui."
+        let_open: "Le laisser ouvrir"
     chat:
         title: "Chat"
         write: "Écrire à tout le salon"

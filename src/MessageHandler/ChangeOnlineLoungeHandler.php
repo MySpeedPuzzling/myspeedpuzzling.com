@@ -76,7 +76,7 @@ readonly final class ChangeOnlineLoungeHandler
                 $lounge->close($this->clock->now());
                 break;
             case OnlineModerationActionType::ReopenLounge:
-                $lounge->reopen();
+                $lounge->reopen($day->hasStartedAt($this->clock->now()));
                 break;
             default:
                 throw new LoungeRefused('invalid');

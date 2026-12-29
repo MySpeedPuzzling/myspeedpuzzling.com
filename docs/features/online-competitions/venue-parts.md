@@ -2360,8 +2360,9 @@ out.
   in the moderation stays what it was, for any choice.
 - **A host cannot open it before the first real start.** The moderation page says so beside its switches ("The lounge
   opens when the first round of the day starts, not at the planned time.", or "This event has no lounge.", both with the
-  way to the choice; `LoungeDay::closedBecause()`). "Close the lounge" is there ahead of the start too, "Reopen" only after
-  a host closed it or the day is over.
+  way to the choice; `LoungeDay::closedBecause()`). There the button is "Keep the lounge closed": the line says "The lounge
+  stays closed today." from then on, "Let it open" takes it back (`close_lounge` / `reopen_lounge`; taken back before the
+  start it keeps its usual hours, `OnlineLounge::reopen()`). "Reopen" is for one a host closed later, or past its end.
 - **With `nobody` or before the first real start nobody can be brought to the Stage from the control room** (its button
   reads `lounge.open`, as after "Close the lounge"); the Stage's own rules would let them.
 - Tests: `LoungeOpensTest`, `StageGuestHandlersTest`, `OnlineLinksControllerTest`, `DuplicatedEventDecisionsTest`.

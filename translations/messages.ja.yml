@@ -25527,6 +25527,9 @@ online_moderation:
         for_finished: "その後、終わった人から入れます。"
         nobody: "このイベントにはラウンジがありません。"
         change_opens: "開くタイミングを変更"
+        keep_closed: "ラウンジを閉じたままにする"
+        kept_closed: "今日はラウンジを開きません。"
+        let_open: "開くようにする"
     chat:
         title: "チャット"
         write: "ラウンジの全員に書く"

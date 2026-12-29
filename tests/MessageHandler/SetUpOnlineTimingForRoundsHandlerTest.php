@@ -89,6 +89,27 @@ final class SetUpOnlineTimingForRoundsHandlerTest extends KernelTestCase
         self::assertSame($tokens, $this->tokens($first));
     }
 
+    /**
+     * The lounge of an event new to online timing opens for whoever has finished; one that has an online round and never chose
+     * keeps the first start (venue-parts.md §4 "As built: when it opens")
+     */
+    public function testOnlyAnEventNewToOnlineTimingGetsTheLoungesPreset(): void
+    {
+        $new = $this->addDate(10);
+        $existing = $this->addDate(20);
+        $newRound = $this->addRound($new, 10);
+        $this->setUpRounds([$existing => [$this->addRound($existing, 20)]]);
+        $this->database->executeStatement('UPDATE competition SET online_lounge_opens = NULL WHERE id = :id', ['id' => $existing]);
+        self::getContainer()->get('doctrine')->getManager()->clear();
+
+        $this->setUpRounds([$new => [$newRound], $existing => [$this->addRound($existing, 20)]]);
+
+        $opens = $this->database->fetchAllKeyValue('SELECT id, online_lounge_opens FROM competition WHERE id IN (:new, :existing)', ['new' => $new, 'existing' => $existing]);
+        self::assertSame('finished', $opens[$new] ?? null);
+        self::assertArrayHasKey($existing, $opens);
+        self::assertNull($opens[$existing]);
+    }
+
     public function testEveryEventNeedsItsOwnPermissionAndEveryRoundItsOwnEvent(): void
     {
         $date = $this->addDate(10);

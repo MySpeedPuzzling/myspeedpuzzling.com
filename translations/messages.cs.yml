@@ -25535,6 +25535,9 @@ online_moderation:
         for_finished: "Pak pustí dovnitř každého, kdo má hotovo."
         nobody: "Tahle akce nemá salonek."
         change_opens: "Změnit, kdy se otevře"
+        keep_closed: "Nechat salonek zavřený"
+        kept_closed: "Salonek dnes zůstane zavřený."
+        let_open: "Nechat ho otevřít"
     chat:
         title: "Chat"
         write: "Napsat všem v salonku"

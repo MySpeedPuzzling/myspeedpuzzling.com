@@ -95,7 +95,8 @@ final class OnlineModerationControllerTest extends WebTestCase
 
     /**
      * Beside the button that closes the lounge stands why nobody is in it yet: no round has started, or the event has none
-     * (venue-parts.md §4 "As built: when it opens"). Nothing opens it by hand before the start - closing it ahead is there.
+     * (venue-parts.md §4 "As built: when it opens"). Nothing opens it by hand before the
+     * start: a host can keep it closed for the day, and take that back.
      */
     public function testThePageSaysWhenTheLoungeOpens(): void
     {
@@ -106,19 +107,20 @@ final class OnlineModerationControllerTest extends WebTestCase
         $this->connection()->executeStatement("UPDATE competition_round SET starts_at = '2026-10-01 10:00:00' WHERE competition_id = :competition AND id <> :id", ['competition' => self::COMPETITION, 'id' => $round]);
         $notStarted = 'The lounge opens when the first round of the day starts, not at the planned time.';
 
-        foreach (
-            [
-            'planned half an hour ago, not started' => [null, null, false, $notStarted . ' Change when it opens', 'close_lounge'],
-            'for whoever has finished' => ['finished', null, false, $notStarted . ' Then it lets in whoever has finished. Change when it opens', 'close_lounge'],
-            'closed ahead by a host' => ['finished', null, true, null, 'reopen_lounge'],
-            'started' => ['finished', 'running', false, null, 'close_lounge'],
-            'closed by a host' => ['finished', 'running', true, null, 'reopen_lounge'],
-            'no lounge' => ['nobody', 'running', false, 'This event has no lounge. Change when it opens', null],
-            ] as $case => [$opens, $clock, $closed, $words, $button]
-        ) {
+        $cases = [
+            'planned half an hour ago, not started' => [null, null, false, $notStarted . ' Change when it opens', ['close_lounge', 'Keep the lounge closed']],
+            'for whoever has finished' => ['finished', null, false, $notStarted . ' Then it lets in whoever has finished. Change when it opens', ['close_lounge', 'Keep the lounge closed']],
+            'closed ahead by a host' => ['finished', null, true, 'The lounge stays closed today.', ['reopen_lounge', 'Let it open']],
+            'closed ahead, started since' => ['finished', '11:58', true, 'The lounge stays closed today.', ['reopen_lounge', 'Let it open']],
+            'started' => ['finished', '11:50', false, null, ['close_lounge', 'Close the lounge']],
+            'closed by a host while it was open' => ['finished', '11:50', true, null, ['reopen_lounge', 'Reopen the lounge']],
+            'no lounge' => ['nobody', '11:50', false, 'This event has no lounge. Change when it opens', null],
+        ];
+
+        foreach ($cases as $case => [$opens, $startedAt, $closed, $words, $button]) {
             $connection = $this->connection();
             $connection->executeStatement('UPDATE competition SET online_lounge_opens = :opens WHERE id = :id', ['opens' => $opens, 'id' => self::COMPETITION]);
-            $connection->executeStatement('UPDATE competition_round SET stopwatch_status = :clock, stopwatch_started_at = :at WHERE id = :id', ['clock' => $clock, 'at' => $clock === null ? null : '2026-10-14 11:50:00', 'id' => $round]);
+            $connection->executeStatement('UPDATE competition_round SET stopwatch_status = :clock, stopwatch_started_at = :at, stopwatch_first_started_at = :at WHERE id = :id', ['clock' => $startedAt === null ? null : 'running', 'at' => $startedAt === null ? null : '2026-10-14 ' . $startedAt . ':00', 'id' => $round]);
             $connection->executeStatement('DELETE FROM online_lounge WHERE competition_id = :id', ['id' => self::COMPETITION]);
 
             if ($closed) {
@@ -129,7 +131,17 @@ final class OnlineModerationControllerTest extends WebTestCase
             self::assertResponseIsSuccessful();
             $line = $switches->filter('[data-moderation-lounge-closed]');
             self::assertSame($words, $line->count() === 0 ? null : $line->text(), $case);
-            self::assertSame($button === null ? [] : [$button], array_values(array_filter(['close_lounge', 'reopen_lounge'], static fn (string $act): bool => $switches->filter('input[name="act"][value="' . $act . '"]')->count() > 0)), $case);
+            $buttons = [];
+
+            foreach (['close_lounge', 'reopen_lounge'] as $act) {
+                $input = $switches->filter('input[name="act"][value="' . $act . '"]');
+
+                if ($input->count() === 1) {
+                    $buttons[] = [$act, $input->closest('form')?->filter('button')->text()];
+                }
+            }
+
+            self::assertSame($button === null ? [] : [$button], $buttons, $case);
         }
     }
 

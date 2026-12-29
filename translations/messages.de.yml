@@ -25535,6 +25535,9 @@ online_moderation:
         for_finished: "Dann kommen alle hinein, die fertig sind."
         nobody: "Diese Veranstaltung hat keine Lounge."
         change_opens: "Ändern, wann sie öffnet"
+        keep_closed: "Lounge geschlossen lassen"
+        kept_closed: "Die Lounge bleibt heute geschlossen."
+        let_open: "Doch öffnen lassen"
     chat:
         title: "Chat"
         write: "An alle in der Lounge schreiben"

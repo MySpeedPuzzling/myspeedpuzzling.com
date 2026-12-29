@@ -1067,6 +1067,13 @@ fieldset.field:has(> .field-choice) + fieldset.field {
     max-width: 36rem;
 }
 
+// Phone: Cancel is plain words, so the air inside it is part of the panel's - as much below the word as above the first field
+@include media-breakpoint-down(md) {
+    .mng-edit-panel .mng-panel-end:has(> .form-end-cancel:last-child) {
+        margin-bottom: -.75rem;
+    }
+}
+
 // Selects side by side reach as far as they need, and the end with them
 @include media-breakpoint-up(md) {
     .mng-edit-panel:has(> .mng-row-choices) {

@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Message\ChangeLoungeOpens;
+use SpeedPuzzling\Web\Message\ChangeOnlineLounge;
 use SpeedPuzzling\Web\Message\EnableOnlineRound;
 use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
@@ -25,6 +26,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Value\LoungeOpens;
+use SpeedPuzzling\Web\Value\OnlineModerationActionType;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\ClockInterface;
@@ -152,6 +154,26 @@ final class LoungeOpensTest extends KernelTestCase
     }
 
     /**
+     * "Keep the lounge closed" before the day began, taken back: its hours are the usual ones - only a lounge reopened after
+     * it was there is kept open longer
+     */
+    public function testAHostKeepsItClosedAheadAndTakesItBack(): void
+    {
+        $usual = $this->day()->closesAt();
+        self::assertSame('not_started', $this->day()->closedBecause($this->clock->now()));
+
+        foreach ([[OnlineModerationActionType::CloseLounge, 'kept_closed'], [OnlineModerationActionType::ReopenLounge, 'not_started']] as [$act, $because]) {
+            $this->bus->dispatch(new ChangeOnlineLounge(self::COMPETITION, $this->day()->scope, $act, PlayerFixture::PLAYER_ADMIN));
+            $this->written();
+            self::assertSame($because, $this->day()->closedBecause($this->clock->now()));
+        }
+
+        self::assertEquals($usual, $this->day()->closesAt());
+        $this->clockOf(self::ROUND, 'running', '11:59');
+        self::assertNull($this->day()->closedBecause($this->clock->now()));
+    }
+
+    /**
      * Changed in the evening: whom the lounge does not let in any more is not heard there either, the others stay
      */
     public function testAChangeInTheEveningClosesTheMicrophonesOfWhomItLeavesOut(): void
@@ -179,8 +201,8 @@ final class LoungeOpensTest extends KernelTestCase
      */
     public static function eventsTurningOnlineTimingOn(): iterable
     {
-        yield 'its first online round' => [false, null, LoungeOpens::Finished];
-        yield 'one more, never chosen: as it was' => [true, null, null];
+        yield 'a new one: its first online round' => [false, null, LoungeOpens::Finished];
+        yield 'an existing one that never chose: as it was' => [true, null, null];
         yield 'its first one, chosen before' => [false, LoungeOpens::Nobody, LoungeOpens::Nobody];
     }
 
@@ -194,6 +216,8 @@ final class LoungeOpensTest extends KernelTestCase
         $this->bus->dispatch(new EnableOnlineRound(self::COMPETITION, self::SECOND, PlayerFixture::PLAYER_ADMIN));
 
         self::assertSame($expected?->value, $this->connection->fetchOne('SELECT online_lounge_opens FROM competition WHERE id = :id', ['id' => self::COMPETITION]) ?: null);
+        $this->written();
+        self::assertSame($expected ?? LoungeOpens::FirstStart, $this->day()->opens, 'the rule its lounge goes by');
     }
 
     /**

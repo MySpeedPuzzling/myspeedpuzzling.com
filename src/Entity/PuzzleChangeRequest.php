@@ -130,7 +130,8 @@ class PuzzleChangeRequest
         #[Immutable]
         #[Column(nullable: true)]
         public null|string $proposedIdentificationNumber = null,
-        #[Immutable]
+        // Changed only when the same picture gets another name (puzzleImageMoved())
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(nullable: true)]
         public null|string $proposedImage = null,
         #[Immutable]
@@ -166,7 +167,8 @@ class PuzzleChangeRequest
         #[Immutable]
         #[Column(nullable: true)]
         public null|string $originalIdentificationNumber = null,
-        #[Immutable]
+        // Changed only when the same picture gets another name (puzzleImageMoved())
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(nullable: true)]
         public null|string $originalImage = null,
         /**
@@ -336,6 +338,23 @@ class PuzzleChangeRequest
     public function isFromPlayer(): bool
     {
         return $this->source === null || $this->source === PuzzleChangeRequestSource::Player;
+    }
+
+    /**
+     * The puzzle's picture got another name because the puzzle became secret (SecretPuzzleHides) - the same picture, so
+     * the request keeps showing it under the new name and the file under the old, guessable one can go. The picture as
+     * filed, and the proposed one where it is the puzzle's by now: until February 2026 an approved picture kept the name
+     * it was proposed under.
+     */
+    public function puzzleImageMoved(string $from, string $to): void
+    {
+        if ($this->originalImage === $from) {
+            $this->originalImage = $to;
+        }
+
+        if ($this->proposedImage === $from) {
+            $this->proposedImage = $to;
+        }
     }
 
     /**

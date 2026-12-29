@@ -404,7 +404,12 @@ final class EventWizardOnlineEveningTest extends WebTestCase
         );
         $door = '{"who": "list", "passcode": "everyone", "qr": false, "remember_days": 0, "account": true, "signed_in": "wait"}';
         $this->database()->executeStatement("UPDATE competition SET online_lounge_opens = 'nobody', online_door = :door WHERE id = :id", ['id' => $last, 'door' => $door]);
-        $this->database()->executeStatement('UPDATE online_stage_settings SET spectators_allowed = true, stage_screen_share = false WHERE competition_id = :id', ['id' => $last]);
+        $this->database()->executeStatement(
+            "UPDATE online_stage_settings SET spectators_allowed = true, stage_screen_share = false, broadcast_enabled = true, broadcast_enabled_at = '2020-01-01 10:00:00',
+                program_token_hash = 'the-hash-of-another-evening', youtube_url = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+             WHERE competition_id = :id",
+            ['id' => $last],
+        );
         self::getContainer()->get('doctrine')->getManager()->clear();
 
         $page = $this->browser->request('GET', self::URL);
@@ -433,7 +438,12 @@ final class EventWizardOnlineEveningTest extends WebTestCase
         self::assertIsString($event['door']);
         self::assertEquals(json_decode($door), json_decode($event['door']));
         self::assertNotNull($event['online_join_token'], 'a link of its own');
-        self::assertSame(['spectators_allowed' => true, 'broadcast_enabled' => false, 'stage_screen_share' => false], $this->stageOf($next));
+        self::assertSame(['spectators_allowed' => true, 'broadcast_enabled' => true, 'stage_screen_share' => false], $this->stageOf($next));
+        self::assertSame(
+            1,
+            $this->database()->fetchOne("SELECT COUNT(*) FROM online_stage_settings WHERE competition_id = :id AND broadcast_enabled_at > '2020-01-02' AND program_token_hash IS NULL AND youtube_url IS NULL", ['id' => $next]),
+            'the Broadcast is on from now, with no program link and no stream of the last evening',
+        );
 
         // Without the camera this time: what only a camera round has stays the proposal, the rest comes along
         $simple = Uuid::uuid7()->toString();

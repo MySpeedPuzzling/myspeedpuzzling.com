@@ -1,0 +1,23 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'undo_email_change.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{# As on every page around signing in (_auth_layout.html.twig): no newsletter field #}
+{% block footer_newsletter %}{% endblock %}
+
+{% block content %}
+    {{ include('_one_thing.html.twig', {
+        glyph: 'bi bi-shield-exclamation',
+        title: 'undo_email_change.title'|trans,
+        text: 'undo_email_change.text'|trans({'%old%': previous_email, '%new%': new_email, '%date%': changed_at}),
+        note: 'undo_email_change.note'|trans,
+        form: {
+            url: path('undo_email_change', {token: token}),
+            label: 'undo_email_change.button'|trans,
+            test_id: 'undo-email-change-form',
+        },
+        quiet: {url: path('homepage'), label: 'undo_email_change.keep'|trans},
+        test_id: 'undo-email-change',
+    }, with_context = false) }}
+{% endblock %}

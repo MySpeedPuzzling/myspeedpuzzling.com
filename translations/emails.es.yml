@@ -378,6 +378,28 @@ free_trial_ending:
         <p>Si te ha resultado útil, puedes hacerte miembro en la <a href="%membershipUrl%">página de membresía</a>. Suscríbete antes de que termine la prueba y conservarás los días restantes - tu primer pago llegará después de ellos.</p>
         <p>Decidas lo que decidas - gracias por probarla, ¡y felices puzzles!</p>
 
+email_changed:
+    subject: "Se ha cambiado la dirección de correo de tu cuenta de MySpeedPuzzling"
+    preheader: "¿No has sido tú? Puedes recuperar tu dirección durante 7 días."
+    title: "Se ha cambiado tu dirección de correo"
+    content: |
+        <p>La dirección de correo de tu cuenta de MySpeedPuzzling se ha cambiado de <strong>%old%</strong> a <strong>%new%</strong> (%changedAt%). A partir de ahora escribimos a la nueva.</p>
+        <p>Si has sido tú, no tienes que hacer nada más.</p>
+    not_you_title: "¿No has sido tú?"
+    not_you: |
+        <p>Entonces puede que otra persona esté en tu cuenta. Recupera tu dirección: cerraremos la sesión en todos los dispositivos y solo tú volverás a entrar. El botón funciona hasta el <strong>%until%</strong>.</p>
+    button: "Recuperar mi dirección"
+
+email_changed_back:
+    subject: "La dirección de correo de tu cuenta de MySpeedPuzzling ha vuelto a la anterior"
+    preheader: "¿No has sido tú? Escríbenos y lo resolveremos."
+    title: "Tu dirección de correo ha vuelto a la anterior"
+    content: |
+        <p>La dirección de correo de tu cuenta de MySpeedPuzzling ha vuelto de <strong>%old%</strong> a <strong>%new%</strong> (%changedAt%), con el enlace que enviamos a esa dirección. Se ha cerrado la sesión en todos los dispositivos.</p>
+        <p>Si has sido tú, no tienes que hacer nada más.</p>
+    not_you: |
+        <p>Entonces <a href="%contactUrl%">escríbenos</a>, por favor. Lo revisaremos y lo resolveremos contigo.</p>
+
 oauth_identity_linked:
     subject: "Se ha conectado el inicio de sesión con %provider% a tu cuenta de MySpeedPuzzling"
     preheader: "Ya puedes iniciar sesión con %provider%. ¿No has sido tú? Te explicamos qué hacer."

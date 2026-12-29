@@ -9,6 +9,7 @@ use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Entity\LoginLinkRequest;
+use SpeedPuzzling\Web\Entity\UserAccount;
 
 readonly final class LoginLinkRequestRepository
 {
@@ -79,6 +80,19 @@ readonly final class LoginLinkRequestRepository
         }
 
         return true;
+    }
+
+    /**
+     * Its codes are bound to the account, not to the address they were sent to
+     */
+    public function removeAllForUserAccount(UserAccount $userAccount): void
+    {
+        $this->entityManager->createQueryBuilder()
+            ->delete(LoginLinkRequest::class, 'login_link_request')
+            ->where('login_link_request.userAccount = :userAccount')
+            ->setParameter('userAccount', $userAccount)
+            ->getQuery()
+            ->execute();
     }
 
     public function removeExpiredBefore(DateTimeImmutable $expiredBefore): void

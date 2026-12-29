@@ -124,6 +124,11 @@ final class TwoFactorTest extends WebTestCase
         self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR, $crawler->html());
         self::assertResponseNotHasHeader('X-Debug-Exception');
 
+        // Whoever took the account over may have turned it on: "Put my address back" goes past it
+        $browser->request('GET', '/undo-email-change/' . str_repeat('ab', 32));
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-testid="undo-email-change-dead"]');
+
         // A poll has nobody to type a code
         $browser->request('GET', '/en/puzzle', server: ['HTTP_ACCEPT' => 'application/json']);
         self::assertResponseStatusCodeSame(403);

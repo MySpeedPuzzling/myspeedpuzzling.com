@@ -161,7 +161,7 @@ final class NewAccountTest extends WebTestCase
         $email = $this->signUp($browser);
         $this->bounced($email, 'smtp; 550 5.1.1 user unknown');
 
-        foreach (['/en/contact', '/en/faq', '/en/privacy-policy', '/en/settings/delete-account', '/confirm-email/address'] as $open) {
+        foreach (['/en/contact', '/en/faq', '/en/privacy-policy', '/en/settings/delete-account', '/confirm-email/address', '/undo-email-change/abc'] as $open) {
             $browser->request('GET', $open);
             self::assertResponseIsSuccessful($open);
         }

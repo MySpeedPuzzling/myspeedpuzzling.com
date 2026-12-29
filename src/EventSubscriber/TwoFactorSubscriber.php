@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\EventSubscriber;
 
+use SpeedPuzzling\Web\Controller\UndoEmailChangeController;
 use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\TwoFactor\SocialSignInCookie;
@@ -44,6 +45,8 @@ final readonly class TwoFactorSubscriber implements EventSubscriberInterface
         'faq',
         'privacy_policy',
         'terms_of_service',
+        // Whoever took the account over may have turned it on
+        UndoEmailChangeController::ROUTE,
         'native_path_configuration',
     ];
 

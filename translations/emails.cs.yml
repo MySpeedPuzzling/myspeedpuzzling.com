@@ -378,6 +378,28 @@ free_trial_ending:
         <p>Pokud se ti osvědčilo, můžeš se stát členem na <a href="%membershipUrl%">stránce členství</a>. Když si členství předplatíš před koncem zkušebního období, zbývající dny ti zůstanou - první platba přijde až po nich.</p>
         <p>Ať se rozhodneš jakkoli - díky za vyzkoušení, a ať se ti dobře skládá!</p>
 
+email_changed:
+    subject: "E-mailová adresa tvého účtu MySpeedPuzzling se změnila"
+    preheader: "Nebylo to od tebe? Do 7 dnů můžeš svou adresu vrátit."
+    title: "Tvoje e-mailová adresa se změnila"
+    content: |
+        <p>E-mailová adresa tvého účtu MySpeedPuzzling se změnila z <strong>%old%</strong> na <strong>%new%</strong> (%changedAt%). Od teď píšeme na tu novou.</p>
+        <p>Pokud to bylo od tebe, nemusíš nic dalšího dělat.</p>
+    not_you_title: "Nebylo to od tebe?"
+    not_you: |
+        <p>Pak může být v tvém účtu někdo jiný. Vrať svou adresu: všechna zařízení odhlásíme a zpátky se dostaneš jen ty. Tlačítko funguje do <strong>%until%</strong>.</p>
+    button: "Vrátit moji adresu"
+
+email_changed_back:
+    subject: "E-mailová adresa tvého účtu MySpeedPuzzling se vrátila na původní"
+    preheader: "Nebylo to od tebe? Napiš nám a vyřešíme to."
+    title: "Tvoje e-mailová adresa se vrátila na původní"
+    content: |
+        <p>E-mailová adresa tvého účtu MySpeedPuzzling se vrátila z <strong>%old%</strong> na <strong>%new%</strong> (%changedAt%), a to odkazem, který jsme na tu adresu poslali. Všechna zařízení jsou odhlášená.</p>
+        <p>Pokud to bylo od tebe, nemusíš nic dalšího dělat.</p>
+    not_you: |
+        <p>Pak nám prosím <a href="%contactUrl%">napiš</a>. Podíváme se na to a vyřešíme to s tebou.</p>
+
 oauth_identity_linked:
     subject: "K tvému účtu MySpeedPuzzling bylo připojeno přihlašování přes %provider%"
     preheader: "Teď se můžeš přihlašovat přes %provider%. Nebylo to od tebe? Tady je, co dělat."

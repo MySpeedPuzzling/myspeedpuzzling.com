@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Exceptions\EmailAlreadyRegistered;
 use SpeedPuzzling\Web\Exceptions\OauthIdentityAlreadyLinked;
 use SpeedPuzzling\Web\Message\RecordAuthAuditEvent;
 use SpeedPuzzling\Web\Message\RegisterWithOauthIdentity;
+use SpeedPuzzling\Web\Repository\AccountEmailChangeRepository;
 use SpeedPuzzling\Web\Repository\OauthIdentityRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
@@ -36,6 +37,7 @@ final readonly class RegisterWithOauthIdentityHandler
 {
     public function __construct(
         private UserAccountRepository $userAccountRepository,
+        private AccountEmailChangeRepository $accountEmailChangeRepository,
         private PlayerRepository $playerRepository,
         private OauthIdentityRepository $oauthIdentityRepository,
         private GenerateUniquePlayerCode $generateUniquePlayerCode,
@@ -59,11 +61,16 @@ final readonly class RegisterWithOauthIdentityHandler
 
         $email = UserAccount::canonicalizeEmail($message->email);
 
-        if ($this->userAccountRepository->findByEmail($email) !== null) {
+        $now = $this->clock->now();
+
+        if (
+            $this->userAccountRepository->findByEmail($email) !== null
+            // An address the provider confirmed is the owner's own: nobody takes it from them
+            || ($message->emailVerified === false && $this->accountEmailChangeRepository->isHeldForAnotherAccount($email, $now))
+        ) {
             throw new EmailAlreadyRegistered();
         }
 
-        $now = $this->clock->now();
         $userId = 'msp|' . Uuid::uuid7()->toString();
 
         $userAccount = new UserAccount(

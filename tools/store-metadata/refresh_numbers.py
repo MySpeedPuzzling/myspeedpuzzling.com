@@ -22,15 +22,16 @@ pages from a signed-out browser and pass them with --html. The listings show **r
 
 The published floors live in numbers.json next to this script, with "checked_on" = the day the counters were last
 read (written by every run without --check, also when nothing changed - --max-age reads it). On an increase every
-occurrence of the old floor, formatted the way each locale writes it (en 590,000 · cs/fr 590 000 · de/es 590.000 ·
-ja 590,000; a no-break or narrow no-break space counts as a space and is kept), is replaced in the App Store /
+occurrence of the old floor is replaced, written like every number on the site (src/Value/PlainNumber.php), the same in every
+locale: never a comma or a dot between the thousands, "49000", from 100000 on a no-break space, "590 000" (a plain or narrow space
+is found too and becomes a no-break one). The places: the App Store /
 Google Play metadata (ios/fastlane/metadata, android/fastlane/metadata/android, the review notes), in
 docs/features/mobile-apps/store/captions.json and in the storyboard and launch-plan drafts, then numbers.json is
 updated. Captured screenshots are not touched: re-render the frames whose caption changed (09-solve-times), then run
 check.py and --verify.
 
 --verify (offline, CI) fails when a store field or caption carries a published number in some locales but not in the
-others - a hand-typed number, a locale written in another format, a translation that dropped it - because such an
+others - a hand-typed number, one with a comma or a dot, a translation that dropped it - because such an
 occurrence would silently stay behind on the next refresh.
 
 Fails closed: a non-200 answer, a counter it cannot find, or a counter lower than the published floor (a parse slip,
@@ -78,33 +79,31 @@ COUNTERS = {
     "brands": (NUM + r"\+?\s*brands", 100),
 }
 
-# Locale of a metadata folder / captions key -> thousands separator
-SEPARATOR = {"en": ",", "cs": " ", "de": ".", "es": ".", "fr": " ", "ja": ","}
-# A space-separated locale may write a no-break (U+00A0) or narrow no-break (U+202F) space - French typography does
-SPACES = "   "
+# The locales of the metadata folders, the captions and the slides
+LOCALES = ("en", "cs", "de", "es", "fr", "ja")
+GROUPING_FROM = 100_000
+NO_BREAK_SPACE = "\u00a0"
+# What may stand between the thousands of a number typed by hand: a plain, no-break or narrow no-break space
+SPACES = " \u00a0\u202f"
 
 
 def locale_of(path: Path) -> str | None:
     for part in path.parts:
         head = part.split("-")[0].lower()
-        if head in SEPARATOR:
+        if head in LOCALES:
             return head
     return None
 
 
-def fmt(value: int, sep: str) -> str:
-    return f"{value:,}".replace(",", sep)
+def fmt(value: int) -> str:
+    """As the site writes it (src/Value/PlainNumber.php)"""
+    return str(value) if value < GROUPING_FROM else f"{value:,}".replace(",", NO_BREAK_SPACE)
 
 
-def number_pattern(value: int, sep: str) -> str:
-    """The value as the locale writes it, not glued to other digits ("1,900" inside "11,900" must not match).
-    Group 1 = the separator actually used (any space variant for a space-separated locale)."""
-    groups = f"{value:,}".split(",")
-    sep_re = f"([{SPACES}])" if sep == " " else f"({re.escape(sep)})"
-    body = groups[0]
-    for i, g in enumerate(groups[1:]):
-        body += (sep_re if i == 0 else r"\1") + g
-    return r"(?<![\d.,])" + body + r"(?![\d])"
+def number_pattern(value: int) -> str:
+    """The value as the listings write it, not glued to other digits ("1900" inside "11900" must not match)"""
+    groups = [str(value)] if value < GROUPING_FROM else f"{value:,}".split(",")
+    return r"(?<![\d.,])" + f"[{SPACES}]".join(groups) + r"(?!\d)"
 
 
 def page_text(raw: str) -> str:
@@ -147,33 +146,27 @@ def target_files() -> list[Path]:
     return files
 
 
-def replace_number(text: str, old: int, new: int, sep: str) -> tuple[str, int]:
-    def repl(m: re.Match) -> str:
-        used = m.group(1) if m.groups() and m.group(1) else sep
-        return fmt(new, used)
-    return re.subn(number_pattern(old, sep), repl, text)
+def replace_number(text: str, old: int, new: int) -> tuple[str, int]:
+    return re.subn(number_pattern(old), fmt(new), text)
 
 
-def count_number(text: str, value: int, sep: str) -> int:
-    return len(re.findall(number_pattern(value, sep), text))
+def count_number(text: str, value: int) -> int:
+    return len(re.findall(number_pattern(value), text))
 
 
-def caption_lines(path: Path) -> list[tuple[str, str | None]]:
-    """(line, separator) - a caption line starts with its locale key; other lines get None."""
-    out = []
-    for line in path.read_text(encoding="utf-8").splitlines(keepends=True):
-        m = re.match(r'\s*"([a-z]{2})": \{', line)
-        out.append((line, SEPARATOR.get(m.group(1)) if m else None))
-    return out
+def caption_lines(path: Path) -> list[tuple[str, bool]]:
+    """(line, is it a caption) - a caption line starts with its locale key."""
+    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+    return [(line, bool((m := re.match(r'\s*"([a-z]{2})": \{', line)) and m.group(1) in LOCALES)) for line in lines]
 
 
 def update_captions(path: Path, changes: dict[str, tuple[int, int]], write: bool) -> int:
     """Line by line, so the file keeps its one-line-per-locale layout."""
     count, out = 0, []
-    for line, sep in caption_lines(path):
-        if sep:
+    for line, is_caption in caption_lines(path):
+        if is_caption:
             for old, new in changes.values():
-                line, n = replace_number(line, old, new, sep)
+                line, n = replace_number(line, old, new)
                 count += n
         out.append(line)
     json.loads("".join(out))  # still valid JSON
@@ -186,10 +179,10 @@ def update_slides(path: Path, changes: dict[str, tuple[int, int]]) -> int:
     """The App Store slides: locale -> slide -> texts (tools/store-assets/slides.py)."""
     data, count = json.loads(path.read_text(encoding="utf-8")), 0
     for loc, texts in data.items():
-        for slide in texts.values() if loc in SEPARATOR else ():
+        for slide in texts.values() if loc in LOCALES else ():
             for key in slide:
                 for old, new in changes.values():
-                    slide[key], n = replace_number(slide[key], old, new, SEPARATOR[loc])
+                    slide[key], n = replace_number(slide[key], old, new)
                     count += n
     if count:
         path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -214,26 +207,25 @@ def verify() -> list[str]:
         if path.suffix == ".json":
             data = json.loads(path.read_text(encoding="utf-8"))
             if path.name == "slides.json":
-                for loc in SEPARATOR:
+                for loc in LOCALES:
                     for n, slide in data[loc].items():
                         groups.setdefault(f"slides.json {n}", {})[loc] = tuple(
-                            count_number(" ".join(slide.values()), v, SEPARATOR[loc]) for v in published.values())
+                            count_number(" ".join(slide.values()), v) for v in published.values())
                 continue
             frames = list(data.get("frames", [])) + ([data["feature_graphic"]] if "feature_graphic" in data else [])
             for frame in frames:
                 for loc, entry in frame.get("captions", {}).items():
-                    sep = SEPARATOR.get(loc)
-                    if sep is None:
+                    if loc not in LOCALES:
                         continue
                     text = entry.get("headline", "") + " " + entry.get("subline", "")
-                    counts = tuple(count_number(text, v, sep) for v in published.values())
+                    counts = tuple(count_number(text, v) for v in published.values())
                     groups.setdefault(f"captions.json {frame.get('id', '?')}", {})[loc] = counts
             continue
         loc = locale_of(rel)
         if loc is None or rel.suffix != ".txt":
-            continue  # review notes, drafts: any format, not per locale
+            continue  # review notes, drafts: not per locale
         text = path.read_text(encoding="utf-8")
-        counts = tuple(count_number(text, v, SEPARATOR[loc]) for v in published.values())
+        counts = tuple(count_number(text, v) for v in published.values())
         store = "ios" if rel.parts[0] == "ios" else "android"
         groups.setdefault(f"{store} {rel.name}", {})[rel.parent.name] = counts
 
@@ -246,7 +238,7 @@ def verify() -> list[str]:
             f"{loc}: " + ", ".join(f"{n}×{c}" for n, c in zip(names, counts) if c) if any(counts) else f"{loc}: none"
             for loc, counts in sorted(by_locale.items()))
         problems.append(f"{group}: the published numbers differ between locales ({detail}) - write each one as "
-                        f"numbers.json has it, in the locale's format, in every locale")
+                        f"numbers.json has it, without a comma or a dot, in every locale")
     return problems
 
 
@@ -316,13 +308,10 @@ def main() -> int:
         if path.suffix == ".json":
             total += update_slides(path, changes) if path.name == "slides.json" else update_captions(path, changes, write=True)
             continue
-        loc = locale_of(path.relative_to(ROOT))
-        seps = [SEPARATOR[loc]] if loc else sorted(set(SEPARATOR.values()))  # review notes: any format
         text = original = path.read_text(encoding="utf-8")
         for old, new in changes.values():
-            for sep in seps:
-                text, n = replace_number(text, old, new, sep)
-                total += n
+            text, n = replace_number(text, old, new)
+            total += n
         if text != original:
             path.write_text(text, encoding="utf-8")  # keeps a missing trailing newline missing (Play files)
             print(f"  updated {path.relative_to(ROOT)}")

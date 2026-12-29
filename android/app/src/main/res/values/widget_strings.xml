@@ -25,16 +25,16 @@
     <string name="widget_rating">MSP Rating</string>
     <string name="widget_rating_rank">#%1$s of %2$s</string>
     <string name="widget_rating_none">Not rated yet</string>
-    <string name="widget_following">Puzzlers you follow</string>
-    <string name="widget_following_empty">No new results from the puzzlers you follow yet.</string>
+    <string name="widget_following">People you follow</string>
+    <string name="widget_following_empty">No new results from the people you follow yet.</string>
     <string name="widget_sign_in">Open the app and sign in to see your numbers here.</string>
     <string name="widget_loading">Your numbers are on their way…</string>
     <!-- The quick-add widget (widget.md "Quick-add widget"); its buttons use shortcuts.xml -->
     <string name="quick_add_widget_name">Quick add</string>
     <string name="quick_add_widget_description">Add a time in one tap. Make it wider for the stopwatch and the scanner too.</string>
-    <!-- "Puzzlers I follow" in the widget picker -->
-    <string name="following_widget_name">Puzzlers I follow</string>
-    <string name="following_widget_description">The newest results of the puzzlers you follow.</string>
+    <!-- "People you follow" in the widget picker -->
+    <string name="following_widget_name">People you follow</string>
+    <string name="following_widget_description">The newest results of the people you follow.</string>
     <!-- "My puzzling" (widget.md "My puzzling"); the number stands before or over stats_solved -->
     <string name="stats_widget_name">My puzzling</string>
     <string name="stats_widget_description">Your puzzles this month or this year: how many you solved, how many pieces and how long it took. Make it bigger to see more.</string>
@@ -67,7 +67,7 @@
     <string name="stats_empty_year">A fresh year. Which puzzle goes first?</string>
     <!-- The picker previews (layout/*_widget_preview.xml): made-up numbers, fixed texts -->
     <string name="stats_preview_solved">puzzles solved</string>
-    <string name="stats_preview_pieces">🧩 7,500 pieces</string>
+    <string name="stats_preview_pieces">🧩 7500 pieces</string>
     <string name="stats_preview_time">⏱️ 17 h 5 min</string>
     <string name="following_preview_pieces">500 pieces</string>
 </resources>

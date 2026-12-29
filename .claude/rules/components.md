@@ -86,4 +86,4 @@ From 992 px on the web only; **a new menu line goes into two lists**, or `DeskBa
 
 ## The website's bar on a phone
 Below 576 px, behind `PHONE_BAR_WEB`: `docs/design-system/phone-bar.md`. A new page belongs to one of its five places (`PhoneBarPlace`), a link taken out of
-the phone's header has another place (`PhoneBarTest`). Never on the pages of `OnlineEventPages::staysLight()`.
+the phone's header has another place (`PhoneBarTest`). Its ☰ opens the apps' menu, one list for both (`native/_side_menu_lines.html.twig`). Never on the pages of `OnlineEventPages::staysLight()`.

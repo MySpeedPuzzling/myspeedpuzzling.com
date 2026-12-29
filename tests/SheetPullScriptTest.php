@@ -122,6 +122,40 @@ final class SheetPullScriptTest extends TestCase
         self::assertSame(['handles' => 0, 'atOnce' => true, 'pulled' => [false, false], 'gone' => true], $browser, 'The website stays as it was');
     }
 
+    public function testTheDarkBehindItGetsLighterWithThePull(): void
+    {
+        // [while it is pulled, how it goes from there, what is left on the element]
+        $untouched = [['', ''], [], ['', '']];
+        [$dim] = $this->scenarios(['dim']);
+
+        self::assertEqualsWithDelta([
+            'back' => [['0.30000000000000004', 'none'], [[0.3, 0.4, 180, 'none', 'over']], ['', '']],
+            'taken' => [['0.30000000000000004', 'none'], [], ['', '']],
+            'under' => $untouched,
+            'refused' => [['0.2', 'none'], [[0.2, 0.4, 180, 'none', 'over']], ['', '']],
+            'closes' => [['0.2', 'none'], [[0.2, 0, 180, 'forwards', 'over']], ['', '']],
+            'closed' => true,
+            'held' => '0.30000000000000004',
+            'shutWhileHeld' => ['', ''],
+            'resultsDesk' => $untouched,
+            'still' => [['0.30000000000000004', 'none'], [], ['', '']],
+            'iPhoneApp' => $untouched,
+            'browser' => [['0.5', 'none'], [[0.5, 0, 180, 'forwards', 'over']], ['', '']],
+            'onlineEvent' => $untouched,
+        ], $dim, 0.0001, 'A quarter down is a quarter lighter, and Bootstrap gets its element back clean for the next window');
+    }
+
+    public function testTheFiltersAndAnAchievementHaveTheSameDark(): void
+    {
+        [$dim] = $this->scenarios(['dimOfTheirOwn']);
+
+        self::assertEqualsWithDelta([
+            'filters' => [[0.3, [[0.3, 0.4, 300, 'ease-in-out', 'over']], true, ''], [0.2, [[0.2, 0, 300, 'ease-in-out', 'over']], true, ''], false],
+            // Its window goes in Bootstrap's own time, and the dark with it
+            'achievement' => [[0.3, [[0.3, 0.4, 300, 'ease', 'over']], true, ''], [0.2, [[0.2, 0, 300, 'ease', 'over']], false, ''], false],
+        ], $dim, 0.0001, 'It takes as long as its sheet');
+    }
+
     public function testTheSheetGoesFromTheHeightOfItsShapesToItsOwnInOneMovement(): void
     {
         self::assertSame(

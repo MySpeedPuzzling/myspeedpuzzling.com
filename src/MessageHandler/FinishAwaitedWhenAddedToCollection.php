@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
-use SpeedPuzzling\Web\Events\PuzzleAddedToCollection;
+use SpeedPuzzling\Web\Events\PuzzlesAddedToCollection;
 use SpeedPuzzling\Web\Services\AwaitedPuzzles;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -21,10 +21,10 @@ readonly final class FinishAwaitedWhenAddedToCollection
     ) {
     }
 
-    public function __invoke(PuzzleAddedToCollection $event): void
+    public function __invoke(PuzzlesAddedToCollection $event): void
     {
         if ($event->countsAsOwned) {
-            $this->awaitedPuzzles->gotten($event->playerId, $event->puzzleId);
+            $this->awaitedPuzzles->gotten($event->playerId, $event->puzzleIds);
         }
     }
 }

@@ -8,7 +8,7 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Entity\CollectionItem;
-use SpeedPuzzling\Web\Events\PuzzleAddedToCollection;
+use SpeedPuzzling\Web\Events\PuzzlesAddedToCollection;
 use SpeedPuzzling\Web\Exceptions\CollectionItemNotFound;
 use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
@@ -71,7 +71,7 @@ readonly final class PutCollectionItemBackHandler
 
         // The constructor says "added": a wish would go and waiting lists would finish. Nothing was added here
         foreach ($item->popEvents() as $event) {
-            if ($event instanceof PuzzleAddedToCollection === false) {
+            if ($event instanceof PuzzlesAddedToCollection === false) {
                 $item->recordThat($event);
             }
         }

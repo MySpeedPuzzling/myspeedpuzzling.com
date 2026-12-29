@@ -15,7 +15,6 @@ $phone-bar-room: calc(#{$phone-bar-height} + env(safe-area-inset-bottom, 0px));
     initial-value: 0px;
 }
 
-.phone-only,
 .phone-bar,
 .phone-bar-letters {
     display: none;
@@ -46,10 +45,6 @@ $phone-bar-room: calc(#{$phone-bar-height} + env(safe-area-inset-bottom, 0px));
 
     .has-phone-bar {
         padding-bottom: $phone-bar-room;
-    }
-
-    .phone-only {
-        display: block;
     }
 
     .phone-bar {
@@ -224,7 +219,6 @@ $phone-bar-room: calc(#{$phone-bar-height} + env(safe-area-inset-bottom, 0px));
             order: -1;
             width: 44px;
             height: 44px;
-            // The row stays as high once the list is open under it
             margin: 6px 0;
             padding: 14px 10px;
         }
@@ -309,40 +303,9 @@ $phone-bar-room: calc(#{$phone-bar-height} + env(safe-area-inset-bottom, 0px));
             }
         }
 
-        // A guest's "Create an account"
-        .navbar-nav > .phone-first {
-            order: -1;
-        }
-
-        // Longer than the screen with what the header gave away: it ends above the bar and scrolls by itself, the page behind it
-        // does not come along
+        // The ☰ opens the menu (_phone-menu.scss). The old list may be open still when a phone is turned upright
         .navbar-collapse {
-            max-height: calc(100vh - #{$phone-bar-height} - #{$phone-bar-room});
-            max-height: calc(100dvh - #{$phone-bar-height} - #{$phone-bar-room});
-            overflow-y: auto;
-            overscroll-behavior: contain;
-        }
-    }
-
-    .phone-languages {
-        display: flex;
-        flex-wrap: wrap;
-        margin: 0;
-        padding: 0 .5rem .5rem;
-        list-style: none;
-    }
-
-    .phone-language {
-        display: inline-flex;
-        align-items: center;
-        min-height: 44px;
-        padding: 0 .625rem;
-        color: $text;
-        text-decoration: none;
-
-        &:not([href]) {
-            color: $primary-ink;
-            font-weight: $font-weight-medium;
+            display: none !important;
         }
     }
 }

@@ -190,6 +190,7 @@ readonly final class RoundRegistrations
             released: $released,
             placesCount: count(array_filter($places, $isAhead)) + count($placed),
             waitsCount: count(array_filter($waits, $isAhead)) + count($added) - count($placed),
+            keepsOthers: $kept !== [],
         );
     }
 

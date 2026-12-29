@@ -42,6 +42,7 @@ import * as Turbo from '@hotwired/turbo';
 import './turbo-stream-actions.js'
 import { installQuestion } from './question.js';
 import { installWindowKeyboard } from './window_keyboard.js';
+import { installPhoneBar } from './phone_bar.js';
 import { installKeptWords } from './kept_words.js';
 import { installFormSetAside } from './form_set_aside.js';
 import { installActionLists } from './action_list.js';
@@ -111,6 +112,7 @@ Turbo.config.drive.progressBarDelay = 0;
 installQuestion(Turbo);
 // The end of a window above a phone browser's keyboard
 installWindowKeyboard();
+installPhoneBar();
 // The lists behind ⋯: from the bottom on a phone (action_list.js)
 installActionLists(Dropdown);
 // "Clear all" in an empty place: the focus goes to the list (cleared_filters.js)

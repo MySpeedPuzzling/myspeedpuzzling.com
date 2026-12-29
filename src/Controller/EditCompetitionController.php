@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionDisplayLiveUpdates;
 use SpeedPuzzling\Web\Services\CompetitionUrlField;
 use SpeedPuzzling\Web\Services\EventDateShift;
 use SpeedPuzzling\Web\Services\EventLogos\EventLogoInheritance;
+use SpeedPuzzling\Web\Services\EventRoundsSpan;
 use SpeedPuzzling\Web\Services\EventsPage\EventsPageDates;
 use SpeedPuzzling\Web\Services\Organizations\OrganizationSelectChoices;
 use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
@@ -63,6 +64,7 @@ final class EditCompetitionController extends AbstractController
         private readonly EventsPageDates $eventsPageDates,
         private readonly DayInName $dayInName,
         private readonly EventLogoInheritance $eventLogoInheritance,
+        private readonly EventRoundsSpan $eventRoundsSpan,
     ) {
     }
 
@@ -98,7 +100,7 @@ final class EditCompetitionController extends AbstractController
             isPublic: $seriesOrganization->isPubliclyVisible(),
         ) : null;
 
-        $formData = CompetitionFormData::fromCompetition($competition);
+        $formData = CompetitionFormData::fromCompetition($competition, $this->eventRoundsSpan->daysOf($competition));
         $formData->slug = $competition->slug;
         $currentOrganizationId = $formData->organizationId;
         // Editors have a player profile

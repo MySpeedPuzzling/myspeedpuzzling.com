@@ -256,7 +256,9 @@ changing behaviour; update both when behaviour changes.
   lock; sheet, notice and OK: the doc; sound only where `devicePlan().sound`). Hosts: the control-room partial `_messages.html.twig` (topic
   `/online-round/messages/{round}` + 20 s poll), "Use this time" = review `?moment=` or desk `?time=`, nothing saved.
 - **Lounge F1: voices, chat, moderation** (venue-parts.md §4 "As built: F1" - read it first): one per event day
-  (`LoungeDays`, hall scope, `LoungeLock`); who gets in = `LoungeAccess` only (closed / taken_out / still_solving).
+  (`LoungeDays`, hall scope, `LoungeLock`); who gets in = `LoungeAccess` only (closed / taken_out / still_solving). **When it opens** = the event's choice
+  (`LoungeOpens`: finished / first_start / nobody; null = first_start, new events finished), always from a round's real
+  start, never its plan (`LoungeDay::hasStartedAt()`; the Stage's hours: `isUnderWayAt()`) - §4 "As built: when it opens".
   **The server decides voices** (`AskToSpeak`, ≤ 12 then hands; `…/venue` `heard`: `LoungeAccess::countingAmong()`, off for good at a round's GO →
   `setVoices()`; own Microphone and Let speak = one rule `LiveVideoKeys::hallIdentityOf()`). Chat =
   `online_message` channel `lounge` (≤ 500, paced), blocked writers left out by `GetLoungeMessages::forViewer()`, names

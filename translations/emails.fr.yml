@@ -193,6 +193,8 @@ competition_registration:
     rounds:
         preheader: "Vos manches à %competitionName%."
         chosen: "<p>Voici ce que vous avez maintenant à <strong>%competitionName%</strong> :</p>"
+        added: "<p>Vous avez ajouté à votre inscription à <strong>%competitionName%</strong> :</p>"
+        others_stay: "Vos autres manches n'ont pas changé. Le bouton ci-dessous vous les montre toutes."
         promoted: "<p>Bonne nouvelle ! L'organisateur de <strong>%competitionName%</strong> vous a donné une place :</p>"
         paid: "<p>L'organisateur de <strong>%competitionName%</strong> a confirmé votre paiement pour :</p>"
     reserved:

@@ -1,0 +1,35 @@
+{#
+    "The lounge opens", a row of the "Stage and spectators" card (docs/features/online-competitions/venue-parts.md §4 "As
+    built: when it opens"): what the event chose and the three choices behind "Edit" - a form of its own
+    (OnlineLoungeOpensController). Variables: competition_id, opens (LoungeOpens), csrf.
+#}
+{% set key = 'online_stage.settings.lounge.' %}
+{% set title = (key ~ 'title')|trans %}
+<li class="mng-row mng-row--editable" id="online-lounge-opens" data-online-lounge-opens="{{ opens.value }}">
+    <div class="mng-row-main mng-setting">
+        <div class="mng-setting-name">{{ title }}</div>
+        <div class="mng-setting-value">{{ (key ~ opens.value ~ '.title')|trans }}<span class="mng-row-sub">{{ (key ~ 'line')|trans }}</span></div>
+    </div>
+    <details class="mng-edit" data-organizer-edit-form-panel>
+        {{ include('organizer/_edit_summary.html.twig', {of: title}, with_context: false) }}
+        <div class="mng-edit-panel">
+            <form method="post" action="{{ path('online_lounge_opens', {competitionId: competition_id}) }}" data-controller="organizer-edit-form" data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}" data-organizer-edit-form-other-value="{{ 'organizer.lose_other'|trans({'%name%': title}) }}">
+                <input type="hidden" name="_token" value="{{ csrf }}">
+                <fieldset class="online-setting">
+                    <legend class="visually-hidden">{{ title }}</legend>
+                    <div class="mng-options">
+                        {% for one in enum_cases('SpeedPuzzling\\Web\\Value\\LoungeOpens') %}
+                            <div class="mng-option">
+                                <label class="mng-option-label">
+                                    <input type="radio" class="form-check-input" name="opens" value="{{ one.value }}"{% if one == opens %} checked{% endif %}>
+                                    <span><span class="mng-option-title">{{ (key ~ one.value ~ '.title')|trans }}</span><span class="mng-option-text">{{ (key ~ one.value ~ '.text')|trans }}</span></span>
+                                </label>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+                {{ include('organizer/_panel_end.html.twig', with_context: false) }}
+            </form>
+        </div>
+    </details>
+</li>

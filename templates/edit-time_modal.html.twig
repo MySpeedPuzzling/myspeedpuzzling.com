@@ -1,5 +1,7 @@
+{% import '_leave_question.html.twig' as leave_question %}
 <turbo-frame id="modal-frame">
-    <div data-modal-size="modal-xl">
+    <div data-modal-size="modal-xl" {{ leave_question.guard() }}>
+        {{ leave_question.window() }}
         <div class="modal-header">
             <h5 class="modal-title">{{ 'edit_time.title'|trans }}</h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>

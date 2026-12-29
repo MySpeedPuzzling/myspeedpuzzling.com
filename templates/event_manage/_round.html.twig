@@ -3,7 +3,8 @@
     its results stand, the ONE thing to do there by phase - and everything else in its ⋯ menu. Variables: item (EventRound),
     competition (CompetitionEvent), is_main (the page's solid button), back ({return, return_title}), zone (the time zone the
     page names once - a round in another one says its own), screens (optional: the event has displays - the round that
-    waits today gets the way to the message on them).
+    waits today gets the way to the message on them), on_cards (optional: the rounds whose control room the page's host
+    cards lead to - no second button for it in their rows).
 #}
 {% set round = item.round %}
 {% set results = item.results %}
@@ -16,6 +17,9 @@
 {% set waits = item.state and (item.state.needsWork or (item.today and state != 'published')) %}
 {% set enter = online_tools ? path('online_control_room', own) : path('live_results', own) %}
 {% set enter_label = (online_tools ? 'online_rounds.control.title' : 'league_manage.enter_times')|trans %}
+{% set on_card = round.id in on_cards|default([]) %}
+{# Its one button is on the card: on a phone what is left of that part goes, a state worth knowing joins the facts #}
+{% set bare = on_card and waits and state != 'entered' %}
 {% set no_puzzles = round.puzzleCount == 0 and item.toCome %}
 <li class="mng-row mng-row--menu" id="round-{{ round.id }}" data-round="{{ round.id }}">
     {{ include('organizer/_day.html.twig', {day: item.day, today: item.today, year: item.otherYear, week: not item.round.dayKnown}, with_context: false) }}
@@ -35,10 +39,10 @@
                 <li{% if not seated %} class="mng-fact-warn mng-fact-line"{% endif %} data-seating-readiness data-assigned="{{ results.entriesWithTableNumber }}" data-total="{{ results.entriesTotal }}"><a href="{{ path('round_seating', own) }}">{{ seated ? 'event_manage.round.seated'|trans : 'event_manage.round.tables'|trans({'%assigned%': results.entriesWithTableNumber, '%total%': results.entriesTotal}) }}</a></li>
             {% endif %}
             {% if screens|default(false) and waits and item.today %}<li><a href="{{ path('competition_display_control', {competitionId: competition.id, round: round.id}) }}" data-round-screens><i class="bi bi-display me-1" aria-hidden="true"></i>{{ 'event_manage.round.screens'|trans }}</a></li>{% endif %}
-            {% if not waits and not no_puzzles and item.state %}<li class="mng-below-lg">{{ ('event_manage.round.state.' ~ state)|trans }}</li>{% endif %}
+            {% if (not waits and not no_puzzles and item.state) or (bare and item.entries > 0 and state != 'upcoming') %}<li class="mng-below-lg">{{ ('event_manage.round.state.' ~ state)|trans }}</li>{% endif %}
         </ul>
     </div>
-    <div class="mng-row-work{{ waits or no_puzzles ? '' : ' mng-row-work--quiet' }}">
+    <div class="mng-row-work{{ (waits and not bare) or no_puzzles ? '' : ' mng-row-work--quiet' }}">
         <div>
             {%- if no_puzzles -%}
                 {{ include('_label.html.twig', {kind: 'you', label: 'event_manage.round.no_puzzles'|trans}, with_context = false) }}
@@ -53,10 +57,14 @@
         <div class="mng-row-actions">
             {% set named %}<span class="visually-hidden">: {{ round.name }}</span>{% endset %}
             {% if state == 'entered' %}
-                <a href="{{ enter }}" class="mng-quiet" data-turbo="false">{{ enter_label }}{{ named }}</a>
+                {% if not on_card %}
+                    <a href="{{ enter }}" class="mng-quiet" data-turbo="false">{{ enter_label }}{{ named }}</a>
+                {% endif %}
                 <a href="{{ path('results_desk', own) }}" class="{{ weight }}" data-round-main="desk">{{ 'league_manage.night.publish_in_desk'|trans }}{{ named }}</a>
             {% elseif waits %}
-                <a href="{{ enter }}" class="{{ weight }}" data-turbo="false" data-round-main="live">{{ enter_label }}{{ named }}</a>
+                {% if not on_card %}
+                    <a href="{{ enter }}" class="{{ weight }}" data-turbo="false" data-round-main="live">{{ enter_label }}{{ named }}</a>
+                {% endif %}
             {% elseif no_puzzles %}
                 <a href="{{ path('manage_round_puzzles', own) }}" class="{{ weight }}" data-round-main="puzzles">{{ 'event_manage.round.add_puzzles'|trans }}{{ named }}</a>
             {% elseif item.toCome %}

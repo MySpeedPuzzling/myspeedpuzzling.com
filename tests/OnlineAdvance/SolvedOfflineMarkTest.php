@@ -88,12 +88,12 @@ final class SolvedOfflineMarkTest extends WebTestCase
         $wire = [];
 
         foreach ($entries as $row) {
-            $wire[$row->displayName] = $row->jsonSerialize();
+            $wire[(string) $row->name] = $row->jsonSerialize();
         }
 
         self::assertSame($run->startedAt()->format(DATE_ATOM), $wire['Arthur Anonymous']['solvedOfflineAt'] ?? null);
         self::assertArrayNotHasKey('solvedOfflineAt', $wire['Olivia Online']);
-        $csv = self::getContainer()->get(RoundResultsExporter::class)->export($entries, 1000, 'UTC', ExportFormat::Csv);
+        $csv = self::getContainer()->get(RoundResultsExporter::class)->export($entries, 1000, 'UTC', ExportFormat::Csv)->content;
         $lines = explode("\n", trim($csv));
         self::assertStringContainsString(self::LABEL, $lines[0]);
         self::assertCount(1, array_filter($lines, static fn (string $line): bool => str_contains($line, 'Arthur Anonymous') && str_ends_with(trim($line, "\r\""), 'Yes')));
@@ -111,7 +111,7 @@ final class SolvedOfflineMarkTest extends WebTestCase
         $this->database->executeStatement('UPDATE competition_participant_round SET result_solved_offline_at = NULL WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_ANONYMOUS]);
         $page = $this->browser->request('GET', self::RESULTS);
         self::assertCount(0, $page->filter('[data-official-offline], [data-official-offline-legend]'));
-        $csv = self::getContainer()->get(RoundResultsExporter::class)->export(self::getContainer()->get(GetRoundResultEntries::class)->forRound(AdvanceRunScene::ROUND), 1000, 'UTC', ExportFormat::Csv);
+        $csv = self::getContainer()->get(RoundResultsExporter::class)->export(self::getContainer()->get(GetRoundResultEntries::class)->forRound(AdvanceRunScene::ROUND), 1000, 'UTC', ExportFormat::Csv)->content;
         self::assertStringNotContainsString(self::LABEL, $csv);
     }
 

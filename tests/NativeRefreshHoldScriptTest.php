@@ -9,8 +9,8 @@ use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
 /**
- * No pull to refresh in the Android app under an open card or sheet (docs/features/mobile-apps/polish.md "A hasty flick on a
- * sheet"): the app has its answer before the finger comes, and may refresh again however the sheet was closed. The script runs
+ * No pull to refresh in the Android app under an open card, sheet, window, question or photo (docs/features/mobile-apps/polish.md
+ * "A hasty flick on a sheet", "A window's head loaded the page again"): the app has its answer before the finger comes, and may refresh again however the sheet was closed. The script runs
  * in jsdom beside Hotwire's own two listeners (tests/native-refresh-hold-harness.mjs); the race itself is seen on a phone only.
  */
 final class NativeRefreshHoldScriptTest extends TestCase
@@ -41,7 +41,35 @@ final class NativeRefreshHoldScriptTest extends TestCase
         self::assertSame(self::HELD_THEN_FREE, $sheets['filters']);
         self::assertSame(self::HELD_THEN_FREE, $sheets['list'], 'The list behind ⋯');
         self::assertTrue($sheets['dark'], 'A finger on the dark beside the filters');
-        self::assertSame([false, true, false, false], $shared, 'The window from the server is a sheet only as long as its content is one');
+        self::assertSame([true, true, true, true], $shared, 'The window from the server, whatever its content is');
+    }
+
+    public function testEveryWindowHoldsItAndGivesItBackWhicheverWayItGoes(): void
+    {
+        [$windows, $questions, $stacked] = $this->scenarios(['windows', 'questions', 'stacked']);
+        // What the pages mark themselves
+        $own = ['filters', 'lines'];
+
+        self::assertSame([
+            'x' => self::HELD_THEN_FREE,
+            'cancel' => self::HELD_THEN_FREE,
+            'back' => self::HELD_THEN_FREE,
+            'beside' => self::HELD_THEN_FREE,
+            'saved' => self::HELD_THEN_FREE,
+            'wide' => self::HELD_THEN_FREE,
+            'places' => [true, true],
+            // Taken out of the page without a word: [a touch on the page, after it]
+            'taken' => [false, false],
+        ], $windows);
+        self::assertSame([
+            // [held, held under a finger, held after it, free once it is closed, free after a touch on the page]
+            'dialog' => [true, true, true, true, true],
+            'viewer' => [true, true, true, true, true],
+            'left' => [false, false, false, true, true],
+            'marks' => $own,
+        ], $questions);
+        // [window, window over it, question over both, question gone, window over it gone, the last one asks and stays, gone]
+        self::assertSame([[true, true, true, true, true, true, false], false, ['modal-content', ...$own]], $stacked, 'A sheet\'s own content is marked for good (native_sheets.js)');
     }
 
     public function testThePageThatGoesGivesPullToRefreshBack(): void
@@ -72,7 +100,7 @@ final class NativeRefreshHoldScriptTest extends TestCase
     {
         [$others, $onlineEvent, $otherApps] = $this->scenarios(['others', 'onlineEvent', 'otherApps']);
 
-        self::assertSame(['question' => self::NEVER_HELD, 'menu' => self::NEVER_HELD, 'wide' => self::NEVER_HELD], $others, 'No finger closes these');
+        self::assertSame(['menu' => self::NEVER_HELD], $others);
         self::assertSame(['card' => false, 'marks' => [], 'window' => false, 'heard' => []], $onlineEvent, 'The pages of online events stay as they are until 28 February 2027');
         // [closed, the attribute answers the touch as ever, closed by a flick, held on the page]
         self::assertSame(['none' => [false, true, true, false], 'fails' => [false, true, true, false]], $otherApps);

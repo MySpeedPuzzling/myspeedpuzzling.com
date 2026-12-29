@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Value;
 
 use SpeedPuzzling\Web\Entity\Collection;
+use SpeedPuzzling\Web\Exceptions\TooManyPuzzlesSelected;
 use SpeedPuzzling\Web\Results\CollectionOverview;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
  * The puzzles a player selected on one of their collection pages (docs/features/collections/bulk-actions.md) - read
- * from the POST body (`puzzleIds[]`), never the URL: the largest collections hold well over a thousand puzzles.
+ * from the POST body, never the URL (PuzzleSelection).
  */
 readonly final class CollectionSelection
 {
@@ -35,6 +36,8 @@ readonly final class CollectionSelection
      * Null when the page's collection is not one of the player's own.
      *
      * @param array<CollectionOverview> $playerCollections
+     *
+     * @throws TooManyPuzzlesSelected
      */
     public static function fromRequest(
         Request $request,

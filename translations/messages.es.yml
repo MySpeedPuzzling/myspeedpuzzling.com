@@ -10967,6 +10967,8 @@ collection_selection:
     remove_message: "Solo salen de %collection%: tus otras colecciones los conservan."
     remove_submit: "Quitar 1 puzzle|Quitar %count% puzzles"
     nothing_selected: "No hay puzzles seleccionados: marca al menos uno."
+    too_many_title: "Demasiados a la vez"
+    too_many: "Se pueden cambiar como máximo %max% puzzles a la vez. No se ha cambiado nada: selecciona menos y haz el resto después."
     done:
         lent: "1 puzzle prestado a %name%.|%count% puzzles prestados a %name%."
         already_lent: "1 ya estaba prestado.|%count% ya estaban prestados."

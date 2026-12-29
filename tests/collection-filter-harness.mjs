@@ -91,7 +91,7 @@ function card(c, selectable) {
     };
     const rendered = Object.entries(attributes).filter(([, value]) => value !== null && value !== undefined).map(([key, value]) => `${key}="${escape(value)}"`).join(' ');
 
-    return `<div class="col-12" data-collection-filter-target="item" ${rendered}>${selectable ? `<input type="checkbox" value="${c.id}" data-collection-selection-target="checkbox">` : ''}<span>${escape(c.name)}</span></div>`;
+    return `<div class="col-12" data-collection-filter-target="item" ${rendered}>${selectable ? `<input type="checkbox" value="${c.id}" data-collection-selection-target="checkbox" data-action="click->collection-selection#toggle">` : ''}<span>${escape(c.name)}</span></div>`;
 }
 
 // `urlParam`: the name in the address (collections/_filters.html.twig: param)
@@ -122,6 +122,9 @@ const PLACE = `<div class="filter-place" data-collection-filter-target="place">
 
 // `page`: 'visitor' = "Solved by me" + "Solved by the owner" (marked for ?owner_solved), 'owner' = the owner's own
 // "Solved" marked for it, 'stranger' = "Solved by me" only (may not know the owner's solves)
+// What the bar's form sends: every ticked puzzle in one field (Value\PuzzleSelection)
+const posted = () => [...document.querySelectorAll('[data-collection-selection-target="inputs"] input[name="puzzles"]')].flatMap((input) => input.value.split(','));
+
 async function mount(cards, { sortKey = 'collection-sort:abc', selection = false, flex = true, page = null, place = false, query = '', steps = false, sortOptions = ['', 'oldest', 'name', 'pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest'] } = {}) {
     window.history.replaceState(null, '', `/en/collection/1${query}`);
     document.body.innerHTML = '';
@@ -355,7 +358,7 @@ const scenarios = {
         facts.unfiltered = seen();
         facts.countAfter = count();
 
-        const picked = () => [...document.querySelectorAll('[data-collection-selection-target="inputs"] input')].map((input) => input.value).sort();
+        const picked = () => posted().sort();
         const boxCheckbox = () => document.querySelector('.collection-box input');
         boxCheckbox().click();
         facts.ticked = picked();
@@ -415,7 +418,7 @@ const scenarios = {
             facts[name] = {
                 seen: seen(),
                 count: document.querySelector('[data-collection-filter-target="visibleCount"]').textContent,
-                all: [...document.querySelectorAll('[data-collection-selection-target="inputs"] input')].map((input) => input.value).sort(),
+                all: posted().sort(),
                 nothing: !document.querySelector('[data-collection-filter-target="noResults"]').classList.contains('hidden'),
             };
             selection.clear();
@@ -670,12 +673,11 @@ const scenarios = {
             const hidden = this.closest('#list > *');
             return hidden !== null && isHidden(hidden) ? [] : [{}];
         };
-        document.querySelectorAll('[data-collection-selection-target="checkbox"]').forEach((box) => { box.dataset.action = 'click->collection-selection#toggle'; });
         putBox('happy days', ['p2', 'p4']);
         await settle();
 
         const click = (id, shiftKey = false) => document.querySelector(`[data-puzzle-id="${id}"] input`).dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, shiftKey }));
-        const picked = () => [...document.querySelectorAll('[data-collection-selection-target="inputs"] input')].map((input) => input.value).sort();
+        const picked = () => posted().sort();
         const selection = application.getControllerForElementAndIdentifier(root(), 'collection-selection');
         click('p3');
         click('p5', true);
@@ -840,9 +842,7 @@ const scenarios = {
         await mount(cards, { selection: true });
 
         const box = document.querySelector('[data-collection-selection-target="checkbox"]');
-        box.checked = true;
-        box.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-        box.checked = true;
+        box.click();
         await settle();
 
         let moves = 0;
@@ -896,7 +896,7 @@ const scenarios = {
         await settle();
         const afterRemoval = {
             recounts: updates,
-            selected: document.querySelectorAll('[data-collection-selection-target="inputs"] input').length,
+            selected: posted().length,
             barHidden: document.querySelector('[data-collection-selection-target="bar"]').hidden,
             visibleCount: document.querySelector('[data-collection-filter-target="visibleCount"]').textContent,
         };
@@ -927,7 +927,7 @@ const scenarios = {
             };
         };
         const focus = () => document.activeElement?.dataset?.puzzleId ?? document.activeElement?.dataset?.name ?? null;
-        const picked = () => document.querySelectorAll('[data-collection-selection-target="inputs"] input').length;
+        const picked = () => posted().length;
         const result = {};
 
         await mount(names, { selection: true, steps: true });

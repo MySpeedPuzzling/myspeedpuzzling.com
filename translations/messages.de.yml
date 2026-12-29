@@ -10966,6 +10966,8 @@ collection_selection:
     remove_message: "Sie verschwinden nur aus %collection% - deine anderen Sammlungen behalten sie."
     remove_submit: "1 Puzzle entfernen|%count% Puzzles entfernen"
     nothing_selected: "Keine Puzzles ausgewählt - hake mindestens eines an."
+    too_many_title: "Zu viele auf einmal"
+    too_many: "Es lassen sich höchstens %max% Puzzles auf einmal ändern. Es wurde nichts geändert - wähle weniger aus und mach dann den Rest."
     done:
         lent: "1 Puzzle an %name% verliehen.|%count% Puzzles an %name% verliehen."
         already_lent: "1 war schon verliehen.|%count% waren schon verliehen."

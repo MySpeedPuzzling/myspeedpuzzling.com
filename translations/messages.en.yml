@@ -11300,6 +11300,8 @@ collection_selection:
     remove_message: "They leave %collection% only - your other collections keep them."
     remove_submit: "Remove 1 puzzle|Remove %count% puzzles"
     nothing_selected: "No puzzles selected - tick at least one."
+    too_many_title: "Too many at once"
+    too_many: "At most %max% puzzles can be changed at once. Nothing was changed - select fewer, then do the rest."
     done:
         lent: "1 puzzle lent to %name%.|%count% puzzles lent to %name%."
         already_lent: "1 was already lent out.|%count% were already lent out."

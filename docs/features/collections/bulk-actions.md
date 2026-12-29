@@ -25,7 +25,15 @@ batch with a puzzle already in the target.
 ## Sizes (production, 2026-10-08)
 
 2,429 collections with items: median 7 puzzles, p90 99, p99 432, largest 1,347. The page renders every card, so
-"Select all" on the largest one posts ~1,350 ids (~50 KB body). `CollectionSelection::MAX_PUZZLES` = 2,000.
+"Select all" on the largest one posts ~1,350 ids (~50 KB body).
+
+**All ids travel in one field** (`puzzles`, comma separated, `templates/puzzle_selection/_ids.html.twig`). A field per puzzle
+(`puzzleIds[]`, until 2026-12-29) was cut by PHP itself: it reads 1,000 fields of a form (`max_input_vars`) and drops the
+rest without a word, so of a longer selection only 999 puzzles were moved. One request changes at most
+`PuzzleSelection::MAX_PUZZLES` = 5,000; more is refused before anything is read or written
+(`TooManyPuzzlesSelected`, `TooManyPuzzlesSelectedSubscriber`: the window says that nothing was changed), never cut.
+A page opened before the change still sends the old fields: up to 900 of them are read, more are refused the same way.
+Guard: `WholeSelectionArrivesTest`, whose bodies go through PHP's own reading - the test browser alone would not notice.
 
 ## How it works
 
@@ -37,10 +45,11 @@ batch with a puzzle already in the target.
   `collection_selection_controller.js`:
   - first tick shows the bar ("N selected", plural from `browser_translation()`); while anything is selected a tap on
     a card toggles it instead of following its links, and the card menus are hidden (one action at a time);
+  - what is ticked is kept as ids, so one tap touches one card and not every card of a long list;
   - shift-click selects a range; Esc clears (not while a modal is open);
   - "Select all" picks every card that matches the filters, also those that wait behind "Show 50 more"
     (`assets/rows_in_steps.js`: 50 rows show at first) - the bar and the question name the number; selected cards hidden by a later filter stay selected;
-  - the bar is a form: Move / Copy / Remove post `puzzleIds[]` (+ stateless CSRF `collection_selection`) into
+  - the bar is a form: Move / Copy / Remove post the ids (+ stateless CSRF `collection_selection`) into
     `modal-frame`; after a successful modal submit (`data-collection-selection-form`) the selection is cleared.
   - Phones: the bar spans the screen; Select all, Copy, Lend and Remove sit behind ⋯.
   - **The bar is a form outside the modal frame** that targets it. Turbo fires that submission's fetch events on the
@@ -112,7 +121,7 @@ Every action keeps the collection rules: one request, one message, stale ids ski
 Sell/swap messages run the single handlers per listing, so buyers in a conversation get the same system messages.
 
 How it works:
-- `Value\PuzzleSelection` reads the ids (`puzzleIds[]`, `MAX_PUZZLES`, CSRF id `collection_selection`, shared with
+- `Value\PuzzleSelection` reads the ids (`FIELD`, `MAX_PUZZLES`, CSRF id `collection_selection`, shared with
   collections - `CollectionSelection` uses it). `Value\PuzzleList` = the four lists (URL segment, page route, card id
   prefix + count/container ids + empty state for the streams); `Value\PuzzleListSelectionAction` = remove / sold /
   reserve / unreserve / return (which list has which, which asks first, which takes cards off).

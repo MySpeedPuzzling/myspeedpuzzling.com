@@ -48,6 +48,11 @@ class GuestRegistration
     #[Column(length: 64, unique: true, nullable: true)]
     public null|string $tokenHash = null;
 
+    /** Ticked in the form (CompetitionParticipant::$privacyTickedAt), until the confirmation */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $privacyTickedAt = null;
+
     public function __construct(
         #[Id]
         #[Immutable]

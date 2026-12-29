@@ -89,6 +89,19 @@ class Competition implements EntityWithEvents
     public bool $registrationWithoutAccount = false;
 
     /**
+     * The organiser's own words about what they do with the data, or the address of a page with them (registration.md
+     * "Who gets my data?") - null = only the site's own lines are shown
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::TEXT, nullable: true)]
+    public null|string $registrationPrivacyText = null;
+
+    /** Whoever registers ticks that they have read it - only together with a text: asksForPrivacyTick() */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(options: ['default' => false])]
+    public bool $registrationPrivacyTick = false;
+
+    /**
      * Competitor pages & QR (docs/features/competitions-management/toolkit/B-qr-competitor-page.md §2) - the defaults
      * are the behaviour before the toolkit; changeCompetitorPageSettings() / competitorPageSettings().
      */

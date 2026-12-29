@@ -122,6 +122,14 @@ class CompetitionParticipant
     #[Column(length: ParticipantEmail::MAX_LENGTH, nullable: true)]
     public null|string $email = null;
 
+    /**
+     * When the person ticked at the registration that they have read the organiser's privacy text (registration.md "Who
+     * gets my data?") - null = they were not asked
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $privacyTickedAt = null;
+
     /** The last claim invitation sent to the person (SendParticipantClaimInvitations) */
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]

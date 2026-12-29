@@ -9,6 +9,8 @@ use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
+use SpeedPuzzling\Web\Exceptions\SuggestionWaitsAlready;
+use SpeedPuzzling\Web\Exceptions\TooManyWaitingSuggestions;
 use SpeedPuzzling\Web\FormData\ProposePuzzleChangesFormData;
 use SpeedPuzzling\Web\FormData\ReportDuplicatePuzzleFormData;
 use SpeedPuzzling\Web\FormType\ProposePuzzleChangesFormType;
@@ -20,6 +22,7 @@ use SpeedPuzzling\Web\Query\GetPuzzleRecord;
 use SpeedPuzzling\Web\Results\PuzzleRecord;
 use SpeedPuzzling\Web\Services\ArtistProposals;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\WaitingSuggestionWords;
 use SpeedPuzzling\Web\Value\ArtistChoices;
 use SpeedPuzzling\Web\Value\ChangeRequestArtists;
 use SpeedPuzzling\Web\Value\BrandCodeList;
@@ -30,6 +33,7 @@ use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -47,6 +51,7 @@ final class ProposeChangesController extends AbstractController
         private readonly SecretPuzzleAccess $secretPuzzleAccess,
         private readonly FormPhotoStash $formPhotoStash,
         private readonly ArtistProposals $artistProposals,
+        private readonly WaitingSuggestionWords $waitingSuggestionWords,
     ) {
     }
 
@@ -75,10 +80,10 @@ final class ProposeChangesController extends AbstractController
 
         $puzzle = $this->getPuzzleOverview->byId($puzzleId);
 
-        // A field a pending proposal changes waits for its review (GetPendingPuzzleProposals::locks()) - the form shows
-        // it locked, the others stay editable. Names are proposed meanwhile too: they apply as a diff. While a duplicate
-        // report waits the form says so and stays open - a merge takes the suggestion along
+        // What waits for a moderator already is shown under its field, every field stays open; while a duplicate report
+        // waits the form says so - a merge takes the suggestion along
         $locks = $this->getPendingPuzzleProposals->locks($puzzleId);
+        $answer = null;
 
         // Every name with its language - the overview has the names, not the main title's language
         $record = $this->getPuzzleRecord->byId($puzzleId) ?? throw new PuzzleNotFound();
@@ -133,36 +138,27 @@ final class ProposeChangesController extends AbstractController
             $proposesPicture = $formData->photo !== null || ($puzzle->puzzleImage !== null && $formData->turnOfCurrentPicture() !== null);
 
             // The codes compared in their canonical form - the inputs show them as displayed (a UPC with its 12th digit)
-            $changedFields = array_keys(array_filter([
-                PuzzleProposalField::Manufacturer->value => $formData->brand !== $puzzle->manufacturerId,
-                PuzzleProposalField::PiecesCount->value => $formData->piecesCount !== $puzzle->piecesCount,
-                PuzzleProposalField::Ean->value => $formData->eanList()->toStored() !== EanList::fromStored($puzzle->puzzleEan)->toStored(),
-                PuzzleProposalField::IdentificationNumber->value => $formData->brandCodeList()->toStored() !== BrandCodeList::fromStored($puzzle->puzzleIdentificationNumber)->toStored(),
-                PuzzleProposalField::Image->value => $proposesPicture,
-                PuzzleProposalField::EanAbsent->value => $formData->eanAbsent && $record->eanAbsent === false,
-                PuzzleProposalField::Artists->value => $artistsChanged,
-            ]));
-            $changedFields = array_map(PuzzleProposalField::from(...), $changedFields);
-            $otherChanges = $changedFields !== [];
+            $otherChanges = $formData->brand !== $puzzle->manufacturerId
+                || $formData->piecesCount !== $puzzle->piecesCount
+                || $formData->eanList()->toStored() !== EanList::fromStored($puzzle->puzzleEan)->toStored()
+                || $formData->brandCodeList()->toStored() !== BrandCodeList::fromStored($puzzle->puzzleIdentificationNumber)->toStored()
+                || $proposesPicture
+                || ($formData->eanAbsent && $record->eanAbsent === false)
+                || $artistsChanged;
 
             // Check if any values actually changed
             $hasChanges = $proposedName !== $record->name || $namesChanged || $otherChanges;
 
-            // A field another pending proposal changes (filed since the form was opened, or a locked field sent anyway)
-            // waits for its review. The form comes back with everything else typed (the photo kept) and the locked
-            // fields shown as the puzzle has them, so sending it again files the rest
-            $refusedFields = $locks->lockedAmong($changedFields);
-
             // A refused artist has its field error already - the form comes back with everything typed
-            if ($refusedFields !== []) {
-                $proposeForm->addError(new FormError($this->translator->trans('puzzle_report.flash.pending_proposal_fields', [
-                    '%fields%' => implode(', ', array_map(
-                        fn (PuzzleProposalField $field): string => $this->translator->trans($field->formLabel()),
-                        $refusedFields,
-                    )),
-                ])));
-            } elseif ($artistsRefused === false) {
-                return $this->submit($request, $formData, $puzzleId, $loggedPlayer->playerId, $record, $hasChanges, $namesChanged, $artistsChanged, $restoredPhotos);
+            if ($artistsRefused === false) {
+                try {
+                    return $this->submit($request, $formData, $puzzleId, $loggedPlayer->playerId, $record, $hasChanges, $namesChanged, $artistsChanged, $restoredPhotos);
+                } catch (SuggestionWaitsAlready $exception) {
+                    // Nothing to correct - somebody, or they themselves, suggested the same. What they typed stays
+                    $answer = $this->translator->trans('puzzle_report.waiting.already', ['%value%' => $this->waitingSuggestionWords->line($exception->values)]);
+                } catch (TooManyWaitingSuggestions) {
+                    $answer = $this->translator->trans('puzzle_report.waiting.too_many', ['%count%' => TooManyWaitingSuggestions::MAX]);
+                }
             }
         }
 
@@ -175,11 +171,14 @@ final class ProposeChangesController extends AbstractController
             // The puzzle page asks for one thing: the form opens at its field
             'opens_at' => in_array($request->query->getString('field'), ['ean', 'photo'], true) ? $request->query->getString('field') : null,
             'locks' => $locks,
+            'suggestions' => $this->waitingSuggestionWords->forForm($locks, $loggedPlayer->playerId),
+            // Not filed, and nothing is wrong with the form
+            'answer' => $answer,
             'kept_photos' => $this->formPhotoStash->keep($proposeForm, $restoredPhotos, $loggedPlayer->playerId),
         ];
 
         // Determine if form has validation errors (for proper Turbo handling)
-        $hasErrors = $proposeForm->isSubmitted() && !$proposeForm->isValid();
+        $hasErrors = $answer !== null || ($proposeForm->isSubmitted() && !$proposeForm->isValid());
 
         $statusCode = $hasErrors ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK;
 
@@ -194,6 +193,9 @@ final class ProposeChangesController extends AbstractController
 
     /**
      * A valid proposal: filed - or "nothing changed" when it changes nothing.
+     *
+     * @throws SuggestionWaitsAlready
+     * @throws TooManyWaitingSuggestions
      *
      * @param array<string, null|string> $restoredPhotos
      */
@@ -227,7 +229,7 @@ final class ProposeChangesController extends AbstractController
             return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);
         }
 
-        $this->messageBus->dispatch(new SubmitPuzzleChangeRequest(
+        $envelope = $this->messageBus->dispatch(new SubmitPuzzleChangeRequest(
             changeRequestId: Uuid::uuid7()->toString(),
             puzzleId: $puzzleId,
             reporterId: $playerId,
@@ -249,20 +251,28 @@ final class ProposeChangesController extends AbstractController
 
         $this->formPhotoStash->forget($restoredPhotos, $playerId);
 
+        /** @var list<PuzzleProposalField> $waitedAlready */
+        $waitedAlready = $envelope->last(HandledStamp::class)?->getResult() ?? [];
+        $message = $this->translator->trans('puzzle_report.flash.changes_submitted');
+
+        if ($waitedAlready !== []) {
+            $message .= ' ' . $this->translator->trans('puzzle_report.waiting.rest_filed', ['%fields%' => $this->waitingSuggestionWords->labels($waitedAlready)]);
+        }
+
         // From the window only: the full page answered with a stream stays on its form (.claude/rules/frontend.md)
         if ($request->headers->get('Turbo-Frame') === 'modal-frame' && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
             $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
             return $this->render('puzzle-report/_stream.html.twig', [
                 'puzzle_id' => $puzzleId,
-                'message' => $this->translator->trans('puzzle_report.flash.changes_submitted'),
+                'message' => $message,
                 'mark_improvement_row' => true,
                 'proposed_ean' => $formData->eanList()->isEmpty() === false,
                 'proposed_image' => $formData->photo !== null || $formData->turnOfCurrentPicture() !== null,
             ]);
         }
 
-        $this->addFlash('success', $this->translator->trans('puzzle_report.flash.changes_submitted'));
+        $this->addFlash('success', $message);
 
         return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);
     }

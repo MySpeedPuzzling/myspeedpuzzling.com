@@ -258,44 +258,138 @@ final class ProposeChangesControllerTest extends WebTestCase
         self::assertSame(2, $this->changeRequestCount());
     }
 
-    public function testAFieldAnotherWaitingProposalChangesIsRefusedTheRestIsFiled(): void
+    public function testAnotherValueForAWaitingFieldIsFiledTheSameOneIsLeftOut(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-        $url = '/en/puzzle/' . PuzzleFixture::PUZZLE_1000_03 . '/suggest-change';
 
-        $crawler = $browser->request('GET', $url);
+        // Somebody else suggests the pieces and a brand code
+        $this->propose(piecesCount: 1500, brandCodes: BrandCodeList::fromStored('RB-8'));
+
+        // What waits stands under its field, which stays open - never who suggested it
+        $crawler = $browser->request('GET', self::URL);
+        self::assertSame('Waiting for review: 1500', trim($crawler->filter('#waiting-piecesCount .cut-text-words')->text()));
+        self::assertSame('Waiting for review: RB-8', trim($crawler->filter('#waiting-identificationNumber .cut-text-words')->text()));
+        self::assertCount(0, $crawler->filter('#waiting-ean > *'));
+        self::assertCount(0, $crawler->filter('[data-testid="own-waiting-value"]'));
+        self::assertSelectorNotExists('a[href*="' . PlayerFixture::PLAYER_PRIVATE . '"]');
+
+        // The same brand code and another number of pieces: only the pieces are filed, and the player reads it
         $form = $crawler->filter('form[name="propose_puzzle_changes_form"]')->form();
-
-        // Somebody proposes the pieces while the player edits
-        $puzzle = self::getContainer()->get(PuzzleRepository::class)->get(PuzzleFixture::PUZZLE_1000_03);
-        $piecesBefore = $puzzle->piecesCount;
-        $this->proposePieces(1500);
-
         $form['propose_puzzle_changes_form[piecesCount]'] = '2000';
         $form['propose_puzzle_changes_form[brandCodes][0]'] = 'RB-8';
+        $browser->submit($form);
+        self::assertResponseRedirects('/en/puzzle/' . PuzzleFixture::PUZZLE_1000_03);
+        self::assertStringContainsString('Already waiting, so not sent again: Brand code.', $browser->followRedirect()->filter('body')->text());
+
+        self::assertSame(
+            ['proposed_pieces_count' => 2000, 'proposed_identification_number' => null],
+            self::getContainer()->get(Connection::class)->fetchAssociative(
+                'SELECT proposed_pieces_count, proposed_identification_number FROM puzzle_change_request WHERE puzzle_id = :puzzleId AND reporter_id = :playerId',
+                ['puzzleId' => PuzzleFixture::PUZZLE_1000_03, 'playerId' => PlayerFixture::PLAYER_REGULAR],
+            ),
+        );
+        self::assertSame(2, $this->changeRequestCount());
+    }
+
+    public function testWhatWaitsAlreadyIsNotFiledAgainAndTheFormSaysSo(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $this->proposePieces(1500);
+
+        foreach ([[], ['HTTP_TURBO_FRAME' => 'modal-frame']] as $server) {
+            $form = $browser->request('GET', self::URL)->filter('form[name="propose_puzzle_changes_form"]')->form();
+            $form['propose_puzzle_changes_form[piecesCount]'] = '1500';
+            $crawler = $browser->submit($form, serverParameters: $server);
+
+            // Never 200: Turbo throws such an answer to a form away
+            self::assertResponseStatusCodeSame(422);
+            // Brought into view: the button that sent it is at the end of a long form
+            self::assertStringContainsString('This is waiting for review already: 1500.', $crawler->filter('#propose-pane [role="status"][data-controller="opens-here"]')->text());
+            self::assertSame('1500', $crawler->filter('input[name="propose_puzzle_changes_form[piecesCount]"]')->attr('value'), 'What was typed stays');
+        }
+
+        self::assertSame(1, $this->changeRequestCount());
+    }
+
+    public function testMoreThanFiveWaitingSuggestionsAreRefusedKindly(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        foreach (range(1, 5) as $number) {
+            self::proposeOtherName(PuzzleFixture::PUZZLE_1000_03, PlayerFixture::PLAYER_REGULAR, 'Name ' . $number, null);
+        }
+
+        $form = $browser->request('GET', self::URL)->filter('form[name="propose_puzzle_changes_form"]')->form();
+        $form['propose_puzzle_changes_form[piecesCount]'] = '1500';
         $crawler = $browser->submit($form);
 
-        // The form comes back with the reason, the rest of what was typed, and the pieces as the puzzle has them
         self::assertResponseStatusCodeSame(422);
-        self::assertSame(1, $this->changeRequestCount(), 'Nothing filed yet');
-        self::assertSelectorTextContains('form[name="propose_puzzle_changes_form"]', 'Another suggestion for Pieces Count is waiting for review');
-        self::assertSelectorTextContains('form[name="propose_puzzle_changes_form"]', 'Waiting for review: 1500');
-        self::assertSame('RB-8', $crawler->filter('input[name="propose_puzzle_changes_form[brandCodes][0]"]')->attr('value'));
-        self::assertSame((string) $piecesBefore, $crawler->filter('input[name="propose_puzzle_changes_form[piecesCount]"]')->attr('value'));
-        self::assertSame('hidden', $crawler->filter('input[name="propose_puzzle_changes_form[piecesCount]"]')->attr('type'));
+        self::assertStringContainsString('5 of your suggestions for this puzzle are waiting for review.', $crawler->filter('#propose-pane')->text());
+        self::assertSame(5, $this->changeRequestCount());
+    }
 
-        // Sent again as it came back: the brand code is filed next to the waiting pieces
-        $browser->submit($crawler->filter('form[name="propose_puzzle_changes_form"]')->form());
-        self::assertResponseRedirects('/en/puzzle/' . PuzzleFixture::PUZZLE_1000_03);
-        self::assertSame(2, $this->changeRequestCount());
+    public function testThePlayerTakesTheirOwnSuggestionBack(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $this->proposePieces(1500);
+        $own = self::proposeOtherName(PuzzleFixture::PUZZLE_1000_03, PlayerFixture::PLAYER_REGULAR, 'Moja <b>nazwa</b>', 'pl');
 
-        // The form opens with both locked, the EAN and the photo still editable
-        $crawler = $browser->request('GET', $url);
+        // Their own reads as theirs, with the way back; the other one's has none
+        $crawler = $browser->request('GET', self::URL);
+        self::assertStringContainsString('You suggested Moja <b>nazwa</b> (Polish), it waits for review.', $crawler->filter('#waiting-names [data-testid="own-waiting-value"]')->text());
+        self::assertSame('take-back-' . $own, $crawler->filter('#waiting-names button')->attr('form'));
+        self::assertCount(0, $crawler->filter('#waiting-piecesCount button[type="submit"]'));
+
+        $form = $crawler->filter('#take-back-' . $own);
+        self::assertCount(1, $form);
+        // One thing: nothing else goes with it. "Cancel" would read as cancelling the suggestion
+        self::assertSame('Take your suggestion back?', $form->attr('data-turbo-confirm'));
+        self::assertSame('Keep it', $form->attr('data-question-no-words'));
+        $url = (string) $form->attr('action');
+        $token = ['_token' => $form->filter('input[name="_token"]')->attr('value')];
+
+        // In place: the lines as they are now and the message, the rest of the form untouched
+        $browser->request('POST', $url, $token, server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html']);
         self::assertResponseIsSuccessful();
-        self::assertCount(2, $crawler->filter('[data-locked-field]'));
-        self::assertSame('text', $crawler->filter('input[name="propose_puzzle_changes_form[eans][0]"]')->attr('type'));
-        self::assertCount(1, $crawler->filter('input[name="propose_puzzle_changes_form[photo]"]'));
+        $answer = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('target="waiting-names"', $answer);
+        self::assertStringContainsString('Your suggestion is taken back.', $answer);
+        self::assertStringContainsString('Waiting for review: 1500', $answer);
+        self::assertStringNotContainsString('nazwa', $answer);
+
+        self::assertSame(['status' => 'outdated', 'outdated_reason' => 'withdrawn'], self::getContainer()->get(Connection::class)->fetchAssociative(
+            'SELECT status, outdated_reason FROM puzzle_change_request WHERE id = :id',
+            ['id' => $own],
+        ));
+
+        // Twice (another tab), without JavaScript: said, not an error page
+        $browser->request('POST', $url, $token);
+        self::assertResponseRedirects(self::URL);
+        self::assertStringContainsString('it can no longer be taken back', $browser->followRedirect()->filter('body')->text());
+    }
+
+    public function testTakingBackNeedsTheTokenAndTheirOwnSuggestion(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $own = self::proposeOtherName(PuzzleFixture::PUZZLE_1000_03, PlayerFixture::PLAYER_REGULAR, 'Moja nazwa', 'pl');
+        $foreign = self::proposeOtherName(PuzzleFixture::PUZZLE_1000_03, PlayerFixture::PLAYER_PRIVATE, 'Il mio nome', 'it');
+        $token = $browser->request('GET', self::URL)->filter('#take-back-' . $own . ' input[name="_token"]')->attr('value');
+
+        $browser->request('POST', self::URL . '/' . $own . '/take-back');
+        self::assertResponseStatusCodeSame(403);
+
+        $browser->request('POST', self::URL . '/' . $foreign . '/take-back', ['_token' => $token]);
+        self::assertResponseStatusCodeSame(404);
+
+        self::assertSame(2, self::getContainer()->get(Connection::class)->fetchOne(
+            "SELECT COUNT(*) FROM puzzle_change_request WHERE puzzle_id = :id AND status = 'pending'",
+            ['id' => PuzzleFixture::PUZZLE_1000_03],
+        ));
     }
 
     public function testNamesAreFiledWhileTheirFieldsWait(): void
@@ -330,7 +424,9 @@ final class ProposeChangesControllerTest extends WebTestCase
             self::assertStringContainsString('We are checking whether this is the same puzzle as Puzzle 1.', $notice->text());
             self::assertSame('/en/puzzle/' . PuzzleFixture::PUZZLE_500_01, $notice->filter('a')->attr('href'));
             self::assertSame('_top', $notice->filter('a')->attr('data-turbo-frame'));
-            self::assertCount(1, $crawler->filter('[data-locked-field]'), 'Only the picture waits');
+            self::assertCount(2, $crawler->filter('[data-testid="own-waiting-value"]'), 'Their picture and their name wait');
+            self::assertCount(0, $crawler->filter('[data-testid="waiting-value"]'));
+            self::assertStringContainsString('You suggested a new photo', $crawler->filter('#waiting-image')->text());
         }
 
         // The wish it was built for: another name while the report waits - and the pieces in the same go
@@ -360,7 +456,7 @@ final class ProposeChangesControllerTest extends WebTestCase
         self::assertSelectorNotExists('#propose-pane [data-testid="reported-same"]');
     }
 
-    public function testTheFormOpensForTheNamesWhileEveryOtherFieldWaits(): void
+    public function testEveryFieldStaysOpenWhileAllOfThemWait(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
@@ -377,10 +473,13 @@ final class ProposeChangesControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', self::URL);
         self::assertResponseIsSuccessful();
-        self::assertGreaterThan(4, $crawler->filter('[data-locked-field]')->count());
+        self::assertCount(6, $crawler->filter('[data-testid="waiting-value"]'));
+        self::assertStringContainsString('Waiting for review: 4005555011897', $crawler->filter('#waiting-ean')->text());
 
         $form = $crawler->filter('form[name="propose_puzzle_changes_form"]')->form();
         $form['propose_puzzle_changes_form[names][name]'] = 'Puzzle 8 - corrected name';
+        $form['propose_puzzle_changes_form[piecesCount]'] = '2000';
+        $form['propose_puzzle_changes_form[eans][0]'] = '4005556123452';
         $browser->submit($form);
         self::assertResponseRedirects('/en/puzzle/' . PuzzleFixture::PUZZLE_1000_03);
         self::assertSame(2, $this->changeRequestCount());
@@ -448,10 +547,10 @@ final class ProposeChangesControllerTest extends WebTestCase
             ['id' => null, 'name' => 'Hana Vodovková'],
         ], json_decode($proposed, true));
 
-        // Waiting for review now: shown read-only, the picker gone
+        // Waiting for review now, and the picker stays
         $crawler = $browser->request('GET', $url);
-        self::assertSelectorNotExists('select[name="propose_puzzle_changes_form[artists][]"]');
-        self::assertStringContainsString('Waiting for review: Milo Inkwell, Hana Vodovková', $crawler->filter('form[name="propose_puzzle_changes_form"]')->text());
+        self::assertSelectorExists('select[name="propose_puzzle_changes_form[artists][]"]');
+        self::assertStringContainsString('You suggested Milo Inkwell, Hana Vodovková, it waits for review.', $crawler->filter('#waiting-artists')->text());
     }
 
     public function testAFormWithoutTheArtistsFieldProposesNoArtists(): void
@@ -545,9 +644,9 @@ final class ProposeChangesControllerTest extends WebTestCase
         self::assertEqualsWithDelta(0.75, $row['proposed_image_ratio'], 0.01);
         self::assertSame('sideways.jpg', $row['original_image']);
 
-        // It waits for its review - no second turn meanwhile
+        // It waits for its review, as their own
         $browser->request('GET', self::URL);
-        self::assertSelectorNotExists('[data-controller="picture-turn"]');
+        self::assertSelectorTextContains('#waiting-image', 'You suggested a new photo, it waits for review.');
     }
 
     private function boxPhoto(): string

@@ -34,7 +34,7 @@
                         <span class="badge bg-secondary">Approved - proposal not applied</span>
                     {% endif %}
                 {% elseif request.status.value == 'outdated' %}
-                    <span class="badge bg-secondary">Already done</span>
+                    <span class="badge bg-secondary">{{ request.outdatedReason and request.outdatedReason.value == 'withdrawn' ? 'Taken back' : 'Already done' }}</span>
                 {% else %}
                     <span class="badge bg-danger">Rejected</span>
                 {% endif %}
@@ -83,7 +83,11 @@
 
             {% if request.status.value == 'outdated' %}
                 <div class="alert alert-secondary small text-break" data-role="outdated">
-                    Closed without a review: the puzzle already had every value it proposes - another proposal, an edit or a merge did it.
+                    {% if request.outdatedReason and request.outdatedReason.value == 'withdrawn' %}
+                        Closed without a review: the player took it back.
+                    {% else %}
+                        Closed without a review: the puzzle already had every value it proposes - another proposal, an edit or a merge did it.
+                    {% endif %}
                 </div>
             {% endif %}
 
@@ -97,7 +101,7 @@
             {% endif %}
 
             {% if pending and (other_pending_proposals|default([])) is not empty %}
-                {# Several proposals may wait at once, each changing other fields - approving this one keeps the rest #}
+                {# Several proposals may wait at once - one for the same field stands beside this one's on its card (OtherProposal) #}
                 <div class="alert alert-info small text-break" data-role="other-pending-proposals">
                     <strong>Also waiting for this puzzle:</strong>
                     <ul class="mb-1">
@@ -181,7 +185,7 @@
                     </div>
                     <div class="card-body px-3 px-md-4">
                         {% if request.status.value == 'outdated' %}
-                            Closed automatically
+                            {{ request.outdatedReason and request.outdatedReason.value == 'withdrawn' ? 'Taken back by the player' : 'Closed automatically' }}
                         {% elseif request.reviewerName %}
                             Reviewed by: {{ request.reviewerName }}
                         {% endif %}
@@ -216,12 +220,13 @@
                 <div class="modal-body">
                     <div class="mb-3">
                         <label for="rejectionReason" class="form-label">Rejection Reason</label>
+                        {# Another one went in first: nobody was wrong, so the reason is ready #}
                         <textarea class="form-control"
                                   id="rejectionReason"
                                   name="rejection_reason"
                                   rows="3"
                                   required
-                                  placeholder="Explain why this change request is being rejected..."></textarea>
+                                  placeholder="Explain why this change request is being rejected...">{{ request.changedSinceProposed() is not empty ? 'Thank you - another suggestion for this went in.' }}</textarea>
                     </div>
                 </div>
                 <div class="modal-footer">

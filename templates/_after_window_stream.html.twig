@@ -1,0 +1,8 @@
+{#
+    What an answer changes on the page, once its window has gone (assets/after_window.js): the window closes, then the rows
+    leave, the bar and the message follow - never all at once behind a window that still stands there. The first stream of the
+    answer closes the window (_modal_close_stream.html.twig).
+
+    streams: the streams, ready (Twig markup of our own templates)
+#}
+<turbo-stream action="after_window"><template>{{ streams }}</template></turbo-stream>

@@ -77,6 +77,8 @@ readonly final class SendOnlineJoinLinkEmailHandler
                 'eventName' => $competition->name,
                 'roundName' => $round->name,
                 'roundStartsAt' => $round->startsAt,
+                // Joined after the start, or once it is over to solve it offline: no "which starts"
+                'started' => $round->startsAt <= $this->clock->now(),
                 'roundTimezone' => $round->displayTimezone(),
                 'competeUrl' => $this->urlGenerator->generate('compete_link', ['token' => $token], UrlGeneratorInterface::ABSOLUTE_URL),
             ]);

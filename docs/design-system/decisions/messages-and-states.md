@@ -141,3 +141,13 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 ### Difficulty for people without a membership (23 December, live)
 
 - **What:** not shown in lists. **Why this one:** reason not recorded; we had suggested it.
+
+### What waits for review, under its field (29 December, being built)
+
+- **What:** every field of "Suggest a change" stays open; under it a small line "Waiting for review: 1500" (`.waiting-value`),
+  one's own with "Take it back" behind the sentence. A long value stops after two lines with "Show more" (`.cut-text`, the
+  same as a comment on a collection's puzzle).
+- **The problem:** the field was locked, so a player who knew better could not say so and had to wait for weeks.
+- **Why this one:** a player asked for it and Jan wants it: the moderator decides between two values, not the first one who came.
+- **Turned down:** the name of who suggested it (nobody should feel corrected by a person); the photo itself (nobody
+  approved it yet); a link to a list of what waits (the value stands there already).

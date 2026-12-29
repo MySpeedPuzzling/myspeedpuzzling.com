@@ -1,0 +1,5 @@
+{#
+    Many rows of one list leave in one go (assets/after_window.js). The ids stand in an attribute of their own: a selector of a
+    thousand ids would be tried on every element of the page. Expects: page_context, puzzle_ids (not empty)
+#}
+<turbo-stream action="leave_together" rows="{% for puzzle_id in puzzle_ids %}library-{{ page_context }}-{{ puzzle_id }}{{ loop.last ? '' : ' ' }}{% endfor %}"></turbo-stream>

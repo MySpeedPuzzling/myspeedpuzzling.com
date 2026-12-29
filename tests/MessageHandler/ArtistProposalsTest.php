@@ -62,7 +62,7 @@ final class ArtistProposalsTest extends KernelTestCase
         $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
     }
 
-    public function testAnExistingArtistIsProposedByIdAndLocksTheField(): void
+    public function testAnExistingArtistIsProposedByIdAndWaits(): void
     {
         $changeRequestId = $this->propose(self::PUZZLE, [ArtistFixture::ARTIST_CLARA]);
 
@@ -73,9 +73,8 @@ final class ArtistProposalsTest extends KernelTestCase
         self::assertFalse($changeRequest->nothingLeftToApply());
 
         $locks = self::getContainer()->get(GetPendingPuzzleProposals::class)->locks(self::PUZZLE);
-        self::assertTrue($locks->isLocked(PuzzleProposalField::Artists));
-        self::assertSame(ArtistFixture::ARTIST_CLARA_NAME, $locks->waitingFor(PuzzleProposalField::Artists)?->proposedValue);
-        self::assertFalse($locks->isLocked(PuzzleProposalField::Ean));
+        self::assertSame([ArtistFixture::ARTIST_CLARA_NAME], $locks->waitingFor(PuzzleProposalField::Artists)[0]->value->added);
+        self::assertSame([], $locks->waitingFor(PuzzleProposalField::Ean));
 
         $pending = self::getContainer()->get(GetPendingPuzzleProposals::class)->forPuzzle(self::PUZZLE, null);
         self::assertCount(1, $pending);
@@ -119,7 +118,7 @@ final class ArtistProposalsTest extends KernelTestCase
             $changeRequest->originalArtists,
         );
         self::assertSame([PuzzleProposalField::Name], $changeRequest->proposedChanges()->changedFields());
-        self::assertFalse(self::getContainer()->get(GetPendingPuzzleProposals::class)->locks(self::PUZZLE_WITH_ARTISTS)->isLocked(PuzzleProposalField::Artists));
+        self::assertSame([], self::getContainer()->get(GetPendingPuzzleProposals::class)->locks(self::PUZZLE_WITH_ARTISTS)->waitingFor(PuzzleProposalField::Artists));
     }
 
     public function testAnotherOrderIsAProposal(): void
@@ -200,7 +199,7 @@ final class ArtistProposalsTest extends KernelTestCase
         $changeRequest = $this->changeRequest($changeRequestId);
         self::assertSame([], $changeRequest->proposedArtists);
         self::assertSame([PuzzleProposalField::Artists], $changeRequest->proposedChanges()->changedFields());
-        self::assertSame('', self::getContainer()->get(GetPendingPuzzleProposals::class)->locks(self::PUZZLE_WITH_ARTISTS)->waitingFor(PuzzleProposalField::Artists)?->proposedValue);
+        self::assertSame([], self::getContainer()->get(GetPendingPuzzleProposals::class)->locks(self::PUZZLE_WITH_ARTISTS)->waitingFor(PuzzleProposalField::Artists)[0]->value->added);
 
         $this->approveThroughApi($changeRequestId, ['artists'], self::PUZZLE_WITH_ARTISTS);
 

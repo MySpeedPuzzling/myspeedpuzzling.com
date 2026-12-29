@@ -56,9 +56,11 @@
     {%- set merge = n.isMergeRequestNotification -%}
     {%- set approved = type in ['PuzzleChangeRequestApproved', 'PuzzleMergeRequestApproved'] -%}
     {%- set puzzle_id = merge ? n.mergeRequestPuzzleId : n.changeRequestPuzzleId -%}
-    {%- set who = {name: null, icon: merge ? 'bi-files' : 'edit', tone: approved ? 'good' : 'bad'} -%}
+    {#- Nobody judged it: the puzzle has it already (OutdatedPuzzleRequests) -#}
+    {%- set already_applied = type == 'PuzzleChangeRequestAlreadyApplied' -%}
+    {%- set who = {name: null, icon: merge ? 'bi-files' : 'edit'}|merge(already_applied ? {} : {tone: approved ? 'good' : 'bad'}) -%}
     {%- set text -%}
-        {{ ('notifications.puzzle_report.' ~ (merge ? 'merge_' : 'change_') ~ (approved ? 'approved' : 'rejected'))|trans }}
+        {{ ('notifications.puzzle_report.' ~ (merge ? 'merge_' : 'change_') ~ (already_applied ? 'already_applied' : (approved ? 'approved' : 'rejected')))|trans }}
         <span class="ntf-about">{{ m.go(path('puzzle_detail', {puzzleId: puzzle_id}), merge ? n.mergeRequestPuzzleName : n.changeRequestPuzzleName) }}</span>
     {%- endset -%}
     {%- set quote = approved ? null : (merge ? n.mergeRequestRejectionReason : n.changeRequestRejectionReason) -%}

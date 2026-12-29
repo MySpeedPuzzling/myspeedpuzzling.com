@@ -2528,6 +2528,7 @@ notifications:
     puzzle_report:
         change_approved: "Your suggested changes were approved"
         change_rejected: "Your suggested changes were rejected"
+        change_already_applied: "Your suggestion was closed: this puzzle has it already. Thank you!"
         merge_approved: "Your duplicate report was approved and puzzles were merged"
         merge_rejected: "Your duplicate report was rejected"
     conversation_request:
@@ -3966,7 +3967,7 @@ privacy_policy:
             <li><strong>Stripe</strong> (Stripe Payments Europe, Limited, Ireland) – payments for membership,</li>
             <li><strong>Functional Software, Inc. (Sentry)</strong> (USA) – error reports,</li>
             <li><strong>Google Ireland Limited</strong> (Google Analytics) – website traffic statistics,</li>
-            <li><strong>Cloudflare, Inc.</strong> (USA) – fast delivery of images (img.myspeedpuzzling.com) and the check that a newsletter sign-up on the website, a registration to an event without an account, or a form of an online competition sent without an account (joining, check-in, sending a time afterwards[[timelapse]], asking to solve in advance[[/timelapse]]), comes from a person, not a bot (Turnstile), and in online competitions the live video (Cloudflare RealtimeKit, which passes it on without recording it and gets a random number instead of your name)[[cloudflare_storage]] and the storage of the photos[[timelapse]] and time-lapses[[/timelapse]] of online rounds (Cloudflare R2, in the EU)[[/cloudflare_storage]], see sections 15 and 22,</li>
+            <li><strong>Cloudflare, Inc.</strong> (USA) – fast delivery of images (img.myspeedpuzzling.com) and the check that a newsletter sign-up on the website, a registration to an event without an account, or a form of an online competition sent without an account (joining, check-in, sending a time afterwards[[timelapse]], asking to solve offline[[/timelapse]]), comes from a person, not a bot (Turnstile), and in online competitions the live video (Cloudflare RealtimeKit, which passes it on without recording it and gets a random number instead of your name)[[cloudflare_storage]] and the storage of the photos[[timelapse]] and time-lapses[[/timelapse]] of online rounds (Cloudflare R2, in the EU)[[/cloudflare_storage]], see sections 15 and 22,</li>
             <li><strong>Apple</strong> (Apple Push Notification service) – delivery of push notifications to the iPhone app (section 19),</li>
             <li><strong>Google</strong> (Firebase Cloud Messaging, Google Cloud Pub/Sub) – delivery of push notifications to the Android app (section 19), and of Google Play's notifications about subscriptions bought in it,</li>
             <li><strong>jsDelivr</strong> (a public network for open-source code) – only when our own copy cannot be loaded, the barcode scanner downloads its code library from it, and online competitions download the hand-raise detection files from it and from Google; your device then connects to them directly and they see its IP address.</li>
@@ -4000,7 +4001,7 @@ privacy_policy:
                     <li>the record of a membership bought in the app (section 6) – to handle refunds, disputes and the store's later notices,</li>
                     <li>the record of gift vouchers you bought (section 6) – so that the vouchers stay valid and refunds can be handled,</li>
                     <li>the records of your payments (payments, invoices and receipts), which Stripe, Apple and Google keep for as long as accounting and tax law requires,</li>
-                    <li>your entries in events that hold official results or that the organisers made (section 21) – they stay in the event, no longer linked to you; their photos from online competitions until the time limit ends (section 22); copies of e-mails we sent you until their 90 days end (section 23); the Official photos you published for an event's organisers – they belong to the event and stay with it, no longer linked to you. The photos you uploaded to events' Community tabs are deleted with your account. So are the messages you wrote in online competitions, the unofficial times you sent their organisers, and the photos of entries in online competitions that you added yourself and that have no official results.[[timelapse]] Your time-lapses from online competitions are deleted too, and so are the pictures, videos and notes of what you solved in advance (those of a pair or team with its captain's account).[[/timelapse]]</li>
+                    <li>your entries in events that hold official results or that the organisers made (section 21) – they stay in the event, no longer linked to you; their photos from online competitions until the time limit ends (section 22); copies of e-mails we sent you until their 90 days end (section 23); the Official photos you published for an event's organisers – they belong to the event and stay with it, no longer linked to you. The photos you uploaded to events' Community tabs are deleted with your account. So are the messages you wrote in online competitions, the unofficial times you sent their organisers, and the photos of entries in online competitions that you added yourself and that have no official results.[[timelapse]] Your time-lapses from online competitions are deleted too, and so are the pictures, videos and notes of what you solved offline (those of a pair or team with its captain's account).[[/timelapse]]</li>
                 </ul>
                 We keep the first three for as long as they are needed for these purposes, or as long as the law requires.
             </li>
@@ -4057,19 +4058,19 @@ privacy_policy:
         <ul>
             <li><strong>Joining by the competition's link</strong> works without an account. You enter your name and country, the names of your pair or team, and – if you want us to send you your personal link – an e-mail address. Names and results are then public as in any other event (section 21); the e-mail address is seen only by the organisers and is deleted 60 days after the event's last day. A player with an account you pick as your partner is connected only when they accept. Some events have a check-in page of their own: you enter the event's passcode and your name, and when the name does not settle who you are, an organiser lets you in. We keep the names entered there (yours, and that of a partner or of somebody you replace), the time and the organiser's answer with the event.</li>
             <li><strong>Photos as evidence of your time:</strong> before the round, the page explains the photos and you confirm that you have read it; without that you cannot take part online. The page then takes a small photo every 30 seconds (every 10 seconds in the last 3 minutes before the start), one of your empty mat, one at the start and one at the end, and every time you tap Finished – or raise your hands, when the organiser uses finish detection – a full photo with the frames of the 5 seconds before and after it. The photos show your puzzle and table, and may show your hands, your face or your room. They are uploaded straight to our storage[[cloudflare_storage]] at Cloudflare[[/cloudflare_storage]] (section 13).</li>
-            [[timelapse]]<li><strong>Time-lapse</strong>, if the round makes one: a short video of your whole solve, made from a picture your camera takes every 3 seconds. It is a choice of its own, apart from the photos above: the switch “Make my time-lapse” on the competition page is off until you turn it on, and these pictures are taken only while it is on. Without it there is no time-lapse and you take part as usual. If you turn it off again, we delete the pictures and videos already made in that event. The pictures show the same as the photos above and are uploaded straight to our storage[[cloudflare_storage]] at Cloudflare[[/cloudflare_storage]]; we make the video from them. You can watch and download your own time-lapse for as long as the video exists (see the table below); nobody else can download it. Others, the organisers included, can watch it only if you allow it – for as long as the video exists – and you can stop sharing it at any time. The only exception is a solve in advance (below). In a pair or team, the time-lapse shows everyone at your table, so the person holding the phone asks the others first.</li>[[/timelapse]]
-            [[timelapse]]<li><strong>Solving in advance</strong>, if the organiser allows it in a round: you solve the puzzle before the round, with the clock and the camera of the competition page. The camera takes a picture of the closed box with a code next to it, one every few seconds while you solve, and one of the finish; from the pictures of the solve we make a time-lapse video, which you can download. The page asks for your consent before every try, and without it you cannot solve in advance. Until the round is over, only you, the organisers and the MySpeedPuzzling team can see your solve, and your camera stays off in the event's lounge and studio. If the organisers accept the solve, it then becomes an official result, marked “Solved offline” wherever that result is shown, so others can see that you did not take part live. Because the pictures check a result of a round that is still to come, the days we keep them count from the end of that round (see the table below); if the round never takes place, they count from its planned end, and the pictures of the solve stay for 30 days. A name you type at the organiser's private address is deleted after 12 months. The note you send with the recording and the organiser's answer to it are stored until you delete your account.</li>[[/timelapse]]
+            [[timelapse]]<li><strong>Time-lapse</strong>, if the round makes one: a short video of your whole solve, made from a picture your camera takes every 3 seconds. It is a choice of its own, apart from the photos above: the switch “Make my time-lapse” on the competition page is off until you turn it on, and these pictures are taken only while it is on. Without it there is no time-lapse and you take part as usual. If you turn it off again, we delete the pictures and videos already made in that event. The pictures show the same as the photos above and are uploaded straight to our storage[[cloudflare_storage]] at Cloudflare[[/cloudflare_storage]]; we make the video from them. You can watch and download your own time-lapse for as long as the video exists (see the table below); nobody else can download it. Others, the organisers included, can watch it only if you allow it – for as long as the video exists – and you can stop sharing it at any time. The only exception is a solve offline (below). In a pair or team, the time-lapse shows everyone at your table, so the person holding the phone asks the others first.</li>[[/timelapse]]
+            [[timelapse]]<li><strong>Solving offline</strong>, if the organiser allows it in a round: you solve the puzzle before the round, or in the days after it, with the clock and the camera of the competition page. The camera takes a picture of the closed box with a code next to it, one every few seconds while you solve, and one of the finish; from the pictures of the solve we make a time-lapse video, which you can download. The page asks for your consent before every try, and without it you cannot solve offline. Until the round is over and the organisers accept the solve, only you, the organisers and the MySpeedPuzzling team can see your solve, and until the end of the round your camera stays off in the event's lounge and studio. When the organisers accept the solve, it becomes an official result, marked “Solved offline” wherever that result is shown, so others can see that you did not take part live. Because the pictures check a result of a round that is still to come, the days we keep them count from the end of that round (see the table below); if the round never takes place, they count from its planned end, and the pictures of the solve stay for 30 days. If you solve the puzzle after the round, the days count from when you send the recording, or from the end of your time if you do not send it. A name you type at the organiser's private address is deleted after 12 months. The note you send with the recording and the organiser's answer to it are stored until you delete your account.</li>[[/timelapse]]
             <li><strong>Your result and its photo on your profile</strong>: if you take part signed in with your account, your result is added to your profile by itself once it is official. You can turn this off for yourself on the competition page, and one switch covers the result and its photo. While the organiser still keeps the puzzle secret, the result waits on your profile hidden: nobody else sees the time, the photo or the puzzle, and it appears by itself when the puzzle is revealed. A pair or a team gets one shared result. It is added through the account of one of its players, together with the others, and only that player decides about the photo. The photo is the sharpest full photo the camera takes in the first seconds after you finish. You see it after you finish and can remove it. Others see it only if you show it to them, as with every photo of your results (section 23): if “Show to others” is already on for your new photos, everyone who can see the result sees the photo; if not, only you and the others in the result see it there until you turn the switch on – it is next to the photo right after you finish. You can turn it off again or remove the photo at any time; the photos kept as evidence of your time stay until their time limit ends. If you take part as a guest, nothing is added to a profile.</li>
             <li><strong>Finish detection</strong>, if the organiser turns it on, recognises raised hands in the phone itself: the analysis runs only on the phone, and only the moment it recognised is sent to us, with the photos above. It recognises a pose, not who you are. Our own server can also check the finish photos for missing pieces; the result only advises the people who review the round.</li>
             <li><strong>Data about the round:</strong> when your phone was ready, the taps and other moments it reports with their exact time (also when the page was in the background or lost the camera or the connection), the quality of the connection and of the clock synchronisation, an identifier the page creates for your device, your browser identification, screen size and camera settings, and what you report when the time is up (pieces left or placed). This data is kept with your entry in the competition.</li>
             <li><strong>Live video</strong>, if the organiser turns it on: from the moment you tap “I'm ready”, your puzzle camera is sent live into the event's video room, where the organisers watch it in the control room. <strong>Everybody who takes part in the event that day is in the same video room, also people from its other rounds.</strong> Our pages show them your puzzle camera only where the organiser allows it, but the video service cannot technically stop a participant from receiving it – so count on all of them being able to see it. The host's voice reaches all participants. The host can invite you to the <strong>studio</strong>, where you talk with your camera and microphone in front of the public; you appear there only if you tap Join, and you can leave at any time. The others see you under the name you are entered with in the event, as in the official results, with your country and profile picture; a tap on your name also shows them your rating and level. With a private profile they see nothing from your profile, only that name and the country the organisers entered. If you make your profile private while you are connected, the others see the change within about a minute, without you joining again; the same goes for the lounge. The names come from our own servers; the live video runs through Cloudflare (section 13). <strong>We do not give your name to Cloudflare.</strong> It gets a random number for you, the picture and the sound while the call lasts, and, as with every connection, your IP address. The video page also sends it statistics about the call: the quality of the connection, and information about your device and browser. The names of your cameras, microphones and speakers are not sent to Cloudflare. We delete the record of your number at Cloudflare from seven days after the end of the event on, as soon as nobody is in the video room any more. Cloudflare keeps data about past calls with that number, such as the times you joined and left: we cannot delete that data, and Cloudflare does not say how long it keeps it. For statistics about calls it states 6 months. If you watch the studio on the event's watch page, your browser connects to Cloudflare too. Cloudflare then gets your IP address and statistics about the call, with a random number made for that visit. We do not store that number, so we cannot connect it to you, and we do not delete it at Cloudflare. We do not record the live video and do not have Cloudflare record it; as in any video call, though, another participant could record their own screen.</li>
             <li><strong>Lounge</strong>, where the participants of an online event can meet while they are not solving: you can join it and turn your camera and microphone on – only if you want to. The others in the lounge then see and hear you; as with the puzzle camera, count on everybody in the event's video room being able to. The lounge has a written chat, seen by the people in the lounge and the organisers. The hosts can mute anybody, turn a camera off and remove a person from the lounge. If an organiser takes somebody out for the rest of the event, we keep with the event who it was, which organiser did it and when; if it was about your account, the record is deleted with your account. No video or sound of the lounge is recorded – it runs live through Cloudflare like the rest of the live video. The chat is stored on our own servers, not at Cloudflare. With a private profile, the others see only the name you are entered with here too, in the lounge and in its chat.</li>
             <li><strong>Messages:</strong> the organisers can write to everybody in the event or to you alone, and you can write to the organisers, also while you solve. What you write to them is seen only by the organisers and the MySpeedPuzzling team, with the moment you sent it. In the lounge's chat you can delete your own message during the event and report somebody else's. The organisers deal with reports; a reported message can also go to MySpeedPuzzling's administrators, who keep a copy of its text with the records of moderation (section 18). We store the messages on our own servers and delete them 30 days after they were written; the text of a message you delete yourself is kept until then too, so that a report about it can still be dealt with. If you delete your account, we delete the messages you wrote at once. The organisers' log of what they did in the lounge, for example whom they muted or removed, and the record of who had a camera on there are also deleted after 30 days.</li>
-            <li><strong>Who sees what:</strong> the photos and the data about the round are seen only by the organisers of the competition and the MySpeedPuzzling team – never publicly, except the finish photo on your profile while “Show to others” is on for it (above); you can ask us for a copy (section 17). The organisers use them to confirm the official results, which are then published like the results of any other competition (section 21). Before that, the people taking part in the event see in the live results who has finished and in what time. When the organiser chose automatic results, the time you tap becomes the official result by itself, and the organisers can correct it. If the organiser allows spectators, anyone can watch the stage (the hosts and the guests on it, never the camera over your puzzle) on its watch page.[[timelapse]] Who else sees your time-lapse is your choice, except for a solve in advance, which the organisers watch (above).[[/timelapse]]</li>
+            <li><strong>Who sees what:</strong> the photos and the data about the round are seen only by the organisers of the competition and the MySpeedPuzzling team – never publicly, except the finish photo on your profile while “Show to others” is on for it (above); you can ask us for a copy (section 17). The organisers use them to confirm the official results, which are then published like the results of any other competition (section 21). Before that, the people taking part in the event see in the live results who has finished and in what time. When the organiser chose automatic results, the time you tap becomes the official result by itself, and the organisers can correct it. If the organiser allows spectators, anyone can watch the stage (the hosts and the guests on it, never the camera over your puzzle) on its watch page.[[timelapse]] Who else sees your time-lapse is your choice, except for a solve offline, which the organisers watch (above).[[/timelapse]]</li>
             <li><strong>Unofficial results and giveaways:</strong> if you could not take part in a round, you can send the organisers your time afterwards, or they enter it for you. If they accept it, the round's results page shows it below the official results, with your name and time; a photo or a note you send with it is seen only by the organisers and the MySpeedPuzzling team. If they do not accept it, we delete the photo. When the organisers draw prizes among the people of the event, the results page and the event's page show the winners' names and what they won. We do not ask you for a postal address for that. With a private profile, a time you sent yourself is shown there as “Hidden Puzzler”, and only the organisers see your name with it. A time the organisers entered for you and a prize you won are shown as in the official results: only with the name you are entered with, without a link to your profile.</li>
             <li><strong>YouTube:</strong> an organiser can stream the event's broadcast (our program page, which their own software sends on) to their own YouTube channel, and our “Watch the broadcast” page then plays that stream. Such a stream, and its recording on YouTube, are the organiser's own, under YouTube's terms. The camera over your puzzle can be shown in it only after you agreed on a consent card that said so; a guest or commentator on air is shown and heard. On “Watch the broadcast”, the page loads the video's still picture from YouTube's image server as soon as it opens, before any tap (and connects to that server beforehand, to show it faster), so that server sees your IP address; YouTube's player, with its scripts and cookies, loads only after you tap “Play the broadcast”.</li>
-            <li><strong>How long we keep it:</strong> see the table below. The official results stay. The photos belong to your entry in the competition. If you delete your account and the entry stays in the event (section 21), its photos are kept for these periods, unless you object and your objection prevails, or – for photos taken with your consent – you withdraw it. The photos of an entry you added yourself without official results are deleted with your account at once.[[timelapse]] Your time-lapses are not kept that long: when you delete your account, we delete their pictures and videos at once. The same goes for a solve in advance: its pictures, its video, your note and the name you asked with; only an official result stays. The time-lapses and recordings of a pair or team belong to its captain's entry: they are deleted with the captain's account, and a time the organisers accepted stays for the others.[[/timelapse]]</li>
-            <li><strong>Legal basis:</strong> for the photos, our legitimate interest, and that of the organisers, in a fair competition and in resolving disputes about times (Art. 6(1)(f) GDPR); you can object to it by writing to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> (section 17). Photos taken before 4 December 2026 were taken with your consent (Art. 6(1)(a) GDPR), which you can withdraw at any time in the same way; we then delete them, and a time the organisers have not confirmed yet may then not be confirmed. Withdrawing does not affect what happened before. For the live video, the data about the round, the results (also unofficial ones and the winners of giveaways) and the organisers' log, our legitimate interest, and that of the organisers, in running a fair competition (Art. 6(1)(f) GDPR). [[timelapse]]For the time-lapse and a solve in advance, your consent (Art. 6(1)(a) GDPR), which you give on the competition page, apart from the photos; you can withdraw it at any time, by turning the switch off again before the round starts or by writing to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>, and we then delete your time-lapse pictures and video; a solve in advance may then not be accepted. Letting others watch it is your own choice, which you can take back at any time. [[/timelapse]]For the lounge, its chat, messages to the organisers and a time you send them, providing a feature you choose to use (Art. 6(1)(b) GDPR). For adding your result and its photo to your profile, providing that feature (Art. 6(1)(b) GDPR), as for your other results.</li>
+            <li><strong>How long we keep it:</strong> see the table below. The official results stay. The photos belong to your entry in the competition. If you delete your account and the entry stays in the event (section 21), its photos are kept for these periods, unless you object and your objection prevails, or – for photos taken with your consent – you withdraw it. The photos of an entry you added yourself without official results are deleted with your account at once.[[timelapse]] Your time-lapses are not kept that long: when you delete your account, we delete their pictures and videos at once. The same goes for a solve offline: its pictures, its video, your note and the name you asked with; only an official result stays. The time-lapses and recordings of a pair or team belong to its captain's entry: they are deleted with the captain's account, and a time the organisers accepted stays for the others.[[/timelapse]]</li>
+            <li><strong>Legal basis:</strong> for the photos, our legitimate interest, and that of the organisers, in a fair competition and in resolving disputes about times (Art. 6(1)(f) GDPR); you can object to it by writing to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> (section 17). Photos taken before 4 December 2026 were taken with your consent (Art. 6(1)(a) GDPR), which you can withdraw at any time in the same way; we then delete them, and a time the organisers have not confirmed yet may then not be confirmed. Withdrawing does not affect what happened before. For the live video, the data about the round, the results (also unofficial ones and the winners of giveaways) and the organisers' log, our legitimate interest, and that of the organisers, in running a fair competition (Art. 6(1)(f) GDPR). [[timelapse]]For the time-lapse and a solve offline, your consent (Art. 6(1)(a) GDPR), which you give on the competition page, apart from the photos; you can withdraw it at any time, by turning the switch off again before the round starts or by writing to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>, and we then delete your time-lapse pictures and video; a solve offline may then not be accepted. Letting others watch it is your own choice, which you can take back at any time. [[/timelapse]]For the lounge, its chat, messages to the organisers and a time you send them, providing a feature you choose to use (Art. 6(1)(b) GDPR). For adding your result and its photo to your profile, providing that feature (Art. 6(1)(b) GDPR), as for your other results.</li>
         </ul>
         <h3 class="h5">How long the data of online competitions is kept</h3>
         <div class="table-responsive">
@@ -4077,9 +4078,9 @@ privacy_policy:
             <thead><tr><th scope="col">What</th><th scope="col">When it is deleted</th></tr></thead>
             <tbody>
                 <tr><td>Small photos taken every 30 seconds</td><td>30 days after they were taken</td></tr>
-                <tr><td>All other photos and the finish frames</td><td>12 months after they were taken[[timelapse]], for a solve in advance 12 months after the end of the round[[/timelapse]] – for disputes and records</td></tr>
-                [[timelapse]]<tr><td>Time-lapse pictures</td><td>7 days after they were taken; for a solve in advance, 7 days after the end of the round</td></tr>[[/timelapse]]
-                [[timelapse]]<tr><td>Finished time-lapse videos</td><td>30 days after the video was made; for a solve in advance, 30 days after the end of the round</td></tr>[[/timelapse]]
+                <tr><td>All other photos and the finish frames</td><td>12 months after they were taken[[timelapse]], for a solve before the round, 12 months after its end; for one after the round, 12 months after you send it[[/timelapse]] – for disputes and records</td></tr>
+                [[timelapse]]<tr><td>Time-lapse pictures</td><td>7 days after they were taken; for a solve before the round, 7 days after its end; for one after the round, 7 days after you send it</td></tr>[[/timelapse]]
+                [[timelapse]]<tr><td>Finished time-lapse videos</td><td>30 days after the video was made; for a solve before the round, 30 days after its end; for one after the round, 30 days after you send it</td></tr>[[/timelapse]]
                 <tr><td>Messages: the lounge's chat, messages to and from the organisers</td><td>30 days after the message was written (a reported message: section 18)</td></tr>
                 <tr><td>The organisers' log of what they did in the lounge, the record of who had a camera on there</td><td>30 days after the entry was made</td></tr>
                 <tr><td>Who an organiser took out for the rest of the event, by whom and when</td><td>Kept with the event; if it was about your account, until you delete the account</td></tr>
@@ -4277,7 +4278,7 @@ data_deletion:
             <li>your account: the sign-in e-mail address, the password, connected sign-in methods (Google, Microsoft, Apple, Facebook) and the sign-in security log,</li>
             <li>your player profile with all its details,</li>
             <li>your solo solving times, collections, wishlist, puzzles offered for sale or swap, achievements, stopwatches and notifications,</li>
-            [[timelapse]]<li>your time-lapses from online competitions, the pictures and the finished videos, and the pictures, videos and notes of what you solved in advance (those of a pair or team are deleted with its captain's account),</li>[[/timelapse]]
+            [[timelapse]]<li>your time-lapses from online competitions, the pictures and the finished videos, and the pictures, videos and notes of what you solved offline (those of a pair or team are deleted with its captain's account),</li>[[/timelapse]]
             <li>the messages you wrote in online competitions, the unofficial times you sent their organisers, and the photos of entries in online competitions that you added yourself and that have no official results,</li>
             <li>your membership (an active subscription bought on the website is cancelled; a subscription bought in the app is billed by the store – cancel it there before you delete your account) and your newsletter subscription.</li>
         </ul>
@@ -4915,7 +4916,7 @@ puzzle_report:
         suggestions: "Suggestions"
         report_duplicate: "Report Duplicate"
     propose_changes:
-        description: "Suggest corrections or improvements to this puzzle's information. All changes will be reviewed by an admin."
+        description: "What is wrong or missing? A moderator checks every suggestion."
     report_duplicate:
         description: "Report that this puzzle is a duplicate of another puzzle. An admin will review and merge the records if confirmed."
         max_puzzles_info: "You can report up to %max% puzzles as duplicates at once."
@@ -4925,15 +4926,29 @@ puzzle_report:
         same_puzzle: "EAN %ean% belongs to this puzzle. Scan the other one's box."
         search_failed: "The search did not work. Scan again, or find the puzzle by brand and name."
     reported_same:
-        propose: "We are checking whether this is the same puzzle as %puzzles%. You can suggest changes meanwhile. If we join them, your suggestion goes along."
+        propose: "We are checking whether this is the same puzzle as %puzzles%. You can suggest changes meanwhile. If we join them, we keep your suggestion."
         report: "We are already checking whether this is the same puzzle as %puzzles%. Do you know another one? Report it here."
-    locked:
-        waiting: "Waiting for review: %value%"
-        show_pending: "See what is waiting"
+    # What waits for review already, under the fields of "Suggest a change"
+    waiting:
+        value: "Waiting for review: %value%"
+        own_value: "You suggested %value%, it waits for review."
+        main_title: "%value% (main title)"
+        main_title_language: "language of the main title: %value%"
+        instead_of: "%new% instead of %old%"
+        without: "without %value%"
         new_photo: "a new photo"
-        no_codes: "none"
         ean_absent: "no barcode on the box"
         no_artists: "no artist"
+        send_yours_too: "Where something is waiting already, you can still send your own: the moderator sees both."
+        already: "This is waiting for review already: %value%. There is nothing more to send. Thank you!"
+        rest_filed: "Already waiting, so not sent again: %fields%."
+        too_many: "%count% of your suggestions for this puzzle are waiting for review. Once a moderator has looked at them, you can send more. Thank you for helping!"
+        take_back: "Take it back"
+        take_back_question: "Take your suggestion back?"
+        take_back_together: "You sent these together, so they all go: %fields%."
+        keep: "Keep it"
+        taken_back: "Your suggestion is taken back."
+        decided_meanwhile: "A moderator has just decided this suggestion, so it can no longer be taken back."
     form:
         brand: "Brand"
         brand_help: "Not in the list, or misspelled? Type the brand's correct name to add it."
@@ -4980,13 +4995,12 @@ puzzle_report:
         select_puzzle_placeholder: "Search for puzzle..."
         select_manufacturer_first: "Select a brand first"
     flash:
-        changes_submitted: "Your suggested changes have been submitted for review. Thank you!"
+        changes_submitted: "Thank you! Your suggestion waits for review."
         duplicate_reported: "Your duplicate report has been submitted for review. Thank you!"
         duplicate_reported_already: "This is reported already and we are checking it. Thank you!"
         secret_puzzle_involved: "One of these puzzles is kept secret by a competition until it is revealed – it cannot be reported or merged before then."
         validation_error: "Please fix the errors and try again."
         login_required: "Please log in to suggest changes."
-        pending_proposal_fields: "Another suggestion for %fields% is waiting for review, so your change there was not sent. It shows what the puzzle has now - send the form again to suggest the rest."
         no_changes: "No changes were made. Please modify at least one field before submitting."
         no_valid_duplicates: "You cannot report a puzzle as a duplicate of itself. Please select a different puzzle."
 
@@ -12791,6 +12805,7 @@ online_rounds:
         offered_round_end: "Offered until the round ends"
         closed_at_start: "Joining closed when the round started"
         closed_round_end: "Joining closed when the round ended"
+        offline_until: "Whoever wants to solve it offline can still join until %date%"
         closes: "Joining closes"
         closes_at_start: "When the round starts"
         closes_round_end: "When the round ends (late joiners welcome)"
@@ -23756,6 +23771,10 @@ online_join:
         email_why: "Only to send you your personal link - so you never lose it."
         submit: "Join"
         what_next: "You get your personal link to the competition right away."
+    offline:
+        until: "Can't be there? Join and solve it offline with your camera until %date%."
+        before: "Can't be there? Join and solve it offline with your camera before the round starts."
+        after: "This round is over. You can still solve it offline with your camera until %date%. You have one try."
     error:
         expired: "The page was open too long - please try again."
         check_failed: "We could not check that you're not a robot. Please try again."
@@ -23785,6 +23804,9 @@ online_join:
         joining_closed:
             title: "Joining has closed"
             line: "The round has started, so joining is closed. Ask the organiser if you think you should be in."
+        round_over:
+            title: "This round is over"
+            line: "Joining has closed."
         round_full:
             title: "This round is full"
             line: "No spot is left in this round. Register on the event page to join its waitlist, or ask the organiser."
@@ -23803,6 +23825,7 @@ online_join:
     sign_in: "Sign in with MySpeedPuzzling"
     joined:
         title: "You're in!"
+        offline: "Solve it offline until %date%. You have one try."
         waitlisted_title: "You're on the waitlist"
         waitlisted_line: "The event is full right now. The organiser will let you know when a spot opens - your personal link comes then."
         link_intro: "This is your personal link to the competition. Open it on the device you'll puzzle with."
@@ -26793,12 +26816,12 @@ online_stage:
 # Solving a round in advance (docs/features/online-competitions/venue-parts.md §7)
 online_advance:
     notification:
-        sent: "Somebody solved %round% (%competition%) in advance. Check the recording."
-        asked: "Somebody asks to solve %round% (%competition%) in advance. Check the name they gave."
+        sent: "Somebody solved %round% (%competition%) offline. Check the recording."
+        asked: "Somebody asks to solve %round% (%competition%) offline. Check the name they gave."
     held: "{1}%count% result comes in after the end.|[0,Inf[%count% results come in after the end."
     held_publish: "{1}%count% more result comes in by itself once the round has ended.|[0,Inf[%count% more results come in by themselves once the round has ended."
     unchecked_publish: "{1}%count% recording is not checked yet: %names%.|[0,Inf[%count% recordings are not checked yet: %names%."
-    held_problem: "Solved in advance, but not in the results yet:"
+    held_problem: "Solved offline, but not in the results yet:"
     access:
         off: "Nobody"
         chosen: "The people I choose"
@@ -26810,13 +26833,17 @@ online_advance:
         link: "They type their name there and you say yes. The address tells nobody who takes part."
         everybody: "You check every recording yourself."
     settings:
-        title: "Can be solved in advance"
-        intro: "For somebody who cannot come: they solve the round at home before the event, with our clock and their camera recording it. You check the recording. The result counts after the round has ended and nobody but the hosts knows about it until then."
-        no_recording: "Solving in advance needs the camera on the puzzle and time-lapse recordings. This round cannot be solved in advance yet."
+        title: "Can be solved offline"
+        intro: "For somebody who cannot come: they solve the round at home, with our clock and their camera recording it. You check the recording. What is solved before the event counts after the round has ended, and nobody but the hosts knows about it until then."
+        no_recording: "Solving offline needs the camera on the puzzle and time-lapse recordings. This round cannot be solved offline yet."
         who: "Who may"
         from: "From which day"
-        from_help: "Empty = from now on. It always ends when the round starts."
+        from_help: "Empty = from now on, until the round starts."
         from_line: "From %date% until the round starts"
+        after: "Also after the round, for how many days"
+        after_help: "Empty = not after the round. It closes by itself. The puzzle and the results may be public by then. Whoever took part live cannot solve it again."
+        after_line: "{1}Also %count% day after the round|[0,Inf[Also %count% days after the round"
+        after_until: "%after%, until %date%"
         limit: "How many may start"
         limit_help: "Only for the private address and for everybody: you check every recording yourself. Empty = no limit."
         people: "The people you chose"
@@ -26827,35 +26854,40 @@ online_advance:
         renew_text: "The old one stops working. Whoever you have already let in keeps their access."
         open_runs: "Open"
     people:
-        title: "May solve %round% in advance"
+        title: "May solve %round% offline"
         help: "They see it on their personal link. Taking a tick away never stops somebody who has already started."
         nobody: "Nobody is entered in this round yet."
     card:
-        title: "Solve %round% in advance"
+        title: "Solve %round% offline"
         open: "You can solve this round until it starts. You have one try."
-        open_button: "Solve in advance"
+        open_after: "The round is over, but you can still solve it offline until %date%. You have one try."
+        open_button: "Solve offline"
         going: "Your clock is running."
         going_button: "Back to the clock"
         sent: "Sent. The organiser will check your recording."
         accepted: "Accepted. It counts after the event. Please keep the puzzle secret until then."
+        accepted_after: "Accepted. Your result becomes official in a moment."
         official: "Your result is official."
         refused: "The organiser did not accept this recording."
         dropped: "This recording does not count. You solve the round live."
         see_button: "See my recording"
         solved_title: "You have solved this round already."
         solved_text: "Your result comes in after the round has ended. You can still be in the lounge with the others."
+        solved_text_after: "Your result comes in as soon as the organiser accepts your recording."
     page:
-        title: "Solve in advance"
+        title: "Solve offline"
         back: "Back to your page"
         offline: "No connection. The clock keeps running and your pictures wait on this device."
         camera_alert: "The camera is off. Tap to turn it on again."
         film_here: "Another device is filming. Tap to film with this one."
         prepare_title: "Get ready"
         prepare_text: "You solve %round% now, before the event. Have the puzzle you received for it in front of you, still closed."
+        prepare_text_after: "You solve %round% now, after the event. You can start until %date%. Have its puzzle in front of you, still closed."
         rule_one_try: "You have one try."
         rule_clock: "Our clock counts your time. It does not stop when you close this page."
         rule_camera: "The camera films the whole solve, from above, with all the pieces in view."
         rule_secret: "The organiser checks the recording. Please keep the puzzle secret until the event is over."
+        rule_after: "The organiser checks the recording. Once they accept it, your result is in."
         limit: "{1}The time limit is %count% minute.|[0,Inf[The time limit is %count% minutes."
         team: "You solve it together, and this one recording counts for the whole team: %team%"
         charger: "Plug this device into its charger and keep this page open. The screen stays on."
@@ -26866,6 +26898,7 @@ online_advance:
         earlier_lost: "Once you show your code, your earlier solve does not count any more."
         earlier_gone: "Your earlier solve does not count any more, because a new try was started."
         consent: "{1}I agree that the pictures of my table are recorded and that the organiser looks at them. The pictures of the solve are deleted %count% day after the round, the ones of the box and of the finish after 12 months. An accepted result is marked “Solved offline”.|[0,Inf[I agree that the pictures of my table are recorded and that the organiser looks at them. The pictures of the solve are deleted %count% days after the round, the ones of the box and of the finish after 12 months. An accepted result is marked “Solved offline”."
+        consent_after: "{1}I agree that the pictures of my table are recorded and that the organiser looks at them. The pictures of the solve are deleted %count% day after you send them, the ones of the box and of the finish after 12 months. An accepted result is marked “Solved offline”.|[0,Inf[I agree that the pictures of my table are recorded and that the organiser looks at them. The pictures of the solve are deleted %count% days after you send them, the ones of the box and of the finish after 12 months. An accepted result is marked “Solved offline”."
         show_code: "Show my code"
         camera_on: "Turn on the camera"
         camera_idle: "The camera is off."
@@ -26903,9 +26936,11 @@ online_advance:
         send_without: "Send now without the missing pictures"
         sent_title: "Sent"
         sent_text: "The organiser will check it. It counts after the event. Please keep the puzzle secret until then."
+        sent_text_after: "The organiser will check it. Once they accept it, your result is in."
         sent_late: "The organiser had already given you another try. They decide whether this recording counts or you solve it again."
         accepted_title: "Accepted"
         accepted_text: "It counts after the event. Please keep the puzzle secret until then."
+        accepted_text_after: "Your result becomes official in a moment."
         official_title: "Your result is official"
         official_text: "The round is over and your result is in."
         refused_title: "Not accepted"
@@ -26917,12 +26952,15 @@ online_advance:
         video_download: "Download"
         video_secret: "Please do not show it to anybody before the event is over: it shows the puzzle."
     problem:
-        not_allowed: "This round cannot be solved in advance any more."
-        no_recording: "Recording is turned off right now, so the round cannot be solved in advance. Ask the organiser."
-        consent_withdrawn: "You turned off the recording of your pictures for this event. Solving in advance needs it."
+        not_allowed: "This round cannot be solved offline any more."
+        no_recording: "Recording is turned off right now, so the round cannot be solved offline. Ask the organiser."
+        consent_withdrawn: "You turned off the recording of your pictures for this event. Solving offline needs it."
         not_yet: "You can start from %date%."
-        round_started: "The round has already started. It cannot be solved in advance any more."
-        full: "No more spots are left for solving in advance. Ask the organiser."
+        round_started: "The round has already started. It cannot be solved offline any more."
+        round_running: "The round is running. You can solve it offline once it is over."
+        window_over: "The days for solving this round offline are over."
+        took_part: "You took part in this round live, so you cannot solve it offline."
+        full: "No more spots are left for solving offline. Ask the organiser."
     notice:
         one_try: "You have one try, and it was already used."
         has_result: "You already have a result in this round."
@@ -26935,7 +26973,7 @@ online_advance:
         offline: "No connection. Try again in a moment."
         refused: "That did not work. Reload the page and try again."
     ask:
-        title: "Solve a round in advance"
+        title: "Solve a round offline"
         intro: "For people who agreed it with the organiser. They confirm you, then your page opens."
         name: "Your name"
         name_help: "As the organiser knows it."
@@ -26955,7 +26993,7 @@ online_advance:
         title: "This address does not work"
         text: "Ask the organiser for a new one."
     requests:
-        title: "Want to solve in advance"
+        title: "Want to solve offline"
         help: "Names typed at the private address. Say who it is: they get that person's personal link."
         signed_in: "signed in as %name%"
         who: "Who is it?"
@@ -26965,12 +27003,13 @@ online_advance:
         "yes": "Let them"
         "no": "No"
     hosts:
-        title: "Solved in advance"
+        title: "Solved offline"
         intro: "Only the hosts see this page. The results become official after the round has ended."
+        intro_after: "Only the hosts see this page. A result becomes official when you accept it."
         not_run_title: "This round has not run on its planned day"
         not_run: "If it was put off, change its date. Otherwise the recordings are deleted from %date%."
         who_may: "Who may: %who%"
-        empty_title: "Nobody has solved it in advance yet"
+        empty_title: "Nobody has solved it offline yet"
         empty: "A recording shows up here as soon as somebody starts."
         check: "Check the recording"
         open: "Open"
@@ -26980,6 +27019,7 @@ online_advance:
         another_given_open: "Another try given. If they still send this one, you decide."
         sent_after_another: "Sent after another try was given"
         sent_result: "They sent: %result%"
+        after_round: "After the round"
         not_finished: "Not finished"
         pieces_placed: "{0}No pieces placed|{1}%count% piece placed|]1,Inf[%count% pieces placed"
         pieces_left: "{0}No pieces left|{1}%count% piece left|]1,Inf[%count% pieces left"
@@ -27084,12 +27124,12 @@ online_advance:
         renewed: "There is a new private address. The old one does not work any more."
         settings: "Saved."
         settings_invalid: "Nothing was saved. Check the day and the number."
-        people: "{0}Nobody may solve %round% in advance.|{1}%count% person may solve %round% in advance.|]1,Inf[%count% people may solve %round% in advance."
+        people: "{0}Nobody may solve %round% offline.|{1}%count% person may solve %round% offline.|]1,Inf[%count% people may solve %round% offline."
         choose_person: "Choose who it is first."
         request_yes: "They can start now."
         request_no: "They see that you did not confirm them."
         refused:
-            no_recording: "Solving in advance needs the camera on the puzzle and time-lapse recordings. This round cannot be solved in advance."
+            no_recording: "Solving offline needs the camera on the puzzle and time-lapse recordings. This round cannot be solved offline."
             not_allowed: "That is not possible any more."
             changed_meanwhile: "Something changed meanwhile. Look at it again."
             still_solving: "They are solving right now, so nothing was changed."

@@ -15,15 +15,14 @@ use SpeedPuzzling\Web\Exceptions\EanAlreadyAssigned;
 use SpeedPuzzling\Web\Exceptions\InvalidEan;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
+use SpeedPuzzling\Web\Exceptions\TooManyWaitingSuggestions;
 use SpeedPuzzling\Web\Message\LinkEanToPuzzle;
 use SpeedPuzzling\Web\Query\FindPuzzlesByExactEan;
-use SpeedPuzzling\Web\Query\GetPendingPuzzleProposals;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Value\Ean;
 use SpeedPuzzling\Web\Value\EanList;
-use SpeedPuzzling\Web\Value\PuzzleProposalField;
 use SpeedPuzzling\Web\Message\RecalculateKarma;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -38,7 +37,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  *                                  request proposes the shared code, never written at once (a wrong pick would send
  *                                  everybody's scans of that box to a chooser)
  *  - `proposeOnly`               → always a pending change request, whatever the puzzle or another one carries; nothing
- *                                  while the puzzle's barcode already waits for a moderator
+ *                                  once as many of the player's suggestions wait as may (TooManyWaitingSuggestions)
+ *  - to be proposed, but the code waits for a moderator already → nothing more is filed, whoever suggested it
  */
 #[AsMessageHandler]
 readonly final class LinkEanToPuzzleHandler
@@ -51,7 +51,6 @@ readonly final class LinkEanToPuzzleHandler
         private ClockInterface $clock,
         private SecretPuzzleAccess $secretPuzzleAccess,
         private MessageBusInterface $messageBus,
-        private GetPendingPuzzleProposals $getPendingPuzzleProposals,
     ) {
     }
 
@@ -81,12 +80,6 @@ readonly final class LinkEanToPuzzleHandler
             return;
         }
 
-        // One barcode proposal of a puzzle waits at a time, as in "Suggest a change" (a waiting duplicate report stops none): approving a second one would replace
-        // the first one's code, and nobody can fill the queue with codes
-        if ($message->proposeOnly && $this->getPendingPuzzleProposals->locks($puzzle->id->toString())->isLocked(PuzzleProposalField::Ean)) {
-            return;
-        }
-
         $now = $this->clock->now();
         $currentEans = $puzzle->eans();
         $scanned = EanList::fromStored($ean->normalized());
@@ -111,7 +104,7 @@ readonly final class LinkEanToPuzzleHandler
             }
 
             // A code the player says two different puzzles share: a moderator decides, nothing is written now
-            $this->proposeEan($puzzle, $player, $now, (string) $currentEans->union($scanned)->toStored());
+            $this->proposeEan($puzzle, $player, $now, $scanned, $message->proposeOnly);
 
             return;
         }
@@ -131,17 +124,27 @@ readonly final class LinkEanToPuzzleHandler
             return;
         }
 
-        $this->proposeEan($puzzle, $player, $now, (string) $currentEans->union($scanned)->toStored());
+        $this->proposeEan($puzzle, $player, $now, $scanned, $message->proposeOnly);
     }
 
-    private function proposeEan(Puzzle $puzzle, Player $player, DateTimeImmutable $now, string $proposedEan): void
+    private function proposeEan(Puzzle $puzzle, Player $player, DateTimeImmutable $now, EanList $scanned, bool $limited): void
     {
-        if ($this->puzzleChangeRequestRepository->findPendingEanProposal($puzzle, $proposedEan) !== null) {
+        $pending = $this->puzzleChangeRequestRepository->findPendingForPuzzles([$puzzle]);
+
+        // The code waits for a moderator already, whoever suggested it and next to whatever else - nothing to add
+        foreach ($pending as $request) {
+            if ($scanned->without($request->proposedChanges()->addedEans())->isEmpty()) {
+                return;
+            }
+        }
+
+        // The add form sends the code along without asking, so nobody is told either - nobody can fill the queue with codes
+        if ($limited && TooManyWaitingSuggestions::hasRoomFor($player, $pending) === false) {
             return;
         }
 
         $this->puzzleChangeRequestRepository->save(
-            $this->changeRequest($puzzle, $player, $now, $proposedEan, originalEan: $puzzle->ean),
+            $this->changeRequest($puzzle, $player, $now, (string) $puzzle->eans()->union($scanned)->toStored(), originalEan: $puzzle->ean),
         );
     }
 

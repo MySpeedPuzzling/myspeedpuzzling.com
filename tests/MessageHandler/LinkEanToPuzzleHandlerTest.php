@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Exceptions\EanAlreadyAssigned;
 use SpeedPuzzling\Web\Exceptions\InvalidEan;
+use SpeedPuzzling\Web\Exceptions\TooManyWaitingSuggestions;
 use SpeedPuzzling\Web\Message\LinkEanToPuzzle;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -131,11 +132,12 @@ final class LinkEanToPuzzleHandlerTest extends KernelTestCase
 
     public function testProposeOnlyNeverWritesACode(): void
     {
-        // Nobody has the code; PUZZLE_9000 has none, PUZZLE_300 has another one. A second code waits for the first one's
-        // decision, whoever sends it
+        // Nobody has the code; PUZZLE_9000 has none, PUZZLE_300 has another one. The same code waits once, whoever sends
+        // it - another one waits beside it
         $this->messageBus->dispatch(new LinkEanToPuzzle(PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_WITH_STRIPE, PuzzleFixture::EAN_UNKNOWN, proposeOnly: true));
         $this->messageBus->dispatch(new LinkEanToPuzzle(PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_WITH_STRIPE, PuzzleFixture::EAN_UNKNOWN, proposeOnly: true));
         $this->messageBus->dispatch(new LinkEanToPuzzle(PuzzleFixture::PUZZLE_300, PlayerFixture::PLAYER_WITH_STRIPE, PuzzleFixture::EAN_UNKNOWN, proposeOnly: true));
+        $this->messageBus->dispatch(new LinkEanToPuzzle(PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_REGULAR, PuzzleFixture::EAN_UNKNOWN, proposeOnly: true));
         $this->messageBus->dispatch(new LinkEanToPuzzle(PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_REGULAR, PuzzleFixture::EAN_PUZZLE_2000, proposeOnly: true));
 
         self::assertNull($this->puzzles->get(PuzzleFixture::PUZZLE_9000)->ean);
@@ -149,7 +151,30 @@ final class LinkEanToPuzzleHandlerTest extends KernelTestCase
         self::assertSame([
             ['puzzle_id' => PuzzleFixture::PUZZLE_9000, 'status' => 'pending', 'proposed_ean' => PuzzleFixture::EAN_UNKNOWN, 'reviewed_by_id' => null],
             ['puzzle_id' => PuzzleFixture::PUZZLE_300, 'status' => 'pending', 'proposed_ean' => PuzzleFixture::EAN_PUZZLE_300 . ', ' . PuzzleFixture::EAN_UNKNOWN, 'reviewed_by_id' => null],
+            ['puzzle_id' => PuzzleFixture::PUZZLE_9000, 'status' => 'pending', 'proposed_ean' => PuzzleFixture::EAN_PUZZLE_2000, 'reviewed_by_id' => null],
         ], $rows);
+    }
+
+    public function testNobodyFillsTheQueueWithCodes(): void
+    {
+        $codes = ['4005556777761', '4005555011897', '4005556123452', '4005556789016', PuzzleFixture::EAN_PUZZLE_2000, PuzzleFixture::EAN_UNKNOWN];
+
+        foreach ($codes as $code) {
+            $this->messageBus->dispatch(new LinkEanToPuzzle(PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_WITH_STRIPE, $code, proposeOnly: true));
+        }
+
+        self::assertSame(TooManyWaitingSuggestions::MAX, $this->database->fetchOne(
+            "SELECT COUNT(*) FROM puzzle_change_request WHERE puzzle_id = :id AND status = 'pending'",
+            ['id' => PuzzleFixture::PUZZLE_9000],
+        ));
+    }
+
+    public function testAWaitingCodeDoesNotHoldUpWritingItToAPuzzleWithoutOne(): void
+    {
+        $this->messageBus->dispatch(new LinkEanToPuzzle(PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_REGULAR, PuzzleFixture::EAN_UNKNOWN, proposeOnly: true));
+        $this->messageBus->dispatch(new LinkEanToPuzzle(PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_WITH_STRIPE, PuzzleFixture::EAN_UNKNOWN));
+
+        self::assertSame(PuzzleFixture::EAN_UNKNOWN, $this->puzzles->get(PuzzleFixture::PUZZLE_9000)->ean);
     }
 
     public function testInvalidCodeIsRefused(): void

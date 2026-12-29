@@ -80,7 +80,7 @@ final class AdvanceDeskScriptTest extends WebTestCase
         $desk = $this->desk();
         self::assertStringNotContainsString('Arthur Anonymous', (string) $desk['missing']);
         self::assertNull($desk['held']);
-        self::assertSame('1 recording is not checked yet: Arthur Anonymous. Solved in advance', $desk['unchecked']);
+        self::assertSame('1 recording is not checked yet: Arthur Anonymous. Solved offline', $desk['unchecked']);
         self::assertSame('/en/online-rounds/' . AdvanceRunScene::ROUND . '/advance', $desk['checkAt']);
         self::assertSame($before['confirm'], $desk['confirm'], 'without a result all the same');
 

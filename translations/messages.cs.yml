@@ -2065,6 +2065,7 @@ competition_referees:
   "puzzle_report":
     "change_approved": "Tvoje navrhované změny byly schváleny"
     "change_rejected": "Tvoje navrhované změny byly zamítnuty"
+    "change_already_applied": "Tvůj návrh jsme uzavřeli: puzzle už tyto údaje má. Děkujeme!"
     "merge_approved": "Tvoje hlášení duplikátu bylo schváleno a puzzle byla sloučena"
     "merge_rejected": "Tvoje hlášení duplikátu bylo zamítnuto"
   "conversation_request":
@@ -3446,7 +3447,7 @@ recap_progress:
         <li><strong>Stripe</strong> (Stripe Payments Europe, Limited, Irsko) – platby za členství,</li>
         <li><strong>Functional Software, Inc. (Sentry)</strong> (USA) – hlášení chyb,</li>
         <li><strong>Google Ireland Limited</strong> (Google Analytics) – statistiky návštěvnosti webu,</li>
-        <li><strong>Cloudflare, Inc.</strong> (USA) – rychlé doručování obrázků (img.myspeedpuzzling.com) a ověření, že přihlášku k newsletteru na webu, registraci na akci bez účtu nebo formulář online soutěže bez účtu (přihlášení, příchod na akci, dodatečně poslaný čas[[timelapse]], žádost o skládání předem[[/timelapse]]) posílá člověk, a ne robot (Turnstile), a v online soutěžích živé video (Cloudflare RealtimeKit, který ho jen předává, nenahrává a místo vašeho jména dostává náhodné číslo)[[cloudflare_storage]] a ukládání fotek[[timelapse]] a časosběrů[[/timelapse]] z online kol (Cloudflare R2, v EU)[[/cloudflare_storage]], viz body 15 a 22,</li>
+        <li><strong>Cloudflare, Inc.</strong> (USA) – rychlé doručování obrázků (img.myspeedpuzzling.com) a ověření, že přihlášku k newsletteru na webu, registraci na akci bez účtu nebo formulář online soutěže bez účtu (přihlášení, příchod na akci, dodatečně poslaný čas[[timelapse]], žádost o skládání offline[[/timelapse]]) posílá člověk, a ne robot (Turnstile), a v online soutěžích živé video (Cloudflare RealtimeKit, který ho jen předává, nenahrává a místo vašeho jména dostává náhodné číslo)[[cloudflare_storage]] a ukládání fotek[[timelapse]] a časosběrů[[/timelapse]] z online kol (Cloudflare R2, v EU)[[/cloudflare_storage]], viz body 15 a 22,</li>
         <li><strong>Apple</strong> (Apple Push Notification service) – doručování push notifikací do aplikace pro iPhone (bod 19),</li>
         <li><strong>Google</strong> (Firebase Cloud Messaging, Google Cloud Pub/Sub) – doručování push notifikací do aplikace pro Android (bod 19) a oznámení Google Play o předplatném v ní zakoupeném,</li>
         <li><strong>jsDelivr</strong> (veřejná síť pro open-source kód) – jen když se nepodaří načíst naši vlastní kopii, stáhne si z ní čtečka čárových kódů svou knihovnu, a online soutěže z ní a od Googlu stahují soubory pro rozpoznání zvednuté ruky; vaše zařízení se k nim pak připojuje přímo a ony vidí jeho IP adresu.</li>
@@ -3480,7 +3481,7 @@ recap_progress:
                 <li>záznam o členství koupeném v aplikaci (bod 6) – abychom mohli vyřizovat vrácení peněz, spory a pozdější oznámení obchodu,</li>
                 <li>záznam o dárkových poukazech, které jste koupili (bod 6) – aby poukazy dál platily a bylo možné vyřídit vrácení peněz,</li>
                 <li>záznamy o vašich platbách (platby, faktury a účtenky), které Stripe, Apple a Google uchovávají po dobu, kterou vyžadují účetní a daňové předpisy,</li>
-                <li>vaše záznamy v akcích, pokud mají oficiální výsledky nebo je vytvořili organizátoři (bod 21) – zůstávají v akci, už bez vazby na vás; jejich fotky z online soutěží do konce lhůty (bod 22); kopie e-mailů, které jsme vám poslali, do uplynutí jejich 90 dní (bod 23); oficiální fotky, které jste zveřejnili jménem organizátorů akce – patří k akci a zůstávají v ní, už bez vazby na vás. Fotky, které jste nahráli na karty „Komunita“ u akcí, se smažou spolu s vaším účtem. Stejně tak zprávy, které jste napsali v online soutěžích, neoficiální časy, které jste poslali jejich organizátorům, a fotky ze záznamů v online soutěžích, které jste si přidali sami a nemají oficiální výsledky.[[timelapse]] Smažou se i vaše časosběry z online soutěží a snímky, videa a poznámky ke všemu, co jste složili předem (u dvojice nebo týmu s účtem kapitána).[[/timelapse]]</li>
+                <li>vaše záznamy v akcích, pokud mají oficiální výsledky nebo je vytvořili organizátoři (bod 21) – zůstávají v akci, už bez vazby na vás; jejich fotky z online soutěží do konce lhůty (bod 22); kopie e-mailů, které jsme vám poslali, do uplynutí jejich 90 dní (bod 23); oficiální fotky, které jste zveřejnili jménem organizátorů akce – patří k akci a zůstávají v ní, už bez vazby na vás. Fotky, které jste nahráli na karty „Komunita“ u akcí, se smažou spolu s vaším účtem. Stejně tak zprávy, které jste napsali v online soutěžích, neoficiální časy, které jste poslali jejich organizátorům, a fotky ze záznamů v online soutěžích, které jste si přidali sami a nemají oficiální výsledky.[[timelapse]] Smažou se i vaše časosběry z online soutěží a snímky, videa a poznámky ke všemu, co jste složili offline (u dvojice nebo týmu s účtem kapitána).[[/timelapse]]</li>
             </ul>
             První tři uchováváme po dobu, po kterou je k těmto účelům potřebujeme, nebo po dobu, kterou vyžaduje zákon.
         </li>
@@ -3537,19 +3538,19 @@ recap_progress:
     <ul>
         <li><strong>Přihlášení přes odkaz soutěže</strong> funguje i bez účtu. Zadáte své jméno a zemi, jména své dvojice nebo týmu a – pokud chcete, abychom vám osobní odkaz poslali – e-mail. Jména a výsledky jsou pak veřejné jako u každé jiné akce (bod 21); e-mail vidí jen organizátoři a smaže se 60 dní po posledním dni akce. Hráč s účtem, kterého si vyberete jako parťáka, se propojí, jen když s tím souhlasí. Některé akce mají vlastní stránku pro příchod: zadáte heslo akce a své jméno, a když ze jména není jasné, kdo jste, pustí vás dovnitř organizátor. Jména, která tam zadáte (své, parťákovo nebo toho, koho nahrazujete), čas a odpověď organizátora uchováváme u akce.</li>
         <li><strong>Fotky jako doklad vašeho času:</strong> před kolem vám stránka fotky vysvětlí a vy potvrdíte, že jste si to přečetli; bez toho se online účastnit nemůžete. Stránka pak pořizuje malou fotku každých 30 sekund (v posledních 3 minutách před startem každých 10 sekund), jednu fotku prázdné podložky, jednu na startu a jednu na konci a pokaždé, když klepnete na Hotovo – nebo zvednete ruce, pokud organizátor používá rozpoznání dokončení – fotku v plném rozlišení se snímky z 5 sekund před ní a po ní. Na fotkách je vaše puzzle a stůl a mohou na nich být i vaše ruce, obličej nebo místnost. Nahrávají se přímo do našeho úložiště[[cloudflare_storage]] u Cloudflaru[[/cloudflare_storage]] (bod 13).</li>
-        [[timelapse]]<li><strong>Časosběr</strong>, pokud ho kolo nabízí: krátké video celého vašeho skládání, složené ze snímků, které vaše kamera pořídí každé 3 sekundy. Je to samostatná volba, oddělená od fotek výše: přepínač „Udělat můj časosběr“ na soutěžní stránce je vypnutý, dokud ho sami nezapnete, a tyto snímky se pořizují, jen když je zapnutý. Bez něj časosběr nevznikne a soutěžíte jako obvykle. Když ho zase vypnete, smažeme snímky i videa, které už v dané akci vznikly. Na snímcích je totéž co na fotkách výše a nahrávají se přímo do našeho úložiště[[cloudflare_storage]] u Cloudflaru[[/cloudflare_storage]]; video z nich složíme my. Svůj časosběr si můžete přehrát a stáhnout po celou dobu, co video existuje (viz tabulka níže); nikdo jiný ho stáhnout nemůže. Ostatní, i organizátoři, si ho mohou přehrát, jen když jim to povolíte – a to po dobu, co video existuje – a sdílení můžete kdykoli vypnout. Jedinou výjimkou je skládání předem (níže). Ve dvojici nebo týmu jsou na časosběru všichni u vašeho stolu, proto se ten, kdo drží telefon, nejdřív zeptá ostatních.</li>[[/timelapse]]
-        [[timelapse]]<li><strong>Skládání předem</strong>, pokud ho organizátor v kole povolí: puzzle složíte ještě před kolem, s časomírou a kamerou soutěžní stránky. Kamera vyfotí zavřenou krabici s kódem vedle ní, během skládání pořizuje snímek každých několik sekund a nakonec vyfotí hotové puzzle; ze snímků skládání vytvoříme časosběrné video, které si můžete stáhnout. Stránka si před každým pokusem vyžádá váš souhlas a bez něj předem skládat nejde. Dokud kolo neskončí, vidí vaše skládání jen vy, organizátoři a tým MySpeedPuzzling a vaše kamera zůstává v salonku i studiu akce vypnutá. Pokud organizátoři skládání uznají, stane se po skončení kola oficiálním výsledkem s označením „Složeno offline“ všude, kde se výsledek zobrazuje, takže ostatní vidí, že jste se neúčastnili živě. Protože snímky dokládají výsledek kola, které se teprve uskuteční, počítá se doba jejich uchování od konce tohoto kola (viz tabulka níže); pokud se kolo nikdy neuskuteční, počítá se od jeho plánovaného konce a snímky ze skládání zůstanou 30 dní. Jméno napsané na soukromé adrese organizátora smažeme po 12 měsících. Poznámku, kterou k záznamu pošlete, a odpověď organizátora uchováváme, dokud nesmažete svůj účet.</li>[[/timelapse]]
+        [[timelapse]]<li><strong>Časosběr</strong>, pokud ho kolo nabízí: krátké video celého vašeho skládání, složené ze snímků, které vaše kamera pořídí každé 3 sekundy. Je to samostatná volba, oddělená od fotek výše: přepínač „Udělat můj časosběr“ na soutěžní stránce je vypnutý, dokud ho sami nezapnete, a tyto snímky se pořizují, jen když je zapnutý. Bez něj časosběr nevznikne a soutěžíte jako obvykle. Když ho zase vypnete, smažeme snímky i videa, které už v dané akci vznikly. Na snímcích je totéž co na fotkách výše a nahrávají se přímo do našeho úložiště[[cloudflare_storage]] u Cloudflaru[[/cloudflare_storage]]; video z nich složíme my. Svůj časosběr si můžete přehrát a stáhnout po celou dobu, co video existuje (viz tabulka níže); nikdo jiný ho stáhnout nemůže. Ostatní, i organizátoři, si ho mohou přehrát, jen když jim to povolíte – a to po dobu, co video existuje – a sdílení můžete kdykoli vypnout. Jedinou výjimkou je skládání offline (níže). Ve dvojici nebo týmu jsou na časosběru všichni u vašeho stolu, proto se ten, kdo drží telefon, nejdřív zeptá ostatních.</li>[[/timelapse]]
+        [[timelapse]]<li><strong>Skládání offline</strong>, pokud ho organizátor v kole povolí: puzzle složíte ještě před kolem nebo ve dnech po něm, s časomírou a kamerou soutěžní stránky. Kamera vyfotí zavřenou krabici s kódem vedle ní, během skládání pořizuje snímek každých několik sekund a nakonec vyfotí hotové puzzle; ze snímků skládání vytvoříme časosběrné video, které si můžete stáhnout. Stránka si před každým pokusem vyžádá váš souhlas a bez něj offline skládat nejde. Dokud kolo neskončí a organizátoři skládání neuznají, vidí ho jen vy, organizátoři a tým MySpeedPuzzling a vaše kamera zůstává do konce kola v salonku i studiu akce vypnutá. Jakmile kolo skončí a organizátoři skládání uznají, stane se oficiálním výsledkem s označením „Složeno offline“ všude, kde se výsledek zobrazuje, takže ostatní vidí, že jste se neúčastnili živě. Protože snímky dokládají výsledek kola, které se teprve uskuteční, počítá se doba jejich uchování od konce tohoto kola (viz tabulka níže); pokud se kolo nikdy neuskuteční, počítá se od jeho plánovaného konce a snímky ze skládání zůstanou 30 dní. Když puzzle složíte až po kole, počítá se doba od odeslání záznamu, a pokud ho neodešlete, od konce vašeho času. Jméno napsané na soukromé adrese organizátora smažeme po 12 měsících. Poznámku, kterou k záznamu pošlete, a odpověď organizátora uchováváme, dokud nesmažete svůj účet.</li>[[/timelapse]]
         <li><strong>Váš výsledek a jeho fotka v profilu</strong>: pokud soutěžíte přihlášeni ke svému účtu, přidá se váš výsledek do profilu sám, jakmile je oficiální. Pro sebe to můžete na soutěžní stránce vypnout a jeden přepínač platí pro výsledek i jeho fotku. Dokud organizátor drží puzzle v tajnosti, čeká výsledek v profilu skrytý: nikdo jiný nevidí čas, fotku ani puzzle, a výsledek se objeví sám, až bude puzzle odhaleno. Dvojice nebo tým má jeden společný výsledek. Přidá se přes účet jednoho z hráčů, spolu s ostatními, a o fotce rozhoduje jen on. Fotka je nejostřejší fotka v plném rozlišení, kterou kamera pořídí v prvních sekundách po dokončení. Uvidíte ji po dokončení a můžete ji odebrat. Ostatní ji vidí, jen když jim ji ukážete, jako každou fotku svých výsledků (bod 23): pokud máte „Ukázat ostatním“ u nových fotek už zapnuté, vidí ji každý, kdo vidí výsledek; pokud ne, vidíte ji tam jen vy a ostatní z daného výsledku, dokud přepínač nezapnete – najdete ho hned po dokončení vedle fotky. Kdykoli ho můžete zase vypnout nebo fotku odebrat; fotky, které slouží jako doklad vašeho času, zůstávají do konce své lhůty. Pokud soutěžíte jako host, do žádného profilu se nic nepřidá.</li>
         <li><strong>Rozpoznání dokončení</strong>, pokud ho organizátor zapne, poznává zvednuté ruce přímo v telefonu: analýza probíhá jen v telefonu a nám se posílá jen okamžik, který rozpoznala, spolu s výše uvedenými fotkami. Rozpoznává polohu těla, ne to, kdo jste. Náš vlastní server může fotky dokončení také zkontrolovat, zda v puzzle nechybějí dílky; výsledek slouží jen jako rada lidem, kteří kolo kontrolují.</li>
         <li><strong>Údaje o kole:</strong> kdy byl váš telefon připravený, klepnutí a další okamžiky, které hlásí, s jejich přesným časem (i když byla stránka na pozadí nebo ztratila kameru či připojení), kvalita připojení a synchronizace hodin, identifikátor, který stránka pro vaše zařízení vytvoří, identifikace vašeho prohlížeče, velikost obrazovky a nastavení kamery a to, co nahlásíte po uplynutí času (zbývající nebo složené dílky). Tyto údaje uchováváme u vašeho záznamu v soutěži.</li>
         <li><strong>Živé video</strong>, pokud ho organizátor zapne: od chvíle, kdy klepnete na „Jsem připraven(a)“, jde kamera nad vaším puzzle živě do video místnosti akce, kde ji organizátoři sledují v řídicí místnosti. <strong>Ve stejné video místnosti jsou všichni, kdo se akce ten den účastní, i lidé z jejích ostatních kol.</strong> Naše stránky jim kameru nad vaším puzzle ukazují, jen kde to organizátor povolí, ale video služba technicky nedokáže zabránit, aby ji některý účastník přijal – počítejte proto s tím, že ji mohou vidět všichni. Hlas moderátora slyší všichni účastníci. Moderátor vás může pozvat do <strong>studia</strong>, kde mluvíte s kamerou a mikrofonem před veřejností; objevíte se tam, jen když klepnete na Připojit se, a kdykoli můžete odejít. Ostatní vás vidí pod jménem, pod kterým jste v akci zapsáni, stejně jako v oficiálních výsledcích, s vaší zemí a profilovým obrázkem; po klepnutí na vaše jméno uvidí i váš rating a úroveň. Se soukromým profilem z vašeho profilu neuvidí nic, jen toto jméno a zemi, kterou zadali organizátoři. Když si profil nastavíte jako soukromý, zatímco jste připojeni, ostatní změnu uvidí zhruba do minuty, aniž byste se museli připojovat znovu; totéž platí pro salonek. Jména posílají naše vlastní servery, živé video běží přes Cloudflare (bod 13). <strong>Vaše jméno Cloudflaru nedáváme.</strong> Dostává místo něj náhodné číslo, po dobu hovoru obraz a zvuk a jako při každém připojení vaši IP adresu. Stránka s videem mu také posílá statistiky hovoru: kvalitu připojení a údaje o vašem zařízení a prohlížeči. Názvy vašich kamer, mikrofonů a reproduktorů se Cloudflaru neposílají. Záznam o vašem čísle u Cloudflaru smažeme, jakmile uplyne sedm dní od skončení akce a ve video místnosti už nikdo není. Cloudflare si vede údaje o proběhlých hovorech s tímto číslem, například časy, kdy jste se připojili a odešli: ty smazat nemůžeme a Cloudflare neuvádí, jak dlouho je uchovává. U statistik hovorů uvádí 6 měsíců. Když studio sledujete na veřejné stránce akce, připojí se k Cloudflaru i váš prohlížeč. Cloudflare pak dostane vaši IP adresu a statistiky hovoru s náhodným číslem vytvořeným pro tuto návštěvu. Toto číslo si neukládáme, takže ho s vámi nedokážeme spojit, a u Cloudflaru ho nemažeme. Živé video nenahráváme a nenecháváme ho nahrávat ani Cloudflare; jako u každého videohovoru si ale jiný účastník může nahrát svou obrazovku.</li>
         <li><strong>Salonek</strong>, kde se účastníci online akce mohou potkat, když zrovna neskládají: můžete se do něj připojit a zapnout kameru a mikrofon – jen pokud chcete. Ostatní v salonku vás pak vidí a slyší; stejně jako u kamery nad puzzle počítejte s tím, že to mohou všichni ve video místnosti akce. Salonek má i psaný chat, který vidí lidé v salonku a organizátoři. Moderátoři mohou komukoli vypnout mikrofon nebo kameru a člověka ze salonku vyvést. Když organizátor někoho vyřadí do konce akce, uchováváme u akce, kdo to byl, který organizátor to udělal a kdy; pokud šlo o váš účet, smaže se záznam spolu s ním. Ze salonku se nenahrává žádné video ani zvuk – běží živě přes Cloudflare jako ostatní živé video. Chat ukládáme na našich vlastních serverech, ne u Cloudflaru. Se soukromým profilem ostatní i v salonku a jeho chatu uvidí jen jméno, pod kterým jste v akci zapsáni.</li>
         <li><strong>Zprávy:</strong> organizátoři mohou napsat všem v akci nebo jen vám a vy můžete psát organizátorům, i během skládání. Co jim napíšete, vidí jen organizátoři a tým MySpeedPuzzling, spolu s okamžikem odeslání. V chatu salonku můžete během akce smazat svou zprávu a nahlásit cizí. Nahlášené zprávy řeší organizátoři; nahlášená zpráva se může dostat i ke správcům MySpeedPuzzling, kteří si kopii jejího textu ponechají u záznamů o moderování (bod 18). Zprávy ukládáme na našich vlastních serverech a mažeme je 30 dní po napsání; do té doby uchováváme i text zprávy, kterou sami smažete, aby šlo vyřešit její nahlášení. Když smažete svůj účet, zprávy, které jste napsali, smažeme hned. Po 30 dnech mažeme také záznamy o tom, jak organizátoři v salonku zasáhli, například komu vypnuli mikrofon nebo koho vyvedli, a záznam o tom, kdo tam měl zapnutou kameru.</li>
-        <li><strong>Kdo co vidí:</strong> fotky a údaje o kole vidí jen organizátoři soutěže a tým MySpeedPuzzling – nikdy nejsou veřejné, kromě fotky z dokončení ve vašem profilu, dokud u ní máte zapnuté „Ukázat ostatním“ (viz výše); můžete nás požádat o jejich kopii (bod 17). Organizátoři podle nich potvrzují oficiální výsledky, které se pak zveřejňují stejně jako výsledky každé jiné soutěže (bod 21). Ještě předtím vidí účastníci akce v živých výsledcích, kdo už dokončil a v jakém čase. Pokud organizátor zvolil automatické výsledky, stane se čas, který odklepnete, oficiálním výsledkem sám a organizátoři ho mohou opravit. Pokud organizátor povolí diváky, může kdokoli sledovat scénu (moderátory a hosty na ní, nikdy kameru nad vaším puzzle) na její stránce pro diváky.[[timelapse]] Kdo další uvidí váš časosběr, rozhodujete vy, kromě skládání předem, u kterého si ho organizátoři přehrají (viz výše).[[/timelapse]]</li>
+        <li><strong>Kdo co vidí:</strong> fotky a údaje o kole vidí jen organizátoři soutěže a tým MySpeedPuzzling – nikdy nejsou veřejné, kromě fotky z dokončení ve vašem profilu, dokud u ní máte zapnuté „Ukázat ostatním“ (viz výše); můžete nás požádat o jejich kopii (bod 17). Organizátoři podle nich potvrzují oficiální výsledky, které se pak zveřejňují stejně jako výsledky každé jiné soutěže (bod 21). Ještě předtím vidí účastníci akce v živých výsledcích, kdo už dokončil a v jakém čase. Pokud organizátor zvolil automatické výsledky, stane se čas, který odklepnete, oficiálním výsledkem sám a organizátoři ho mohou opravit. Pokud organizátor povolí diváky, může kdokoli sledovat scénu (moderátory a hosty na ní, nikdy kameru nad vaším puzzle) na její stránce pro diváky.[[timelapse]] Kdo další uvidí váš časosběr, rozhodujete vy, kromě skládání offline, u kterého si ho organizátoři přehrají (viz výše).[[/timelapse]]</li>
         <li><strong>Neoficiální výsledky a losování o ceny:</strong> pokud jste se kola nemohli zúčastnit, můžete svůj čas organizátorům poslat dodatečně, nebo ho za vás zadají oni. Když ho přijmou, ukáže se na stránce s výsledky kola pod oficiálními výsledky, s vaším jménem a časem; fotku nebo poznámku, kterou k němu pošlete, vidí jen organizátoři a tým MySpeedPuzzling. Když čas nepřijmou, fotku smažeme. Když organizátoři losují ceny mezi lidmi z akce, ukáže stránka s výsledky i stránka akce jména výherců a co vyhráli. Na poštovní adresu se vás kvůli tomu neptáme. Se soukromým profilem se u času, který jste poslali sami, ukáže jen „Utajený Puzzler“ a vaše jméno u něj vidí jen organizátoři. Čas, který za vás zadali organizátoři, a výhra v losování se ukážou stejně jako v oficiálních výsledcích: jen se jménem, pod kterým jste v akci zapsáni, bez odkazu na profil.</li>
         <li><strong>YouTube:</strong> organizátor může vysílání akce (naši stránku programu, kterou posílá dál svým vlastním programem) streamovat na svůj vlastní kanál na YouTube a naše stránka „Sledovat vysílání“ pak tento stream přehrává. Takový stream i jeho záznam na YouTube jsou organizátorovy vlastní a řídí se podmínkami YouTube. Kamera nad vaším puzzle se v něm může ukázat jen poté, co jste souhlasili na kartě souhlasu, která to říkala; host nebo komentátor ve vysílání je vidět i slyšet. Stránka „Sledovat vysílání“ načte statický obrázek videa ze serveru obrázků YouTube hned při otevření, ještě před jakýmkoli klepnutím (a předem se k tomuto serveru připojí, aby ho ukázala rychleji), takže tento server vidí vaši IP adresu; přehrávač YouTube s jeho skripty a cookies se načte, až když klepnete na „Přehrát vysílání“.</li>
-        <li><strong>Jak dlouho je uchováváme:</strong> viz tabulka níže. Oficiální výsledky zůstávají. Fotky patří k vašemu záznamu v soutěži. Když svůj účet smažete a záznam v akci zůstane (bod 21), uchováváme jeho fotky po tyto doby – ledaže vznesete námitku a ta bude oprávněná, nebo u fotek pořízených s vaším souhlasem tento souhlas odvoláte. Fotky ze záznamu, který jste si přidali sami a nemá oficiální výsledky, smažeme spolu s účtem hned.[[timelapse]] Vaše časosběry tak dlouho neuchováváme: když svůj účet smažete, jejich snímky i videa smažeme hned. Totéž platí pro skládání předem: smažeme jeho snímky, video, vaši poznámku i jméno, pod kterým jste o něj požádali; zůstane jen oficiální výsledek. Časosběry a záznamy dvojice nebo týmu patří k záznamu kapitána: smažou se s jeho účtem a čas, který organizátoři přijali, zůstává ostatním.[[/timelapse]]</li>
-        <li><strong>Právní základ:</strong> u fotek náš oprávněný zájem a oprávněný zájem organizátorů na férové soutěži a na řešení sporů o časy (čl. 6 odst. 1 písm. f) GDPR); můžete proti němu vznést námitku, když nám napíšete na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> (bod 17). Fotky pořízené před 4. prosincem 2026 vznikly s vaším souhlasem (čl. 6 odst. 1 písm. a) GDPR), který můžete stejným způsobem kdykoli odvolat; fotky pak smažeme a čas, který organizátoři ještě nepotvrdili, pak nemusí být potvrzen. Odvolání nemá vliv na to, co proběhlo předtím. U živého videa, údajů o kole, výsledků (i neoficiálních a výherců losování) a záznamů o zásazích organizátorů náš oprávněný zájem a oprávněný zájem organizátorů na férovém průběhu soutěže (čl. 6 odst. 1 písm. f) GDPR). [[timelapse]]U časosběru a u skládání předem váš souhlas (čl. 6 odst. 1 písm. a) GDPR), který dáváte na soutěžní stránce, odděleně od fotek; můžete ho kdykoli odvolat tím, že přepínač před startem kola zase vypnete nebo nám napíšete na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>, a my pak snímky i video vašeho časosběru smažeme; skládání předem pak nemusí být uznáno. Jestli si ho mohou přehrát ostatní, je vaše volba, kterou můžete kdykoli vzít zpět. [[/timelapse]]U salonku, jeho chatu, zpráv organizátorům a času, který jim pošlete, poskytování funkce, kterou se rozhodnete používat (čl. 6 odst. 1 písm. b) GDPR). U přidání výsledku a jeho fotky do profilu poskytování této funkce (čl. 6 odst. 1 písm. b) GDPR), stejně jako u vašich ostatních výsledků.</li>
+        <li><strong>Jak dlouho je uchováváme:</strong> viz tabulka níže. Oficiální výsledky zůstávají. Fotky patří k vašemu záznamu v soutěži. Když svůj účet smažete a záznam v akci zůstane (bod 21), uchováváme jeho fotky po tyto doby – ledaže vznesete námitku a ta bude oprávněná, nebo u fotek pořízených s vaším souhlasem tento souhlas odvoláte. Fotky ze záznamu, který jste si přidali sami a nemá oficiální výsledky, smažeme spolu s účtem hned.[[timelapse]] Vaše časosběry tak dlouho neuchováváme: když svůj účet smažete, jejich snímky i videa smažeme hned. Totéž platí pro skládání offline: smažeme jeho snímky, video, vaši poznámku i jméno, pod kterým jste o něj požádali; zůstane jen oficiální výsledek. Časosběry a záznamy dvojice nebo týmu patří k záznamu kapitána: smažou se s jeho účtem a čas, který organizátoři přijali, zůstává ostatním.[[/timelapse]]</li>
+        <li><strong>Právní základ:</strong> u fotek náš oprávněný zájem a oprávněný zájem organizátorů na férové soutěži a na řešení sporů o časy (čl. 6 odst. 1 písm. f) GDPR); můžete proti němu vznést námitku, když nám napíšete na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> (bod 17). Fotky pořízené před 4. prosincem 2026 vznikly s vaším souhlasem (čl. 6 odst. 1 písm. a) GDPR), který můžete stejným způsobem kdykoli odvolat; fotky pak smažeme a čas, který organizátoři ještě nepotvrdili, pak nemusí být potvrzen. Odvolání nemá vliv na to, co proběhlo předtím. U živého videa, údajů o kole, výsledků (i neoficiálních a výherců losování) a záznamů o zásazích organizátorů náš oprávněný zájem a oprávněný zájem organizátorů na férovém průběhu soutěže (čl. 6 odst. 1 písm. f) GDPR). [[timelapse]]U časosběru a u skládání offline váš souhlas (čl. 6 odst. 1 písm. a) GDPR), který dáváte na soutěžní stránce, odděleně od fotek; můžete ho kdykoli odvolat tím, že přepínač před startem kola zase vypnete nebo nám napíšete na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>, a my pak snímky i video vašeho časosběru smažeme; skládání offline pak nemusí být uznáno. Jestli si ho mohou přehrát ostatní, je vaše volba, kterou můžete kdykoli vzít zpět. [[/timelapse]]U salonku, jeho chatu, zpráv organizátorům a času, který jim pošlete, poskytování funkce, kterou se rozhodnete používat (čl. 6 odst. 1 písm. b) GDPR). U přidání výsledku a jeho fotky do profilu poskytování této funkce (čl. 6 odst. 1 písm. b) GDPR), stejně jako u vašich ostatních výsledků.</li>
     </ul>
     <h3 class="h5">Jak dlouho uchováváme údaje z online soutěží</h3>
     <div class="table-responsive">
@@ -3557,9 +3558,9 @@ recap_progress:
         <thead><tr><th scope="col">Co</th><th scope="col">Kdy se smaže</th></tr></thead>
         <tbody>
             <tr><td>Malé fotky pořizované každých 30 sekund</td><td>30 dní po pořízení</td></tr>
-            <tr><td>Všechny ostatní fotky a snímky dokončení</td><td>12 měsíců po pořízení[[timelapse]], u skládání předem 12 měsíců po konci kola[[/timelapse]] – kvůli sporům a záznamům</td></tr>
-            [[timelapse]]<tr><td>Snímky pro časosběr</td><td>7 dní po pořízení; u skládání předem 7 dní po konci kola</td></tr>[[/timelapse]]
-            [[timelapse]]<tr><td>Hotová videa časosběru</td><td>30 dní po vytvoření videa; u skládání předem 30 dní po konci kola</td></tr>[[/timelapse]]
+            <tr><td>Všechny ostatní fotky a snímky dokončení</td><td>12 měsíců po pořízení[[timelapse]], u skládání před kolem 12 měsíců po jeho konci, u skládání po kole 12 měsíců po odeslání záznamu[[/timelapse]] – kvůli sporům a záznamům</td></tr>
+            [[timelapse]]<tr><td>Snímky pro časosběr</td><td>7 dní po pořízení; u skládání před kolem 7 dní po jeho konci, u skládání po kole 7 dní po odeslání záznamu</td></tr>[[/timelapse]]
+            [[timelapse]]<tr><td>Hotová videa časosběru</td><td>30 dní po vytvoření videa; u skládání před kolem 30 dní po jeho konci, u skládání po kole 30 dní po odeslání záznamu</td></tr>[[/timelapse]]
             <tr><td>Zprávy: chat v salonku, zprávy organizátorům a od nich</td><td>30 dní po napsání zprávy (nahlášená zpráva: bod 18)</td></tr>
             <tr><td>Záznamy o tom, jak organizátoři v salonku zasáhli a kdo tam měl zapnutou kameru</td><td>30 dní po zapsání</td></tr>
             <tr><td>Koho organizátor vyřadil do konce akce, kdo to udělal a kdy</td><td>Zůstává u akce; pokud šlo o váš účet, tak dokud účet nesmažete</td></tr>
@@ -3755,7 +3756,7 @@ recap_progress:
         <li>váš účet: přihlašovací e-mail, heslo, propojené způsoby přihlášení (Google, Microsoft, Apple, Facebook) a bezpečnostní záznam přihlášení,</li>
         <li>váš hráčský profil se všemi údaji,</li>
         <li>vaše sólo časy skládání, sbírky, seznam přání, puzzle nabízená k prodeji či výměně, úspěchy, stopky a notifikace,</li>
-        [[timelapse]]<li>vaše časosběry z online soutěží, snímky i hotová videa, a snímky, videa a poznámky ke všemu, co jste složili předem (u dvojice nebo týmu se smažou s účtem kapitána),</li>[[/timelapse]]
+        [[timelapse]]<li>vaše časosběry z online soutěží, snímky i hotová videa, a snímky, videa a poznámky ke všemu, co jste složili offline (u dvojice nebo týmu se smažou s účtem kapitána),</li>[[/timelapse]]
         <li>zprávy, které jste napsali v online soutěžích, neoficiální časy, které jste poslali jejich organizátorům, a fotky ze záznamů v online soutěžích, které jste si přidali sami a nemají oficiální výsledky,</li>
         <li>vaše členství (aktivní předplatné zakoupené na webu se zruší; předplatné zakoupené v aplikaci účtuje obchod – zrušte ho tam, než účet smažete) a odběr newsletteru.</li>
     </ul>
@@ -4526,25 +4527,37 @@ recap_progress:
     "suggest_change": "Navrhnout změnu"
     "suggest_change_description": "Chybějící/nesprávné údaje nebo duplikát?"
   "flash":
-    "changes_submitted": "Tvoje navrhované změny byly odeslány ke kontrole. Děkujeme!"
+    "changes_submitted": "Děkujeme! Tvůj návrh čeká na kontrolu."
     "duplicate_reported": "Tvoje nahlášení duplikátu bylo odesláno ke kontrole. Děkujeme!"
     "duplicate_reported_already": "Tohle už je nahlášené a právě to kontrolujeme. Děkujeme!"
     "secret_puzzle_involved": "Jedno z těchto puzzlí drží soutěž v tajnosti až do jeho odhalení – do té doby ho nelze nahlásit ani sloučit."
     "login_required": "Pro návrh změn se prosím přihlas."
     "no_changes": "Nebyly provedeny žádné změny. Před odesláním prosím uprav alespoň jedno pole."
     "no_valid_duplicates": "Puzzle nejde nahlásit jako duplikát sebe sama. Vyber prosím jiné puzzle."
-    "pending_proposal_fields": "Jiný návrh pro %fields% už čeká na kontrolu, takže tvoje změna tam odeslána nebyla. Pole ukazuje, co má puzzle teď - odešli formulář znovu a navrhneš zbytek."
     "validation_error": "Oprav prosím chyby a zkus to znovu."
   "reported_same":
-    "propose": "Právě kontrolujeme, jestli je to stejné puzzle jako %puzzles%. Změny můžeš navrhnout i teď. Když je spojíme, tvůj návrh se přesune s nimi."
+    "propose": "Právě kontrolujeme, jestli je to stejné puzzle jako %puzzles%. Změny můžeš navrhnout i teď. Když je spojíme, tvůj návrh zůstane zachovaný."
     "report": "Už kontrolujeme, jestli je to stejné puzzle jako %puzzles%. Víš o dalším? Nahlas ho tady."
-  "locked":
-    "waiting": "Čeká na kontrolu: %value%"
-    "show_pending": "Zobrazit, co čeká"
+  "waiting":
+    "value": "Čeká na kontrolu: %value%"
+    "own_value": "Tvůj návrh čeká na kontrolu: %value%."
+    "main_title": "%value% (hlavní název)"
+    "main_title_language": "jazyk hlavního názvu: %value%"
+    "instead_of": "%new% místo %old%"
+    "without": "bez %value%"
     "new_photo": "nová fotka"
-    "no_codes": "žádný"
     "ean_absent": "krabice nemá čárový kód"
     "no_artists": "žádný autor"
+    "send_yours_too": "Kde už něco čeká, můžeš poslat i svůj návrh: moderátor uvidí oba."
+    "already": "Tohle už na kontrolu čeká: %value%. Víc posílat nemusíš. Děkujeme!"
+    "rest_filed": "Znovu jsme neposílali, co už čeká: %fields%."
+    "too_many": "Na kontrolu čeká už %count% tvých návrhů k tomuto puzzle. Až se na ně moderátor podívá, můžeš poslat další. Děkujeme za pomoc!"
+    "take_back": "Vzít zpět"
+    "take_back_question": "Vzít svůj návrh zpět?"
+    "take_back_together": "Tohle přišlo najednou, zruší se tedy všechno: %fields%."
+    "keep": "Ponechat"
+    "taken_back": "Tvůj návrh je vzatý zpět."
+    "decided_meanwhile": "Moderátor o tomto návrhu právě rozhodl, takže už ho nejde vzít zpět."
   "form":
     "brand": "Značka"
     "brand_help": "Není v seznamu, nebo je napsaná s chybou? Napiš správný název značky a přidej ji."
@@ -4591,7 +4604,7 @@ recap_progress:
     "submit_changes": "Odeslat změny"
     "submit_duplicate": "Nahlásit jako duplikát"
   "propose_changes":
-    "description": "Navrhni opravy nebo vylepšení informací o tomto puzzle. Všechny změny zkontroluje administrátor."
+    "description": "Co je špatně nebo chybí? Každý návrh kontroluje moderátor."
   "report_duplicate":
     "description": "Nahlas, že toto puzzle je duplikátem jiného puzzle. Administrátor to zkontroluje a sloučí záznamy, pokud se potvrdí."
     "max_puzzles_info": "Můžeš najednou nahlásit až %max% puzzlí jako duplikáty."
@@ -12547,6 +12560,7 @@ online_rounds:
         offered_round_end: "Nabízí se do konce kola"
         closed_at_start: "Přihlašování skončilo startem kola"
         closed_round_end: "Přihlašování skončilo s koncem kola"
+        offline_until: "Kdo ho chce složit offline, se ještě může přihlásit do %date%"
         closes: "Přihlašování končí"
         closes_at_start: "Se startem kola"
         closes_round_end: "S koncem kola (pozdní příchozí vítáni)"
@@ -23498,6 +23512,10 @@ online_join:
         email_why: "Jen abychom ti poslali tvůj osobní odkaz - ať o něj nikdy nepřijdeš."
         submit: "Přihlásit se"
         what_next: "Osobní odkaz do soutěže dostaneš hned."
+    offline:
+        until: "Nemůžeš přijít? Přihlas se a slož ho offline se svou kamerou, do %date%."
+        before: "Nemůžeš přijít? Přihlas se a slož ho offline se svou kamerou, než kolo začne."
+        after: "Tohle kolo už skončilo. Offline se svou kamerou ho můžeš složit do %date%. Máš jeden pokus."
     error:
         expired: "Stránka byla otevřená příliš dlouho - zkus to prosím znovu."
         check_failed: "Nepodařilo se ověřit, že nejsi robot. Zkus to prosím znovu."
@@ -23527,6 +23545,9 @@ online_join:
         joining_closed:
             title: "Přihlašování skončilo"
             line: "Kolo už začalo, takže přihlašování je uzavřené. Pokud si myslíš, že v něm máš být, zeptej se organizátora."
+        round_over:
+            title: "Tohle kolo už skončilo"
+            line: "Přihlašování je uzavřené."
         round_full:
             title: "Tohle kolo je plné"
             line: "V kole už není volné místo. Na čekací listinu se dostaneš registrací na stránce události, nebo se zeptej organizátora."
@@ -23545,6 +23566,7 @@ online_join:
     sign_in: "Přihlásit se přes MySpeedPuzzling"
     joined:
         title: "Přihlášení je hotové!"
+        offline: "Kolo můžeš složit offline do %date%. Máš jeden pokus."
         waitlisted_title: "Jsi na čekací listině"
         waitlisted_line: "Akce je teď plná. Až se uvolní místo, organizátor ti dá vědět - osobní odkaz dostaneš potom."
         link_intro: "Toto je tvůj osobní odkaz do soutěže. Otevři ho na zařízení, na kterém budeš skládat."
@@ -26531,12 +26553,12 @@ online_stage:
 # Solving a round in advance (docs/features/online-competitions/venue-parts.md §7)
 online_advance:
     notification:
-        sent: "Někdo složil kolo %round% (%competition%) předem. Zkontroluj záznam."
-        asked: "Někdo chce složit kolo %round% (%competition%) předem. Zkontroluj jméno, které uvedl."
+        sent: "Někdo složil kolo %round% (%competition%) offline. Zkontroluj záznam."
+        asked: "Někdo chce složit kolo %round% (%competition%) offline. Zkontroluj jméno, které uvedl."
     held: "{1}%count% výsledek přibude po konci.|[2,4]%count% výsledky přibudou po konci.|[0,Inf[%count% výsledků přibude po konci."
     held_publish: "{1}%count% další výsledek přibude sám po konci kola.|[2,4]%count% další výsledky přibudou samy po konci kola.|[0,Inf[%count% dalších výsledků přibude samo po konci kola."
     unchecked_publish: "{1}%count% záznam ještě není zkontrolovaný: %names%.|[2,4]%count% záznamy ještě nejsou zkontrolované: %names%.|[0,Inf[%count% záznamů ještě není zkontrolovaných: %names%."
-    held_problem: "Složeno předem, ale zatím není ve výsledcích:"
+    held_problem: "Složeno offline, ale zatím není ve výsledcích:"
     access:
         off: "Nikdo"
         chosen: "Lidé, které vyberu"
@@ -26548,13 +26570,17 @@ online_advance:
         link: "Napíšou tam své jméno a ty je potvrdíš. Adresa nikomu neprozradí, kdo se účastní."
         everybody: "Každý záznam kontroluješ sám(a)."
     settings:
-        title: "Dá se složit předem"
-        intro: "Pro toho, kdo nemůže přijít: kolo složí doma ještě před akcí, s našimi hodinami a se záznamem ze své kamery. Záznam zkontroluješ. Výsledek se počítá po konci kola a do té doby o něm ví jen pořadatelé."
-        no_recording: "Skládání předem potřebuje kameru nad puzzlemi a časosběrné záznamy. Tohle kolo zatím předem složit nejde."
+        title: "Dá se složit offline"
+        intro: "Pro toho, kdo nemůže přijít: kolo složí doma, s našimi hodinami a se záznamem ze své kamery. Záznam zkontroluješ. Co někdo složí před akcí, to se počítá po konci kola a do té doby o tom ví jen pořadatelé."
+        no_recording: "Skládání offline potřebuje kameru nad puzzlemi a časosběrné záznamy. Tohle kolo zatím offline složit nejde."
         who: "Kdo může"
         from: "Od kterého dne"
-        from_help: "Prázdné = od teď. Končí to vždy se startem kola."
+        from_help: "Prázdné = od teď do startu kola."
         from_line: "Od %date% do startu kola"
+        after: "I po kole, kolik dní"
+        after_help: "Prázdné = po kole už ne. Zavře se to samo. Puzzle i výsledky už v té době můžou být veřejné. Kdo se účastnil živě, znovu skládat nemůže."
+        after_line: "{1}I %count% den po kole|[2,4]I %count% dny po kole|[0,Inf[I %count% dní po kole"
+        after_until: "%after%, do %date%"
         limit: "Kolik lidí může začít"
         limit_help: "Jen pro soukromou adresu a pro všechny: každý záznam kontroluješ sám(a). Prázdné = bez omezení."
         people: "Lidé, které jsi vybral(a)"
@@ -26565,35 +26591,40 @@ online_advance:
         renew_text: "Stará přestane fungovat. Koho už jsi pustil(a), tomu přístup zůstane."
         open_runs: "Otevřít"
     people:
-        title: "Může složit %round% předem"
+        title: "Může složit %round% offline"
         help: "Uvidí to na svém osobním odkazu. Odškrtnutí nikdy nezastaví toho, kdo už začal."
         nobody: "V tomhle kole zatím nikdo není."
     card:
-        title: "Slož %round% předem"
+        title: "Slož %round% offline"
         open: "Tohle kolo můžeš složit, dokud nezačne. Máš jeden pokus."
-        open_button: "Složit předem"
+        open_after: "Kolo už skončilo, ale offline ho ještě můžeš složit do %date%. Máš jeden pokus."
+        open_button: "Složit offline"
         going: "Hodiny ti běží."
         going_button: "Zpět k hodinám"
         sent: "Odesláno. Pořadatel tvůj záznam zkontroluje."
         accepted: "Uznáno. Počítá se po akci. Do té doby prosím puzzle nikomu neprozrazuj."
+        accepted_after: "Uznáno. Za chvilku bude tvůj výsledek oficiální."
         official: "Tvůj výsledek je oficiální."
         refused: "Pořadatel tenhle záznam neuznal."
         dropped: "Tenhle záznam se nepočítá. Kolo složíš živě."
         see_button: "Zobrazit můj záznam"
         solved_title: "Tohle kolo už máš složené."
         solved_text: "Tvůj výsledek přibude po konci kola. V salonku můžeš být s ostatními i tak."
+        solved_text_after: "Tvůj výsledek přibude, jakmile pořadatel uzná tvůj záznam."
     page:
-        title: "Složit předem"
+        title: "Složit offline"
         back: "Zpět na tvou stránku"
         offline: "Bez připojení. Hodiny běží dál a snímky čekají v tomhle zařízení."
         camera_alert: "Kamera je vypnutá. Klepnutím ji znovu zapneš."
         film_here: "Natáčí jiné zařízení. Klepnutím začneš natáčet tímhle."
         prepare_title: "Připrav se"
         prepare_text: "%round% složíš teď, ještě před akcí. Polož si před sebe puzzle, které jsi na něj dostal(a), pořád zavřené."
+        prepare_text_after: "%round% složíš teď, po akci. Začít můžeš do %date%. Polož si před sebe puzzle z tohohle kola, pořád zavřené."
         rule_one_try: "Máš jeden pokus."
         rule_clock: "Čas měří naše hodiny. Nezastaví se, ani když stránku zavřeš."
         rule_camera: "Kamera natáčí celé skládání shora, se všemi dílky v záběru."
         rule_secret: "Pořadatel záznam zkontroluje. Do konce akce prosím puzzle nikomu neprozrazuj."
+        rule_after: "Pořadatel záznam zkontroluje. Jakmile ho uzná, tvůj výsledek se započítá."
         limit: "{1}Časový limit je %count% minuta.|[2,4]Časový limit je %count% minuty.|[0,Inf[Časový limit je %count% minut."
         team: "Skládáte spolu a tenhle jeden záznam platí za celý tým: %team%"
         charger: "Připoj zařízení k nabíječce a nech stránku otevřenou. Obrazovka zůstane zapnutá."
@@ -26604,6 +26635,7 @@ online_advance:
         earlier_lost: "Jakmile si ukážeš kód, tvoje dřívější skládání se přestane počítat."
         earlier_gone: "Tvoje dřívější skládání se už nepočítá, protože začal nový pokus."
         consent: "{1}Souhlasím s tím, že se snímky mého stolu zaznamenají a pořadatel si je prohlédne. Snímky ze skládání se smažou %count% den po kole, snímky krabice a konce po 12 měsících. Přijatý výsledek je označený „Složeno offline“.|[2,4]Souhlasím s tím, že se snímky mého stolu zaznamenají a pořadatel si je prohlédne. Snímky ze skládání se smažou %count% dny po kole, snímky krabice a konce po 12 měsících. Přijatý výsledek je označený „Složeno offline“.|[0,Inf[Souhlasím s tím, že se snímky mého stolu zaznamenají a pořadatel si je prohlédne. Snímky ze skládání se smažou %count% dní po kole, snímky krabice a konce po 12 měsících. Přijatý výsledek je označený „Složeno offline“."
+        consent_after: "{1}Souhlasím s tím, že se snímky mého stolu zaznamenají a pořadatel si je prohlédne. Snímky ze skládání se smažou %count% den po odeslání, snímky krabice a konce po 12 měsících. Přijatý výsledek je označený „Složeno offline“.|[2,4]Souhlasím s tím, že se snímky mého stolu zaznamenají a pořadatel si je prohlédne. Snímky ze skládání se smažou %count% dny po odeslání, snímky krabice a konce po 12 měsících. Přijatý výsledek je označený „Složeno offline“.|[0,Inf[Souhlasím s tím, že se snímky mého stolu zaznamenají a pořadatel si je prohlédne. Snímky ze skládání se smažou %count% dní po odeslání, snímky krabice a konce po 12 měsících. Přijatý výsledek je označený „Složeno offline“."
         show_code: "Ukázat můj kód"
         camera_on: "Zapnout kameru"
         camera_idle: "Kamera je vypnutá."
@@ -26641,9 +26673,11 @@ online_advance:
         send_without: "Odeslat teď bez chybějících snímků"
         sent_title: "Odesláno"
         sent_text: "Pořadatel záznam zkontroluje. Počítá se po akci. Do té doby prosím puzzle nikomu neprozrazuj."
+        sent_text_after: "Pořadatel záznam zkontroluje. Jakmile ho uzná, tvůj výsledek se započítá."
         sent_late: "Pořadatel ti mezitím dal další pokus. Rozhodne, jestli se počítá tenhle záznam, nebo budeš skládat znovu."
         accepted_title: "Uznáno"
         accepted_text: "Počítá se po akci. Do té doby prosím puzzle nikomu neprozrazuj."
+        accepted_text_after: "Za chvilku bude tvůj výsledek oficiální."
         official_title: "Tvůj výsledek je oficiální"
         official_text: "Kolo skončilo a tvůj výsledek je zapsaný."
         refused_title: "Neuznáno"
@@ -26655,12 +26689,15 @@ online_advance:
         video_download: "Stáhnout"
         video_secret: "Do konce akce ho prosím nikomu neukazuj: jsou na něm puzzle vidět."
     problem:
-        not_allowed: "Tohle kolo už předem složit nejde."
-        no_recording: "Záznam je teď vypnutý, takže kolo předem složit nejde. Zeptej se pořadatele."
-        consent_withdrawn: "Vypnul(a) jsi zaznamenávání svých snímků pro tuhle akci. Skládání předem ho potřebuje."
+        not_allowed: "Tohle kolo už offline složit nejde."
+        no_recording: "Záznam je teď vypnutý, takže kolo offline složit nejde. Zeptej se pořadatele."
+        consent_withdrawn: "Vypnul(a) jsi zaznamenávání svých snímků pro tuhle akci. Skládání offline ho potřebuje."
         not_yet: "Začít můžeš od %date%."
-        round_started: "Kolo už začalo. Předem už složit nejde."
-        full: "Na skládání předem už nejsou místa. Zeptej se pořadatele."
+        round_started: "Kolo už začalo. Offline už složit nejde."
+        round_running: "Kolo právě běží. Offline ho můžeš složit, až skončí."
+        window_over: "Dny, kdy šlo tohle kolo složit offline, už uplynuly."
+        took_part: "Tohle kolo máš odehrané živě, takže ho offline složit nejde."
+        full: "Na skládání offline už nejsou místa. Zeptej se pořadatele."
     notice:
         one_try: "Máš jeden pokus a ten už je využitý."
         has_result: "V tomhle kole už výsledek máš."
@@ -26673,7 +26710,7 @@ online_advance:
         offline: "Bez připojení. Zkus to za chvilku znovu."
         refused: "To se nepovedlo. Načti stránku znovu a zkus to ještě jednou."
     ask:
-        title: "Složit kolo předem"
+        title: "Složit kolo offline"
         intro: "Pro ty, kdo se na tom domluvili s pořadatelem. Potvrdí tě a otevře se ti tvoje stránka."
         name: "Tvoje jméno"
         name_help: "Tak, jak ho zná pořadatel."
@@ -26693,7 +26730,7 @@ online_advance:
         title: "Tahle adresa nefunguje"
         text: "Požádej pořadatele o novou."
     requests:
-        title: "Chtějí skládat předem"
+        title: "Chtějí skládat offline"
         help: "Jména napsaná na soukromé adrese. Řekni, kdo to je: dostane osobní odkaz toho člověka."
         signed_in: "přihlášený účet %name%"
         who: "Kdo to je?"
@@ -26703,12 +26740,13 @@ online_advance:
         "yes": "Pustit"
         "no": "Ne"
     hosts:
-        title: "Složeno předem"
+        title: "Složeno offline"
         intro: "Tuhle stránku vidí jen pořadatelé. Výsledky se stanou oficiálními po konci kola."
+        intro_after: "Tuhle stránku vidí jen pořadatelé. Výsledek se stane oficiálním, jakmile ho uznáš."
         not_run_title: "Kolo v plánovaný den neproběhlo"
         not_run: "Jestli se odložilo, změň jeho datum. Jinak se záznamy od %date% začnou mazat."
         who_may: "Kdo může: %who%"
-        empty_title: "Předem to zatím nikdo nesložil"
+        empty_title: "Offline to zatím nikdo nesložil"
         empty: "Záznam se tu objeví, jakmile někdo začne."
         check: "Zkontrolovat záznam"
         open: "Otevřít"
@@ -26718,6 +26756,7 @@ online_advance:
         another_given_open: "Dostal(a) další pokus. Když přesto pošle tenhle, rozhodneš ty."
         sent_after_another: "Odesláno až po povolení dalšího pokusu"
         sent_result: "Původně odesláno: %result%"
+        after_round: "Po kole"
         not_finished: "Nedokončeno"
         pieces_placed: "{0}Žádný položený dílek|{1}%count% položený dílek|[2,4]%count% položené dílky|[5,Inf[%count% položených dílků"
         pieces_left: "{0}Nezbývá žádný dílek|{1}Zbývá %count% dílek|[2,4]Zbývají %count% dílky|[5,Inf[Zbývá %count% dílků"
@@ -26822,12 +26861,12 @@ online_advance:
         renewed: "Máš novou soukromou adresu. Stará už nefunguje."
         settings: "Uloženo."
         settings_invalid: "Nic se neuložilo. Zkontroluj den a počet."
-        people: "{0}Kolo %round% nemůže složit předem nikdo.|{1}Kolo %round% může složit předem %count% člověk.|[2,4]Kolo %round% můžou složit předem %count% lidé.|[5,Inf[Kolo %round% může složit předem %count% lidí."
+        people: "{0}Kolo %round% nemůže složit offline nikdo.|{1}Kolo %round% může složit offline %count% člověk.|[2,4]Kolo %round% můžou složit offline %count% lidé.|[5,Inf[Kolo %round% může složit offline %count% lidí."
         choose_person: "Nejdřív vyber, kdo to je."
         request_yes: "Teď můžou začít."
         request_no: "Uvidí, že jsi je nepotvrdil(a)."
         refused:
-            no_recording: "Skládání předem potřebuje kameru nad puzzlemi a časosběrné záznamy. Tohle kolo předem složit nejde."
+            no_recording: "Skládání offline potřebuje kameru nad puzzlemi a časosběrné záznamy. Tohle kolo offline složit nejde."
             not_allowed: "To už nejde."
             changed_meanwhile: "Mezitím se něco změnilo. Podívej se na to znovu."
             still_solving: "Právě skládá, takže se nic nezměnilo."

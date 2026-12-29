@@ -158,7 +158,7 @@ function measure() {
     };
     const running = '[data-compete-screen="running"]';
     const cut = [...document.querySelectorAll(`${running} .compete-hosts *`)]
-        .filter((node) => node.childElementCount === 0 && node.getClientRects().length > 0 && node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).display !== 'inline')
+        .filter((node) => node.childElementCount === 0 && node.getClientRects().length > 0 && (node.scrollWidth > node.clientWidth + 1 || node.scrollHeight > node.clientHeight + 2) && getComputedStyle(node).display !== 'inline')
         .map((node) => node.textContent);
 
     return {
@@ -203,7 +203,9 @@ async function help(step) {
 
 // ---- what must hold
 
-const SIZES = [[320, 460], [320, 640], [360, 560], [360, 640], [390, 664], [390, 844], [667, 331], [844, 390], [1280, 800]];
+const SIZES = [[320, 460], [320, 640], [360, 560], [360, 640], [390, 664], [390, 844], [667, 331], [568, 320], [844, 390], [1280, 800]];
+// The phone's own edges in the app: the bar with the time, the line at the bottom, the notch at the side
+const INSETS = { '390x844': { top: 47, bottom: 34 }, '844x390': { bottom: 21, left: 47, right: 47 } };
 const HOSTS = ['none', 'talking', 'quiet', 'silenced', 'tap', 'lost', 'offline'];
 const CLOCKS = ['12:34', '1:02:34'];
 const LOCALES = ['en', 'de', 'fr', 'es', 'cs', 'ja'];
@@ -221,6 +223,7 @@ try {
     const { targetInfos } = await send('Target.getTargets');
     ({ sessionId } = await send('Target.attachToTarget', { targetId: targetInfos.find((target) => target.type === 'page').targetId, flatten: true }));
     await send('Page.enable');
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: process.env.LAYOUT_SCHEME ?? 'light' }] });
     PICTURES !== null && mkdirSync(PICTURES, { recursive: true });
 
     for (const locale of LOCALES) {
@@ -231,9 +234,11 @@ try {
 
         for (const [width, height] of SIZES) {
             await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 1000 });
+            const insets = INSETS[`${width}x${height}`] ?? {};
+            await send('Emulation.setSafeAreaInsetsOverride', { insets });
 
-            for (const camera of [true, false]) {
-                const where = `${locale} ${width}x${height} ${camera ? 'camera' : 'timer'}`;
+            for (const [camera, puzzle] of [[true, true], [true, false], [false, true]]) {
+                const where = `${locale} ${width}x${height} ${camera ? 'camera' : 'timer'}${puzzle ? '' : ' without a puzzle'}`;
                 const problems = [];
 
                 for (const clock of CLOCKS) {
@@ -242,14 +247,15 @@ try {
                     // A row in every state, a reload in the middle of the run, the connection gone without a host
                     for (const [hosts, banner] of [...(camera ? HOSTS : [...HOSTS, 'hear']).map((state) => [state, null]), ['none', 'reload'], ['none', 'offline']]) {
                         const state = `${clock} ${hosts}${banner === null ? '' : ` + ${banner}`}`;
-                        await inPage('(input) => window.paint(input)', { camera, clock, hosts, banner });
+                        await inPage('(input) => window.paint(input)', { camera, puzzle, clock, hosts, banner });
                         const at = await inPage('() => window.measure()');
 
-                        if (at.finish.top < 0 || at.finish.bottom > at.height) {
-                            problems.push(`${state}: Finished ends at ${px(at.finish.bottom)} of ${at.height}`);
+                        if (at.finish.top < 0 || at.finish.bottom > at.height - (insets.bottom ?? 0)) {
+                            problems.push(`${state}: Finished ends at ${px(at.finish.bottom)} of ${at.height - (insets.bottom ?? 0)}`);
                         }
 
-                        if (at.row === null || px(at.row.height) !== 48) {
+                        // One height in every state; a thumb's height or more
+                        if (at.row === null || at.row.height < 48 || px(at.row.height) !== px((rest ?? at).row.height)) {
                             problems.push(`${state}: the row is ${px(at.row?.height ?? 0)} px high`);
                         }
 
@@ -267,7 +273,7 @@ try {
                             problems.push(`${state}: Finished moves from ${px(rest.finish.top)} to ${px(at.finish.top)}`);
                         }
 
-                        if (clock === CLOCKS[0] && ['talking', 'offline', 'none'].includes(hosts)) {
+                        if (clock === CLOCKS[0]) {
                             await picture(`${where} ${hosts} ${banner ?? ''}`);
                         }
                     }

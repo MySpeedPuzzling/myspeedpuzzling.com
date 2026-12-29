@@ -12266,7 +12266,7 @@ compete:
         talking_name: "%name% parle"
         quiet: "Personne ne parle"
         offline: "Pas de connexion"
-        offline_help: "Continuez votre puzzle. « Terminé » fonctionne aussi."
+        offline_help: "Continuez, « Terminé » fonctionne."
         lost: "L'hôte a perdu la connexion"
         lost_name: "%name% a perdu la connexion"
         lost_solving: "Continuez, votre temps tourne."

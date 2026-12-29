@@ -65,8 +65,7 @@
                 {{ include('_label.html.twig', {kind: 'offline'}, with_context = false) }}
                 {{ 'solved_offline.help'|trans }}
             </p>
-        {% endif %}
-        {% if official.hasQualified %}
+        {% endif %}{% if official.hasQualified %}
             <p class="small text-muted mb-0" data-official-legend>
                 {{ include('_label.html.twig', {label: 'round_results.official.qualified_short'|trans, attributes: {'aria-hidden': 'true'}}, with_context = false) }}
                 {{ 'round_results.official.qualified_legend'|trans }}

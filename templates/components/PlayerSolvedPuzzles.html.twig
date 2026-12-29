@@ -294,7 +294,7 @@
         {{ include('filters/_sheet.html.twig', {
             id: 'solved-puzzles-filters',
             parts: parts,
-            show: 'puzzle_search.filters.show_results'|trans({'%count%': results_count}),
+            show: 'filters.show_results'|trans({'%count%': results_count}),
             clear: 'resetFilters',
             is_filtered: chosen is not empty,
         }, with_context = false) }}

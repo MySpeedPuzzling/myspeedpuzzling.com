@@ -1,6 +1,7 @@
 // "Remember my filters" on the player's own results: assets/remembered_results.js and its controller with the real Stimulus in jsdom,
 // for tests/RememberedResultsScriptTest.php. Turbo's visit and the Live component are faked. Prints the observed facts as JSON.
 
+import { readFileSync } from 'node:fs';
 import { createRequire, registerHooks } from 'node:module';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -171,6 +172,34 @@ live = await opens(state('pieces=500'), { search: '?pieces=500' });
 facts.linkWithAFilter = { ...look(live), kept: kept() };
 live = await opens(state(), { visit: null, rows: 41 });
 facts.added = { ...look(live), kept: kept() };
+
+// The page's own line before the rows, while the browser loads it: do the rows wait, and with room for the line about last time?
+const [, line] = /<script>([\s\S]*?)<\/script>/.exec(readFileSync(new URL('../templates/filters/_remembered_rows.html.twig', import.meta.url), 'utf8'));
+const loads = ({ type = 'navigate', search = '', rows = 40, said = '' } = {}) => {
+    w.document.body.innerHTML = `<div data-controller="collection-filter"><span data-state="${JSON.stringify(state(said)).replaceAll('"', '&quot;')}"></span><div></div></div>`;
+    const shapes = list().lastElementChild;
+    Object.assign(shapes.dataset, { kept: KEY, seen: JSON.stringify(seen(rows)) });
+    new Function('document', 'localStorage', 'location', 'performance', 'setTimeout', line)(
+        { readyState: 'loading', currentScript: { previousElementSibling: shapes } }, w.localStorage, { search }, { getEntriesByType: () => [{ type }] }, () => {},
+    );
+
+    return [...list().classList].join(' ');
+};
+keep({ chosen: 'brand=Quillfish&sort=fastest' });
+facts.room = {
+    filters: loads(),
+    reload: loads({ type: 'reload' }),
+    address: loads({ search: '?return=x' }),
+    added: loads({ rows: 41 }),
+};
+keep({ chosen: '', private: PRIVATE });
+facts.room.private = loads();
+keep({ chosen: 'category=duo&sort=fastest' });
+facts.room.order = loads();
+keep({ chosen: '' });
+facts.room.cleared = loads();
+keep(null);
+facts.room.off = loads();
 
 // The switch
 keep(null);

@@ -185,7 +185,8 @@ nor on boards, a puzzle's times, events, Insights and the comparison: there a li
   a puzzle that keeps its old day when it moves in from another collection still is one. Solved puzzles have no such day, there the number alone counts. Known miss: puzzles
   removed and no more than that moved in later, with no filter changed in between.
 - **Never all the rows first.** On a full load the rows, the pills and the count wait (`opens-later`, `_remembered_rows.html.twig`): the room is kept, after a second there
-  are grey rows (the Loading Rule), after three seconds without the script the whole list. A big collection
+  are grey rows (the Loading Rule), after three seconds without the script the whole list. Where the line about last time will come, its
+  room is kept above them (`opens-told`): one line, also where German takes two. A big collection
   (`far_rows.js`) uses the same class. Without JavaScript the list is there at once.
 - **One's results are filtered on the server**, so it is handed what was kept (`Value\RememberedResultFilters`) and checks it like a tap:
   - A visit inside the site brings it with the page's request, in the header Back uses too (`X-Kept-Rows`, `remembered_results.js`), only on the page it was kept on: the first

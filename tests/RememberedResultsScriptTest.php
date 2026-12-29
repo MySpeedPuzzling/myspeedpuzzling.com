@@ -24,7 +24,7 @@ final class RememberedResultsScriptTest extends TestCase
      * @var array{
      *     request: mixed, opened: mixed, off: mixed, address: string, left: int, failed: bool, noAnswer: bool, path: bool, quiet: mixed, showMore: mixed, lateAnswer: mixed,
      *     cleared: mixed, gone: mixed, switchedOn: mixed, switchedOff: mixed, fullLoad: mixed,
-     *     changed: Look, fullLoadAnswered: Look, reloaded: mixed, reloadedElse: Look, back: Look, linkWithAFilter: Look, added: Look,
+     *     room: mixed, changed: Look, fullLoadAnswered: Look, reloaded: mixed, reloadedElse: Look, back: Look, linkWithAFilter: Look, added: Look,
      * }
      */
     private static array $facts;
@@ -98,6 +98,16 @@ final class RememberedResultsScriptTest extends TestCase
             self::assertSame([false, []], [self::$facts[$asItIs]['waits'], self::$facts[$asItIs]['sent']], $asItIs);
         }
 
+        self::assertSame([
+            'filters' => 'opens-later opens-told',
+            'reload' => 'opens-later',
+            'address' => 'opens-later',
+            'added' => 'opens-later',
+            'private' => 'opens-later opens-told',
+            'order' => 'opens-later',
+            'cleared' => '',
+            'off' => '',
+        ], self::$facts['room'], 'Room for the line about last time only where it will come');
         self::assertSame(41, self::$facts['added']['kept']['rows'] ?? null, 'A result was added: whole once, filtered the next time');
     }
 }

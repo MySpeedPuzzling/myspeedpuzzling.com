@@ -46,6 +46,8 @@ final class RememberedResultsTest extends WebTestCase
         self::assertNull($whole->filter('[data-remembers]')->attr('checked'), 'Off until they switch it on');
         self::assertCount(1, $whole->filter('.opens-later-shapes'));
         self::assertStringContainsString('visually-hidden', (string) $whole->filter('#solved-puzzles-count')->attr('class'));
+        self::assertSame('Show ' . trim($whole->filter('#solved-puzzles-count')->text()), trim($whole->filter('[data-testid="filters-show"]')->text()));
+        self::assertSame(json_encode($this->remembers($whole)['seen'], JSON_THROW_ON_ERROR), $whole->filter('.opens-later-shapes')->attr('data-seen'));
 
         $this->client->setServerParameter('HTTP_X_LIVE_URL', self::URL);
         $left = $this->browserLiveRequest($this->client, $whole, updated: ['collection' => PlayerSolvedPuzzles::COLLECTION_NONE, 'sortBy' => 'fastest', 'searchQuery' => '']);

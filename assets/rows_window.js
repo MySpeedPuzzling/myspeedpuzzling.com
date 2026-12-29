@@ -1,3 +1,5 @@
+import { giveFocus } from './give_focus.js';
+
 /**
  * Which rows of a very long list stand in the page (far_rows.js, docs/design-system/long-lists.md): the ones around the screen,
  * at most MOST. The room of the others is kept by empty places of their height, so what the page holds grows neither with the
@@ -36,6 +38,8 @@ export class RowsWindow {
         this.to = 0;
         this.width = window.innerWidth;
         this.rows.style.overflowAnchor = 'none';
+        // Whoever puts a row in need not make up for it (taken_off.js)
+        this.rows.dataset.keepsPlace = '';
 
         this.onScroll = () => this.scrolled();
         this.onResize = () => this.resized();
@@ -250,7 +254,7 @@ export class RowsWindow {
         this.isPainting = false;
 
         // A card that was moved lost it
-        if (held !== null && held.isConnected && document.activeElement !== held) held.focus({ preventScroll: true });
+        if (held !== null && held.isConnected && document.activeElement !== held) giveFocus(held);
 
         this.shown = shown;
         this.keepEdge();

@@ -668,6 +668,28 @@ const scenarios = {
         return { focused, left: here().includes(103) };
     },
 
+    // Undo while somebody is far from the row: it comes back to its place, and nothing on the screen moves
+    async undoFromAfar() {
+        makeList(1000);
+        await page({ layout: { screen: 800 } });
+        await settle();
+        click('#all');
+        await settle();
+        await scrollTo(500 + 100 * 100);
+        const id = `library-collection-${idOf(103)}`;
+        // As the site does: the focus goes to the next row, which stays in the page then
+        $(`#${id} a`).focus();
+        takeOff(id);
+        await settle();
+        await scrollTo(500 + 700 * 100 + 30);
+        const edge = () => { const card = [...part('rows').children].find((child) => child.dataset.emptyPlace === undefined && child.getBoundingClientRect().bottom > 0); return [numberOf(card.dataset.puzzleId), card.getBoundingClientRect().top]; };
+        const away = [edge(), state().count];
+        putBack(id);
+        await standStill();
+
+        return { away, back: [edge(), state().count], order: here().every((number, index, all) => index === 0 || number > all[index - 1]) };
+    },
+
     // Shift over rows that are not in the page, two rows in a line, a phone turned
     async lines() {
         makeList(1000);

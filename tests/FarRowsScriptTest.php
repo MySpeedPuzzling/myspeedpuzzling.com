@@ -235,6 +235,15 @@ final class FarRowsScriptTest extends TestCase
         self::assertFalse($facts['left']);
     }
 
+    public function testUndoFromAfarMovesNothing(): void
+    {
+        $facts = $this->scenario('undoFromAfar');
+
+        self::assertSame([[702, -30], '999 puzzles'], $facts['away']);
+        self::assertSame([[702, -30], '1000 puzzles'], $facts['back']);
+        self::assertTrue($facts['order']);
+    }
+
     public function testRowsOfALineComeAndGoTogether(): void
     {
         $facts = $this->scenario('lines');

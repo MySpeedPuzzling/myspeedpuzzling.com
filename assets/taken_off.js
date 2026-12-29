@@ -87,8 +87,8 @@ export function putBack(id) {
     // Its place under the filter and the sort of the moment
     card.dispatchEvent(new CustomEvent('msp:put-back', { bubbles: true }));
 
-    // Above what is on the screen: what the reader looks at stays where it is
-    if (seen !== null && card.getBoundingClientRect().top < 0) {
+    // Above what is on the screen: what the reader looks at stays where it is. A big list keeps it itself (rows_window.js)
+    if (!list.hasAttribute('data-keeps-place') && seen !== null && card.getBoundingClientRect().top < 0) {
         window.scrollBy({ top: seen.getBoundingClientRect().top - before, behavior: 'instant' });
     }
 

@@ -1249,7 +1249,7 @@ export function createLoungePanel({
         const nodes = [];
         const tiles = [];
         // Their own camera, first - in Everyone and at a table (the views their camera is in)
-        const self = selfNode(inside && !stale && (tab === 'everyone' || atTable !== null) ? (context.video?.()?.ownLoungePicture?.() ?? null) : null);
+        const self = selfNode(inside && !stale && ownCamera() !== 'waits' && (tab === 'everyone' || atTable !== null) ? (context.video?.()?.ownLoungePicture?.() ?? null) : null);
 
         if (self !== null) {
             nodes.push(self);
@@ -1618,7 +1618,7 @@ export function createLoungePanel({
         parts.mic.hidden = parts.mic.hidden || atTable || standing;
         parts.hand.hidden = parts.hand.hidden || atTable || standing;
         parts.camera.hidden = parts.camera.hidden || standing;
-        parts.cameraNote.hidden = standing;
+        parts.cameraNote.hidden = standing && camera !== 'waits';
         // A simple timer's Camera line (A4): only while the button it answers is there
         talkingAsk = talkingAsk && !parts.camera.hidden && !cameraSendsHere();
         parts.cameraAsk.hidden = !talkingAsk;

@@ -798,7 +798,7 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **Why 300** (`CollectionWindow::FROM`): a row is about 44 elements and 5 KB, so 300 rows are some 13,000 elements and 1.5 MB, and a phone begins to feel it. Below that the page needs no second request, prints whole, and the browser's own search finds every row
 - **Status: admins** (29 December 2026). The two answers it asks (`collection_list_data`, `collection_list_rows` and the main collection's) are there for whoever may open the page, switch or not
 - **Kill switch:** `COLLECTION_WINDOW=nobody`; the next page has every row again
-- **Before `everybody`:** far rows leave the page again while somebody scrolls, the whole list can be printed, and the search finds the owner's comments and the names of the people a puzzle is lent to (`docs/TODO.md` "Long lists")
+- **Before `everybody`:** the whole list can be printed, and the search finds the owner's comments and the names of the people a puzzle is lent to (`docs/TODO.md` "Long lists")
 - **Remove when:** it has been open for everybody for a few weeks
 
 ## The streak widget among the members' benefits (`STREAK_WIDGET_PUBLIC`)

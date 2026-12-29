@@ -64,7 +64,21 @@ words above the list are the same code as on a page with every row (`collection_
   On a full load a line in the page hides the first rows until the script knows (three seconds at most, should it never come).
 - **A search, a filter, an order:** the old rows stay until all of the new ones are there, after a second the grey shapes take their
   room. Something asked for later drops the answer before it. Rows that were in the page a moment ago come back without a question.
-- **"Show all"** brings the rows as somebody comes nearer to the end, one screen ahead.
+- **What stands in the page** (`rows_window.js`): the rows of the screen and 40 ahead and behind, 150 at most, however long the list is
+  and however far somebody scrolled. The rooms of the others are empty places of their height, so the scroll bar tells the truth. "Show
+  50 more" and "Show all" only say how far the list goes. Rows that left come back without a question, the last 100 of them.
+  - The height of a row that was here is known, the others count with the average. Where that was wrong the row at the upper edge stays
+    where it is. While the page still moves the room above it takes the difference: a page that a script moves stops a fling on an iPhone.
+  - Rows go and come by whole lines: two stand beside each other on a computer.
+  - The row with the focus or an open menu stays, with its neighbours, so Tab goes on from there. A tick is an id; Shift and a tap tick
+    the rows between also when they are not in the page.
+  - A fling past hundreds of rows does not ask for them; what is asked for is what somebody stops at. The rows' room shows the grey
+    shapes after a second, or "This did not load. Try again"; further on they are asked for again by themselves.
+  - A phone turned: other heights, the same row at the upper edge.
+  - Screen readers: the rows are a `list`, each with its place in the whole list (`aria-posinset`, `aria-setsize`).
+- **One wait, not two:** a remembered order needs the list and then its first rows. Which rows stood first (or around the place Back
+  returns to) is remembered on the device, for the last five lists, and they are asked for together with the list. Only a guess: the
+  list decides, and what it wants besides is fetched. A word somebody typed is not remembered.
 - **When something does not come:**
   - no connection, or the server fails: "This did not load. Try again" under the rows that are there; what was typed or chosen stays;
   - the collection is closed or not theirs any more, or somebody signed out: "This page is out of date. Load it again";
@@ -83,8 +97,8 @@ words above the list are the same code as on a page with every row (`collection_
   answer came) the page is loaded again. Moving ticked puzzles has no Undo; lending them or marking them as solved loads the page again.
 - **"Display"** is part of the rows' address: rows that come later are drawn like those that are there, also when it was changed in
   another window since.
-- **Back** has the page as high as it was before its rows are there, then as many rows as were open, and the row that stood at the
-  upper edge stands there again. The row, not the pixel: rows above it still grow after they came (the "More" of a long comment),
+- **Back** has the page as high as it was before its rows are there, then the rows around the one that stood at the upper edge, not all
+  before it, and that row stands there again. The row, not the pixel: rows above it still grow after they came (the "More" of a long comment),
   which Safari does not make up for. Whoever scrolls or types meanwhile is left where they are. The place is kept at every way out
   (`turbo:visit`, `popstate`, `pagehide`) under the list's own address: with the browser's Back the address is the next page's by then.
 - **The grey shapes stand where somebody looks** (`.ls-far`): the room they wait in can be many screens high.

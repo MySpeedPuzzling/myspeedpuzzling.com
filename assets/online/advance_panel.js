@@ -1,6 +1,6 @@
 /**
- * Solving in advance on the personal link (docs/features/online-competitions/venue-parts.md §7): a card per round this
- * person may solve before it starts, leading to the page of the recording - and, on the day, "You have solved this round
+ * Solving offline on the personal link (docs/features/online-competitions/venue-parts.md §7): a card per round this
+ * person may solve before it starts or in the days after it, leading to the page of the recording - and, on the day, "You have solved this round
  * already" in the place of "You are not entered" (the state's `solvedInAdvance`: no entry of the live round).
  *
  * The cards come with the page (`data-compete-advance-cards`), for whoever may only: without them this panel draws
@@ -92,11 +92,12 @@ export function createAdvancePanel({ fetch: request = (...args) => globalThis.fe
 
     const root = () => element?.closest?.('.compete') ?? null;
 
-    const textOf = (status) => ({
-        open: context.t('advance_open'),
+    // `after`: the round is over, nothing is kept secret and nothing waited for
+    const textOf = (status, after) => ({
+        open: context.t(after ? 'advance_open_after' : 'advance_open'),
         going: context.t('advance_going'),
         sent: context.t('advance_sent'),
-        accepted: context.t('advance_accepted'),
+        accepted: context.t(after ? 'advance_accepted_after' : 'advance_accepted'),
         official: context.t('advance_official'),
         refused: context.t('advance_refused'),
         dropped: context.t('advance_dropped'),
@@ -123,7 +124,7 @@ export function createAdvancePanel({ fetch: request = (...args) => globalThis.fe
         if (solved && (own === undefined ? !cards.some((card) => card.status === 'going') : ['sent', 'accepted'].includes(own.status))) {
             const box = doc.createElement('section');
             box.className = 'compete-advance-card';
-            box.append(part(doc, 'h1', 'compete-title', context.t('advance_solved_title')), part(doc, 'p', '', context.t('advance_solved_text')));
+            box.append(part(doc, 'h1', 'compete-title', context.t('advance_solved_title')), part(doc, 'p', '', context.t(own?.after === true ? 'advance_solved_text_after' : 'advance_solved_text')));
             nodes.push(box);
         }
 
@@ -133,7 +134,7 @@ export function createAdvancePanel({ fetch: request = (...args) => globalThis.fe
             const link = part(doc, 'a', card.status === 'open' || card.status === 'going' ? 'btn btn-primary' : 'btn btn-outline-primary', buttonOf(card.status));
             link.setAttribute('href', card.url);
             link.setAttribute('data-turbo', 'false');
-            box.append(part(doc, 'h2', '', context.t('advance_title', { round: card.name })), part(doc, 'p', '', textOf(card.status)), link);
+            box.append(part(doc, 'h2', '', context.t('advance_title', { round: card.name })), part(doc, 'p', '', textOf(card.status, card.after === true)), link);
             nodes.push(box);
         }
 

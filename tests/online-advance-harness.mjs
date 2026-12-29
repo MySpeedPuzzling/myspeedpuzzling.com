@@ -164,6 +164,18 @@ const scenarios = {
         assert.deepEqual([...new Set(asked)], ['/api/compete/x/advance']);
     },
 
+    async 'after the round the card has its own words'() {
+        const card = { round: 'r1', name: 'Round 1', url: '/compete/x/advance/1', status: 'open', after: true };
+        const { panel, mount } = panelOn([card], { fetch: async () => ({ ok: true, status: 200, json: async () => ({ cards: [{ ...card, status: 'accepted' }] }) }) });
+        panel.update({ round: { id: 'r1' } });
+        const shown = () => mount.children.map((box) => box.children[1].textContent);
+        assert.deepEqual(shown(), ['advance_open_after']);
+        await settled();
+        panel.update({ round: { id: 'r1' }, solvedInAdvance: true });
+        assert.deepEqual(shown(), ['advance_solved_text_after', 'advance_accepted_after']);
+        panel.unmount();
+    },
+
     async 'without cards the panel asks nothing'() {
         const asked = [];
         const { panel } = panelOn(null, { fetch: async (url) => { asked.push(url); } });

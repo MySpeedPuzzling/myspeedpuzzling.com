@@ -16,7 +16,7 @@ migration only, defaults reproduce today, characterisation tests pin today first
 | D3 | **Default mode for a newly enabled round = simple timer** (`camera_mode = none`). Camera mode stays one tap away, marked **beta** with one line on what it needs (a phone stand, light). Rounds enabled before this ship keep `required`. |
 | D4 | **Times recorded automatically:** on by default when the camera is not used, off by default with the camera. A Finished tap becomes the official result once its 10 s undo window has passed. The organiser can correct any time. |
 | D5 | **Teammates - both ways:** typed names (each guest member gets a claim link to share), and a signed-in joiner may pick partners from their co-puzzlers - the pick only **sends a request**; the member stays a plain name until the picked player accepts. Nobody is linked without saying yes (the consent rule of `GuestLinkRequest`). |
-| D6 | **Joining closes when the round's stopwatch starts**; the organiser can switch it to "until the round ends". |
+| D6 | **Joining closes when the round's stopwatch starts**; the organiser can switch it to "until the round ends". Opens again after the round only for solving it offline (venue-parts.md §7 "Also after the round"). |
 | D7 | **E-mail optional** on the join form; stored in the organiser-private `CompetitionParticipant.email`; if given, the personal link is mailed. |
 | D8 | **Camera mode with a pair/team:** the person holding the phone consents for everyone at the table; the text says so. The simple timer needs no photo consent. |
 

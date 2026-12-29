@@ -18,6 +18,9 @@ use SpeedPuzzling\Web\Value\RoundStopwatchStatus;
  * not run (yet) ends as planned, so a postponed round keeps them longer - and its pictures of the solve stay
  * NEVER_RAN_DAYS, for a host who releases by hand.
  *
+ * A solve begun after the round ("Also after the round") proves nothing about the round's day: its days count from the end of
+ * its own - the sending or its time limit, whichever came last - so the hosts still find the pictures of the last day.
+ *
  * One page in the prune's order (created, id) after its cursor - PruneOnlineMediaHandler puts it among the live ones.
  */
 readonly final class GetAdvanceMediaPastRetention
@@ -48,6 +51,7 @@ readonly final class GetAdvanceMediaPastRetention
             <<<SQL
 SELECT m.id
 FROM online_entry_media m
+INNER JOIN online_advance_run run ON run.id = m.advance_run_id
 INNER JOIN online_entry oe ON oe.id = m.online_entry_id
 INNER JOIN competition_participant_round cpr ON cpr.id = oe.entry_id
 INNER JOIN competition_round r ON r.id = cpr.round_id
@@ -56,6 +60,13 @@ CROSS JOIN LATERAL (
         COALESCE(r.stopwatch_started_at, r.starts_at) + make_interval(mins => COALESCE(r.minutes_limit, {$noLimit})),
         CASE WHEN r.stopwatch_status = '{$stopped}' THEN r.stopwatch_stopped_at END
     ) AS ended_at
+) round_ended
+CROSS JOIN LATERAL (
+    SELECT CASE
+        WHEN r.stopwatch_started_at IS NOT NULL AND COALESCE(TO_TIMESTAMP(run.started_at_ms / 1000.0) AT TIME ZONE 'UTC', run.created_at) >= round_ended.ended_at
+        THEN GREATEST(round_ended.ended_at, run.created_at, run.sent_at, TO_TIMESTAMP(run.ends_at_ms / 1000.0) AT TIME ZONE 'UTC')
+        ELSE round_ended.ended_at
+    END AS ended_at
 ) round_end
 WHERE m.advance_run_id IS NOT NULL
     AND round_end.ended_at < CASE

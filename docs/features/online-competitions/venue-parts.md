@@ -3379,7 +3379,7 @@ over.
 
 ### Who sees what
 
-- **Hosts** switch it on per round ("Can be solved in advance", with an earliest day) and choose **who may** (Jan,
+- **Hosts** switch it on per round ("Can be solved offline", with an earliest day) and choose **who may** (Jan,
   2026-12-17):
 
   | Who may | What it means |
@@ -3393,7 +3393,7 @@ over.
   one participant. Beside the last two choices stands what they cost: "You check every
   recording yourself", and an optional limit of how many may start. Narrowing the choice later never takes away a run that
   has started.
-- **The person who may** sees the card "Solve in advance, until the round starts" on their personal link. Anybody else sees
+- **The person who may** sees the card "Solve … offline" on their personal link. Anybody else sees
   nothing, also not that it exists.
 - **Hosts** find recordings at `online_advance_runs`, `/en/online-rounds/{roundId}/advance`: to check, accepted (held until
   the end), solving right now, not sent, official, not accepted, does not count; and an in-app notification when one is sent.
@@ -3710,6 +3710,34 @@ order do not change: whether such results take a place is the organiser's open q
 - The person is told before they start (consent, privacy text) that the mark is public.
 
 Tests: `SolvedOfflineMarkTest`, `AdvanceDeskScriptTest`, `AdvanceRunSecrecyTest`.
+
+### "Also after the round" (2026-12-29, branch `online-offline-after-round`)
+
+The same way - own page, code, camera, a host's check, the release, the mark - is open again once the round is over, for as many
+days as its hosts give: "Also after the round, for how many days" on the round's card "Can be solved offline"
+(`online_round.advance_after_days`, 0 = no = every round's default; a duplicated round takes it along). It was called "in
+advance" everywhere; what a person or a host reads is now "offline", because it is no longer only before.
+
+- **When** is one rule, `AdvanceWindow`: while the round waits, and from its end **for everybody** (the extra time too) to the end
+  of the last day, by the event's days. Never while it counts down or runs. It shuts by itself. A solve begun on the last day may
+  be finished and sent.
+- **Who**: whom the hosts let before the round, by the same choice, limit and permissions. Not whoever was in it while it ran
+  (`LiveOnlineEntry::tookPartCondition()`: ready, the start seen, Done, the pieces - for a pair or team anybody of them) and not
+  whoever has a result (`AdvanceSolving::whatTheyHaveOf()`). A link that was only opened, or a round missed, is no taking part.
+  Still one try; before and after count together.
+- **The join link** (`OnlineJoinController`, `JoinOnlineRoundHandler`; only with "Everybody in this round" and as long as somebody
+  may still start): before the round one quiet line under the button; after it the form with "This round is over. You can still
+  solve it offline … until …" in the place of "Joining has closed". Who joins then is entered in the round like anybody, so an
+  entry without a result stays on the desk when they never solve it. A managed registration that has closed stays closed.
+- **Nothing is secret any more**, so the page does not ask for it, and an accepted result is official at once. The puzzle and the
+  results may be public when somebody starts: that is what the hosts choose with the days, the card says so.
+- **The hosts** see "After the round" on such a recording in the same lists. "Let them solve it live" is not offered
+  (`DropAdvanceRunHandler` refuses it), nor the warning that they cannot be in the live round.
+- **The pictures' days count from the end of the solve** (the sending or its time limit, whichever is later), not from the round's
+  end (`GetAdvanceMediaPastRetention`): one sent on the last day would lose them before a host has looked. Consent and privacy
+  text say so.
+
+Tests: `SolveAfterTheRoundTest`, `online-advance-harness.mjs`.
 
 ## 8. Part K - an organisation's ranking
 

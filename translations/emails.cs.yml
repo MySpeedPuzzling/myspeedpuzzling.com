@@ -723,6 +723,7 @@ online_join_link:
     title: "Tvoje přihláška: %event%"
     greeting: "Ahoj %name%,"
     intro: "Máš přihlášku do kola %round%, které začíná %time%. Svůj osobní odkaz otevři na zařízení, na kterém budeš skládat."
+    intro_started: "Máš přihlášku do kola %round%. Svůj osobní odkaz otevři na zařízení, na kterém budeš skládat."
     button: "Otevřít moji soutěžní stránku"
     keep_private: "Tento odkaz patří jen tobě - kdokoli, kdo ho má, může soutěžit za tebe, proto ho prosím nikomu neposílej."
     why: "Tento e-mail dostáváš, protože v přihlášce do soutěže %event% je tato adresa."

@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\OnlineJoinOutcome;
 use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCookie;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCoPuzzlers;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinedView;
@@ -32,6 +33,7 @@ use SpeedPuzzling\Web\Value\OnlineJoinRefusal;
 use SpeedPuzzling\Web\Value\OnlineJoinWindow;
 use SpeedPuzzling\Web\Value\ParticipantEmail;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
+use SpeedPuzzling\Web\Value\RegistrationAvailability;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\TurnstileVerdict;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -82,6 +84,7 @@ final class OnlineJoinController extends AbstractController
         private readonly RateLimiterFactoryInterface $onlineJoinEventLimiter,
         private readonly RateLimiterFactoryInterface $onlineJoinEmailLimiter,
         private readonly VenueDoor $venueDoor,
+        private readonly AdvanceSolving $advanceSolving,
     ) {
     }
 
@@ -132,6 +135,10 @@ final class OnlineJoinController extends AbstractController
         $now = $this->clock->now();
         $onlineRounds = $this->onlineRoundRepository->ofCompetition($competition->id->toString());
         $openRounds = array_values(array_filter($onlineRounds, static fn (OnlineRound $onlineRound): bool => OnlineJoinWindow::isOpen($onlineRound, $now)));
+        // Over, and still open to whoever solves it offline (venue-parts.md §7) - after the rounds to come
+        $mayRegister = $known !== null || $competition->registrationManaged === false || $competition->registrationAvailability($now, true) === RegistrationAvailability::Open;
+        $lateRounds = $mayRegister ? array_values(array_filter($onlineRounds, $this->advanceSolving->takesJoinersAfterTheRound(...))) : [];
+        $openRounds = [...$openRounds, ...array_values(array_filter($lateRounds, static fn (OnlineRound $onlineRound): bool => in_array($onlineRound, $openRounds, true) === false))];
         $joinedRoundIds = $known !== null ? $this->joinedView->roundIdsOf($known) : [];
         $roundsToJoin = array_values(array_filter($openRounds, static fn (OnlineRound $onlineRound): bool => in_array($onlineRound->round->id->toString(), $joinedRoundIds, true) === false));
 
@@ -231,6 +238,8 @@ final class OnlineJoinController extends AbstractController
             'rounds' => $formRounds,
             'chosen' => $chosen,
             'partner_slots' => self::partnerSlots($chosen),
+            // "Can't be there? Solve it offline" - and after the round the only way
+            'offline' => $this->advanceSolving->windowForJoiners($chosen),
             'profile' => $profile,
             'viewer_name' => $profile !== null ? PlayerDisplayName::of($profile->playerName, $profile->code) : null,
             'known' => $profile === null ? $known : null,

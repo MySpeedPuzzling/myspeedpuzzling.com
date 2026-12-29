@@ -11,7 +11,8 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
  * The one rule of "the join link takes people into this round now" (docs/features/online-competitions/join-link.md
  * §3.4 step 1, D6): the round is offered (`join_open`), and its clock is waiting or counting down to a scheduled start
  * (`at_start`, the default) - or, switched to `round_end`, has not ended. The join page lists by it, JoinOnlineRound
- * decides by it again under the lock.
+ * decides by it again under the lock. After the round only whoever solves it offline still joins:
+ * AdvanceSolving::takesJoinersAfterTheRound().
  */
 final class OnlineJoinWindow
 {

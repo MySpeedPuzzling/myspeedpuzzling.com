@@ -336,7 +336,7 @@ sending:
   "pieces_placeholder": "- Teile -"
   "less_than": "Weniger als %count%"
   "more_than": "Mehr als %count%"
-  "text_search_placeholder": "Puzzle-Name oder Code..."
+  "text_search_placeholder": "Name, Marke oder Code..."
   "clear_search": "Suche löschen"
   "first_tries": "Erste Versuche"
   event: "Veranstaltung"

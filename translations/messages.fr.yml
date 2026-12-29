@@ -355,7 +355,7 @@ sending:
   "pieces_placeholder": "- Pièces -"
   "less_than": "Moins de %count%"
   "more_than": "Plus de %count%"
-  "text_search_placeholder": "Nom ou code du puzzle..."
+  "text_search_placeholder": "Nom, marque ou code..."
   "clear_search": "Effacer la recherche"
   "first_tries": "Premiers essais"
   event: "Événement"

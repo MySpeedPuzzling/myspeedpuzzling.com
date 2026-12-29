@@ -447,7 +447,8 @@ Full screen on a phone, a wide panel on a computer, as soon as Done was tapped. 
 1. The time, "3rd place so far", the undo with its seconds. Then "Final" or "Waiting for the organiser" (`waitsForHost`).
 2. The photo with its controls and the profile switch (part B).
 3. The time-lapse: "Being made, about 4 minutes" → Watch, Download, "Let others watch" (part G).
-4. Live results, the full list.
+4. Live results, the full list - a long name wraps here; in the running screen's box of fixed height it keeps one line, so
+   the own row is never pushed out of it.
 5. "Join the talk": opens the lounge and asks for the microphone there. "Go to the lounge" without it. Built 2026-12-23
    (§2 "As built: screens", "Window after Done").
 

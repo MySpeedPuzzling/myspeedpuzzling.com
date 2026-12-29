@@ -447,7 +447,8 @@ final class AppearanceTest extends WebTestCase
         $dark = array_search('/build/dark.test.css', array_column($sheets, 0), true);
 
         // Every dark style turns at the same moment: the page's own and, for whom it is there, the phone bar's
-        self::assertSame($media === null ? [] : [$media], array_values(array_unique($crawler->filter('head style[media]')->extract(['media']))), $says);
+        $darkStyles = $crawler->filter('head style[media]')->each(static fn (Crawler $style): string => (string) $style->attr('media'));
+        self::assertSame($media === null ? [] : [$media], array_values(array_unique($darkStyles)), $says);
         self::assertSame($media === null ? ['#fe696a'] : ['#0f1526', '#fe696a'], $crawler->filter('meta[name="theme-color"]')->extract(['content']), $says);
         self::assertSame(match ($media) {
             null => [],

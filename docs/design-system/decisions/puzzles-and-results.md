@@ -704,6 +704,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   the same day). Once in each part of the page is enough, and the card is the place to act. An event's own page did not change.
 - **Why this one:** ours; reason not recorded. **Lost:** on a long event you go to the round, or tap its name, to see its date.
 
+### An online event's Overview, for its host (`onover`, 28 December, being built)
+
+- **What:** two cards under the tabs. The control room, with the time of the next round big; and the join link with how many
+  joined, Copy, Share and the QR code, open on a computer and one tap away on a phone.
+- **The problem:** hosts did not find the two things they need on the day. The control room was a button in a round's row, the join
+  link a line in "Get ready", which folds once the first round has begun.
+- **Why this one:** reason not recorded; Jan picked the drawing with the big time and the QR code. Both lines left their old places:
+  each thing is said once (14).
+- **What waits goes first:** when results wait to be published and no round of the day is left to play, "To do now" stands above
+  the cards (ours). The main action must not stand third on a phone.
+- **On a draft** the control room's button is white: finishing and publishing come first (ours).
+
 ### The buttons at the top of an event (27 December, a tidying up, no pick)
 
 - **What:** the ways to take part come first, Share and ⋯ stand together at the end of a series, an edition and an event. On a phone

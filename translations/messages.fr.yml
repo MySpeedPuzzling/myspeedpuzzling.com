@@ -12464,6 +12464,8 @@ online_rounds:
         door_list: "La porte de votre salle ne laisse entrer que les personnes de votre liste : personne ne peut donc s'inscrire avec ce lien."
         door_account: "La porte de votre salle demande un compte MySpeedPuzzling : les invités doivent se connecter avant de s'inscrire."
         is_off: "Désactivé"
+        off_text: "Désactivé. Activez-le et toute personne ayant le lien pourra s'inscrire."
+        hide_qr: "Masquer le code QR"
         is_on: "Activé"
         enable: "Activer"
         disable: "Désactiver"
@@ -18695,11 +18697,9 @@ event_wizard:
         venue_open_draft: "Une fois l'événement publié, les participants peuvent entrer à partir de %hours% heures avant sa première manche en ligne."
         venue_unapproved: "Personne ne peut encore entrer : un administrateur doit d'abord approuver l'événement. Ensuite, les participants peuvent entrer à partir de %hours% heures avant sa première manche en ligne."
         venue_closed: "L'entrée est encore fermée : aucun mot de passe ne fait entrer personne. Ouvrez-la : les participants pourront entrer à partir de %hours% heures avant la première manche en ligne d'un événement publié."
-        join_link: "Lien d'inscription – partagez-le"
         online_test_run: "Faites un essai"
         online_test_run_note: "Inscrivez-vous via votre propre lien sur un téléphone, démarrez « dans 10 s », appuyez sur « Terminé ». C'est un vrai résultat – nettoyez dans cet ordre : Bureau des résultats → « Aucun résultat », puis réinitialisez le chronomètre, puis retirez votre inscription de test de la feuille des participants."
         online_test_run_note_secret: "Inscrivez-vous via votre propre lien sur un téléphone, appuyez sur « Départ d'essai » (le puzzle reste secret), appuyez sur « Terminé ». C'est un vrai résultat – nettoyez dans cet ordre : Bureau des résultats → « Aucun résultat », puis réinitialisez le chronomètre, puis retirez votre inscription de test de la feuille des participants."
-        start_timer: "Le jour J : lancez la manche dans la Salle de contrôle"
         continue: "Poursuivre la configuration"
         continue_text: "Ce brouillon n'est pas encore terminé - l'assistant vous mène à l'étape suivante."
         link:
@@ -24303,6 +24303,12 @@ event_manage:
         title: "En attente de l'accord d'un administrateur"
         text: "C'est en général fait sous un jour. D'ici là, la page n'est pas dans nos listes, mais toute personne qui a le lien peut déjà l'ouvrir. Vous pouvez continuer à la préparer."
     rejected_because: "La raison : %reason%"
+    online_host:
+        when: "%day%, %time%"
+        also_today: "Aussi aujourd'hui :"
+        same_day: "Le même jour :"
+        open_control_room: "Ouvrir la salle de contrôle"
+        today_rounds: "Les manches d'aujourd'hui"
     overview:
         to_do: "À faire maintenant"
         next: "Prochaine manche"
@@ -24689,7 +24695,7 @@ settings:
         not_saved: "Pas encore enregistré"
         discard: "Abandonner"
         leave_title: "Quitter sans enregistrer ?"
-        leave_text: "Les modifications de votre profil ne sont pas encore enregistrées."
+        leave_text: "Vos modifications ne sont pas encore enregistrées."
         keep_editing: "Continuer à modifier"
         preview: "Comment les autres vous voient"
     profile_link:
@@ -25557,6 +25563,13 @@ online_moderation:
         chat_closed: "Fermer le chat"
         close: "Fermer le salon"
         reopen: "Rouvrir le salon"
+        not_started: "Le salon ouvre quand la première manche du jour démarre, pas à l'heure prévue."
+        for_finished: "Il accueille alors ceux qui ont terminé."
+        nobody: "Cet événement n'a pas de salon."
+        change_opens: "Modifier son ouverture"
+        keep_closed: "Garder le salon fermé"
+        kept_closed: "Le salon reste fermé aujourd'hui."
+        let_open: "Le laisser ouvrir"
     chat:
         title: "Chat"
         write: "Écrire à tout le salon"
@@ -26360,6 +26373,19 @@ online_stage:
         is_off: "Désactivé"
         turn_on: "Activer"
         turn_off: "Désactiver"
+        lounge:
+            title: "Ouverture du salon"
+            line: "On s'y retrouve par la voix, la caméra et le chat."
+            finished:
+                title: "Pour ceux qui ont terminé"
+                text: "Aussi pour ceux dont le temps est écoulé. Il se ferme pour eux une minute avant leur prochain départ."
+            first_start:
+                title: "Au départ de la première manche"
+                text: "Pour tous ceux qui participent ce jour-là, même entre leurs manches."
+            nobody:
+                title: "Pas de salon"
+                text: "La scène fonctionne comme d'habitude."
+            saved: "Enregistré. Vous pouvez toujours le fermer à la main pendant l'événement."
         spectators:
             title: "Autoriser les spectateurs"
             "on": "Les personnes sans lien personnel peuvent regarder la scène."

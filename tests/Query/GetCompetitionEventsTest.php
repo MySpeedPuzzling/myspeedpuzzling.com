@@ -6,12 +6,17 @@ namespace SpeedPuzzling\Web\Tests\Query;
 
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Message\RejectCompetition;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
+use SpeedPuzzling\Web\Results\CompetitionEvent;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionSeriesFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\SeriesEditionScenario;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -49,6 +54,44 @@ final class GetCompetitionEventsTest extends KernelTestCase
 
         $ids = array_map(static fn($c) => $c->id, $unapproved);
         self::assertNotContains(CompetitionFixture::COMPETITION_UNAPPROVED, $ids);
+    }
+
+    /**
+     * The API's `status` of a league's event of a whole season: live on a night, upcoming while one is to come
+     */
+    public function testAnEventOfAWholeSeasonIsLiveOnItsRoundsOnly(): void
+    {
+        $between = $this->insertSeason('Harbour Season', [-60, -5, 90]);
+        $tonight = $this->insertSeason('Old Mill Season', [-60, 0, 90]);
+        // Its rounds are played, its last day is not over yet
+        $played = $this->insertSeason('Lantern Season', [-90, -20], lastDay: 10);
+
+        $ids = fn (string $period): array => array_map(static fn (CompetitionEvent $event): string => $event->id, $this->query->search($period));
+
+        self::assertSame([$tonight], array_values(array_intersect($ids('live'), [$between, $tonight, $played])));
+        self::assertSame([$between], array_values(array_intersect($ids('upcoming'), [$between, $tonight, $played])));
+        self::assertSame([$played], array_values(array_intersect($ids('past'), [$between, $tonight, $played])));
+    }
+
+    /**
+     * @param non-empty-list<int> $rounds the days of its rounds, from today
+     */
+    private function insertSeason(string $name, array $rounds, null|int $lastDay = null): string
+    {
+        $today = self::getContainer()->get(ClockInterface::class)->now();
+        $day = static fn (int $offset): string => $today->modify(sprintf('%+d days', $offset))->format('Y-m-d');
+        $id = Uuid::uuid7()->toString();
+        $this->database->executeStatement(
+            'INSERT INTO competition (id, name, is_online, approved_at, date_from, date_to) VALUES (:id, :name, true, ' . TestClock::SQL_NOW . ', :from, :to)',
+            ['id' => $id, 'name' => $name, 'from' => $day($rounds[0]), 'to' => $day($lastDay ?? $rounds[count($rounds) - 1])],
+        );
+        $scenario = new SeriesEditionScenario(self::getContainer());
+
+        foreach ($rounds as $round) {
+            $scenario->round($id, RoundCategory::Solo, $day($round) . ' 18:00');
+        }
+
+        return $id;
     }
 
     public function testSeriesEditionsExcludedFromUpcomingAndPast(): void

@@ -136,7 +136,8 @@ Enum values added to string columns (no DB change): `ParticipantSource::JoinLink
   messages. Already enabled → "added - Manage". In an organisation with an online venue the
   camera, automatic results and live video are proposed once the switch is on, and "Results" (automatic or by a host), "Live
   video" and "Participants see each other" are asked too (venue-parts.md "As built: season").
-- Get ready: "Join link - share it" row (copy, x joined) when the join link is on; "Do a test run" tip.
+- Get ready: "Do a test run" tip. The "Join link - share it" row moved to the host's cards on the Overview (2026-12-29,
+  organizer-pages.md "The host's two cards").
 
 ## 4. Streams (orchestrated, one worktree + agent each, `bin/worktree` gates, a read-only review per stream)
 
@@ -599,6 +600,8 @@ timers and navigator injected); the controller only calls it.
   again makes a **new** link - the confirm says so), `RegenerateOnlineJoinLink`, `ChangeOnlineRoundJoining` (this round's
   `join_open` + `join_closes`). The card shows the link, QR (`NameTagQrCode`), Copy, Share on phones and "N joined"
   (`CountOnlineJoiners`: live rows with `source = join_link` or `connected_via = join_link`).
+  Since 2026-12-29 the event's Overview has the link too (`templates/online_rounds/_join_link.html.twig`, the same POSTs with a
+  `return`): address, Copy, Share, QR code, New link, Turn on / off. Which rounds it offers stays on the Online timing page.
 - **Routes:** `online_join_link` `/join/{token}` (locale-free, 302 to the visitor's language) and `online_join_page`
   (`/pripojit/{token}`, `/{en,es,ja,fr,de}/join/{token}`, GET + POST), `competition_join_invite`
   (`/pozvanka-do-tymu/{participantId}`, `/{xx}/team-invite/{participantId}`, signed in). All `no-store`, `noindex`;
@@ -681,23 +684,20 @@ timers and navigator injected); the controller only calls it.
   `OnlineCameraModeLocked`, `OnlineRoundNotFound`, `CompetitionRoundNotFound`) = `EventWizardExtraRefused('onlineTiming')`
   → 422 with `event_wizard.extras.online_timing_refused` on the row, nothing written.
 - **Review:** `data-event-wizard-review-extra="online_timing"` with the same line.
-- **Get ready** (edit page): `JoinLinkItem` (order 45, `join_link`): the join link is on (a token exists only for an
-  online event, an edition by its series - so `is_online` is not asked) and a round uses online timing
-  → "Join link - share it", the link (`GetReadyRow::$copyRoute` → `url()` in `_get_ready.html.twig`, Copy + Share on
-  phones through `online-join-copy`), note "N joined" (`online_rounds.join_link.joined`), to do until somebody joined
-  (`done` once one did), "Manage" → the Join link card. `OnlineTestRunTip` (order 82, `online_test_run`): same
-  condition, until the first online round's planned start → "Do a test run" + note (open your own join link on a
-  phone, start "in 10 s", tap Finished, Reset), linking that round's stopwatch page (it has "Start in 10 s" and Reset).
-  Facts stay **2 statements**: the event statement gained `online_join_token` + `online_joiners` (`CountOnlineJoiners`'
-  rule, 0 while the link is off), the rounds statement `uses_online_timing` (`EXISTS online_round`).
-  Since 2026-12-12 the online event's list drops the hall things (judges suggestion, name tags, stopwatch display), shows
+- **Get ready** (the event's Overview): `OnlineTestRunTip` (order 82, `online_test_run`): the join link is on (a token exists only
+  for an online event, an edition by its series - so `is_online` is not asked) and a round uses online timing, until the first online
+  round's planned start → "Do a test run" + note (open your own join link on a phone, start "in 10 s", tap Finished, Reset),
+  linking that round's stopwatch page (it has "Start in 10 s" and Reset).
+  Facts stay **2 statements**: the event statement has `online_join_token`, the rounds statement `uses_online_timing`
+  (`EXISTS online_round`).
+  Since 2026-12-12 the online event's list drops the hall things (judges suggestion, name tags, stopwatch display) and shows
   one test run only (`StopwatchTestRunTip` yields to `OnlineTestRunTip::applies()`, whose note names "Reveal" for a
-  secret puzzle) and adds `StartTimerTip` ("On the day: start the round in the Control room", linking the control room
-  since 2026-12-21) - creation-wizard.md
-  "Get ready".
+  secret puzzle) - creation-wizard.md "Get ready".
+  The rows "Join link - share it" and "On the day: start the round in the Control room" are gone since 2026-12-29: the Overview's
+  two cards say both (organizer-pages.md "The host's two cards"), "N joined" with them (`GetEventSetupFacts`).
 - **Keys (English only, stream T translates):** `event_wizard.extras.online_timing`, `.online_timing_help`,
   `.online_join_help`, `.online_results`, `.online_timing_refused`, `.online_timing_added`, `.online_join_on`;
-  `event_wizard.get_ready.join_link`, `.online_test_run`, `.online_test_run_note`.
+  `event_wizard.get_ready.online_test_run`, `.online_test_run_note`.
 - **Tests:** `EventWizardOnlineTimingTest` (in person no row; off by default writes nothing; one round simple timer +
   join link + Review + "Manage" line; several rounds with the camera and no link, a pick round skipped; several rounds
   simple timer all offered; a refusal writes nothing - camera on a round whose clock runs; checklist rows, copy link,

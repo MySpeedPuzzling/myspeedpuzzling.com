@@ -64,9 +64,12 @@ readonly final class GetSelectableCompetitions
         $seriesLogoOrganization = EventLogo::sqlJoinOrganizationOfSeries('logo_o', 'cs');
 
         $effectiveFrom = 'COALESCE(c.date_from, c.date_to, r.first_round_at)';
+        // An event of a whole season is live on its rounds' days only, between them it is dated by the last one played
+        $seasonIsLive = SeasonRoundDays::sqlIsLive('r');
         $eventStatus = <<<SQL
 CASE
     WHEN {$effectiveFrom} IS NULL THEN 'undated'
+    WHEN r.is_season THEN CASE WHEN {$seasonIsLive} THEN 'live' WHEN r.last_day IS NOT NULL THEN 'past' ELSE 'upcoming' END
     WHEN CAST(:today AS DATE) BETWEEN CAST({$effectiveFrom} AS DATE) AND CAST(COALESCE(c.date_to, c.date_from, r.first_round_at) AS DATE) THEN 'live'
     WHEN CAST({$effectiveFrom} AS DATE) > CAST(:today AS DATE) THEN 'upcoming'
     ELSE 'past'
@@ -76,7 +79,7 @@ SQL;
         $seriesStatus = "CASE WHEN sed.has_live THEN 'live' WHEN sed.last_past_day IS NOT NULL THEN 'past' WHEN sed.next_day IS NOT NULL THEN 'upcoming' ELSE 'undated' END";
         $seriesBucket = 'CASE WHEN sed.has_live THEN 1 WHEN sed.last_past_day IS NOT NULL THEN 3 WHEN sed.next_day IS NOT NULL THEN 4 ELSE 5 END';
         $seriesSortAt = 'CAST(CASE WHEN sed.has_live THEN CAST(:today AS DATE) WHEN sed.last_past_day IS NOT NULL THEN sed.last_past_day ELSE sed.next_day END AS TIMESTAMP)';
-        $firstRound = 'LEFT JOIN LATERAL (SELECT MIN(starts_at) AS first_round_at FROM competition_round WHERE competition_id = c.id) r ON true';
+        $roundDays = SeasonRoundDays::sqlJoin('r', 'c', ':today');
 
         $query = <<<SQL
 SELECT s.kind, s.id, s.name, s.shortcut, s.logo, s.series_logo, s.location, s.location_country_code, s.date_from,
@@ -104,20 +107,15 @@ FROM (
         CAST(0 AS BIGINT) AS dated_edition_count,
         CAST(NULL AS VARCHAR) AS organization_name,
         CAST(NULL AS VARCHAR) AS organization_short_name,
-        CASE
-            WHEN {$effectiveFrom} IS NULL THEN 2
-            WHEN CAST(:today AS DATE) BETWEEN CAST({$effectiveFrom} AS DATE) AND CAST(COALESCE(c.date_to, c.date_from, r.first_round_at) AS DATE) THEN 1
-            WHEN CAST({$effectiveFrom} AS DATE) > CAST(:today AS DATE) THEN 4
-            ELSE 3
-        END AS sort_bucket,
-        CAST({$effectiveFrom} AS TIMESTAMP) AS sort_at,
+        CASE {$eventStatus} WHEN 'undated' THEN 2 WHEN 'live' THEN 1 WHEN 'upcoming' THEN 4 ELSE 3 END AS sort_bucket,
+        CAST(CASE WHEN r.is_season THEN COALESCE(r.last_day, r.next_day) ELSE {$effectiveFrom} END AS TIMESTAMP) AS sort_at,
         c.name AS sort_name,
         c.id AS sort_group,
         0 AS sort_kind
     FROM competition c
     LEFT JOIN competition_series cs ON cs.id = c.series_id
     {$eventLogoOrganization}
-    {$firstRound}
+    {$roundDays}
     WHERE c.series_id IS NULL
         AND ({$visible} OR c.id = :includeEventId)
 
@@ -186,7 +184,7 @@ FROM (
     FROM competition c
     INNER JOIN competition_series cs ON cs.id = c.series_id
     {$eventLogoOrganization}
-    {$firstRound}
+    {$roundDays}
     {$seriesDays}
     WHERE c.id = :includeEditionId
         OR (c.id = :submittedEditionId AND {$visible})

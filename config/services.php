@@ -246,9 +246,9 @@ return static function (ContainerConfigurator $configurator): void {
 
     // The apps' menu that lies under the page (docs/features/feature_flags.md "SIDE_MENU_IOS, SIDE_MENU_ANDROID"), one switch per
     // phone: nobody | admins | everybody, any other word = nobody
-    $parameters->set('env(SIDE_MENU_IOS)', 'admins');
+    $parameters->set('env(SIDE_MENU_IOS)', 'everybody');
     $parameters->set('sideMenuIos', '%env(string:SIDE_MENU_IOS)%');
-    $parameters->set('env(SIDE_MENU_ANDROID)', 'admins');
+    $parameters->set('env(SIDE_MENU_ANDROID)', 'everybody');
     $parameters->set('sideMenuAndroid', '%env(string:SIDE_MENU_ANDROID)%');
 
     // The website's bar with the five places on a phone (docs/features/feature_flags.md "PHONE_BAR_WEB"): nobody | admins |

@@ -506,10 +506,10 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **Flags:** one env var per phone → parameters `sideMenuIos` / `sideMenuAndroid` (`config/services.php`, **no `.env`
   line**) → `NativeSideMenu::isOffered()`, Twig `native_side_menu_is_on()`. Values `nobody` | `admins` | `everybody`
   (`SideMenuAudience`); any other word = `nobody`
-- **Default: `admins`** on both phones. Everybody else keeps the ☰ and the menu of before. An app without the name `side-menu` in
-  its user agent (1.3.1 and older) keeps them whatever the switch says, for an admin too. The menu's own addresses answer always, nothing links them
-- **Before `everybody`:** the shortcuts on Puzzles and Community (`docs/design-system/shortcuts.md`) are live: some pages of
-  today's menu are only there (`MOVED` in `NativeSideMenuTest`)
+- **Status: everybody** by default, on both phones, guests too. An app without the name `side-menu` in
+  its user agent (1.3.1 and older) keeps the ☰ and the menu of before whatever the switch says. The menu's own addresses answer always, nothing links them
+- **Goes with it:** the shortcuts on Puzzles and Community (`docs/design-system/shortcuts.md`): some pages of the menu of
+  before are only there (`MOVED` in `NativeSideMenuTest`)
 - **Kill switch:** `nobody`; the next page an app opens has today's ☰ again
 - **Remove when:** no supported version of the apps is older than the first one with the menu
 

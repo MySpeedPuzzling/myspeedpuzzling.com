@@ -35,7 +35,7 @@ final class AppearanceTest extends WebTestCase
 
     private const string APP_BEFORE = 'MySpeedPuzzling iOS/1.3.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [button search top-bar]';
 
-    private const array SWITCHES = ['DARK_MODE', 'SIDE_MENU_IOS', 'SIDE_MENU_ANDROID'];
+    private const array SWITCHES = ['DARK_MODE'];
 
     private const string FOLLOWS_THE_DEVICE = '(prefers-color-scheme: dark)';
 

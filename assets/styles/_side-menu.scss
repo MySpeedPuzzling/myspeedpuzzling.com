@@ -127,33 +127,34 @@ $menu-ground: $back !default;
     margin-top: 1.25rem;
 }
 
-// How it is set now, quietly before the arrow. It has only the room the words leave: a word that does not fit goes to a
-// second line nobody sees, so it is there whole or not at all
-.menu-line-value {
+// The words and how it is set now, quietly before the arrow. Where both do not fit beside each other it stands under the words:
+// never cut, never gone (narrow phones, large letters)
+.menu-line-set {
     display: flex;
-    flex: 1 1 0;
+    flex: 1;
     flex-wrap: wrap;
-    justify-content: flex-end;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: .5rem;
     min-width: 0;
-    height: 1.3em;
-    overflow: hidden;
-    color: $text-soft;
-    font-size: .875rem;
-    white-space: nowrap;
 
-    &::before {
-        content: "";
-        width: 0;
-        height: 1.3em;
+    // The room of the words, as in the lines without a value
+    .has-large-letters & {
+        flex: 1 1 calc(4.9rem * var(--letters, 1));
     }
 
-    .has-large-letters & {
-        display: none;
+    > .menu-line-words {
+        flex: 0 1 auto;
     }
 }
 
-.menu-line-words:has(+ .menu-line-value) {
-    flex: 0 1 auto;
+.menu-line-value {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    hyphenate-limit-chars: 11 4 3;
+    color: $text-soft;
+    font-size: .875rem;
 }
 
 .menu-line-words {
@@ -170,7 +171,7 @@ $menu-ground: $back !default;
     }
 
     // "moderator" whole: the number beside it goes under it first
-    .has-large-letters & {
+    .has-large-letters .menu-line > & {
         flex: 1 1 calc(4.9rem * var(--letters, 1));
     }
 }

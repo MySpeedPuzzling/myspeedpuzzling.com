@@ -59,7 +59,8 @@ because "Sign in" stands in the header, languages that are links, and a mark on 
   edge a swipe is the browser's Back, and Back closes the menu.
 - **Afterwards the history is as if it had never been open.** While open it has an entry of its own. A tapped line first closes the menu and
   gives the entry back, then it is tapped once more, so it is an ordinary link of the page: what asks about something unsaved asks, over the
-  page and not over the menu, and Back from the next page leads here with the menu closed.
+  page and not over the menu, and Back from the next page leads here with the menu closed. `back_question.js` hears Back for it: a browser
+  asks the window's listeners in the order they were added, and one added after Turbo's comes too late (Turbo loads the page again).
 - **The page behind** is dimmed in one piece with its header and the bar, silent for a screen reader, and holds still under a finger.
 - Wider than a phone, and on a page without the bar, the same ☰ opens the list of before (`#navbarCollapse`).
 

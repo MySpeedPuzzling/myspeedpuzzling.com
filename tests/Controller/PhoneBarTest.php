@@ -112,6 +112,15 @@ final class PhoneBarTest extends WebTestCase
         }
     }
 
+    /** The pair may stand one under the other, so a narrow phone and large letters lose nothing (_side-menu.scss) */
+    public function testHowAppearanceIsSetStandsWithItsWord(): void
+    {
+        $this->overrideFeatureFlagEnvValue('DARK_MODE', 'everybody');
+        $line = $this->browser('everybody')->request('GET', '/en/faq')->filter('#phone-menu .side-menu-look .menu-line-set');
+        self::assertSame('Appearance', $line->filter('.menu-line-words')->text());
+        self::assertSame('Automatic', $line->filter('.menu-line-value [data-look]:not([hidden])')->text());
+    }
+
     public function testWhatTheMenuSaysAboutThisPage(): void
     {
         $page = $this->browser('everybody')->request('GET', '/en/faq');

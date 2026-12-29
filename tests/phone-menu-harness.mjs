@@ -33,6 +33,11 @@ window.scrollTo = globalThis.scrollTo = () => {};
 globalThis.window = window;
 globalThis.document = window.document;
 
+// A browser sends `popstate` straight to the window, and its listeners hear it in the order they were added: Turbo's own comes
+// before a later one with `capture`. jsdom would let that one go first
+const listen = window.addEventListener.bind(window);
+window.addEventListener = globalThis.addEventListener = (type, listener, options) => listen(type, listener, type === 'popstate' ? true : options);
+
 let wide = false;
 const turned = [];
 window.matchMedia = globalThis.matchMedia = (query) => ({

@@ -3,11 +3,12 @@
  * "The menu"): opens and closes the <dialog>. Wider than a phone, and on a page without the bar, the ☰ keeps its old list.
  *
  * Back closes it: while it is open it has an entry of its own in the history, with what Turbo wrote into the page's entry. Nobody
- * else hears of the way there and back (the listener comes before Turbo's; those that ask about something unsaved see the same place).
+ * else hears of the way there and back (back_question.js listens before Turbo does; those that ask about something unsaved see the same place).
  *
  * A tapped line: first the menu closes and its entry goes, then the tap happens once more. So everything on the page meets an ordinary
  * link: the question about something unsaved, the shared window with "Send feedback", Back from the next page.
  */
+import { hearBackForTheMenu } from './back_question.js';
 import { giveFocus } from './give_focus.js';
 import { whenPageIsReplaced } from './page_replaced.js';
 import { PHONE } from './sheet_pull.js';
@@ -165,7 +166,7 @@ export function installPhoneMenu(win = window) {
         }
     }, true);
 
-    win.addEventListener('popstate', (event) => {
+    hearBackForTheMenu((event) => {
         // Out of the menu, by our own way or by the browser's Back. Somebody who jumped further back is Turbo's
         if (going !== null || entry) {
             const isOurs = placeOf(event.state) === place && event.state?.phoneMenu !== true;
@@ -196,7 +197,7 @@ export function installPhoneMenu(win = window) {
                 leave();
             }
         }
-    }, true);
+    });
 
     // The page behind holds still: `overscroll-behavior` alone does not hold it where the menu has nothing to scroll (iOS 26)
     let from = null;

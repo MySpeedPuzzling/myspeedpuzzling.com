@@ -44,7 +44,7 @@
             {% set special = web ? {
                 get_app: {href: path('get_app', {from: 'menu'}), hidden: not (ios_app_is_public() or android_app_is_public()), attributes: {rel: 'nofollow', 'data-turbo': 'false'}},
                 membership: {hidden: profile is not null, attributes: {rel: 'nofollow'}},
-                feedback: {href: path('feedback', private_address|default(false) ? {} : {url: app.request.uri}), attributes: {rel: 'nofollow'}|merge(profile is null ? {} : {'data-turbo-frame': 'modal-frame'})},
+                feedback: {href: path('feedback', private_address|default(false) ? {} : {url: app.request.uri}), attributes: {rel: 'nofollow'}|merge(no_analytics|default(false) ? {} : {'data-turbo': 'true'})|merge(profile is null ? {} : {'data-turbo-frame': 'modal-frame'})},
             } : {} %}
             {% for group in ['help', 'take_part'] %}
                 <h2 class="side-menu-heading">{{ ('top_bar.' ~ group)|trans }}</h2>

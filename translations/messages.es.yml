@@ -12469,6 +12469,8 @@ online_rounds:
         door_list: "La puerta de su sala solo deja entrar a las personas de su lista, así que nadie puede inscribirse con este enlace."
         door_account: "La puerta de su sala pide una cuenta de MySpeedPuzzling: a los invitados se les pide que inicien sesión antes de inscribirse."
         is_off: "Desactivado"
+        off_text: "Desactivado. Actívalo y cualquiera con el enlace podrá inscribirse."
+        hide_qr: "Ocultar el código QR"
         is_on: "Activado"
         enable: "Activar"
         disable: "Desactivar"
@@ -18671,11 +18673,9 @@ event_wizard:
         venue_open_draft: "Cuando el evento está publicado, la gente puede entrar desde %hours% horas antes de su primera ronda en línea."
         venue_unapproved: "Todavía no puede entrar nadie: un administrador tiene que aprobar antes el evento. Después, la gente puede entrar desde %hours% horas antes de su primera ronda en línea."
         venue_closed: "La entrada sigue cerrada: ninguna contraseña deja entrar a nadie. Ábrela y la gente podrá entrar desde %hours% horas antes de la primera ronda en línea de un evento publicado."
-        join_link: "Enlace de inscripción: compártelo"
         online_test_run: "Haz una prueba"
         online_test_run_note: "Inscríbete con tu propio enlace en un móvil, inicia «en 10 s», toca «Terminado». Será un resultado real; limpia en este orden: Mesa de resultados → «Sin resultado», después reinicia el cronómetro y luego quita tu inscripción de prueba de la hoja de participantes."
         online_test_run_note_secret: "Inscríbete con tu propio enlace en un móvil, pulsa «Inicio de prueba» (el puzzle sigue secreto), toca «Terminado». Será un resultado real; limpia en este orden: Mesa de resultados → «Sin resultado», después reinicia el cronómetro y luego quita tu inscripción de prueba de la hoja de participantes."
-        start_timer: "El día de la competición: inicia la ronda en la Sala de control"
         continue: "Seguir configurando"
         continue_text: "Este borrador aún no está terminado: el asistente te lleva al siguiente paso."
         link:
@@ -24279,6 +24279,12 @@ event_manage:
         title: "Pendiente de la aprobación de un administrador"
         text: "Suele aprobarse en un día. Hasta entonces no aparece en nuestras listas, pero quien tenga el enlace ya puede abrirlo. Puedes seguir preparándolo."
     rejected_because: "El motivo: %reason%"
+    online_host:
+        when: "%day%, %time%"
+        also_today: "También hoy:"
+        same_day: "El mismo día:"
+        open_control_room: "Abrir la sala de control"
+        today_rounds: "Las rondas de hoy"
     overview:
         to_do: "Qué hacer ahora"
         next: "Próxima ronda"

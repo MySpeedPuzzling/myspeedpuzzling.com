@@ -198,6 +198,20 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
   the same rule as a league's nights - both are a `RoundToWorkOn`), the checklist "Get ready" (folded once the first round has
   begun), then how it is set up - an online event's without the Referees row while it has no referee, as on More
   (demo rehearsal, 2026-12-21). The wizard ends here.
+- **The host's two cards** (2026-12-29, `OnlineEventHostCards` → `OnlineHostCards`, `event_manage/_online_host.html.twig`):
+  an online event with a round that uses online timing has them under the tabs until it is over and nothing waits; every
+  other event's Overview is as it was. No statement of their own: the page's rounds, the setup facts and `OnlineRoundTools`'
+  one statement (only an online venue is read for the door's note).
+  - **Control room:** the round to run big ("Today, 19:30"), its facts, the other rounds of that day as links to their control
+    rooms. Which round: today's first whose results are not all in, else today's that waits to be published, else the next
+    to come, else the one that waits longest, else the last one played. Those rounds have no button for the control room in their
+    rows below (`on_cards` of `_round.html.twig`; the Rounds tab keeps it).
+  - **Join link** (`online_rounds/_join_link.html.twig`, a component of its own): joined, address, Copy, Share, the QR code - in the page
+    as an `<svg>`, open from 768 px and behind one tap on a phone - and ⋯ with the settings, New link and Turn off. Off = "Turn on".
+  - **One solid button:** the control room's, also days before; an outline while the wizard goes on, on a draft before its day and
+    while results wait to be published.
+  - **What waits goes first** (`workFirst`): when results wait and no round of today is still to come or running, "To do now"
+    stands above the cards. With nothing to do in the rows of today's rounds its title is "Today's rounds".
 - **Rounds**: one row a round (`event_manage/_round.html.twig`) with the one thing to do there by phase; every other tool in
   its ⋯ menu (`official_results/_round_tool_links.html.twig`, `layout: 'menu'`). A past round nobody is in asks for nothing.
 - **Details** (`edit_competition`, its old address): the event's form. **More**: registration, referees, names in results,

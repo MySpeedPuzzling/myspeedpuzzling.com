@@ -12468,6 +12468,8 @@ online_rounds:
         door_list: "Vstup tvého online místa pouští jen lidi z tvého seznamu, takže přes tento odkaz se nikdo nepřipojí."
         door_account: "Vstup tvého online místa chce účet MySpeedPuzzling: hosty požádáme, ať se před připojením přihlásí."
         is_off: "Vypnuto"
+        off_text: "Vypnuto. Když ho zapneš, může se přihlásit kdokoli s odkazem."
+        hide_qr: "Skrýt QR kód"
         is_on: "Zapnuto"
         enable: "Zapnout"
         disable: "Vypnout"
@@ -18667,11 +18669,9 @@ event_wizard:
         venue_open_draft: "Jakmile je soutěž zveřejněná, lidé se mohou hlásit k příchodu nejdříve %hours% hodiny před jejím prvním online kolem."
         venue_unapproved: "Zatím se nikdo k příchodu nepřihlásí: soutěž musí nejdřív schválit administrátor. Pak se lidé mohou hlásit nejdříve %hours% hodiny před jejím prvním online kolem."
         venue_closed: "Příchod je zatím zavřený, žádné heslo nikoho nepustí. Po otevření se lidé mohou hlásit nejdříve %hours% hodiny před prvním online kolem zveřejněné soutěže."
-        join_link: "Odkaz pro přihlášení – sdílej ho"
         online_test_run: "Udělej zkušební běh"
         online_test_run_note: "Přihlas se na telefonu přes vlastní odkaz, spusť „za 10 s“, klepni na Hotovo. Vznikne skutečný výsledek – ukliď v tomto pořadí: Výsledkový pult → „Bez výsledku“, pak resetuj stopky, pak odeber svou zkušební přihlášku z tabulky účastníků."
         online_test_run_note_secret: "Přihlas se na telefonu přes vlastní odkaz, stiskni „Zkušební start“ (puzzle zůstane tajné), klepni na Hotovo. Vznikne skutečný výsledek – ukliď v tomto pořadí: Výsledkový pult → „Bez výsledku“, pak resetuj stopky, pak odeber svou zkušební přihlášku z tabulky účastníků."
-        start_timer: "V den soutěže: spusť kolo ve Velínu"
         continue: "Pokračovat v nastavení"
         continue_text: "Tento koncept ještě není hotový – průvodce tě vezme na další krok."
         link:
@@ -24276,6 +24276,12 @@ event_manage:
         title: "Čeká na schválení administrátorem"
         text: "Schválení většinou trvá do jednoho dne. Do té doby není v našich seznamech, ale kdo má odkaz, už ji otevře. Můžeš ji dál připravovat."
     rejected_because: "Důvod: %reason%"
+    online_host:
+        when: "%day%, %time%"
+        also_today: "Také dnes:"
+        same_day: "Ve stejný den:"
+        open_control_room: "Otevřít velín"
+        today_rounds: "Dnešní kola"
     overview:
         to_do: "Co teď udělat"
         next: "Další kolo"

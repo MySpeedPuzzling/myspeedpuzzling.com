@@ -9,6 +9,13 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The name of a box and a brand typed together ("lantern nights ravensburger") find neither the box nor its puzzles: words
   spread over name and brand are looked for in the puzzle's own fields only. The brand filter beside the box's name works.
 
+## Back after a form that leads on, in the apps (`docs/features/mobile-apps/native-chrome.md`, 2026-12-28)
+
+- [ ] Copying an event: Back on the new event shows the copy form again, and sending it once more makes a second copy
+  (`DuplicateCompetitionController`; the form could take its own place in the way back, `data-turbo-action="replace"`)
+- [ ] Android, Add tab: "Add puzzle" on a collection's page opens the plain first form and forgets the collection - Android's rule for the
+  add form in `NativePathConfiguration` also takes `?mode=collection&collection=…`, the iPhone's leaves such addresses out
+
 ## Result window (`docs/features/puzzle-result-detail.md`, 2026-12-28)
 
 - [ ] After 28 February 2027: an unfinished result's PPM in a round's results gets two decimals like everywhere else -

@@ -47,7 +47,7 @@ readonly final class RevenueNumbers
     {
         $version = $this->getRevenueDashboard->version();
 
-        for ($try = 1; ; $try++) {
+        for ($try = 1;; $try++) {
             $now = $this->now($version, $today);
             $ofPeriod = $this->ofPeriod($version, $now->at, $period, $month, $today);
             $versionAfter = $this->getRevenueDashboard->version();

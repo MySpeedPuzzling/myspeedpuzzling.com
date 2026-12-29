@@ -43,7 +43,7 @@ final class RevenueNumbersTest extends KernelTestCase
         [$now, $ofPeriod] = $this->numbers($cache)->of(RevenuePeriod::ThisMonth, TestClock::now()->modify('first day of this month'), TestClock::now()->setTime(0, 0));
 
         self::assertSame(400, $ofPeriod->revenue->total);
-        self::assertSame($ofPeriod->revenue->total, $now->months[array_key_last($now->months)]->revenue->total, 'the card and the months');
+        self::assertSame($ofPeriod->revenue->total, array_last($now->months)?->revenue->total, 'the card and the months');
         self::assertSame(2, $asked, 'counted again once');
     }
 
@@ -83,6 +83,9 @@ final class RevenueNumbersTest extends KernelTestCase
                 $this->kept = new ArrayAdapter();
             }
 
+            /**
+             * @param null|array<mixed> $metadata
+             */
             public function get(string $key, callable $callback, null|float $beta = null, null|array &$metadata = null): mixed
             {
                 if (str_starts_with($key, 'revenue_period_')) {

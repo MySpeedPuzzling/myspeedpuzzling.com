@@ -219,20 +219,20 @@ final class RevenueDashboardTest extends WebTestCase
         FakeStripeRevenueReader::$payments = [self::payment('txn_gone', RevenuePaymentKind::New, '2026-09-10 09:00', 20000, 'CZK', 20000, 0, 'sub_gone', 'ch_gone')];
         $this->sync();
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
-        $card = fn (string $period): string => self::text($this->browser->request('GET', '/admin/revenue?period=' . $period)->filter('[data-card="mrr"]')->text());
+        $card = fn (RevenuePeriod $period): string => self::text($this->browser->request('GET', '/admin/revenue?period=' . $period->value)->filter('[data-card="mrr"]')->text());
 
-        $today = $card('today');
+        $today = $card(RevenuePeriod::Today);
         self::assertStringContainsString('Last month by the 14th: +200', $today, 'still paying at this minute');
-        $clock = self::getContainer()->get(ClockInterface::class);
+        $clock = $this->clock();
         self::assertInstanceOf(MockClock::class, $clock);
         $clock->sleep(600);
 
         foreach (RevenuePeriod::cases() as $period) {
-            self::assertSame($today, $card($period->value), $period->value);
+            self::assertSame($today, $card($period), $period->value);
         }
 
         $this->sync();
-        self::assertStringContainsString('Last month by the 14th: +0', $card('today'), 'the next sync counts it again');
+        self::assertStringContainsString('Last month by the 14th: +0', $card(RevenuePeriod::Today), 'the next sync counts it again');
     }
 
     public function testTwoWritesInOneSecondAreBothShown(): void
@@ -342,6 +342,11 @@ final class RevenueDashboardTest extends WebTestCase
         $this->browser->request('GET', '/admin/revenue');
 
         self::assertResponseStatusCodeSame(403);
+    }
+
+    private function clock(): ClockInterface
+    {
+        return self::getContainer()->get(ClockInterface::class);
     }
 
     private function sync(): void

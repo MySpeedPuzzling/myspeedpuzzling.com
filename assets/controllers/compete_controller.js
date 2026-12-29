@@ -856,6 +856,17 @@ export default class extends Controller {
         this.videoPage?.closeLost();
     }
 
+    /** "Sound off" in the hosts' row (hosts_voice.js): the beeps, GO, the alarm and the messages stay */
+    silenceHosts() {
+        this.videoPage?.silenceHosts();
+    }
+
+    /** "Sound on" and the simple timer's "Hear the hosts": the tap also lets the browser play */
+    hearHosts() {
+        this.wakeUp();
+        this.videoPage?.hearHosts();
+    }
+
     studioMute() {
         this.videoPage?.mute();
     }
@@ -4049,7 +4060,9 @@ export default class extends Controller {
         // The simple timer has no camera to report
         this.setField('statusCamera', !this.withCamera() ? '' : (this.camera.status === 'live' ? this.t('status_camera_ok') : this.t('status_camera_off')));
         this.setField('statusConnection', this.t(`status_${connection}`));
+        this.setShown('statusPending', pending > 0);
         this.setField('statusPending', pending > 0 ? this.tc('status_pending', pending) : '');
+        this.setField('statusPendingCount', pending > 0 ? String(pending) : '');
         this.setData('camera', this.camera.status);
         this.setData('connection', connection);
     }
@@ -4379,6 +4392,9 @@ export default class extends Controller {
             cameraSwitching: this.cameraSwitching,
             practice: this.practice !== null,
             otherDeviceActive: this.otherDeviceActive,
+            // The hosts' row (hosts_voice.js): one device of a pairing plays them; the line when nothing comes through
+            soundHere: this.soundsHere(),
+            online: navigator.onLine !== false && this.noAnswers < CONNECTION_FAILURES_SHOWN,
         };
 
         if (this.videoPage === null) {

@@ -2,9 +2,8 @@
  * "While I puzzle - you can change this any time" on the compete page (docs/features/online-competitions/venue-parts.md
  * §2 "Get ready", "As built: screens") - a panel on the seam (panels.js).
  *
- * - **The switches** (round_settings.js, each kept on the device): Live results (on), Hear the talk (off - stored and
- *   shown with "Available when the hosts open the talk": the lounge's sound, part F, is not built), Beeps before the
- *   start (on). "Make my time-lapse" is its own panel right under this one (timelapse_panel.js, on the server); "Add my
+ * - **The switches** (round_settings.js, each kept on the device): Live results (on), Beeps before the start (on). The
+ *   hosts need none: they are heard by themselves, "Sound off" stands where they talk (hosts_voice.js). "Make my time-lapse" is its own panel right under this one (timelapse_panel.js, on the server); "Add my
  *   result to my profile" comes with part B.
  * - **Test my microphone** (mic_level.js): opens it, a level bar for 10 s, closes it - nothing is sent. The tap also asks
  *   the system for the permission now, so the question does not come in the lounge.
@@ -23,7 +22,7 @@ import { openMicLevel } from './mic_level.js';
 
 export const SCREENS = Object.freeze(['checklist', 'waiting']);
 // The switches in the order they stand - the key of each one's texts is `settings_<name>`
-export const SWITCHES = Object.freeze(['liveResults', 'hearTalk', 'startBeeps']);
+export const SWITCHES = Object.freeze(['liveResults', 'startBeeps']);
 // A level this loud at least once during the test: the microphone hears
 export const HEARD_LEVEL = 0.05;
 
@@ -62,8 +61,6 @@ export function createSettingsPanel({ storage = deviceStorage(), mic = (options)
         switch (name) {
             case 'liveResults':
                 return { label: t('settings_live_results'), help: t('settings_live_results_help') };
-            case 'hearTalk':
-                return { label: t('settings_hear_talk'), help: t('settings_hear_talk_help') };
             default:
                 return { label: t('settings_start_beeps'), help: t('settings_start_beeps_help') };
         }

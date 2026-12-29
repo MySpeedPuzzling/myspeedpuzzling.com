@@ -569,11 +569,9 @@ timers and navigator injected); the controller only calls it.
   only for a mouse: `unlockSound()` runs at both ends of a tap, never for a scroll (`pointercancel`).
 - **"Tap here to hear the host" before the first word (2026-12-28).** In the hall also while nobody speaks, once the voice
   context stood still for `AUDIO_STOPPED_MS` (1.5 s). Silent mode cannot be seen by a page: nothing is shown for it.
-- <a id="host-voice-rules"></a>**The host's voice: two open rules** (`assets/online/host_sound.js`, one word each, both
-  answers tested, **both off until decided**): `HOST_VOICE_COUNTS_AS_ALARM` - a talking host plays through silent mode, the
-  person's own music stops meanwhile; `STAGE_HOSTS_ALWAYS_HEARD` - whoever puzzles hears the Stage's hosts without
-  "Hear the stage", which then decides about the guests only. The second one costs: every puzzling page reads the stage
-  and counts as watching it, and a simple timer's page joins the video hall while the Stage is on air.
+- <a id="host-voice-rules"></a>**The host's voice: one open rule** (`assets/online/host_sound.js`, one word, both answers tested, **off until
+  decided**): `HOST_VOICE_COUNTS_AS_ALARM` - a talking host plays through silent mode, the person's own music stops meanwhile.
+  That whoever puzzles hears the Stage's hosts was decided 2026-12-29: venue-parts.md §2 "As built: hearing the hosts".
 - **Voice context helpers** moved to `assets/online/page_voice.js` (`createVoiceContext`, `unlockVoiceContext`,
   `resumeContext`) - `compete_controller.js` did not grow.
 - **Only a real phone can tell:** whether iOS suspends at once or keeps the page awake, whether a muted camera counts as

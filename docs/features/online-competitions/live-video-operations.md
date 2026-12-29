@@ -109,7 +109,7 @@ Keep `LIVE_VIDEO_PROVIDER=realtimekit` beside the keys for one release, so a rol
 
 **Reload every control room that was open during a release** (also the stage and studio pages). A control room from before this
 release says "On air" while its push-to-talk counts as the stage's voice: nobody hears it while the stage is off air, and
-whoever solves hears it only with "Hear the talk" on. That page cannot be told to say so.
+whoever solves hears it only while the server says the stage is live. That page cannot be told to say so.
 A stage or moderation page from before the release of 2026-12-20 ("Hosts hear the lounge") plays no lounge: load it again
 before the event. **Sound check of a host**: Stage → Start camera and microphone → "Lounge sound" is on → a finisher turns the
 microphone on → their name stands after "Speaking:". One computer per host with sound, or headphones.

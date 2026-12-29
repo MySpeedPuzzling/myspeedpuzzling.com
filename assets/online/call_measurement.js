@@ -87,6 +87,29 @@ function addGap(gaps, ms, late) {
     gaps.buckets[bucket] = (gaps.buckets[bucket] ?? 0) + 1;
 }
 
+// A reading of the other side: {fps, size}, null = it told none
+function addTold(told, reading) {
+    if (typeof reading?.fps !== 'number') {
+        return;
+    }
+
+    const size = reading.size ?? 'size not told';
+    told.count += 1;
+    told.fpsSum += reading.fps;
+    told.fpsMin = Math.min(told.fpsMin ?? reading.fps, reading.fps);
+    told.sizes[size] = (told.sizes[size] ?? 0) + 1;
+}
+
+function toldText(told) {
+    if (told.count === 0) {
+        return 'not told';
+    }
+
+    const sizes = Object.entries(told.sizes).map(([size, count]) => `${size} ${Math.round((count / told.count) * 100)} %`).join(', ');
+
+    return `${number(told.fpsSum / told.count)} a second, at least ${number(told.fpsMin)}; ${sizes}`;
+}
+
 /**
  * The gap 95 of 100 stay within (upper edge of its 10 ms bucket; from 2 s on the longest gap).
  */
@@ -127,6 +150,8 @@ function emptyStep(key) {
         detector: null,
         // How the host's side gets this phone's camera, as the pictures' computer tells it
         judge: { count: 0, fpsSum: 0, fpsMin: null, sizes: {} },
+        // What the pictures' computer really sent of the big picture: a big one it did not send is not the phone's fault
+        source: { count: 0, fpsSum: 0, fpsMin: null, sizes: {} },
         batteryFrom: null,
         batteryTo: null,
         batteryCharging: null,
@@ -171,7 +196,7 @@ export class MeasurementLog {
      * transport ... with its WebRTC counters. The first reading of an id only starts it. A counter that went down belongs
      * to a new connection: it starts again.
      */
-    sample(atMs, { groups = [], lagMs = null, rttMs = null, voiceHeard = null, detector = null, judge = null, battery = null } = {}) {
+    sample(atMs, { groups = [], lagMs = null, rttMs = null, voiceHeard = null, detector = null, judge = null, source = null, battery = null } = {}) {
         const step = this.current(atMs);
         const sinceLast = this.lastSampleAt === null ? null : atMs - this.lastSampleAt;
         this.lastSampleAt = atMs;
@@ -245,12 +270,8 @@ export class MeasurementLog {
             step.detector = detector;
         }
 
-        if (typeof judge?.fps === 'number') {
-            step.judge.count += 1;
-            step.judge.fpsSum += judge.fps;
-            step.judge.fpsMin = Math.min(step.judge.fpsMin ?? judge.fps, judge.fps);
-            step.judge.sizes[judge.size ?? 'not told'] = (step.judge.sizes[judge.size ?? 'not told'] ?? 0) + 1;
-        }
+        addTold(step.judge, judge);
+        addTold(step.source, source);
 
         if (battery !== null) {
             step.batteryFrom ??= battery.level;
@@ -409,9 +430,9 @@ export function resultRows(data, plan) {
             lagLong: step.lagLong,
             voiceHeardShare: step.voiceSamples === 0 ? null : (step.voiceHeard / step.voiceSamples) * 100,
             detector: step.detector,
-            judgeFps: step.judge.count === 0 ? null : step.judge.fpsSum / step.judge.count,
-            judgeFpsMin: step.judge.fpsMin,
-            judgeSizes: Object.keys(step.judge.sizes),
+            judge: step.judge,
+            source: step.source,
+            receivedSizes: sharesOf(step, 'received.size'),
             batteryPerHour: step.batteryFrom === null || step.batteryCharging === true
                 ? null
                 : ((step.batteryFrom - step.batteryTo) * 100 * 3600000) / step.judgedMs,
@@ -447,8 +468,9 @@ export function resultText(data, plan) {
             `== ${row.label} (${row.judgedSeconds} s judged)`,
             `Camera ${number(row.cameraFps)} a second; sent large ${number(row.sentLargeFps)}, small ${number(row.sentSmallFps)}; sizes: ${sharesText(row.sentSizes)}`,
             `Lowered by the browser: ${number(row.limitedShare, 0, ' % of the time')} (${sharesText(row.limits)}); made by: ${sharesText(row.encoders)}`,
-            `What a host sees of this phone: ${number(row.judgeFps)} a second, at least ${number(row.judgeFpsMin)}; ${row.judgeSizes.join(' / ') || 'not told'}`,
-            `Received per picture ${number(row.receivedFps)} a second; dropped ${number(row.droppedShare, 1, ' %')}; freezes ${number(row.freezes, 0)}; packets lost ${number(row.lostShare, 2, ' %')}; opened by: ${sharesText(row.decoders)}`,
+            `What a host sees of this phone: ${toldText(row.judge)}`,
+            `The computer sent the big picture: ${toldText(row.source)}`,
+            `Received per picture ${number(row.receivedFps)} a second; dropped ${number(row.droppedShare, 1, ' %')}; freezes ${number(row.freezes, 0)}; sizes: ${sharesText(row.receivedSizes)}; packets lost ${number(row.lostShare, 2, ' %')}; opened by: ${sharesText(row.decoders)}`,
             `Pictures around a finish: ${number(row.ringPerSecond)} a second; 95 of 100 gaps within ${number(row.ringWithin95Ms, 0, ' ms')}; longest ${number(row.ringMaxMs, 0, ' ms')}; over ${RING_LATE_MS} ms: ${row.ringLate}`,
             `Time-lapse: longest gap ${number(row.timelapseMaxMs, 0, ' ms')}; late ${row.timelapseLate}; missed ${row.timelapseMissed}`,
             `Pictures taken: ${pictures.length === 0 ? 'none' : pictures.join('; ')}`,

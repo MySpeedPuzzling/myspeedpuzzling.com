@@ -153,6 +153,15 @@ await scenario('battery is an hourly rate, a charging phone tells none', () => {
     assert.equal(rowOf(log, 'none').batteryPerHour, null);
 });
 
+await scenario('what the other side told is kept per step with its sizes', () => {
+    const log = newLog();
+    log.sample(T0 + 10000, { judge: { fps: 20, size: '1280x720' }, source: null });
+    log.sample(T0 + 15000, { judge: { fps: 10, size: '320x180' }, source: { fps: 24, size: null } });
+    const text = resultText(log.toJSON(), plan);
+    assert.match(text, /host sees of this phone: 15\.0 a second, at least 10\.0; 1280x720 50 %, 320x180 50 %/);
+    assert.match(text, /sent the big picture: 24\.0 a second, at least 24\.0; size not told 100 %/);
+});
+
 await scenario('no gap at all has no value', () => {
     assert.equal(gapWithin95({ count: 0, sumMs: 0, maxMs: 0, late: 0, buckets: {} }), null);
 });
@@ -162,15 +171,18 @@ await scenario('a connection is read into sizes, limits and codecs, and a missin
         ['c1', { id: 'c1', type: 'codec', mimeType: 'video/VP8' }],
         ['o1', { id: 'o1', type: 'outbound-rtp', kind: 'video', rid: 'h', framesEncoded: 240, frameWidth: 1280, frameHeight: 720, qualityLimitationReason: 'cpu', codecId: 'c1', encoderImplementation: 'libvpx' }],
         ['o2', { id: 'o2', type: 'outbound-rtp', kind: 'video', rid: 'q', framesEncoded: 200 }],
+        ['o3', { id: 'o3', type: 'outbound-rtp', kind: 'video', rid: 'h', framesEncoded: 0, qualityLimitationReason: 'none', codecId: 'c1' }],
         ['i1', { id: 'i1', type: 'inbound-rtp', kind: 'video', framesDecoded: 100 }],
         ['i2', { id: 'i2', type: 'inbound-rtp', kind: 'audio', packetsLost: 9 }],
         ['p1', { id: 'p1', type: 'candidate-pair', nominated: true, bytesSent: 10, bytesReceived: 20 }],
     ]);
     const groups = groupsOf(report, 0);
-    assert.deepEqual(groups.map((group) => group.kind), ['camera', 'camera', 'received', 'transport']);
+    assert.deepEqual(groups.map((group) => group.kind), ['camera', 'camera', 'camera', 'received', 'transport']);
     assert.deepEqual(groups[0].values, { size: '1280x720', limit: 'cpu', encoder: 'VP8 libvpx' });
     assert.deepEqual(groups[0].counters, { framesLarge: 240 });
-    assert.deepEqual(groups[2].counters, { framesDecoded: 100 });
+    // A spare sender of the SDK says nothing about the camera
+    assert.deepEqual(groups[2].values, {});
+    assert.deepEqual(groups[3].counters, { framesDecoded: 100 });
 });
 
 await scenario('the power-saving steps change the sender and give back what was set before', async () => {

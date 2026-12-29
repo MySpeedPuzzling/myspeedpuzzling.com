@@ -23,7 +23,7 @@ export default class extends Controller {
         this.api = new MeasurementApi({ url: this.urlValue, csrfToken: this.csrfTokenValue, from: 'pictures' });
         this.people = [];
         this.over = new Set();
-        this.minutes = 0;
+        this.readBefore = new Map();
         this.timer = setInterval(() => this.look(), LOOK_EVERY_MS);
         this.look();
     }
@@ -99,11 +99,11 @@ export default class extends Controller {
     }
 
     async goOn() {
-        const judge = await this.judge();
+        const { judge, source } = await this.readHost();
         const { run, other } = await this.api.ask({
             do: 'beat',
             run: this.run.id,
-            says: { identities: this.people.map((person) => person.identity), judge },
+            says: { identities: this.people.map((person) => person.identity), judge, source },
         });
 
         if (other !== null) {
@@ -136,26 +136,35 @@ export default class extends Controller {
         }
     }
 
-    /** How the phone's camera arrives at a host: only the host's connections receive a picture, and only that one */
-    async judge() {
+    /**
+     * How the phone's camera arrives at a host (only the host's connections receive a picture, and only that one), and what
+     * this computer really sends as the big picture
+     */
+    async readHost() {
         const host = this.people.find((person) => person.isHost);
 
         if (!host?.peers) {
-            return null;
+            return { judge: null, source: null };
         }
 
         const { groups } = await readPeers(host.peers);
-        const [group] = groups.filter(({ kind }) => kind === 'received');
-        const before = this.judged;
-        this.judged = group ? { id: group.id, frames: group.counters.framesDecoded, at: Date.now() } : null;
+        const at = Date.now();
+        const read = (group, counter) => {
+            if (group === undefined) {
+                return null;
+            }
 
-        if (!group || before?.id !== group.id) {
-            return null;
-        }
+            const before = this.readBefore.get(group.id);
+            const frames = group.counters[counter];
+            this.readBefore.set(group.id, { frames, at });
+
+            return before === undefined ? null : { fps: Math.max(0, (frames - before.frames) / ((at - before.at) / 1000)), size: group.values.size };
+        };
 
         return {
-            fps: Math.max(0, (group.counters.framesDecoded - before.frames) / ((Date.now() - before.at) / 1000)),
-            size: group.values.size,
+            judge: read(groups.find(({ kind }) => kind === 'received'), 'framesDecoded'),
+            // The SDK keeps spare senders that never sent anything
+            source: read(groups.find(({ kind, counters }) => kind === 'camera' && counters.framesLarge > 0), 'framesLarge'),
         };
     }
 
@@ -171,7 +180,7 @@ export default class extends Controller {
         this.run = null;
         this.participants = [];
         this.phone = null;
-        this.judged = null;
+        this.readBefore = new Map();
     }
 
     say(text) {

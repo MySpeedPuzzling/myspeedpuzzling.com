@@ -183,11 +183,19 @@ export default class extends Controller {
         }
     }
 
-    async beat(says) {
+    /** One after another: the last word must not be overtaken by an earlier one */
+    beat(says) {
+        this.beating = (this.beating ?? Promise.resolve()).then(() => this.sayBeat(says));
+
+        return this.beating;
+    }
+
+    async sayBeat(says) {
         try {
             const { run, other } = await this.api.ask({ do: 'beat', run: this.run.id, says: { identity: this.identity, ...says } });
             this.pictures = Array.isArray(other?.identities) ? other.identities : this.pictures;
             this.judge = other?.judge ?? null;
+            this.source = other?.source ?? null;
 
             if (run === null) {
                 this.log?.event('the run was closed on the server');
@@ -310,6 +318,12 @@ export default class extends Controller {
     async sample() {
         const at = Date.now();
         const { groups, rttMs } = await readPeers(this.hook.peers);
+
+        if (this.finished) {
+            // The result is on its way already, nothing may come after it
+            return;
+        }
+
         this.log.sample(at, {
             groups,
             rttMs,
@@ -317,6 +331,7 @@ export default class extends Controller {
             voiceHeard: this.voices.speaking().size > 0,
             detector: this.detection?.telemetry() ?? null,
             judge: this.judge,
+            source: this.source,
             battery: this.batteryManager === null || this.batteryManager === undefined
                 ? null
                 : { level: this.batteryManager.level, charging: this.batteryManager.charging },

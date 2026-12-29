@@ -72,7 +72,8 @@ export function groupsOf(report, prefix) {
                 id: id(stat),
                 kind: 'camera',
                 counters: told(small ? { framesSmall: stat.framesEncoded, bytesSmall: stat.bytesSent } : { framesLarge: stat.framesEncoded, bytesLarge: stat.bytesSent }),
-                values: small ? {} : {
+                // The SDK keeps spare senders that never sent anything: their "no limit" says nothing about the camera
+                values: small || !(stat.framesEncoded > 0) ? {} : {
                     size: sizeOf(stat),
                     limit: stat.qualityLimitationReason ?? null,
                     encoder: madeBy(stat, report, stat.encoderImplementation, stat.powerEfficientEncoder),

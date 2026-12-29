@@ -490,7 +490,7 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 
 ## The website's bar on a phone (`PHONE_BAR_WEB`)
 
-- **Feature:** the five places at the bottom of the website up to 575.98 px, the header that goes with them and the page Me
+- **Feature:** the five places at the bottom of the website up to 575.98 px, the header that goes with them, the menu behind its ☰ and the page Me
   (`docs/design-system/phone-bar.md`)
 - **Flag:** env var → parameter `phoneBarWeb` (`config/services.php`, **no `.env` line**) → `PhoneBar::isOn()`, Twig `phone_bar_is_on()`. Values
   `nobody` | `admins` | `everybody` (`SideMenuAudience`); any other word = `nobody`

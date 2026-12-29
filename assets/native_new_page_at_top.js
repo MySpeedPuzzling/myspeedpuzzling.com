@@ -7,7 +7,8 @@
 // so nothing is seen to move.
 //
 // Never a scroll somebody wanted: a script that moves the page (a conversation goes to its newest message), a finger, a wheel
-// or a key end the watch at once.
+// or a key end the watch at once. One script does not: a page that a form opens at a place further down (anchor_after_form.js)
+// goes on being watched, and is put back there instead of at its top.
 import { isPageAsBefore } from './sheet_pull.js';
 
 // Seen 14 to 82 ms after the new page
@@ -19,6 +20,17 @@ const TAB_BAR = 90;
 // One was seen each time. The app moves its scroll view for two reasons (the tab bar, a shorter page), so a second one is undone
 // too; more would be a fight with something else
 const MOST = 2;
+
+let watchGoing = null;
+
+/** Moves the new page to where it begins, by `go`. The watch, if there is one, holds it there from now on */
+export function goWatched(go) {
+    if (watchGoing === null) {
+        go();
+    } else {
+        watchGoing(go);
+    }
+}
 
 /**
  * Calls `moved` once a script moves the page (not a box inside it, nor to the very top). The answer gives the browser's calls
@@ -77,6 +89,9 @@ export function installNativeNewPageAtTop({ session }, win = window) {
     // Where the new page has ended since it came: it can get shorter while the word is on its way
     let ends = [];
     let left = 0;
+    // Where the new page begins: its top, or the place goWatched() went to
+    let begins = 0;
+    let going = false;
     let timer = null;
     let giveBack = null;
 
@@ -85,6 +100,17 @@ export function installNativeNewPageAtTop({ session }, win = window) {
         win.clearTimeout(timer);
         giveBack?.();
         giveBack = null;
+    };
+
+    watchGoing = (go) => {
+        going = true;
+
+        try {
+            go();
+        } finally {
+            going = false;
+            begins = win.scrollY;
+        }
     };
 
     const endOfPage = () => doc.documentElement.scrollHeight - win.innerHeight;
@@ -110,6 +136,7 @@ export function installNativeNewPageAtTop({ session }, win = window) {
             pulledTo = Math.min(win.scrollY, endOfPage() - TAB_BAR);
             ends = [];
             left = MOST;
+            begins = 0;
         }
     });
 
@@ -122,7 +149,7 @@ export function installNativeNewPageAtTop({ session }, win = window) {
         }
 
         ends.push(endOfPage());
-        giveBack ??= watchScriptScrolls(win, stop);
+        giveBack ??= watchScriptScrolls(win, () => going || stop());
         win.clearTimeout(timer);
         timer = win.setTimeout(stop, LATE_MS);
     });
@@ -143,8 +170,10 @@ export function installNativeNewPageAtTop({ session }, win = window) {
 
         ends.push(endOfPage());
 
-        if (y > NEAR_TOP && isOldPlace(y)) {
-            win.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+        if (y > NEAR_TOP && Math.abs(y - begins) > NEAR_TOP && isOldPlace(y)) {
+            going = true;
+            win.scrollTo({ top: begins, left: 0, behavior: 'instant' });
+            going = false;
             left--;
 
             if (left === 0) {

@@ -1824,6 +1824,8 @@ A result saved from the end of the form came up 300 to 500 px too low, now and t
   there. The browser's own calls are watched only for that half second and given back in every case (a new visit, a call that
   fails, the app in the background); whoever put a call over them meanwhile keeps it. VoiceOver's scroll with three fingers sends
   the page no event: only the half second and the exact place keep it.
+- **One script does not end it:** a form that leads to a place on the page (`anchor_after_form.js`, `goWatched()`) moves the page
+  there, and the late word is undone to that place instead of the top. Its second visit, the way back, is a restore visit and not watched.
 - **At most two in one visit:** one was seen each time; the app moves its scroll view for two reasons, so a second is undone too.
 - **Left alone:** Back, a refresh in place, an address with a `#`, a page opened from the top of another, and the online events'
   pages (`links-as-before`).

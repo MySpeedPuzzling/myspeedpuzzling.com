@@ -390,17 +390,23 @@ const scenarios = {
         it.opener.getBoundingClientRect = () => ({ top: 220, bottom: 264, left: 260, right: 380, height: 44 });
         it.finish.getBoundingClientRect = () => ({ top: 424, bottom: 632, left: 18, right: 372, height: 208 });
         it.opener.click();
-        assert.deepEqual([it.dialog.dataset.place, it.dialog.style.maxHeight, it.dialog.style.maxWidth], ['top', '416px', '']);
+        assert.deepEqual([it.dialog.dataset.place, it.dialog.style.maxHeight, it.dialog.style.getPropertyValue('--compete-hear-room')], ['top', '416px', '']);
         assert.deepEqual([it.backdrop.hidden, it.behind.inert ?? false], [true, false]);
         it.dialog.querySelector('[data-hear-close]').click();
 
         // A phone on its side: Finished stands beside the picture
         it.finish.getBoundingClientRect = () => ({ top: 150, bottom: 300, left: 400, right: 800, height: 150 });
         it.opener.click();
-        assert.deepEqual([it.dialog.style.maxHeight, it.dialog.style.maxWidth], ['', '392px']);
+        assert.deepEqual([it.dialog.style.maxHeight, it.dialog.style.getPropertyValue('--compete-hear-room')], ['', '392px']);
         document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
         assert.equal(it.dialog.open, false);
         assert.equal(document.activeElement, it.opener);
+        it.help.closeHelp();
+        // A phone on its side: Finished lower as well as beside - its side counts, or the help's buttons were cut away
+        it.opener.getBoundingClientRect = () => ({ top: 103, bottom: 147, left: 8, right: 148, height: 44 });
+        it.finish.getBoundingClientRect = () => ({ top: 210, bottom: 296, left: 283, right: 651, height: 86 });
+        it.opener.click();
+        assert.deepEqual([it.dialog.style.maxHeight, it.dialog.style.getPropertyValue('--compete-hear-room')], ['', '275px']);
     },
 
     '"Can\'t hear?": the test sound asks for the same answer as Get ready': async () => {

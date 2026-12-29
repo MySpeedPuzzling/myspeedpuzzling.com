@@ -157,7 +157,7 @@ export class HearHelp {
         this.step('help');
         this.dialog.dataset.place = overPicture ? 'top' : 'sheet';
         this.dialog.style.maxHeight = '';
-        this.dialog.style.maxWidth = '';
+        this.dialog.style.removeProperty('--compete-hear-room');
 
         if (overPicture) {
             this.keepClearOfFinish(button);
@@ -190,10 +190,11 @@ export class HearHelp {
             return;
         }
 
-        if (finish.top >= opener.bottom) {
+        // Beside first: a phone on its side has it lower as well, and a height cut there would hide the help's buttons
+        if (finish.left >= opener.right) {
+            this.dialog.style.setProperty('--compete-hear-room', `${Math.round(finish.left - FINISH_GAP_PX)}px`);
+        } else if (finish.top >= opener.bottom) {
             this.dialog.style.maxHeight = `${Math.round(finish.top - FINISH_GAP_PX)}px`;
-        } else if (finish.left >= opener.right) {
-            this.dialog.style.maxWidth = `${Math.round(finish.left - FINISH_GAP_PX)}px`;
         }
     }
 

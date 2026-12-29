@@ -1015,6 +1015,8 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
             height: 100%;
             border-radius: 2px;
             background: var(--compete-ok);
+            transform-origin: bottom;
+            // The line stands only while the test sound plays (`hidden` before and after): nothing moves then
             animation: compete-todo-wave 0.7s infinite alternate;
 
             &:nth-child(2) {
@@ -1076,7 +1078,7 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
 
 @keyframes compete-todo-wave {
     from {
-        height: 25%;
+        transform: scaleY(0.25);
     }
 }
 
@@ -1571,6 +1573,22 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     }
 }
 
+// A very short phone (320 x 460, 360 x 560 under the browser's own bars): Finished stays whole on the first screen
+@media (orientation: portrait) and (max-width: 61.99rem) and (max-height: 33.99rem) {
+    .compete[data-puzzle='1'] .compete-screen--running {
+        gap: 0.25rem;
+
+        .compete-finish {
+            min-height: 5.5rem;
+            margin-top: 0;
+        }
+    }
+
+    .compete[data-puzzle='1'][data-clock='short'] .compete-screen--running .compete-clock {
+        font-size: min(20vw, 24vh);
+    }
+}
+
 
 // ---- landscape phones (the set-up asks for landscape): camera and screen side by side
 
@@ -1618,6 +1636,26 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
 
     .compete-finish {
         min-height: max(6rem, 32vh);
+    }
+
+    // With the puzzle's row above the clock both give way: Finished stays whole on the first screen
+    .compete[data-puzzle='1']:not([data-detected='1']):not([data-finish='small']) .compete-screen--running {
+        gap: 0.25rem;
+        padding-top: 0.5rem;
+
+        .compete-clock {
+            font-size: min(8.5vw, 20vh);
+        }
+
+        .compete-finish {
+            min-height: max(5rem, 26vh);
+            margin-top: 0;
+        }
+
+        .compete-finish-label {
+            font-size: min(3.75rem, 12vh);
+            line-height: 1.2;
+        }
     }
 }
 
@@ -1698,6 +1736,12 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
         right: 3.75rem;
         bottom: auto;
         align-items: flex-start;
+        justify-content: flex-start;
+    }
+
+    // Beside the words there, not at the far end of a wide picture
+    .compete-speak--camera .compete-cant-hear {
+        margin-inline-start: 0;
     }
 }
 
@@ -1816,7 +1860,8 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
 
     &[data-place='top'] {
         inset: 0 auto auto 0;
-        max-width: 26rem;
+        // --compete-hear-room: the room left of Finished where it stands beside the picture (hear_help.js)
+        max-width: min(26rem, var(--compete-hear-room, 100vw));
         padding-top: calc(1rem + env(safe-area-inset-top));
         padding-bottom: 1rem;
         border-radius: 0 0 1rem 1rem;
@@ -1837,6 +1882,19 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
 
         .btn {
             padding-inline: 0.75rem;
+        }
+    }
+}
+
+// A small phone on its side: its buttons stay in sight without scrolling
+@media (orientation: landscape) and (max-height: 24rem) {
+    .compete-hear[data-place='top'] {
+        padding-top: calc(0.625rem + env(safe-area-inset-top));
+        padding-bottom: 0.625rem;
+
+        .compete-hear__title {
+            margin-bottom: 0.25rem;
+            font-size: 0.9375rem;
         }
     }
 }

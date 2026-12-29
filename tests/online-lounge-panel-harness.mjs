@@ -1246,6 +1246,7 @@ const scenarios = {
         assert.equal(element.find(byClass('compete-lounge__mic')).hidden, false, 'the microphone is theirs');
         assert.equal(element.find(byClass('compete-lounge__camera-line')).textContent, 'lounge_camera_waits');
         assert.equal(element.find(byClass('compete-lounge__tiles-empty')).textContent, '', 'one line, never "No cameras in the lounge yet" beside it');
+        assert.equal(element.find(byClass('compete-lounge__tabs')).hidden, true, 'no views to choose from');
         assert.deepEqual(log.camera, []);
         panel.unmount();
     },
@@ -1256,6 +1257,7 @@ const scenarios = {
         const ordinary = await mounted({ venues: [venue({ camera: 'off' })], video });
         assert.equal(ordinary.element.findAll(byClass('compete-lounge__tile')).length, 1);
         assert.equal(ordinary.element.find(byClass('compete-lounge__camera-line')).hidden, true);
+        assert.equal(ordinary.element.find(byClass('compete-lounge__tabs')).hidden, false);
         ordinary.panel.unmount();
 
         const waits = venue({ camera: 'off' });

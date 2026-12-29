@@ -16,8 +16,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Broadcast of a round without the box picture: say in the studio that the stream shows the puzzle
 - [ ] Somebody who still solves an Unboxed round later ("Also after the round") can see finished tables in the lounge
 - [ ] Get ready says "Other puzzlers see it before the start and once they have finished" - in such a round only once it is over
-- [ ] A guest of such a round on the Stage reads "Everyone watching sees and hears you", but is only heard until the round is over;
-  then their camera waits for their own tap
+- [ ] A guest of such a round on the Stage is heard, but named nowhere on the others' pages: a small pill with the microphone and
+  the name under the Stage's picture (the host's "What everybody sees" too), "Speaking: …" in the lounge
+- [ ] Once such a round is over, the camera of a guest already on the Stage waits for their own tap
 
 ## Get ready of an online round (`docs/features/online-competitions/venue-parts.md` §2 "As built: four short things", 2026-12-29)
 

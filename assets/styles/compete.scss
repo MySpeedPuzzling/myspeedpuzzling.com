@@ -2749,6 +2749,11 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     .compete-strip ~ & {
         width: calc(100% - 2rem);
         margin-inline: 1rem;
+
+        // Two columns: the last line of the page, nothing below it (.compete keeps the safe area free)
+        @media (min-width: 62rem) {
+            margin-bottom: 1.5rem;
+        }
     }
 }
 

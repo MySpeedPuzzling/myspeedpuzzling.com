@@ -1505,6 +1505,26 @@ const scenarios = {
         setup.panel.unmount();
     },
 
+    'a guest of a round without the box picture that is not over: "hears you", never "sees you" - asked, standing and muted': async () => {
+        const texts = async (me, standing) => {
+            const answer = { stage: stage(standing ? { layout: 'call', guests: ['abc'], spotlight: [{ kind: 'participant', id: 'abc', video: 'p:own', cameraOff: true }] } : {}), me: { ...me, cameraWaits: true } };
+            const setup = setUpPanel({ answers: [answer, answer] });
+            setup.context.participantId = 'abc';
+            setup.context.tc = (key, count) => `${key}:${count}`;
+            setup.context.t = (key, params = {}) => [key, ...Object.values(params)].join('|');
+            setup.panel.mount(setup.element, setup.context);
+            await setup.timers.advance(0);
+            const line = setup.element.find((node) => /^stage_(truth|on_stage)/.test(String(node._text ?? '')))?._text ?? null;
+            setup.panel.unmount();
+
+            return line;
+        };
+        assert.equal(await texts({ invite: 'inv-1', audience: 3 }, false), 'stage_truth_heard|stage_watching:3');
+        assert.equal(await texts({ invite: 'inv-1', audience: 0 }, false), 'stage_truth_heard_alone');
+        assert.equal(await texts({ invite: null, audience: 0, muted: false }, true), 'stage_on_stage_heard');
+        assert.equal(await texts({ invite: null, audience: 0, muted: true }, true), 'stage_on_stage_heard_muted');
+    },
+
     // Walk of E2: a camera the guest had on before the Join is theirs - Leave the stage never turned it off before
     'a guest whose lounge camera was on before the Join: the stage neither turns it on nor off': async () => {
         const invited = { stage: stage(), me: { invite: 'inv-2' } };

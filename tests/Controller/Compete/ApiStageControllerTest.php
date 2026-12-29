@@ -478,10 +478,13 @@ final class ApiStageControllerTest extends WebTestCase
         self::cameraDeviceHere(self::getContainer(), OnlineRoundsFixture::PARTICIPANT_CONNECTED);
         self::assertNull(self::getContainer()->get(StageGuestActs::class)->ask($day, OnlineRoundsFixture::PARTICIPANT_CONNECTED, self::HOST));
         self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
-        $this->postAsThePage('/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/stage/answer', ['inviteId' => self::at($this->read(), 'me', 'invite'), 'answer' => 'join']);
+        $asked = $this->read();
+        self::assertTrue(self::at($asked, 'me', 'cameraWaits'), 'the invitation does not say that they are seen');
+        $this->postAsThePage('/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/stage/answer', ['inviteId' => self::at($asked, 'me', 'invite'), 'answer' => 'join']);
         self::assertResponseIsSuccessful();
 
         $answer = $this->read();
+        self::assertTrue(self::at($answer, 'me', 'cameraWaits'));
         self::assertSame(
             [['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'video' => 'p:stageguest01', 'cameraOff' => true]],
             self::at($answer, 'stage', 'spotlight'),

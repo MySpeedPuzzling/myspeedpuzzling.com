@@ -155,6 +155,8 @@ final class ApiStageController extends AbstractController
             ...($invite !== null || $standing ? ['audience' => $this->stageAudience->count($day, $this->api->nowMs(), $participantId)] : []),
             // On the stage with their own microphone off: their page publishes the camera alone
             ...($standing ? ['muted' => isset($muted[strtolower($participantId)])] : []),
+            // Their round is without the box picture and not over: heard, not seen (LoungeAccess) - only then, no key otherwise
+            ...(($invite !== null || $standing) && $this->loungeAccess->tablesKeptBackAmong($day, [$participantId]) !== [] ? ['cameraWaits' => true] : []),
         ];
         $mutedVideos = self::mutedVideosOf($stage, $muted);
 

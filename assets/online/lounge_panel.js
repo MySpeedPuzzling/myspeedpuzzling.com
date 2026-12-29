@@ -1217,6 +1217,11 @@ export function createLoungePanel({
             tab = 'everyone';
         }
 
+        // Nobody's table is seen yet: no views to choose from (the tabs are hidden) - a host's camera in the lounge still shows
+        if (ownCamera() === 'waits') {
+            tab = 'everyone';
+        }
+
         // F3: at a table the room is the table's - its cameras, the server's list for this viewer there
         const atTable = tableOfVideo();
         // "Hide this person" (this device) hides their tile too
@@ -1624,7 +1629,7 @@ export function createLoungePanel({
         parts.cameraAsk.hidden = !talkingAsk;
         parts.cameraAskYes.disabled = busy || down;
         parts.camera.hidden = parts.camera.hidden || talkingAsk;
-        parts.tabs.hidden = atTable;
+        parts.tabs.hidden = atTable || camera === 'waits';
         confirmCameras();
         drawTiles(inside && !down);
 

@@ -7,9 +7,9 @@
 {% set main = request.puzzleImage %}
 {% set box = request.puzzleBoxImage %}
 {% set result = {
-    proposed: {main: request.proposedImage, box: box, words: 'New main picture', then: main ? 'The one of today goes to the history.'},
-    proposed_old_is_box: {main: request.proposedImage, box: main, words: 'New main picture, the old one becomes the box picture', then: box ? 'The box picture of today goes to the history.'},
-    proposed_is_box: {main: main, box: request.proposedImage, words: 'Box picture, the main one stays', then: box ? 'The box picture of today goes to the history.'},
+    proposed: {main: request.proposedImage, box: box, words: 'New main picture', then: main ? 'The current one goes to the history.'},
+    proposed_old_is_box: {main: request.proposedImage, box: main, words: 'New main picture, the old one becomes the box picture', then: box ? 'The current box picture goes to the history.'},
+    proposed_is_box: {main: main, box: request.proposedImage, words: 'Box picture, the main one stays', then: box ? 'The current box picture goes to the history.'},
     keep: {main: main, box: box, words: 'Keep as it is', then: 'The new picture is not used.'},
 }[answer.value] %}
 <span class="picture-answer-result" aria-hidden="true">

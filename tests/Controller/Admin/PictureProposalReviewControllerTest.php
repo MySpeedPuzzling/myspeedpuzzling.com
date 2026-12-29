@@ -283,7 +283,7 @@ final class PictureProposalReviewControllerTest extends WebTestCase
         self::assertSelectorTextContains($card . ' [data-role="box-picture-now"]', 'Box picture now');
 
         foreach (['proposed_old_is_box', 'proposed_is_box'] as $answer) {
-            self::assertSelectorTextContains($card . ' button[value="' . $answer . '"]', 'The box picture of today goes to the history.');
+            self::assertSelectorTextContains($card . ' button[value="' . $answer . '"]', 'The current box picture goes to the history.');
         }
 
         // Somebody changed it after the card was shown: what the card said is not true any more
@@ -368,6 +368,7 @@ final class PictureProposalReviewControllerTest extends WebTestCase
             'html' => $crawler->filter('form[data-controller~="puzzle-record"]')->outerHtml(),
             'steps' => [$answer('proposed_old_is_box'), $answer('keep'), $answer('proposed_is_box'), $answer('proposed')],
         ]);
+        self::assertIsArray($steps);
         $goesIn = ['Names Proposed', 'Image Proposed'];
         self::assertSame([$goesIn, $goesIn, ['Names Proposed'], $goesIn, $goesIn], array_column($steps, 'changes'));
         self::assertSame([null, null, 'Image', null, null], array_column($steps, 'kept'));

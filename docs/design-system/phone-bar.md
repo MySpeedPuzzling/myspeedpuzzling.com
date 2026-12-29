@@ -16,7 +16,7 @@ own (studio, embeds, prints, stories).
 | The look, the header's too | `assets/styles/_phone-bar.scss`, before the styles are there `_critical.html.twig` |
 | Away while somebody types | `assets/phone_bar.js` (`PhoneBarScriptTest`) |
 | Me | `src/Controller/MeController.php`, the apps' template `native/you.html.twig`; a guest gets `native/sign_in_gate.html.twig` |
-| What the ☰ opens for now | `templates/phone_bar/_menu_lines.html.twig` at the end of the old list |
+| The menu behind the ☰ | `templates/phone_bar/_menu.html.twig` around the lines it shares with the apps (`native/_side_menu_lines.html.twig`), `assets/phone_menu.js` (`PhoneMenuScriptTest`), `_phone-menu.scss` |
 
 ## The five places
 
@@ -40,12 +40,28 @@ one number of messages in a page. What it gave away:
 |---|---|
 | Add, Home, Puzzles, Community | the bar |
 | the picture's menu | Me |
-| "Create an account" | first of what the header gave away in ☰, on a guest's Me; as before on the guests' Home and on the sign-in page |
-| Membership with "Trial" | Me; ☰ |
-| Send feedback, the languages | ☰; the languages in the footer as before |
-| the moderators' shield | ☰, the page Moderation the apps have |
+| "Create an account" | the first button of the menu, on a guest's Me; as before on the guests' Home and on the sign-in page |
+| Membership with "Trial" | Me; a guest's in the menu |
+| Send feedback, the languages | the menu; the languages in the footer as before |
+| the moderators' shield | the first line of the menu with how many wait, the page Moderation the apps have |
+| the nine lines behind the old ☰ | the bar and the menu |
 
 `PhoneBarTest::testNothingOfThePhonesHeaderIsLost` compares the two.
+
+## The menu
+
+The ☰ opens the apps' menu ([side-menu.md](../features/mobile-apps/side-menu.md)) in a panel from the left over the page: 80 % of the screen,
+at most 340 px, with a × at the top. **One list for both** (`_side_menu_lines.html.twig`): a new line stands in the apps and here. Only here:
+"Get the app" and a guest's Membership (`SiteMenuPlace::Website`; the apps say nothing of a purchase), "Create an account" as the coral button,
+because "Sign in" stands in the header, languages that are links, and a mark on the line of the page one is on. The version of the app is left out.
+
+- **It closes** with ×, a tap beside it, Escape, Back, a tapped line, and when the phone is turned on its side. No swipe opens or closes it: at the
+  edge a swipe is the browser's Back, and Back closes the menu.
+- **Afterwards the history is as if it had never been open.** While open it has an entry of its own. A tapped line first closes the menu and
+  gives the entry back, then it is tapped once more, so it is an ordinary link of the page: what asks about something unsaved asks, over the
+  page and not over the menu, and Back from the next page leads here with the menu closed.
+- **The page behind** is dimmed in one piece with its header and the bar, silent for a screen reader, and holds still under a finger.
+- Wider than a phone, and on a page without the bar, the same ☰ opens the list of before (`#navbarCollapse`).
 
 ## Sizes
 

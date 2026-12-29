@@ -1,0 +1,90 @@
+{#
+    What is in the site's menu on a phone: the apps' page (native/side_menu.html.twig) and the website's panel behind the ☰
+    (phone_bar/_menu.html.twig). One list, so a new line stands in both; what a computer shares with it is SiteMenuGroup.
+    `web` (true from the website's): "Get the app", a guest's Membership (no purchase in the apps), "Create an account" first ("Sign in"
+    stands in the header above it), languages that are links, and the page one is on is marked.
+#}
+{%- set web = web|default(false) %}
+{%- set profile = logged_user.profile %}
+            {% if profile is null %}
+                {% set native_return = {'return': constant('SpeedPuzzling\\Web\\Controller\\Native\\NativeHistoricalLocationController::AFTER_SIGN_IN')} %}
+                <section class="side-menu-guest" data-testid="side-menu-guest">
+                    <h2>{{ 'native_app.welcome.meta_title'|trans }}</h2>
+                    {% if web %}
+                        <a href="{{ path('register') }}" class="btn btn-primary">{{ 'native_app.welcome.create_account'|trans }}</a>
+                        {# As "Sign in" in the header #}
+                        <a href="{{ path('my_profile') }}" class="btn btn-outline-secondary">{{ 'native_app.welcome.sign_in'|trans }}</a>
+                    {% else %}
+                    <a href="{{ path('login', native_return) }}" class="btn btn-primary">{{ 'native_app.welcome.sign_in'|trans }}</a>
+                    <a href="{{ path('register', native_return) }}" class="btn btn-outline-secondary">{{ 'native_app.welcome.create_account'|trans }}</a>
+                    {% endif %}
+                </section>
+            {% endif %}
+
+            {# Their queues first. In English, like the pages it leads to #}
+            {% if is_granted('PUZZLE_MODERATION_ACCESS') %}
+                <ul class="menu-lines" lang="en" data-testid="side-menu-moderation">
+                    {# On the website the moderators' bar has counted them already #}
+                    {{ include('native/_menu_line.html.twig', {href: path('native_moderation'), icon: 'shield', label: 'Waiting for a moderator', number: (queue_counts ?? admin_queue_counts(is_granted('ADMIN_ACCESS'))).waitingFor(is_granted('REVIEW_SUSPICIOUS_TIMES'))}, with_context = false) }}
+                </ul>
+            {% endif %}
+
+            <ul class="side-menu-shortcuts" data-testid="side-menu-shortcuts">
+                {% for shortcut in [
+                    {route: 'events', icon: 'event', label: 'menu.events'},
+                    {route: 'msp_rating_ladder', icon: 'place', label: 'menu.ladder'},
+                    {route: 'marketplace', icon: 'offer', label: 'marketplace.title'},
+                    {route: 'stopwatch', icon: 'time', label: 'menu.stopwatch'},
+                ] %}
+                    <li><a class="side-menu-shortcut" href="{{ path(shortcut.route) }}"{{ web and currentRoute == shortcut.route ? ' aria-current="page"' }}>{{ own_icon(shortcut.icon, 'off') }}<span>{{ shortcut.label|trans }}</span></a></li>
+                {% endfor %}
+            </ul>
+
+            {# The same lines as the computer's More: SiteMenuGroup. Three of them need more on the website #}
+            {% set special = web ? {
+                get_app: {href: path('get_app', {from: 'menu'}), hidden: not (ios_app_is_public() or android_app_is_public()), attributes: {rel: 'nofollow', 'data-turbo': 'false'}},
+                membership: {hidden: profile is not null, attributes: {rel: 'nofollow'}},
+                feedback: {href: path('feedback', private_address|default(false) ? {} : {url: app.request.uri}), attributes: {rel: 'nofollow'}|merge(profile is null ? {} : {'data-turbo-frame': 'modal-frame'})},
+            } : {} %}
+            {% for group in ['help', 'take_part'] %}
+                <h2 class="side-menu-heading">{{ ('top_bar.' ~ group)|trans }}</h2>
+                <ul class="menu-lines" data-testid="side-menu-{{ group }}">
+                    {% for line in site_menu_lines(group, web ? 'website' : 'phone')|filter(line => (line.route != 'progression_hub' or xp_system_visible()) and not (special[line.route].hidden ?? false)) %}
+                        {{ include('native/_menu_line.html.twig', {href: special[line.route].href ?? path(line.route), icon: line.icon, label: line.label|trans, attributes: (special[line.route].attributes ?? {})|merge(web and currentRoute == line.route ? {'aria-current': 'page'} : {})}, with_context = false) }}
+                    {% endfor %}
+                    {# Two names, no words to translate. They open outside the app or in a tab of their own; a computer has them in its footer #}
+                    {% if group == 'help' %}
+                        {% set outside = web ? {target: '_blank', rel: 'noopener'} : {} %}
+                        {{ include('native/_menu_line.html.twig', {href: 'https://www.instagram.com/myspeedpuzzling/', icon: 'bi-instagram', label: 'Instagram', outside: true, attributes: outside}, with_context = false) }}
+                        {{ include('native/_menu_line.html.twig', {href: 'https://github.com/MySpeedPuzzling/myspeedpuzzling.com', icon: 'bi-github', label: 'GitHub', outside: true, attributes: outside}, with_context = false) }}
+                    {% endif %}
+                </ul>
+            {% endfor %}
+
+            {% if appearance_offered() %}
+                <ul class="menu-lines side-menu-look" data-testid="side-menu-appearance">
+                    {{ include('native/_menu_line.html.twig', {href: path('settings_appearance'), icon: 'bi-circle-half', label: 'appearance.title'|trans, value: include('settings/_chosen_look.html.twig', with_context = false)}, with_context = false) }}
+                </ul>
+            {% endif %}
+
+            <h2 class="side-menu-heading" id="side-menu-language">{{ 'native_app.menu.language'|trans }}</h2>
+            {% if web %}
+                {# The same page in another language, as in the footer #}
+                <ul class="side-menu-languages" aria-labelledby="side-menu-language" data-controller="locale-preference" data-testid="side-menu-language">{{ include('desk_bar/_languages.html.twig', {class: 'side-menu-language'}) }}</ul>
+            {% else %}
+            {# Saves the choice (NativeLanguageController) and shows this menu in the new language; the page in front follows it (native_app_language_controller.js) #}
+            <form method="post" action="{{ path('native_language') }}" class="side-menu-languages" data-controller="locale-preference" data-msp-language data-turbo-action="replace" role="group" aria-labelledby="side-menu-language" data-testid="side-menu-language">
+                {% for locale, language in {en: 'English', cs: 'Čeština', de: 'Deutsch', fr: 'Français', es: 'Español', ja: '日本語'} %}
+                    <button type="submit" formaction="{{ path('native_language', {_locale: locale}) }}" name="return" value="{{ path('native_side_menu', {_locale: locale}) }}"{% if app.request.locale == locale %} aria-current="true"{% endif %} lang="{{ locale }}" data-action="click->locale-preference#save" data-locale-preference-locale-param="{{ locale }}">{{ language }}</button>
+                {% endfor %}
+            </form>
+            {% endif %}
+
+            {# What the stores ask for, one tap from every tab (Apple 5.1.1) #}
+            <nav class="side-menu-legal" aria-label="{{ 'native_chrome.more.about'|trans }}" data-testid="side-menu-legal">
+                <a href="{{ path('privacy_policy') }}">{{ 'menu.privacy_policy'|trans }}</a>
+                <a href="{{ path('terms_of_service') }}">{{ 'menu.terms_of_service'|trans }}</a>
+                {# A guest reads how it works, a player can do it #}
+                {% if profile is null %}<a href="{{ path('data_deletion') }}">{{ 'menu.data_deletion'|trans }}</a>{% else %}<a href="{{ path('settings_delete_account') }}">{{ 'native_chrome.more.delete_account'|trans }}</a>{% endif %}
+            </nav>
+

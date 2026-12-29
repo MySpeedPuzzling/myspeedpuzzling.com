@@ -1,0 +1,13 @@
+{#
+    The website's menu on a phone, behind the ☰ (docs/design-system/phone-bar.md "The menu"): the apps' menu in a panel from the
+    left, over the whole page and its two bars. A <dialog>: the page behind it is silent, Escape closes it. Opened and closed by
+    assets/phone_menu.js, its look is in _phone-menu.scss. The title takes the focus, as in the apps.
+#}
+<dialog class="phone-menu" id="phone-menu" aria-labelledby="phone-menu-title" data-testid="phone-menu">
+    <div class="phone-menu-panel side-menu" data-controller="native-menu">
+        <div class="phone-menu-head">
+            <h2 class="page-title" id="phone-menu-title" tabindex="-1" autofocus>{{ 'native_chrome.more.title'|trans }}</h2>
+            <button type="button" class="btn-close" aria-label="{{ 'forms.close'|trans }}" data-phone-menu-close></button>
+        </div>
+{{ include('native/_side_menu_lines.html.twig', {web: true}) }}    </div>
+</dialog>

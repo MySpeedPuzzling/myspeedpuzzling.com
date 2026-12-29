@@ -83,11 +83,51 @@ final class PhoneBarTest extends WebTestCase
     /** The pages with something unsaved ask before a Turbo visit (profile_form_controller.js, organizer_leave_guard.js) */
     public function testALeavingPageCanAsk(): void
     {
+        $this->overrideFeatureFlagEnvValue('APP_PUBLIC_SINCE_IOS', '2026-10-01');
         $page = $this->browser('everybody', PlayerFixture::PLAYER_REGULAR)->request('GET', '/en/edit-profile');
 
         self::assertCount(5, $page->filter('nav.phone-bar a[href]'));
-        self::assertGreaterThan(8, $page->filter('#navbarCollapse a[href]')->count());
-        self::assertCount(0, $page->filter('nav.phone-bar, #navbarCollapse')->filter('[data-turbo="false"], a[target]'));
+        self::assertCount(0, $page->filter('nav.phone-bar')->filter('[data-turbo="false"], a[target]'));
+
+        // In the menu only "Get the app", which leave_question_controller.js asks about as well, and two pages in a tab of their own
+        $menu = $page->filter('#phone-menu');
+        self::assertGreaterThan(15, $menu->filter('a[href]')->count());
+        self::assertSame(['get_app'], $this->routes($menu->filter('[data-turbo="false"]')));
+        self::assertSame(['Instagram', 'GitHub'], $menu->filter('a[target="_blank"][rel="noopener"]')->each(static fn (Crawler $link): string => $link->text()));
+    }
+
+    /** The apps' menu, with what only the website has: their own page never says a word of a purchase. Appearance has its own switch */
+    public function testTheMenuIsTheAppsMenu(): void
+    {
+        $this->overrideFeatureFlagEnvValue('APP_PUBLIC_SINCE_IOS', '2026-10-01');
+        foreach ([null, PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN] as $player) {
+            $browser = $this->browser('everybody', $player);
+            $words = static fn (Crawler $page): array => $page->filter('.side-menu-shortcut, .menu-lines:not(.side-menu-look) .menu-line-words, .side-menu-legal a, .side-menu-languages [lang]')->each(static fn (Crawler $line): string => trim($line->text()));
+            $here = $words($browser->request('GET', '/en/faq')->filter('#phone-menu'));
+            $app = $words($browser->request('GET', '/native/en/side-menu', server: ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state', 'top-bar', 'side-menu')]));
+
+            self::assertGreaterThan(20, count($app));
+            self::assertSame([], array_values(array_diff($app, $here)));
+            self::assertSame($player === null ? ['Get the app', 'Membership'] : ['Get the app'], array_values(array_diff($here, $app)));
+        }
+    }
+
+    public function testWhatTheMenuSaysAboutThisPage(): void
+    {
+        $page = $this->browser('everybody')->request('GET', '/en/faq');
+        self::assertSame(['faq'], $this->routes($page->filter('#phone-menu .menu-line[aria-current="page"]')));
+        self::assertSame(['register', 'my_profile'], $this->routes($page->filter('#phone-menu .side-menu-guest a')));
+        self::assertStringContainsString('url=', (string) $page->filter('#phone-menu a[href^="/en/feedback"]')->attr('href'));
+        self::assertCount(0, $page->filter('#phone-menu [data-turbo-frame]'));
+
+        $page = $this->browser('everybody', PlayerFixture::PLAYER_REGULAR)->request('GET', '/en/events');
+        self::assertSame(['events'], $this->routes($page->filter('#phone-menu .side-menu-shortcut[aria-current="page"]')));
+        self::assertCount(1, $page->filter('#phone-menu a[data-turbo-frame="modal-frame"]'));
+        self::assertCount(0, $page->filter('#phone-menu .side-menu-guest, #phone-menu [data-testid="side-menu-moderation"]'));
+
+        // The old list a tablet opens is as it was
+        $before = $this->browser('nobody', PlayerFixture::PLAYER_REGULAR)->request('GET', '/en/events')->filter('#navbarCollapse')->html();
+        self::assertSame($before, $page->filter('#navbarCollapse')->html());
     }
 
     public function testItsPlacesAndTheLitOne(): void
@@ -118,7 +158,7 @@ final class PhoneBarTest extends WebTestCase
 
         self::assertStringEndsWith('?return=/en/me', (string) $page->filter('[data-testid="native-gate-sign-in"]')->attr('href'));
         self::assertSame(['register'], $this->routes($page->filter('[data-testid="native-gate-register"]')));
-        self::assertSame(['register'], $this->routes($page->filter('.phone-only a')->first()));
+        self::assertSame(['register'], $this->routes($page->filter('#phone-menu a')->first()));
         self::assertSame(['my_profile'], $this->routes($page->filter('a.phone-sign-in')));
     }
 
@@ -163,7 +203,7 @@ final class PhoneBarTest extends WebTestCase
 
             $browser = $this->browser('everybody', $player);
             $page = $browser->request('GET', '/en/faq');
-            $now = $this->routes($page->filter('.phone-bar a, header .navbar-toolbar > .navbar-tool:first-child, header a.phone-sign-in, header .desk-shared a, header .navbar-collapse a, header .navbar-brand'));
+            $now = $this->routes($page->filter('.phone-bar a, header .navbar-toolbar > .navbar-tool:first-child, header a.phone-sign-in, header .desk-shared a, #phone-menu a, header .navbar-brand'));
             $me = $browser->request('GET', '/en/me');
             $now = [...$now, ...$this->routes($me->filter('main a'))];
 
@@ -179,7 +219,7 @@ final class PhoneBarTest extends WebTestCase
             self::assertSame([], array_values(array_diff($before, $now)), 'Lost for ' . ($player ?? 'a guest'));
 
             // The five other languages, as links to this page
-            self::assertCount(5, $page->filter('.phone-languages a[href]'));
+            self::assertCount(5, $page->filter('#phone-menu .side-menu-languages a[href]'));
         }
     }
 

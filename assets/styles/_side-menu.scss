@@ -1,5 +1,5 @@
-// The apps' menu that lies under the page (native/side_menu.html.twig, docs/features/mobile-apps/side-menu.md) and the lines
-// it shares with the moderators' page (native/_menu_line.html.twig). Only the apps open them. The menu is 256 to 340 px
+// The apps' menu that lies under the page (native/side_menu.html.twig, docs/features/mobile-apps/side-menu.md), the website's on a
+// phone with the same inside (_phone-menu.scss), and the lines both share with the moderators' page (native/_menu_line.html.twig). The menu is 256 to 340 px
 // wide; its letters follow the phone's size.
 
 // The ground under the page's cards, the same the app paints before the page is there. The dark look has its own
@@ -52,6 +52,17 @@ $menu-ground: $back !default;
 
     &:focus-visible {
         @include focus-ring($inside: true);
+    }
+
+    // The page one is on, on the website: marked as the lit place of its bar
+    &[aria-current] {
+        background: $primary-tint;
+        color: $primary-ink;
+
+        > .own-icon,
+        > .bi:first-child {
+            color: $icon-on;
+        }
     }
 
     > .own-icon,
@@ -275,10 +286,19 @@ $menu-ground: $back !default;
         @include focus-ring;
     }
 
+    &[aria-current] {
+        background: $primary-tint;
+        color: $primary-ink;
+    }
+
     > .own-icon {
         flex: none;
         margin: 0;
         color: $text;
+
+        [aria-current] > & {
+            color: $icon-on;
+        }
 
         > svg {
             display: block;
@@ -306,9 +326,14 @@ $menu-ground: $back !default;
     // Three beside each other, fewer once the letters are large (_letter_size.html.twig): Android's `em` does not grow with them
     grid-template-columns: repeat(auto-fit, minmax(min(100%, max(calc(4.375rem * var(--letters, 1)), calc((100% - .5rem) / 3))), 1fr));
     gap: .375rem .25rem;
+    margin: 0;
+    padding: 0;
     font-size: .875rem;
+    list-style: none;
 
-    > button {
+    // Buttons in the apps, links on the website
+    > button,
+    > li > a {
         min-height: 2.75rem;
         padding: .25rem;
         border: 1px solid transparent;
@@ -317,6 +342,7 @@ $menu-ground: $back !default;
         color: $text;
         font-size: inherit;
         font-weight: $font-weight-medium;
+        text-decoration: none;
 
         &:active {
             background: $track;
@@ -332,6 +358,12 @@ $menu-ground: $back !default;
             background: $card;
             color: $ink;
         }
+    }
+
+    > li > a {
+        display: flex;
+        align-items: center;
+        justify-content: center;
     }
 }
 

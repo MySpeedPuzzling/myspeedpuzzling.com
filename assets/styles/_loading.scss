@@ -29,17 +29,21 @@ $loading-slow: 10s;
     &.ls-asked-again .ls-shapes { animation-delay: 0s; }
 }
 
-// Room for many rows, higher than the screen: the shapes and the words stand where somebody looks, not at its upper edge
+// Room for many rows, higher than the screen: the shapes and the words stand where somebody looks, not at its upper edge. Room for a
+// few: no shape stands on the rows after it
+.ls-far {
+    overflow-y: clip;
+}
+
 .ls-far > .ls {
     position: sticky;
     top: var(--header-height, 0px);
-    // The words at their lower edge stand above whatever lies on the end of the screen
-    max-height: calc(100vh - var(--header-height, 0px) - 7rem);
-    // An app's `vh` counts what its bars lie on as well
-    max-height: calc(100dvh - var(--header-height, 0px) - 7rem);
+    // Down to the end of the screen, however high it is (`100vh` in an app is more than its page has)
+    max-height: calc(100vh - var(--header-height, 0px));
+    max-height: calc(100dvh - var(--header-height, 0px));
     overflow-y: clip;
 
-    // Where the shapes end below the screen, they stand at its end: at the top of a list the shapes begin half way down.
+    // Above whatever lies on the end of the screen, wherever the shapes begin: at the top of a list that is half way down.
     // Over the last shapes, as everywhere: as much up as they are high
     > .ls-slow {
         position: sticky;

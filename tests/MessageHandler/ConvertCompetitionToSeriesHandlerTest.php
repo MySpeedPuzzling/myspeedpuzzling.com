@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use SpeedPuzzling\Web\Message\AddRegistrationQuestion;
+use SpeedPuzzling\Web\Value\RegistrationQuestionDraft;
+use SpeedPuzzling\Web\Value\RegistrationQuestionKind;
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
@@ -391,6 +395,33 @@ final class ConvertCompetitionToSeriesHandlerTest extends KernelTestCase
         self::assertSame(0, $connection->fetchOne('SELECT COUNT(*) FROM competition_participant WHERE competition_id = :id', ['id' => EventsPageFixture::COMPETITION_RIVERSIDE_OPEN]));
         self::assertFalse($this->competitionRepository->has(Uuid::fromString(EventsPageFixture::COMPETITION_RIVERSIDE_OPEN)));
         self::assertSame($seriesId->toString(), $this->seriesRepository->get($seriesId->toString())->id->toString());
+    }
+
+    #[DataProvider('provideBothWays')]
+    public function testTheQuestionsOfItsRegistrationStayWithTheEditionOrGoWithTheEvent(bool $keepAsEdition): void
+    {
+        $database = self::getContainer()->get(Connection::class);
+        $participant = $database->fetchOne('SELECT id FROM competition_participant WHERE competition_id = ? LIMIT 1', [EventsPageFixture::COMPETITION_RIVERSIDE_OPEN]);
+        self::assertIsString($participant);
+        [$question, $answer] = [Uuid::uuid7(), Uuid::uuid7()->toString()];
+        $this->messageBus->dispatch(new AddRegistrationQuestion(EventsPageFixture::COMPETITION_RIVERSIDE_OPEN, $question, RegistrationQuestionKind::People, new RegistrationQuestionDraft('Who comes along?')));
+        $database->executeStatement('INSERT INTO competition_registration_answer (id, question_id, participant_id, answered_at) VALUES (?, ?, ?, ' . TestClock::SQL_NOW . ')', [$answer, $question->toString(), $participant]);
+        $database->executeStatement("INSERT INTO competition_registration_named_puzzler (id, answer_id, position, name) VALUES (?, ?, 0, 'Kim')", [Uuid::uuid7()->toString(), $answer]);
+
+        $this->messageBus->dispatch(new ConvertCompetitionToSeries(EventsPageFixture::COMPETITION_RIVERSIDE_OPEN, Uuid::uuid7(), keepAsEdition: $keepAsEdition, dropParticipants: $keepAsEdition === false));
+
+        foreach (['competition_registration_question', 'competition_registration_answer', 'competition_registration_named_puzzler'] as $table) {
+            self::assertSame($keepAsEdition ? 1 : 0, $database->fetchOne('SELECT COUNT(*) FROM ' . $table), $table);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function provideBothWays(): iterable
+    {
+        yield 'kept as the first edition' => [true];
+        yield 'becomes the series' => [false];
     }
 
     public function testAnEditionIsAlreadyInASeries(): void

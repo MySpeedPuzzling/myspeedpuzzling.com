@@ -276,6 +276,7 @@ final class FarRowsScriptTest extends TestCase
         self::assertSame([[702, -30], '999 puzzles'], $facts['away']);
         self::assertSame([[702, -30], '1000 puzzles'], $facts['back']);
         self::assertTrue($facts['order']);
+        self::assertSame([0, 702], [$facts['neighbours'], $facts['focus']], 'None of its neighbours is in the page: the keys go on from the screen.');
     }
 
     public function testRowsOfALineComeAndGoTogether(): void

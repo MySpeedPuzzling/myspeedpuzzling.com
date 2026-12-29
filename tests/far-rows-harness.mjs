@@ -775,10 +775,16 @@ const scenarios = {
         await scrollTo(500 + 700 * 100 + 30);
         const edge = () => { const card = [...part('rows').children].find((child) => child.dataset.emptyPlace === undefined && child.getBoundingClientRect().bottom > 0); return [numberOf(card.dataset.puzzleId), card.getBoundingClientRect().top]; };
         const away = [edge(), state().count];
+        // The Undo is tapped: the row that had the focus is let go before the answer is there, the message goes with it
+        document.activeElement.blur();
+        await scrollTo(500 + 760 * 100 + 30);
+        await scrollTo(500 + 700 * 100 + 30);
+        const neighbours = here().filter((number) => number > 90 && number < 120).length;
         putBack(id);
         await standStill();
+        const focus = numberOf(document.activeElement.closest('[data-puzzle-id]')?.dataset.puzzleId ?? idOf(0));
 
-        return { away, back: [edge(), state().count], order: here().every((number, index, all) => index === 0 || number > all[index - 1]) };
+        return { away, neighbours, focus, back: [edge(), state().count], order: here().every((number, index, all) => index === 0 || number > all[index - 1]) };
     },
 
     // Shift over rows that are not in the page, two rows in a line, a phone turned

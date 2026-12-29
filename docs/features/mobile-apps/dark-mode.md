@@ -217,6 +217,10 @@ the open app, a choice on the page Appearance and a new start after it. No light
 - **The marker and the plate of the tab bar get plain colours**, set anew when the bars change (`TabBarContrast.wear`). With a colour that
   follows the look by itself the glass laid the system's grey over the marker: #684E67 instead of #472A3B, on 27.2 always, on
   26.1 from the launch to the first tap; in the light the same.
+- **The app's icon** has a dark version since 1.4.1 (`AppIcon-dark.png`, `build_icons.py --dark navy`): the logo over its pale edge on our dark
+  blue. Jan picked it on 2026-12-29 over today's ground made darker and over a dark frame, which did not look dark. The phone shows it when
+  its home screen shows dark icons: hold the home screen, Edit, Customize, "Dark", then "Always" or "Auto" (iOS 27.2). The start value is
+  "Default", light also on a dark phone, and an app can neither set nor read it.
 - **The logo** has a second picture, `public/img/speedpuzzling-logo-dark.svg`: the same drawing over one pale edge `#dfe5f2`. The bar, the
   start picture and the moving loading logo come from it (`tools/store-assets/icon/build_dark_logo.py`). In the bar the picture keeps
   its outer size, so nothing moves when the look changes; the start picture's drawing is as large as the light one.

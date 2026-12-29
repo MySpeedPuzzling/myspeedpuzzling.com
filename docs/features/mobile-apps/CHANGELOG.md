@@ -12,8 +12,7 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 What goes into which coming version, so every change to `ios/` or `android/` knows where it lands (Jan, 2026-12-19). A pull
 request moves its item from here to the version's lines below when it merges; a new idea for the apps gets its line here first.
 
-- **1.4.1 (probably January, earlier only for a critical fix; 1.5.0 if something big joins - Jan, 2026-12-29):** the normal icon instead of the
-  Santa hat (both; only in a January release, a fix in December keeps the hat), the system rating
+- **1.4.1 (probably January, earlier only for a critical fix; 1.5.0 if something big joins - Jan, 2026-12-29):** the system rating
   prompt after a happy moment (both), App Store keywords checked ("puzzle tracker" first); the lists behind ⋯ as each
   phone shows them, Apple's menu and Google's sheet (both; the page sends the lines and hears which one was tapped,
   installed versions keep the page's own list from the bottom)
@@ -31,6 +30,9 @@ request moves its item from here to the version's lines below when it merges; a 
 
 Opened on 2026-12-29, the day 1.4.0 came out. What else is meant to go in: "Planned versions" above.
 
+- The normal icon again instead of the Santa hat; only in a January release, a fix in December keeps the hat *(both)*
+- A dark icon for people whose home screen shows dark icons (iOS 18+; Customize, "Dark", which only the person can
+  choose). Android has no dark icon of an app's own, only the one-colour one we have *(iOS)* - [dark-mode.md](dark-mode.md) "As built on the iPhone"
 - The page beside the open menu is easier to tell from the menu: in the light it is dimmed 45 % instead of 30 %, in the dark 50 %, with a
   fine light line along its round side, and the menu's own ground is lighter there, behind the clock too (`#1c243a`). The site sends
   that ground only to this version and newer ones *(both)* - [side-menu.md](side-menu.md)

@@ -27,7 +27,7 @@ The Santa hat (Jan, iOS 1.1.1 on 2026-12-16, Android on 2026-12-17): the same ic
 smaller, a hat drawn over it.
 
     $PY -B tools/store-assets/icon/build_icons.py --install prism --ios-only --santa   # the hat on
-    $PY -B tools/store-assets/icon/build_icons.py --install prism --ios-only           # the normal icon back
+    $PY -B tools/store-assets/icon/build_icons.py --install prism --ios-only --dark navy   # the normal icon back, with its dark one
     (--android-only instead of --ios-only: the Android launcher icon and the Play icon)
 
 --install writes the iOS asset catalog (Any + Tinted, + Dark with --dark), the Android adaptive icon per density
@@ -57,6 +57,7 @@ LOGO = Path(__file__).resolve().parents[3] / "public/img/speedpuzzling-logo.svg"
 
 NAVY = "#2C3679"
 CORAL = "#FE696A"
+LOGO_DARK = LOGO.with_name("speedpuzzling-logo-dark.svg")
 LOGO_ASPECT = 6739.65 / 7624.51  # height / width of the logo's viewBox
 
 # Optical centre of the logo, as a fraction of its box: the speed dashes make the left side long but light, so the
@@ -213,8 +214,11 @@ CANDIDATES = {
                         '<rect width="1024" height="1024" fill="url(#g)"/>' + top_sheen(0.75)[1]),
         under=lambda P: logo_shadow(P, 0.18),
         over=lambda P: ("", ""),
-        # Jan 2026-12-02: no glow / halo / spotlight in dark. Three answers:
+        # Jan 2026-12-02: no glow / halo / spotlight in dark. Four answers; Jan picked "navy" on 2026-12-29
         dark_options={
+            # d) the apps' own dark blue under the logo of the dark look: the same drawing over one pale edge (build_dark_logo.py)
+            "navy": dict(logo="logo-dark.svg", ground=lambda: (
+                grad("dg", [(0, "#232845"), (1, "#0B1020")]), '<rect width="1024" height="1024" fill="url(#dg)"/>')),
             # a) the same three hues, dusk-dark; each stop keeps >= ~3:1 against the logo navy (#2C3679)
             "dusk": dict(ground=lambda: (grad("dg", [(0, "#B47A90"), (0.5, "#6A9FAE"), (1, "#8A7AC0")], 0, 0, 1, 1),
                                          '<rect width="1024" height="1024" fill="url(#dg)"/>')),
@@ -371,7 +375,7 @@ def tile(spec, size, dark=False, parts=("ground", "under", "logo", "over"), dy=0
         defs.append(d)
         body.append(b)
     if "logo" in parts:
-        body.append(P.image())
+        body.append(P.image(href=opt["logo"]) if opt and "logo" in opt else P.image())
     if "over" in parts:
         d, b = spec["over"](P)
         defs.append(d)
@@ -384,6 +388,7 @@ def build(cid: str, out: Path):
     spec = CANDIDATES[cid]
     out.mkdir(parents=True, exist_ok=True)
     shutil.copy(LOGO, out / "logo.svg")
+    shutil.copy(LOGO_DARK, out / "logo-dark.svg")
     logo_outline_svg(out / "logo-outline.svg")
 
     raster(tile(spec, 1024), 1024, out / "ios-1024.png", flatten=spec["bg_hex"])

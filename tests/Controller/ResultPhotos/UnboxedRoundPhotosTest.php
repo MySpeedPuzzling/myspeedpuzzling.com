@@ -32,6 +32,7 @@ use SpeedPuzzling\Web\Value\GalleryResolvedBy;
 use SpeedPuzzling\Web\Value\GallerySource;
 use SpeedPuzzling\Web\Value\GalleryVisibility;
 use SpeedPuzzling\Web\Value\OnlineToken;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -163,7 +164,7 @@ final class UnboxedRoundPhotosTest extends WebTestCase
     {
         self::backfillHomeFeed(self::getContainer());
         $browser = self::getClient();
-        assert($browser !== null);
+        assert($browser instanceof KernelBrowser);
         $feed = function (null|string $viewer) use ($browser): string {
             $browser->getCookieJar()->clear();
 

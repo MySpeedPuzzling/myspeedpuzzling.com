@@ -12,7 +12,7 @@ behind the glass bars dim and clear with it ([how](../features/mobile-apps/nativ
 Until 28 February 2027 the pages of online events, the results desk and the participants sheet keep the dims before it, black for most and darker with a second window (`assets/native_window_dim.js`).
 
 - **Phones,** in a browser and in the apps: from the bottom over the whole width, as high as its content, 20px corners at the top
-  (28px in the apps). A tall one leaves a strip of the page. Behind the iPhone app's glass menu it goes on in its own white, never
+  (28px in the apps). A tall one leaves a strip of the page. Behind the iPhone app's glass menu and Safari's bar it goes on in its own white, never
   the dimmed grey, and so does a full-screen window (`sheet-behind-the-menu`). Only a question stays dimmed there, and
   a photo over the whole screen goes on in its black. A handle only where a finger can pull the window down
   ([the sheet in the apps](#the-sheet-in-the-apps)); anywhere else it promises a drag that is not there.
@@ -137,11 +137,11 @@ behind ⋯, a player's card, the scanner's sheets) says in its own file when it 
 @include sheet-behind-the-menu('.players-card-layer.is-sheet:not([hidden])');
 ```
 
-Then the strip behind the iPhone app's glass menu is white with it. `BottomSheetEdgeTest` fails for a new sheet without it. How it
+Then the strip behind the iPhone app's glass menu and Safari's bar is white with it. `BottomSheetEdgeTest` fails for a new sheet without it. How it
 works: `docs/features/mobile-apps/native-chrome.md` "Glass tab bar". It reaches no `<dialog>`: the browser puts that above
 everything, so a sheet from the bottom is better no `<dialog>`. Where it has to be one (a window over a form or over another
 window: the add form's "My fields"), `<dialog class="modal">` with `.modal-dialog` > `.modal-content` inside is the same window as
-the others, and the strip stands in it: `{% if is_ios() %}<div class="bottom-edge" aria-hidden="true"></div>{% endif %}` as its
+the others, and the strip stands in it: `{% if not is_android() %}<div class="bottom-edge" aria-hidden="true"></div>{% endif %}` as its
 last child. A script that builds one takes the title, the end and that strip from `assets/window_html.js`. `long: true`
 is for a long list or text: wide on a computer, almost the whole height of a phone, the whole screen in the Android app.
 

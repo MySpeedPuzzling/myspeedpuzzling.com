@@ -12,9 +12,12 @@ enum Palette {
     /// The page's ground, and with it the bars', the sheets' and the blank screens'
     static let page = colour(0xFFFFFF, dark: 0x0F1526)
     /// Under the card, where the menu lies (SideMenu)
-    static let menuGround = colour(0xF3F5F9, dark: 0x0B1020)
-    /// Laid over the page while the menu is open, and the shadow of the card
-    static let dimming = colour(0x2B3445, dark: 0x000000)
+    static let menuGround = colour(0xF3F5F9, dark: 0x1C243A)
+    /// Laid over the page while the menu is open: 45 % of the ink, in the dark half black (Jan's pick, 2026-12-28)
+    static let dimming = UIColor { $0.userInterfaceStyle == .dark ? fixed(0x000000, alpha: 0.5) : fixed(0x2B3445, alpha: 0.45) }
+    /// The fine line along the card's round side, only in the dark: black on dark blue has no edge of its own ($edge of the site)
+    static let cardEdge = UIColor { $0.userInterfaceStyle == .dark ? fixed(0x4A5676) : .clear }
+    static let cardShadow = colour(0x2B3445, dark: 0x000000)
 
     // MARK: Coral
 
@@ -44,12 +47,12 @@ enum Palette {
         UIColor { $0.userInterfaceStyle == .dark ? fixed(dark) : fixed(light) }
     }
 
-    private static func fixed(_ hex: UInt32) -> UIColor {
+    private static func fixed(_ hex: UInt32, alpha: CGFloat = 1) -> UIColor {
         UIColor(
             red: CGFloat(hex >> 16 & 0xFF) / 255,
             green: CGFloat(hex >> 8 & 0xFF) / 255,
             blue: CGFloat(hex & 0xFF) / 255,
-            alpha: 1
+            alpha: alpha
         )
     }
 }

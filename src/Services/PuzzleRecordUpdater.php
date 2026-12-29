@@ -8,19 +8,21 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\Artist;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
+use SpeedPuzzling\Web\Exceptions\BoxPictureChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Exceptions\ManufacturerNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
 use SpeedPuzzling\Web\Query\IsPuzzleKeptSecret;
 use SpeedPuzzling\Web\Repository\ManufacturerRepository;
+use SpeedPuzzling\Web\Services\PuzzlePictures\PuzzleBoxPicture;
 use SpeedPuzzling\Web\Value\PuzzleImageChoice;
 use SpeedPuzzling\Web\Value\PuzzleRecordValues;
 use SpeedPuzzling\Web\Value\PuzzleRecordVersion;
 use SpeedPuzzling\Web\Value\UploadedImageMetadata;
 
 /**
- * Saves a puzzle's catalogue record - every name with its language, brand, pieces, codes, image and artists. The one
+ * Saves a puzzle's catalogue record - every name with its language, brand, pieces, codes, image, box picture and artists. The one
  * place that does it for a change request approval (ApprovePuzzleChangeRequestHandler), the approval of a new
  * puzzle (ApprovePuzzleHandler) and a moderator's direct edit (EditPuzzleHandler).
  *
@@ -37,6 +39,7 @@ readonly final class PuzzleRecordUpdater
         private ClockInterface $clock,
         private IsPuzzleKeptSecret $isPuzzleKeptSecret,
         private ArtistResolver $artistResolver,
+        private PuzzleBoxPicture $puzzleBoxPicture,
     ) {
     }
 
@@ -48,7 +51,10 @@ readonly final class PuzzleRecordUpdater
      *
      * @return array{before: array<string, null|string|int|bool|list<string>|list<array{name: string, language: null|string}>>, after: array<string, null|string|int|bool|list<string>|list<array{name: string, language: null|string}>>}
      *
+     * @param null|Player $boxPictureAddedBy Whose photo the new box picture is (PuzzleRecordValues::$boxPicture)
+     *
      * @throws PuzzleChangedMeanwhile The record changed after the form was loaded
+     * @throws BoxPictureChangedMeanwhile
      * @throws InvalidPuzzleValues
      * @throws ManufacturerNotFound
      * @param bool $allowSecret an admin's direct edit or change-request approval may correct a secret puzzle
@@ -64,6 +70,7 @@ readonly final class PuzzleRecordUpdater
         // What the proposed picture's file carried when uploaded - it comes along (docs/features/upload-image-metadata.md)
         null|UploadedImageMetadata $proposedImageUploadMetadata = null,
         null|Player $artistsAddedBy = null,
+        null|Player $boxPictureAddedBy = null,
     ): array {
         // A secret competition puzzle is corrected only by an admin before its reveal ($allowSecret) - never approved,
         // never changed through a player's suggestion
@@ -73,6 +80,7 @@ readonly final class PuzzleRecordUpdater
 
         PuzzleRecordVersion::assertUnchanged($puzzle, $values->recordVersion);
 
+        $values = $values->withBoxPhotoAsOnlyPicture($puzzle);
         $name = trim($values->name);
 
         if ($name === '' || $values->piecesCount <= 0) {
@@ -112,6 +120,14 @@ readonly final class PuzzleRecordUpdater
             $this->artistResolver->assertResolvable($values->artists);
         }
 
+        $boxPicture = null;
+
+        // Last of the checks: it writes the file, and refuses one that cannot be read
+        if ($values->boxPicture !== null) {
+            $this->puzzleBoxPicture->assertApplicable($puzzle, $values->boxPicture);
+            $boxPicture = $this->puzzleBoxPicture->store($values->boxPicture);
+        }
+
         // --- validated, now apply ---
 
         $before = self::snapshot($puzzle);
@@ -145,9 +161,18 @@ readonly final class PuzzleRecordUpdater
             $this->puzzleImageStorage->useCopyOf($values->restoredImage, $values->restoredImageRatio, $puzzle);
         }
 
+        $after = self::snapshot($puzzle);
+
+        // Recorded only by a save that changes it - the history leaves out what a snapshot does not name
+        if ($values->boxPicture !== null) {
+            $box = $this->puzzleBoxPicture->apply($puzzle, $boxPicture, $boxPictureAddedBy);
+            $before['boxImage'] = $box['before'];
+            $after['boxImage'] = $box['after'];
+        }
+
         return [
             'before' => $before,
-            'after' => self::snapshot($puzzle),
+            'after' => $after,
         ];
     }
 

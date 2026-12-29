@@ -12,7 +12,7 @@ class PaletteTest {
     fun theLightColoursAreTheOnesThePlayersKnow() {
         assertEquals(
             mapOf(
-                "mspPage" to "FFFFFF", "mspMenuGround" to "F3F5F9", "mspDimming" to "2B3445", "mspInk" to "2B3445", "mspQuiet" to "7D879C", "mspLine" to "E3E9EF",
+                "mspPage" to "FFFFFF", "mspMenuGround" to "F3F5F9", "mspDimming" to "732B3445", "mspCardEdge" to "00000000", "mspInk" to "2B3445", "mspQuiet" to "7D879C", "mspLine" to "E3E9EF",
                 "mspCoral" to "FE696A", "mspOnCoral" to "FFFFFF", "mspCoralWords" to "C7393B", "mspBarTint" to "FE696A", "mspBarIcon" to "4B566B",
                 "mspBarLift" to "F3F5F9", "mspBadge" to "FE696A", "mspTabIdle" to "4B566B", "mspTabSelected" to "E5484D",
                 "mspTabSelectedName" to "2B3445", "mspTabTile" to "FFE1E1", "mspTabRipple" to "1F2B3445",
@@ -26,7 +26,7 @@ class PaletteTest {
     fun theDarkColoursAreTheDesigns() {
         assertEquals(
             mapOf(
-                "mspPage" to "0F1526", "mspMenuGround" to "0B1020", "mspDimming" to "000000", "mspInk" to "EEF1F8", "mspQuiet" to "8F9AB3", "mspLine" to "2D3650",
+                "mspPage" to "0F1526", "mspMenuGround" to "1C243A", "mspDimming" to "80000000", "mspCardEdge" to "4A5676", "mspInk" to "EEF1F8", "mspQuiet" to "8F9AB3", "mspLine" to "2D3650",
                 "mspCoral" to "FE696A", "mspOnCoral" to "FFFFFF", "mspCoralWords" to "FF8A8B", "mspBarTint" to "FF8A8B", "mspBarIcon" to "CDD4E3",
                 "mspBarLift" to "1C243A", "mspBadge" to "FE696A", "mspTabIdle" to "CDD4E3", "mspTabSelected" to "EE5253",
                 "mspTabSelectedName" to "EEF1F8", "mspTabTile" to "472A3B", "mspTabRipple" to "1FEEF1F8", "mspSearchField" to "29324C",

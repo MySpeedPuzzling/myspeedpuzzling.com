@@ -79,6 +79,14 @@ readonly final class PuzzleRecord
     }
 
     /**
+     * The puzzle or only its picture is hidden - a competition's secret puzzle before its reveal, or one hidden by hand.
+     */
+    public function isPictureHiddenAt(DateTimeImmutable $now): bool
+    {
+        return ($this->hideUntil !== null && $this->hideUntil > $now) || ($this->hideImageUntil !== null && $this->hideImageUntil > $now);
+    }
+
+    /**
      * What a form editing this record sends back (PuzzleRecordVersion)
      */
     public function recordVersion(): string

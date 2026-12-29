@@ -139,6 +139,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetPuzzleApprovals' => self::ADMIN,
         'GetPuzzleChangeRequests' => self::ADMIN,
         'GetPuzzleHistory' => self::ADMIN,
+        'GetPuzzlePictures' => self::ADMIN, // who added a picture: boxPictureForModerators() only, what the puzzle page reads names nobody
         'GetModerationItemDecision' => self::ADMIN,
         'GetModerationPresence' => self::ADMIN,
         'GetPuzzleMergeRequests' => self::ADMIN,

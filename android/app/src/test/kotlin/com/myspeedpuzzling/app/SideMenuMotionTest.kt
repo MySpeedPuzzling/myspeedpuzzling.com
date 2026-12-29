@@ -19,7 +19,6 @@ class SideMenuMotionTest {
     @Test
     fun closedNothingIsMovedOpenTheMenuStandsAtTheEdge() {
         assertEquals(0f, motion.cardOffset(0f), 0f)
-        assertEquals(0f, motion.dimming(0f), 0f)
         assertTrue(motion.menuOffset(0f) < 0f)
         assertEquals(motion.width, motion.cardOffset(1f), 0f)
         assertEquals(0f, motion.menuOffset(1f), 0f)

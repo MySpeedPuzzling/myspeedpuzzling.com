@@ -34,6 +34,7 @@ use SpeedPuzzling\Web\Services\Insights\ResolvePersonalEstimates;
 use SpeedPuzzling\Web\Value\EstimateCardRequest;
 use SpeedPuzzling\Web\Value\LineUpKind;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\PuzzlePictures\SharedBoxPicture;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -190,6 +191,13 @@ final class PuzzleDetailController extends AbstractController
         }
 
         $puzzleBoxes = $this->getPuzzleBoxes->ofPuzzle($puzzleId);
+        $puzzleSummary = $this->getPuzzleSummary->forPuzzle($puzzleId);
+
+        // Beside the main picture (docs/features/puzzle-pictures.md): the puzzle's own box picture, else the one of the box
+        // it is sold in with others. Nothing while the puzzle or its picture is hidden, for its organisers too
+        $boxPicture = $puzzle->puzzleImage !== null && $isImageHidden === false && $isShareable
+            ? $puzzleSummary->boxPicture->path ?? SharedBoxPicture::boxOf($puzzleBoxes)?->image
+            : null;
 
         return $this->render('puzzle_detail.html.twig', [
             'puzzle' => $puzzle,
@@ -212,7 +220,8 @@ final class PuzzleDetailController extends AbstractController
             'estimate_card' => $estimateCard,
             'show_seo_sections' => $showSeoSections,
             'related' => $showSeoSections ? $this->getRelatedPuzzles->forPuzzleCached($puzzle->manufacturerId, $puzzle->piecesCount, $puzzleId) : null,
-            'puzzle_summary' => $this->getPuzzleSummary->forPuzzle($puzzleId),
+            'puzzle_summary' => $puzzleSummary,
+            'box_picture' => $boxPicture,
             'catalogue_links' => PuzzleCatalogueLinks::forPuzzle($puzzle, $brandHub),
             'improvement_hint' => $improvementHint,
             // "Photos from players" (docs/features/result-photos.md "As built: phase 3"): one cheap statement counts them

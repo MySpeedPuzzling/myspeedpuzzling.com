@@ -2746,9 +2746,14 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     font-size: 0.8125rem;
 
     // Below the cameras, not among them: the page's own side margin
-    .compete-strip + & {
+    .compete-strip ~ & {
         width: calc(100% - 2rem);
         margin-inline: 1rem;
+
+        // Two columns: the last line of the page, nothing below it (.compete keeps the safe area free)
+        @media (min-width: 62rem) {
+            margin-bottom: 1.5rem;
+        }
     }
 }
 

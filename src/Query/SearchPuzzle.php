@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
 use SpeedPuzzling\Web\Value\PuzzleSearchList;
 use SpeedPuzzling\Web\Value\PuzzleSearchListKind;
+use SpeedPuzzling\Web\Value\PuzzleWordsInAnyOrder;
 
 readonly final class SearchPuzzle
 {
@@ -107,6 +108,82 @@ SQL;
     }
 
     /**
+     * How many puzzles each of the texts finds under the same filters, in one statement - what a search that found nothing
+     * tries next (PuzzleSearchFallback). `$inAnyOrder`: by its words in any order (PuzzleWordsInAnyOrder).
+     *
+     * @param non-empty-list<string> $texts
+     * @param list<int> $difficultyTiers
+     *
+     * @return list<int>
+     */
+    public function countEach(
+        array $texts,
+        bool $inAnyOrder = false,
+        null|string $brandId = null,
+        null|PiecesRange $pieces = null,
+        null|string $tag = null,
+        array $difficultyTiers = [],
+        null|PuzzleSearchList $list = null,
+        null|string $listPlayerId = null,
+        null|string $artistId = null,
+    ): array {
+        [$difficultyJoin, $difficultyCondition, $ratedTiers] = self::difficultyFilter($difficultyTiers);
+        [$listCondition, $listParams] = self::listFilter($list, $listPlayerId);
+        [$tagCondition, $tagParams] = self::tagFilter($tag);
+        [$artistCondition, $artistParams] = self::artistFilter($artistId);
+
+        $counts = [];
+        $textParams = [];
+
+        foreach ($texts as $index => $text) {
+            $textSearch = self::textSearch($text, $inAnyOrder);
+            // Every text binds its own patterns
+            $textCondition = str_replace(':pts', ":text{$index}pts", $textSearch->condition('puzzle'));
+
+            if ($textCondition === '') {
+                $textCondition = 'FALSE';
+            }
+
+            foreach ($textSearch->parameters($this->clock->now()) as $name => $value) {
+                $textParams["text{$index}{$name}"] = $value;
+            }
+
+            $counts[] = <<<SQL
+(
+    SELECT COUNT(*)
+    FROM puzzle
+    {$difficultyJoin}
+    WHERE
+        (puzzle.hide_until IS NULL OR puzzle.hide_until <= :now::timestamp)
+        AND (:brandId::uuid IS NULL OR manufacturer_id = :brandId)
+        AND (:minPieces::int IS NULL OR pieces_count >= :minPieces)
+        AND (:maxPieces::int IS NULL OR pieces_count <= :maxPieces)
+        AND {$textCondition}
+        {$tagCondition}
+        {$artistCondition}
+        {$difficultyCondition}
+        {$listCondition}
+)
+SQL;
+        }
+
+        /** @var list<int> $found */
+        $found = $this->database->executeQuery('SELECT ' . implode(', ', $counts), [
+            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+            'brandId' => $brandId,
+            'minPieces' => $pieces?->minPieces,
+            'maxPieces' => $pieces?->maxPieces,
+            ...$textParams,
+            ...$tagParams,
+            ...$artistParams,
+            ...($ratedTiers === [] ? [] : ['difficultyTiers' => $ratedTiers]),
+            ...$listParams,
+        ], ['difficultyTiers' => ArrayParameterType::INTEGER])->fetchNumeric();
+
+        return $found;
+    }
+
+    /**
      * Which of these puzzles the filters leave, whatever was typed.
      *
      * @param list<string> $puzzleIds
@@ -183,6 +260,7 @@ SQL, [
         null|string $listPlayerId = null,
         null|string $artistId = null,
         bool $startingView = false,
+        bool $inAnyOrder = false,
     ): array {
         if ($brandId !== null && Uuid::isValid($brandId) === false) {
             throw new ManufacturerNotFound();
@@ -200,7 +278,7 @@ SQL, [
 
         [$artistCondition, $artistParams] = self::artistFilter($artistId);
 
-        $textSearch = PuzzleTextSearch::fromUserInput($search);
+        $textSearch = self::textSearch((string) $search, $inAnyOrder);
         $textCondition = self::andCondition($textSearch->condition('puzzle'));
         $matchScore = $textSearch->score('puzzle');
         $startingViewCondition = self::startingViewCondition($startingView);
@@ -346,6 +424,11 @@ SQL;
     private static function startingViewCondition(bool $startingView): string
     {
         return $startingView ? 'AND ' . PopularPuzzleVisibility::sqlVisible('puzzle') : '';
+    }
+
+    private static function textSearch(string $search, bool $inAnyOrder): PuzzleTextSearch|PuzzleWordsInAnyOrder
+    {
+        return ($inAnyOrder ? PuzzleWordsInAnyOrder::fromUserInput($search) : null) ?? PuzzleTextSearch::fromUserInput($search);
     }
 
     private static function andCondition(string $condition): string

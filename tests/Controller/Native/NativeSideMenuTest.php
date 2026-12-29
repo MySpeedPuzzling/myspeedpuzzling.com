@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Native;
 use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Query\GetAdminQueueCounts;
+use SpeedPuzzling\Web\Services\Native\NativeSideMenu;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -169,6 +170,23 @@ final class NativeSideMenuTest extends WebTestCase
 
         self::assertNotEmpty($today);
         self::assertSame([], array_values(array_diff(array_unique($today), $now)), 'In today\'s menu of the apps, but not in the menu under the page (native/side_menu.html.twig, SiteMenuGroup): add it, or say in MOVED which page links it');
+    }
+
+    /**
+     * The ground has to be the one the app paints behind the clock, and each version paints its own
+     */
+    public function testOnlyAnAppThatDimsThePageMoreGetsTheLighterGround(): void
+    {
+        $first = NativeSideMenu::LIFTED_FROM_APP_VERSION;
+        $browser = $this->browser();
+
+        foreach (['1.4.0' => false, $first => true, '1.10.0' => true, '' => false] as $version => $isLifted) {
+            foreach ([NativeChromeTest::ios(...self::SHELL), NativeChromeTest::android(...self::SHELL)] as $app) {
+                $userAgent = (string) preg_replace('~MySpeedPuzzling (iOS|Android)/1\.1\.0;~', $version === '' ? '' : 'MySpeedPuzzling $1/' . $version . '; build/1842;', $app);
+                $browser->request('GET', '/native/en/side-menu', server: ['HTTP_USER_AGENT' => $userAgent]);
+                self::assertSelectorCount($isLifted ? 1 : 0, 'body.side-menu-page.is-lifted', $version . ': ' . $userAgent);
+            }
+        }
     }
 
     public function testTheButtonIsOnlyForAnAppThatShowsTheMenuWhileItsSwitchIsOn(): void

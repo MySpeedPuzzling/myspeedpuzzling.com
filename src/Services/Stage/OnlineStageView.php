@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Repository\OnlineBroadcastSeatRepository;
 use SpeedPuzzling\Web\Repository\OnlineStageRepository;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
+use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
 use SpeedPuzzling\Web\Services\OnlineRounds\SharedAnswers;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
@@ -47,7 +48,9 @@ use Symfony\Contracts\Service\ResetInterface;
  *   nothing of it depends on a host;
  * - `speaker`, `cameras`, `screen`, `spotlight`: typed references `{kind, video}` (`participant` also `id`) - `video` is
  *   the source's id in the day's hall (a host's `h:{random}`), **never a host's player id**. A host shown may carry
- *   `cameraOff` (the phones draw their initials, never a frozen picture) and `away` (their page is coming back).
+ *   `cameraOff` (the phones draw their initials, never a frozen picture) and `away` (their page is coming back); a guest
+ *   of the Stage carries `cameraOff` while nobody may see their table (a round without the box picture that is not over,
+ *   LoungeAccess::tablesKeptBackAmong()) - heard, no tile.
  *
  * Per viewer: a host the link's player blocked keeps the voice (the hall's `h:*`) but has neither name nor picture
  * here - `{kind: "host", video: null, hidden: true}`. A draft event's stage is for its team only (StageDraftTeam - an
@@ -94,6 +97,7 @@ final class OnlineStageView implements ResetInterface
         private readonly ImageThumbnailTwigExtension $thumbnails,
         private readonly ClockInterface $clock,
         private readonly StageGuests $stageGuests,
+        private readonly LoungeAccess $loungeAccess,
         private readonly CompetitionParticipantRepository $participantRepository,
         private readonly OnlineBroadcastSeatRepository $seatRepository,
     ) {
@@ -273,6 +277,8 @@ final class OnlineStageView implements ResetInterface
             $stageSpotlight,
             static fn (StageSource $source): bool => $source->kind !== StageSourceKind::Participant || in_array($source->id, $guests, true),
         ));
+        // What the Broadcast streams is its director's own choice, as its wall (LoungeWall)
+        $keptBack = $kind === StageKind::Stage && $live ? $this->loungeAccess->tablesKeptBackAmong($day, $guests) : [];
         $players = [];
 
         foreach ($guests === [] ? [] : $this->participantRepository->findByIds($guests) as $id => $participant) {
@@ -308,7 +314,10 @@ final class OnlineStageView implements ResetInterface
             'screen' => $onAir->screen === null ? null : $this->ref($stage, $day, $onAir->screen),
             // Off air: the stage's hosts are not heard on any page (their hall ids - a random `h:*`, never a name)
             'quiet' => $this->quietOf($stage, $live),
-            'spotlight' => $live ? array_map(fn (StageSource $source): array => $this->ref($stage, $day, $source, $players), $spotlight) : [],
+            'spotlight' => $live ? array_map(fn (StageSource $source): array => [
+                ...$this->ref($stage, $day, $source, $players),
+                ...(isset($keptBack[strtolower($source->id)]) ? ['cameraOff' => true] : []),
+            ], $spotlight) : [],
             // Who stands on the stage, also while it is off air - a page knows by it that its own person does (ids only)
             'guests' => $guests,
             // Their players, for the viewer's blocks - never leaves the server (withoutPlayers())

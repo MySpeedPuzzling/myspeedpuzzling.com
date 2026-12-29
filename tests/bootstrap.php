@@ -554,6 +554,12 @@ function createCustomIndexes(): void
     // Sell/swap requests: one open ask per buyer and listing (Version20261027093158)
     $pdo->exec("CREATE UNIQUE INDEX IF NOT EXISTS custom_listing_request_item_one_open ON listing_request_item (buyer_id, listing_id) WHERE status IN ('waiting', 'yes')");
 
+    // Offers of a whole box (Version20261229170431): a player offers a puzzle alone once, the box of an offer is NULL on
+    // every offer of one puzzle
+    $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS custom_sell_swap_list_item_one_single ON sell_swap_list_item (player_id, puzzle_id) WHERE box_name IS NULL');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS custom_sell_swap_list_item_fk_puzzle_box ON sell_swap_list_item (puzzle_box_id) WHERE puzzle_box_id IS NOT NULL');
+    $pdo->exec('DROP INDEX IF EXISTS idx_48b1acb26a9b4c69');
+
     // Home collection (Version20261206174159): the photos of a copy by parent (partial - one parent per row, the other
     // column NULL) + exactly one parent; one chosen viewer per owner for the main collection. schema:create built
     // Doctrine's full indexes on those FK columns and on the FK columns that lead another index - the migration never
@@ -568,6 +574,8 @@ function createCustomIndexes(): void
     $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS custom_collection_viewer_main ON collection_viewer (owner_id, viewer_id) WHERE collection_id IS NULL');
     // At most one photo wall per player (docs/features/galleries.md §2.2, Version20261207180810)
     $pdo->exec("CREATE UNIQUE INDEX IF NOT EXISTS custom_gallery_one_photo_wall ON gallery (owner_id) WHERE source = 'photo_wall'");
+    // At most one box picture per puzzle (docs/features/puzzle-pictures.md, Version20261229160314)
+    $pdo->exec("CREATE UNIQUE INDEX IF NOT EXISTS custom_puzzle_picture_one_box ON puzzle_picture (puzzle_id) WHERE kind = 'box'");
 
     foreach (['idx_a06d543f4643208f', 'idx_a06d543f58c202f8', 'idx_f17954a3514956fd', 'idx_fdfaad4d99e6f5df', 'idx_a71d5dead4619d1a', 'idx_1b9f4c16514956fd'] as $notCreated) {
         $pdo->exec(sprintf('DROP INDEX IF EXISTS %s', $notCreated));

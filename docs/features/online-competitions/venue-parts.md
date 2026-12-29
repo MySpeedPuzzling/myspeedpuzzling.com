@@ -3731,6 +3731,20 @@ while the clock runs and after Send (the card says each, its link stays Czech), 
 (no asking while the clock ticks, one more per tap). Not walked: a real camera, iPhone, Android,
 a solve of an hour, the network lost at Done, the time-lapse video (no ffmpeg there).
 
+**A round without the box picture** (Unboxed, the round or one of its puzzles; 2026-12-29). The table of whoever puzzles, and a
+finished puzzle even more, is the picture nobody has, and a Done can be taken back until the clock ends. So until such a round
+is over for everybody - its clock runs, the extra time too, or its start is less than a minute away
+(`LoungeAccess::roundsKeepingCameras()`) - **nobody but the hosts gets the camera of anybody entered in it**
+(`tablesKeptBackAmong()`), whoever looks, people of other rounds too. Decided on the server:
+- the strip and every name of `/people`: no video id, or while they are heard the id with `cameraConnection: null`; the own
+  pair or team stays (it is their table). `camerasAfterRound: true` makes the page of whoever has finished say why;
+- the lounge: no camera of theirs in `cameras`, "Camera" is refused (`camera_waits`) and the venue says `me.cameraWaits`, a
+  camera that was on comes back with the end of the round; no Puzzle wall (`LoungeWall::forViewer()`), also not in the Live
+  scene or the hosts' preview of the Stage;
+- the Stage and "Watch the stage": a guest is heard, with `cameraOff` and no tile.
+The control room keeps every camera, voices stay everywhere. The Broadcast keeps what its director shows (`forProgram()`, its
+own consent) - whoever streams such a round live shows the puzzle.
+
 **The camera** (decided by Jan, 2026-12-20, after the first live walk). Whoever has an advance run for a round that has not
 ended - prepared, running, sent, accepted, refused, left behind - **shows no camera in the venue** until that round has ended by
 its clock: not in the lounge, on the strip, the Puzzle wall, in the studio or on the stage. The lounge's answer is shared, so the

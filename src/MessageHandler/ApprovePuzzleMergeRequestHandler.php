@@ -15,6 +15,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetCurrentPuzzleIds;
 use SpeedPuzzling\Web\Query\IsPuzzleKeptSecret;
 use SpeedPuzzling\Web\Services\OutdatedPuzzleRequests;
+use SpeedPuzzling\Web\Services\PuzzleBoxes\MergedPuzzlesInOffers;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxChangeRequests;
 use SpeedPuzzling\Web\Services\SecretPuzzleHides;
 use SpeedPuzzling\Web\Services\ArtistResolver;
@@ -37,8 +38,6 @@ use SpeedPuzzling\Web\Entity\PuzzleMergeAudit;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Entity\ListingRequestItem;
 use SpeedPuzzling\Web\Entity\ListingRequestOffer;
-use SpeedPuzzling\Web\Entity\SellSwapListItem;
-use SpeedPuzzling\Web\Entity\SoldSwappedItem;
 use SpeedPuzzling\Web\Entity\Stopwatch;
 use SpeedPuzzling\Web\Entity\Tag;
 use SpeedPuzzling\Web\Entity\WishListItem;
@@ -66,6 +65,7 @@ use SpeedPuzzling\Web\Repository\PuzzleMergeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Services\PuzzleImageStorage;
 use SpeedPuzzling\Web\Services\PuzzleModerationDecisionRecorder;
+use SpeedPuzzling\Web\Services\PuzzlePictures\MergedPuzzlePictures;
 use SpeedPuzzling\Web\Services\PuzzleMergeSnapshotBuilder;
 use SpeedPuzzling\Web\Value\PuzzleModerationAction;
 use SpeedPuzzling\Web\Value\PuzzleQaKind;
@@ -75,8 +75,6 @@ use SpeedPuzzling\Web\Value\NamedPuzzle;
 use SpeedPuzzling\Web\Value\PuzzleMergeNames;
 use SpeedPuzzling\Web\Value\PuzzleRecordVersion;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
-use SpeedPuzzling\Web\Services\ListingPhotos\ListingPhotosGoing;
-use SpeedPuzzling\Web\Services\ListingRequest\ListingRequestCloser;
 use SpeedPuzzling\Web\Services\CollectionItemRows;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -86,8 +84,6 @@ use Symfony\Component\Messenger\MessageBusInterface;
 readonly final class ApprovePuzzleMergeRequestHandler
 {
     public function __construct(
-        private ListingRequestCloser $listingRequestCloser,
-        private ListingPhotosGoing $listingPhotosGoing,
         private ModerationEscalationGuard $moderationEscalationGuard,
         private PuzzleMergeRequestRepository $puzzleMergeRequestRepository,
         private PuzzleRepository $puzzleRepository,
@@ -112,6 +108,8 @@ readonly final class ApprovePuzzleMergeRequestHandler
         private ArtistResolver $artistResolver,
         private PuzzleBoxRepository $puzzleBoxRepository,
         private PuzzleBoxSeparationRepository $puzzleBoxSeparationRepository,
+        private MergedPuzzlesInOffers $mergedPuzzlesInOffers,
+        private MergedPuzzlePictures $mergedPuzzlePictures,
     ) {
     }
 
@@ -469,12 +467,10 @@ readonly final class ApprovePuzzleMergeRequestHandler
             'solvingTimes' => [],
             'collectionItems' => ['moved' => [], 'droppedAsDuplicate' => []],
             'wishListItems' => ['moved' => [], 'droppedAsDuplicate' => []],
-            'sellSwapListItems' => ['moved' => [], 'droppedAsDuplicate' => []],
             'lentPuzzles' => ['moved' => [], 'droppedAsDuplicate' => []],
             'lentPuzzleTransfers' => [],
             'puzzleQaEntries' => [],
             'puzzleQaDuplicateTips' => [],
-            'soldSwappedItems' => [],
             'previouslyOwnedPuzzles' => [],
             'hiddenResults' => [],
             'leaguePlannedPuzzles' => [],
@@ -494,6 +490,10 @@ readonly final class ApprovePuzzleMergeRequestHandler
             'importPuzzles' => [],
             'importPuzzleDecisions' => [],
             'tags' => [],
+            // Sell/swap offers and sales, of one puzzle and of a whole box
+            ...$this->mergedPuzzlesInOffers->moveOntoSurvivor($puzzlesToMerge, $survivorPuzzle),
+            // The box picture and the further ones, each written down as it was (docs/features/puzzle-pictures.md)
+            'puzzlePictures' => $this->mergedPuzzlePictures->moveToSurvivor($puzzlesToMerge, $survivorPuzzle),
         ];
         // What this merge already moved onto the survivor, by the key of each unique constraint: with several merged
         // puzzles the second one's lookup goes to the database, which does not hold the first one's moves before the
@@ -559,28 +559,6 @@ readonly final class ApprovePuzzleMergeRequestHandler
                     $item->puzzle = $survivorPuzzle;
                     $onSurvivor[$key] = true;
                     $inventory['wishListItems']['moved'][] = $item->id->toString();
-                }
-            }
-
-            // Migrate sell/swap list items (unique on player_id + puzzle_id)
-            $sellSwapItems = $this->entityManager->getRepository(SellSwapListItem::class)->findBy(['puzzle' => $puzzleToMerge]);
-            foreach ($sellSwapItems as $item) {
-                // Check if player already has survivor puzzle in their sell/swap list
-                $key = 'sellswap|' . $item->player->id->toString();
-                $existing = isset($onSurvivor[$key]) || $this->entityManager->getRepository(SellSwapListItem::class)->findOneBy([
-                    'player' => $item->player,
-                    'puzzle' => $survivorPuzzle,
-                ]) !== null;
-                if ($existing) {
-                    // Asks for the dropped duplicate close as unavailable - the buyer asks again for the one that stays
-                    $this->listingRequestCloser->listingsGoing([$item]);
-                    $this->listingPhotosGoing->listingsGoing([$item]);
-                    $this->entityManager->remove($item);
-                    $inventory['sellSwapListItems']['droppedAsDuplicate'][] = $item->id->toString();
-                } else {
-                    $item->puzzle = $survivorPuzzle;
-                    $onSurvivor[$key] = true;
-                    $inventory['sellSwapListItems']['moved'][] = $item->id->toString();
                 }
             }
 
@@ -672,13 +650,6 @@ readonly final class ApprovePuzzleMergeRequestHandler
                 }
 
                 $tipAuthors[$authorId] = true;
-            }
-
-            // Migrate sold/swapped items (historical records - no unique constraint)
-            $soldSwappedItems = $this->entityManager->getRepository(SoldSwappedItem::class)->findBy(['puzzle' => $puzzleToMerge]);
-            foreach ($soldSwappedItems as $item) {
-                $item->puzzle = $survivorPuzzle;
-                $inventory['soldSwappedItems'][] = $item->id->toString();
             }
 
             // "Previously owned" entries (the player's own history, docs/features/collections/home-collection/README.md)

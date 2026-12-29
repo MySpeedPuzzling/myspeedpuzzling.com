@@ -30,7 +30,7 @@
         {{ encore_entry_link_tags('app') }}{{ include('_dark_look.html.twig', {part: 'sheet'}) }}
         {{ encore_entry_script_tags('app', attributes = {'data-turbo-eval': 'false'}) }}
     </head>
-    <body class="lang-{{ app.request.locale }} side-menu-page">
+    <body class="lang-{{ app.request.locale }} side-menu-page{{ is_lifted ? ' is-lifted' }}">
         {# As in base.html.twig: how large the phone's letters are #}
         {{ include('_letter_size.html.twig', with_context = false) }}
         <main id="main-content" class="side-menu" data-controller="native-menu" data-testid="native-side-menu">

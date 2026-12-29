@@ -310,7 +310,7 @@ final readonly class StageHostView
     {
         $round = $day->roundNow($this->clock->now());
 
-        return $this->loungeWall->forHosts($round, $this->onlineRoundRepository->ofRound($round->id->toString()));
+        return $this->loungeWall->forStagePreview($day, $round, $this->onlineRoundRepository->ofRound($round->id->toString()));
     }
 
     private function suggested(LoungeDay $day): StageScene

@@ -1226,13 +1226,20 @@ older shells. Owner decisions untouched (tab bar C, top bar v5, coral badge, lig
   takes the topmost element 4 px above the bottom edge, in the middle, and walks up to the first fixed or sticky box at least
   90 % as wide as the page. A dimmed page (backdrop) and a box 90 % as high as the page (`.modal`, a tall window) **keep the
   colour that was there before**; only a smaller one gives its own. It looks only when a fixed or sticky box comes or goes.
-  So a box of its own says the colour: `.bottom-edge` (base.html.twig, iPhone app only; `_window.scss`), 6 px inside the page,
+  So a box of its own says the colour: `.bottom-edge` (base.html.twig, not in the Android app; `_window.scss`), 6 px inside the page,
   shown while a window is open: white for one from the bottom or full screen (all of them are white), the dimmed grey for a
   question, alone or over the window it dims. Pages that are a native sheet have no menu under them and no such box. Black for the photo viewer
   (`html.lg-on`), otherwise the strip stays white under a photo opened from a window. A `<dialog>` lies above the box and is
   not reached: the full-size photo of a copy has a black one of its own inside, the stage's "Leave?" question a dimmed one. What does not work (walked on 26.1 and 27.2,
   some of it white only now and then): a `::before` (WebKit takes its parent), a box of 10 px and less, `position: sticky` on
   a tall window, a shorter backdrop. While a dim comes and goes the colour follows it since 2026-12-27: "The strips and the dim".
+  **Safari on the iPhone** (iOS 26 and later) fills the strip behind its bar the same way: a dark blue block stood there under a
+  white window, and in the dark look under every window. So the website prints the box too, and only WebKit on the iPhone and the
+  iPad shows it (`@supports`, the property `-webkit-touch-callout`). The frame-by-frame colour is the app's alone; Bootstrap dims
+  the page before it shows the window, so in Safari the box is there from the dim's first moment. The site's question (`_question.html.twig`)
+  has one inside: over a window the strip would stay white under the dim. A ⋯ list is a popover and lies above the page's box too, so
+  `action_list.js` puts a copy into it while it is open (seen in the dark look only: under a white list Safari chose white by itself); the filters lie higher than any window, there the box is lifted above them (`_filters.scss`). The pages of online events, the Results desk and the
+  participants sheet do not have it in a browser until after 28 February 2027 (`has_bottom_edge`, `BottomEdgeTest`).
 - **In-chat push (R1-9)** - `PushPresentation` (PushNotifications.swift): a push of category `messages` whose path is
   the conversation on screen (`/{locale}/messages/{id}`, compared by id, any locale; the top screen of the tab in front,
   no sheet over it, the app active) shows nothing: no banner, no sound, not kept in the Notification Center (`[]`). It

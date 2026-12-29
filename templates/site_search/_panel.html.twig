@@ -80,6 +80,7 @@
     <div class="ss-body">
         {#- The filter chips, pinned at the top while the results scroll (outside the results' listbox) -#}
         {{ include('site_search/_filters.html.twig', {results: ss_query != '' ? results|default(null) : null, mode: mode}) }}
+        {{ include('site_search/_repair.html.twig', {results: ss_query != '' ? results|default(null) : null}, with_context = false) }}
 
         <div data-site-search-target="empty"{% if ss_query != '' %} hidden{% endif %}>
             <section class="ss-section" aria-labelledby="ss-recent-{{ mode }}" data-site-search-target="recent" hidden>

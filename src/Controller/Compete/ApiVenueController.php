@@ -88,6 +88,8 @@ final class ApiVenueController extends AbstractController
         $refusal = $this->loungeAccess->refusal($access, $day);
         $cameraStaysOff = $this->loungeAccess->cameraStaysOffFor($access->participant);
         $camera = $cameraOn ? 'on' : (in_array($self, $this->loungeVenue->stoppedOf($day), true) ? 'stopped' : 'off');
+        // Their round is without the box picture and not over: nobody sees anybody's table yet (LoungeAccess)
+        $cameraWaits = $this->loungeAccess->tablesKeptBackAmong($day, [$self]) !== [];
         $recordedToday = $this->loungeAccess->recordedRoundOfToday($day, $access->participant);
 
         // Not let into the lounge: their page shows nobody's camera, so it is not told which connection one is either - nor
@@ -110,7 +112,7 @@ final class ApiVenueController extends AbstractController
             // The Puzzle wall (F2): those of the link's round still solving, whose camera this viewer may watch
             // ... who blocked the player: read with their other relations above, one statement for the cameras, the tables
             // and the wall together
-            'wall' => $this->loungeWall->forViewer($access, $blocked, static fn (): array => $blockers),
+            'wall' => $this->loungeWall->forViewer($access, $day, $blocked, static fn (): array => $blockers),
             'me' => [
                 'id' => $self,
                 'refused' => $refusal,
@@ -125,9 +127,11 @@ final class ApiVenueController extends AbstractController
                 'camera' => $camera,
                 // ... not while a round they solved in advance has not ended: its name, told to them alone (AdvanceCamera)
                 'cameraStaysOff' => $cameraStaysOff,
+                // ... nor while their round without the box picture is not over - only then, no key otherwise
+                ...($cameraWaits ? ['cameraWaits' => true] : []),
                 // ... and once it has: their page says that the camera can be turned on again - until they used the camera
                 // button that day (a device of theirs is kept with the row, shown or turned off)
-                'cameraAgain' => $refusal === null && $cameraStaysOff === null && $recordedToday && $camera === 'off' && $this->loungeVenue->cameraDeviceOf($day, $self) === null,
+                'cameraAgain' => $refusal === null && $cameraStaysOff === null && $cameraWaits === false && $recordedToday && $camera === 'off' && $this->loungeVenue->cameraDeviceOf($day, $self) === null,
                 // ... and the device it is shown from: on another one it is off (their laptop never takes over the camera of
                 // their phone by itself)
                 'cameraDevice' => $cameraOn ? $this->loungeVenue->cameraDeviceOf($day, $self) : null,
@@ -139,6 +143,7 @@ final class ApiVenueController extends AbstractController
                 // nor for who recorded a round of today in advance: told that it is off, they turn it on (`cameraAgain`)
                 'cameraAsItWas' => $refusal === null
                     && $cameraStaysOff === null
+                    && $cameraWaits === false
                     && $recordedToday === false
                     && $access->entry !== null
                     && in_array($access->clock?->status, [RoundClock::RUNNING, RoundClock::ENDED], true)

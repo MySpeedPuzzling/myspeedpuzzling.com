@@ -40,6 +40,16 @@ class ListingRequestOffer
     #[Column(type: Types::STRING, enumType: PuzzleCondition::class)]
     public PuzzleCondition $condition;
 
+    // Copied like the rest: an offer of a whole box is offered as one (SellSwapListItem::$boxName), `puzzle` is its
+    // first puzzle. NULL = one puzzle
+    #[Immutable]
+    #[Column(length: PuzzleBox::NAME_MAX_LENGTH, nullable: true)]
+    public null|string $boxName;
+
+    #[Immutable]
+    #[Column(type: Types::SMALLINT, nullable: true)]
+    public null|int $boxPuzzlesCount;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -62,6 +72,8 @@ class ListingRequestOffer
         $this->puzzle = $listing->puzzle;
         $this->listingType = $listing->listingType;
         $this->condition = $listing->condition;
+        $this->boxName = $listing->boxName;
+        $this->boxPuzzlesCount = $listing->boxPuzzlesCount;
     }
 
     /**

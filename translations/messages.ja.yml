@@ -1823,6 +1823,10 @@ competition_referees:
     "no": "いいえ、別のパズルです"
 
 "puzzle_detail":
+  "main_picture": "絵柄"
+  "box_picture": "箱"
+  "box_picture_open": "箱、大きく表示"
+  "box_picture_alt": "%puzzle%の箱"
   "details": "詳細"
   "no_barcode_on_box": "箱にバーコードなし"
   "more_actions": "その他の操作"
@@ -4406,6 +4410,7 @@ badges:
     "restore_nothing": "この履歴の行では画像が置き換えられていないため、元に戻すものがありません。"
     "restore_already_current": "パズルはすでにこの画像です。"
     "restore_picture_hidden": "パズルの画像は現在非公開です。公開後に元に戻してください。"
+    "used_as_box_picture": "この画像がパズルの箱の画像になりました。"
   "puzzle_merge_request":
     "approved": "統合リクエストが承認されました。パズルが統合されました。"
     "rejected": "統合リクエストが却下されました。"
@@ -12112,6 +12117,8 @@ compete:
         invited: "ホストがあなたをステージに招待しています。"
         truth: "見ている全員にあなたの姿と声が届きます · %watching%"
         truth_alone: "見ている全員にあなたの姿と声が届きます。"
+        truth_heard: "見ている全員にあなたの声が届きます · %watching%"
+        truth_heard_alone: "見ている全員にあなたの声が届きます。"
         camera_not_ready: "このスマートフォンではカメラが設定されていません。"
         watching: "%count%人が視聴中"
         public: "ステージは公開されています。イベント外の人も見られます。"
@@ -12123,6 +12130,8 @@ compete:
         leave: "ステージを離れる"
         answer_failed: "うまくいきませんでした - 招待の期限が切れたかもしれません。"
         on_stage_muted: "ステージにいます（ミュート中）- 全員があなたを見ていますが、声は聞こえません。"
+        on_stage_heard: "ステージにいます - 全員にあなたの声が聞こえています。"
+        on_stage_heard_muted: "ステージにいます（ミュート中）- 声は誰にも聞こえません。"
         mute: "ミュート"
         unmute: "ミュート解除"
         muted: "ミュート中"
@@ -12491,6 +12500,7 @@ compete:
         strip_hide: "非表示"
         strip_show: "表示"
         strip_empty: "ほかのカメラはまだありません。"
+        strip_after_round: "このラウンドは箱の画像なしで行われます。お互いのカメラは、ラウンドが終わると見られます。"
         hosts_only: "「%round%」を事前に完成させています。そのラウンドが終わるまで、あなたのカメラを見られるのは主催者だけです。"
         second_offer: "サブ画面として使う"
         second_offer_hint: "この端末にラウンドの時計とホストを表示します。「完成」はカメラを使っているスマートフォンに残ります。"
@@ -27102,6 +27112,10 @@ puzzle_card:
     fastest_pair: "最速ペア"
     fastest_team: "最速チーム"
     open_picture: "%name%の画像を大きく表示する"
+
+# A typed text found nothing, a typing mistake in it was repaired (_search_repair_line.html.twig)
+search_repair:
+    line: "「%typed%」に一致するものはありません。「%corrected%」の結果を表示しています。"
 
 # A list with nothing in it (templates/_nothing_here.html.twig)
 nothing_here:

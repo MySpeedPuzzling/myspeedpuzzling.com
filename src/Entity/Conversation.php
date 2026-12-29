@@ -32,6 +32,16 @@ class Conversation
     #[Column(type: Types::STRING, length: 200, nullable: true)]
     public null|string $recipientName = null;
 
+    // The chat is about an offer of a whole box: copied from it, the chat outlives the offer. `puzzle` is the box's
+    // first one. NULL = one puzzle, or no offer
+    #[Immutable]
+    #[Column(length: PuzzleBox::NAME_MAX_LENGTH, nullable: true)]
+    public null|string $boxName;
+
+    #[Immutable]
+    #[Column(type: Types::SMALLINT, nullable: true)]
+    public null|int $boxPuzzlesCount;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -64,6 +74,8 @@ class Conversation
         #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
         public null|DateTimeImmutable $lastMessageAt = null,
     ) {
+        $this->boxName = $sellSwapListItem?->boxName;
+        $this->boxPuzzlesCount = $sellSwapListItem?->boxPuzzlesCount;
     }
 
     public function anonymizeInitiator(string $name): void

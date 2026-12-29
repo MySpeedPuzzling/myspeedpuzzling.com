@@ -31,8 +31,8 @@
     margin: -11.5px -1rem -11.5px auto; // no further than the window's edge on a phone
 }
 
-// Behind the iPhone app's menu: every sheet from the bottom says here what "open" means for it, and the strip under the glass
-// menu goes on in the sheet's white (`.bottom-edge` below). A new one has to (BottomSheetEdgeTest)
+// Behind the iPhone app's menu and Safari's bar: every sheet from the bottom says here what "open" means for it, and the strip
+// under the glass goes on in the sheet's white (`.bottom-edge` below). A new one has to (BottomSheetEdgeTest)
 @mixin sheet-behind-the-menu($open) {
     @at-root body:where(:has(#{$open})) > .bottom-edge {
         display: block;
@@ -319,14 +319,14 @@ dialog.modal {
     }
 }
 
-// The iPhone app's page ends above its glass menu; WebKit fills the strip behind the menu with the colour of the fixed box it
-// finds in the middle of the page's bottom edge. A dimmed page or a box as big as the screen (.modal, a tall sheet) keeps the
-// colour that was there before, mostly the grey. So a box of its own says it (base.html.twig, iPhone app only). It has to stay
+// On the iPhone the page ends above the app's glass menu and above Safari's bar; WebKit fills the strip behind them with the
+// colour of the fixed box it finds in the middle of the page's bottom edge. A dimmed page or a box as big as the screen (.modal, a tall sheet) keeps the
+// colour that was there before, mostly the grey. So a box of its own says it (base.html.twig, not in the Android app). It has to stay
 // a real element (a ::before counts as its parent), over 10px high, 5px or more inside the page, as wide as the page and
 // switched by `display`: WebKit looks only when a fixed box comes or goes - native-chrome.md "Glass tab bar".
 // Something dark over the whole screen says its own colour too, or a white window under it shines through: the photo viewer
 // (components/_gallery.scss), the full-size photo (_home-collection.scss)
-$edge-dimmed: mix($dim, $page, $window-dim * 100%); // the page as the app dims it (_native-app.scss)
+$edge-dimmed: mix($dim, $page, $window-dim * 100%); // the page behind a window
 
 .bottom-edge {
     position: fixed;
@@ -338,6 +338,11 @@ $edge-dimmed: mix($dim, $page, $window-dim * 100%); // the page as the app dims 
     height: 14px;
     background: $edge-dimmed;
     pointer-events: none;
+
+    // In a browser only WebKit on the iPhone and the iPad has such a strip, and only it knows this property
+    @supports not (-webkit-touch-callout: none) {
+        display: none !important;
+    }
 }
 
 // `:where`: a window's white still comes after it
@@ -388,6 +393,12 @@ body:has(> .window-strips) .bottom-edge {
 @media (max-width: 575.98px) {
     // A question alone
     body:where(:has(.modal.show)) > .bottom-edge {
+        display: block;
+    }
+
+    // Bootstrap dims the page first and shows the window 0.15 s later: until then Safari's bar would flash in the full colour of
+    // the dim. In the app native_window_strips.js says it
+    html:where(:not(.native-app)) body:where(:has(> .modal-backdrop.show):not(:has(.modal[style*='display: block']))) > .bottom-edge {
         display: block;
     }
 

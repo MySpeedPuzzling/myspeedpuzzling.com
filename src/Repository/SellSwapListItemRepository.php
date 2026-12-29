@@ -113,6 +113,19 @@ readonly final class SellSwapListItemRepository
         return $byPuzzle;
     }
 
+    /**
+     * Everybody's offers of these puzzles alone, and of a whole box that begins with one of them. The other puzzles of a
+     * box: SellSwapListItemBoxPuzzleRepository::ofPuzzles()
+     *
+     * @param array<Puzzle> $puzzles
+     * @return list<SellSwapListItem>
+     */
+    public function findOfPuzzles(array $puzzles): array
+    {
+        return $puzzles === [] ? [] : $this->entityManager->getRepository(SellSwapListItem::class)
+            ->findBy(['puzzle' => array_values($puzzles)], ['addedAt' => 'ASC', 'id' => 'ASC']);
+    }
+
     public function countByPlayer(string $playerId): int
     {
         return $this->entityManager->getRepository(SellSwapListItem::class)

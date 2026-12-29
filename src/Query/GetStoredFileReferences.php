@@ -32,6 +32,8 @@ use SpeedPuzzling\Web\Services\PuzzleOriginalImageArchive;
  *
  * The pictures of boxes with several puzzles: `puzzle_box.image` (few rows, no index).
  *
+ * A puzzle's box picture and its further ones (docs/features/puzzle-pictures.md): `puzzle_picture.path` (few rows, no index).
+ *
  * The stage's slides (venue-parts.md §3): `online_slide.path` (at most 60 per event, no index).
  *
  * Two questions, kept apart on purpose: `referencedAmong()` = does a row show this file now, `neededByHistoryAmong()` =
@@ -62,6 +64,7 @@ UNION SELECT finished_puzzle_photo FROM puzzle_solving_time WHERE finished_puzzl
 UNION SELECT path FROM result_photo WHERE path IN (:paths)
 UNION SELECT image FROM puzzle WHERE image IN (:paths)
 UNION SELECT image FROM puzzle_box WHERE image IN (:paths)
+UNION SELECT path FROM puzzle_picture WHERE path IN (:paths)
 UNION SELECT proposed_image FROM puzzle_change_request WHERE proposed_image IN (:paths)
 UNION SELECT original_image FROM puzzle_change_request WHERE original_image IN (:paths)
 UNION SELECT logo FROM manufacturer WHERE logo IN (:paths)
@@ -100,8 +103,9 @@ SQL;
     /**
      * Which of these files the puzzles' history still names: the decision log (the picture before and after an edit, an
      * approval, a restore or a change of a box, the archive copy), a change request's archive copy and the snapshots of
-     * merges. "Restore this picture" and taking a merge back read the old picture from its old name, so it stays in the
-     * storage although no puzzle shows it any more (docs/features/puzzle-approvals.md "Restoring a picture").
+     * merges (their box and further pictures too). "Restore this picture" and taking a merge back read the old picture
+     * from its old name, so it stays in the storage although no puzzle shows it any more
+     * (docs/features/puzzle-approvals.md "Restoring a picture").
      *
      * Only ever answered for puzzle pictures - at the top of the storage or in the originals archive. Files of players,
      * events and online rounds live in folders of their own and are never kept because of a log.
@@ -125,6 +129,8 @@ FROM puzzle_moderation_decision
 CROSS JOIN LATERAL (VALUES
     (details->'before'->>'image'),
     (details->'after'->>'image'),
+    (details->'before'->>'boxImage'),
+    (details->'after'->>'boxImage'),
     (details->>'image'),
     (details->'newBox'->>'image'),
     (details->>'restoredFrom'),
@@ -135,6 +141,8 @@ UNION SELECT original_archive_path FROM puzzle_change_request WHERE original_arc
 UNION SELECT snapshot_before->'survivorPuzzle'->>'image' FROM puzzle_merge_audit WHERE snapshot_before->'survivorPuzzle'->>'image' IN (:paths)
 UNION SELECT snapshot_after->'survivorPuzzle'->>'image' FROM puzzle_merge_audit WHERE snapshot_after->'survivorPuzzle'->>'image' IN (:paths)
 UNION SELECT merged->>'image' FROM puzzle_merge_audit, json_array_elements(CASE WHEN json_typeof(snapshot_before->'mergedPuzzles') = 'array' THEN snapshot_before->'mergedPuzzles' ELSE '[]'::json END) AS merged WHERE merged->>'image' IN (:paths)
+UNION SELECT picture->>'path' FROM puzzle_merge_audit, json_array_elements(CASE WHEN json_typeof(snapshot_before->'migrated'->'puzzlePictures'->'moved') = 'array' THEN snapshot_before->'migrated'->'puzzlePictures'->'moved' ELSE '[]'::json END) AS picture WHERE picture->>'path' IN (:paths)
+UNION SELECT picture->>'path' FROM puzzle_merge_audit, json_array_elements(CASE WHEN json_typeof(snapshot_before->'migrated'->'puzzlePictures'->'givenUp') = 'array' THEN snapshot_before->'migrated'->'puzzlePictures'->'givenUp' ELSE '[]'::json END) AS picture WHERE picture->>'path' IN (:paths)
 SQL;
 
             /** @var list<string> $rows */

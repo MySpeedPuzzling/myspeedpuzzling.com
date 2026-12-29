@@ -413,6 +413,9 @@ reverted"), the reporter's karma for it goes (only `approved` counts) and `Karma
 restored puzzle as a merged-away copy. **Refused:** merges approved before the audit existed (2026-09-16) and merges of
 several puzzles at once (the inventory does not say which row came from which puzzle) - revert those by hand.
 
+Offers and sales of a whole box have their own rules for the merge and the way back: `docs/features/multi-box/README.md`
+"Offering a whole box" (`MergedPuzzlesInOffers`).
+
 ## Outdated requests - "Already done"
 
 Requests the catalogue already took care of close by themselves, so the queues hold only work
@@ -495,6 +498,9 @@ edit for karma. Refused with nothing changed (`PuzzleImageNotRestorable`, a flas
 copy exists any more, the line replaced no picture, or the puzzle's picture is hidden. Web only - the internal API has
 no restore endpoint. A restored picture has a new file name and so a new fingerprint: the image pipeline's "never twice"
 memory is per picture (fingerprint), so it may propose a crop of the restored picture again.
+
+Beside it stands **"Use as the box picture"**: the earlier picture goes beside the main one instead of replacing it
+([puzzle-pictures.md](puzzle-pictures.md)).
 
 ## Box-text mismatches
 

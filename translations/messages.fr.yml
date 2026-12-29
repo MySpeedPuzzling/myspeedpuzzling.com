@@ -1481,6 +1481,10 @@ competition_referees:
     "no": "Non, des puzzles différents"
 
 "puzzle_detail":
+  "main_picture": "Image"
+  "box_picture": "Boîte"
+  "box_picture_open": "Boîte, ouvrir en grand"
+  "box_picture_alt": "Boîte de %puzzle%"
   "details": "Détails"
   "no_barcode_on_box": "Pas de code-barres sur la boîte"
   "more_actions": "Plus d’actions"
@@ -4487,6 +4491,7 @@ competition_referees:
     "restore_nothing": "Cette ligne de l'historique n'a remplacé aucune image – il n'y a rien à restaurer."
     "restore_already_current": "Le puzzle a déjà cette image."
     "restore_picture_hidden": "L'image du puzzle est masquée pour l'instant – restaurez-la après la révélation."
+    "used_as_box_picture": "Le puzzle a maintenant cette image comme image de la boîte."
   "puzzle_edit":
     "saved": "Puzzle enregistré."
   "puzzle_approval":
@@ -12116,6 +12121,8 @@ compete:
         invited: "Les hôtes vous invitent sur la scène."
         truth: "Tous ceux qui regardent vous voient et vous entendent · %watching%"
         truth_alone: "Tous ceux qui regardent vous voient et vous entendent."
+        truth_heard: "Tous ceux qui regardent vous entendent · %watching%"
+        truth_heard_alone: "Tous ceux qui regardent vous entendent."
         camera_not_ready: "Votre caméra n'est pas prête sur ce téléphone."
         watching: "{0,1}%count% spectateur|]1,Inf[%count% spectateurs"
         public: "La scène est publique : des personnes extérieures à l'événement peuvent la regarder."
@@ -12127,6 +12134,8 @@ compete:
         leave: "Quitter la scène"
         answer_failed: "Cela n'a pas marché - l'invitation a peut-être expiré."
         on_stage_muted: "Vous êtes sur la scène, micro coupé - tout le monde vous voit, personne ne vous entend."
+        on_stage_heard: "Vous êtes sur la scène - tout le monde vous entend."
+        on_stage_heard_muted: "Vous êtes sur la scène, micro coupé - personne ne vous entend."
         mute: "Couper le micro"
         unmute: "Réactiver le micro"
         muted: "Micro coupé"
@@ -12495,6 +12504,7 @@ compete:
         strip_hide: "Masquer"
         strip_show: "Afficher"
         strip_empty: "Pas encore d'autres caméras."
+        strip_after_round: "Cette manche se joue sans l'image de la boîte : vous vous verrez quand elle sera terminée."
         hosts_only: "Vous avez fait %round% à l'avance. Jusqu'à la fin de cette manche, seuls les organisateurs voient votre caméra."
         second_offer: "Utiliser comme second écran"
         second_offer_hint: "Le chronomètre de la manche et l'hôte sur cet appareil – « Terminé » reste sur le téléphone qui filme votre puzzle."
@@ -27106,6 +27116,10 @@ puzzle_card:
     fastest_pair: "Duo le plus rapide"
     fastest_team: "Équipe la plus rapide"
     open_picture: "Ouvrir l'image de %name% en taille réelle"
+
+# A typed text found nothing, a typing mistake in it was repaired (_search_repair_line.html.twig)
+search_repair:
+    line: "Aucun résultat pour « %typed% ». Voici les résultats pour « %corrected% »."
 
 # A list with nothing in it (templates/_nothing_here.html.twig)
 nothing_here:

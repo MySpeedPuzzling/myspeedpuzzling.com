@@ -1,0 +1,14 @@
+{#
+    "No matches for “harry poter”. Showing results for “harry potter”." - above the results of a search whose typing mistake
+    was repaired (docs/features/site-search.md, "Nothing found as typed"). The typed name may be right and not be here yet,
+    so the way to add it stays.
+
+    Inputs: typed (string), corrected (string). Always `with_context = false`.
+#}
+{{ include('_status_line.html.twig', {
+    icon: 'search',
+    text: 'search_repair.line'|trans({'%typed%': typed, '%corrected%': corrected}),
+    link: {url: path('puzzle_add'), label: 'site_search.none.add_puzzle'|trans},
+    small: true,
+    testid: 'search-repair',
+}, with_context = false) }}

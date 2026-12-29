@@ -8,7 +8,8 @@ final class PaletteTests: XCTestCase {
     @MainActor func testEveryColourHasItsLightAndItsDarkValue() {
         let expected: [(name: String, colour: UIColor, light: String, dark: String)] = [
             ("page", Palette.page, "#FFFFFF", "#0F1526"),
-            ("menuGround", Palette.menuGround, "#F3F5F9", "#0B1020"),
+            ("menuGround", Palette.menuGround, "#F3F5F9", "#1C243A"),
+            ("cardShadow", Palette.cardShadow, "#2B3445", "#000000"),
             ("coral", Palette.coral, "#FE696A", "#FE696A"),
             ("onCoral", Palette.onCoral, "#FFFFFF", "#FFFFFF"),
             ("barTint", Palette.barTint, "#FE696A", "#FF8A8B"),
@@ -24,6 +25,15 @@ final class PaletteTests: XCTestCase {
             XCTAssertEqual(hexOf(row.colour.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))), row.light, row.name)
             XCTAssertEqual(hexOf(row.colour.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))), row.dark, row.name)
         }
+    }
+
+    /// The page beside the open menu: how dark it gets, and the line that only the dark look has
+    func testThePageBesideTheMenuIsDimmedByLook() {
+        let light = UITraitCollection(userInterfaceStyle: .light), dark = UITraitCollection(userInterfaceStyle: .dark)
+        XCTAssertEqual(Palette.dimming.resolvedColor(with: light).cgColor.alpha, 0.45, accuracy: 0.001)
+        XCTAssertEqual(Palette.dimming.resolvedColor(with: dark).cgColor.alpha, 0.5, accuracy: 0.001)
+        XCTAssertEqual(Palette.cardEdge.resolvedColor(with: light).cgColor.alpha, 0)
+        XCTAssertEqual(hexOf(Palette.cardEdge.resolvedColor(with: dark)), "#4A5676")
     }
 
     /// The app can turn dark, and says so to the site; whether a page does is the site's switch (LookTests: silent = light)

@@ -20,6 +20,15 @@ paths:
   - "src/Query/GetPuzzleCard*.php"
   - "src/Value/PuzzleCard*.php"
   - "docs/features/puzzle-card.md"
+  - "src/Entity/PuzzlePicture.php"
+  - "src/Repository/PuzzlePictureRepository.php"
+  - "src/Query/GetPuzzlePictures.php"
+  - "src/Services/PuzzlePictures/**"
+  - "src/Value/BoxPictureChange.php"
+  - "src/MessageHandler/UseEarlierPictureAsBoxPictureHandler.php"
+  - "templates/admin/_puzzle_record_box_picture.html.twig"
+  - "templates/puzzle/_box_picture.html.twig"
+  - "docs/features/puzzle-pictures.md"
 ---
 
 # The puzzle page's top
@@ -28,6 +37,7 @@ Design of record: `docs/features/puzzle-page.md` - read it first, update both.
 
 - **One centred column on every width**: box in its own light → Share → name → one line of facts → marks → buttons in one row
   → chips (`_puzzle-page-head.scss`); from 992 px it is the 340 px column left of the rankings.
+- **The box picture on the picture's corner** (`puzzle/_box_picture`): "Pictures beside the main one" below.
 - **Turbo streams replace the whole content of `.puzzle-pills-<id>`** and the switches `.puzzle-toggles-<id>`
   (`puzzle/_status_toggles_stream`, in the four `_stream` templates): nothing else may stand in them (the offers and "Pending
   Proposal" stood in such a place once and were gone after the first wishlist click). `_badges` + `#puzzle-badges-<id>` are the lists'.
@@ -84,3 +94,16 @@ card. A tap opens it in other people's libraries, the lists of results, on Home 
 - A picture kept secret: grey place without an address, and no prediction, so no lock and one line. A puzzle kept secret: the whole
   card is a 404 for everybody but the organisers.
 - Nobody has solved it: a box only for an estimate or an own solve, no lock; the sentence in place of the numbers says it.
+
+## Pictures beside the main one (`docs/features/puzzle-pictures.md`)
+
+- `puzzle.image` is the main picture everywhere. `puzzle_picture` holds the photo of the box (one per puzzle) and up to four
+  further ones, shown nowhere yet.
+- **Read for a page through `GetPuzzlePictures` alone**: nothing while `hide_until` / `hide_image_until` is in the future, for
+  organisers too. `PuzzlePicturesReadInOnePlaceTest` lists who may name the table; a new surface joins `UnboxedRoundTest`.
+- The puzzle's page only, as a CSS background: one `<img>` of the puzzle stays the preview candidate, no extra statement.
+- Without its own box picture a puzzle in exactly one box shows that box's (`SharedBoxPicture`), never a copy.
+- A box picture is replaced **in its row** (`replaceWith()`): Doctrine inserts before it deletes, the one-box index would break.
+- Without a main picture a photo of the box becomes the main one (`PuzzleRecordValues::withBoxPhotoAsOnlyPicture()`).
+- Not in `PuzzleRecordVersion`: the form sends which one it showed (`BoxPictureChange::$shown`).
+- File names are random, files of replaced ones stay (the history and merges name them).

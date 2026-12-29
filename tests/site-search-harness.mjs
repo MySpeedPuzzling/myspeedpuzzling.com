@@ -50,6 +50,8 @@ const SUGGESTIONS = '<section class="ss-people"><a href="/en/player-profile/1" d
 // chosen Puzzles comes back as All
 const chip = (type, label, shown) => `<button type="button" class="ss-filter" aria-pressed="${type === shown ? 'true' : 'false'}" data-type="${type}" data-label="${label}" data-action="pointerdown->site-search#keepFocus click->site-search#filter">${label}</button>`;
 const FILTERS = (shown) => `<div class="ss-filters" data-site-search-target="filters" data-site-search-filters data-type="${shown}"><div role="group">${chip('all', 'All', shown)}${chip('puzzles', 'Puzzles', shown)}${chip('players', 'Players', shown)}</div></div>`;
+// A repaired typing mistake (_repair.html.twig)
+const REPAIR = '<div class="ss-repair" data-site-search-target="repair" data-site-search-repair data-text="No matches. Showing results for river.">No matches. Showing results for river.</div>';
 globalThis.fetch = window.fetch = async (url) => {
     const target = new URL(String(url));
     requests.push(target.pathname + target.search);
@@ -57,7 +59,7 @@ globalThis.fetch = window.fetch = async (url) => {
     const requested = target.searchParams.get('type') ?? 'all';
     const shown = q && q.startsWith('all') ? 'all' : requested;
     // One kind of results only (a players-only answer): the server sends no chips row
-    const body = q ? (q.startsWith('zz') ? NONE : (answerWithoutChips ? '' : FILTERS(shown)) + RESULTS) : SUGGESTIONS;
+    const body = q ? (q.startsWith('zz') ? NONE : (answerWithoutChips ? '' : FILTERS(shown)) + (q.startsWith('rep') ? REPAIR : '') + RESULTS) : SUGGESTIONS;
     return { ok: true, text: async () => body };
 };
 
@@ -78,6 +80,7 @@ function panelMarkup(mode, type = '') {
   </div>
   <div class="ss-body">
     <div class="ss-filters" data-site-search-target="filters" data-site-search-filters data-type="all" hidden></div>
+    <div class="ss-repair" data-site-search-target="repair" data-site-search-repair hidden></div>
     <div data-site-search-target="empty">
       <section data-site-search-target="recent" hidden>
         <button type="button" id="clear-all" data-action="site-search#clearRecent">Clear all</button>
@@ -404,6 +407,27 @@ const scenarios = {
     },
 
     // --- the filter chips ---
+    'repair: the line has its place above the listbox, is read out, and goes with the next answer': async () => {
+        const app = await page();
+        $('#open').click();
+        const repair = () => $('[data-site-search-target="repair"]');
+        await type('rep');
+        assert.equal(repair().hidden, false);
+        assert.equal(repair().textContent, 'No matches. Showing results for river.');
+        assert.equal($('[data-site-search-target="results"] [data-site-search-repair]'), null, 'never inside the listbox');
+        assert.equal($('[data-site-search-target="status"]').textContent, 'No matches. Showing results for river. Results: 2');
+
+        await type('riv');
+        assert.equal(repair().hidden, true, 'found as typed');
+        assert.equal($('[data-site-search-target="status"]').textContent, 'Results: 2');
+
+        await type('rep');
+        await type('');
+        assert.equal(repair().hidden, true, 'nothing over the empty state');
+        assert.equal(repair().childNodes.length, 0);
+        app.stop();
+    },
+
     'chips: above the listbox, a chip asks for its type at once, typing keeps it, the server\'s type wins, clearing is All': async () => {
         const app = await page();
         $('#open').click();

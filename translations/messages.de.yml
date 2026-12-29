@@ -1434,6 +1434,10 @@ competition_referees:
     "no": "Nein, verschiedene Puzzles"
 
 "puzzle_detail":
+  "main_picture": "Bild"
+  "box_picture": "Schachtel"
+  "box_picture_open": "Schachtel, groß öffnen"
+  "box_picture_alt": "Schachtel von %puzzle%"
   "details": "Details"
   "no_barcode_on_box": "Kein Strichcode auf der Schachtel"
   "more_actions": "Weitere Aktionen"
@@ -4418,6 +4422,7 @@ badges:
     "restore_nothing": "Diese Zeile des Verlaufs hat kein Bild ersetzt – es gibt nichts wiederherzustellen."
     "restore_already_current": "Das Puzzle hat dieses Bild bereits."
     "restore_picture_hidden": "Das Bild des Puzzles ist vorerst verborgen – stelle es nach der Enthüllung wieder her."
+    "used_as_box_picture": "Das Puzzle hat dieses Bild jetzt als Bild der Schachtel."
   "puzzle_merge_request":
     "approved": "Zusammenführungsanfrage wurde genehmigt. Die Puzzles wurden zusammengeführt."
     "rejected": "Zusammenführungsanfrage wurde abgelehnt."
@@ -12121,6 +12126,8 @@ compete:
         invited: "Die Gastgeber bitten dich auf die Bühne."
         truth: "Alle, die zuschauen, sehen und hören dich · %watching%"
         truth_alone: "Alle, die zuschauen, sehen und hören dich."
+        truth_heard: "Alle, die zuschauen, hören dich · %watching%"
+        truth_heard_alone: "Alle, die zuschauen, hören dich."
         camera_not_ready: "Deine Kamera ist auf diesem Handy nicht eingerichtet."
         watching: "{1}1 schaut zu|[0,Inf[%count% schauen zu"
         public: "Die Bühne ist öffentlich: Auch Leute außerhalb der Veranstaltung können zuschauen."
@@ -12132,6 +12139,8 @@ compete:
         leave: "Bühne verlassen"
         answer_failed: "Das hat nicht geklappt - die Einladung ist vielleicht abgelaufen."
         on_stage_muted: "Du bist stumm auf der Bühne - alle sehen dich, niemand hört dich."
+        on_stage_heard: "Du bist auf der Bühne - alle hören dich."
+        on_stage_heard_muted: "Du bist stumm auf der Bühne - niemand hört dich."
         mute: "Stummschalten"
         unmute: "Mikrofon an"
         muted: "Stumm"
@@ -12500,6 +12509,7 @@ compete:
         strip_hide: "Ausblenden"
         strip_show: "Einblenden"
         strip_empty: "Noch keine anderen Kameras."
+        strip_after_round: "In dieser Runde gibt es kein Schachtelbild. Deshalb seht ihr einander erst, wenn sie vorbei ist."
         hosts_only: "Du hast %round% im Voraus gepuzzelt. Bis diese Runde vorbei ist, sehen nur die Veranstalter deine Kamera."
         second_offer: "Als zweiten Bildschirm verwenden"
         second_offer_hint: "Die Uhr der Runde und der Gastgeber auf diesem Gerät – „Fertig“ bleibt auf dem Handy mit der Kamera."
@@ -27110,6 +27120,10 @@ puzzle_card:
     fastest_pair: "Schnellstes Paar"
     fastest_team: "Schnellstes Team"
     open_picture: "Bild von %name% in voller Größe öffnen"
+
+# A typed text found nothing, a typing mistake in it was repaired (_search_repair_line.html.twig)
+search_repair:
+    line: "Keine Treffer für „%typed%“. Hier sind die Ergebnisse für „%corrected%“."
 
 # A list with nothing in it (templates/_nothing_here.html.twig)
 nothing_here:

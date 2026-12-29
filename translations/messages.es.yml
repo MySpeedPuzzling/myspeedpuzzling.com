@@ -1150,6 +1150,10 @@ sending:
     "no": "No, son puzzles distintos"
 
 "puzzle_detail":
+  "main_picture": "Imagen"
+  "box_picture": "Caja"
+  "box_picture_open": "Caja, abrir en grande"
+  "box_picture_alt": "Caja de %puzzle%"
   "details": "Detalles"
   "no_barcode_on_box": "La caja no tiene código de barras"
   "more_actions": "Más acciones"
@@ -4419,6 +4423,7 @@ badges:
     "restore_nothing": "Esta línea del historial no sustituyó ninguna imagen; no hay nada que restaurar."
     "restore_already_current": "El puzzle ya tiene esta imagen."
     "restore_picture_hidden": "La imagen del puzzle está oculta por ahora; restáurala después de la revelación."
+    "used_as_box_picture": "El puzzle tiene ahora esta imagen como imagen de la caja."
   "puzzle_merge_request":
     "approved": "La solicitud de fusión ha sido aprobada. Los puzzles han sido fusionados."
     "rejected": "La solicitud de fusión ha sido rechazada."
@@ -12121,6 +12126,8 @@ compete:
         invited: "Los anfitriones te invitan al escenario."
         truth: "Todos los que miran te ven y te oyen · %watching%"
         truth_alone: "Todos los que miran te ven y te oyen."
+        truth_heard: "Todos los que miran te oyen · %watching%"
+        truth_heard_alone: "Todos los que miran te oyen."
         camera_not_ready: "Tu cámara no está preparada en este teléfono."
         watching: "{1}1 mirando|[0,Inf[%count% mirando"
         public: "El escenario es público: también puede verlo gente de fuera del evento."
@@ -12132,6 +12139,8 @@ compete:
         leave: "Salir del escenario"
         answer_failed: "No ha funcionado - puede que la invitación haya caducado."
         on_stage_muted: "Estás en el escenario en silencio - todos te ven, nadie te oye."
+        on_stage_heard: "Estás en el escenario - todos te oyen."
+        on_stage_heard_muted: "Estás en el escenario en silencio - nadie te oye."
         mute: "Silenciar"
         unmute: "Activar micrófono"
         muted: "Silenciado"
@@ -12500,6 +12509,7 @@ compete:
         strip_hide: "Ocultar"
         strip_show: "Mostrar"
         strip_empty: "Aún no hay otras cámaras."
+        strip_after_round: "Esta ronda es sin imagen de la caja: las cámaras de los demás se ven cuando termine."
         hosts_only: "Has hecho %round% por adelantado. Hasta que termine esa ronda, solo los organizadores ven tu cámara."
         second_offer: "Usar como segunda pantalla"
         second_offer_hint: "En este dispositivo, el reloj de la ronda y el anfitrión; «Terminado» se queda en el móvil que hace de cámara."
@@ -27113,6 +27123,10 @@ puzzle_card:
     fastest_pair: "Pareja más rápida"
     fastest_team: "Equipo más rápido"
     open_picture: "Abrir la imagen de %name% a tamaño completo"
+
+# A typed text found nothing, a typing mistake in it was repaired (_search_repair_line.html.twig)
+search_repair:
+    line: "Sin resultados para «%typed%». Estos son los resultados para «%corrected%»."
 
 # A list with nothing in it (templates/_nothing_here.html.twig)
 nothing_here:

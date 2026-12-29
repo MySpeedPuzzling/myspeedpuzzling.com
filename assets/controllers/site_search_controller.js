@@ -31,6 +31,9 @@ import {
  * back to All. A mouse click leaves the focus in the field (the arrow keys keep working); a keyboard press keeps it on
  * the chip.
  *
+ * A text that found nothing until a typing mistake in it was repaired is answered with a line saying so (_repair.html.twig):
+ * it has its place above the listbox, like the chips.
+ *
  * In the native screen (mode `native`) the shell's field drives the panel through native_search_controller.js:
  * setQuery() from the shell, and the panel tells it a text it chose itself (a recent search, a scan) by the
  * `site-search:fill` event.
@@ -44,7 +47,7 @@ function isTouchScreen() {
 }
 
 export default class extends Controller {
-    static targets = ['input', 'clear', 'empty', 'filters', 'results', 'recent', 'recentList', 'recentTemplate', 'suggestions', 'status', 'scanButton'];
+    static targets = ['input', 'clear', 'empty', 'filters', 'repair', 'results', 'recent', 'recentList', 'recentTemplate', 'suggestions', 'status', 'scanButton'];
 
     static values = {
         mode: String,
@@ -107,6 +110,7 @@ export default class extends Controller {
             this.shownType = this.type;
             this.resultsTarget.replaceChildren();
             this.clearFilters();
+            this.showRepair(null);
             this.statusTarget.textContent = '';
             this.markPopup();
             return;
@@ -167,6 +171,9 @@ export default class extends Controller {
         if (filters && this.hasFiltersTarget) {
             this.filtersTarget.replaceWith(filters);
         }
+        const repair = template.content.querySelector('[data-site-search-repair]');
+        repair?.remove();
+        this.showRepair(repair);
         // What the server showed: a type with nothing for this text came back as All. An answer without the chips row
         // (one kind of results) keeps the kind the screen was opened on (the Community page's "Search puzzlers")
         this.type = filters ? (filters.dataset.type || 'all') : this.startType();
@@ -194,6 +201,20 @@ export default class extends Controller {
         const end = chip.offsetLeft + chip.offsetWidth;
         if (chip.offsetLeft < row.scrollLeft || end > row.scrollLeft + row.clientWidth) {
             row.scrollLeft = Math.max(0, end - row.clientWidth + 16);
+        }
+    }
+
+    /** The answer's line about a repaired typing mistake; null = none */
+    showRepair(repair) {
+        if (!this.hasRepairTarget) {
+            return;
+        }
+        if (repair) {
+            this.repairTarget.replaceWith(repair);
+        } else {
+            this.repairTarget.replaceChildren();
+            delete this.repairTarget.dataset.text;
+            this.repairTarget.hidden = true;
         }
     }
 
@@ -250,7 +271,8 @@ export default class extends Controller {
         const count = this.resultsTarget.querySelectorAll('[data-site-search-option]').length;
         const text = none ? none.textContent : this.resultsLabelValue.replace('%count%', String(count));
         const chip = this.type !== 'all' && this.hasFiltersTarget ? this.filtersTarget.querySelector('[aria-pressed="true"]') : null;
-        this.statusTarget.textContent = chip?.dataset.label ? `${chip.dataset.label} – ${text}` : text;
+        const repair = this.hasRepairTarget ? this.repairTarget.dataset.text : null;
+        this.statusTarget.textContent = [repair, chip?.dataset.label ? `${chip.dataset.label} – ${text}` : text].filter(Boolean).join(' ');
     }
 
     /**

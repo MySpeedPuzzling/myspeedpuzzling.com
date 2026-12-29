@@ -2707,6 +2707,7 @@ badges:
   "suggestions":
     "title": "Není to tohle?"
     "brand_code_matches": "Kód značky sedí"
+    "picked_by_player": "Vybráno jiným hráčem"
     "this_one": "Tohle"
     "chosen": "Vybráno. Čárový kód se přidá při uložení."
     "not_found_short": "EAN %ean% zatím v katalogu nemáme."

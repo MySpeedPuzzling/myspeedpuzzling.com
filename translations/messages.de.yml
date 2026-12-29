@@ -2649,6 +2649,7 @@ badges:
   "suggestions":
     "title": "Ist es dieses?"
     "brand_code_matches": "Markencode passt"
+    "picked_by_player": "Von jemand anderem ausgewählt"
     "this_one": "Dieses"
     "chosen": "Ausgewählt. Der Barcode kommt beim Speichern dazu."
     "not_found_short": "EAN %ean% ist noch nicht in unserem Katalog."

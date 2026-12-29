@@ -3082,15 +3082,16 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 
 ## Own questions in the registration (`docs/features/competitions-management/registration.md` "Own questions")
 
-Built: tables, rules, messages. The privacy sentences and the privacy policy change before the first page asks anything.
+Built: tables, rules, messages, the forms and "Your answers". The privacy policy changes before the first organiser can add a question.
 
-- [ ] The forms ask: with an account, at the choice of rounds, without an account; a refused form keeps every answer, also after the session ended
-- [ ] "Your answers": the person sees and changes them, with and without an account
+- [x] The forms ask: with an account, at the choice of rounds, without an account; a refused form keeps every answer, also after the session ended
+- [x] "Your answers": the person sees and changes them, with and without an account
 - [ ] The organiser's settings: add, change, order, put aside, delete; the last day for changes; "See the form as people see it"
 - [ ] The participants sheet, its export and the summary per question; an event without questions stays the same to the byte
 - [ ] "Put together" for pairs and teams from the names people gave
 - [ ] A named player gets a line in the bell with "This is not me"
 - [ ] One e-mail to people registered before a question was added, sent by the organiser
+- [ ] "Your answers" with an account could change the phone number too; now it is below the rounds, and nowhere at an event without them
 - [ ] A round moved to another event leaves its questions behind: they stay with the old event, and one that was only about this round asks nobody any more. Taking them along would need the answers to move too
 
 ## Registration per round (`docs/features/competitions-management/registration.md` "Per round")

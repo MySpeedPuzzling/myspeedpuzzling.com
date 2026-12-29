@@ -82,7 +82,8 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         $crawler = $this->browser->request('GET', self::JOIN);
         self::assertCount(5, $crawler->filter('[data-registration-question]'));
         self::assertSelectorExists('[data-registration-question="one_of_list"] legend.required');
-        self::assertStringContainsString('also ask: Shirt size, Which days?, Dinner?, Who comes along?, How many chairs?.', $crawler->filter('[data-own-questions-privacy]')->text());
+        self::assertSame(['Shirt size', 'Which days?', 'Dinner?', 'Who comes along?', 'How many chairs?'], $crawler->filter('[data-own-questions-privacy] li')->each(static fn (Crawler $question): string => $question->text()));
+        self::assertStringContainsString('The people you name are shown to the organisers.', $crawler->filter('[data-own-questions-privacy]')->text());
         self::assertCount(5, $crawler->filter("[name=\"own[$people][people][]\"]"));
 
         // Everything to correct at once, each with whose it is and a link to it
@@ -181,6 +182,21 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         self::assertSelectorTextSame('[data-own-answer="one_of_list"] dd', 'M');
         self::assertSelectorTextSame('[data-own-answer="several_of_list"] dd', 'Not answered');
         self::assertSame('One Two', $this->text('SELECT text FROM competition_registration_answer WHERE question_id = ?', $note));
+
+        // Deleted sixty days after the event: nothing says that they did not answer
+        $this->database()->executeStatement('DELETE FROM competition_registration_answer');
+        $this->browser->request('GET', self::ANSWERS);
+        self::assertResponseRedirects(self::EVENT_PAGE . '#registration');
+        $this->browser->request('GET', self::EVENT_PAGE);
+        self::assertSelectorNotExists('[data-registration-answers]');
+
+        // Cancelled in another window meanwhile: to the event, not to an error
+        $this->database()->executeStatement('UPDATE competition SET registration_answers_until = NULL WHERE id = ?', [self::EVENT]);
+        $crawler = $this->browser->request('GET', self::ANSWERS);
+        $this->database()->executeStatement('UPDATE competition_participant SET deleted_at = registered_at WHERE competition_id = ?', [self::EVENT]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $this->browser->submit($crawler->filter('.rr-page form')->form());
+        self::assertResponseRedirects(self::EVENT_PAGE . '#registration', 303);
 
         // Nobody else's: a player who is not registered is led to the event
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);

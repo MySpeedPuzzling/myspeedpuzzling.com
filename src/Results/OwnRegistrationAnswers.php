@@ -39,7 +39,7 @@ readonly final class OwnRegistrationAnswers
     ): null|self {
         $questions ??= $registration->ownQuestions;
 
-        if ($questions === null || $questions->theirs() === []) {
+        if ($questions === null || EventRegistration::hasOwnAnswersToShow($questions, $registration->answersCanChange) === false) {
             return null;
         }
 

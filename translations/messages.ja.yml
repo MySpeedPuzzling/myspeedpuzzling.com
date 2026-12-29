@@ -6161,7 +6161,8 @@ registration_privacy:
         site_account_phone: "<strong>MySpeedPuzzling</strong>は、登録を保存し、登録に関するメールを送ります。電話番号は、イベントの60日後、または登録を取り消したときはすぐに削除します。メールの控えは90日間保管します。"
         contact: "変更や削除をご希望の場合は、主催者または %email% までご連絡ください。"
         policy: "詳しくはプライバシーポリシーへ"
-        own_questions: "このイベントの主催者は、次の質問もしています: %questions%。回答は主催者だけが見られます。回答は、イベントの60日後、または登録を取り消したときはすぐに削除します。"
+        own_questions: "このイベントの主催者は、次の質問もしています:"
+        own_questions_seen: "回答は主催者だけが見られます。回答は、イベントの60日後、または登録を取り消したときはすぐに削除します。"
         own_questions_people: "入力した人の名前は、主催者に表示されます。"
         own_text: "このイベントの主催者より:"
     tick: "このイベントの主催者がデータをどのように扱うかを読みました"
@@ -6201,7 +6202,7 @@ registration_question:
     'no': "いいえ"
     choose: "選択…"
     take_back: "回答を取り消す"
-    added: "{0}|{1}下に質問が1つ増えました|[2,Inf[下に質問が%count%つ増えました"
+    added: "{1}下に質問が1つ増えました|[0,Inf[下に質問が%count%つ増えました"
     for_rounds: "対象: %rounds%"
     preset:
         shirt_size: "Tシャツのサイズ"
@@ -6230,7 +6231,7 @@ registration_question:
 
 registration_answers:
     title: "あなたの回答"
-    still_open: "{0}|{1}未回答1件|[2,Inf[未回答%count%件"
+    still_open: "{1}未回答1件|[0,Inf[未回答%count%件"
     until_day: "%date%まで変更できます。"
     until_event: "イベントが始まるまで変更できます。"
     open: "まだ回答していない質問"

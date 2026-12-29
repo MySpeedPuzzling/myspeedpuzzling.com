@@ -20,7 +20,13 @@
         {% block body %}
             <p>{{ ('registration_privacy.who.organisers' ~ account ~ (guest ? '' : phone))|trans|raw }}</p>
             {% if own_questions|default(null) %}
-                <p data-own-questions-privacy>{{ 'registration_privacy.who.own_questions'|trans({'%questions%': registration_question_labels(own_questions)|join(', ')}) }}{% if own_questions.asksForPeople %} {{ 'registration_privacy.who.own_questions_people'|trans }}{% endif %}</p>
+                <div data-own-questions-privacy>
+                    <p class="mb-1">{{ 'registration_privacy.who.own_questions'|trans }}</p>
+                    <ul class="mb-1">
+                        {% for words in registration_question_labels(own_questions) %}<li>{{ words }}</li>{% endfor %}
+                    </ul>
+                    <p>{{ 'registration_privacy.who.own_questions_seen'|trans }}{% if own_questions.asksForPeople %} {{ 'registration_privacy.who.own_questions_people'|trans }}{% endif %}</p>
+                </div>
             {% endif %}
             <p>{{ ('registration_privacy.who.everybody' ~ short_names)|trans|raw }} {{ ('registration_privacy.who.never' ~ phone)|trans }}</p>
             <p>{{ ('registration_privacy.who.site' ~ account ~ phone)|trans|raw }}</p>

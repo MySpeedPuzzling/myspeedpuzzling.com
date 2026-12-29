@@ -96,9 +96,12 @@ processes payments. Every write runs under `CompetitionParticipantsLock` (`Seria
 - **Phone number** (`registration_phone_question`, off for every event): only the person and the organisers' sheet and export may show it.
   A new reader goes into `RegistrationPhoneCoverageTest` with its reason; a place that keeps copies of changes must not keep the number
   (`SheetChange::forReceipt()`). The sheet and its state stay exactly as they were at an event that neither asks nor has one.
-- **Own questions** (doc "Own questions"; `registration_has_own_questions`; tables, rules and messages only, no page yet): all limits are constants
+- **Own questions** (doc "Own questions"; `registration_has_own_questions`; the forms and "Your answers" are there, the organiser's pages not yet): all limits are constants
   of `RegistrationQuestion` and hold on the server; `RegistrationOwnQuestions` says who is asked and keeps the answers. "No answer" is no row,
   "Pair or team" never has to be answered, a question whose rounds are gone asks nobody. Only the person and the organisers may see an answer:
   a new reader goes into `RegistrationAnswersCoverageTest` with its reason. A new way to change a person's row takes them along
   (`CompetitionParticipant::takeOwnAnswersOf()`).
+  Every form shows them by `RegistrationQuestionForm` + `_registration_questions.html.twig` and catches `RegistrationAnswersMissing` with
+  `messages()` (its `refusals` alone leave the own questions out). A field always sends `own[<id>][asked]`. A refused form, an expired token
+  too, answers 422 with everything typed. What the page and the handler ask is one rule, `RegistrationQuestion::isAsked()`.
 - A new form that registers somebody: its path into `RegistrationSentryScrubber`, its message into `GenericObjectSerializer`.

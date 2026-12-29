@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
+use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Exceptions\RegistrationAnswersClosed;
 use SpeedPuzzling\Web\Exceptions\RegistrationAnswersMissing;
 use SpeedPuzzling\Web\Message\ChangeRegistrationAnswers;
@@ -124,6 +125,9 @@ final class RegistrationAnswersController extends AbstractController
             return $missing->messages();
         } catch (RegistrationAnswersClosed) {
             return ['form' => 'registration_answers.closed_meanwhile'];
+        } catch (CompetitionParticipantNotFound) {
+            // Cancelled in another window: the page leads to the event, where the card says so
+            return ['form' => 'competition_registration.flash.form_expired'];
         }
 
         return [];

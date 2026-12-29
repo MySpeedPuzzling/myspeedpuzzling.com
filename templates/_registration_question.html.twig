@@ -44,6 +44,16 @@
     <input type="text" class="form-control{{ field.error and not field.asked.question.asksPeople ? ' is-invalid' }}" id="{{ id }}-name" name="{{ name }}[text]" value="{{ field.answer.text }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\RegistrationQuestion::TEAM_NAME_MAX_LENGTH') }}" autocomplete="off"{% if label %} aria-label="{{ label }}"{% endif %}>
 {% endmacro %}
 
+{# What the page showed them: within the field, so that the last one of a card stays its last child #}
+{% set shown_before %}
+{% if field.shown %}
+    {% set had = 'had_own[' ~ question.id ~ ']' %}
+    <input type="hidden" name="{{ had }}[text]" value="{{ field.shown.text }}">
+    {% for option in field.shown.optionIds %}<input type="hidden" name="{{ had }}[options][]" value="{{ option }}">{% endfor %}
+    {% for person in field.shown.people %}<input type="hidden" name="{{ had }}[people][]" value="{{ person }}">{% endfor %}
+{% endif %}
+{% endset %}
+
 {% if is_group %}
 <fieldset {{ html_attr(outer, {id: id, tabindex: '-1', 'aria-describedby': described, 'data-controller': 'registration-question'}) }}>
     {{ include('form/_label.html.twig', {words: words, tag: 'legend', mark: mark}, with_context: false) }}
@@ -61,7 +71,7 @@
         {% if question.asksTeamName and question.asksPeople and field.isPair %}
             <details class="own-question-more"{{ field.answer.text != '' ? ' open' }}>
                 <summary data-action="click->registration-question#reveal"><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'registration_question.pair.add_name'|trans }}</summary>
-                {{ include('form/_label.html.twig', {words: 'registration_question.pair.name'|trans, for: id ~ '-name', class: 'mt-2'}, with_context: false) }}
+                {{ include('form/_label.html.twig', {words: 'registration_question.pair.name'|trans, for: id ~ '-name', class: 'mt-3'}, with_context: false) }}
                 {{ _self.team_name(field, name, id, null) }}
             </details>
         {% elseif question.asksTeamName %}
@@ -89,6 +99,7 @@
     {% elseif help %}
         {{ include('form/_help.html.twig', {words: help, id: id ~ '-help'}, with_context: false) }}
     {% endif %}
+    {{ shown_before }}
 </fieldset>
 {% else %}
 <div {{ html_attr(outer) }}>
@@ -111,11 +122,6 @@
     {% elseif help %}
         {{ include('form/_help.html.twig', {words: help, id: id ~ '-help'}, with_context: false) }}
     {% endif %}
+    {{ shown_before }}
 </div>
-{% endif %}
-{% if field.shown %}
-    {% set had = 'had_own[' ~ question.id ~ ']' %}
-    <input type="hidden" name="{{ had }}[text]" value="{{ field.shown.text }}">
-    {% for option in field.shown.optionIds %}<input type="hidden" name="{{ had }}[options][]" value="{{ option }}">{% endfor %}
-    {% for person in field.shown.people %}<input type="hidden" name="{{ had }}[people][]" value="{{ person }}">{% endfor %}
 {% endif %}

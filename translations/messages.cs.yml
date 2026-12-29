@@ -6251,7 +6251,8 @@ registration_privacy:
         site_account_phone: "<strong>MySpeedPuzzling</strong> ukládá tvou registraci a posílá e-maily, které se jí týkají. Tvoje telefonní číslo odebereme 60 dní po události, nebo hned, když registraci zrušíš. Kopie e-mailů uchováváme 90 dní."
         contact: "Když chceš něco změnit nebo smazat, napiš organizátorům nebo na %email%."
         policy: "Více v našich zásadách ochrany osobních údajů"
-        own_questions: "Organizátoři této události se ptají také na: %questions%. Odpovědi vidí jen oni. Smažeme je 60 dní po události, nebo hned, když registraci zrušíš."
+        own_questions: "Organizátoři této události se ptají také na:"
+        own_questions_seen: "Odpovědi vidí jen oni. Smažeme je 60 dní po události, nebo hned, když registraci zrušíš."
         own_questions_people: "Organizátoři uvidí i lidi, které uvedeš."
         own_text: "Od organizátorů této události:"
     tick: "Mám přečtené, co organizátoři této události dělají s mými údaji"
@@ -6291,7 +6292,7 @@ registration_question:
     'no': "Ne"
     choose: "Vyber…"
     take_back: "Vzít odpověď zpět"
-    added: "{0}|{1}Níže je 1 další otázka|[2,4]Níže jsou %count% další otázky|[5,Inf[Níže je %count% dalších otázek"
+    added: "{1}Níže je 1 další otázka|[2,4]Níže jsou %count% další otázky|[0,Inf[Níže je %count% dalších otázek"
     for_rounds: "Týká se: %rounds%."
     preset:
         shirt_size: "Velikost trička"
@@ -6320,7 +6321,7 @@ registration_question:
 
 registration_answers:
     title: "Tvoje odpovědi"
-    still_open: "{0}|{1}1 čeká na odpověď|[2,4]%count% čekají na odpověď|[5,Inf[%count% čeká na odpověď"
+    still_open: "{1}1 čeká na odpověď|[2,4]%count% čekají na odpověď|[0,Inf[%count% čeká na odpověď"
     until_day: "Změnit je můžeš do: %date%."
     until_event: "Změnit je můžeš, dokud událost nezačne."
     open: "Zatím bez odpovědi"

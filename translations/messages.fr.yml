@@ -6242,7 +6242,8 @@ registration_privacy:
         site_account_phone: "<strong>MySpeedPuzzling</strong> enregistre votre inscription et envoie les e-mails à son sujet. Nous retirons votre numéro de téléphone 60 jours après l'événement, ou aussitôt si vous annulez. Les copies des e-mails sont conservées 90 jours."
         contact: "Pour faire modifier ou supprimer quelque chose, écrivez aux organisateurs ou à %email%."
         policy: "En savoir plus dans notre politique de confidentialité"
-        own_questions: "Les organisateurs de cet événement demandent aussi : %questions%. Eux seuls voient les réponses. Nous les supprimons 60 jours après l'événement, ou aussitôt si vous annulez."
+        own_questions: "Les organisateurs de cet événement demandent aussi :"
+        own_questions_seen: "Eux seuls voient les réponses. Nous les supprimons 60 jours après l'événement, ou aussitôt si vous annulez."
         own_questions_people: "Les organisateurs voient aussi les personnes que vous nommez."
         own_text: "De la part des organisateurs de cet événement :"
     tick: "J'ai lu ce que les organisateurs de cet événement font de mes données"
@@ -6282,7 +6283,7 @@ registration_question:
     'no': "Non"
     choose: "Choisir…"
     take_back: "Retirer ma réponse"
-    added: "{0}|{1}1 question de plus ci-dessous|[2,Inf[%count% questions de plus ci-dessous"
+    added: "{1}1 question de plus ci-dessous|[0,Inf[%count% questions de plus ci-dessous"
     for_rounds: "Pour : %rounds%."
     preset:
         shirt_size: "Taille de T-shirt"
@@ -6311,7 +6312,7 @@ registration_question:
 
 registration_answers:
     title: "Vos réponses"
-    still_open: "{0}|{1}1 sans réponse|[2,Inf[%count% sans réponse"
+    still_open: "{1}1 sans réponse|[0,Inf[%count% sans réponse"
     until_day: "Vous pouvez les modifier jusqu'au %date%."
     until_event: "Vous pouvez les modifier jusqu'au début de l'événement."
     open: "Pas encore de réponse"

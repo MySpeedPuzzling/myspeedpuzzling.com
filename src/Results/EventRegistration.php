@@ -60,6 +60,20 @@ readonly final class EventRegistration
     }
 
     /**
+     * "Your answers" has something to say: they can be changed, or there are some. Not when the last day is over and nothing is
+     * there - sixty days after the event they are deleted, and "Not answered" would be wrong.
+     */
+    public static function hasOwnAnswersToShow(null|PersonsRegistrationQuestions $questions, bool $canChange): bool
+    {
+        return $questions !== null && ($canChange ? $questions->theirs() : $questions->answered()) !== [];
+    }
+
+    public function showsOwnAnswers(): bool
+    {
+        return self::hasOwnAnswersToShow($this->ownQuestions, $this->answersCanChange);
+    }
+
+    /**
      * "Not on the list?" - the card of somebody with nothing at the event yet: the name of the organiser's list the viewer
      * is connected to is not them
      */

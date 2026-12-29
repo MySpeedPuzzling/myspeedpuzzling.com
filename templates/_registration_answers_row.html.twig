@@ -4,7 +4,7 @@
 
     - competition_id, registration (EventRegistration)
 #}
-{% if registration.ownQuestions and registration.ownQuestions.theirs is not empty %}
+{% if registration.showsOwnAnswers %}
     {% set open = registration.answersCanChange ? registration.ownQuestions.open|length : 0 %}
     <a href="{{ path('registration_answers', {competitionId: competition_id}) }}" class="d-flex align-items-center gap-2 text-reset text-decoration-none mb-2 own-answers-row" data-registration-answers="{{ open }}"><span class="fw-semibold">{{ 'registration_answers.title'|trans }}</span>{% if open > 0 %}<span class="ms-auto small text-muted">{{ 'registration_answers.still_open'|trans({'%count%': open}) }}</span>{% endif %}<i class="bi bi-chevron-right{{ open > 0 ? '' : ' ms-auto' }}" aria-hidden="true"></i></a>
 {% endif %}

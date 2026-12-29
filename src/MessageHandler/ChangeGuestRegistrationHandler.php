@@ -93,7 +93,9 @@ readonly final class ChangeGuestRegistrationHandler
         }
 
         // As in ChooseRegistrationRoundsHandler: what comes with a round that is new to them
-        $heldRoundIds = array_keys($this->getRoundRegistrations->ofParticipant($message->competitionId, $participant->id->toString())->rounds);
+        $heldRoundIds = $competition->asksOwnRegistrationQuestions()
+            ? array_keys($this->getRoundRegistrations->ofParticipant($message->competitionId, $participant->id->toString())->rounds)
+            : [];
         $asked = $this->ownQuestions->askedOf(
             $competition,
             array_map(static fn (RoundChoicePlacement $placement): string => $placement->round->id, $plan->added),

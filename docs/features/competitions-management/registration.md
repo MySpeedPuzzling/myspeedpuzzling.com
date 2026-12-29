@@ -515,7 +515,8 @@ be filled in". `RegistrationPhoneQuestion`, `Competition::$registrationPhoneQues
 ## Own questions
 
 An organiser adds questions of their own to the registration: a T-shirt size, a pair's or team's name, who comes along. **Built so far:
-the tables, the rules and the messages. No page asks or shows anything yet** (docs/TODO.md "Own questions in the registration").
+the tables, the rules, the messages, and the pages of the people who register. No organiser can add a question yet, so no event asks
+anything** (docs/TODO.md "Own questions in the registration").
 
 - **Kinds** (`RegistrationQuestionKind`): short text, long text, number, one of a list, several of a list, yes or no, people (names, up to
   the number the organiser says) and "Pair or team" (name of the pair or team and / or the names of the others). A preset (`RegistrationQuestionPreset`,
@@ -546,6 +547,20 @@ the tables, the rules and the messages. No page asks or shows anything yet** (do
 - **Along with the person:** picking their name from the organiser's list, or an approval in the sheet, moves the answers to the row that stays; what is
   answered there wins.
 - **A copy of the event** takes the questions that are asked, their offered options and rounds along, and no answer.
+- **The forms:** "Questions from the organisers" is one card (`_registration_questions.html.twig`, a field = `_registration_question.html.twig`,
+  its model `RegistrationQuestionForm`) in all four ways to register: with an account, at the choice of rounds, without an account, and with a
+  round added later, also by the personal link. Below the rounds a question comes and goes with its round (`round_choice_controller.js`);
+  without JavaScript all of them are there and each says its rounds. The page and the handler ask by the same rule (`RegistrationQuestion::isAsked()`,
+  `GetRegistrationQuestionsTest`).
+- **A refused form keeps every answer** and says everything at once, each mistake with its question's name. A form sent after the session
+  ended and "keep me signed in" brought the person back answers 422 with all of it: one more tap sends it. Somebody signed out for good lands on the
+  sign-in page and what they typed is gone: it is not kept in the session, because the names of others may be in it.
+- **Marks that are all off send nothing**, so every field sends `own[<question>][asked]`: a missing one was not asked, an empty one is taken back.
+- **"Your answers"** (`registration_answers`, `/en/your-answers/<event>`; without an account a fold on the personal link): what is still open first, then
+  what they answered. The page sends along what it showed (`had_own`), and only what differs is written. A question still open holds nothing back. After the
+  last day the same as plain lines, always what is kept. The registration card leads there and counts what is open while it can be answered. Never cached.
+- **The e-mails** of a registration hold a link to that page, never an answer.
+- **"Who gets my data?"** lists the questions, also with an account.
 - `competition.registration_has_own_questions` is true while the event has any question, put aside or not: without it registering and leaving
   run no statement for them (tested).
 

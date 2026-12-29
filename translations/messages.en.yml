@@ -6732,7 +6732,8 @@ registration_privacy:
         site_account_phone: "<strong>MySpeedPuzzling</strong> stores your registration and sends the e-mails about it. We remove your phone number 60 days after the event, or at once when you cancel. Copies of the e-mails are kept for 90 days."
         contact: "To have something changed or deleted, write to the organisers or to %email%."
         policy: "More in our privacy policy"
-        own_questions: "The organisers of this event also ask: %questions%. Only they see the answers. We delete them 60 days after the event, or at once when you cancel."
+        own_questions: "The organisers of this event also ask:"
+        own_questions_seen: "Only they see the answers. We delete them 60 days after the event, or at once when you cancel."
         own_questions_people: "The people you name are shown to the organisers."
         own_text: "From the organisers of this event:"
     tick: "I have read what the organisers of this event do with my data"
@@ -6772,7 +6773,7 @@ registration_question:
     'no': "No"
     choose: "Choose…"
     take_back: "Take my answer back"
-    added: "{0}|{1}1 more question below|[2,Inf[%count% more questions below"
+    added: "{1}1 more question below|[0,Inf[%count% more questions below"
     for_rounds: "For: %rounds%."
     preset:
         shirt_size: "T-shirt size"
@@ -6801,7 +6802,7 @@ registration_question:
 
 registration_answers:
     title: "Your answers"
-    still_open: "{0}|{1}1 still open|[2,Inf[%count% still open"
+    still_open: "{1}1 still open|[0,Inf[%count% still open"
     until_day: "You can change them until %date%."
     until_event: "You can change them until the event begins."
     open: "Not answered yet"

@@ -9,7 +9,8 @@ use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
 
 /**
  * Somebody registered without an account changes their name, country or phone number by their personal link (docs/features/
- * competitions-management/registration.md "Without an account"). The `$shown…` values are what the page showed them: what they left as it was stays, also when the organiser corrected it meanwhile.
+ * competitions-management/registration.md "Without an account"). The `$shown…` values are what the page showed them: what
+ * they left as it was stays, also when the organiser corrected it meanwhile.
  */
 readonly final class RenameGuestRegistration implements SerializedByLock
 {

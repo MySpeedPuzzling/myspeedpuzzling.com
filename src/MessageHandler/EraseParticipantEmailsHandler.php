@@ -20,7 +20,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * competitions-management/participant-linking.md D15): erased once 60 days have passed since the end of the event's last
  * day in the event's zone (the zone of its registration, else of its or its series' country - Competition::endsAt()).
  * The registrations without an account go with them (registration.md "Deleting") - also at an event that lost its date
- * (GetGuestRegistrationsWithoutEventDate). So do the phone numbers given at a registration, with an account too; an address the organiser wrote there has nothing to count from and stays.
+ * (GetGuestRegistrationsWithoutEventDate). So do the phone numbers given at a registration, with an account too; an
+ * address the organiser wrote there has nothing to count from and stays.
  */
 #[AsMessageHandler]
 readonly final class EraseParticipantEmailsHandler
@@ -63,9 +64,9 @@ readonly final class EraseParticipantEmailsHandler
             ['ids' => ArrayParameterType::STRING],
         );
 
-        // A genuine bulk operation (CLAUDE.md exception): every address and number of every participant of the ended events, rows
-        // not loaded one by one. Only columns nothing but the organisers' tools and the person's own page read, so no participants lock - like
-        // account deletion, it spans many events in one statement.
+        // A genuine bulk operation (CLAUDE.md exception): every address and number of every participant of the
+        // ended events, rows not loaded one by one. Only columns nothing but the organisers' tools and the person's own page
+        // read, so no participants lock - like account deletion, it spans many events in one statement.
         return $erased + (int) $this->database->executeStatement(
             'UPDATE competition_participant SET email = NULL, phone = NULL WHERE competition_id IN (:ids) AND (email IS NOT NULL OR phone IS NOT NULL)',
             ['ids' => $ended],

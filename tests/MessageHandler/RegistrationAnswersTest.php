@@ -162,10 +162,10 @@ final class RegistrationAnswersTest extends KernelTestCase
 
         $this->dispatch(new JoinCompetition(self::EVENT, PlayerFixture::PLAYER_WITH_FAVORITES));
         $database->executeStatement("UPDATE competition_participant SET phone = '012 345 678' WHERE competition_id = ?", [self::EVENT]);
-        $others = $phones() - 1;
+        $rows = $this->number('SELECT COUNT(*) FROM competition_participant WHERE competition_id = ?');
+        self::assertGreaterThan(1, $rows);
         $this->dispatch(new DeletePlayer(PlayerFixture::PLAYER_ADMIN));
-        self::assertSame($others, $phones(), 'Only the number of the deleted account');
-        self::assertGreaterThan(0, $others);
+        self::assertSame($rows - 1, $this->number('SELECT COUNT(phone) FROM competition_participant WHERE competition_id = ?'), 'Only the number of the deleted account');
         self::assertSame('999 888 777', $elsewhere());
     }
 

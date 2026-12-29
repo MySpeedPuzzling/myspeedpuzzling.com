@@ -9,9 +9,9 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 
 /**
- * The events whose participants still have an organiser's e-mail address or a phone number and whose last day may have ended more than
- * `$days` days ago (participant-linking.md D15) - a rough cut in SQL (a day of margin for every zone), the exact one in
- * the event's zone is EraseParticipantEmailsHandler's. Events without dates keep the addresses
+ * The events whose participants still have an organiser's e-mail address or a phone number and whose last day may have
+ * ended more than `$days` days ago (participant-linking.md D15) - a rough cut in SQL (a day of margin for every zone),
+ * the exact one in the event's zone is EraseParticipantEmailsHandler's. Events without dates keep the addresses
  * (nothing to count from) - except those of registrations without an account (GetGuestRegistrationsWithoutEventDate) and
  * phone numbers (GetRegistrationPhones::toForgetWithoutEventDate()).
  */

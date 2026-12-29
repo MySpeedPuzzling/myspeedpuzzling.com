@@ -6119,7 +6119,7 @@ registration_phone:
             required: "Fragen, muss ausgefüllt werden"
         needs_date: "Deine Veranstaltung hat noch kein Datum. Wir fragen nach der Nummer, sobald sie eines hat, denn wir löschen sie 60 Tage nach der Veranstaltung."
     label: "Telefonnummer"
-    why: "Nur die Organisation sieht sie, um dich wegen dieses Events zu erreichen."
+    why: "Nur die Organisation sieht sie, um dich wegen dieser Veranstaltung zu erreichen."
     change: "Telefonnummer ändern"
     saved: "Deine Telefonnummer ist gespeichert."
     refusal:

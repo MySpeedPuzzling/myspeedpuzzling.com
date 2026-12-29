@@ -6113,7 +6113,7 @@ registration_phone:
     settings:
         title: "Qué preguntas"
         always: "Todos dan su nombre. Sin cuenta dan también una dirección de correo y, si quieren, el país."
-        help: "Solo lo veis tú y los demás organizadores, en la hoja de participantes y en su exportación. Lo borramos 60 días después del evento."
+        help: "Solo lo ven tú y los demás organizadores, en la hoja de participantes y en su exportación. Lo borramos 60 días después del evento."
         question:
             'off': "No preguntar"
             optional: "Preguntar, puede quedar vacío"

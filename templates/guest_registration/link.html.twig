@@ -5,8 +5,9 @@
    pending, expired, removed, connected, registered. The buttons post back here with an `action`; opening the page changes
    nothing. Variables: state, view (GuestRegistrationView, null = nothing named), token, competition, competition_url,
    registration (null|EventRegistration), choice (null|RoundChoice with the person's rounds), refusal, refused_action,
-   ticked, asks_for_more (the e-mail's link ticks rounds that are not theirs yet), person (name, country and phone as typed, had_name … as the page showed them first), has_phone (the event asks for a
-   number, or they gave one), division_id, countries, csrf_id. #}
+   ticked, asks_for_more (the e-mail's link ticks rounds that are not theirs yet), person (name, country and phone as
+   typed, had_name … as the page showed them first), has_phone (the event asks for a number, or they gave one),
+   division_id, countries, csrf_id. #}
 
 {% set hide_comparison_launcher = true %}
 {% set title = 'guest_registration.link.title'|trans %}

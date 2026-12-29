@@ -14,7 +14,8 @@ use Doctrine\DBAL\Connection;
  * source, registration status, registered at, paid at, checked in at, organiser's note), round entries (id,
  * participant, round, pair/team), pairs/teams (id, round, name) and rounds (id, name, category, expected team size,
  * start, time zone, badge colours, table numbers off, results published at), each in id order - plus the claim policy
- * and its inputs, phone numbers where there are any, the link requests (id, status) and how each link was made (participant-linking.md §7.1). One statement.
+ * and its inputs, phone numbers where there are any, the link requests (id, status) and how each link was made
+ * (participant-linking.md §7.1). One statement.
  *
  * Official results, table numbers and qualified marks are NOT in it: they change all day on event day and travel on the
  * rounds' own topics (OfficialResultsLiveUpdates) - a page merges those by entry, not by fetching everything again.
@@ -136,7 +137,8 @@ SELECT encode(sha256(convert_to(concat_ws(E'\n',
             AND c.registration_by_round
             AND cr.registration_capacity IS NOT NULL
     ),
-    -- Phone numbers (registration.md "Phone number"): NULL (left out by concat_ws) for an event that neither asks for them nor has one
+    -- Phone numbers (registration.md "Phone number"): NULL (left out by concat_ws) for an event that neither asks for
+    -- them nor has one
     (
         SELECT '#ph' || ({$asksForPhone})::text || COALESCE(string_agg(json_build_array(cp.id, cp.phone)::text, E'\n' ORDER BY cp.id), '')
         FROM competition c

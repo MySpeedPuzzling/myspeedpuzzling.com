@@ -7,7 +7,7 @@
 #}
 {% set together = puzzle_statuses.loansTogether[lent_puzzle_id] ?? null %}
 {% if together is not null %}
-    {% set words = together.person is null ? (mine ? 'all_returned' : 'return_all') : (mine ? 'returned_by' : 'return_to') %}
+    {% set words = together.person is null ? (mine ? 'lend_borrow.box.all_returned' : 'lend_borrow.box.return_all') : (mine ? 'lend_borrow.box.returned_by' : 'lend_borrow.box.return_to') %}
     <li>
         <form action="{{ path('return_box', {lentPuzzleId: lent_puzzle_id}) }}"
               method="post"
@@ -16,7 +16,7 @@
               {%- if together.withNote > 0 %} data-turbo-confirm="{{ return_together_question(together.withNote, together.count) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ (mine ? 'organization_collection.lend.returned_button' : 'puzzle_selection.lend_borrow.return.button')|trans }}"{% endif %}>
             <input type="hidden" name="count" value="{{ together.count }}">
             <button type="submit" class="dropdown-item" data-testid="return-box">
-                {{ include('action_list/_line.html.twig', {icon: 'bi-box-arrow-in-left', label: ('lend_borrow.box.' ~ words)|trans({'%count%': together.count, '%name%': together.person})}, with_context = false) }}
+                {{ include('action_list/_line.html.twig', {icon: 'bi-box-arrow-in-left', label: words|trans({'%count%': together.count, '%name%': together.person})}, with_context = false) }}
             </button>
         </form>
     </li>

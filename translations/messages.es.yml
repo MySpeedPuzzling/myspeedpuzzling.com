@@ -1980,6 +1980,7 @@ competition_referees:
 "notifications":
   "settings": "Ajustes de notificaciones"
   "title": "Notificaciones"
+  "time_added_with_you": "%name% añadió tu resultado compartido de %puzzle%"
   "group_time_edited": "editó tu resultado compartido de"
   "group_time_edited_now": "el tiempo ahora es"
   "no_notifications": "Aquí estarán tus notificaciones. Sigue a puzzleros y sus nuevos tiempos estarán aquí."
@@ -1993,11 +1994,14 @@ competition_referees:
     "today": "Hoy"
     "this_week": "Esta semana"
     "earlier": "Anteriores"
-  "filter":
-    "label": "Qué notificaciones mostrar"
-    "all": "Todas"
-    "about_you": "Sobre ti"
-    "nothing_about_you": "Todavía no hay nada sobre ti. Aquí verás los aplausos, los comentarios y los avisos sobre tus puzzles."
+  "nothing_about_you": "Todavía no hay nada sobre ti. Aquí verás los aplausos, los comentarios y los avisos sobre tus puzzles."
+  "times":
+    "page": "Tiempos"
+    "title": "Tiempos nuevos"
+    "line": "Tiempos de la gente que sigues"
+    "new": "%number% tiempo nuevo|%number% tiempos nuevos"
+    "from": "De la gente que sigues"
+    "empty": "Todavía no hay tiempos de la gente que sigues."
   "fold":
     "puzzles": "%count% puzzle|%count% puzzles"
     "show": "%player%: ver el puzzle|%player%: ver los %count% puzzles"

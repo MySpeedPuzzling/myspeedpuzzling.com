@@ -216,13 +216,13 @@ final class PrivateProfileViewersControllerTest extends WebTestCase
         }
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
-        $browser->request('GET', '/en/notifications');
+        $browser->request('GET', '/en/notifications/times');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Jane Smith', (string) $browser->getResponse()->getContent());
 
         // Somebody who should never have got the row still learns nothing from it
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
-        $browser->request('GET', '/en/notifications');
+        $browser->request('GET', '/en/notifications/times');
         self::assertResponseIsSuccessful();
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringNotContainsString('Jane Smith', $content);
@@ -231,7 +231,7 @@ final class PrivateProfileViewersControllerTest extends WebTestCase
         // Taken off the list, the friend's old notification is masked again
         $database->executeStatement('DELETE FROM private_profile_viewer');
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
-        $browser->request('GET', '/en/notifications');
+        $browser->request('GET', '/en/notifications/times');
         self::assertStringNotContainsString('Jane Smith', (string) $browser->getResponse()->getContent());
     }
 

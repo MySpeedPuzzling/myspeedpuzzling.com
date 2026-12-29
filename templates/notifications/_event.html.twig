@@ -1,5 +1,5 @@
 {#
-    Every notification but a followed puzzler's finish: who at the left edge, one sentence, the puzzle's picture at the
+    News about the reader - every notification but a followed puzzler's finish: who at the left edge, one sentence, the puzzle's picture at the
     right (docs/features/notifications.md "The rows"). The whole row opens what it is about (row_link_controller.js on
     the link marked data-row-link-target="link"); a button only where an answer is needed.
 
@@ -391,6 +391,18 @@
         {%- endif -%}
     {%- endset -%}
     {%- set image = n.puzzleImage -%}
+    {%- set ratio = n.puzzleImageRatio -%}
+{%- elseif n.isTimeAddedWithYou -%}
+    {#- A pair/team time saved by another member - the target player is who saved it, a Hidden Puzzler as everywhere -#}
+    {%- set kind = 'time-with-you' -%}
+    {%- set who = n.targetPlayerIsPrivate ? {name: null, hidden: true} : target_who -%}
+    {%- set by = n.targetPlayerIsPrivate ? 'secret_puzzler_name'|trans|e : target_html -%}
+    {%- set about = n.puzzleIsSecret ? 'insights.rating.strips.secret'|trans|e : m.go(path('puzzle_result_detail', {timeId: n.resultTimeId}), n.puzzleName, 'modal-frame') -%}
+    {%- set text -%}
+        {{ 'notifications.time_added_with_you'|trans({'%name%': by, '%puzzle%': about})|raw }}
+        {%- if n.time is not null %}<span class="ntf-about"><span class="ntf-time">{{ n.time|puzzlingTime }}</span></span>{% endif -%}
+    {%- endset -%}
+    {%- set image = n.puzzleIsSecret ? null : n.puzzleImage -%}
     {%- set ratio = n.puzzleImageRatio -%}
 {%- elseif n.isGroupSolvingTimeEditedNotification -%}
     {#- A pair/team time the player is part of was edited - the target player is the editor -#}

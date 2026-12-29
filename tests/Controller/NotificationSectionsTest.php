@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
-use SpeedPuzzling\Web\Controller\NotificationsController;
 use SpeedPuzzling\Web\Controller\NotificationsDropdownController;
+use SpeedPuzzling\Web\Query\GetNotifications;
+use SpeedPuzzling\Web\Services\NotificationsPage;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -18,15 +18,17 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * The notifications list under its headings (docs/features/notifications.md "The headings", "Folding", "The page"): news
- * about the reader on top - new or of today -, then new finishes, then the rest by days; one puzzler's three finishes of
- * a day are one row, never a Hidden Puzzler's nor a secret puzzle's; "About you" leaves the finishes out.
+ * The two lists behind the bell under their headings (docs/features/notifications.md "Two lists", "The headings",
+ * "Folding"): news about the reader - new or of today on top, then by days - with one line for the times of the puzzlers
+ * they follow; those have a list of their own, where one puzzler's three finishes of a day are one row, never a Hidden
+ * Puzzler's nor a secret puzzle's.
  */
 final class NotificationSectionsTest extends WebTestCase
 {
     private const string READER = PlayerFixture::PLAYER_WITH_FAVORITES;
     private const string FINISH = NotificationType::SubscribedPlayerAddedTime->value;
     private const string NEWS = NotificationType::UnlistedPuzzlesFound->value;
+    private const string LINE = 'the line for the times';
 
     private KernelBrowser $browser;
 
@@ -37,7 +39,7 @@ final class NotificationSectionsTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, self::READER);
     }
 
-    public function testNewsAboutTheReaderIsOnTopThenNewFinishesThenTheDays(): void
+    public function testTheBellHasNewsAboutTheReaderAndOneLineForTheTimes(): void
     {
         $this->add(self::FINISH, minutesAgo: 1);
         $this->add(self::NEWS, minutesAgo: 60 * 24 * 40);
@@ -45,53 +47,135 @@ final class NotificationSectionsTest extends WebTestCase
         $this->add(self::FINISH, minutesAgo: 60 * 24 * 30, read: true);
         $this->add(self::NEWS, minutesAgo: 60 * 24 * 31, read: true);
 
-        self::assertSame([
-            'New for you *' => [self::NEWS],
-            'New finishes *' => [self::FINISH],
-            'This week' => [self::FINISH],
-            'Earlier' => [self::FINISH, self::NEWS],
-        ], $this->sections($this->dropdown()));
+        $list = $this->dropdown();
+        self::assertSame(['New for you *' => [self::NEWS], self::LINE => '1 new time', 'Earlier' => [self::NEWS]], $this->sections($list));
+        self::assertStringEndsWith('?since=' . $list->filter('[data-looked-at]')->attr('data-looked-at'), (string) $list->filter('.ntf-times-line')->attr('href'), 'The same look');
 
-        // Everything was seen: today's finish is today's, last month's news goes to its days
+        // Everything was seen: the line still leads to the older ones, without a number or a mark
         $this->seenFiveMinutesAgo();
+        $page = $this->page();
+        self::assertSame([self::LINE => 'Times from people you follow', 'Earlier' => [self::NEWS, self::NEWS]], $this->sections($page));
+        $line = $page->filter('.ntf-times-line');
+        self::assertSame('/en/notifications/times', $line->attr('href'));
+        self::assertNull($line->attr('data-new'));
+        self::assertCount(0, $page->filter('.ntf-times .ntf-heading, .ntf-times .is-new, .ntf-times .lb-avatar'));
+
         self::assertSame([
             'Today' => [self::FINISH],
             'This week' => [self::FINISH],
-            'Earlier' => [self::FINISH, self::NEWS, self::NEWS],
-        ], $this->sections($this->page()));
+            'Earlier' => [self::FINISH],
+        ], $this->sections($this->times()));
+    }
+
+    public function testWhatTheBellHasMarkedReadIsStillNewBehindItsLine(): void
+    {
+        $this->add(self::FINISH, minutesAgo: 1);
+        $this->add(self::FINISH, minutesAgo: 60 * 24 * 3, read: true);
+
+        // From the page the sitting knows it, from the dropdown its address
+        $this->page();
+        self::assertSame(['New finishes *' => [self::FINISH], 'This week' => [self::FINISH]], $this->sections($this->times()));
+
+        $this->seenFiveMinutesAgo();
+        $this->browser->getCookieJar()->clear();
+        TestingLogin::asPlayer($this->browser, self::READER);
+        $this->add(self::FINISH, minutesAgo: 0);
+        $address = $this->dropdown()->filter('.ntf-times-line')->attr('href');
+        self::assertNotNull($address);
+        self::assertSame(['New finishes *' => [self::FINISH], 'Today' => [self::FINISH], 'This week' => [self::FINISH]], $this->sections($this->browser->request('GET', $address)));
+    }
+
+    public function testWithTimesOnlyTheBellSaysThatNothingIsAboutTheReader(): void
+    {
+        $this->add(self::FINISH, minutesAgo: 1);
+
+        foreach ([[$this->dropdown(), 'bell-nothing-about-you'], [$this->page(), 'notifications-nothing-about-you']] as [$list, $testId]) {
+            self::assertCount(1, $list->filter("[data-testid=\"{$testId}\"]"));
+            self::assertSame([self::LINE], array_keys($this->sections($list)));
+        }
+
+        $this->db()->executeStatement('DELETE FROM notification WHERE player_id = :reader', ['reader' => self::READER]);
+        self::assertCount(0, $this->page()->filter('.ntf-times'), 'Nothing to lead to');
+        self::assertCount(0, $this->dropdown()->filter('.ntf-times'));
+
+        // With news about the reader "Show all" stays (_notifications.scss)
+        $this->add(self::FINISH, minutesAgo: 1);
+        self::assertCount(1, $this->dropdown()->filter('.ntf-times-alone'));
+        $this->add(self::NEWS, minutesAgo: 1);
+        self::assertCount(0, $this->dropdown()->filter('.ntf-times-alone'));
+    }
+
+    public function testTheLineCountsUpToTheCapAndShowsThreeFaces(): void
+    {
+        foreach ([PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_ADMIN] as $minutesAgo => $player) {
+            $this->add(self::FINISH, $minutesAgo, time: $this->timesOf($player, 1)[0]);
+        }
+        self::assertSame('3 new times', $this->sections($this->page())[self::LINE] ?? null);
+        self::assertCount(3, $this->page()->filter('.ntf-times-who .lb-avatar'));
+
+        for ($i = 0; $i < GetNotifications::BADGE_CAP; $i++) {
+            $this->add(self::FINISH, minutesAgo: 5);
+        }
+        self::assertSame('99+ new times', $this->sections($this->page())[self::LINE] ?? null);
+    }
+
+    /** Who hides themselves has no face there, and somebody blocked is not even counted */
+    public function testTheLineShowsNoHiddenPuzzlerAndCountsNobodyBlocked(): void
+    {
+        $this->db()->executeStatement('DELETE FROM private_profile_viewer');
+        $this->db()->executeStatement('UPDATE player SET is_private = true, name = :name WHERE id = :id', ['name' => 'Quiet Iris', 'id' => PlayerFixture::PLAYER_REGULAR]);
+        $this->add(self::FINISH, minutesAgo: 1, time: $this->timesOf(PlayerFixture::PLAYER_REGULAR, 1)[0]);
+        $this->add(self::FINISH, minutesAgo: 2, time: $this->timesOf(PlayerFixture::PLAYER_WITH_STRIPE, 1)[0]);
+
+        $line = $this->page()->filter('.ntf-times');
+        self::assertStringContainsString('2 new times', $line->text());
+        self::assertCount(1, $line->filter('.lb-avatar'));
+        self::assertStringNotContainsString('Quiet Iris', $line->outerHtml());
+
+        $this->db()->executeStatement(
+            'INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at) VALUES (:id, :reader, :blocked, ' . TestClock::SQL_NOW . ')',
+            ['id' => Uuid::uuid7()->toString(), 'reader' => self::READER, 'blocked' => PlayerFixture::PLAYER_WITH_STRIPE],
+        );
+        $line = $this->page()->filter('.ntf-times');
+        self::assertStringContainsString('1 new time', $line->text());
+        self::assertCount(0, $line->filter('.lb-avatar'));
+        self::assertCount(1, $this->times()->filter('.ntf-row'));
     }
 
     public function testTodaysNewsKeepsItsPlaceAfterItWasSeen(): void
     {
         $this->add(self::NEWS, minutesAgo: 0, read: true);
+        $this->add(self::NEWS, minutesAgo: 60 * 24 * 40, read: true);
         $this->add(self::FINISH, minutesAgo: 0, read: true);
 
-        self::assertSame(['For you' => [self::NEWS], 'Today' => [self::FINISH]], $this->sections($this->page()));
-        self::assertSame(['Today' => [self::NEWS]], $this->sections($this->page('?filter=you')), 'Everything is for you there');
+        self::assertSame(['For you' => [self::NEWS], self::LINE => 'Times from people you follow', 'Earlier' => [self::NEWS]], $this->sections($this->page()));
     }
 
-    public function testNewsComesBeforeFinishesWhateverTheirNumber(): void
+    public function testShowMoreGoesOnInTheListItStandsIn(): void
     {
-        for ($i = 0; $i <= NotificationsController::PAGE_SIZE; $i++) {
+        for ($i = 0; $i <= NotificationsPage::PAGE_SIZE; $i++) {
             $this->add(self::FINISH, minutesAgo: 60 * 24 * $i);
+            $this->add(self::NEWS, minutesAgo: 60 * 24 * $i);
         }
-        $this->add(self::NEWS, minutesAgo: 60 * 24 * 60);
 
-        $page = $this->page();
-        self::assertSame('New for you *', array_key_first($this->sections($page)));
+        foreach (['/en/notifications' => self::NEWS, '/en/notifications/times' => self::FINISH] as $address => $type) {
+            $page = $this->browser->request('GET', $address);
+            self::assertCount(NotificationsPage::PAGE_SIZE, $page->filter('.ntf-row'));
 
-        // "Show more" goes on in the section of the page before - no second heading over it
-        $more = $page->filter('.ntf-page-more a')->attr('href');
-        self::assertNotNull($more);
-        $next = $this->browser->request('GET', $more, server: ['HTTP_TURBO_FRAME' => 'notifications-from-' . NotificationsController::PAGE_SIZE]);
-        self::assertSame(['' => [self::FINISH, self::FINISH]], $this->sections($next));
-        self::assertCount(1, $next->filter('.ntf-section.is-continued'));
+            // It goes on in the section of the page before - no second heading over it, and no second line
+            $more = $page->filter('.ntf-page-more a')->attr('href');
+            self::assertNotNull($more);
+            self::assertStringStartsWith($address . '?', $more);
+            $next = $this->browser->request('GET', $more, server: ['HTTP_TURBO_FRAME' => 'notifications-from-' . NotificationsPage::PAGE_SIZE]);
+            self::assertSame(['' => [$type]], $this->sections($next));
+            self::assertCount(1, $next->filter('.ntf-section.is-continued'));
+        }
     }
 
     public function testShowMoreGoesOnInTheSameOrderHoursLater(): void
     {
-        for ($i = 0; $i <= NotificationsController::PAGE_SIZE; $i++) {
-            $this->add(self::FINISH, minutesAgo: 60 * 24 * ($i + 2));
+        for ($i = 0; $i <= NotificationsPage::PAGE_SIZE; $i++) {
+            $this->add(self::NEWS, minutesAgo: 60 * 24 * ($i + 2));
         }
         $this->add(self::NEWS, minutesAgo: 60 * 24 * 60);
         $this->add(self::NEWS, minutesAgo: 0, read: true);
@@ -108,72 +192,29 @@ final class NotificationSectionsTest extends WebTestCase
 
         $next = $this->browser->request(
             'GET',
-            '/en/notifications?offset=' . NotificationsController::PAGE_SIZE . '&since=' . $look->getTimestamp(),
-            server: ['HTTP_TURBO_FRAME' => 'notifications-from-' . NotificationsController::PAGE_SIZE],
+            '/en/notifications?offset=' . NotificationsPage::PAGE_SIZE . '&since=' . $look->getTimestamp(),
+            server: ['HTTP_TURBO_FRAME' => 'notifications-from-' . NotificationsPage::PAGE_SIZE],
         );
 
-        // The page before had both news and 28 of the 31 finishes
-        self::assertSame(['' => [self::FINISH, self::FINISH, self::FINISH]], $this->sections($next));
+        // The page before had 30 of the 33: all but one were new, that one of the look's day
+        self::assertSame(['' => [self::NEWS, self::NEWS, self::NEWS]], $this->sections($next));
     }
 
-    /**
-     * @return iterable<string, array{int}>
-     */
-    public static function provideNewsOfTheDay(): iterable
-    {
-        yield 'as many as are shown' => [NotificationsDropdownController::SIZE];
-        yield 'more than are read' => [NotificationsDropdownController::READ + 1];
-    }
-
-    #[DataProvider('provideNewsOfTheDay')]
-    public function testTheDotNeverOpensAListWithoutANewFinish(int $news): void
-    {
-        for ($i = 0; $i < $news; $i++) {
-            $this->add(self::NEWS, minutesAgo: 0, read: true);
-        }
-        $this->add(self::FINISH, minutesAgo: 1);
-
-        $sections = $this->sections($this->dropdown());
-        self::assertSame(['For you', 'New finishes *'], array_keys($sections));
-        self::assertCount(NotificationsDropdownController::SIZE - 1, $sections['For you']);
-    }
-
-    /**
-     * The last row that was read is older news about the reader: the new finishes are in the list already (2026-12-17,
-     * every new finish was there twice)
-     */
-    public function testANewFinishIsThereOnceWhenOlderNewsEndsTheList(): void
-    {
-        $this->add(self::FINISH, minutesAgo: 1);
-        for ($day = 1; $day <= NotificationsDropdownController::READ - 2; $day++) {
-            $this->add(self::FINISH, minutesAgo: 60 * 24 * $day, read: true);
-        }
-        $this->add(self::NEWS, minutesAgo: 60 * 24 * NotificationsDropdownController::READ, read: true);
-
-        self::assertSame([self::FINISH], $this->sections($this->dropdown())['New finishes *'] ?? null);
-    }
-
-    public function testAboutYouSaysThatMoreOfItIsNewThanThePageHolds(): void
-    {
-        for ($i = 0; $i <= NotificationsController::PAGE_SIZE; $i++) {
-            $this->add(self::NEWS, minutesAgo: $i);
-        }
-
-        self::assertStringStartsWith(NotificationsController::PAGE_SIZE . '+', $this->page()->filter('.ntf-filter .label-count--unread')->text());
-    }
-
-    public function testAboutYouLeavesTheFinishesUnread(): void
+    public function testTheListOfTimesMarksOnlyThemRead(): void
     {
         $this->add(self::FINISH, minutesAgo: 1);
         $this->add(self::NEWS, minutesAgo: 2);
 
-        $you = $this->page('?filter=you');
-        self::assertNotNull($you->filter('#notifications-unread-count')->attr('data-finishes'), 'The dot stays');
-        self::assertSame('0', $you->filter('#notifications-unread-count')->attr('value'));
+        $times = $this->times();
+        self::assertSame(['New finishes *' => [self::FINISH]], $this->sections($times));
+        self::assertSame('Times', $times->filter('h1')->text(), 'True also when nothing in it is new');
+        self::assertNull($times->filter('#notifications-unread-count')->attr('data-finishes'));
+        self::assertSame('1', $times->filter('#notifications-unread-count')->attr('value'), 'The number stays');
         self::assertSame(
-            [self::FINISH],
+            [self::NEWS],
             $this->db()->fetchFirstColumn('SELECT type FROM notification WHERE player_id = :reader AND read_at IS NULL', ['reader' => self::READER]),
         );
+        self::assertCount(1, $times->filter('.web-back a[href="/en/notifications"]'));
     }
 
     public function testThreeFinishesOfOneDayAreOneRowAndTwoStayTwo(): void
@@ -184,7 +225,7 @@ final class NotificationSectionsTest extends WebTestCase
             $this->add(self::FINISH, minutesAgo: 0, time: $time);
         }
 
-        $list = $this->dropdown();
+        $list = $this->times();
         $rows = $list->filter('.ntf-row');
         self::assertCount(3, $rows);
         $fold = $list->filter('.ntf-fold');
@@ -199,7 +240,7 @@ final class NotificationSectionsTest extends WebTestCase
         self::assertCount(3, $fold->filter('.ntf-fold-row'));
         foreach ($john as $time) {
             self::assertCount(1, $fold->filter(".ntf-fold-row a[href=\"/en/result/{$time}\"]"));
-            self::assertCount(1, $fold->filter("#sc-bell-{$time}"));
+            self::assertCount(1, $fold->filter("#sc-notifications-{$time}"));
         }
     }
 
@@ -209,7 +250,7 @@ final class NotificationSectionsTest extends WebTestCase
             $this->add(self::FINISH, minutesAgo: 60 * 24 * ($i % 2), time: $time);
         }
 
-        self::assertCount(0, $this->dropdown()->filter('.ntf-fold'));
+        self::assertCount(0, $this->times()->filter('.ntf-fold'));
     }
 
     public function testAHiddenPuzzlersAndASecretPuzzlesFinishesAreNeverFolded(): void
@@ -220,7 +261,7 @@ final class NotificationSectionsTest extends WebTestCase
         }
 
         $this->db()->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
-        $list = $this->dropdown();
+        $list = $this->times();
         self::assertCount(0, $list->filter('.ntf-fold'), 'It would say that the three are one person');
         self::assertCount(3, $list->filter('.ntf-row'));
 
@@ -229,7 +270,7 @@ final class NotificationSectionsTest extends WebTestCase
             'UPDATE puzzle SET hide_until = ' . TestClock::SQL_NOW . " + INTERVAL '1 day' WHERE id = (SELECT puzzle_id FROM puzzle_solving_time WHERE id = :time)",
             ['time' => $times[0]],
         );
-        self::assertCount(0, $this->dropdown()->filter('.ntf-fold'), 'Two are left to name');
+        self::assertCount(0, $this->times()->filter('.ntf-fold'), 'Two are left to name');
     }
 
     public function testTheDropdownSaysHowMuchMoreIsNew(): void
@@ -237,6 +278,8 @@ final class NotificationSectionsTest extends WebTestCase
         for ($i = 0; $i < NotificationsDropdownController::SIZE + 14; $i++) {
             $this->add(self::NEWS, minutesAgo: $i);
         }
+
+        $this->add(self::FINISH, minutesAgo: 1);
 
         $list = $this->dropdown();
         self::assertCount(NotificationsDropdownController::SIZE, $list->filter('.ntf-row'));
@@ -246,7 +289,7 @@ final class NotificationSectionsTest extends WebTestCase
         self::assertNotNull($all);
 
         // ... and the page shows the same look: all of it still new, though it is read
-        self::assertSame(['New for you *'], array_keys($this->sections($this->browser->request('GET', $all))));
+        self::assertSame(['New for you *', self::LINE], array_keys($this->sections($this->browser->request('GET', $all))));
 
         // "Show new" goes on with the look, a new opening has nothing new
         self::assertSame('Show all, 14 more new', $this->dropdown('?since=' . $look->attr('data-looked-at'))->filter('[data-looked-at]')->attr('data-all'));
@@ -254,33 +297,10 @@ final class NotificationSectionsTest extends WebTestCase
         self::assertSame('Show all', $this->dropdown()->filter('[data-looked-at]')->attr('data-all'));
     }
 
-    public function testAboutYouLeavesTheFinishesOutAndKeepsTheLook(): void
-    {
-        $this->add(self::FINISH, minutesAgo: 1);
-        $this->add(self::NEWS, minutesAgo: 2);
-
-        $all = $this->page();
-        self::assertSame(['All', 'About you 1 New'], $all->filter('nav.seg-switch.ntf-filter > a[data-turbo-action="replace"][rel="nofollow"]')->each(static fn (Crawler $option): string => $option->text()));
-        self::assertSame('All', $all->filter('.ntf-filter [aria-current="page"]')->text());
-        $aboutYou = $all->filter('.ntf-filter > a')->last();
-
-        $you = $this->browser->request('GET', (string) $aboutYou->attr('href'));
-        self::assertSame(['New for you *' => [self::NEWS]], $this->sections($you), 'Still new: the same look');
-        self::assertStringStartsWith('About you', $you->filter('.ntf-filter [aria-current="page"]')->text());
-
-        $this->db()->executeStatement('DELETE FROM notification WHERE player_id = :reader AND type = :news', ['reader' => self::READER, 'news' => self::NEWS]);
-        $nothing = $this->page('?filter=you');
-        self::assertCount(1, $nothing->filter('[data-testid="notifications-empty-filter"]'));
-        self::assertCount(2, $nothing->filter('.ntf-filter > a'), 'The way back');
-
-        $this->db()->executeStatement('DELETE FROM notification WHERE player_id = :reader', ['reader' => self::READER]);
-        self::assertCount(0, $this->page()->filter('.ntf-filter'), 'Nothing to filter');
-    }
-
     /**
-     * Heading (* = about something new) => the types of its rows
+     * Heading (* = about something new) => the types of its rows; the line for the times under LINE with its words
      *
-     * @return array<string, list<string>>
+     * @return array<string, list<string>|string>
      */
     private function sections(Crawler $list): array
     {
@@ -289,6 +309,13 @@ final class NotificationSectionsTest extends WebTestCase
 
         foreach ($list->filter('.ntf-section') as $node) {
             $section = new Crawler($node);
+
+            if ($section->filter('.ntf-times-line')->count() === 1) {
+                $sections[self::LINE] = $section->filter('.ntf-times-words b')->text();
+
+                continue;
+            }
+
             $heading = $section->filter('.ntf-heading');
             $name = $heading->count() === 0 ? '' : $heading->text() . (str_contains((string) $heading->attr('class'), 'is-new') ? ' *' : '');
             $sections[$name] = $section->filter('.ntf-row')->each(static fn (Crawler $row): string => $row->attr('data-type') ?? self::FINISH);
@@ -308,6 +335,14 @@ final class NotificationSectionsTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         return $list;
+    }
+
+    private function times(): Crawler
+    {
+        $page = $this->browser->request('GET', '/en/notifications/times');
+        self::assertResponseIsSuccessful();
+
+        return $page;
     }
 
     private function page(string $query = ''): Crawler

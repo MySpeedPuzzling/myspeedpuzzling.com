@@ -90,12 +90,17 @@ readonly final class NotifyWhenPuzzleSolved
             return;
         }
 
-        $this->notificationRepository->addForSolvingTime(
-            $subscribedPlayerIds,
-            NotificationType::SubscribedPlayerAddedTime,
-            $solvingTime->id,
-            $this->clock->now(),
-        );
+        $members = array_values(array_intersect($subscribedPlayerIds, $solvingTime->memberPlayerIds()));
+        $now = $this->clock->now();
+
+        foreach (
+            [
+                [NotificationType::TimeAddedWithYou, $members],
+                [NotificationType::SubscribedPlayerAddedTime, array_values(array_diff($subscribedPlayerIds, $members))],
+            ] as [$type, $playerIds]
+        ) {
+            $this->notificationRepository->addForSolvingTime($playerIds, $type, $solvingTime->id, $now);
+        }
 
         // Their bell rows went in with SQL, past NotificationCreated - the phones of those who turned it on are asked
         // for here (docs/features/mobile-apps/push-notifications.md)

@@ -2492,6 +2492,7 @@ feedback:
 notifications:
     settings: "Notification settings"
     title: "Notifications"
+    time_added_with_you: "%name% added your shared result for %puzzle%"
     group_time_edited: "edited your shared result for"
     group_time_edited_now: "the time is now"
     no_notifications: "Your notifications will be here. Follow puzzlers to see their new times here."
@@ -2505,11 +2506,14 @@ notifications:
         today: "Today"
         this_week: "This week"
         earlier: "Earlier"
-    filter:
-        label: "Which notifications to show"
-        all: "All"
-        about_you: "About you"
-        nothing_about_you: "Nothing about you yet. Applause, comments and messages about your puzzling will be here."
+    nothing_about_you: "Nothing about you yet. Applause, comments and messages about your puzzling will be here."
+    times:
+        page: "Times"
+        title: "New times"
+        line: "Times from people you follow"
+        new: "%number% new time|%number% new times"
+        from: "From people you follow"
+        empty: "No times from people you follow yet."
     fold:
         puzzles: "%count% puzzle|%count% puzzles"
         show: "%player%: show the puzzle|%player%: show all %count% puzzles"

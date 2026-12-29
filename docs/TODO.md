@@ -52,6 +52,13 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Letters twice as large on a phone: a window's buttons over the whole width, one under the other, as with normal letters. Every
       window with a form's end in its foot (`form/_end.html.twig`).
 
+## The bell: news first, one line for the times (`docs/features/notifications.md` "Two lists", 2026-12-28)
+- [ ] A pair or team partner who follows nobody in the result is not told that a time was added with them - who is told did
+      not change here.
+- [ ] Walk in the iPhone app (Android done 2026-12-29): tap the line, then Back - the list stands at the same height, the dot is
+      gone, nothing jumps; also with a long list, where the line stands far down.
+- [ ] Later step, not decided: those times only in Home. Needs first how often the line and its page are opened.
+
 ## Add form - Back finds what was typed (`.claude/rules/features/add-form.md` "Back keeps what was typed", 2026-12-27)
 
 - [ ] The edit form ("Edit result", "Edit hidden result") does not have it: its templates carry no `data-form-set-aside`. Before

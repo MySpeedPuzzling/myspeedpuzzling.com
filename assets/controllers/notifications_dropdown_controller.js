@@ -215,19 +215,13 @@ export default class extends Controller {
             row.removeAttribute('data-new');
             row.querySelector('[data-new-word]')?.remove();
         });
-        // "New for you" is "For you" from now on, "New finishes" is the day of its newest one
+        // The line for the followed puzzlers' times says only where it leads (notifications/_times_line.html.twig)
+        this.frameTarget.querySelectorAll('[data-only-new]').forEach((element) => element.remove());
+        // "New for you" is "For you" from now on
         this.frameTarget.querySelectorAll('[data-new-heading]').forEach((heading) => {
             heading.textContent = heading.dataset.newHeading;
             heading.classList.remove('is-new');
             heading.removeAttribute('data-new-heading');
-        });
-        // ... and the same day is not said twice
-        let before = null;
-        this.frameTarget.querySelectorAll('.ntf-heading').forEach((heading) => {
-            if (heading.textContent === before) {
-                heading.remove();
-            }
-            before = heading.textContent;
         });
     }
 

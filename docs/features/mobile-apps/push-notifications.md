@@ -18,7 +18,7 @@ and its body is the message text, like any messenger (no "says:").
 | `together` | partner finder, guest links, pair/team renamed, group time edited | on |
 | `events` | official results, event result claims, participant linking, spreadsheet imports, unlisted puzzles found, "Your time-lapse is ready" (`OnlineTimelapseReady`) | on |
 | `catalogue` | change/merge request decided, moderator role / invitation | on |
-| `followed` | "a puzzler you follow added a time" (`SubscribedPlayerAddedTime`, 99.7 % of all notifications) | **off** |
+| `followed` | "a puzzler you follow added a time" (`SubscribedPlayerAddedTime`, 99.7 % of all notifications; opens the list of times) and "added your shared result" for a partner who follows them (`TimeAddedWithYou`, the same words and switch; opens the bell) | **off** |
 
 The switches live in the "On this phone" section of **Notification settings** (`push_notification_settings`,
 `/en/notification-settings` since 2026-12-12 - the old `/en/push-notifications` answers 301; reached from the ⚙ on the

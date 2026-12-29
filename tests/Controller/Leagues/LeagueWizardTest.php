@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Leagues;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Count\BestNCountPolicy;
+use SpeedPuzzling\Web\Services\Leagues\Rules\Scoring\PointsFieldSizeScoring;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Scoring\PointsTableScoring;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
@@ -285,6 +286,24 @@ final class LeagueWizardTest extends WebTestCase
         self::assertSame('whole', $this->browser->request('GET', $scoring)->filter('[data-league-wizard-division-points] input:checked')->attr('value'));
         $this->post($scoring, $answers);
         self::assertArrayNotHasKey('pointsFrom', $this->rules($leagueId));
+
+        // Lists of each division's own (typed on the settings page) can stay; another way to score by place, with "own"
+        // still ticked, saves and drops them as the settings page does - never a refusal
+        $this->database->executeStatement(
+            "UPDATE league SET rules = rules || jsonb_build_object('scoring', CAST('{\"key\": \"points_table\", \"params\": {\"table\": [5, 3]}}' AS jsonb), 'divisionScoring', (SELECT jsonb_object_agg(id, CAST('{\"table\": [9, 7]}' AS jsonb)) FROM league_division WHERE league_id = :id)) WHERE id = :id",
+            ['id' => $leagueId],
+        );
+        $own = $this->browser->request('GET', $scoring);
+        self::assertSame(['same', 'own', 'whole'], $own->filter('[data-league-wizard-division-points] input')->each(static fn (Crawler $radio): string => (string) $radio->attr('value')));
+        $ownAnswers = $this->values($own, 'form[data-league-wizard-scoring]');
+        $this->post($scoring, $ownAnswers);
+        self::assertResponseRedirects('/en/league-wizard/' . $leagueId . '/puzzles');
+        self::assertCount(2, $this->rules($leagueId)['divisionScoring'] ?? []);
+        $this->post($scoring, $this->fill($ownAnswers, ['scoring' => PointsFieldSizeScoring::KEY]));
+        self::assertResponseRedirects('/en/league-wizard/' . $leagueId . '/puzzles');
+        self::assertSame(PointsFieldSizeScoring::KEY, $this->rules($leagueId)['scoring']['key']);
+        self::assertArrayNotHasKey('divisionScoring', $this->rules($leagueId));
+        $this->post($scoring, $answers);
 
         // 4. A pool of 6 puzzles the teams rotate through, in both groups
         $puzzles = '/en/league-wizard/' . $leagueId . '/puzzles';
@@ -1209,7 +1228,7 @@ SQL, ['player' => self::ORGANISER]);
     }
 
     /**
-     * @return array{scoring: array{key: string}, count: array{key: string, params: array<string, mixed>}, penaltySecondsPerPiece: int, pointsFrom?: string}
+     * @return array{scoring: array{key: string}, count: array{key: string, params: array<string, mixed>}, penaltySecondsPerPiece: int, pointsFrom?: string, divisionScoring?: array<string, mixed>}
      */
     private function rules(string $leagueId): array
     {
@@ -1218,7 +1237,7 @@ SQL, ['player' => self::ORGANISER]);
         $rules = json_decode($json, true);
         self::assertIsArray($rules);
 
-        /** @var array{scoring: array{key: string}, count: array{key: string, params: array<string, mixed>}, penaltySecondsPerPiece: int, pointsFrom?: string} $rules */
+        /** @var array{scoring: array{key: string}, count: array{key: string, params: array<string, mixed>}, penaltySecondsPerPiece: int, pointsFrom?: string, divisionScoring?: array<string, mixed>} $rules */
         return $rules;
     }
 

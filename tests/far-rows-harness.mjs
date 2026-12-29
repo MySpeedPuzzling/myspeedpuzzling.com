@@ -97,7 +97,7 @@ const data = () => ({
     boxes: box === null ? [] : [[box.id, box.name, `${box.name}\n`, box.puzzles.map((id) => puzzles.findIndex(({ number }) => number === numberOf(id)))]],
 });
 
-const row = ({ number, name, pieces, brand, solved }) => `<div class="col-12" id="library-collection-${idOf(number)}" data-collection-filter-target="item" data-puzzle-id="${idOf(number)}" data-pieces-count="${pieces}" data-search="${name}\n${BRANDS[brand].toLowerCase()}\n" data-manufacturer="${BRANDS[brand]}" data-brand="${BRANDS[brand].toLowerCase()}" data-solved="${solved}" data-name="${name}" data-ean=""><input type="checkbox" value="${idOf(number)}" data-collection-selection-target="checkbox" data-action="click->collection-selection#toggle"><a href="#" class="puzzle-row-name">${name}</a><ul data-lines="0 ${number % 2 + 1}"></ul></div>`;
+const row = ({ number, name, pieces, brand, solved, mark = '' }) => `<div class="col-12" id="library-collection-${idOf(number)}" data-collection-filter-target="item" data-puzzle-id="${idOf(number)}" data-pieces-count="${pieces}" data-search="${name}\n${BRANDS[brand].toLowerCase()}\n" data-manufacturer="${BRANDS[brand]}" data-brand="${BRANDS[brand].toLowerCase()}" data-solved="${solved}" data-name="${name}" data-ean=""><input type="checkbox" value="${idOf(number)}" data-collection-selection-target="checkbox" data-action="click->collection-selection#toggle"><a href="#" class="puzzle-row-name">${name}</a><span class="puzzle-row-mark puzzle-mark-${idOf(number)}">${mark}</span><ul data-lines="0 ${number % 2 + 1}"></ul></div>`;
 const boxCard = () => `<div class="collection-box" data-collection-filter-target="box" data-box-id="${box.id}" data-name="${box.name}" data-search="${box.name}\n" data-box-puzzles='${JSON.stringify(box.puzzles)}'><button type="button" class="opens" data-action="collection-filter#toggleBox">Show one by one</button></div>`;
 // Two answers number the same lines in another way, and write a token in another way
 const menuLines = (lines) => `<template id="row-menu-lines" data-close="Close">${lines.map((line) => `<li><form><input type="hidden" name="_token" value="${Math.random()}">${line}</form></li>`).join('')}</template>`;
@@ -114,7 +114,7 @@ globalThis.fetch = window.fetch = async (address, { signal }) => {
     await pause(answers.takes ?? 1);
     onTheWay--;
 
-    if (signal.aborted) throw new DOMException('aborted', 'AbortError');
+    if (signal?.aborted) throw new DOMException('aborted', 'AbortError');
     if (said === 'offline') throw new TypeError('Failed to fetch');
     if (said !== 200) return { ...HTML, ok: false, status: said };
 
@@ -395,6 +395,108 @@ const scenarios = {
         await settle();
 
         return { asked: asked.length, rows: span(here()) };
+    },
+
+    // Streams that only say how a puzzle looks, for a row that was in the page a moment ago: the row comes anew, and the
+    // filters know what the streams did not say
+    async looks() {
+        const results = {};
+
+        for (const [name, targets] of Object.entries({
+            mark: ['.puzzle-mark-'],
+            statuses: ['.puzzle-toggles-', '.puzzle-pills-', '.puzzle-card-switches-'],
+            menu: ['.puzzle-dropdown-actions-', '.more-menu .puzzle-dropdown-actions-'],
+            chip: ['.qa-chip-label-'],
+        })) {
+            makeList(400);
+            await page();
+            await settle();
+            type('puzzle 0003');
+            await settle();
+            asked = [];
+            Object.assign(puzzles[4], { solved: 1, mark: 'solved' });
+            for (const start of targets) await stream(`<turbo-stream action="replace" targets="${start}${idOf(5)}"><template></template></turbo-stream>`);
+            await pause(150);
+            await settle();
+            const data = asked.filter((one) => one === 'data').length;
+            // Before the row is there again: only the list can have said it
+            answers.rows = () => 'offline';
+            pick('1');
+            type('');
+            const { count } = state();
+            pick('');
+            await settle();
+            answers.rows = () => 200;
+            asked = [];
+            application.getControllerForElementAndIdentifier($('[data-controller]'), 'collection-filter').askAgain();
+            await settle();
+            results[name] = { data, count, fetched: asked.flatMap(({ ids }) => ids), mark: $(`.puzzle-mark-${idOf(5)}`).textContent, position: here().indexOf(5) };
+        }
+
+        return results;
+    },
+
+    // The list asked for once more: rows, ticks, opened rows and what is chosen stay; without an answer nothing is said
+    async renewal() {
+        makeList(400, true);
+        await page();
+        await settle();
+        click('.opens');
+        click('#more');
+        await settle();
+        $(`input[value="${idOf(9)}"]`).click();
+        const card = $(`#library-collection-${idOf(9)}`);
+        const before = { ...state(), order: here().join() };
+        const look = (number) => `<turbo-stream action="update" targets=".puzzle-mark-${idOf(number)}"><template></template></turbo-stream>`;
+        answers.data = () => 'offline';
+        await stream(look(300));
+        await pause(150);
+        await settle();
+        const failed = { ...state(), order: here().join() };
+        answers.data = () => 200;
+        // Any stream makes up for it; another device took one off
+        puzzles = puzzles.filter(({ number }) => number !== 10);
+        await stream('<turbo-stream action="append" target="toasts"><template></template></turbo-stream>');
+        await pause(150);
+        await settle();
+
+        return { before, failed, after: { ...state(), has10: here().includes(10), sameCard: card.isConnected, ticked: selected(), boxIsOpen: here().slice(0, 4) } };
+    },
+
+    // "Remove from …" answered while its row was not in the page any more: Undo has no card to bring back, the page is loaded
+    // again (turbo-stream-actions.js `put_back`)
+    async undoWithoutCard() {
+        makeList(400);
+        await page();
+        await settle();
+        const card = `library-collection-${idOf(5)}`;
+        type('puzzle 0003');
+        await settle();
+        await stream(`<turbo-stream action="take_off" target="${card}"><template></template></turbo-stream>`, () => takeOff(card));
+        type('');
+        await settle();
+
+        return { has: here().includes(5), count: state().count, isPutBack: putBack(card) };
+    },
+
+    // The second before the grey shapes begins anew with "Try again"
+    async lateShapes() {
+        makeList(400);
+        await page();
+        await settle();
+        answers.rows = () => 'offline';
+        answers.takes = 300;
+        type('puzzle 0003');
+        await settle();
+        const failed = state().waits;
+        answers.rows = () => 200;
+        answers.takes = 1100;
+        application.getControllerForElementAndIdentifier($('[data-controller]'), 'collection-filter').askAgain();
+        await pause(900);
+        const again = { rowsHidden: part('rows').hidden, now: part('waits').classList.contains('ls-now') };
+        await settle();
+
+        return { failed, again, after: here() };
     },
 
     async box() {

@@ -75,6 +75,11 @@ words above the list are the same code as on a page with every row (`collection_
   ticks. Any address with `part` is `noindex`, its canonical address is the collection's.
 - **A change** (moved, lent, taken off, Undo) is read from the page or, for a row that is not in it, from the stream itself. An answer
   that was on its way meanwhile is asked for once more.
+- **An answer that says only how a puzzle looks** (its mark, its switches, its ⋯ menu: `targets=".puzzle-…-<puzzle id>"`) does not say
+  "lent" or "solved": a row that was put aside is thrown away and fetched anew, and the list is asked for once more in the background.
+  Rows, ticks and open boxes stay; when it does not come nothing is said and the next change tries again.
+- **Undo** exists for one row ("Remove from …"). Its card comes back at its place; without the card (a search was typed before the
+  answer came) the page is loaded again. Moving ticked puzzles has no Undo; lending them or marking them as solved loads the page again.
 - **"Display"** is part of the rows' address: rows that come later are drawn like those that are there, also when it was changed in
   another window since.
 - **Back** has the page as high as it was before its rows are there, then as many rows as were open.

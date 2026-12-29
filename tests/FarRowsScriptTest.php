@@ -111,6 +111,48 @@ final class FarRowsScriptTest extends TestCase
         self::assertSame(['asked' => 2, 'rows' => '1..100 (100)'], $this->scenario('changedMeanwhile'));
     }
 
+    public function testAStreamThatSaysOnlyHowAPuzzleLooks(): void
+    {
+        $facts = $this->scenario('looks');
+
+        foreach (['mark', 'statuses', 'menu'] as $stream) {
+            self::assertSame([5], self::at($facts, $stream, 'fetched'), "{$stream}: a row that was put aside does not come back as it was.");
+            self::assertSame(['solved', 4], [self::at($facts, $stream, 'mark'), self::at($facts, $stream, 'position')], $stream);
+            // The streams of one answer ask once, and the filter knows it before the row is there
+            self::assertSame([1, '135 puzzles'], [self::at($facts, $stream, 'data'), self::at($facts, $stream, 'count')], $stream);
+        }
+
+        self::assertSame([0, []], [self::at($facts, 'chip', 'data'), self::at($facts, 'chip', 'fetched')], 'Nothing the list says.');
+
+        foreach (['_row_mark_stream', '_status_toggles_stream', '_dropdown_actions_stream'] as $template) {
+            preg_match_all('/<turbo-stream [^>]*targets="([^"]+)"/', (string) file_get_contents(__DIR__ . "/../templates/puzzle/{$template}.html.twig"), $streams);
+            self::assertNotSame([], $streams[1], $template);
+
+            foreach ($streams[1] as $targets) {
+                self::assertMatchesRegularExpression('/\.puzzle-[a-z-]+-\{\{ puzzle_id }}$/', $targets, 'The name far_rows.js knows a puzzle by.');
+            }
+        }
+    }
+
+    public function testTheListIsAskedForOnceMoreWithoutAnybodyNoticing(): void
+    {
+        $facts = $this->scenario('renewal');
+
+        self::assertSame($facts['before'], $facts['failed'], 'It did not come: nothing is said, everything stays.');
+        self::assertSame([false, '399 puzzles', '101 of 399'], [self::at($facts, 'after', 'has10'), self::at($facts, 'after', 'count'), self::at($facts, 'after', 'end')]);
+        self::assertSame([true, 1, [1, 'box', 2, 120]], [self::at($facts, 'after', 'sameCard'), self::at($facts, 'after', 'ticked'), self::at($facts, 'after', 'boxIsOpen')]);
+    }
+
+    public function testUndoOfARowThatWasNotInThePageAsksForAnotherPage(): void
+    {
+        self::assertSame(['has' => false, 'count' => '399 puzzles', 'isPutBack' => false], $this->scenario('undoWithoutCard'));
+    }
+
+    public function testTryAgainHasItsOwnSecondBeforeTheGreyShapes(): void
+    {
+        self::assertSame(['failed' => 'failed', 'again' => ['rowsHidden' => false, 'now' => false], 'after' => [398]], $this->scenario('lateShapes'));
+    }
+
     public function testABoxWhosePuzzlesAreFarApart(): void
     {
         $facts = $this->scenario('box');

@@ -16,6 +16,8 @@ import { ROWS_IN_A_STEP, RowsInSteps } from './rows_in_steps.js';
  *   in a wrong order first.
  * - The old rows stay until all the new ones are there; whatever is asked for later drops the answer before it.
  * - What a stream changes, removes or brings back is taken from the page (`adopt`). A row that is not in the page is changed here.
+ *   A stream that says only how a puzzle looks (its mark, its menu) does not say what the filters read: the list is asked for
+ *   once more, and nobody waits for it (`renew`).
  * - Rows that are not to be seen leave the page, marked `data-let-go`: they are still in the list.
  */
 // As many as Controller\CollectionListRowsController answers at once
@@ -23,7 +25,12 @@ const AT_ONCE = 100;
 // Rows that left the page and may be back with the next letter typed
 const ON_THE_SHELF = 200;
 
+// One answer is several streams, each with its own frame
+const AFTER_THE_LAST_STREAM = 100;
+
 const ROW = /^library-collection-([0-9a-f-]{36})$/;
+// puzzle/_row_mark_stream, _status_toggles_stream, _dropdown_actions_stream
+const LOOK = /\.puzzle-[a-z-]+-([0-9a-f]{8}-[0-9a-f-]{27})/;
 
 class OutOfDate extends Error {}
 
@@ -60,6 +67,8 @@ export class FarRows {
 
     leave() {
         this.stop?.abort();
+        window.clearTimeout(this.late);
+        window.clearTimeout(this.renewal);
         this.onNear.disconnect();
         document.removeEventListener('turbo:before-stream-render', this.onStream);
         document.removeEventListener('turbo:before-visit', this.onLeave);
@@ -90,17 +99,51 @@ export class FarRows {
         }
     }
 
-    learn({ rows, boxes }) {
-        this.records = new Map(rows.map((data, position) => [data.puzzleId, { id: data.puzzleId, card: null, data, position, hidden: false }]));
-        this.boxes = new Map(boxes.map((box) => [box.id, { ...box, card: null, open: false }]));
-        // The copy of a page may have rows that have left the list since
-        [...this.places.rows.children].filter((card) => card.dataset.puzzleId !== undefined && !this.records.has(card.dataset.puzzleId)).forEach((card) => card.remove());
-        this.adopt();
+    learn(list) {
+        this.take(list);
         this.state = 'known';
+        this.isBehind = false;
 
         // Back: as many rows as were shown
         this.extent = this.steps.limit === Infinity ? this.keptPlace()?.extent ?? ROWS_IN_A_STEP : this.steps.limit;
         this.list.listIsKnown();
+    }
+
+    /** What the list is now; a row that was known keeps its card, a box stays open */
+    take({ rows, boxes }) {
+        this.records = new Map(rows.map((data, position) => [data.puzzleId, Object.assign(this.records.get(data.puzzleId) ?? { id: data.puzzleId, card: null, hidden: false }, { data, position })]));
+        this.boxes = new Map(boxes.map((box) => [box.id, Object.assign(this.boxes.get(box.id) ?? { card: null, open: false }, box)]));
+        rows.forEach(({ puzzleId }) => this.gone.delete(puzzleId));
+        // The copy of a page may have rows that have left the list since
+        [...this.places.rows.children].filter((card) => card.dataset.puzzleId !== undefined && !this.records.has(card.dataset.puzzleId)).forEach((card) => card.remove());
+        this.adopt();
+    }
+
+    renewSoon() {
+        this.isBehind = true;
+        window.clearTimeout(this.renewal);
+        this.renewal = window.setTimeout(() => this.renew(), AFTER_THE_LAST_STREAM);
+    }
+
+    // Nobody asked for it, so nobody hears that it failed: the next change tries again, and a row that is fetched is right anyway
+    async renew() {
+        const { changes } = this;
+        let list = null;
+
+        try {
+            const response = await fetch(this.addresses.data, { credentials: 'same-origin' });
+
+            if (response.ok && !response.redirected) list = unpackRows(await response.json());
+        } catch {
+            // No connection
+        }
+
+        // Changed since: that change has set the clock again
+        if (list === null || !this.known || changes !== this.changes) return;
+
+        this.isBehind = false;
+        this.take(list);
+        this.list.apply();
     }
 
     // Before the list is known: rows in the page's own order can stay, anything else waits
@@ -132,6 +175,9 @@ export class FarRows {
         rows.hidden = false;
         rows.removeAttribute('aria-busy');
         this.wheel(false);
+        // "Try again" within the same second has its own second before the grey shapes
+        window.clearTimeout(this.late);
+        waits.classList.remove('ls-now');
         this.onNear.disconnect();
         waits.style.minHeight = '';
         waits.hidden = isOutOfDate;
@@ -239,13 +285,22 @@ export class FarRows {
     streamed(stream) {
         const action = stream.getAttribute('action');
         const target = stream.getAttribute('target');
+        const targets = stream.getAttribute('targets');
+        const look = LOOK.exec(targets ?? '')?.[1];
         const ids = [target, ...(stream.getAttribute('rows') ?? '').split(' ')].map((id) => ROW.exec(id ?? '')?.[1]).filter((id) => id !== undefined);
 
         // An answer on its way may be older than this
         this.changes++;
+        // A card that is not in the page would come back as it was before: it is fetched anew
         this.shelf.forEach(({ card }, key) => {
-            if (ids.includes(card.dataset.puzzleId) || (target && card.querySelector(`#${CSS.escape(target)}`) !== null)) this.shelf.delete(key);
+            const { puzzleId } = card.dataset;
+
+            if (ids.includes(puzzleId) || (look !== undefined && look === puzzleId)
+                || (target && card.querySelector(`#${CSS.escape(target)}`) !== null)
+                || (targets && card.querySelector(targets) !== null)) this.shelf.delete(key);
         });
+
+        if (this.known && (this.isBehind || this.records.has(look))) this.renewSoon();
 
         const away = ids.map((id) => this.records.get(id)).filter((record) => record !== undefined && record.card === null);
 

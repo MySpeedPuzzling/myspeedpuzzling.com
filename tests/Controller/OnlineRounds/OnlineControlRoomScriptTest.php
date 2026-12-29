@@ -155,7 +155,12 @@ final class OnlineControlRoomScriptTest extends WebTestCase
                 ['00:15:00', 'Start scheduled', '', '151px', 'The 2 secret puzzles are revealed 5 min after GO.'],
                 ['00:00:05', 'Running', '', '151px', 'The 2 secret puzzles are revealed 5 min after GO.'],
             ],
-            'plannedLine' => 'Starts at TIME (Central European Time)',
+            // The day only while it is not today where the round is held
+            'plannedLines' => [
+                'Starts at 15:00:00 (Central European Time)',
+                'Starts at 15:00:00 (Central European Time)',
+                'Starts at Oct 14, 15:00:00 (Central European Time)',
+            ],
             'unknown' => ['00:15:00', 'Start scheduled', '', '151px', ''],
             'reads' => true,
         ], $results['stageSecret']);

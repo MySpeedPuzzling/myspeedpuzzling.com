@@ -304,7 +304,7 @@
         }, with_context = false) }}
     {% else %}
         {% if this.correctedQuery is not null %}
-            <div id="puzzle-search-repair">{{ include('_search_repair_line.html.twig', {typed: this.search, corrected: this.correctedQuery}, with_context = false) }}</div>
+            <div class="puzzle-search-repair" id="puzzle-search-repair">{{ include('_search_repair_line.html.twig', {typed: this.search, corrected: this.correctedQuery}, with_context = false) }}</div>
         {% endif %}
         {# The boxes named like the typed words, each once above its puzzles; "Total found" counts puzzles #}
         {% if this.boxes is not empty %}

@@ -486,7 +486,8 @@ For an organisation with an online venue a whole online evening is one page (`ev
   rounds' kinds, local starts, limits, team sizes; "The same rounds as at …"). Puzzles never.
 - **The online settings are the last event's, too** (2026-12-29): of the organisation's latest event with online timing
   (`GetOnlineEvenings::settingsOf()`, drafts count), put over the venue's proposals in the same transaction
-  (`OnlineSettingsLikeEvent`), and said in one line under "How people take part" ("Online timing is set as at …"). Per round from
+  (`OnlineSettingsLikeEvent`), and said in one line under "How people take part" ("Online timing is set as at …";
+  the join link is named only when the door that comes along lets anybody join by it). Per round from
   its round of the same kind and number (`OnlineRound::takeSettingsOf()`, the same method a duplicate uses, so a new column is
   taken by both); for the event the door, when the lounge opens and the stage's switches. "How people take part" is still asked
   and starts as last time; chosen differently, what only a camera round has stays the proposal. What nobody ever chose keeps

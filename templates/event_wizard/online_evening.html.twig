@@ -143,7 +143,7 @@
                 </div>
                 {% do form.cameraMode.setRendered %}
                 {{ form_errors(form.cameraMode) }}
-                <p class="form-text mt-2 mb-0" data-online-evening-defaults>{{ like is not null ? 'event_wizard_evening.like_last'|trans({'%event%': like.eventName, '%online_timing%': 'online_rounds.links.title'|trans}) : 'event_wizard_evening.defaults'|trans({'%online_timing%': 'online_rounds.links.title'|trans}) }}</p>
+                <p class="form-text mt-2 mb-0" data-online-evening-defaults>{{ like is not null ? ('event_wizard_evening.' ~ (door_lets_only_the_list ? 'like_last_list' : 'like_last'))|trans({'%event%': like.eventName, '%online_timing%': 'online_rounds.links.title'|trans}) : 'event_wizard_evening.defaults'|trans({'%online_timing%': 'online_rounds.links.title'|trans}) }}</p>
             {% endblock %}
         {% endembed %}
 

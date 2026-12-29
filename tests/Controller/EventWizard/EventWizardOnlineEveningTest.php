@@ -375,6 +375,7 @@ final class EventWizardOnlineEveningTest extends WebTestCase
         self::assertCount(0, $rows->filter('[name$="[puzzle][puzzle]"] option[selected][value!=""]'), 'the puzzles are new each evening');
         self::assertSame('America/New_York', $crawler->filter('select[name="' . self::FORM . '[timezone]"] option[selected]')->attr('value'));
         self::assertSelectorTextContains('[data-online-evening-prefill]', 'Friday Puzzle Evening');
+        self::assertSelectorTextContains('[data-online-evening-defaults]', 'as at Friday Puzzle Evening, and the join link is on.');
     }
 
     /**
@@ -413,7 +414,9 @@ final class EventWizardOnlineEveningTest extends WebTestCase
         self::getContainer()->get('doctrine')->getManager()->clear();
 
         $page = $this->browser->request('GET', self::URL);
-        self::assertStringContainsString('Online timing is set as at Friday Puzzle Evening', $page->filter('[data-online-evening-defaults]')->text());
+        $line = $page->filter('[data-online-evening-defaults]')->text();
+        self::assertStringContainsString('Online timing is set as at Friday Puzzle Evening.', $line);
+        self::assertStringNotContainsString('join link', $line, 'the door that comes along lets only the list in: nobody joins by the link');
 
         $next = Uuid::uuid7()->toString();
         $this->browser->request('POST', self::URL, $this->fields($next, [$solo, $team, $pairs], day: TestClock::now()->modify('+430 days')->format('d.m.Y')));

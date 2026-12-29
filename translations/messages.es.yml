@@ -19434,6 +19434,7 @@ event_wizard_evening:
     secret: "Cada puzzle sigue en secreto hasta que inicies el cronómetro de su ronda."
     defaults: "Cada ronda tiene cronometraje en línea con resultados automáticos y el enlace para unirse. Puedes cambiarlo todo después en la página «%online_timing%»."
     like_last: "El cronometraje en línea queda configurado como en %event% y el enlace para unirse está activado. Puedes cambiarlo todo después en la página «%online_timing%»."
+    like_last_list: "El cronometraje en línea queda configurado como en %event%. Puedes cambiarlo todo después en la página «%online_timing%»."
     more: "Más opciones"
     more_later: "El logo, los enlaces y todo lo demás están en la página de edición del evento."
     day_past: "Elige hoy o un día posterior."

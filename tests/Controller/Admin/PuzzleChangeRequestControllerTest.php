@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleReportFixture;
+use SpeedPuzzling\Web\Tests\ScriptHarnessProcess;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\ArtistChoices;
 use SpeedPuzzling\Web\Value\EanList;
@@ -42,6 +43,14 @@ final class PuzzleChangeRequestControllerTest extends WebTestCase
 {
     use ProposesPuzzleNames;
     use ChangesPuzzleRecords;
+
+    private const string SCRIPT = __DIR__ . '/../../puzzle-record-harness.mjs';
+
+    public static function tearDownAfterClass(): void
+    {
+        ScriptHarnessProcess::stop(self::SCRIPT);
+        parent::tearDownAfterClass();
+    }
 
     public function testThePendingReviewSaysAlwaysVerifyAndMarksTheEanTrap(): void
     {
@@ -112,6 +121,25 @@ final class PuzzleChangeRequestControllerTest extends WebTestCase
         self::assertSelectorCount(2, '[data-puzzle-record-target="field"][data-proposed]');
         self::assertSelectorExists('[data-label="Names"][data-proposed*="Updated Puzzle Name"][data-current*="Puzzle 1"]');
         self::assertSelectorTextContains('[data-label="Names"] [data-role="proposed-value"]', 'Main title changed');
+    }
+
+    public function testTheScriptMarksWhatSavingDoesAndNeverStopsIt(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $form = $browser->request('GET', '/admin/puzzle-change-requests/' . PuzzleReportFixture::CHANGE_REQUEST_PENDING)->filter('form[data-controller~="puzzle-record"]');
+        $name = $form->filter('[data-names-editor-target="main"]')->attr('name');
+
+        $steps = ScriptHarnessProcess::run(self::SCRIPT, [
+            'html' => $form->outerHtml(),
+            'steps' => [['type' => ['[name="' . $name . '"]', 'Puzzle 1']], ['type' => ['[name="' . $name . '"]', 'My Own Name']]],
+        ]);
+
+        self::assertSame([
+            ['save' => true, 'changes' => ['Names Proposed', 'EAN Proposed'], 'kept' => null, 'tiles' => [], 'group' => null],
+            ['save' => true, 'changes' => ['EAN Proposed'], 'kept' => 'Names', 'tiles' => [], 'group' => null],
+            ['save' => true, 'changes' => ['Names Your edit', 'EAN Proposed'], 'kept' => null, 'tiles' => [], 'group' => null],
+        ], $steps);
     }
 
     public function testWhatAnotherRequestProposesForTheSameFieldStandsBesideTheProposal(): void

@@ -19,7 +19,8 @@ item nobody releases blocks everyone), no Mercure (a one-minute heartbeat is eno
   merged into another puzzle or removed." for a new puzzle). English only, like the review pages.
 
 Covered: change requests, merge requests, new puzzles - their pages (`/admin/puzzle-change-requests/{id}`,
-`/admin/puzzle-merge-requests/{id}`, `/admin/puzzle-approvals/{puzzleId}`) and their queues. Not covered on purpose: the
+`/admin/puzzle-merge-requests/{id}`, `/admin/puzzle-approvals/{puzzleId}`,
+`/admin/puzzle-boxes/change/{id}`) and their queues. Not covered on purpose: the
 picture review grid and time verification - one-click cards, many on a page; opening the page says nothing about one
 item. Their decisions are refused the same way when somebody was first (the picture card says who; a time card
 "changed meanwhile").

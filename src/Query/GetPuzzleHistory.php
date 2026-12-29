@@ -196,7 +196,7 @@ LEFT JOIN LATERAL (
 ) audit ON TRUE
 WHERE d.puzzle_id = :puzzleId
    OR (d.action IN ('merge_request_approved', 'merge_request_reverted') AND (d.details::jsonb -> 'mergedPuzzleIds') @> :puzzleIdJson::jsonb)
-   OR (d.action IN ('box_confirmed', 'box_edited', 'box_split', 'box_deleted', 'boxes_separate') AND (d.details::jsonb -> 'puzzleIds') @> :puzzleIdJson::jsonb)
+   OR (d.action IN ('box_confirmed', 'box_edited', 'box_split', 'box_deleted', 'boxes_separate', 'box_change_declined') AND (d.details::jsonb -> 'puzzleIds') @> :puzzleIdJson::jsonb)
 -- Whole seconds only: decisions of one second keep their order by the time-ordered id
 ORDER BY d.decided_at DESC, d.id DESC
 SQL;
@@ -408,6 +408,7 @@ SQL;
             case 'box_split':
             case 'box_deleted':
             case 'boxes_separate':
+            case 'box_change_declined':
                 return new PuzzleHistoryEntry(
                     kind: PuzzleHistoryEntryKind::from((string) self::string($row['action'])),
                     at: $at,

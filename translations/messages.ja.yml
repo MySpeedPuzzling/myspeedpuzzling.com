@@ -768,6 +768,19 @@ sending:
     "change_lost_to_another": "今回は別の提案が採用されました。ありがとうございます！"
     "merge_approved": "重複報告が承認され、パズルが統合されました"
     "merge_rejected": "重複報告が却下されました"
+  "puzzle_box_change":
+    "approved": "箱への提案が承認されました"
+    "approved_with_changes": "箱への提案が一部変更のうえ承認されました"
+    "went_in": "反映された内容：%parts%。"
+    "declined": "箱への提案が却下されました"
+    "already_applied": "提案をクローズしました。この箱にはすでにその情報があります。ありがとうございます！"
+    "box_gone": "提案をクローズしました。この箱はカタログから削除されました。ありがとうございます！"
+    "part":
+      "name": "名前「%name%」"
+      "other_names": "他の言語の名前"
+      "puzzles_count": "中のパズル%count%個"
+      "added": "パズル%count%個を追加"
+      "removed": "パズル%count%個を除外"
   "conversation_request":
     "general": "%player%さんから会話リクエストが届きました"
     "marketplace": "%player%さんから%puzzle%についてメッセージが届きました"

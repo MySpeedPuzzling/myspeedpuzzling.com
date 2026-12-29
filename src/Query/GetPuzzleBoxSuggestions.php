@@ -65,9 +65,9 @@ SQL;
      *
      * @return list<PuzzleBoxCard>
      */
-    public function pending(int $page = 1): array
+    public function pending(int $limit = self::PAGE_SIZE, int $offset = 0): array
     {
-        return $this->cards('suggestion.status = :pending', ['pending' => PuzzleBoxSuggestionStatus::Pending->value], self::PAGE_SIZE, max(0, $page - 1) * self::PAGE_SIZE);
+        return $this->cards('suggestion.status = :pending', ['pending' => PuzzleBoxSuggestionStatus::Pending->value], $limit, $offset);
     }
 
     public function byId(string $suggestionId): null|PuzzleBoxCard

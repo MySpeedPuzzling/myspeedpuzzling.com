@@ -2080,6 +2080,19 @@ competition_referees:
     "change_lost_to_another": "Tentokrát jsme použili jiný návrh. Děkujeme!"
     "merge_approved": "Tvoje hlášení duplikátu bylo schváleno a puzzle byla sloučena"
     "merge_rejected": "Tvoje hlášení duplikátu bylo zamítnuto"
+  "puzzle_box_change":
+    "approved": "Tvůj návrh ke krabici byl schválen"
+    "approved_with_changes": "Tvůj návrh ke krabici byl schválen s úpravami"
+    "went_in": "Co se použilo: %parts%."
+    "declined": "Tvůj návrh ke krabici byl zamítnut"
+    "already_applied": "Tvůj návrh jsme uzavřeli: krabice už tyto údaje má. Děkujeme!"
+    "box_gone": "Tvůj návrh jsme uzavřeli: tato krabice už v katalogu není. Děkujeme!"
+    "part":
+      "name": "název „%name%“"
+      "other_names": "názvy v jiných jazycích"
+      "puzzles_count": "%count% puzzle uvnitř|%count% puzzle uvnitř|%count% puzzlí uvnitř"
+      "added": "přidáno %count% puzzle|přidána %count% puzzle|přidáno %count% puzzlí"
+      "removed": "odebráno %count% puzzle|odebrána %count% puzzle|odebráno %count% puzzlí"
   "conversation_request":
     "general": "%player% ti poslal(a) žádost o konverzaci"
     "marketplace": "%player% ti poslal(a) zprávu o %puzzle%"

@@ -243,7 +243,8 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
 
 ## As built: part 8, a player suggests a change of a box (2026-12-29)
 
-**Step 1 of 3: the write side, nothing to see yet.** Step 2 is the moderators' list, form and the bell, step 3 the player's window.
+**Steps 1 and 2 of 3: the write side, the moderators' list and form, the bell.** Step 3 is the player's window; until then nobody
+can send one.
 
 - **What can be suggested**, any of it at once: the names (main name, its language, other names), the number of puzzles, a puzzle
   that belongs in (with its label), one that does not. **Not the brand** - a box has none, it shows that of its puzzles, so it is
@@ -270,7 +271,19 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
 - **Secret puzzles:** one that is secret cannot be added (404, for its organisers 409), one inside the box that "does not belong" gets
   the answer of any puzzle that is not in the box. While the box or the suggestion holds a secret one, nobody decides it and
   nothing closes it. The number is never compared aloud then: "the box says 5 already" would tell there is one more.
-- Tests: `PuzzleBoxChangeRequestHandlersTest`, `Value/PuzzleBoxProposalTest`, `PuzzleBoxKarmaTest`.
+- **The moderators** (`/admin/puzzle-boxes`) see the changes above the cards, one count for both. A change opens as "Edit box" with the
+  suggestion filled in (`PuzzleBoxChangeReviews`, `/admin/puzzle-boxes/change/{id}`), marked by `puzzle_record_controller.js` like the
+  review of a puzzle's change: Proposed, Your edit, Keeping current; a puzzle says Added, Removed, Stays out, Stays in. In a box of
+  more than eight the changed puzzles come first, saved in the order of the box. "Save the box" is off while nothing of the
+  suggestion goes in, and `ApprovePuzzleBoxChangeRequestHandler` refuses it whatever the browser sends. A suggested number changed to another one counts as
+  gone in. An edit that has nothing to do with it is made in "Edit box".
+- "Not sure", presence and "decided meanwhile" as for every item (`EscalationSubject::PuzzleBoxChange`). A box split after the
+  suggestion was sent says so (`GetPuzzleBoxChanges::splitSince()`, read from the split's log row).
+- **One rule for secret puzzles on the read side**, `GetPuzzleBoxChanges::sqlNoSecretPuzzle()`: the list, its count, the page (404) and
+  "Also waiting for this box".
+- **What the player hears** (`BoxChangeNews`): approved, approved with changes and what went in, declined and why - bell and push. Closed by
+  itself: a quiet line, no push. Taken back or decided by oneself: nothing. Puzzles are counted, not named, one may be secret since.
+- Tests: `PuzzleBoxChangeRequestHandlersTest`, `Value/PuzzleBoxProposalTest`, `PuzzleBoxKarmaTest`, `Admin/PuzzleBoxChangeReviewTest`.
 
 ## As built: part 9, a whole box is lent, borrowed and returned (2026-12-29)
 

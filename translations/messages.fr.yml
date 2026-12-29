@@ -2076,6 +2076,19 @@ competition_referees:
     "change_lost_to_another": "Cette fois, une autre suggestion a été retenue. Merci !"
     "merge_approved": "Votre signalement de doublon a été approuvé et les puzzles ont été fusionnés"
     "merge_rejected": "Votre signalement de doublon a été rejeté"
+  "puzzle_box_change":
+    "approved": "Votre suggestion pour une boîte a été approuvée"
+    "approved_with_changes": "Votre suggestion pour une boîte a été approuvée avec des modifications"
+    "went_in": "Ce qui a été retenu : %parts%."
+    "declined": "Votre suggestion pour une boîte a été refusée"
+    "already_applied": "Votre suggestion a été fermée : cette boîte a déjà ces informations. Merci !"
+    "box_gone": "Votre suggestion a été fermée : cette boîte n’est plus dans le catalogue. Merci !"
+    "part":
+      "name": "le nom « %name% »"
+      "other_names": "les noms dans d’autres langues"
+      "puzzles_count": "%count% puzzle à l’intérieur|%count% puzzles à l’intérieur"
+      "added": "%count% puzzle ajouté|%count% puzzles ajoutés"
+      "removed": "%count% puzzle retiré|%count% puzzles retirés"
   "conversation_request":
     "general": "%player% vous a envoyé une demande de conversation"
     "marketplace": "%player% vous a envoyé un message à propos de %puzzle%"

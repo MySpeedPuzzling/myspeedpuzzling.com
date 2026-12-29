@@ -32,6 +32,11 @@ enum NotificationType: string
     case PuzzleChangeRequestAlreadyApplied = 'PuzzleChangeRequestAlreadyApplied';
     case PuzzleMergeRequestApproved = 'PuzzleMergeRequestApproved';
     case PuzzleMergeRequestRejected = 'PuzzleMergeRequestRejected';
+    // A suggested change of a box (docs/features/multi-box/README.md "part 8")
+    case PuzzleBoxChangeApproved = 'PuzzleBoxChangeApproved';
+    case PuzzleBoxChangeDeclined = 'PuzzleBoxChangeDeclined';
+    // The box has all of it already, or was undone - in-app only, nobody judged it
+    case PuzzleBoxChangeClosed = 'PuzzleBoxChangeClosed';
 
     // Transaction rating notifications
     case RateYourTransaction = 'RateYourTransaction';

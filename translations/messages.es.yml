@@ -2032,6 +2032,19 @@ competition_referees:
     "change_lost_to_another": "Esta vez se usó otra sugerencia. ¡Gracias!"
     "merge_approved": "Tu reporte de duplicado fue aprobado y los puzzles fueron fusionados"
     "merge_rejected": "Tu reporte de duplicado fue rechazado"
+  "puzzle_box_change":
+    "approved": "Tu sugerencia para una caja fue aprobada"
+    "approved_with_changes": "Tu sugerencia para una caja fue aprobada con cambios"
+    "went_in": "Lo que se usó: %parts%."
+    "declined": "Tu sugerencia para una caja fue rechazada"
+    "already_applied": "Tu sugerencia se cerró: esta caja ya tiene esos datos. ¡Gracias!"
+    "box_gone": "Tu sugerencia se cerró: esta caja ya no está en el catálogo. ¡Gracias!"
+    "part":
+      "name": "el nombre «%name%»"
+      "other_names": "nombres en otros idiomas"
+      "puzzles_count": "%count% puzzle dentro|%count% puzzles dentro"
+      "added": "%count% puzzle añadido|%count% puzzles añadidos"
+      "removed": "%count% puzzle quitado|%count% puzzles quitados"
   "conversation_request":
     "general": "%player% te envió una solicitud de conversación"
     "marketplace": "%player% te envió un mensaje sobre %puzzle%"

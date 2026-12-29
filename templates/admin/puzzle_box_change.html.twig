@@ -1,0 +1,255 @@
+{% extends 'base.html.twig' %}
+
+{% import 'admin/_puzzle_macros.html.twig' as macros %}
+{% import 'admin/_escalation.html.twig' as escalation_ui %}
+{% import _self as ui %}
+
+{#
+    A change of a box a player suggested (PuzzleBoxChangeController): while it waits, "Edit box" with the suggestion filled in and
+    marked by puzzle_record_controller.js like the review of a puzzle's change; decided, what came of it. English only.
+    Needs review (PuzzleBoxChangeReview) and, while it waits, editor (what the fields hold), names, error, escalation, locked,
+    can_escalate, present_moderators.
+#}
+
+{% block title %}Change of a box - {{ review.boxName }}{% endblock %}
+
+{# A card of the form: one field, marked by what saving does with it #}
+{% macro head(label, for = null, proposed = false) %}
+    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+        {% if for %}<label class="form-label fw-semibold mb-0" for="{{ for }}">{{ label }}</label>{% else %}<span class="form-label fw-semibold mb-0">{{ label }}</span>{% endif %}
+        <span class="badge {{ proposed ? 'bg-warning text-dark' : 'd-none' }}" data-role="badge">{{ proposed ? 'Proposed' }}</span>
+    </div>
+{% endmacro %}
+
+{% macro links(proposed) %}
+    <div class="d-flex flex-wrap gap-3 mt-1">
+        {% if proposed %}<button type="button" class="btn btn-link btn-sm p-0 d-none" data-role="use-proposed" data-action="puzzle-record#useProposed">Use proposed</button>{% endif %}
+        <button type="button" class="btn btn-link btn-sm p-0 {{ proposed ? '' : 'd-none' }}" data-role="use-current" data-action="puzzle-record#useCurrent">{{ proposed ? 'Keep current' : 'Undo my edit' }}</button>
+    </div>
+{% endmacro %}
+
+{% macro lines(lines) %}
+    <ul class="mb-0 ps-3">{% for line in lines %}<li class="text-break">{{ line }}</li>{% endfor %}</ul>
+{% endmacro %}
+
+{% block content %}
+    {% include '_return_back_button.html.twig' with {fallbackUrl: path('admin_puzzle_boxes'), fallbackTitle: 'Boxes'} %}
+
+    <div class="row">
+        <div class="col-lg-8 mb-4">
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                <h1 class="h4 mb-0">Change of a box</h1>
+                {% if editor is not null %}
+                    {% if escalation is not null and escalation.isOpen() %}<span class="badge bg-dark" data-role="with-the-team-badge">With the team</span>
+                    {% else %}<span class="badge bg-warning text-dark">Pending</span>{% endif %}
+                {% elseif review.status.value == 'approved' %}<span class="badge bg-success">{{ review.approvedWithChanges ? 'Approved with changes' : 'Approved' }}</span>
+                {% elseif review.status.value == 'rejected' %}<span class="badge bg-danger">Declined</span>
+                {% else %}<span class="badge bg-secondary">{{ {withdrawn: 'Taken back', box_gone: 'The box is gone'}[review.outdatedReason.value|default('')] ?? 'Already done' }}</span>{% endif %}
+            </div>
+
+            <div class="d-flex align-items-center gap-3 mb-3 p-2 p-md-3 bg-light rounded">
+                {% if review.box is not null and review.box.image is not null %}
+                    <img src="{{ review.box.image|thumbnail('puzzle_small') }}" alt="" class="rounded flex-shrink-0" style="max-height: 64px; max-width: 90px;">
+                {% endif %}
+                <div class="min-w-0">
+                    <h2 class="h6 mb-1 text-break">{% if review.boxExists %}<a class="name-link" href="{{ path('puzzle_box', {boxId: review.boxId}) }}" target="_blank">{{ review.boxName }}</a>{% else %}{{ review.boxName }}{% endif %}</h2>
+                    {% if review.box is not null %}
+                        <p class="mb-0 text-muted small">
+                            {% for puzzle in review.box.puzzles|slice(0, 1) %}{% if review.box.sameBrand %}{{ puzzle.manufacturerName }} &bull; {% endif %}{% if review.box.samePieces %}{{ puzzle.piecesCount }} pieces each &bull; {% endif %}{% endfor %}
+                            {{- review.box.puzzlesCount }} puzzles &bull; <a href="{{ path('admin_puzzle_box_edit', {boxId: review.boxId}) }}" target="_blank">Edit box</a>
+                        </p>
+                    {% endif %}
+                    {% if review.box is null and review.boxExists %}<p class="mb-0 small"><a href="{{ path('admin_puzzle_box_edit', {boxId: review.boxId}) }}" target="_blank">Edit box</a></p>{% endif %}
+                    <p class="mb-0 text-muted small text-break" data-role="suggested-by">
+                        Suggested by {% if review.reporterId is not null %}{{ macros.player(review.reporterId, review.reporterName, review.reporterCode) }}{% else %}a player whose account is gone{% endif %}
+                        &bull; <time datetime="{{ review.submittedAt|date('c') }}" title="{{ review.submittedAt|format_datetime('medium', 'medium') }} UTC">{{ review.submittedAt|ago }}</time>
+                    </p>
+                </div>
+            </div>
+
+            {% if editor is null %}
+                {{ block('outcome') }}
+            {% else %}
+                {% if review.splitAt is not null %}
+                    {{ include('_notice.html.twig', {inside: true, testid: 'box-was-split', text: 'This box was split on ' ~ review.splitAt|format_date('medium') ~ '. The suggestion is about the part that kept this page.'}, with_context = false) }}
+                {% endif %}
+                {{ include('admin/_moderation_presence.html.twig', {presence_url: path('admin_presence_puzzle_box_change', {subjectId: review.id}), others: present_moderators}) }}
+                {{ escalation_ui.banner(escalation, app.request.requestUri) }}
+                {% if error %}<div role="alert">{{ include('_notice.html.twig', {kind: 'problem', inside: true, testid: 'box-change-error', text: error}, with_context = false) }}</div>{% endif %}
+                {% if review.proposal.isEmpty() %}{{ include('_notice.html.twig', {inside: true, testid: 'nothing-left', text: 'The box has everything the player suggested by now. Saving only closes the suggestion.'}, with_context = false) }}{% endif %}
+                {{ block('review_form') }}
+            {% endif %}
+        </div>
+    </div>
+
+    {% if editor is not null and can_escalate %}
+        {{ escalation_ui.modal('notSureModal', path('admin_escalate_puzzle_box_change', {subjectId: review.id}), review.id, app.request.requestUri) }}
+    {% endif %}
+
+    {% if editor is not null and not locked %}
+        <div class="modal fade" id="declineModal" tabindex="-1" aria-labelledby="declineModal-title">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <form action="{{ path('admin_puzzle_box_change_decline', {changeRequestId: review.id}) }}" method="post">
+                        <input type="hidden" name="_token" value="{{ csrf_token('puzzle-box-change') }}">
+                        {% if app.request.query.get('return') %}<input type="hidden" name="return" value="{{ app.request.query.get('return') }}">{% endif %}
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="declineModal-title">Decline this suggestion</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <label for="decline-reason" class="form-label">Why? The player reads this.</label>
+                            <textarea class="form-control" id="decline-reason" name="reason" rows="3" required maxlength="{{ constant('SpeedPuzzling\\Web\\Controller\\Admin\\PuzzleBoxes\\DeclinePuzzleBoxChangeController::REASON_MAX_LENGTH') }}" placeholder="e.g. The box says 4 puzzles, the fifth is sold on its own"></textarea>
+                        </div>
+                        <div class="modal-footer">
+                            {{ include('form/_end.html.twig', {main: 'Decline', main_attributes: {class: ['btn-delete']}, cancel: {words: 'Cancel', attributes: {'data-bs-dismiss': 'modal'}}}, with_context: false) }}
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block review_form %}
+    {% set proposal = review.proposal %}
+    {% set other_names = review.others|filter(other => other.names is not empty)|map(other => {who: other.who, lines: other.names, submittedAt: other.submittedAt, url: path('admin_puzzle_box_change', {changeRequestId: other.id})}) %}
+    {% set other_counts = review.others|filter(other => other.puzzlesCount is not null)|map(other => {who: other.who, lines: [other.puzzlesCount], submittedAt: other.submittedAt, url: path('admin_puzzle_box_change', {changeRequestId: other.id})}) %}
+    <form method="post" action="{{ app.request.requestUri }}" enctype="multipart/form-data"
+          {{ stimulus_controller('same-box', {url: path('puzzle_same_box_search'), labels: true})|stimulus_controller('puzzle-record', {
+              proposedLabel: 'Proposed',
+              editLabel: 'Your edit',
+              keptLabel: 'Keeping current',
+              changesHeading: 'Saving changes:',
+              keptHeading: 'Proposed, but not applied:',
+              noChanges: 'Nothing about the box changes.',
+              nothingGoesIn: 'Nothing of the suggestion goes in. Decline it and say why.',
+          }) }}
+          data-action="change->puzzle-record#update input->puzzle-record#update names-editor:change->puzzle-record#update">
+        <input type="hidden" name="_token" value="{{ csrf_token('puzzle-box-change') }}">
+        {% for puzzle_id in editor.puzzles|keys %}<input type="hidden" name="shown[]" value="{{ puzzle_id }}">{% endfor %}
+
+        <fieldset {% if locked %}disabled data-role="locked-review"{% endif %}>
+            <p class="small text-muted mb-3">
+                {% if locked %}Read-only - the team decides it. What the player proposed is marked <span class="badge bg-warning text-dark">Proposed</span>.
+                {% else %}Everything can be edited. What the player proposed is prefilled and marked <span class="badge bg-warning text-dark">Proposed</span>, whatever you change yourself is marked <span class="badge bg-accent">Your edit</span>.{% endif %}
+            </p>
+
+            {{ include('admin/_puzzle_record_names.html.twig', {
+                names: names,
+                current: {name: review.box.name, nameLanguage: review.box.nameLanguage, alternativeNames: review.box.alternativeNames.toArray()},
+                proposed: proposal.changesNames() ? {name: review.filledIn.name, nameLanguage: review.filledIn.nameLanguage, alternativeNames: review.filledIn.alternativeNames.toArray()} : null,
+                proposed_changes: review.nameChanges,
+                name_parts: [proposal.name is not null ? 'main', proposal.changesOtherNames() ? 'others']|filter(part => part),
+                others: proposal.changesNames() ? other_names : [],
+            }, with_context = false) }}
+
+            {% set count_proposed = proposal.puzzlesCount is not null %}
+            <div class="border rounded-3 p-3 mb-3 shadow-sm {{ count_proposed ? 'border-2 border-warning' }}" data-puzzle-record-target="field" data-label="Puzzles inside" data-current="{{ review.box.puzzlesCount }}" {% if count_proposed %}data-proposed="{{ proposal.puzzlesCount }}"{% endif %}>
+                {{ ui.head('Puzzles inside', 'box-count', count_proposed) }}
+                {% if count_proposed %}
+                    {% set column = other_counts is empty ? 'col-12 col-sm-6' : 'col-12 col-sm-4' %}
+                    <div class="row g-2 small mb-2">
+                        <div class="{{ column }}"><div class="text-muted">Current</div><div>{{ review.box.puzzlesCount }}</div></div>
+                        <div class="{{ column }}"><div class="text-muted">Proposed by the player</div><div class="fw-semibold bg-warning bg-opacity-25 rounded px-2 py-1" data-role="proposed-value">{{ proposal.puzzlesCount }}</div></div>
+                        {% if other_counts is not empty %}<div class="{{ column }} d-grid gap-2 align-content-start">{% for other in other_counts %}{{ include('admin/_other_proposal.html.twig', {other: other}, with_context = false) }}{% endfor %}</div>{% endif %}
+                    </div>
+                {% else %}
+                    <div class="small text-muted mb-2 d-none" data-role="current-hint">Current: {{ review.box.puzzlesCount }}</div>
+                {% endif %}
+                <input type="number" class="form-control puzzle-box-count" id="box-count" name="puzzles_count" value="{{ editor.puzzlesCount }}" min="2" max="200" required inputmode="numeric">
+                {{ ui.links(count_proposed) }}
+            </div>
+
+            <div class="border rounded-3 p-3 mb-3 shadow-sm {{ review.isAboutPuzzles ? 'border-2 border-warning' }}" data-puzzle-record-target="group" data-role="puzzles">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <span class="form-label fw-semibold mb-0">Puzzles</span>
+                    <span class="badge {{ review.isAboutPuzzles ? 'bg-warning text-dark' : 'd-none' }}" data-role="group-badge">{{ review.isAboutPuzzles ? 'Proposed' }}</span>
+                </div>
+                {% if not locked %}<p class="small text-muted mb-2">Tap a picture to leave it out. The numbers put them in order.</p>{% endif %}
+                <ul class="same-box-tiles is-large" data-same-box-target="list">
+                    {% for place in review.changedFirst(editor.places) %}
+                        {% if editor.puzzles[place.puzzleId] is defined %}
+                            {% set in_box = review.currentPlace(place.puzzleId) %}
+                            {% set added = review.addedPlace(place.puzzleId) %}
+                            {{ include('puzzle-report/_same_box_tile.html.twig', {
+                                puzzle: editor.puzzles[place.puzzleId],
+                                checked: place.puzzleId not in editor.leftOut,
+                                labels: true,
+                                label: place.label,
+                                whole: place.wholeAsOne,
+                                may_be_whole: editor.mayBeWhole(place.puzzleId),
+                                current: in_box is not null ? {label: in_box.label ?? '', whole: in_box.wholeAsOne} : null,
+                                change: added is not null ? 'added' : (review.isRemoved(place.puzzleId) ? 'removed' : null),
+                                added_label: added.label|default(''),
+                            }, with_context = false) }}
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+                {{ include('puzzle-report/_same_box_search.html.twig', {large: true}) }}
+            </div>
+
+            {% set eans_now = puzzle_eans(editor.ean)|join(', ') %}
+            <div class="border rounded-3 p-3 mb-3 shadow-sm" data-puzzle-record-target="field" data-label="Barcodes on the box" data-current="{{ eans_now }}">
+                {{ ui.head('Barcodes on the box', 'box-eans') }}
+                <input type="text" class="form-control" id="box-eans" name="eans" value="{{ app.request.request.get('eans', eans_now) }}" inputmode="numeric" placeholder="One or more, separated by commas">
+                {{ ui.links(false) }}
+            </div>
+
+            <div class="border rounded-3 p-3 mb-3 shadow-sm" data-puzzle-record-target="field" data-choice data-label="Picture of the box" data-current="{{ editor.image is null ? 'none' : '' }}">
+                {{ ui.head('Picture of the box') }}
+                {{ include('admin/_puzzle_box_picture.html.twig', {card: true}) }}
+                {{ ui.links(false) }}
+            </div>
+
+            {% if review.others is not empty %}
+                {% embed '_notice.html.twig' with {inside: true, testid: 'other-pending-proposals', title: 'Also waiting for this box:', others: review.others, locked: locked} only %}
+                    {% block body %}
+                        <ul class="mb-1 text-break">
+                            {% for other in others %}
+                                <li><a href="{{ path('admin_puzzle_box_change', {changeRequestId: other.id}) }}">{{ other.lines|join(', ') }}</a> <span class="text-muted">· {{ other.submittedAt|ago }}</span></li>
+                            {% endfor %}
+                        </ul>
+                        {% if not locked %}<p>Saving this one changes only what it proposes and what you edit. The others stay waiting.</p>{% endif %}
+                    {% endblock %}
+                {% endembed %}
+            {% endif %}
+
+            {% if not locked %}
+                <div class="pt-3 mt-2 border-top">
+                    <div class="small mb-3" data-puzzle-record-target="summary" aria-live="polite"></div>
+                    <div class="d-grid d-sm-flex gap-2">
+                        <button type="submit" class="btn btn-primary" data-puzzle-record-target="save">Save the box</button>
+                        <button type="button" class="btn btn-delete" data-bs-toggle="modal" data-bs-target="#declineModal"><i class="bi bi-x-lg me-1" aria-hidden="true"></i> Decline</button>
+                        {% if can_escalate %}{{ escalation_ui.button('notSureModal', 'ms-sm-auto') }}{% endif %}
+                    </div>
+                </div>
+            {% endif %}
+        </fieldset>
+    </form>
+{% endblock %}
+
+{% block outcome %}
+    {% if review.outdatedReason is not null %}
+        {{ include('_notice.html.twig', {inside: true, testid: 'outdated', text: {
+            withdrawn: 'Closed without a review: the player took it back.',
+            box_gone: 'Closed without a review: the box was undone.',
+        }[review.outdatedReason.value] ?? 'Closed without a review: the box already had everything it suggests.'}, with_context = false) }}
+    {% endif %}
+    <div class="border rounded-3 p-3 mb-3 shadow-sm" data-role="suggested">
+        <div class="form-label fw-semibold mb-1">What the player suggested</div>
+        {{ ui.lines(review.lines) }}
+    </div>
+    {% if review.approvedWithChanges %}
+        <div class="border rounded-3 p-3 mb-3 shadow-sm" data-role="went-in">
+            <div class="form-label fw-semibold mb-1">What went in</div>
+            {{ ui.lines(review.wentInLines) }}
+        </div>
+    {% endif %}
+    {% if review.rejectionReason is not null %}
+        {% embed '_notice.html.twig' with {kind: 'problem', inside: true, testid: 'reason', title: 'Declined, because:', reason: review.rejectionReason} only %}
+            {% block body %}<p class="text-break">{{ reason|nl2br }}</p>{% endblock %}
+        {% endembed %}
+    {% endif %}
+    {% if review.decidedAt is not null %}<p class="small text-muted" data-role="reviewed">{{ review.outdatedReason is not null ? 'Closed' : 'Reviewed by ' ~ (review.decidedBy ?? 'a moderator whose account is gone') ~ ' •' }} {{ review.decidedAt|ago }}</p>{% endif %}
+{% endblock %}

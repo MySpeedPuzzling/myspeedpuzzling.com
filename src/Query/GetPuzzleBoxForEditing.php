@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Results\PuzzleBoxEditor;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxDrafter;
 use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
+use SpeedPuzzling\Web\Value\PuzzleBoxProposal;
 use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleSecrecy;
@@ -104,6 +105,29 @@ readonly final class GetPuzzleBoxForEditing
             boxPhotos: [...$box->boxPhotos, ...$this->boxPhotosAmong(array_keys($puzzles))],
             alternativeNames: $box->alternativeNames,
             nameLanguage: $box->nameLanguage,
+        );
+    }
+
+    /**
+     * The box with a suggested change in it: what is suggested to be added is ticked, what does not belong is not.
+     */
+    public function filledIn(PuzzleBoxEditor $box, PuzzleBoxProposal $proposal): PuzzleBoxEditor
+    {
+        $puzzles = [...$box->puzzles, ...$this->puzzlesOf($proposal->toAdd)];
+        $mainName = $proposal->name ?? $box->name;
+
+        return new PuzzleBoxEditor(
+            $box->boxId,
+            $mainName,
+            $proposal->puzzlesCount ?? $box->puzzlesCount,
+            PuzzleBoxPlace::inNumberOrder([...$box->places, ...$proposal->toAdd]),
+            $puzzles,
+            $box->ean,
+            $proposal->toRemove,
+            $box->image,
+            $this->boxPhotosAmong(array_keys($puzzles)),
+            $proposal->otherNames->applyTo($box->alternativeNames->cleanedFor($mainName))->cleanedFor($mainName),
+            $proposal->changesLanguage ? $proposal->language : $box->nameLanguage,
         );
     }
 

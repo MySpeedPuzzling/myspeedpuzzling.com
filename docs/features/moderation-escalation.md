@@ -18,6 +18,7 @@ Every review a moderator decides (everything moderators reach, `community-modera
 | Picture review (`/admin/puzzle-change-requests/pictures`) | `change_request` | "Not sure - pass it to the team" under each card |
 | Merge requests (`/admin/puzzle-merge-requests/{id}`) | `merge_request` | next to Approve / Reject |
 | New puzzles (`/admin/puzzle-approvals/{puzzleId}`) | `puzzle_approval` (the puzzle id) | next to Approve |
+| Change of a box (`/admin/puzzle-boxes/change/{id}`) | `puzzle_box_change` | next to Save the box / Decline |
 | Time verification (`/admin/time-verification`) | `time_case` | on a **pending** card (Too fast / Too slow), next to Needs verification / Looks fine; on a **"Player replied"** card, under Looks fine - unmark / Keep it marked |
 
 Not on: box-text mismatches (made by the image pipeline, admins-only while experimental), the direct puzzle edit (not a

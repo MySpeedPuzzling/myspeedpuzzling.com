@@ -684,6 +684,19 @@
     border-radius: .25rem;
     background: $fill center / cover no-repeat;
   }
+
+  // A box with its own picture
+  > .is-one {
+    display: grid;
+    grid-area: span 2 / span 2;
+    place-items: center;
+    height: 3.6875rem;
+    font-size: 1.25rem;
+
+    > .bi {
+      color: $quiet;
+    }
+  }
 }
 
 .puzzle-box-reasons {
@@ -706,6 +719,10 @@
     background: $warning-tint;
     color: $warning-ink;
   }
+}
+
+.puzzle-box-count {
+  max-width: 8rem;
 }
 
 .puzzle-box-answers {

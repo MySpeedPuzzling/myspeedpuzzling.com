@@ -105,7 +105,7 @@ readonly final class SplitPuzzleBoxHandler
             ],
         );
         // A suggested change stays with this box, which keeps its address
-        $this->changeRequests->afterBoxChange($box, $staying);
+        $this->changeRequests->afterBoxChange($box, $staying, $moderator);
     }
 
     /**

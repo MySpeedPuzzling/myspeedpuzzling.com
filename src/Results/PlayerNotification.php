@@ -175,6 +175,8 @@ readonly final class PlayerNotification
         public bool $puzzleIsSecret = false,
         // The row itself: where the reader was in the list (notifications_place_controller.js)
         public null|string $id = null,
+        // PuzzleBoxChangeApproved / Declined / Closed (docs/features/multi-box/README.md "part 8")
+        public null|BoxChangeNews $boxChange = null,
     ) {
     }
 
@@ -352,6 +354,7 @@ readonly final class PlayerNotification
             qaEntryId: is_string($row['qa_entry_id'] ?? null) ? $row['qa_entry_id'] : null,
             qaQuestionId: is_string($row['qa_question_id'] ?? null) ? $row['qa_question_id'] : null,
             qaNeedsHelp: ($row['qa_needs_help'] ?? false) === true,
+            boxChange: is_string($row['box_change'] ?? null) ? BoxChangeNews::fromJson($row['box_change']) : null,
             reactionNamedPlayerCountry: CountryCode::fromCode(is_string($row['reaction_named_player_country'] ?? null) ? $row['reaction_named_player_country'] : null),
             commentNamedPlayerCountry: CountryCode::fromCode(is_string($row['comment_named_player_country'] ?? null) ? $row['comment_named_player_country'] : null),
             puzzleIsSecret: ($row['puzzle_is_secret'] ?? null) === true,

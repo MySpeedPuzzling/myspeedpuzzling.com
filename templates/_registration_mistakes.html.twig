@@ -1,0 +1,18 @@
+{#
+    Everything to correct in a registration form, said at once on top of it: takes the focus, with a link to each field.
+
+    - errors: field => translation key; error_parameters: of all of them
+    - fields: field => id of what the link jumps to, in the form's order
+#}
+<div class="gr-mistakes" role="alert" tabindex="-1" autofocus data-registration-mistakes="{{ errors|length }}">
+    {% embed '_notice.html.twig' with {kind: 'problem', title: 'guest_registration.form.mistakes'|trans, errors: errors, error_parameters: error_parameters ?? {}, fields: fields} only %}
+        {% block body %}
+            <ul>
+                {% for field, id in fields %}
+                    {# data-turbo="false": Turbo would load the page anew for a link within it, and what was typed would be gone #}
+                    {% if errors[field] is defined %}<li><a href="#{{ id }}" data-turbo="false" data-controller="jump-link" data-action="jump-link#jump">{{ errors[field]|trans(error_parameters) }}</a></li>{% endif %}
+                {% endfor %}
+            </ul>
+        {% endblock %}
+    {% endembed %}
+</div>

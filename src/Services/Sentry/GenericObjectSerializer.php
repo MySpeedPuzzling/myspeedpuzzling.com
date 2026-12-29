@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\Sentry;
 use DateTimeInterface;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Entity\CopyPhoto;
+use SpeedPuzzling\Web\Entity\GuestRegistration;
 use SpeedPuzzling\Web\Entity\HiddenResult;
 use SpeedPuzzling\Web\Entity\OnlineCheckInRequest;
 use SpeedPuzzling\Web\Entity\OnlineVenue;
@@ -15,6 +16,8 @@ use SpeedPuzzling\Web\Message\AnswerVenueCheckInRequest;
 use SpeedPuzzling\Web\Message\CheckInToVenue;
 use SpeedPuzzling\Web\Message\RegisterPushDevice;
 use SpeedPuzzling\Web\Message\RemovePushDevice;
+use SpeedPuzzling\Web\Message\RenameGuestRegistration;
+use SpeedPuzzling\Web\Message\RequestGuestRegistration;
 use SpeedPuzzling\Web\Message\SetCollectionItemCustomValues;
 use SpeedPuzzling\Web\Message\SetCollectionItemsCustomValue;
 use SpeedPuzzling\Web\Message\SetSolvingTimeCustomValues;
@@ -23,6 +26,7 @@ use SpeedPuzzling\Web\Message\WithdrawVenueCheckIn;
 use SpeedPuzzling\Web\Results\CustomFieldsForm;
 use SpeedPuzzling\Web\Results\Export\OwnCustomColumns;
 use SpeedPuzzling\Web\Value\CustomValues;
+use SpeedPuzzling\Web\Value\GuestRegistrationForm;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Messenger\Envelope;
 use UnitEnum;
@@ -70,6 +74,11 @@ final class GenericObjectSerializer
         UpdateOnlineVenue::class => ['passcode'],
         OnlineVenue::class => ['passcode'],
         OnlineCheckInRequest::class => ['typedName', 'insteadOfName', 'waitToken', 'teams'],
+        // A registration without an account (docs/features/competitions-management/registration.md)
+        GuestRegistrationForm::class => ['name', 'email'],
+        RequestGuestRegistration::class => ['name', 'email'],
+        RenameGuestRegistration::class => ['name', 'shownName'],
+        GuestRegistration::class => ['name', 'email'],
     ];
 
     /**

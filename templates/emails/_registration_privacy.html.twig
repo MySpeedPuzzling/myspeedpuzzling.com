@@ -1,0 +1,8 @@
+{# The organiser's own words about the data, in the e-mail that says somebody is registered - typed by them: escaped #}
+{% if privacyQuestions ?? null %}
+    {% trans_default_domain 'emails' %}
+    <p>
+        <strong>{{ 'competition_registration.privacy_text'|trans }}</strong><br>
+        {% if privacyQuestions.privacyUrl %}<a href="{{ privacyQuestions.privacyUrl }}">{{ privacyQuestions.privacyUrlWords }}</a>{% else %}{{ privacyQuestions.privacyText|nl2br }}{% endif %}
+    </p>
+{% endif %}

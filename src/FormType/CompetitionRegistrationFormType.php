@@ -90,6 +90,18 @@ final class CompetitionRegistrationFormType extends AbstractType
             'required' => false,
             'attr' => ['rows' => 4],
         ]);
+
+        $builder->add('privacyText', TextareaType::class, [
+            'label' => 'registration_privacy.settings.text',
+            'help' => 'registration_privacy.settings.text_help',
+            'required' => false,
+            'attr' => ['rows' => 3],
+        ]);
+
+        $builder->add('privacyTick', CheckboxType::class, [
+            'label' => 'registration_privacy.settings.tick',
+            'required' => false,
+        ]);
     }
 
     public function configureOptions(OptionsResolver $resolver): void

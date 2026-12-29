@@ -28,6 +28,7 @@ switch management off or wipe the settings.
 | `registration_timezone` | the zone the window was typed in - typed like a round's start (`RoundTimezone::toInstant()`, a time skipped or repeated by daylight saving is refused), pre-selected from the event's rounds, else its/its series' country; the page shows the window again as typed, the event page with `zoned_datetime()`. Unset (made managed some other way): the event's, else its series' country zone - the card, the export and `Competition::registrationZone()` read it alike |
 | `entry_fee_text` | free text, public, ≤ 255 |
 | `payment_instructions` | free text, ≤ 2000, shown only to registered players and in their e-mail |
+| `registration_privacy_text`, `registration_privacy_tick` | the organiser's own words about the data or a link to them (≤ 5000), and whether people tick that they have read them ("Who gets my data?" below) |
 
 The page says before saving: how many people already said "I'm going" (they hold a spot when management goes on), and
 how many are on the waitlist (they become going when it goes off - see below). The external `registrationLink` is
@@ -325,8 +326,8 @@ could end one asks through it; the card's "Cancel registration" says that it is 
 
 Switch `competition.registration_without_account`, **off by default**, only while registration is managed and the event has a
 date (`Competition::takesGuestRegistrations()`: the addresses are deleted by the event's last day; the settings page says so). Off = no
-statement, page or e-mail differs from before. A guest gives a **name and an e-mail** (country optional); nothing else is
-asked or kept (no IP address either).
+statement, page or e-mail differs from before. A guest gives a **name and an e-mail** (country optional) and, where the organiser
+asks for it, a tick ("Who gets my data?" below); nothing else is asked or kept (no IP address either).
 
 ### The way in
 
@@ -337,7 +338,7 @@ asked or kept (no IP address either).
    said **at once** (`GuestRegistrationChecks::mistakes()`), before the bot check is used up: a summary on top that takes the
    focus, with a link to each field. The fields are the site's (`templates/form/`), as is the end of the form without rounds. Where people choose rounds, the bar of "Your rounds" stands under them: what is asked for
    and "Send me the link", in sight along the whole list, never over the name and the address. The bot check, "You are not
-   registered yet…" and the privacy line stay above it; a button asleep for four seconds gets a link to the check.
+   registered yet…" and "Who gets my data?" stay above it; a button asleep for four seconds gets a link to the check.
 2. `RequestGuestRegistration` writes a `guest_registration` row - **outside `competition_participant`**, so an unconfirmed
    stranger is in no list, no count and no waitlist - and mails the link. The answer is always the same page: "Check your
    e-mail". It **survives a reload** (a phone loads the tab again after the visit to the mail app): `GuestRegistrationMemo` keeps
@@ -461,6 +462,29 @@ and when a payment was made. **Removed by the organiser** (or left with nothing 
 the event's addresses go, so the link can say what happened. They may register anew; the removed row stays the
 organiser's record with what was paid, as with a player (participants sheet, D10) - restoring it is theirs. The hourly clean-up deletes only requests nobody confirmed: they have no
 participant, so no place, payment, wait or result can be among them. Account deletion deletes the guest registrations of the account's rows.
+
+## "Who gets my data?" (decision `regpv` a, 2026-12-29)
+
+A fold above the button (`templates/_registration_privacy.html.twig`): what the organisers get, what everybody can see, what
+MySpeedPuzzling keeps and for how long, whom to write to - and the organiser's own text at its end.
+
+- **Without an account** it stands in the form of every event, online ones too. **With an account** (the join page, the first
+  choice of rounds) only where the organiser has a text of their own; otherwise these pages are as they were.
+- The organiser's text is plain text, or nothing but an address: then it is shown as a link
+  (`RegistrationQuestions::privacyUrl()`). It also stands in the e-mail that says somebody is registered or waits, never in the one
+  that asks to confirm the address.
+- **The tick is off by default** and counts only with a text (`asksForPrivacyTick()`; the settings refuse one without). Right under it stands
+  the way to the text: the link, or a jump that opens the fold. It is asked at a **new** registration only, on the pages and in the handlers
+  (`RegistrationAnswersMissing`): never of whoever is registered already, whom the organiser adds, who picks a name from the
+  list, comes by the online join link or checks in at the venue. A request sent before the organiser switched it on can still be confirmed.
+- Kept is only **when** they ticked it (`competition_participant.privacy_ticked_at`, before the confirmation
+  `guest_registration.privacy_ticked_at`), not which version of the text. It goes with the registration
+  (`GuestRegistrationAddress::forget()`), when the account is disconnected and with the account's deletion.
+- Our sentences say what the site does and promise nothing legal. All of them are texts (`registration_privacy.*`), so they change without a
+  migration. They must stay true: another period or another reader of the data changes them and section 21 of the privacy policy.
+- A copied event keeps the text and the tick; the copy page asks to read the text again. The event wizard does not ask
+  (`ChangeCompetitionRegistrationSettings::$questions` null = left as it is).
+- Nothing typed into the registration forms goes to Sentry (`RegistrationSentryScrubber`, `GenericObjectSerializer`).
 
 ## Import / export
 

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
+use SpeedPuzzling\Web\Exceptions\RegistrationAnswersMissing;
 use SpeedPuzzling\Web\Exceptions\RegistrationNotOpen;
 use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
 use SpeedPuzzling\Web\Message\ChooseRegistrationRounds;
@@ -16,6 +17,8 @@ use SpeedPuzzling\Web\Results\RoundChoicePlan;
 use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
 use SpeedPuzzling\Web\Services\ParticipantsSheetLiveUpdates;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\RegistrationAnswerRefusal;
+use SpeedPuzzling\Web\Value\RegistrationAnswers;
 use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -77,13 +80,15 @@ final class ChooseRegistrationRoundsController extends AbstractController
         }
 
         $refusal = null;
+        $missing = [];
+        $answers = RegistrationAnswers::fromRequest($request);
 
         if ($request->isMethod('POST')) {
             $refusal = $this->isCsrfTokenValid(self::CSRF_PREFIX . $competitionId, $request->request->getString('_token'))
-                ? $this->choose($competitionId, $profile->playerId, $request)
+                ? $this->choose($competitionId, $profile->playerId, $request, $answers, $missing)
                 : 'competition_registration.flash.form_expired';
 
-            if ($refusal === null) {
+            if ($refusal === null && $missing === []) {
                 return $this->redirect($competitionUrl . '#registration', Response::HTTP_SEE_OTHER);
             }
         }
@@ -101,7 +106,7 @@ final class ChooseRegistrationRoundsController extends AbstractController
             assert($registration->choice !== null);
         }
 
-        if ($refusal === null && $registration->choice->canChange($registration->isOpen()) === false) {
+        if ($refusal === null && $missing === [] && $registration->choice->canChange($registration->isOpen()) === false) {
             return $this->redirect($competitionUrl . '#registration');
         }
 
@@ -112,6 +117,9 @@ final class ChooseRegistrationRoundsController extends AbstractController
             'registration' => $registration,
             'choice' => $registration->choice,
             'refusal' => $refusal,
+            'questions' => $registration->isFirstTime() ? $competition->registrationQuestions : null,
+            'answers' => $answers,
+            'missing' => $missing,
             'not_on_list' => $notOnTheList,
             // What was ticked stays ticked after a refusal
             'ticked' => match (true) {
@@ -120,13 +128,16 @@ final class ChooseRegistrationRoundsController extends AbstractController
             },
             'division_id' => $request->request->getString('division'),
             'csrf_id' => self::CSRF_PREFIX . $competitionId,
-        ], $refusal !== null ? new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY) : null);
+        ], $refusal !== null || $missing !== [] ? new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY) : null);
     }
 
     /**
-     * @return null|string the translation key of why nothing changed, null when it did
+     * @param array<string, string> $missing
+     * @param-out array<string, string> $missing field => translation key of an answer the organiser asks for: nothing changed
+     *
+     * @return null|string the translation key of why nothing changed, null when it did or an answer is missing
      */
-    private function choose(string $competitionId, string $playerId, Request $request): null|string
+    private function choose(string $competitionId, string $playerId, Request $request, RegistrationAnswers $answers, array &$missing): null|string
     {
         $ticked = self::ids($request, 'rounds');
 
@@ -139,11 +150,16 @@ final class ChooseRegistrationRoundsController extends AbstractController
                 divisionId: $request->request->getString('division'),
                 releasedPayments: $request->request->getBoolean('release_paid') ? self::ids($request, 'paid') : [],
                 notOnTheList: $request->request->getBoolean('not_on_list'),
+                answers: $answers,
             ))->last(HandledStamp::class)?->getResult();
         } catch (RoundRegistrationRefused $refused) {
             return $refused->refusal === RoundRegistrationRefusal::NotByRound
                 ? 'competition_registration.flash.form_expired'
                 : 'round_registration.refusal.' . $refused->refusal->value;
+        } catch (RegistrationAnswersMissing $e) {
+            $missing = RegistrationAnswerRefusal::messages($e->refusals);
+
+            return null;
         } catch (HandlerFailedException $e) {
             $notOpen = $e->getPrevious();
 

@@ -3002,6 +3002,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       optional daily digest.
 - [ ] Payment deadline / automatic release of unpaid spots; a response deadline for a spot offered from the waitlist.
 - [ ] A verified e-mail before registering (throwaway accounts can fill a capacity).
+- [ ] "Who gets my data?": only the moment of the tick is kept, not which version of the organiser's text it was - add it if the
+      lawyer's answers ask for it.
 - [ ] Check-in tolerant of venue Wi-Fi (client-side search, optimistic taps) - it is a Live component today.
 - [ ] Event JSON-LD `offers` pointing at the event page with availability (sold out / waitlist) while managed.
 - [ ] Series edition cards: an internal "Register" button for a managed edition (the external link is hidden).

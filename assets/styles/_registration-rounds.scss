@@ -499,6 +499,42 @@ html.native-keyboard-up .rr-bar-ground::before {
     scroll-margin-top: calc(var(--header-height, 101px) + 3rem);
 }
 
+// "Who gets my data?" (_registration_privacy.html.twig): above the button, the tick right below it
+.rp-who {
+    margin-top: 1.25rem;
+    margin-bottom: 1rem;
+
+    // In line with the fields above and the tick below
+    @media (min-width: 768px) {
+        > .fold:not(.fold--wide, .fold--card) {
+            padding-right: 0;
+            padding-left: 0;
+        }
+    }
+
+    // In the card of "Join …" it stays between the card's sides
+    @media (max-width: 575.98px) {
+        .card & {
+            margin-right: 0;
+            margin-left: 0;
+
+            > .fold {
+                padding-right: 0;
+                padding-left: 0;
+            }
+        }
+    }
+}
+
+.rp-tick {
+    margin-bottom: 1rem;
+}
+
+.rp-own,
+.rp-tick .form-check-input {
+    scroll-margin-top: calc(var(--header-height, 101px) + 1rem);
+}
+
 // The height of the check, so nothing moves when it comes
 .gr-check {
     min-height: 65px;

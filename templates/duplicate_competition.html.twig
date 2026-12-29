@@ -43,6 +43,7 @@
                     {% if lounge_switched|default(false) %}<li class="is-ok" data-duplicate-lounge>{{ 'event_duplicate.online.lounge'|trans }}</li>{% endif %}
                     {% if has_slides|default(false) %}<li class="is-ok" data-duplicate-slides>{{ 'event_duplicate.slides_come'|trans }}</li>{% endif %}
                     {% if source.registrationLink or source.entryFeeText or source.paymentInstructions %}<li class="is-warn" data-duplicate-check>{{ 'event_duplicate.check_again'|trans }}</li>{% endif %}
+                    {% if source.registrationQuestions.privacyText %}<li class="is-warn" data-duplicate-privacy>{{ 'event_duplicate.check_privacy'|trans }}</li>{% endif %}
                 </ul>
                 <h3 class="mng-card-title mt-4">{{ 'event_duplicate.add_again'|trans }}</h3>
                 <ul class="mng-sum-lines mt-2" data-duplicate-again>

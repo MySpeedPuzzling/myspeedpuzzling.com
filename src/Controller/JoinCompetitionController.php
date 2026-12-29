@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller;
 
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
+use SpeedPuzzling\Web\Exceptions\RegistrationAnswersMissing;
 use SpeedPuzzling\Web\Exceptions\RegistrationNotOpen;
 use SpeedPuzzling\Web\Message\JoinCompetition;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
@@ -26,6 +27,8 @@ use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\EventTitle;
 use SpeedPuzzling\Web\Value\EventJustJoined;
 use SpeedPuzzling\Web\Value\ParticipantClaimPolicy;
+use SpeedPuzzling\Web\Value\RegistrationAnswerRefusal;
+use SpeedPuzzling\Web\Value\RegistrationAnswers;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -282,6 +285,13 @@ final class JoinCompetitionController extends AbstractController
                 return $this->redirectToRoute('join_competition', ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);
             }
 
+            $answers = RegistrationAnswers::fromRequest($request);
+            $missing = $participantId === '' ? RegistrationAnswerRefusal::messages($competition->registrationQuestions->missingIn($answers)) : [];
+
+            if ($missing !== []) {
+                return $this->managedPage($competition, $profile, $competitionUrl, $request, $answers, $missing);
+            }
+
             $wasGoing = $this->mightBeMarketplaceEvent($competition)
                 && $this->getMarketplaceEvents->isPlayerGoing($competition->id, $profile->playerId);
 
@@ -292,6 +302,7 @@ final class JoinCompetitionController extends AbstractController
                 $participantId !== '' ? $participantId : null,
                 releasesOwnRegistration: $request->request->getBoolean('release_paid'),
                 outcome: $outcome,
+                answers: $answers,
             );
 
             if ($joined === false) {
@@ -335,6 +346,21 @@ final class JoinCompetitionController extends AbstractController
             return $this->afterJoin(true, $competition, $profile, $competitionUrl, 'competition_registration.flash.registered');
         }
 
+        return $this->managedPage($competition, $profile, $competitionUrl, $request);
+    }
+
+    /**
+     * @param array<string, string> $missing field => translation key of an answer the organiser asks for: nothing changed
+     */
+    private function managedPage(
+        CompetitionEvent $competition,
+        PlayerProfile $profile,
+        string $competitionUrl,
+        Request $request,
+        RegistrationAnswers $answers = new RegistrationAnswers(),
+        array $missing = [],
+    ): Response {
+        $competitionId = $competition->id;
         $isConnected = count($this->getCompetitionParticipants->getPlayerConnections($competitionId, $profile->playerId)) > 0;
         $notConnected = $this->getCompetitionParticipants->getNotConnectedParticipants($competitionId);
 
@@ -367,7 +393,10 @@ final class JoinCompetitionController extends AbstractController
             'same_name_count' => $match['count'],
             'register_csrf_id' => self::REGISTER_CSRF_PREFIX . $competitionId,
             'claims_need_approval' => $this->getParticipantClaimPolicy->of($competitionId)['policy'] === ParticipantClaimPolicy::Approval,
-        ]);
+            'questions' => $competition->registrationQuestions,
+            'answers' => $answers,
+            'missing' => $missing,
+        ], $missing !== [] ? new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY) : null);
     }
 
     /**
@@ -380,6 +409,7 @@ final class JoinCompetitionController extends AbstractController
         null|string $participantId,
         bool $releasesOwnRegistration = false,
         null|ClaimOutcome &$outcome = null,
+        RegistrationAnswers $answers = new RegistrationAnswers(),
     ): bool {
         try {
             $envelope = $this->messageBus->dispatch(new JoinCompetition(
@@ -387,6 +417,7 @@ final class JoinCompetitionController extends AbstractController
                 playerId: $playerId,
                 participantId: $participantId,
                 releasesOwnRegistration: $releasesOwnRegistration,
+                answers: $answers,
             ));
 
             $result = $envelope->last(HandledStamp::class)?->getResult();
@@ -396,6 +427,11 @@ final class JoinCompetitionController extends AbstractController
             $this->sheetLiveUpdates->changedAfterResponse($competitionId);
 
             return true;
+        } catch (RegistrationAnswersMissing) {
+            // The organiser added the question while the form was open
+            $this->addFlash('warning', $this->translator->trans('competition_registration.flash.form_expired'));
+
+            return false;
         } catch (HandlerFailedException $e) {
             $notOpen = $e->getPrevious();
 

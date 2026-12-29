@@ -3520,6 +3520,7 @@ competition_referees:
     <ul>
         <li><strong>Participants :</strong> vous pouvez rejoindre un événement vous-même, ou les organisateurs vous ajoutent – même si vous n'avez pas de compte chez nous, par exemple à partir de leur liste d'inscriptions. Ils saisissent votre nom et votre pays, les manches, duos ou équipes dont vous faites partie, votre table et l'état de votre inscription (inscrit, sur liste d'attente, payé selon la confirmation de l'organisateur, enregistré sur place). Nous ne traitons jamais de frais d'inscription.</li>
         <li><strong>Inscription sans compte :</strong> si les organisateurs le permettent, vous pouvez vous inscrire avec votre nom et votre adresse e-mail ; le pays est facultatif. Nous vous envoyons un lien, et l'inscription est faite une fois que vous l'avez ouvert et confirmé. Une demande que personne ne confirme dans les 24 heures est supprimée. Nous utilisons l'adresse uniquement pour les e-mails sur cette inscription (y compris l'invitation des organisateurs à la relier à un compte), pour vous reconnaître comme la même personne lorsque l'événement compte pour une ligue ou un classement (l'adresse n'y est jamais affichée) et, si vous avez un compte avec la même adresse vérifiée, pour vous y proposer de relier les deux. Les organisateurs de l'événement voient l'adresse, et nous pouvons la voir en tant qu'exploitant du site ; personne d'autre. Dès que vous avez une place, votre nom et votre pays figurent dans la liste publique des participants de l'événement ; tant que vous en attendez une, non. Toute personne qui a le lien peut voir, modifier et annuler l'inscription, ou la relier à un compte. Le lien ne la modifie plus dès que les organisateurs la reprennent, qu'elle a un résultat ou qu'un compte la gère. Si vous annulez, nous retirons aussitôt votre adresse de l'inscription ; les organisateurs voient encore votre nom, votre pays et la date d'un éventuel paiement. Sinon, nous retirons l'adresse 60 jours après le dernier jour de l'événement. Si l'événement n'a plus de date, nous la retirons 12 mois après votre confirmation, ou 60 jours après sa dernière manche si c'est plus tard. Dans tous les cas, nous conservons pendant 90 jours les copies des e-mails que nous vous avons envoyés, avec votre adresse (section 23). Si vous signalez l'e-mail avec le lien comme spam, nous gardons l'adresse sur une liste pour ne plus lui envoyer de tels e-mails.</li>
+        <li><strong>Ce que les organisateurs peuvent aussi demander :</strong> les organisateurs peuvent ajouter leur propre texte sur ce qu'ils font de vos données et vous demander de cocher que vous l'avez lu, lors d'une inscription avec ou sans compte ; nous enregistrons quand vous l'avez coché.</li>
         <li><strong>Public :</strong> une fois l'événement publié, ses participants (nom, pays et manches) et les résultats officiels de ses manches sont affichés sur les pages de l'événement, et les organisateurs peuvent aussi les montrer sur des écrans sur place et dans les incrustations de leur propre diffusion. Les pages d'analyse publiques de l'événement, conçues pour les commentateurs, peuvent aussi montrer les statistiques, le classement et les temps prévus d'un participant – jamais pour un profil privé, et sans temps prévus si vous les avez désactivés dans vos paramètres.</li>
         <li><strong>Ligues :</strong> un organisateur peut réunir des événements en une ligue. Une fois publiée, sa page montre à tous les équipes, leurs membres et le classement, et le même tableau peut être affiché sur d'autres sites.</li>
         <li><strong>Seuls les organisateurs voient :</strong> leur note privée sur un participant et l'adresse e-mail qu'ils saisissent pour un participant. Nous utilisons cette adresse uniquement pour inviter la personne à relier l'inscription à un compte MySpeedPuzzling – au plus une fois par jour, avec un lien pour refuser les invitations suivantes pour cet événement – et pour reconnaître la même personne lorsque l'événement compte pour une ligue ou un classement (l'adresse n'y est jamais affichée). Nous la supprimons automatiquement 60 jours après le dernier jour de l'événement (les copies des invitations envoyées sont conservées 90 jours, section 23). Lorsque vous demandez à être relié à une inscription, les organisateurs voient votre nom public et votre code de joueur, même si votre profil est privé.</li>
@@ -6060,8 +6061,6 @@ guest_registration:
         what_next: "Vous n'avez pas encore de place : elle compte dès que vous confirmez par le lien de notre e-mail. Le lien fonctionne pendant %hours% heures."
         submit: "M'envoyer le lien"
         check_waits: "Une rapide vérification vous attend sous les manches."
-        privacy: "Comment nous traitons vos données :"
-        privacy_link: "politique de confidentialité"
         too_many: "Trop d'essais. Réessayez dans quelques minutes."
         expired: "Le formulaire a expiré - réessayez."
     sent:
@@ -6118,6 +6117,31 @@ guest_registration:
         not_yours: "Cette inscription ne peut plus être modifiée par ce lien."
         ask_organiser: "L'organisateur gère maintenant cette inscription. Pour la modifier ou l'annuler, écrivez-lui."
         ends_registration: "Sans manche, votre inscription prend fin. Confirmez-le ci-dessous si c'est ce que vous voulez."
+
+# What a registration to an event says about the data, and the organiser's own text (registration.md "Who gets my data?")
+registration_privacy:
+    settings:
+        title: "Confidentialité"
+        help: "Le formulaire sans compte dit déjà qui reçoit les données, où elles sont publiques et quand nous les supprimons. N'ajoutez votre propre texte que si vous en faites davantage, par exemple si vous tenez votre propre liste."
+        text: "Votre propre texte de confidentialité ou un lien vers celui-ci"
+        text_help: "Affiché dans le formulaire d'inscription et dans l'e-mail envoyé après l'inscription."
+        tick: "Les gens cochent qu'ils l'ont lu"
+        tick_help: "Sans cette case cochée, personne ne peut s'inscrire. Laissez désactivé si votre texte n'est là que pour information."
+    who:
+        title: "Qui reçoit mes données ?"
+        organisers: "<strong>Les organisateurs</strong> reçoivent ce que vous écrivez ici, pour organiser cet événement."
+        organisers_account: "<strong>Les organisateurs</strong> voient votre nom, votre pays, votre profil et vos manches, pour organiser cet événement."
+        everybody: "<strong>Tout le monde</strong> peut voir votre nom, votre pays et vos manches sur la page de l'événement dès que vous avez une place. Jamais votre adresse e-mail."
+        site: "<strong>MySpeedPuzzling</strong> enregistre votre inscription et envoie les e-mails à son sujet. Nous en retirons votre adresse e-mail 60 jours après l'événement, ou aussitôt si vous annulez. Les copies des e-mails sont conservées 90 jours."
+        site_account: "<strong>MySpeedPuzzling</strong> enregistre votre inscription et envoie les e-mails à son sujet. Les copies des e-mails sont conservées 90 jours."
+        contact: "Pour faire modifier ou supprimer quelque chose, écrivez aux organisateurs ou à support@myspeedpuzzling.com."
+        policy: "En savoir plus dans notre politique de confidentialité"
+        own_text: "De la part des organisateurs de cet événement :"
+    tick: "J'ai lu ce que les organisateurs de cet événement font de mes données"
+    read_it: "À lire :"
+    read_it_above: "Lire le texte"
+    refusal:
+        privacy_not_ticked: "Cochez que vous l'avez lu."
 
 round_registration:
     category:
@@ -13512,6 +13536,7 @@ event_duplicate:
     comes_along: "Ce qui est copié"
     comes_details: "Les détails, le contenu de la page, l'équipe et les réglages des inscriptions et des noms."
     check_again: "Vérifiez le lien d'inscription, les frais et le texte de paiement : ils sont copiés tels quels."
+    check_privacy: "Relisez votre texte de confidentialité : il est copié tel quel."
     add_again: "À ajouter de nouveau"
     again_people: "Les participants, les puzzles avec la façon dont chacun est dévoilé, et les résultats."
     again_rest: "Les arbitres, les photos, le plan des tables et le lien vers des résultats sur un autre site."

@@ -165,6 +165,7 @@ readonly final class DuplicateCompetitionHandler
 
         $copy->changeRegistrationByRound($source->registrationByRound, $source->registrationDivisionQuestion);
         $copy->changeRegistrationWithoutAccount($source->registrationWithoutAccount);
+        $copy->changeRegistrationQuestions($source->registrationQuestions());
 
         if ($source->registrationTimezone !== null) {
             $copy->changeRegistrationSettings(

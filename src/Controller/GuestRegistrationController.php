@@ -8,6 +8,7 @@ use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Exceptions\GuestRegistrationRefused;
+use SpeedPuzzling\Web\Exceptions\RegistrationAnswersMissing;
 use SpeedPuzzling\Web\Exceptions\RegistrationNotOpen;
 use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
 use SpeedPuzzling\Web\Message\RequestGuestRegistration;
@@ -23,6 +24,7 @@ use SpeedPuzzling\Web\Services\Turnstile\TurnstileVerifier;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\GuestRegistrationForm;
 use SpeedPuzzling\Web\Value\MistypedEmailDomain;
+use SpeedPuzzling\Web\Value\RegistrationAnswerRefusal;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -233,9 +235,12 @@ final class GuestRegistrationController extends AbstractController
                 locale: $locale,
                 roundIds: $form->roundIds,
                 divisionId: $form->divisionId,
+                answers: $form->answers(),
             ));
         } catch (RoundRegistrationRefused $refused) {
             return [GuestRegistrationChecks::fieldOf($refused->refusal) => 'round_registration.refusal.' . $refused->refusal->value];
+        } catch (RegistrationAnswersMissing $missing) {
+            return RegistrationAnswerRefusal::messages($missing->refusals);
         } catch (GuestRegistrationRefused $refused) {
             return ['form' => 'guest_registration.refusal.' . $refused->refusal->value];
         } catch (HandlerFailedException $e) {

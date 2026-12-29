@@ -139,6 +139,7 @@ final class ManageCompetitionRegistrationController extends AbstractController
                         ) : [],
                     ) : null,
                     withoutAccount: $formData->withoutAccount,
+                    questions: $formData->questions(),
                 ));
 
                 $this->addFlash('success', $this->translator->trans('competition_registration.flash.settings_saved'));

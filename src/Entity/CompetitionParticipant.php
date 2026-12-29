@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Value\ClaimInvitationSkip;
 use SpeedPuzzling\Web\Value\ParticipantEmail;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use SpeedPuzzling\Web\Value\ParticipantSource;
+use SpeedPuzzling\Web\Value\RegistrationAnswers;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 
 #[Entity]
@@ -236,6 +237,19 @@ class CompetitionParticipant
         $this->connectedAt = null;
         $this->connectedVia = null;
         $this->onlineLinkConfirmedAt = null;
+        // Answered by the person who is let go of, not by the name on the organiser's list
+        $this->forgetRegistrationAnswers();
+    }
+
+    /** What the person answered when they registered (RegistrationQuestions) */
+    public function answerRegistration(RegistrationAnswers $answers, DateTimeImmutable $at): void
+    {
+        $this->privacyTickedAt = $answers->privacyTicked ? $at : null;
+    }
+
+    public function forgetRegistrationAnswers(): void
+    {
+        $this->privacyTickedAt = null;
     }
 
     public function updateRemoteId(string $remoteId): void

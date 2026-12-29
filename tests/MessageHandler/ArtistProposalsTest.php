@@ -77,7 +77,7 @@ final class ArtistProposalsTest extends KernelTestCase
         self::assertSame(ArtistFixture::ARTIST_CLARA_NAME, $locks->waitingFor(PuzzleProposalField::Artists)?->proposedValue);
         self::assertFalse($locks->isLocked(PuzzleProposalField::Ean));
 
-        $pending = self::getContainer()->get(GetPendingPuzzleProposals::class)->forPuzzle(self::PUZZLE);
+        $pending = self::getContainer()->get(GetPendingPuzzleProposals::class)->forPuzzle(self::PUZZLE, null);
         self::assertCount(1, $pending);
         self::assertSame('Artists', $pending[0]->summary);
 

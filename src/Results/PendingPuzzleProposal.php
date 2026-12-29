@@ -10,6 +10,7 @@ readonly final class PendingPuzzleProposal
 {
     /**
      * @param array<MergePuzzleInfo> $mergePuzzles
+     * @param bool $reporterIsMasked private to the viewer: no name nor code, "Hidden Puzzler"
      */
     public function __construct(
         public string $id,
@@ -19,6 +20,7 @@ readonly final class PendingPuzzleProposal
         public null|string $reporterCode,
         public string $summary,
         public array $mergePuzzles = [],
+        public bool $reporterIsMasked = false,
     ) {
     }
 
@@ -45,6 +47,7 @@ readonly final class PendingPuzzleProposal
             reporterCode: is_string($row['reporter_code']) ? $row['reporter_code'] : null,
             summary: $summary,
             mergePuzzles: $mergePuzzles,
+            reporterIsMasked: $row['reporter_is_masked'] === true,
         );
     }
 }

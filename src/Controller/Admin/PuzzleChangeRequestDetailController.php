@@ -203,7 +203,7 @@ final class PuzzleChangeRequestDetailController extends AbstractController
             'boxes_for_photo' => $changeRequest->hasImageChange() ? $this->getPuzzleBoxes->ofPuzzle($changeRequest->puzzleId) : [],
             // Several proposals of one puzzle may wait at once, each changing other fields (GetPendingPuzzleProposals)
             'other_pending_proposals' => array_values(array_filter(
-                $this->getPendingPuzzleProposals->forPuzzle($changeRequest->puzzleId),
+                $this->getPendingPuzzleProposals->forModerators($changeRequest->puzzleId),
                 static fn (PendingPuzzleProposal $proposal): bool => $proposal->id !== $changeRequest->id,
             )),
         ]);

@@ -20,7 +20,7 @@
         {{ include('form/_label.html.twig', {tag: 'legend', words: question|trans}, with_context: false) }}
         {% embed 'form/_choice.html.twig' with {kind: 'circle', class: 'box-choice-line', id: 'box-choice-one', name: 'box', value: '', checked: chosen is null, puzzle: puzzle} only %}
             {% block words %}
-                <span class="box-choice-picture"{% if puzzle.puzzleImage is not null %} style="background-image: url('{{ puzzle.puzzleImage|thumbnail('puzzle_small')|e('css') }}')"{% endif %} aria-hidden="true"></span>
+                <span class="box-choice-picture"{% if puzzle.puzzleImage is not null %} style="background-image: url('{{ puzzle.puzzleImage|thumbnail('puzzle_small')|e('css') }}')"{% endif %} aria-hidden="true">{% if puzzle.puzzleImage is null %}{{ own_icon('puzzle', 'line', 'bi box-choice-no-picture') }}{% endif %}</span>
                 <span class="box-choice-text"><b>{{ 'puzzle_box.choice.just_this'|trans }}</b> <span>{{ puzzle.puzzleName }}</span></span>
             {% endblock %}
         {% endembed %}

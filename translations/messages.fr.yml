@@ -1414,7 +1414,7 @@ competition_referees:
   "title": "{1}%count% puzzle dans cette boîte|[0,Inf[%count% puzzles dans cette boîte"
   "position": "%number% sur %count%"
   "count": "{1}%count% puzzle|[0,Inf[%count% puzzles"
-  "some": "%going% puzzles sur %count%"
+  "some": "%going% puzzles sur %count%"
   "whole_as_one": "Tous en une seule image"
   "solved": "Terminé"
   "choice":
@@ -4327,8 +4327,8 @@ competition_referees:
       "returned": "Rendu par %from%"
       "returned_by_you": "Vous l'avez rendu à %to%"
   "box":
-    "all_returned": "{2}Les deux de la boîte revenus chez moi|[0,Inf[Les %count% de la boîte revenus chez moi"
-    "return_all": "{2}Retourner les deux de la boîte|[0,Inf[Retourner les %count% de la boîte"
+    "all_returned": "{2}Les deux de la boîte revenus chez moi|[0,Inf[Les %count% de la boîte revenus chez moi"
+    "return_all": "{2}Retourner les deux de la boîte|[0,Inf[Retourner les %count% de la boîte"
     "borrowed": "{1}1 puzzle marqué comme emprunté.|[0,Inf[%count% puzzles marqués comme empruntés."
     "without_lent": "Non inclus, déjà prêté : %puzzles%."
     "without_borrowed": "Non inclus, déjà emprunté : %puzzles%."

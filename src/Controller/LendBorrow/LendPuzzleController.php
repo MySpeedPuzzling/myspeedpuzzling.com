@@ -243,6 +243,7 @@ final class LendPuzzleController extends AbstractController
     {
         $context = $request->request->getString('context', $request->query->getString('context', 'detail'));
         $boxId = $request->request->getString('box', $request->query->getString('box'));
+        $boxLoans = $player->activeMembership ? $this->wholeBoxLending->offered(MultiscanAction::Lend, $player->playerId, $puzzle->puzzleId, $context) : [];
         $templateParams = [
             'puzzle' => $puzzle,
             'form' => $form,
@@ -251,6 +252,8 @@ final class LendPuzzleController extends AbstractController
             'context' => $context,
             'collection_id' => $request->request->getString('collection_id', $request->query->getString('collection_id')),
             'box_id' => $boxId,
+            'box_loans' => $boxLoans,
+            'chosen_loan' => WholeBoxLending::chosen($boxLoans, $boxId),
         ];
 
         // Turbo Frame request - return frame content only
@@ -259,10 +262,6 @@ final class LendPuzzleController extends AbstractController
         }
 
         // Non-Turbo request: return full page for progressive enhancement
-        $boxLoans = $player->activeMembership ? $this->wholeBoxLending->offered(MultiscanAction::Lend, $player->playerId, $puzzle->puzzleId, $context) : [];
-        $templateParams['box_loans'] = $boxLoans;
-        $templateParams['chosen_loan'] = WholeBoxLending::chosen($boxLoans, $boxId);
-
         return $this->render('lend-borrow/lend.html.twig', $templateParams);
     }
 }

@@ -46,6 +46,9 @@ final class BorrowPuzzleForm extends AbstractController
     #[LiveProp]
     public string $boxId = '';
 
+    /** @var null|list<BoxLoan> What the controller asked already. Null when the component draws itself again */
+    public null|array $askedBoxLoans = null;
+
     /** @var null|list<BoxLoan> */
     private null|array $boxLoans = null;
 
@@ -121,7 +124,7 @@ final class BorrowPuzzleForm extends AbstractController
             return [];
         }
 
-        return $this->boxLoans ??= $this->wholeBoxLending->offered(MultiscanAction::Borrow, $player->playerId, $this->puzzleId, $this->context);
+        return $this->boxLoans ??= $this->askedBoxLoans ?? $this->wholeBoxLending->offered(MultiscanAction::Borrow, $player->playerId, $this->puzzleId, $this->context);
     }
 
     public function getChosenLoan(): null|BoxLoan

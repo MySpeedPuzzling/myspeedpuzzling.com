@@ -1367,7 +1367,7 @@ competition_referees:
   "title": "{1}%count% Puzzle in dieser Schachtel|[0,Inf[%count% Puzzles in dieser Schachtel"
   "position": "%number% von %count%"
   "count": "{1}%count% Puzzle|[0,Inf[%count% Puzzles"
-  "some": "%going% von %count% Puzzles"
+  "some": "%going% von %count% Puzzles"
   "whole_as_one": "Alle zusammen als ein Bild"
   "solved": "Gelöst"
   "choice":
@@ -4256,8 +4256,8 @@ badges:
       "returned": "Zurück von %from%"
       "returned_by_you": "Zurück an %to%"
   "box":
-    "all_returned": "{2}Beide aus der Schachtel zurückbekommen|[0,Inf[Alle %count% aus der Schachtel zurückbekommen"
-    "return_all": "{2}Beide aus der Schachtel zurückgeben|[0,Inf[Alle %count% aus der Schachtel zurückgeben"
+    "all_returned": "{2}Beide aus der Schachtel zurückbekommen|[0,Inf[Alle %count% aus der Schachtel zurückbekommen"
+    "return_all": "{2}Beide aus der Schachtel zurückgeben|[0,Inf[Alle %count% aus der Schachtel zurückgeben"
     "borrowed": "{1}1 Puzzle als ausgeliehen markiert.|[0,Inf[%count% Puzzles als ausgeliehen markiert."
     "without_lent": "Nicht dabei, schon verliehen: %puzzles%."
     "without_borrowed": "Nicht dabei, schon ausgeliehen: %puzzles%."

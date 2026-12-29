@@ -1868,7 +1868,7 @@ puzzle_box:
     title: "{1}%count% puzzle in this box|[0,Inf[%count% puzzles in this box"
     position: "%number% of %count%"
     count: "{1}%count% puzzle|[0,Inf[%count% puzzles"
-    some: "%going% of %count% puzzles"
+    some: "%going% of %count% puzzles"
     whole_as_one: "All of them as one picture"
     solved: "Solved"
     choice:
@@ -4903,8 +4903,8 @@ lend_borrow:
             returned: "Returned by %from%"
             returned_by_you: "You returned it to %to%"
     box:
-        all_returned: "{2}Both from the box returned to me|[0,Inf[All %count% from the box returned to me"
-        return_all: "{2}Return both from the box|[0,Inf[Return all %count% from the box"
+        all_returned: "{2}Both from the box returned to me|[0,Inf[All %count% from the box returned to me"
+        return_all: "{2}Return both from the box|[0,Inf[Return all %count% from the box"
         borrowed: "{1}1 puzzle marked as borrowed.|[0,Inf[%count% puzzles marked as borrowed."
         without_lent: "Left out, already lent: %puzzles%."
         without_borrowed: "Left out, already borrowed: %puzzles%."

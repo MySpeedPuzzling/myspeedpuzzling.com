@@ -10,7 +10,7 @@
         {% else %}
             {{ form_start(form, {
                 action: path('lend_puzzle', {puzzleId: this.puzzleId}),
-                attr: {'data-turbo': 'true'}
+                attr: {id: 'lend-puzzle', 'data-turbo': 'true'}
             }) }}
             <input type="hidden" name="context" value="{{ this.context }}">
             <input type="hidden" name="collection_id" value="{{ this.collectionId }}">
@@ -21,8 +21,7 @@
             {{ include('form/_player_or_name.html.twig', {field: form.borrowerCode, favorite_players: this.favoritePlayers, help: 'lend_borrow.form.borrower_code_help'|trans}, with_context: false) }}
             {{ form_row(form.notes) }}
 
-            {{ include('form/_end.html.twig', {main: 'lend_borrow.lend.button'|trans, cancel: {attributes: {'data-bs-dismiss': 'modal'}}, form: form}, with_context: false) }}
-
+            {# Its end stands in the window's foot (lend-borrow/lend_modal.html.twig) #}
             {{ form_end(form) }}
         {% endif %}
     {% else %}

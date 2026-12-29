@@ -219,6 +219,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   lent too. All come back or none, so the button never says three and returns two.
   The number stands in the choice, so that nobody is surprised by what is lent. What somebody else has or has lent is theirs to tell:
   when borrowing, a puzzle that stays out "cannot be borrowed right now", without a reason.
+  The buttons moved to the window's foot: with the question they lay below the edge of a small phone.
 - **Turned down:** ticks for each puzzle of the box (whoever lends a part lends single puzzles); a loan of the box as a thing
   of its own (each puzzle can be passed on and returned alone).
 

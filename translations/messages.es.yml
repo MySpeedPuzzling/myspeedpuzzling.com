@@ -1083,7 +1083,7 @@ sending:
   "title": "{1}%count% puzzle en esta caja|[0,Inf[%count% puzzles en esta caja"
   "position": "%number% de %count%"
   "count": "{1}%count% puzzle|[0,Inf[%count% puzzles"
-  "some": "%going% de %count% puzzles"
+  "some": "%going% de %count% puzzles"
   "whole_as_one": "Todos como una sola imagen"
   "solved": "Resuelto"
   "choice":
@@ -4257,8 +4257,8 @@ badges:
       "returned": "Devuelto por %from%"
       "returned_by_you": "Lo devolviste a %to%"
   "box":
-    "all_returned": "{2}Me devolvieron los dos de la caja|[0,Inf[Me devolvieron los %count% de la caja"
-    "return_all": "{2}Devolver los dos de la caja|[0,Inf[Devolver los %count% de la caja"
+    "all_returned": "{2}Me devolvieron los dos de la caja|[0,Inf[Me devolvieron los %count% de la caja"
+    "return_all": "{2}Devolver los dos de la caja|[0,Inf[Devolver los %count% de la caja"
     "borrowed": "{1}1 puzzle marcado como tomado prestado.|[0,Inf[%count% puzzles marcados como tomados prestados."
     "without_lent": "No se incluye, ya está prestado: %puzzles%."
     "without_borrowed": "No se incluye, ya lo tienes prestado: %puzzles%."

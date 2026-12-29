@@ -78,6 +78,9 @@ final class LendWholeBoxTest extends WebTestCase
             'Left out, not in your collection: ' . $this->nameOf(self::FOREIGN_1) . '.',
         ], $lend->filter('[data-testid="left-out"]')->extract(['_text']));
         self::assertCount(1, $lend->filter('.btn-primary'));
+        // With the question the form is taller than a small phone: its end stays in view (docs/design-system/forms.md)
+        self::assertSame('lend-puzzle', $lend->filter('[data-modal-scrollable] > .modal-footer button[type="submit"]')->attr('form'));
+        self::assertCount(1, $lend->filter('form#lend-puzzle'));
 
         // Somebody else's box may be borrowed whole, whatever the player has at home
         self::assertSame([
@@ -229,16 +232,16 @@ final class LendWholeBoxTest extends WebTestCase
     {
         $line = fn (string $url): string => $this->window($url)->filter('.box-choice-text b')->last()->text();
         $boxId = $this->box([self::HOME_1, self::HOME_2, self::LENT]);
-        self::assertSame('The whole box, 2 of 3 puzzles', $line('/en/lend/' . self::HOME_1));
+        self::assertSame("The whole box, 2\u{A0}of\u{A0}3\u{A0}puzzles", $line('/en/lend/' . self::HOME_1));
 
         // From the box's page the name stands there, the number under it
         $window = $this->window('/en/lend/' . self::HOME_1 . '?context=box&box=' . $boxId);
         self::assertSame('Lend the box', $window->filter('.modal-title')->text());
-        self::assertStringContainsString('2 of 3 puzzles', $window->filter('.box-choice-option')->text());
+        self::assertStringContainsString("2\u{A0}of\u{A0}3\u{A0}puzzles", $window->filter('.box-choice-option')->text());
 
         // Of two puzzles one is at home
         $this->lendTo(self::HOME_2, self::PLAYER, 'Zoe');
-        self::assertStringContainsString('1 of 3 puzzles', $this->window('/en/lend/' . self::HOME_1 . '?context=box&box=' . $boxId)->filter('.box-choice-option')->text());
+        self::assertStringContainsString("1\u{A0}of\u{A0}3\u{A0}puzzles", $this->window('/en/lend/' . self::HOME_1 . '?context=box&box=' . $boxId)->filter('.box-choice-option')->text());
 
         // All of them go: the words of the collection
         $this->box([self::FOREIGN_1, self::FOREIGN_2]);
@@ -344,6 +347,40 @@ final class LendWholeBoxTest extends WebTestCase
         self::assertStringContainsString('2 puzzles returned.', $this->browser->request('GET', '/en/box/' . $boxId)->filter('body')->text());
     }
 
+    public function testTwoPeopleWithPartsOfOneBoxEachBringBackTheirOwn(): void
+    {
+        $this->box([self::HOME_1, self::HOME_2, self::HOME_3, self::LENT]);
+        $this->lendTo(self::HOME_1, self::PLAYER, 'Zoe');
+        $this->lendTo(self::HOME_2, self::PLAYER, 'Zoe');
+        // Who has the fourth already
+        $this->lendTo(self::HOME_3, self::PLAYER, PlayerFixture::PLAYER_REGULAR);
+
+        foreach ([self::HOME_1, self::HOME_2, self::HOME_3, self::LENT] as $puzzleId) {
+            $form = $this->returnForms($puzzleId);
+            self::assertSame('Both from the box returned to me', $form->text(), 'one line, for the person who has this puzzle');
+            self::assertSame('2', $form->filter('[name="count"]')->attr('value'));
+        }
+
+        $this->browser->request('POST', '/en/return-box/' . $this->loanOf(self::HOME_1), ['count' => '2'], server: self::STREAM);
+        $left = array_intersect_key($this->holders(), [self::HOME_1 => 1, self::HOME_2 => 1, self::HOME_3 => 1, self::LENT => 1]);
+        self::assertEqualsCanonicalizing([self::HOME_3, self::LENT], array_keys($left));
+    }
+
+    public function testAChoiceWithoutAPictureShowsTheOutlinePiece(): void
+    {
+        $this->box([self::HOME_1, self::HOME_2]);
+        $this->database->executeStatement('UPDATE puzzle SET image = NULL WHERE id IN (?, ?)', [self::HOME_1, self::HOME_2]);
+        $pieces = fn (): array => $this->window('/en/lend/' . self::HOME_1)->filter('.box-choice-picture')->each(static fn (Crawler $picture): int => $picture->filter('i')->count());
+        self::assertSame([1, 2], $pieces());
+
+        $this->database->executeStatement("UPDATE puzzle SET image = 'one.jpg' WHERE id = ?", [self::HOME_1]);
+        self::assertSame([0, 1], $pieces());
+
+        // The box's own photo stands for all of them
+        $this->database->executeStatement("UPDATE puzzle_box SET image = 'thewholebox.jpg'");
+        self::assertSame([0, 0], $pieces());
+    }
+
     public function testABorrowedBoxGoesBackTogether(): void
     {
         $this->box([self::BORROWED, self::FOREIGN_1, self::FOREIGN_2]);
@@ -353,7 +390,7 @@ final class LendWholeBoxTest extends WebTestCase
         }
 
         $form = $this->returnForms(self::BORROWED);
-        self::assertSame('Return all 3 from the box', $form->text());
+        self::assertSame("Return all\u{A0}3 from the box", $form->text());
         $this->browser->submit($form->form());
         self::assertResponseRedirects('/en/puzzle/' . self::BORROWED);
         self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*) FROM lent_puzzle WHERE puzzle_id IN (?, ?, ?) AND current_holder_player_id = ?', [self::BORROWED, self::FOREIGN_1, self::FOREIGN_2, self::PLAYER]));

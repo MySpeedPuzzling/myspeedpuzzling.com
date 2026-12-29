@@ -1,26 +1,35 @@
+{# As the component decides what stands in the body: a form, a notice or the glass #}
+{% set has_form = logged_user.profile.activeMembership and (context == 'box' ? (chosen_loan is not null and chosen_loan.isPossible) : not is_already_borrowed) %}
 <turbo-frame id="modal-frame">
-    <div class="modal-header">
-        <h5 class="modal-title">{{ 'lend_borrow.borrow.title'|trans }}</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
-    </div>
+    <div data-modal-size=""{{ has_form ? ' data-modal-scrollable' }}>
+        <div class="modal-header">
+            <h5 class="modal-title">{{ 'lend_borrow.borrow.title'|trans }}</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+        </div>
 
-    <div class="modal-body">
-        {% if context == 'box' %}
-            {# The box itself stands in the form #}
-        {% elseif logged_user.profile.activeMembership %}
-            {{ include('puzzle/_row_alone.html.twig', {
-                puzzle_id: puzzle.puzzleId,
-                link: false,
-                name: puzzle.puzzleName,
-                pieces: puzzle.piecesCount,
-                brand: puzzle.manufacturerName,
-                image: puzzle.puzzleImage,
-                ratio: puzzle.puzzleImageRatio,
-                class: 'mb-4',
-            }, with_context = false) }}
-        {% else %}
-            <p class="text-body-secondary mb-3">{{ puzzle.puzzleName }}</p>
+        <div class="modal-body">
+            {% if context == 'box' %}
+                {# The box itself stands in the form #}
+            {% elseif logged_user.profile.activeMembership %}
+                {{ include('puzzle/_row_alone.html.twig', {
+                    puzzle_id: puzzle.puzzleId,
+                    link: false,
+                    name: puzzle.puzzleName,
+                    pieces: puzzle.piecesCount,
+                    brand: puzzle.manufacturerName,
+                    image: puzzle.puzzleImage,
+                    ratio: puzzle.puzzleImageRatio,
+                    class: 'mb-4',
+                }, with_context = false) }}
+            {% else %}
+                <p class="text-body-secondary mb-3">{{ puzzle.puzzleName }}</p>
+            {% endif %}
+            {{ component('BorrowPuzzleForm', {form: form, puzzleId: puzzle.puzzleId, context: context, collectionId: collection_id|default(''), boxId: box_id, askedBoxLoans: box_loans}) }}
+        </div>
+        {% if has_form %}
+            <div class="modal-footer">
+                {{ include('form/_end.html.twig', {main: 'lend_borrow.borrow.button'|trans, main_attributes: {form: 'borrow-puzzle'}, cancel: {attributes: {'data-bs-dismiss': 'modal'}}, form: form}, with_context: false) }}
+            </div>
         {% endif %}
-        {{ component('BorrowPuzzleForm', {form: form, puzzleId: puzzle.puzzleId, context: context, collectionId: collection_id|default(''), boxId: box_id}) }}
     </div>
 </turbo-frame>

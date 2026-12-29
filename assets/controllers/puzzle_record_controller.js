@@ -16,7 +16,7 @@ import { clearPhoto, hasPhoto } from '../photo_drop_area.js';
 // values in order, data-current holds the artists as JSON [{value, text}].
 // A puzzle of a box (data-tile - puzzle-report/_same_box_tile.html.twig) is ticked or not, with its number: data-current /
 // data-proposed hold {label, whole} as JSON, null = not in the box. Its badge says "Added" / "Removed", the summary
-// "+ Name" / "- Name"; the card around the tiles (target group) is marked by all of them. data-choice: radios with a plain
+// "+ Name" / "− Name"; the card around the tiles (target group) is marked by all of them. data-choice: radios with a plain
 // file input beside them (the picture of a box).
 // On a suggested change of a box (value nothingGoesIn) the save button is off while no suggested part goes in: any other
 // value than the current one counts, as in PuzzleBoxProposal::wentIn() - the server refuses it too.
@@ -195,7 +195,7 @@ export default class extends Controller {
             return field.dataset.label;
         }
 
-        const sign = (value === '') === (this.currentOf(field) === '') ? '' : (value === '' ? '- ' : '+ ');
+        const sign = (value === '') === (this.currentOf(field) === '') ? '' : (value === '' ? '− ' : '+ ');
 
         return sign + field.dataset.label;
     }

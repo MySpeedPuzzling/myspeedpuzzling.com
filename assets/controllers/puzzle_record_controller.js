@@ -330,6 +330,8 @@ export default class extends Controller {
             }
 
             this.checkboxOf(field).checked = place !== null;
+            // same_box_controller.js says which puzzle may be all of them as one picture
+            this.checkboxOf(field).dispatchEvent(new Event('change', { bubbles: true }));
             return;
         }
 

@@ -7,5 +7,5 @@
     <div class="text-break fw-semibold bg-light rounded px-2 py-1">
         {%- for line in other.lines -%}<span class="d-block">{{ line }}</span>{%- endfor -%}
     </div>
-    <div class="text-muted">{{ other.submittedAt|ago }} &bull; <a href="{{ other.url|default(null) ?? path('admin_puzzle_change_request_detail', {id: other.changeRequestId}) }}">Open</a></div>
+    <div class="text-muted">{{ other.submittedAt|ago }} &bull; <a href="{{ other.url is defined ? other.url : path('admin_puzzle_change_request_detail', {id: other.changeRequestId}) }}">Open</a></div>
 </div>

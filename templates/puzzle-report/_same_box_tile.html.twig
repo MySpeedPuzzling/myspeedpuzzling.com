@@ -11,7 +11,7 @@
 {% set change = change|default(null) %}
 <li class="same-box-tile" data-same-box-target="tile" data-puzzle-id="{{ puzzle.puzzleId }}" data-pieces="{{ puzzle.piecesCount }}"
     {%- if labels %} data-puzzle-record-target="field" data-tile data-label="{{ puzzle.puzzleName }}" data-current="{{ current|default(null)|json_encode }}"
-        {%- if change is not null %} data-proposed="{{ (change == 'added' ? {label: added_label|default('') ?? '', whole: false} : null)|json_encode }}" data-proposed-words="{{ change == 'added' ? 'Added' : 'Removed' }}" data-proposed-class="{{ change == 'added' ? 'bg-success' : 'bg-danger' }}" data-kept-words="{{ change == 'added' ? 'Stays out' : 'Stays in' }}"{% endif -%}
+        {%- if change is not null %} data-proposed="{{ (change == 'added' ? {label: added_label|default(''), whole: false} : null)|json_encode }}" data-proposed-words="{{ change == 'added' ? 'Added' : 'Removed' }}" data-proposed-class="{{ change == 'added' ? 'bg-success' : 'bg-danger' }}" data-kept-words="{{ change == 'added' ? 'Stays out' : 'Stays in' }}"{% endif -%}
     {% endif %}>
     <{{ suggested ? 'div' : 'label' }}>
         {% if not suggested %}<input type="checkbox" class="visually-hidden" name="{{ input_name|default('puzzles[]') }}" value="{{ puzzle.puzzleId }}" {{ checked|default(false) ? 'checked' }} data-action="same-box#ticked">{% endif %}

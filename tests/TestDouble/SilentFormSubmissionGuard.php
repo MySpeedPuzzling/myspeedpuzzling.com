@@ -32,6 +32,7 @@ final readonly class SilentFormSubmissionGuard implements EventSubscriberInterfa
         'admin_presence_change_request' => 'the presence heartbeat of a review page - a fetch() of moderation_presence_controller.js that puts the answer in the page, never a Turbo form',
         'admin_presence_merge_request' => 'the presence heartbeat of a review page - a fetch() of moderation_presence_controller.js that puts the answer in the page, never a Turbo form',
         'admin_presence_puzzle_approval' => 'the presence heartbeat of a review page - a fetch() of moderation_presence_controller.js that puts the answer in the page, never a Turbo form',
+        'admin_presence_puzzle_box_change' => 'the presence heartbeat of a review page - a fetch() of moderation_presence_controller.js that puts the answer in the page, never a Turbo form',
     ];
 
     /**

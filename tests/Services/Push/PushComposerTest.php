@@ -37,9 +37,9 @@ final class PushComposerTest extends KernelTestCase
     public static function typesAndLocales(): iterable
     {
         foreach (NotificationType::cases() as $type) {
-            if ($type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::PuzzleAnswerHelpful || $type === NotificationType::AdvanceRecordingSent || $type === NotificationType::AdvanceSolveAsked || $type === NotificationType::PuzzleChangeRequestAlreadyApplied) {
+            if ($type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::PuzzleAnswerHelpful || $type === NotificationType::AdvanceRecordingSent || $type === NotificationType::AdvanceSolveAsked || $type === NotificationType::PuzzleChangeRequestAlreadyApplied || $type === NotificationType::PuzzleBoxChangeClosed) {
                 // In-app only (testARecordingToCheckIsNeverPushed, testEventCommunityPhotosAreNeverPushed, testAHelpfulMarkIsNeverPushed,
-                // testASuggestionThePuzzleHasAlreadyIsNeverPushed)
+                // testASuggestionThePuzzleHasAlreadyIsNeverPushed, PuzzleBoxChangeReviewTest::testWhatClosesByItselfIsAQuietLine)
                 continue;
             }
 

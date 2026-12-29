@@ -43,6 +43,11 @@ use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
 use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
 use SpeedPuzzling\Web\Value\RegistrationEmailRound;
 use SpeedPuzzling\Web\Value\RegistrationQuestions;
+use SpeedPuzzling\Web\Message\ApprovePuzzleBoxChangeRequest;
+use SpeedPuzzling\Web\Message\SubmitPuzzleBoxChangeRequest;
+use SpeedPuzzling\Web\Tests\PuzzleBoxSeeding;
+use SpeedPuzzling\Web\Value\PuzzleBoxNames;
+use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
 
 /**
  * Text a person typed must never reach a page or an e-mail as markup. The risky spot is a translation printed with
@@ -124,6 +129,27 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         ]);
 
         self::assertSame('Sent to ' . self::ESCAPED . '@<wbr>example.com.', trim($sentence));
+    }
+
+    /**
+     * The bell row of an approved change of a box: the box's name, and the name that went in inside a translated sentence
+     */
+    public function testBellRowOfAnApprovedChangeOfABox(): void
+    {
+        $browser = self::createClient();
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $places = [new PuzzleBoxPlace(PuzzleFixture::PUZZLE_500_01), new PuzzleBoxPlace(PuzzleFixture::PUZZLE_500_02)];
+        $boxId = PuzzleBoxSeeding::box($bus, $places);
+        $id = Uuid::uuid7();
+        $bus->dispatch(new SubmitPuzzleBoxChangeRequest($id, $boxId, PlayerFixture::PLAYER_WITH_FAVORITES, names: new PuzzleBoxNames('Box ' . self::PAYLOAD), puzzlesCount: 3));
+        $bus->dispatch(new ApprovePuzzleBoxChangeRequest($id->toString(), PlayerFixture::PLAYER_ADMIN, 'Box ' . self::PAYLOAD, $places, 4, [], [PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_500_02]));
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $browser->request('GET', '/en/notifications');
+        self::assertResponseIsSuccessful();
+        $html = (string) $browser->getResponse()->getContent();
+        $this->assertEscaped($html, 'approved change of a box');
+        self::assertStringContainsString('the name “Box ' . self::ESCAPED, $html);
     }
 
     /**

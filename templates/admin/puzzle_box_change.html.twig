@@ -34,7 +34,6 @@
 
 {% block content %}
     {% include '_return_back_button.html.twig' with {fallbackUrl: path('admin_puzzle_boxes'), fallbackTitle: 'Boxes'} %}
-    {% set this_page = path('admin_puzzle_box_change', {changeRequestId: review.id}) %}
 
     <div class="row">
         <div class="col-lg-8 mb-4">
@@ -57,7 +56,7 @@
                     {% if review.box is not null %}
                         <p class="mb-0 text-muted small">
                             {% for puzzle in review.box.puzzles|slice(0, 1) %}{% if review.box.sameBrand %}{{ puzzle.manufacturerName }} &bull; {% endif %}{% if review.box.samePieces %}{{ puzzle.piecesCount }} pieces each &bull; {% endif %}{% endfor %}
-                            {{- review.box.puzzlesCount }} puzzles &bull; <a href="{{ path('admin_puzzle_box_edit', {boxId: review.boxId, return: this_page, return_title: 'Change of a box'}) }}">Edit box</a>
+                            {{- review.box.puzzlesCount }} puzzles &bull; <a href="{{ path('admin_puzzle_box_edit', {boxId: review.boxId}) }}" target="_blank">Edit box</a>
                         </p>
                     {% endif %}
                     <p class="mb-0 text-muted small text-break" data-role="suggested-by">

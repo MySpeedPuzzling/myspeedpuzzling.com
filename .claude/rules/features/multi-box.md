@@ -47,7 +47,9 @@ Design of record, Jan's six decisions and "As built": `docs/features/multi-box/R
   for players and the nightly job; a moderator may ask again (`asModerator`).
 - **A suggested change of a box** (`PuzzleBoxChangeRequest`, README "part 8") is compared with a box only through
   `PuzzleBoxProposal::leftFor()`. Whatever changes a box or its places calls `PuzzleBoxChangeRequests::afterBoxChange()`. Never show
-  a player the stored number (`original.puzzlesCount`) or decide one while a puzzle is secret (`assertNothingSecret()`).
+  a player the stored number (`original.puzzlesCount`) or decide one while a puzzle is secret (`assertNothingSecret()`); every read of
+  the waiting ones goes through `GetPuzzleBoxChanges`. Its review is `puzzle_box_change.html.twig`; which part "goes in" is decided
+  twice, in `PuzzleBoxProposal::wentIn()` and in `puzzle_record_controller.js` `goesIn()` - change both.
 - **An answer is only about what was on the page**: the forms send `shown[]`, a puzzle or box that came meanwhile =
   `PuzzleBoxChangedMeanwhile`. A merge request is closed only when the answer covers all of its puzzles
   (`MergeRequestAnsweredByBox`). A box is never filled with two puzzles of a card that is with the team.

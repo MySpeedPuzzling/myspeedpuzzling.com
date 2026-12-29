@@ -75,7 +75,7 @@ readonly final class ApprovePuzzleBoxChangeRequestHandler
 
         // Before anything is changed: the player would read "approved" and find nothing of it
         if ($isDone === false && $wentIn->isNothing()) {
-            throw new InvalidPuzzleBox('Nothing of the suggestion is in the box - put a part of it in, or decline it.');
+            throw new InvalidPuzzleBox('Nothing of the suggestion goes in. Decline it and say why.');
         }
 
         $this->messageBus->dispatch(new EditPuzzleBox(

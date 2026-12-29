@@ -39,7 +39,7 @@ final class EmailUndeliverableBannerTest extends WebTestCase
         self::assertCount(1, $banner);
         self::assertStringContainsString("We can't deliver e-mails to " . PlayerFixture::PLAYER_REGULAR_EMAIL, $banner->text());
         self::assertCount(1, $banner->filter('.notice-title wbr'), 'a long address may break after its @');
-        self::assertStringContainsString('says this address does not exist', $banner->text());
+        self::assertStringContainsString("says this address doesn't exist. Is there a typo?", $banner->text());
         self::assertStringContainsString('550 5.1.1 user unknown', $banner->text());
         self::assertCount(1, $banner->filter('a[href="/en/edit-profile/change-email"]'));
     }

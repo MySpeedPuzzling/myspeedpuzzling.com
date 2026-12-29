@@ -12,6 +12,7 @@ use Doctrine\ORM\Mapping\Id;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Value\EmailBounceReason;
 use SpeedPuzzling\Web\Value\EmailSuppressionSource;
 use SpeedPuzzling\Web\Value\MailboxFullRule;
 
@@ -144,10 +145,10 @@ class EmailSuppression
     }
 
     /**
-     * A delivery lifts a full inbox (isLiftedByDelivery()) - with a complaint about an invitation kept, the row stays as
-     * that complaint instead of going away. True = the row may be removed.
+     * The address works again (isLiftedByDelivery(), isLiftedByConfirmation()) - with a complaint about an invitation
+     * kept, the row stays as that complaint instead of going away. True = the row may be removed.
      */
-    public function liftFullInbox(DateTimeImmutable $at): bool
+    public function lift(DateTimeImmutable $at): bool
     {
         if ($this->invitationsComplainedAt === null) {
             return true;
@@ -160,11 +161,26 @@ class EmailSuppression
     }
 
     /**
-     * A full inbox is the only suppression a delivery to the address lifts
+     * Any delivery lifts a full inbox. A bounce for good is lifted only by the delivery of a confirmation e-mail sent
+     * after it - the player said the address is right, and the receiving server now took the e-mail
+     * (docs/features/email-confirmation.md). The events may come in any order: an older delivery lifts nothing.
      */
-    public function isLiftedByDelivery(): bool
+    public function isLiftedByDelivery(bool $ofConfirmation, DateTimeImmutable $deliveredAt): bool
     {
-        return $this->source === EmailSuppressionSource::MailboxFull;
+        return match ($this->source) {
+            EmailSuppressionSource::MailboxFull => true,
+            EmailSuppressionSource::HardBounce, EmailSuppressionSource::DomainNotFound => $ofConfirmation && $deliveredAt > $this->suppressedAt,
+            EmailSuppressionSource::Manual, EmailSuppressionSource::InvitationComplaint => false,
+        };
+    }
+
+    /**
+     * Somebody opened our link or typed our code: the address works, whatever bounced before. Only the team lifts its
+     * own block.
+     */
+    public function isLiftedByConfirmation(): bool
+    {
+        return in_array($this->source, [EmailSuppressionSource::MailboxFull, EmailSuppressionSource::HardBounce, EmailSuppressionSource::DomainNotFound], true);
     }
 
     public static function canonicalize(string $email): string
@@ -191,8 +207,14 @@ class EmailSuppression
             $this->source = $source;
         }
 
+        $this->emailType = $emailType;
+
+        // SES did not try the address again: its own answer would replace what the receiving server had said
+        if ($this->diagnosticCode !== null && in_array($bounceSubType, EmailBounceReason::SUPPRESSED_BY_SES, true)) {
+            return;
+        }
+
         $this->bounceSubType = $bounceSubType;
         $this->diagnosticCode = $diagnosticCode;
-        $this->emailType = $emailType;
     }
 }

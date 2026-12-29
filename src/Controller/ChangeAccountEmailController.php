@@ -28,8 +28,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Change the address the account signs in with (issue #147). The new address is
  * unverified until its link is clicked, and the confirmation goes to the new
- * inbox - so a typo is a recoverable mistake (sign in with the old password, fix
- * it again) rather than a locked-out account.
+ * inbox - so a typo is a recoverable mistake (sign in as before, fix it again)
+ * rather than a locked-out account. The current password is asked for only when
+ * the account has one.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class ChangeAccountEmailController extends AbstractController
@@ -57,13 +58,14 @@ final class ChangeAccountEmailController extends AbstractController
     public function __invoke(Request $request, #[CurrentUser] UserAccount $user): Response
     {
         $data = new ChangeEmailFormData();
-        $form = $this->createForm(ChangeEmailFormType::class, $data);
+        $hasPassword = $user->password !== null;
+        $form = $this->createForm(ChangeEmailFormType::class, $data, ['has_password' => $hasPassword]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $wrongPasswords = $this->currentPasswordWrongLimiter->create($user->getUserIdentifier());
 
-            if ($wrongPasswords->consume(0)->getRemainingTokens() <= 0) {
+            if ($hasPassword && $wrongPasswords->consume(0)->getRemainingTokens() <= 0) {
                 $form->get('currentPassword')->addError(
                     new FormError($this->translator->trans('edit_profile.current_password_too_many')),
                 );
@@ -76,13 +78,13 @@ final class ChangeAccountEmailController extends AbstractController
                     new ChangeAccountEmail(
                         userId: $user->getUserIdentifier(),
                         newEmail: $data->newEmail,
-                        currentPassword: $data->currentPassword,
+                        currentPassword: $hasPassword ? $data->currentPassword : null,
                     ),
                 );
             } catch (HandlerFailedException $exception) {
                 $reason = $exception->getPrevious();
 
-                if ($reason instanceof CurrentPasswordDoesNotMatch) {
+                if ($hasPassword && $reason instanceof CurrentPasswordDoesNotMatch) {
                     $wrongPasswords->consume();
 
                     $form->get('currentPassword')->addError(

@@ -425,11 +425,18 @@ return App::config([
                 'limit' => 30,
                 'interval' => '1 hour',
             ],
-            // "Resend the verification email" - authenticated, so the account is the key
+            // "Send me a new code" and correcting an address that bounced - authenticated, so the account is the key
             'email_verification_resend' => [
                 'policy' => 'sliding_window',
                 'limit' => 3,
                 'interval' => '15 minutes',
+            ],
+            // Codes of the confirmation e-mail, per account and address (CheckEmailConfirmationCode): two valid codes out
+            // of a million. A right one gives the tries back; the link in the same e-mail works on
+            'email_confirmation_code' => [
+                'policy' => 'sliding_window',
+                'limit' => 10,
+                'interval' => '24 hours',
             ],
             // "E-mail me the account deletion link" - authenticated, so the account is
             // the key. Enough for "it did not arrive, send another", no more.

@@ -4,7 +4,7 @@
 
     <p class="mb-3">{{ 'free_trial.offer.reassurance'|trans }}</p>
 
-    {% if logged_user.profile.canStartFreeTrial %}
+    {% if logged_user.profile.isOfferedFreeTrial %}
         {{ include('membership/_free_trial_start_form.html.twig', {
             source: 'membership_page',
             label: 'free_trial.offer.button'|trans,

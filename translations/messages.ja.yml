@@ -896,6 +896,8 @@ sending:
     "no_thanks": "結構です！"
     "text": "これはメンバー向けの機能のひとつです。メンバーシップでは、ほかにも次のことができます："
   "have_voucher_code": "バウチャーコードをお持ちですか？"
+  "receipts_to": "領収書は %email% に届きます。"
+  "receipts_to_link": "確認または変更する"
   "redeem_voucher": "バウチャーコードを入力"
   "discount_ready": "%discount%%割引の準備ができました！"
   "discount_ready_info": "割引はお支払い時に自動的に適用されます。"
@@ -1733,6 +1735,7 @@ competition_referees:
   "change_password_forgot": "現在のパスワードがわかりませんか？"
   "change_email": "メールアドレス"
   "change_email_description": "%email%でサインインしています。パスワードのリセットやサインインリンクも、このアドレスにお送りします。"
+  "change_email_description_social": "お知らせのメールとサインインリンクは%email%にお送りします。Google、Apple、Facebook、Microsoftでのサインインはこれまでどおりです。"
   "change_email_new": "新しいメールアドレス"
   "change_email_current_password": "現在のパスワード"
   "change_email_button": "メールアドレスを変更"
@@ -7847,7 +7850,6 @@ guides:
     "newsletter": "最新情報を受け取る：MySpeedPuzzlingの新機能を月1回メールでお知らせします。マーケティングや宣伝は一切ありません。いつでも配信停止できます。"
   "welcome":
     "title": "MySpeedPuzzlingへようこそ！"
-    "verification_sent": "%email%に確認リンクをお送りしました。リンクを開いて、このアドレスがあなたのものであることをご確認ください。"
   "verify_email":
     "success":
       "headline": "メールアドレスを確認しました"
@@ -8859,6 +8861,9 @@ favorite_puzzlers:
 
 free_trial:
     topbar_badge: "お試し中"
+    confirm_first:
+        button: "先にメールアドレスを確認する"
+        note: "メールアドレスを確認すると、ワンタップで無料トライアルを始められます。"
     offer:
         title: "メンバーシップを%days%日間無料でお試し"
         reassurance: "カード不要。解約手続きも不要。自動的に終了します。"
@@ -13539,22 +13544,53 @@ online_rounds:
 
 email_unverified:
     title: "メールアドレスを確認してください"
-    text: "%email% に送ったリンクを開いてください。"
-    resend: "リンクを再送信"
+    text: "%email% に6桁のコードを送信します。"
+    resend: "コードを送信"
     change_address: "アドレスを変更"
+    not_arrived: "%email% へのメールが届きませんでした"
 email_undeliverable:
     blocked_title: "%email% へのメール送信をすべて停止しました。"
     blocked_check: "メールアドレスを確認し、間違っている場合は変更してください。"
     title: "%email% にメールを配信できません。"
     paused: "このアドレスへの通知を一時停止しました。サインインリンクなどの重要なメールは引き続き送信されます。"
+    paused_until_space: "このアドレスへの通知を一時停止しました。次にメールが届いた時点で再開されます。"
     reason:
-        no_email: "受信側のメールサーバーによると、このアドレスは存在しません。"
+        no_email: "%provider%によると、このアドレスは存在しません。入力ミスはありませんか？"
+        mailbox_unavailable: "%provider%によると、このメールボックスは利用できません。入力ミスはありませんか？または閉鎖されていませんか？"
         suppressed: "このアドレスへのメールは以前にも返送されています。"
-        general: "受信側のメールサーバーがメールを拒否しました。"
-        domain_not_found: "このアドレスのドメインは存在しません（メールサーバーが見つかりませんでした）。"
-        mailbox_full: "このアドレスの受信トレイがいっぱいのため、メールが返送されています。空き容量を作ってください。次にメールが届いた時点で通知が再開されます。"
+        general: "メールサーバーがメールを拒否しましたが、理由ははっきりしません。"
+        domain_not_found: "%provider%のメールサーバーが見つかりません。入力ミスはありませんか？"
+        mailbox_full: "受信トレイがいっぱいです。空き容量を作るか、別のアドレスをご利用ください。"
+        blocked: "現在、%provider%が当サイトからのメールをブロックしています。お客様のせいではありません。現在対応中です。別のアドレスなら届く場合があります。"
+        temporary: "%provider%がまだメールを受け付けていません。少し時間をおくと届くことがよくあります。"
     server_said: "サーバーの応答: %answer%"
     change_address: "メールアドレスを変更する"
+email_confirmation:
+    title: "メールアドレスを確認してください"
+    sent_to: "6桁のコードを次のアドレスに送信しました"
+    will_send_to: "6桁のコードを次のアドレスに送信します"
+    sent_code_to: "%email% に6桁のコードを送信しました。"
+    not_arrived: "メールが届きませんでした"
+    or_link: "メール内のリンクを開いても確認できます。どちらも24時間有効です。"
+    nothing_arrived: "届いていませんか？迷惑メールフォルダと、アドレスに間違いがないかをご確認ください。"
+    send: "コードを送信"
+    later: "今はしない"
+    confirmed: "メールアドレスを確認しました。"
+    what_to_do: "対処方法を見る"
+    code:
+        label: "メールに記載の6桁のコード"
+        submit: "確認する"
+        malformed: "メールに記載の6桁の数字を入力してください。"
+        wrong: "コードが正しくありません。いちばん新しいメールをご確認ください。"
+        too_many: "入力回数の上限に達しました。メール内のリンクを開くか、明日もう一度お試しください。"
+    correct:
+        title: "メールアドレスをご確認ください"
+        why: "サインインリンクや通知はこのアドレスに届くため、先へ進む前に使えるアドレスが必要です。保存した内容はすべてそのまま残っています。"
+        address: "メールアドレス"
+        submit: "保存してコードを送信"
+        again: "このアドレスで正しいので再試行する"
+        trying_title: "もう一度送信しました"
+        trying_text: "%provider%からの応答を待っています。長くても1分ほどです。"
 player_birth_year:
     label: "生まれた年"
     help: "任意・非公開です。生まれた年は誰にも表示されず、ほかのプレイヤー、主催者、パートナーを含め誰とも共有しません。統計やフィルターの年齢層（例：40～49歳）にのみ使うため、ほかの人にはあなたの年齢層が見えることがありますが、年そのものは見えません。いつでも削除できます。"
@@ -24893,8 +24929,8 @@ settings:
         email: "メールアドレス"
         confirmed: "確認済み"
         not_confirmed: "まだ確認されていません"
-        not_confirmed_help: "このアドレスに送ったリンクを開いてください"
-        send_again: "再送する"
+        not_confirmed_help: "このアドレスにコードを送信します"
+        send_again: "コードを送信"
         password_help: "現在のパスワードを使って変更できます"
         add_password_help: "メールアドレスでもサインインできるようになります"
         one_tap: "ワンタップでサインイン"

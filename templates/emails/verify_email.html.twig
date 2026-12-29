@@ -1,8 +1,10 @@
 {% trans_default_domain 'emails' %}
+{# The code and the link in one mail, like sign_in_link.html.twig: the code for the page that is open (docs/features/email-confirmation.md),
+   the link for one tap anywhere. One unbroken run of digits, so a copy or the phone's autofill gets exactly six #}
 {% apply inky_to_html|inline_css(source('@styles/foundation-emails.css'))|email_document %}
     <wrapper>
         <container>
-            {{ include('emails/_header.html.twig', {preheader: 'verify_email.preheader'|trans}) }}
+            {{ include('emails/_header.html.twig', {preheader: 'verify_email.preheader'|trans({'%code%': code})}) }}
 
             <row>
                 <columns>
@@ -20,6 +22,11 @@
 
             <row>
                 <columns>
+                    <p>{{ 'verify_email.enter_code'|trans }}</p>
+                    <center>
+                        <p class="text-center" style="margin: 8px 0 16px; padding: 14px 20px; background: #f3f5f9; border-radius: 8px; font-family: 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace; font-size: 34px; line-height: 1.2; font-weight: 700; letter-spacing: 8px; color: #2b3445;">{{ code }}</p>
+                    </center>
+                    <p class="text-center">{{ 'verify_email.or_link'|trans }}</p>
                     <center>
                         <button href="{{ verificationUrl }}">{{ 'verify_email.button'|trans }}</button>
                     </center>

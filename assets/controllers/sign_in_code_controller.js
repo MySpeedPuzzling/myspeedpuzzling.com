@@ -24,6 +24,9 @@ import { Controller } from '@hotwired/stimulus';
 export default class extends Controller {
     static targets = ['input', 'button'];
 
+    // false: a page that is about something else (the welcome screen)
+    static values = { focus: { type: Boolean, default: true } };
+
     connect() {
         this.lastSubmitted = null;
         this.submitting = false;
@@ -33,7 +36,7 @@ export default class extends Controller {
         // No autofocus attribute: on iPhones focusing the field on load pops
         // the iCloud Passwords "fill username" sheet instead of the code
         // suggestion. Mouse/trackpad users still land in the field.
-        if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+        if (this.focusValue && window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
             this.inputTarget.focus({ preventScroll: true });
         }
     }

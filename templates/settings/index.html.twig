@@ -45,7 +45,7 @@
                         {{ rows.open(path('change_account_email'), ('settings.waiting.' ~ (mail_problem.blocksAllMail() ? 'mail_stopped' : 'mail_bounces'))|trans, {icon: 'mail', tone: 'waiting', help: player.email, testid: 'settings-mail-problem'}) }}
                     {% elseif not account_email_verified %}
                         {# A link to an address that bounces would not arrive either: never both #}
-                        {{ rows.open(path('settings_security'), 'settings.waiting.mail_unconfirmed'|trans, {icon: 'mail', tone: 'waiting', help: account_email, testid: 'settings-mail-unconfirmed'}) }}
+                        {{ rows.open(path('confirm_email', {return: path('settings')}), 'settings.waiting.mail_unconfirmed'|trans, {icon: 'mail', tone: 'waiting', help: account_email, testid: 'settings-mail-unconfirmed'}) }}
                     {% endif %}
                 </div>
             </section>

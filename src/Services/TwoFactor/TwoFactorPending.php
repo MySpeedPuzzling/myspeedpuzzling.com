@@ -62,7 +62,10 @@ final readonly class TwoFactorPending
             && $request->isXmlHttpRequest() === false;
     }
 
-    private static function opensPage(Request $request): bool
+    /**
+     * Somebody opens a page - not a form, a frame, a poll or a picture
+     */
+    public static function opensPage(Request $request): bool
     {
         return $request->isMethodSafe()
             && $request->headers->has('Turbo-Frame') === false

@@ -43,6 +43,24 @@ class UserAccount implements UserInterface, PasswordAuthenticatedUserInterface
     #[Column(type: Types::INTEGER, options: ['default' => 0])]
     public int $rememberMeGeneration = 0;
 
+    /**
+     * Registered since the first e-mail counts (docs/features/email-confirmation.md) and never confirmed any address:
+     * a first e-mail that came back asks for another address before anything else, and the free trial waits for the
+     * confirmation. Over for good with the first confirmation. False for every account from before, so the rule can never
+     * lock one of them.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::BOOLEAN, options: ['default' => false])]
+    public bool $emailConfirmationDue = false;
+
+    /**
+     * The newest confirmation e-mail was asked for. The e-mail itself leaves from the queue a moment later, so this and
+     * not the audit log says whether a bounce is an answer to it
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $emailConfirmationSentAt = null;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -132,6 +150,22 @@ class UserAccount implements UserInterface, PasswordAuthenticatedUserInterface
         if ($this->emailVerifiedAt === null) {
             $this->emailVerifiedAt = $now;
         }
+
+        $this->emailConfirmationDue = false;
+    }
+
+    /**
+     * A new account: its address is still to be confirmed. An address a sign-in provider confirmed is marked verified
+     * instead (markEmailVerified())
+     */
+    public function expectEmailConfirmation(): void
+    {
+        $this->emailConfirmationDue = $this->emailVerifiedAt === null;
+    }
+
+    public function emailConfirmationSent(DateTimeImmutable $now): void
+    {
+        $this->emailConfirmationSentAt = $now;
     }
 
     public function changeEmail(string $email): void
@@ -145,6 +179,8 @@ class UserAccount implements UserInterface, PasswordAuthenticatedUserInterface
         $this->email = $email;
         // The new address is unproven until its verification link is clicked
         $this->emailVerifiedAt = null;
+        // What was sent went to the old address
+        $this->emailConfirmationSentAt = null;
     }
 
     public function getUserIdentifier(): string

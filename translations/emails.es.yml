@@ -307,14 +307,16 @@ sign_in_link:
     not_requested: "¿No lo has solicitado? Puedes ignorar este correo sin problema: nadie puede iniciar sesión sin el código o el enlace."
 
 verify_email:
-    subject: "Confirma tu dirección de correo electrónico para MySpeedPuzzling.com"
-    preheader: "Un clic para confirmar tu dirección de correo y listo."
+    subject: "%code% es tu código de confirmación de MySpeedPuzzling"
+    preheader: "Introduce %code% en MySpeedPuzzling o confirma con un toque."
     title: "Confirma tu dirección de correo electrónico"
     content: |
         <p>¡Bienvenido a MySpeedPuzzling! Estás en buena compañía: ya somos más de 10000 puzzlers.</p>
         <p>Solo tienes que confirmar tu dirección de correo y listo: cronometra tus montajes, compara tus resultados con la comunidad y mira cómo caen tus récords personales.</p>
     button: "Confirmar mi dirección de correo electrónico"
-    expires: "El enlace es válido durante %hours% horas."
+    enter_code: "Introduce este código en MySpeedPuzzling:"
+    or_link: "O confirma con un toque:"
+    expires: "El código y el enlace son válidos durante %hours% horas."
     not_requested: "¿No has creado esta cuenta? Puedes ignorar este correo sin problema."
 
 password_reset:

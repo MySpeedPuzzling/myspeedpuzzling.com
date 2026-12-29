@@ -1,0 +1,19 @@
+{#
+    The 6-digit code of the confirmation e-mail (docs/features/email-confirmation.md): on its own page and on the welcome
+    screen, both answered by ConfirmEmailController.
+
+    The same field as the sign-in code (sign_in_link_sent.html.twig), for the same reasons: one input, no autofocus (iPhones
+    offer the username instead of the code), no other text field in the form.
+
+    return_path: where to go once it is right
+    failure: null|EmailConfirmationFailure
+    main: true = the screen's one coral button
+    focus: false = the cursor does not go into the field by itself (a page that is about something else)
+#}
+<form class="keyboard-keep" action="{{ path('confirm_email', return_path is null ? {} : {return: return_path}) }}" method="post" novalidate data-turbo-action="replace" data-controller="sign-in-code" data-sign-in-code-focus-value="{{ focus ? 'true' : 'false' }}" data-action="submit->sign-in-code#submit">
+    <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ConfirmEmailController::CSRF_TOKEN_ID')) }}">
+    {{ include('form/_label.html.twig', {words: 'email_confirmation.code.label'|trans, for: 'confirmation-code'}, with_context = false) }}
+    <input class="form-control auth-code-input{{ failure ? ' is-invalid' }}" type="text" id="confirmation-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" enterkeyhint="go" autocapitalize="none" autocorrect="off" spellcheck="false" required data-sign-in-code-target="input" data-email-confirmation-target="typed" data-action="input->sign-in-code#input paste->sign-in-code#paste"{% if failure %} aria-invalid="true" aria-describedby="confirmation-code-error"{% endif %}>
+    {% if failure %}{{ include('form/_error.html.twig', {words: failure.value|trans, id: 'confirmation-code-error'}, with_context = false) }}{% endif %}
+    <button type="submit" class="btn {{ main ? 'btn-primary' : 'btn-outline-secondary' }} w-100 mt-3" data-sign-in-code-target="button">{{ 'email_confirmation.code.submit'|trans }}</button>
+</form>

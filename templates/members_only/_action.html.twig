@@ -23,7 +23,7 @@
 {%- set label -%}
     {%- if low -%}
         {{ content }}{% if not only_words %}<i class="bi bi-chevron-right members-glass__chevron" aria-hidden="true"></i>{% endif %}
-    {%- elseif is_web() and profile is not null and profile.canStartFreeTrial -%}
+    {%- elseif is_web() and profile is not null and profile.isOfferedFreeTrial -%}
         {{ 'free_trial.modal.button'|trans({'%days%': constant('SpeedPuzzling\\Web\\Value\\FreeTrial::DAYS')}) }}
     {%- else -%}
         {{ (sells_membership() ? 'statistics.page.upsell.button' : 'statistics.page.upsell.button_app')|trans }}

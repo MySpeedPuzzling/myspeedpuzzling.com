@@ -12,6 +12,8 @@ namespace SpeedPuzzling\Web\Value;
 enum PlayerNotice
 {
     case EmailUndeliverable;
+    /** The confirmation e-mail was refused, the inbox is full or we are blocked: with the reason, also for a newcomer */
+    case EmailNotAccepted;
     case ResultsToCheck;
     /** Before the first puzzle: what to do here at all */
     case GettingStarted;

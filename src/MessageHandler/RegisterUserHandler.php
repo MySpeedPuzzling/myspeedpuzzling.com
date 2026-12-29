@@ -70,6 +70,7 @@ final readonly class RegisterUserHandler
             $this->passwordHasher->hashPassword($userAccount, $message->plainPassword),
         );
 
+        $userAccount->expectEmailConfirmation();
         $this->userAccountRepository->save($userAccount);
 
         $player = new Player(

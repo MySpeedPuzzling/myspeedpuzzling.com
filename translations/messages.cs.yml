@@ -1389,6 +1389,7 @@ competition_referees:
   "change_password_forgot": "Neznáš své současné heslo?"
   "change_email": "E-mailová adresa"
   "change_email_description": "Přihlašuješ se pomocí %email%. Na tuto adresu také chodí obnovení hesla a přihlašovací odkazy."
+  "change_email_description_social": "Na %email% ti chodí naše e-maily a přihlašovací odkazy. Přihlášení přes Google, Apple, Facebook nebo Microsoft funguje dál stejně."
   "change_email_new": "Nová e-mailová adresa"
   "change_email_current_password": "Současné heslo"
   "change_email_button": "Změnit e-mailovou adresu"
@@ -2855,6 +2856,8 @@ recap_progress:
     "no_thanks": "Ne, děkuji!"
     "text": "Tohle je jedna z funkcí pro členy. Členství ti dá také:"
   "have_voucher_code": "Máš slevový kód?"
+  "receipts_to": "Doklady chodí na %email%."
+  "receipts_to_link": "Potvrdit nebo změnit"
   "redeem_voucher": "Zadat kód voucheru"
   "discount_ready": "Sleva %discount% % je připravena!"
   "discount_ready_info": "Sleva se automaticky uplatní při platbě."
@@ -7937,7 +7940,6 @@ auth:
         newsletter: "Chci vědět, co je nového: jeden e-mail měsíčně o novinkách na MySpeedPuzzling. Jen nové funkce – žádný marketing, žádné reklamy. Odhlásit se můžeš kdykoli."
     welcome:
         title: "Vítej na MySpeedPuzzling!"
-        verification_sent: "Na adresu %email% jsme poslali potvrzovací odkaz. Otevři ho a potvrď, že je adresa tvoje."
     verify_email:
         success:
             headline: "E-mailová adresa je potvrzená"
@@ -8949,6 +8951,9 @@ onboarding:
 
 free_trial:
     topbar_badge: "Zkouška"
+    confirm_first:
+        button: "Nejdřív potvrď svůj e-mail"
+        note: "Jakmile e-mail potvrdíš, zkušební období spustíš jedním klepnutím."
     offer:
         title: "Vyzkoušej členství na %days% dní zdarma"
         reassurance: "Bez karty. Nic se neruší. Skončí samo."
@@ -13547,22 +13552,53 @@ online_rounds:
 
 email_unverified:
     title: "Potvrď svůj e-mail"
-    text: "Otevři odkaz, který jsme poslali na %email%."
-    resend: "Poslat odkaz znovu"
+    text: "Na %email% ti pošleme šestimístný kód."
+    resend: "Poslat kód"
     change_address: "Změnit adresu"
+    not_arrived: "Náš e-mail na %email% nedorazil"
 email_undeliverable:
     blocked_title: "Na adresu %email% jsme přestali posílat jakékoli e-maily."
     blocked_check: "Zkontroluj prosím svou adresu, a pokud je chybná, změň ji."
     title: "Na adresu %email% nelze doručit e-maily."
     paused: "Upozornění na tuto adresu jsme pozastavili. Důležité e-maily, jako odkazy pro přihlášení, posíláme dál."
+    paused_until_space: "Upozornění na tuto adresu jsme pozastavili. Obnoví se s prvním e-mailem, který dorazí."
     reason:
-        no_email: "Přijímající poštovní server uvádí, že tato adresa neexistuje."
+        no_email: "%provider% hlásí, že tahle adresa neexistuje. Není v ní překlep?"
+        mailbox_unavailable: "%provider% hlásí, že tahle schránka není dostupná. Není v adrese překlep, nebo není schránka zrušená?"
         suppressed: "E-maily na tuto adresu se už dříve vrátily jako nedoručitelné."
-        general: "Přijímající poštovní server naše e-maily odmítl."
-        domain_not_found: "Doména této adresy neexistuje (nenašli jsme pro ni žádný poštovní server)."
-        mailbox_full: "Schránka této adresy je plná, takže se naše e-maily vracejí. Uvolni v ní místo - upozornění se obnoví s prvním e-mailem, který dorazí."
+        general: "Poštovní server náš e-mail odmítl a jasně neřekl proč."
+        domain_not_found: "Pro %provider% neexistuje žádný poštovní server. Není v adrese překlep?"
+        mailbox_full: "Schránka je plná. Uvolni v ní místo, nebo použij jinou adresu."
+        blocked: "%provider% teď naše e-maily blokuje. Není to tvoje chyba a už to řešíme. S jinou adresou to může fungovat."
+        temporary: "%provider% náš e-mail zatím nepřijal. Často to vyjde o něco později."
     server_said: "Odpověď serveru: %answer%"
     change_address: "Změnit e-mailovou adresu"
+email_confirmation:
+    title: "Potvrď svůj e-mail"
+    sent_to: "Šestimístný kód jsme poslali na"
+    will_send_to: "Šestimístný kód pošleme na"
+    sent_code_to: "Na %email% jsme poslali šestimístný kód."
+    not_arrived: "Náš e-mail nedorazil"
+    or_link: "Nebo otevři odkaz v e-mailu. Obojí platí 24 hodin."
+    nothing_arrived: "Nic nepřišlo? Podívej se do spamu a zkontroluj, jestli je adresa správně."
+    send: "Poslat kód"
+    later: "Teď ne"
+    confirmed: "Tvůj e-mail je potvrzený."
+    what_to_do: "Co s tím"
+    code:
+        label: "Šestimístný kód z e-mailu"
+        submit: "Potvrdit"
+        malformed: "Zadej šest číslic z e-mailu."
+        wrong: "Tenhle kód nesedí. Podívej se do nejnovějšího e-mailu od nás."
+        too_many: "Příliš mnoho pokusů. Otevři místo toho odkaz v e-mailu, nebo to zkus zítra."
+    correct:
+        title: "Zkontroluj svou e-mailovou adresu"
+        why: "Chodí na ni přihlašovací odkazy a upozornění, takže musí fungovat, než půjdeš dál. Všechno, co je uložené, zůstává v bezpečí."
+        address: "E-mailová adresa"
+        submit: "Uložit a poslat kód"
+        again: "Adresa je správně, zkusit znovu"
+        trying_title: "Poslali jsme ho znovu"
+        trying_text: "Čekáme na odpověď: %provider%. Trvá to nejvýš minutu."
 player_birth_year:
     label: "Rok narození"
     help: "Nepovinné a soukromé. Tvůj rok narození se nikomu nezobrazí a s nikým ho nesdílíme – ani s ostatními hráči, pořadateli nebo partnery. Použijeme ho jen pro věkové skupiny (například 40–49) ve statistikách a filtrech, takže ostatní mohou vidět, do které skupiny patříš, ale nikdy tvůj rok. Kdykoli ho můžeš odebrat."
@@ -24901,8 +24937,8 @@ settings:
         email: "E-mail"
         confirmed: "Potvrzený"
         not_confirmed: "Zatím nepotvrzený"
-        not_confirmed_help: "Otevři odkaz, který jsme na tuto adresu poslali"
-        send_again: "Poslat znovu"
+        not_confirmed_help: "Na tuto adresu ti pošleme kód"
+        send_again: "Poslat kód"
         password_help: "Změníš ho pomocí toho současného"
         add_password_help: "Pak se přihlásíš i svým e-mailem"
         one_tap: "Přihlášení jedním klepnutím"

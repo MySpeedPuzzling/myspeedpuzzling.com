@@ -21,7 +21,8 @@
     {% set is_active = membership and membership.isActive(now) %}
     {% set in_trial = membership and membership.isInFreeTrial(now) %}
     {% set is_paying_member = is_active and not in_trial %}
-    {% set can_start_trial = is_web() and logged_user.profile.canStartFreeTrial %}
+    {# A new account confirms its e-mail first: the same offer, its button leads there (_free_trial_start_form.html.twig) #}
+    {% set can_start_trial = is_web() and logged_user.profile.isOfferedFreeTrial %}
     {% set player_id = logged_user.profile.playerId %}
     {# Billed by the App Store / Google Play (H §13.2): status and the store's management link - no checkout, portal,
        plan switch or voucher; paid, retried or pending counts (a billing retry is not active, but still the store's) #}

@@ -307,14 +307,16 @@ sign_in_link:
     not_requested: "お心当たりがない場合は、このメールは無視していただいて問題ありません。コードまたはリンクがなければ誰もサインインできません。"
 
 verify_email:
-    subject: "MySpeedPuzzling.comのメールアドレスを確認してください"
-    preheader: "ワンクリックでメールアドレスを確認すれば、準備完了です。"
+    subject: "MySpeedPuzzlingの確認コード: %code%"
+    preheader: "MySpeedPuzzlingで%code%を入力するか、ワンタップで確認できます。"
     title: "メールアドレスを確認してください"
     content: |
         <p>MySpeedPuzzlingへようこそ！10000人を超えるパズラーの仲間入りです。</p>
         <p>あとはメールアドレスを確認するだけ。タイムを計測し、コミュニティと結果を比べ、自己ベストが更新されていくのをお楽しみください。</p>
     button: "メールアドレスを確認する"
-    expires: "リンクの有効期限は%hours%時間です。"
+    enter_code: "MySpeedPuzzlingでこのコードを入力してください。"
+    or_link: "または、ワンタップで確認:"
+    expires: "コードとリンクの有効期限は%hours%時間です。"
     not_requested: "このアカウントを作成した覚えがない場合は、このメールは無視していただいて問題ありません。"
 
 password_reset:

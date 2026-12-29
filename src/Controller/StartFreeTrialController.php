@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Attribute\NotInNativeApp;
+use SpeedPuzzling\Web\Exceptions\FreeTrialNeedsConfirmedEmail;
 use SpeedPuzzling\Web\Exceptions\FreeTrialNotAvailable;
 use SpeedPuzzling\Web\Exceptions\FreeTrialNotUnlockedYet;
 use SpeedPuzzling\Web\Message\StartFreeTrial;
@@ -73,6 +74,11 @@ final class StartFreeTrialController extends AbstractController
             // Too young an account (only while FreeTrial::MINIMUM_ACCOUNT_AGE_DAYS is above 0) - the membership page says from when
             if ($this->isCausedBy($e, FreeTrialNotUnlockedYet::class)) {
                 return $this->redirectToRoute('membership');
+            }
+
+            // A page from before the account's address was asked for, or another tab
+            if ($this->isCausedBy($e, FreeTrialNeedsConfirmedEmail::class)) {
+                return $this->redirectToRoute(ConfirmEmailController::ROUTE, ['return' => $this->generateUrl('membership')], Response::HTTP_SEE_OTHER);
             }
 
             // Only "this player cannot have a trial" is an answer - anything else is a failure and must look like one.

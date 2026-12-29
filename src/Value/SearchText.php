@@ -45,6 +45,18 @@ readonly final class SearchText
     }
 
     /**
+     * Texts to search in as one key: each folded, a line each, what is empty left out
+     *
+     * @param array<null|string> $texts
+     */
+    public static function lines(array $texts): string
+    {
+        $lines = array_filter(array_map(static fn (null|string $text): string => self::fold($text ?? ''), $texts), static fn (string $line): bool => $line !== '');
+
+        return $lines === [] ? '' : implode("\n", $lines) . "\n";
+    }
+
+    /**
      * The fold with every apostrophe kept as one plain `'` ("Cat’s" → "cat's") - only to rank a name that holds the
      * typed apostrophe above names that merely fold alike ("Cats"); what matches is decided by fold() alone.
      */

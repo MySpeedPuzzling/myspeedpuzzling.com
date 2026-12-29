@@ -66,12 +66,14 @@ readonly final class PuzzleBoxPicture
 
     /**
      * @param null|StoredPicture $picture What store() answered - null takes the box picture away
-     * @return array{before: null|string, after: null|string}
+     * @return array{before: null|string, beforeAddedById: null|string, after: null|string}
      */
     public function apply(Puzzle $puzzle, null|StoredPicture $picture, null|Player $addedBy): array
     {
         $box = $this->puzzlePictureRepository->findBox($puzzle);
         $before = $box?->path;
+        // Whoever brings it back later keeps its uploader (EarlierPuzzlePictures::uploader())
+        $beforeAddedById = $box?->addedBy?->id->toString();
         $now = $this->clock->now();
 
         if ($picture === null) {
@@ -79,7 +81,7 @@ readonly final class PuzzleBoxPicture
                 $this->puzzlePictureRepository->delete($box);
             }
 
-            return ['before' => $before, 'after' => null];
+            return ['before' => $before, 'beforeAddedById' => $beforeAddedById, 'after' => null];
         }
 
         if ($box !== null) {
@@ -97,6 +99,6 @@ readonly final class PuzzleBoxPicture
             ));
         }
 
-        return ['before' => $before, 'after' => $picture->path];
+        return ['before' => $before, 'beforeAddedById' => $beforeAddedById, 'after' => $picture->path];
     }
 }

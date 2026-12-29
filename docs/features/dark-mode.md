@@ -58,7 +58,7 @@ The three `native/…` pages of the system browser have no script, in the dark l
 **Pages that stay light** on purpose - `DarkLookLayoutsTest` holds the same list with a reason for each, and a new layout is in it or
 carries the look:
 
-- printed: `collections/labels`, `league_manage/puzzle_plan_print`, `live_results/competition_tags`, `live_results/name_tags`,
+- printed: `collections/labels`, `collections/print`, `league_manage/puzzle_plan_print`, `live_results/competition_tags`, `live_results/name_tags`,
   `online_rounds/links_qr_sheet`, `print_round_tables`, `seating/print`;
 - venue screens and streams: `competition_display/display`, `competition_display/not_found`, `online_program/page`,
   `online_program/gone`, `online_broadcast_seat/page`, `online_broadcast_seat/gone`, `analytics_studio/layout`;

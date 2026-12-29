@@ -87,6 +87,15 @@ final class CollectionWindowTest extends WebTestCase
         self::assertCount(2, $page->filter('[data-collection-filter-target="waits"][hidden], [data-collection-filter-target="outOfDate"][hidden]'));
         self::assertSame(['index, follow'], $page->filter('meta[name="robots"]')->extract(['content']));
 
+        // The browser cannot print it: a page of its own can, on the web alone
+        $print = $page->filter('form[data-action="submit->collection-filter#listToPrint"][target="_blank"][data-turbo="false"]');
+        self::assertMatchesRegularExpression('~^/en/collection/(__system_collection__|' . CollectionFixture::COLLECTION_PUBLIC . ')/print$~', (string) $print->attr('action'));
+        self::assertSame(['Print the list', ''], [$print->filter('button')->text(), (string) $print->filter('input[name="puzzles"]')->attr('value')]);
+        self::assertStringStartsWith('Only some of the puzzles are printed here.', $page->filter('.d-print-block')->text());
+        $inTheApp = $this->browser->request('GET', $address, server: ['HTTP_USER_AGENT' => 'MySpeedPuzzling Android; Hotwire Native Android; Turbo Native Android; bridge-components: []; Mozilla/5.0 (Linux; Android 15; Pixel 8; wv)']);
+        self::assertCount(50, self::rowsOf($inTheApp));
+        self::assertCount(0, $inTheApp->filter('[data-testid="collection-print-link"], .d-print-block'));
+
         // A remembered order: these rows are not seen before the script knows the right ones
         self::assertCount(1, $page->filter('#collection-list-container > script'));
 
@@ -137,6 +146,7 @@ final class CollectionWindowTest extends WebTestCase
         self::assertCount(0, $page->filter('[data-collection-filter-data-url-value], [data-collection-filter-target="waits"]'));
         self::assertCount(0, $page->filter('#collection-list-container > script'));
         self::assertCount(1, $page->filter('.rows-in-steps'));
+        self::assertCount(0, $page->filter('[data-testid="collection-print-link"], .d-print-block'), 'The browser prints it whole.');
         self::assertCount(1, $page->filter('[data-collection-filter-target="end"][hidden] button[data-action="collection-filter#showMore"]'));
         self::assertSame(['noindex, follow'], $page->filter('meta[name="robots"]')->extract(['content']));
         self::assertStringEndsWith($address, (string) $page->filter('link[rel="canonical"]')->attr('href'));

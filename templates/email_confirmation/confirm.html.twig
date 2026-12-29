@@ -1,0 +1,56 @@
+{% extends '_auth_layout.html.twig' %}
+
+{# "Confirm your e-mail" (ConfirmEmailController, docs/features/email-confirmation.md). The look of "Check your email"
+   (_auth_check_email.html.twig), for somebody who is signed in: there is a way on instead of a way back #}
+
+{% block title %}{{ 'email_confirmation.title'|trans }}{% endblock %}
+
+{# The strip on every other page leads here #}
+{% set hide_account_notices = true %}
+{% set hide_comparison_launcher = true %}
+{% set code_sent = confirmation.step.value != 'ask_for_code' %}
+
+{% block auth_content %}
+    <div {{ include('email_confirmation/_watch.html.twig', {step: confirmation.step}, with_context = false) }}>
+        <h1 class="auth-title">{{ 'email_confirmation.title'|trans }}</h1>
+
+        {% if confirmation.notAccepted %}
+            <div class="mb-3" role="alert" data-testid="email-not-accepted">
+                {{ include('_notice.html.twig', {kind: 'waiting', title: 'email_confirmation.not_arrived'|trans, text: include('email_confirmation/_reason.html.twig', {reason: confirmation.reason, provider: confirmation.provider}, with_context = false)}, with_context = false) }}
+            </div>
+        {% endif %}
+
+        <p class="auth-sent-to mt-2">{{ (code_sent ? 'email_confirmation.sent_to' : 'email_confirmation.will_send_to')|trans }}</p>
+        <p class="auth-sent-email">{{ confirmation.email }}</p>
+        <p class="mb-0">
+            {{ 'auth.check_email.wrong_address'|trans }}
+            <a class="auth-inline-link" href="{{ path('change_account_email') }}">{{ 'auth.check_email.change'|trans }}</a>
+        </p>
+
+        {% if code_sent %}
+            <div class="auth-next-step">
+                {{ include('email_confirmation/_code_form.html.twig', {return_path: return_path, failure: failure, main: true, focus: true}, with_context = false) }}
+                <p class="mt-3 mb-0">{{ 'email_confirmation.or_link'|trans }}</p>
+                {% if webmail %}
+                    <a class="btn btn-outline-primary w-100 mt-3 auth-webmail-link" href="{{ webmail.inboxUrl }}" target="_blank" rel="noopener">
+                        {{ 'auth.check_email.open_webmail'|trans({'%provider%': webmail.name}) }}
+                        <i class="bi bi-box-arrow-up-right ms-2" aria-hidden="true"></i>
+                    </a>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        <div class="{{ code_sent ? 'auth-resend' : 'mt-4' }}">
+            {% if code_sent %}<p class="mb-2">{{ 'email_confirmation.nothing_arrived'|trans }}</p>{% endif %}
+            <form action="{{ path('resend_email_verification') }}" method="post" data-turbo-action="replace" data-controller="resend-countdown" data-resend-countdown-seconds-value="{{ send_again_in }}" data-resend-countdown-waiting-value="{{ 'auth.check_email.resend_code_wait'|trans }}">
+                <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ResendEmailVerificationController::CSRF_TOKEN_ID')) }}">
+                {% if return_path is not null %}<input type="hidden" name="return" value="{{ return_path }}">{% endif %}
+                <button type="submit" class="btn {{ code_sent ? 'btn-outline-primary' : 'btn-primary' }} w-100" data-resend-countdown-target="button">
+                    <i class="bi {{ code_sent ? 'bi-arrow-clockwise' : 'bi-envelope' }} me-2" aria-hidden="true"></i><span data-resend-countdown-target="label">{{ (code_sent ? 'auth.check_email.resend_code' : 'email_confirmation.send')|trans }}</span>
+                </button>
+            </form>
+        </div>
+
+        <p class="text-center mt-3 mb-0"><a class="d-inline-block py-2 text-muted" href="{{ go_on }}">{{ 'email_confirmation.later'|trans }}</a></p>
+    </div>
+{% endblock %}

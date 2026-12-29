@@ -61,6 +61,11 @@
         <span class="btn-facts"><span>{{ 'membership.plans.continue'|trans({'%price%': ''})|split(' · ')|first }}</span> <span data-membership-plan-target="label">{{ picked.label }}</span></span>
     </a>
     <p class="text-muted small text-center mt-2 mb-0">{{ 'membership.plans.secure_stripe'|trans }}</p>
+    {# Receipts and reminders go to the account's address: said while it is not confirmed, and it holds nobody up. An address
+       that bounces is said above the page already #}
+    {% if logged_user.profile.emailConfirmation is not null and logged_user.profile.emailUndeliverable is null %}
+        <p class="text-muted small text-center mt-2 mb-0" data-testid="membership-receipts-to">{{ include('_text_with_email.html.twig', {text: 'membership.receipts_to'|trans, email: logged_user.profile.email}, with_context = false) }} <a href="{{ path('confirm_email', {return: path('membership')}) }}">{{ 'membership.receipts_to_link'|trans }}</a></p>
+    {% endif %}
 </div>
 
 <p class="text-center small mt-3 mb-0">

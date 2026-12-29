@@ -14,6 +14,27 @@
     margin-bottom: .75rem;
 }
 
+// The code of the confirmation e-mail: beside the page's question, so quieter than its answers
+.onboarding-code {
+    @include grey-tile;
+    margin-block: 1rem 1.5rem;
+    padding: 1rem;
+
+    p {
+        margin-bottom: .75rem;
+        overflow-wrap: anywhere;
+    }
+
+    p:last-child {
+        margin-bottom: 0;
+    }
+}
+
+.onboarding-code-title {
+    margin-bottom: .25rem;
+    font-size: $heading-size;
+}
+
 .onboarding-choice {
     display: flex;
     align-items: center;

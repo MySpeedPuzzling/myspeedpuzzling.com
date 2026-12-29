@@ -28,7 +28,7 @@ final class GetResultImageTest extends KernelTestCase
 
     /**
      * Normalized root mean square error a card may differ by - room for an ImageMagick / FreeType bump of the image,
-     * far below anything a person could see (a wrong text, a moved line or a missing overlay is above 0.01)
+     * far below anything a person could see (a wrong text, a moved line or a missing overlay is above 0.01).
      */
     private const float GOLDEN_TOLERANCE = 0.002;
 

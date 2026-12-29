@@ -95,6 +95,9 @@ readonly final class CollectionListData
 
                 return [$offers->offers ?? 0, $offers->shipsToViewer ?? 0, $wishes->lendableOwnersCount($id)];
             }, $ids),
+            // Only for the owner, only of the rows that have one: by the row's place
+            'comments' => $facts->isOwn ? self::lines($entries, static fn (CollectionListEntry $entry): array => [$entry->comment]) : null,
+            'people' => $facts->isOwn ? self::lines($entries, static fn (CollectionListEntry $entry): array => $facts->peopleOf($entry->puzzleId)) : null,
             'boxes' => array_map(static fn (PuzzleBoxView $box): array => [
                 $box->boxId,
                 SearchText::fold($box->name),
@@ -102,6 +105,16 @@ readonly final class CollectionListData
                 array_map(static fn (string $id): int => $position[$id], $box->puzzleIds()),
             ], $facts->fullBoxes),
         ], static fn (mixed $column): bool => $column !== null);
+    }
+
+    /**
+     * @param list<CollectionListEntry> $entries
+     * @param callable(CollectionListEntry): array<null|string> $textsOf
+     * @return array<int, string>
+     */
+    private static function lines(array $entries, callable $textsOf): array
+    {
+        return array_filter(array_map(static fn (CollectionListEntry $entry): string => SearchText::lines($textsOf($entry)), $entries), static fn (string $lines): bool => $lines !== '');
     }
 
     /**

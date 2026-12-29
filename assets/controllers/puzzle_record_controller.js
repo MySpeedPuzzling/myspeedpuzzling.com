@@ -84,7 +84,8 @@ export default class extends Controller {
         this.update();
     }
 
-    // Picking keep / proposed is a choice against the uploaded photo
+    // Picking an image is a choice against the uploaded photo - a click too: tapping the one already picked changes nothing,
+    // so the browser sends no change
     imageChosen(event) {
         this.clearUpload(this.fieldOf(event.target));
         this.update();
@@ -97,6 +98,11 @@ export default class extends Controller {
 
         if ('proposed' in field.dataset && value === this.proposedOf(field)) {
             return value === current ? 'unchanged' : 'proposed';
+        }
+
+        // The proposed picture goes in too when it becomes the box picture, or the old one does
+        if (field.dataset.proposedOtherWays?.split(' ').includes(value)) {
+            return 'proposed';
         }
 
         if (value === current) {
@@ -160,7 +166,8 @@ export default class extends Controller {
             element.classList.toggle('opacity-50', value === 'upload');
         });
 
-        this.toggleRole(field, 'use-proposed', 'proposed' in field.dataset && value !== this.proposedOf(field));
+        // The way back to the proposal - not while it goes in another way (data-proposed-other-ways): it would change the pick
+        this.toggleRole(field, 'use-proposed', 'proposed' in field.dataset && (state === 'kept' || state === 'edit'));
         this.toggleRole(field, 'use-current', value !== this.currentOf(field));
         this.toggleRole(field, 'current-hint', state === 'edit');
     }

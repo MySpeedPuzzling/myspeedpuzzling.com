@@ -159,7 +159,7 @@
     "replace": {
         "symfony/polyfill-intl-grapheme": "*",
         "symfony/polyfill-intl-icu": "*",
-        "symfony/polyfill-intl-idn": "1.38.1",
+        "symfony/polyfill-intl-idn": "1.43.0",
         "symfony/polyfill-intl-normalizer": "*",
         "symfony/polyfill-mbstring": "*",
         "symfony/polyfill-ctype": "*",

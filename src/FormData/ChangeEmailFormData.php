@@ -17,6 +17,7 @@ final class ChangeEmailFormData
     #[EmailDomainAcceptsMail]
     public string $newEmail = '';
 
-    #[Assert\NotBlank(message: 'auth.current_password_required')]
+    /** Asked for only when the account has one */
+    #[Assert\NotBlank(message: 'auth.current_password_required', groups: ['has_password'])]
     public string $currentPassword = '';
 }

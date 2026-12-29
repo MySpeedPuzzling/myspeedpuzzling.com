@@ -1,6 +1,14 @@
 {# The one way to start the free trial (docs/features/free-trial/README.md).
    Parameters: source (FreeTrialSource value), label, return (optional - the page to come back to),
-   button_class (optional), id (optional: its button stands outside, in the foot of a window, and names this id). The action is explicit on purpose: this form also lives inside modals. #}
+   button_class (optional), id (optional: its button stands outside, in the foot of a window, and names this id). The action is explicit on purpose: this form also lives inside modals.
+   A new account confirms its e-mail first (PlayerProfile::freeTrialWaitsForConfirmedEmail()): a link to that stands in its
+   place, and the trial still starts only with a tap of its own afterwards. A window with the button outside does it itself. #}
+{% if id is not defined and logged_user.profile.freeTrialWaitsForConfirmedEmail %}
+<div class="{{ form_class|default('') }}" data-testid="free-trial-confirm-first">
+    <a class="{{ button_class|default('btn btn-primary') }}" href="{{ path('confirm_email', {return: return|default(path('membership'))}) }}" data-turbo-frame="_top">{{ own_icon('mail', 'line', 'bi me-1') }}{{ 'free_trial.confirm_first.button'|trans }}</a>
+    <p class="small text-muted mt-2 mb-0">{{ 'free_trial.confirm_first.note'|trans }}</p>
+</div>
+{% else %}
 <form method="post" action="{{ path('start_free_trial') }}" {% if id is defined %}id="{{ id }}"{% else %}class="d-inline-block {{ form_class|default('') }}"{% endif %} data-turbo-frame="_top">
     <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\StartFreeTrialController::CSRF_TOKEN_ID')) }}">
     <input type="hidden" name="source" value="{{ source }}">
@@ -14,3 +22,4 @@
         </button>
     {% endif %}
 </form>
+{% endif %}

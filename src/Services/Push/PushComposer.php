@@ -117,9 +117,11 @@ final readonly class PushComposer
                 $n->lendingPuzzleId !== null ? $this->path('puzzle_detail', ['puzzleId' => $n->lendingPuzzleId]) : $notifications,
             ],
             NotificationType::PuzzleChangeRequestApproved,
+            NotificationType::PuzzleChangeRequestPictureIsBox,
             NotificationType::PuzzleChangeRequestRejected => [
                 $this->trans(match (true) {
                     $type === NotificationType::PuzzleChangeRequestApproved => 'notifications.puzzle_report.change_approved',
+                    $type === NotificationType::PuzzleChangeRequestPictureIsBox => 'notifications.puzzle_report.change_picture_is_box',
                     $n->lostToAnotherSuggestion() => 'notifications.puzzle_report.change_lost_to_another',
                     default => 'notifications.puzzle_report.change_rejected',
                 })

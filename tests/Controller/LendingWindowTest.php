@@ -20,6 +20,10 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class LendingWindowTest extends WebTestCase
 {
     private const array WINDOW = ['HTTP_TURBO_FRAME' => 'modal-frame'];
+    // As Turbo sends a form
+    private const array STREAM = self::WINDOW + ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml'];
+    private const string NOBODY = 'Player not found. Please check the player code.';
+    private const string OWN_CODE = '#player4';
 
     #[TestWith(['/en/lend/' . PuzzleFixture::PUZZLE_500_02, 'lend_puzzle_form[borrowerCode]', 'Write who you lend to: a player code or a name.'], 'lend')]
     #[TestWith(['/en/borrow/' . PuzzleFixture::PUZZLE_500_02, 'borrow_puzzle_form[ownerCode]', 'Write who lends it to you: a player code or a name.'], 'borrow')]
@@ -43,6 +47,82 @@ final class LendingWindowTest extends WebTestCase
         self::assertSame('A', $crawler->filter(sprintf('input[name="%s"]', $field))->attr('value'));
         self::assertSame('collection-detail', $crawler->filter('input[name="context"]')->attr('value'));
         self::assertSame('__system_collection__', $crawler->filter('input[name="collection_id"]')->attr('value'));
+    }
+
+    /**
+     * A code nobody has and one's own: said under the field, on the page as in the window. A flash is lost behind the window,
+     * it closed without a word and nothing was saved
+     */
+    #[TestWith(['/en/lend/' . PuzzleFixture::PUZZLE_500_02, 'lend_puzzle_form[borrowerCode]', '#ZZZZZZ', self::NOBODY], 'lend, a code nobody has')]
+    #[TestWith(['/en/lend/' . PuzzleFixture::PUZZLE_500_02, 'lend_puzzle_form[borrowerCode]', self::OWN_CODE, 'You cannot lend a puzzle to yourself.'], 'lend, own code')]
+    #[TestWith(['/en/borrow/' . PuzzleFixture::PUZZLE_500_02, 'borrow_puzzle_form[ownerCode]', '#ZZZZZZ', self::NOBODY], 'borrow, a code nobody has')]
+    #[TestWith(['/en/borrow/' . PuzzleFixture::PUZZLE_500_02, 'borrow_puzzle_form[ownerCode]', self::OWN_CODE, 'You cannot borrow a puzzle from yourself.'], 'borrow, own code')]
+    #[TestWith(['/en/pass-puzzle/' . LentPuzzleFixture::LENT_02, 'pass_lent_puzzle_form[newHolderCode]', '#ZZZZZZ', self::NOBODY], 'pass on, a code nobody has')]
+    #[TestWith(['/en/pass-puzzle/' . LentPuzzleFixture::LENT_02, 'pass_lent_puzzle_form[newHolderCode]', self::OWN_CODE, 'You cannot pass a puzzle to yourself.'], 'pass on, own code')]
+    public function testACodeThatCannotBeIsSaidUnderTheField(string $url, string $field, string $code, string $why): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $loans = fn (): array => self::getContainer()->get(Connection::class)->fetchAllAssociative('SELECT * FROM lent_puzzle ORDER BY id');
+        $before = $loans();
+        $formName = explode('[', $field)[0];
+
+        foreach ([[], self::STREAM] as $server) {
+            $crawler = $browser->request('GET', $url . '?context=list&tab=lent', server: $server);
+            $form = $crawler->filter("form[name=\"{$formName}\"]")->form();
+            $form[$field] = $code;
+            $form->has("{$formName}[notes]") && $form["{$formName}[notes]"] = 'Two corners are bent';
+
+            $crawler = $browser->submit($form, [], $server);
+            self::assertResponseStatusCodeSame(422);
+            self::assertSame($why, $crawler->filter('.field .invalid-feedback')->text());
+            self::assertSame($code, $crawler->filter("input[name=\"{$field}\"]")->attr('value'), 'what was typed stays');
+            $form->has("{$formName}[notes]") && self::assertSame('Two corners are bent', $crawler->filter("textarea[name=\"{$formName}[notes]\"]")->text());
+            $server !== [] && self::assertCount(1, $crawler->filter('turbo-frame#modal-frame form'), 'the window stays');
+        }
+
+        self::assertSame($before, $loans());
+    }
+
+    /**
+     * The membership ended while the window was open
+     */
+    #[TestWith(['/en/lend/' . PuzzleFixture::PUZZLE_500_02, 'lend_puzzle_form', 'borrowerCode'], 'lend')]
+    #[TestWith(['/en/borrow/' . PuzzleFixture::PUZZLE_500_02, 'borrow_puzzle_form', 'ownerCode'], 'borrow')]
+    public function testWithoutAMembershipTheSentWindowShowsTheGlass(string $url, string $formName, string $field): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        foreach ([[], self::STREAM] as $server) {
+            $crawler = $browser->request('POST', $url, [$formName => [$field => 'Zoe', '_token' => 'csrf-token']], server: $server + ['HTTP_ORIGIN' => 'http://localhost']);
+            self::assertResponseStatusCodeSame(422);
+            self::assertCount(1, $crawler->filter('[data-members-glass="lending"]'));
+        }
+
+        self::assertSame(0, self::getContainer()->get(Connection::class)->fetchOne("SELECT COUNT(*) FROM lent_puzzle WHERE 'Zoe' IN (owner_name, current_holder_name)"));
+    }
+
+    /**
+     * Somebody else passed it on meanwhile
+     */
+    public function testAPuzzleThatMovedOnIsSaidInTheForm(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $database = self::getContainer()->get(Connection::class);
+        $url = '/en/pass-puzzle/' . LentPuzzleFixture::LENT_01;
+        $pages = array_map(static fn (array $server): array => [$server, $browser->request('GET', $url, server: $server)->filter('form[name="pass_lent_puzzle_form"]')->form()], [[], self::STREAM]);
+        $database->executeStatement("UPDATE lent_puzzle SET current_holder_player_id = NULL, current_holder_name = 'Jane Doe' WHERE id = ?", [LentPuzzleFixture::LENT_01]);
+
+        foreach ($pages as [$server, $form]) {
+            $crawler = $browser->submit($form, ['pass_lent_puzzle_form[newHolderCode]' => 'Zoe'], $server);
+            self::assertResponseStatusCodeSame(422);
+            self::assertStringContainsString('This puzzle is no longer yours to manage', $crawler->filter('form[name="pass_lent_puzzle_form"]')->text());
+            self::assertSame('Zoe', $crawler->filter('input[name="pass_lent_puzzle_form[newHolderCode]"]')->attr('value'));
+        }
+
+        self::assertSame('Jane Doe', $database->fetchOne('SELECT current_holder_name FROM lent_puzzle WHERE id = ?', [LentPuzzleFixture::LENT_01]));
     }
 
     /**

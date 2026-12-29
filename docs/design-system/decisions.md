@@ -238,7 +238,7 @@ reason: "Reason not recorded" is an answer. Put it in the area's file and add a 
 | filters and search | pills, the sheet, how many in sight, the search while you type | [Filters](decisions/controls-and-forms.md#filters) |
 | a form | fields, no empty line, star or "optional", the end, the event wizard's bar, Cancel, the add form, the day it starts with, quiet ways out | [Forms](decisions/controls-and-forms.md#forms) |
 | a window, a title, the name in the apps' bar, a fold, the keyboard ring, getting ready for an online round | the same | [Windows and the page around them](decisions/controls-and-forms.md#windows-and-the-page-around-them) |
-| something the site says | messages, notices, the line in a chat, labels | [What the site tells you](decisions/messages-and-states.md#what-the-site-tells-you) |
+| something the site says | messages, notices, an e-mail that came back, the code to confirm an address, the line in a chat, labels | [What the site tells you](decisions/messages-and-states.md#what-the-site-tells-you) |
 | an empty, waiting or failed place | nothing here, one-message pages, loading, progress | [When there is nothing](decisions/messages-and-states.md#when-there-is-nothing-or-not-yet) |
 | something for members, somebody hidden | the glass, lending without a membership, the trial, private players | [What is locked](decisions/messages-and-states.md#what-is-locked-and-who-is-hidden) |
 | an icon, a face, a flag | our set, new signs, one icon with two meanings, private player, no photo, the Master sign | [Icons](decisions/icons-colours-words.md#icons) |

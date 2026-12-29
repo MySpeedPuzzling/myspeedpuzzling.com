@@ -22,9 +22,10 @@ final class FarRowsScriptTest extends TestCase
         self::assertSame('1..50 (50)', self::at($facts, 'before', 'rows'), 'The first rows can be used before the list is known.');
         self::assertSame(['50 of 180', '180 puzzles'], [self::at($facts, 'known', 'end'), self::at($facts, 'known', 'count')]);
         self::assertSame(['1..100 (100)', '100 of 180', true, 51], [self::at($facts, 'more', 'rows'), self::at($facts, 'more', 'end'), self::at($facts, 'more', 'taken'), self::at($facts, 'more', 'focus')]);
-        // "Show all" does not bring everything at once
-        self::assertSame(['1..150 (150)', null, 'waiting'], [self::at($facts, 'all', 'rows'), self::at($facts, 'all', 'end'), self::at($facts, 'all', 'waits')]);
-        self::assertSame(['1..180 (180)', null], [self::at($facts, 'near', 'rows'), self::at($facts, 'near', 'waits')]);
+        // "Show all" does not bring everything at once, and the page never has more than 150
+        self::assertSame(['1..150 (150)', null, null], [self::at($facts, 'all', 'rows'), self::at($facts, 'all', 'end'), self::at($facts, 'all', 'waits')]);
+        // The end of the list, and the row with the focus between its neighbours
+        self::assertSame(['100..180 (53)', null], [self::at($facts, 'near', 'rows'), self::at($facts, 'near', 'waits')]);
         // Every row once, drawn like those that are there ("Display")
         self::assertSame(['data', '51..100 (50) off', '101..150 (50) off', '151..180 (30) off'], $facts['asked']);
         // The lines behind ⋯: once each however many answers came, and every row has the page's numbers
@@ -112,6 +113,26 @@ final class FarRowsScriptTest extends TestCase
         self::assertSame(['asked' => 2, 'rows' => '1..100 (100)'], $this->scenario('changedMeanwhile'));
     }
 
+    public function testTheOwnersCommentsAreFoundOnRowsThatAreNotInThePage(): void
+    {
+        self::assertSame([
+            'before' => [[5, 300], [390]],
+            'after' => [[300], [], [5, 390]],
+            'count' => '2 puzzles',
+        ], $this->scenario('ownWords'));
+    }
+
+    public function testThePageToPrintGetsThePuzzlesOfTheMoment(): void
+    {
+        $facts = $this->scenario('print');
+
+        self::assertSame(['', ''], [$facts['early'], $facts['plain']], 'Nothing chosen, or not known yet: the whole list in its own order.');
+        // "big box" stands first by name, with both of its puzzles
+        self::assertSame([400, 400, [2, 120, 400, 399]], $facts['byName']);
+        self::assertSame([200, true], $facts['filtered']);
+        self::assertSame('none', $facts['nothing'], 'An empty list, not the whole one.');
+    }
+
     public function testAStreamThatSaysOnlyHowAPuzzleLooks(): void
     {
         $facts = $this->scenario('looks');
@@ -186,12 +207,137 @@ final class FarRowsScriptTest extends TestCase
     public function testBackPutsTheRowBackNotThePixel(): void
     {
         $facts = $this->scenario('place');
-        $row = 'library-collection-01a00000-0000-7000-8000-000000000031';
 
-        self::assertSame([['msp-far-rows:visit-1:/en/collection/1', ['extent' => 50, 'height' => 5080, 'row' => $row, 'top' => -40]]], $facts['kept'], "The browser's own Back: kept under the list's address.");
+        self::assertSame([['msp-far-rows:visit-1:/en/collection/1', ['height' => 5080, 'row' => '01a00000-0000-7000-8000-000000000031', 'top' => -40], '1..43 (43)']], $facts['kept'], "The browser's own Back: kept under the list's address.");
         // 30 rows above it, each 5 and then 7 px higher than before
-        self::assertSame([3540 + 30 * 5, 3540 + 30 * 7], $facts['back']);
-        self::assertSame([3540, 3540], $facts['moved'], 'Somebody moved the page meanwhile: it stays there.');
+        self::assertSame([-40, -40], self::at($facts, 'back', 'at'));
+        self::assertSame(['data'], self::at($facts, 'back', 'together'), 'Rows the page came with are not asked for.');
+        // Row 29 stands at the upper edge then and stays there; row 31 grows away from it
+        self::assertSame([110, 114], self::at($facts, 'moved', 'at'), 'Somebody moved the page meanwhile: it stays with what is there.');
+        // Back to the 700th of 1,000 rows: the rows around it, not the 700 before it
+        self::assertSame([700, -40], $facts['deep']);
+        self::assertSame(['data', '660..747 (88)'], $facts['together'], 'Asked for together with the list.');
+        self::assertLessThanOrEqual(100, $facts['asked']);
+    }
+
+    public function testWhatThePageHoldsDoesNotGrowWithTheList(): void
+    {
+        $facts = $this->scenario('bounded');
+        $most = $facts['most'];
+        self::assertIsArray($most);
+
+        // 5,000 puzzles, all of them shown, scrolled through on a phone's screen
+        self::assertLessThanOrEqual(150, $most['rows']);
+        self::assertLessThanOrEqual(150 * 5 + 50, $most['elements']);
+        self::assertLessThanOrEqual(100, $facts['shelf'], 'Neither do the rows kept for a quick way back.');
+        self::assertSame(537, self::at($facts, 'start', 'height'), 'The scroll bar is as long as the whole list (thousands of pixels).');
+        self::assertSame([false, false, false, false, false], $facts['blank'], 'Wherever somebody stops there are rows.');
+        self::assertTrue($facts['inOrder']);
+        self::assertSame([true, true, true, true, true], $facts['positions'], 'A screen reader hears the place in the list, not in the page.');
+    }
+
+    public function testNothingJumpsWhileSomebodyScrolls(): void
+    {
+        $facts = $this->scenario('steady');
+
+        self::assertGreaterThan(50, $facts['steps']);
+        self::assertSame([], $facts['jumps'], 'Rows higher than expected come in above the screen: what is read stays where it is.');
+        self::assertSame(0, $facts['whileMoving'], 'A page a script moves stops the fling of a finger on an iPhone.');
+        self::assertSame(0, $facts['still']);
+    }
+
+    public function testARowSomebodyIsInStaysInThePage(): void
+    {
+        $facts = $this->scenario('held');
+
+        self::assertSame(103, self::at($facts, 'focused', 'focus'));
+        self::assertSame([102, 103, 104], self::at($facts, 'focused', 'rows'), 'With its neighbours: Tab goes on from there.');
+        self::assertFalse($facts['left']);
+    }
+
+    public function testUndoFromAfarMovesNothing(): void
+    {
+        $facts = $this->scenario('undoFromAfar');
+
+        self::assertSame([[702, -30], '999 puzzles'], $facts['away']);
+        self::assertSame([[702, -30], '1000 puzzles'], $facts['back']);
+        self::assertTrue($facts['order']);
+    }
+
+    public function testRowsOfALineComeAndGoTogether(): void
+    {
+        $facts = $this->scenario('lines');
+
+        self::assertSame([1, 0], $facts['whole'], 'Two rows in a line on a computer: never one of them alone.');
+        self::assertSame(597, $facts['between'], 'Shift ticks also the rows between that are not in the page.');
+        self::assertSame(0, $facts['turned'], 'A phone turned: the row at the upper edge stays.');
+    }
+
+    public function testTheButtonNamesTheOrderTheRowsStandIn(): void
+    {
+        $facts = $this->scenario('button');
+
+        // The list did not come: the page's own rows in the page's own order. The chosen one is not forgotten
+        self::assertSame(['button' => '', 'first' => 1, 'remembered' => 'name'], $facts['refused']);
+        self::assertSame('name', $facts['asking']);
+        self::assertSame(['button' => 'name', 'first' => 400, 'remembered' => 'name'], $facts['again']);
+        // An order chosen then asks for the list
+        self::assertSame(['button' => '', 'first' => 1, 'remembered' => 'name'], $facts['tapped']);
+        self::assertSame(['button' => 'name', 'first' => 400, 'remembered' => 'name'], $facts['taken']);
+        // Only its rows did not come: no row of another order stands there
+        self::assertSame(['button' => 'name', 'rows' => 0, 'waits' => 'failed'], $facts['rows']);
+    }
+
+    // Narrower than the grey shapes, a piece of them looked out beside the words, and Safari cut the shapes at its edge
+    public function testThePlaceOfTheGreyShapesIsAsWideAsTheRows(): void
+    {
+        $styles = (string) file_get_contents(__DIR__ . '/../assets/styles/_loading.scss');
+
+        self::assertMatchesRegularExpression('/^\.ls-far > \.ls \{(?:(?!^\}).)*max-width: 575\.98px\) \{\s*@include edge-to-edge;/ms', $styles);
+    }
+
+    // At the top of a list the shapes begin half way down the screen, and their lower edge with the words was below it
+    public function testTheWordsAfterTenSecondsStandOnTheScreen(): void
+    {
+        $styles = (string) file_get_contents(__DIR__ . '/../assets/styles/_loading.scss');
+
+        self::assertMatchesRegularExpression('/^\.ls-far > \.ls \{(?:(?!^\}).)*> \.ls-slow \{\s*position: sticky;/ms', $styles);
+    }
+
+    public function testARowNeverStandsAloneInALineOfTwo(): void
+    {
+        self::assertSame(['isAlone' => false, 'came' => true], $this->scenario('half'));
+    }
+
+    public function testTheRowsThatStoodFirstAreAskedForTogetherWithTheList(): void
+    {
+        $facts = $this->scenario('early');
+        $asked = static fn (string $visit): array => [self::at($facts, $visit, 'together'), self::at($facts, $visit, 'all')];
+
+        self::assertSame([['data'], ['data', 50]], $asked('never'), 'The first time nobody knows them.');
+        self::assertSame([['data', 50], ['data', 50]], $asked('again'), 'One wait.');
+        self::assertSame('400..351 (50)', self::at($facts, 'again', 'rows'));
+        // Only a guess: the list decides
+        self::assertSame([['data', 50], ['data', 50, 1]], $asked('changed'));
+        self::assertSame('200..351 (50)', self::at($facts, 'changed', 'rows'));
+        self::assertSame([['data', 50], ['data', 50, 50]], $asked('lost'), 'They did not come: asked for once the list is known.');
+        self::assertSame([['data'], ['data', 50]], $asked('rubbish'));
+        self::assertSame([null, null], [self::at($facts, 'changed', 'waits'), self::at($facts, 'lost', 'waits')]);
+        self::assertSame([['data', 50], ['data', 50, 'data', 50]], $asked('meanwhile'), 'Older than a change: both are asked for once more.');
+        self::assertSame('lent', self::at($facts, 'meanwhile', 'mark'), 'The row as it is now, not as it came.');
+        self::assertSame([['data', 50], ['data', 50, 'data', 50]], $asked('left'));
+        self::assertSame('399 puzzles', self::at($facts, 'left', 'count'), 'Taken off while the list was on its way: it stays off.');
+        self::assertSame([50], $facts['typed'], 'What a word somebody typed finds is not written down.');
+    }
+
+    public function testRowsThatDoNotComeWhileSomebodyScrollsAreAskedForFurtherOn(): void
+    {
+        $facts = $this->scenario('lostOnTheWay');
+
+        self::assertSame(['', 'failed'], [self::at($facts, 'lost', 'rows'), self::at($facts, 'lost', 'waits')]);
+        self::assertSame(0, $facts['same'], 'The same rows only with "Try again".');
+        self::assertNull(self::at($facts, 'further', 'waits'));
+        self::assertNotSame('', self::at($facts, 'further', 'rows'));
     }
 
     /**

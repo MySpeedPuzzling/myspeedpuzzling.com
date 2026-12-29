@@ -307,14 +307,16 @@ sign_in_link:
     not_requested: "お心当たりがない場合は、このメールは無視していただいて問題ありません。コードまたはリンクがなければ誰もサインインできません。"
 
 verify_email:
-    subject: "MySpeedPuzzling.comのメールアドレスを確認してください"
-    preheader: "ワンクリックでメールアドレスを確認すれば、準備完了です。"
+    subject: "MySpeedPuzzlingの確認コード: %code%"
+    preheader: "MySpeedPuzzlingで%code%を入力するか、ワンタップで確認できます。"
     title: "メールアドレスを確認してください"
     content: |
         <p>MySpeedPuzzlingへようこそ！10000人を超えるパズラーの仲間入りです。</p>
         <p>あとはメールアドレスを確認するだけ。タイムを計測し、コミュニティと結果を比べ、自己ベストが更新されていくのをお楽しみください。</p>
     button: "メールアドレスを確認する"
-    expires: "リンクの有効期限は%hours%時間です。"
+    enter_code: "MySpeedPuzzlingでこのコードを入力してください。"
+    or_link: "または、ワンタップで確認:"
+    expires: "コードとリンクの有効期限は%hours%時間です。"
     not_requested: "このアカウントを作成した覚えがない場合は、このメールは無視していただいて問題ありません。"
 
 password_reset:
@@ -375,6 +377,28 @@ free_trial_ending:
         <p>メンバーシップの無料トライアルは<b>%trialEndsAt%</b>に終了します。お手続きは不要です - 自動的に終了し、料金は一切かかりません。</p>
         <p>お役に立ったなら、<a href="%membershipUrl%">メンバーシップページ</a>からメンバーになれます。トライアル終了前に登録すれば残り日数はそのまま引き継がれ、初回のお支払いはその後になります。</p>
         <p>どちらを選ばれても - お試しいただきありがとうございました。楽しいパズルライフを！</p>
+
+email_changed:
+    subject: "MySpeedPuzzlingアカウントのメールアドレスが変更されました"
+    preheader: "心当たりがない場合は、7日以内なら元のアドレスに戻せます。"
+    title: "メールアドレスが変更されました"
+    content: |
+        <p>MySpeedPuzzlingアカウントのメールアドレスが<strong>%old%</strong>から<strong>%new%</strong>に変更されました（%changedAt%）。今後は新しいアドレスにお送りします。</p>
+        <p>ご自身で操作された場合は、これ以上の対応は必要ありません。</p>
+    not_you_title: "心当たりがない場合"
+    not_you: |
+        <p>第三者があなたのアカウントに入っている可能性があります。元のアドレスに戻すと、すべての端末がサインアウトされ、ご本人だけが入り直せます。ボタンの有効期限は<strong>%until%</strong>です。</p>
+    button: "元のアドレスに戻す"
+
+email_changed_back:
+    subject: "MySpeedPuzzlingアカウントのメールアドレスが元に戻されました"
+    preheader: "心当たりがない場合は、お問い合わせください。"
+    title: "メールアドレスが元に戻されました"
+    content: |
+        <p>MySpeedPuzzlingアカウントのメールアドレスが<strong>%old%</strong>から<strong>%new%</strong>に戻されました（%changedAt%）。そのアドレスにお送りしたリンクから操作されました。すべての端末がサインアウトされています。</p>
+        <p>ご自身で操作された場合は、これ以上の対応は必要ありません。</p>
+    not_you: |
+        <p><a href="%contactUrl%">お問い合わせ</a>ください。確認のうえ、一緒に解決いたします。</p>
 
 oauth_identity_linked:
     subject: "MySpeedPuzzlingアカウントに%provider%でのログインが連携されました"

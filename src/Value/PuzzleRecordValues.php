@@ -74,8 +74,21 @@ readonly final class PuzzleRecordValues
      */
     public function withBoxPhotoAsOnlyPicture(Puzzle $puzzle): self
     {
-        if ($puzzle->image !== null || $this->image !== PuzzleImageChoice::Keep || $this->boxPicture === null) {
+        if ($puzzle->image !== null || $this->boxPicture === null) {
             return $this;
+        }
+
+        // The puzzle had no main picture that could become the box picture
+        if ($this->boxPicture->choice === BoxPictureChoice::FromMain) {
+            return clone($this, ['boxPicture' => null]);
+        }
+
+        if ($this->image !== PuzzleImageChoice::Keep) {
+            return $this;
+        }
+
+        if ($this->boxPicture->choice === BoxPictureChoice::FromProposal) {
+            return clone($this, ['image' => PuzzleImageChoice::Proposed, 'boxPicture' => null]);
         }
 
         if ($this->boxPicture->photo !== null) {

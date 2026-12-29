@@ -1,7 +1,7 @@
 import SwiftUI
 import WidgetKit
 
-/// "Puzzlers you follow" (docs/features/mobile-apps/widget.md "Puzzlers I follow on iOS"): the newest results of the
+/// "People you follow" (docs/features/mobile-apps/widget.md "Puzzlers I follow on iOS"): the newest results of the
 /// puzzlers the signed-in player follows - small 1, medium 2, large 5, the lock screen 1 - as Android's FollowingWidget.
 /// The rows are `following[]` of the same answer as My puzzling (`me_v1.json`, the token of the shared Keychain); the server
 /// leaves out what the player may not see (private players, blocks, secret puzzles, hidden results). A tap opens the
@@ -249,7 +249,7 @@ private struct FollowingSmall: View {
                 .font(.system(size: 12, design: .rounded))
                 .foregroundStyle(WidgetBrand.secondary(scheme))
                 .lineLimit(1)
-            (Text("widget.fastest_pieces \(result.pieces)") + Text(verbatim: FollowingFormat.when(result, now: now).map { " · \($0)" } ?? ""))
+            (Text("widget.fastest_pieces \(WidgetFormat.number(result.pieces))") + Text(verbatim: FollowingFormat.when(result, now: now).map { " · \($0)" } ?? ""))
                 .font(.system(size: 11, design: .rounded))
                 .foregroundStyle(WidgetBrand.secondary(scheme))
                 .lineLimit(1)
@@ -292,7 +292,7 @@ private struct FollowingRow: View {
                     .font(.system(size: 13, weight: .semibold, design: .rounded))
                     .foregroundStyle(WidgetBrand.ink(scheme))
                     .lineLimit(1)
-                (Text(verbatim: result.puzzle + " · ") + Text("widget.fastest_pieces \(result.pieces)"))
+                (Text(verbatim: result.puzzle + " · ") + Text("widget.fastest_pieces \(WidgetFormat.number(result.pieces))"))
                     .font(.system(size: 11, design: .rounded))
                     .foregroundStyle(WidgetBrand.secondary(scheme))
                     .lineLimit(1)

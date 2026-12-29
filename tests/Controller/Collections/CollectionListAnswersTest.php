@@ -46,6 +46,7 @@ final class CollectionListAnswersTest extends WebTestCase
 
     private KernelBrowser $browser;
     private Connection $database;
+    private null|string $viewer = null;
 
     protected function setUp(): void
     {
@@ -66,10 +67,46 @@ final class CollectionListAnswersTest extends WebTestCase
             }
         }
 
+        foreach ($said as $who => $names) {
+            self::assertSame($who === 'owner' ? ['comment', 'people'] : [], array_values(array_intersect(['comment', 'people'], $names)), $who);
+        }
+
         // The controls: the list has something of everything, and says it only to whom it is meant for
         self::assertSame(['solved', 'lent', 'difficultyTier', 'difficultyScore'], array_values(array_intersect(['solved', 'lent', 'ownerSolved', 'difficultyTier', 'difficultyScore'], $said['owner'])));
         self::assertSame(['solved', 'ownerSolved'], array_values(array_intersect(['solved', 'lent', 'ownerSolved', 'difficultyTier'], $said['visitor'])));
         self::assertSame(['ownerSolved'], array_values(array_intersect(['solved', 'lent', 'ownerSolved', 'difficultyTier'], $said['guest'])));
+    }
+
+    public function testTheOwnersSearchFindsTheirCommentsAndWhoHasAPuzzle(): void
+    {
+        $this->database->executeStatement("DELETE FROM lent_puzzle WHERE owner_player_id = :owner AND current_holder_name IS DISTINCT FROM 'Somebody'", ['owner' => self::OWNER]);
+        $this->database->insert('lent_puzzle', [
+            'id' => Uuid::uuid7()->toString(), 'current_holder_player_id' => self::OWNER, 'owner_name' => 'Zoë Lender', 'puzzle_id' => PuzzleFixture::PUZZLE_500_04, 'lent_at' => '2026-01-01 12:00:00',
+        ]);
+        $this->database->executeStatement("UPDATE collection_item SET comment = E'Přední polička\\nin Ødense' WHERE collection_id = :list AND puzzle_id = :puzzle", ['list' => self::LIST, 'puzzle' => PuzzleFixture::PUZZLE_500_03]);
+
+        $said = function (string $viewer): array {
+            $this->signIn($viewer);
+            $this->assertSaysWhatThePageSays(self::PAGE, $viewer);
+            $this->browser->request('GET', CollectionListAnswers::address(self::PAGE) . '/data.json');
+
+            return array_map(static fn (array $row): string => ($row['comment'] ?? '-') . '|' . ($row['people'] ?? '-'), array_column($this->unpacked((string) $this->browser->getResponse()->getContent())['rows'], null, 'puzzleId'));
+        };
+
+        $owners = $said(self::OWNER);
+        self::assertSame("predni policka in odense\n|", $owners[PuzzleFixture::PUZZLE_500_03] ?? null, 'Folded like what somebody types, one line.');
+        self::assertSame("|zoe lender\n", $owners[PuzzleFixture::PUZZLE_500_04] ?? null);
+        self::assertStringEndsWith("|somebody\n", $owners[PuzzleFixture::PUZZLE_500_05] ?? '');
+        self::assertSame(['-|-'], array_values(array_unique($said(self::VISITOR))));
+
+        // Only the rows that have one say it
+        $this->signIn(self::OWNER);
+        $this->browser->request('GET', CollectionListAnswers::address(self::PAGE) . '/data.json');
+        /** @var array{ids: list<string>, comments: array<string>, people: array<string>} $data */
+        $data = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertCount(9, $data['ids']);
+        self::assertCount(5, $data['comments']);
+        self::assertCount(2, $data['people']);
     }
 
     public function testAChosenViewerWithTheirOwnTimesOnTheRows(): void
@@ -135,6 +172,7 @@ final class CollectionListAnswersTest extends WebTestCase
             $said = $this->assertSaysWhatThePageSays(self::PAGE, $who);
             self::assertSame($viewer !== null, in_array('lent', $said, true), $who);
             self::assertNotContains('ownerSolved', $said, 'It would name the holder');
+            self::assertSame([], array_intersect(['comment', 'people'], $said), "{$who}: a club's collection is nobody's own.");
         }
     }
 
@@ -208,12 +246,15 @@ final class CollectionListAnswersTest extends WebTestCase
         $json = (string) $this->browser->getResponse()->getContent();
         $data = $this->unpacked($json);
 
-        // Said on the row alone, also to the owner: comments, and who has a puzzle
-        foreach (['shelf', 'Somebody', 'Wombat', self::OWNER] as $word) {
+        $rows = $cards->each(static fn (Crawler $card): array => self::sorted(array_diff_key(self::dataset($card), array_flip(self::NOT_IN_THE_DATA))));
+
+        // The comments, and who has a puzzle: for the owner's own search, for nobody else's - also where their rows show them
+        foreach ($this->viewer === self::OWNER ? [] : ['shelf', 'Somebody', 'Wombat', 'Lender'] as $word) {
             self::assertStringNotContainsStringIgnoringCase($word, $json, $who);
+            self::assertStringNotContainsStringIgnoringCase($word, json_encode($rows, JSON_THROW_ON_ERROR), $who);
         }
 
-        $rows = $cards->each(static fn (Crawler $card): array => self::sorted(array_diff_key(self::dataset($card), array_flip(self::NOT_IN_THE_DATA))));
+        self::assertStringNotContainsString(self::OWNER, $json, $who);
         self::assertSame($rows, array_map(self::sorted(...), $data['rows']), "{$who}: {$url}");
         self::assertSame($boxes->each(static fn (Crawler $box): array => [$box->attr('data-name'), $box->attr('data-search'), $box->attr('data-box-puzzles')]), array_map(
             static fn (array $box): array => [$box['name'], $box['search'], json_encode($box['puzzles'], JSON_THROW_ON_ERROR)],
@@ -328,6 +369,7 @@ final class CollectionListAnswersTest extends WebTestCase
 
     private function signIn(null|string $playerId): void
     {
+        $this->viewer = $playerId;
         $this->browser->restart();
 
         if ($playerId !== null) {

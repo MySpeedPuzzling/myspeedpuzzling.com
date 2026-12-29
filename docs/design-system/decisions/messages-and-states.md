@@ -52,6 +52,24 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours: a button that is refused every time is no way on, and words nobody can send are still worth keeping.
 - **Turned down:** the form with the notice above it and "Send message" still there (two buttons, one of them in vain).
 
+### The first e-mail came back (29 December, waits for Jan's look)
+
+- **What:** a new account whose address does not exist gets a page of its own in the look of "Check your email": the reason in
+  one sentence, the address ready to correct, "This address is right, try again" under it. Every other reason is a notice.
+- **The problem:** the sign-up looked fine, and the player never got a sign-in link or a notification.
+- **Why this one:** Jan's: accounts there today are never locked, so they get a strip; a new one is minutes old and the typing
+  mistake is still in sight. Ours: the reason names the provider ("Gmail says …"), so nobody feels blamed.
+- **Turned down:** the same page for everybody (locks out people who have used the site for years); a page also for a full inbox
+  or a provider that blocks us (nothing the player did); a window over the page (closed without reading).
+
+### The code to confirm the address (29 December, waits for Jan's look)
+
+- **What:** six digits, the field of the sign-in code, on the welcome page above the question and on a page of its own. Its button
+  is outlined on the welcome page: the coral one is still the first puzzle.
+- **The problem:** 31 % of new accounts never opened the link: it means leaving the page for the mail app.
+- **Why this one:** ours: the code can be read in the phone's notification. The link stays for a computer.
+- **Turned down:** the code instead of the welcome question (asks for work before the first look at the site).
+
 ### The site's line in a conversation (`smc`, 25 December, live)
 
 - **What:** a white card with the puzzle, its buttons right below.

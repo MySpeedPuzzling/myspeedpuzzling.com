@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Message\VerifyEmail;
 use SpeedPuzzling\Web\MessageHandler\SendEmailVerificationLinkHandler;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
+use SpeedPuzzling\Web\Services\EmailConfirmationCode;
 use SpeedPuzzling\Web\Services\EmailVerificationTokenSigner;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -49,6 +50,7 @@ final class SendEmailVerificationLinkHandlerTest extends KernelTestCase
             userAccountRepository: $this->userAccountRepository,
             playerRepository: $container->get(PlayerRepository::class),
             tokenSigner: $container->get(EmailVerificationTokenSigner::class),
+            emailConfirmationCode: $container->get(EmailConfirmationCode::class),
             mailer: $this->mailer,
             translator: $container->get(TranslatorInterface::class),
             urlGenerator: $container->get(UrlGeneratorInterface::class),

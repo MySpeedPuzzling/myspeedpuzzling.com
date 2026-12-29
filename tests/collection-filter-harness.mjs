@@ -51,6 +51,7 @@ const { default: FilterController } = await import('../assets/controllers/collec
 const { default: LoanController } = await import('../assets/controllers/organization_loan_controller.js');
 const { default: AddFormController } = await import('../assets/controllers/puzzle_collection_form_controller.js');
 const { putBack, takeOff } = await import('../assets/taken_off.js');
+const { setData } = await import('../assets/row_data.js');
 const { default: SelectionController } = await import('../assets/controllers/collection_selection_controller.js');
 
 let updates = 0;
@@ -88,6 +89,8 @@ function card(c, selectable) {
         'data-difficulty-score': c.score,
         'data-difficulty-tier': c.tier,
         'data-offers': c.offers,
+        'data-comment': c.comment,
+        'data-people': c.people,
     };
     const rendered = Object.entries(attributes).filter(([, value]) => value !== null && value !== undefined).map(([key, value]) => `${key}="${escape(value)}"`).join(' ');
 
@@ -1162,6 +1165,27 @@ const scenarios = {
         }
 
         return found;
+    },
+
+    // On the owner's page the search finds the comments and the people a row names; what a saved comment changes, too
+    async ownWords() {
+        window.localStorage.clear();
+        await mount([
+            { id: 'lake', name: 'lake', brand: 'trefl', comment: 'top shelf\n', people: '' },
+            { id: 'cats', name: 'cats', brand: 'trefl', comment: '', people: 'eva novak\n' },
+            { id: 'sea', name: 'sea', brand: 'castor' },
+        ].map((c, index) => ({ pieces: 500, solved: 0, lent: 0, added: index, ...c })), { place: true });
+        const found = (words) => {
+            document.getElementById('list-search').value = words;
+            controller().typed();
+
+            return shown().join(' ');
+        };
+        const before = Object.fromEntries(['Top shelf', 'Nová', 'trefl shelf', 'cellar', 'laketop'].map((words) => [words, found(words)]));
+        ['lake', 'sea'].forEach((id) => setData(document.querySelector(`[data-puzzle-id="${id}"]`), { comment: 'cellar\n' }));
+        setData(null, { comment: 'nobody' });
+
+        return { before, after: Object.fromEntries(['shelf', 'cellar'].map((words) => [words, found(words)])) };
     },
 
     // A list that is not a flex row (CSS order would do nothing): the cards move at once

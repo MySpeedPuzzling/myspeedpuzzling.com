@@ -24,7 +24,7 @@ and every notification, digest, newsletter sync and WJPF lookup go, and what adm
 show. The Auth0-era `player.email` column was a second, freely editable copy (the Edit profile form wrote it) and 46
 production accounts had drifted apart - people "changed their e-mail" there and the login never followed. Since this
 change the profile form has no e-mail field; the only way to change the address is the verified flow
-(`ChangeAccountEmailHandler`: current password + confirmation link to the new inbox). Every reader joins `user_account`
+(`ChangeAccountEmailHandler`: current password, if the account has one, + confirmation link to the new inbox). Every reader joins `user_account`
 (`LEFT JOIN user_account ON user_account.user_id = player.user_id` in `src/Query`, `Services\PlayerAccountEmail` for
 ORM-side handlers); a player without an account row has no e-mail. Release 1 kept `player.email` as a write-only mirror
 so the previous container kept working during the blue-green rollout; release 2 unmapped it (`a4f9bb31`) and then
@@ -39,6 +39,10 @@ dropped the column for good (`Version20260923182210`, `ALTER TABLE player DROP e
 - **`UserAccount`**: `password` is already nullable (sign-in-link-only accounts exist) — social-only accounts fit the existing model without schema surgery.
 
 ---
+
+## The address was changed: a notice and an undo (2026-12-29)
+
+`email-change-notice.md` - the old address is told and can put itself back for 7 days, which signs out every device.
 
 ## Password guessing (2026-12-22)
 
@@ -94,7 +98,7 @@ Indexes: `(user_account_id, occurred_at DESC)` (activity page query), `(occurred
 - `sign_in_code_used`, `sign_in_code_failed` (the 6-digit code from the same mail, auth UX redesign phase 2; `metadata.code` = `SignInCodeOutcome`, never the typed code)
 - `password_reset_requested`, `password_reset_completed`, `password_changed`
 - `registration`
-- `email_change_requested`, `email_verified` (the account email-change flow exists — `ChangeAccountEmailHandler`, `VerifyEmailHandler` — and is security-relevant)
+- `email_change_requested`, `email_change_undone` (`email-change-notice.md`), `email_verified` (the account email-change flow exists — `ChangeAccountEmailHandler`, `VerifyEmailHandler` — and is security-relevant)
 - `oauth_login`, `oauth_registration`, `oauth_identity_linked`, `oauth_identity_unlinked` (Workstream B emits these; named after the settled `oauth_identity` table)
 - `auth0_fallback_login` (fallback controller redirect — the controller and its flag were removed in Phase 6 on 2026-09-18; the enum case stays for the stored rows)
 
@@ -120,7 +124,7 @@ Console command → `PruneAuthAuditLog` message → handler deletes rows `occurr
 ### Recent activity page (user-facing)
 
 - Route `/account/recent-activity` (single-action controller, logged-in users only, NOT membership-gated — it's a security feature).
-- Query class `GetAuthAuditEvents` (raw SQL in `src/Query/`, Results DTO in `src/Results/`): last 50 events for the logged-in account, filtered to user-meaningful types: `login_success`, `sign_in_link_used`, `login_failure`, `password_changed`, `password_reset_completed`, `oauth_login`, `oauth_identity_linked/unlinked`. (Failures included deliberately — "someone tried to get in" is the point of the page.)
+- Query class `GetAuthAuditEvents` (raw SQL in `src/Query/`, Results DTO in `src/Results/`): last 50 events for the logged-in account, filtered to user-meaningful types: `login_success`, `sign_in_link_used`, `login_failure`, `password_changed`, `password_reset_completed`, `oauth_login`, `oauth_identity_linked/unlinked`, `email_change_requested`, `email_change_undone`. (Failures included deliberately — "someone tried to get in" is the point of the page.)
 - Display: event label, relative + absolute time, IP, readable device label. Device label = tiny in-house UA parser service (regex for Chrome/Safari/Firefox/Edge + Windows/macOS/iOS/Android/Linux, fallback to truncated raw UA) — **no new dependency** for this.
 - Link from the account/settings menu. Translations: EN only (project convention for new features).
 

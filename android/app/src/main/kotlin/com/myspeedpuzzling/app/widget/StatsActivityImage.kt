@@ -8,7 +8,6 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.graphics.Typeface
-import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.Month
 import java.time.YearMonth
@@ -114,7 +113,7 @@ class StatsActivityImage private constructor(val lit: Bitmap, val quiet: Bitmap)
 
         private fun month(key: String): YearMonth? = try { YearMonth.parse(key) } catch (_: Exception) { null }
 
-        private fun digits(value: Int): String = NumberFormat.getIntegerInstance().format(value)
+        private fun digits(value: Int): String = number(value.toLong())
 
         private inline fun draw(width: Int, height: Int, drawing: (Canvas, Canvas) -> Unit): StatsActivityImage? {
             if (width <= 0 || height <= 0) return null

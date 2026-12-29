@@ -40,7 +40,7 @@ final class CollectionListDataController
             return new Response('', Response::HTTP_NOT_FOUND, $neverKept);
         }
 
-        $entries = $this->getCollectionItems->entriesOf($opened->collection->collectionId, $opened->owner->playerId);
+        $entries = $this->getCollectionItems->entriesOf($opened->collection->collectionId, $opened->owner->playerId, withComments: $opened->isOwn());
         $puzzleIds = array_column($entries, 'puzzleId');
 
         return new JsonResponse(CollectionListData::of(

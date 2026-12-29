@@ -10,6 +10,7 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Component\PlayerHeader;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
+use SpeedPuzzling\Web\Message\SendEmailVerificationLink;
 use SpeedPuzzling\Web\Results\ComparisonLineUp;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Services\Gallery\GalleryAccess;
@@ -306,8 +307,15 @@ SELECT
     email_suppression.diagnostic_code AS email_undeliverable_diagnostic,
     email_suppression.source AS email_undeliverable_source,
     email_suppression.reason AS email_undeliverable_reason,
-    -- The verification link was never clicked: after a few days a banner offers to send it again
+    email_suppression.suppressed_at AS email_undeliverable_since,
+    -- The address was never confirmed: how far it is, and what became of the newest confirmation e-mail
+    -- (docs/features/email-confirmation.md)
     (user_account.id IS NOT NULL AND user_account.email_verified_at IS NULL) AS email_unverified,
+    user_account.email_confirmation_due,
+    user_account.email_confirmation_sent_at,
+    confirmation_mail.bounce_type AS email_confirmation_bounce_type,
+    confirmation_mail.bounce_reason AS email_confirmation_bounce_reason,
+    (confirmation_mail.delivered_at <= confirmation_mail.bounced_at) AS email_confirmation_bounced_after_delivery,
     -- Private (docs/features/player-timezone.md): the owner's own row only, byId() never selects it
     player.timezone,
     -- Private (docs/features/player-birth-year.md): the owner's own row only, like the time zone - byId() never selects it
@@ -333,6 +341,17 @@ FROM player
 LEFT JOIN user_account ON user_account.user_id = player.user_id
 LEFT JOIN membership ON membership.player_id = player.id
 LEFT JOIN email_suppression ON email_suppression.email = user_account.email AND {$suppressionInEffect}
+-- Read only while the address is to be confirmed: for everybody else the first condition ends it before any row
+LEFT JOIN LATERAL (
+    SELECT email_audit_log.bounce_type, email_audit_log.bounce_reason, email_audit_log.delivered_at, email_audit_log.bounced_at
+    FROM email_audit_log
+    WHERE user_account.email_verified_at IS NULL
+        AND email_audit_log.recipient_email = user_account.email
+        AND email_audit_log.email_type = :confirmationEmailType
+        AND email_audit_log.sent_at >= (user_account.email_confirmation_sent_at AT TIME ZONE 'UTC')
+    ORDER BY email_audit_log.sent_at DESC
+    LIMIT 1
+) confirmation_mail ON true
 WHERE player.user_id = :userId
 SQL;
 
@@ -342,6 +361,7 @@ SQL;
         $row = $this->database
             ->executeQuery($query, [
                 'userId' => $userId,
+                'confirmationEmailType' => SendEmailVerificationLink::EMAIL_TYPE,
                 MailboxFullRule::NOW_PARAMETER => $this->clock->now()->format('Y-m-d H:i:s'),
             ])
             ->fetchAssociative();

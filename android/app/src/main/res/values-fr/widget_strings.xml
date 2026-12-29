@@ -25,16 +25,16 @@
     <string name="widget_rating">MSP Rating</string>
     <string name="widget_rating_rank">#%1$s sur %2$s</string>
     <string name="widget_rating_none">Pas encore de rating</string>
-    <string name="widget_following">Puzzlers que tu suis</string>
-    <string name="widget_following_empty">Pas encore de nouveaux résultats des puzzlers que tu suis.</string>
+    <string name="widget_following">Personnes que tu suis</string>
+    <string name="widget_following_empty">Pas encore de nouveaux résultats des personnes que tu suis.</string>
     <string name="widget_sign_in">Ouvre l’app et connecte-toi pour voir ici tes chiffres.</string>
     <string name="widget_loading">Tes chiffres arrivent…</string>
     <!-- The quick-add widget (widget.md "Quick-add widget"); its buttons use shortcuts.xml -->
     <string name="quick_add_widget_name">Ajout rapide</string>
     <string name="quick_add_widget_description">Ajoute un temps en un seul geste. Élargis-le pour avoir aussi le chrono et le scanner.</string>
-    <!-- "Puzzlers I follow" in the widget picker -->
-    <string name="following_widget_name">Puzzlers que je suis</string>
-    <string name="following_widget_description">Les derniers résultats des puzzlers que tu suis.</string>
+    <!-- "People you follow" in the widget picker -->
+    <string name="following_widget_name">Personnes que tu suis</string>
+    <string name="following_widget_description">Les derniers résultats des personnes que tu suis.</string>
     <!-- "My puzzling" (widget.md "My puzzling"); the number stands before or over stats_solved -->
     <string name="stats_widget_name">Mes puzzles</string>
     <string name="stats_widget_description">Tes puzzles de ce mois-ci ou de cette année : combien, avec combien de pièces et en combien de temps. Agrandis-le pour en voir plus.</string>
@@ -71,7 +71,7 @@
     <string name="stats_empty_year">Une nouvelle année. Quel puzzle en premier ?</string>
     <!-- The picker previews (layout/*_widget_preview.xml): made-up numbers, fixed texts -->
     <string name="stats_preview_solved">puzzles assemblés</string>
-    <string name="stats_preview_pieces">🧩 7 500 pièces</string>
+    <string name="stats_preview_pieces">🧩 7500 pièces</string>
     <string name="stats_preview_time">⏱️ 17 h 5 min</string>
     <string name="following_preview_pieces">500 pièces</string>
 </resources>

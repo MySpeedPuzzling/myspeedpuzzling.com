@@ -11,6 +11,7 @@
  */
 import { giveFocus } from './give_focus.js';
 import { whenPageIsReplaced } from './page_replaced.js';
+import { keepsPlaceOnce } from './scroll_anchoring.js';
 
 const kept = new Map();
 
@@ -72,12 +73,11 @@ export function putBack(id) {
         return false;
     }
 
-    const root = document.documentElement;
     const seen = [...list.children].find((child) => child.getBoundingClientRect().bottom > 0) ?? null;
     const before = seen?.getBoundingClientRect().top;
 
     // The browser would move the page as well, or not at all (Safari): here it is said once
-    root.style.setProperty('overflow-anchor', 'none');
+    keepsPlaceOnce();
     insert(card, list, order);
 
     if (box !== null && !box.isConnected) {
@@ -88,12 +88,10 @@ export function putBack(id) {
     // Its place under the filter and the sort of the moment
     card.dispatchEvent(new CustomEvent('msp:put-back', { bubbles: true }));
 
-    // Above what is on the screen: what the reader looks at stays where it is
-    if (seen !== null && card.getBoundingClientRect().top < 0) {
+    // Above what is on the screen: what the reader looks at stays where it is. A big list keeps it itself (rows_window.js)
+    if (!list.hasAttribute('data-keeps-place') && seen !== null && card.getBoundingClientRect().top < 0) {
         window.scrollBy({ top: seen.getBoundingClientRect().top - before, behavior: 'instant' });
     }
-
-    window.requestAnimationFrame(() => window.requestAnimationFrame(() => root.style.removeProperty('overflow-anchor')));
 
     // The Undo goes with its message; a filter chosen since may hide the card
     if (isBusy(document.activeElement) === false) {

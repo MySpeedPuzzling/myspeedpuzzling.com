@@ -1331,11 +1331,13 @@ competition_referees:
   "change_password_forgot": "Du kennst dein aktuelles Passwort nicht?"
   "change_email": "E-Mail-Adresse"
   "change_email_description": "Du meldest dich mit %email% an. An diese Adresse gehen auch Links zum Zurücksetzen des Passworts und Anmeldelinks."
+  "change_email_description_social": "An %email% gehen unsere E-Mails und Anmeldelinks. Die Anmeldung mit Google, Apple, Facebook oder Microsoft funktioniert wie bisher."
   "change_email_new": "Neue E-Mail-Adresse"
   "change_email_current_password": "Aktuelles Passwort"
   "change_email_button": "E-Mail-Adresse ändern"
   "change_email_saved": "Deine E-Mail-Adresse wurde geändert. Schau im neuen Postfach nach dem Bestätigungslink."
   "change_email_taken": "Diese E-Mail-Adresse gehört bereits zu einem anderen Konto."
+  "change_email_too_many": "Du hast deine Adresse jetzt mehrmals geändert. Bitte versuche es in einer Stunde noch einmal."
   "change_email_failed": "Wir konnten deine E-Mail-Adresse nicht ändern. Bitte versuche es gleich noch einmal."
   "danger_zone":
     "sent": "Wir haben einen Bestätigungslink an %email% geschickt. Er ist eine Stunde gültig – schau in dein Postfach (und in den Spam-Ordner)."
@@ -2017,6 +2019,7 @@ competition_referees:
     "your_puzzle_passed": "Dein Puzzle wurde von %from% an %to% weitergegeben"
   "puzzle_report":
     "change_approved": "Deine vorgeschlagene Änderung wurde genehmigt"
+    "change_picture_is_box": "Dein Vorschlag wurde genehmigt: Dein Bild ist jetzt das Bild der Schachtel"
     "change_rejected": "Deine vorgeschlagene Änderung wurde abgelehnt"
     "change_already_applied": "Dein Vorschlag wurde geschlossen: Dieses Puzzle hat die Angaben schon. Danke!"
     "change_lost_to_another": "Diesmal wurde ein anderer Vorschlag übernommen. Danke!"
@@ -2767,6 +2770,8 @@ badges:
     "no_thanks": "Nein, danke!"
     "text": "Das ist eine der Funktionen für Mitglieder. Eine Mitgliedschaft bringt dir außerdem:"
   "have_voucher_code": "Hast du einen Gutscheincode?"
+  "receipts_to": "Belege gehen an %email%."
+  "receipts_to_link": "Bestätigen oder ändern"
   "redeem_voucher": "Gutscheincode eingeben"
   "discount_ready": "%discount% % Rabatt bereit!"
   "discount_ready_info": "Dein Rabatt wird beim Bezahlen automatisch angewendet."
@@ -3907,6 +3912,10 @@ badges:
   remove_confirm_button: "Entfernen"
   "remove": "Entfernen"
   "items_count": "%count% Puzzle|%count% Puzzles"
+  "print_list":
+    "button": "Liste drucken"
+    "empty": "Keine Puzzles zum Drucken."
+    "on_this_page": "Hier wird nur ein Teil der Puzzles gedruckt. Alle druckst du über ⋯ und „Liste drucken“."
   "out_of_date":
     "text": "Diese Seite ist nicht mehr aktuell."
     "load": "Neu laden"
@@ -4428,6 +4437,8 @@ badges:
     "proposal_image_outdated": "Das Bild des Puzzles hat sich geändert, seit dieser Vorschlag daraus erstellt wurde – das vorgeschlagene Bild kann nicht mehr übernommen werden. Behalte das aktuelle Bild oder lehne den Vorschlag ab."
     "original_not_archived": "Das aktuelle Bild konnte nicht im Archiv gesichert werden, daher wurde nichts genehmigt. Versuche es gleich noch einmal."
     "no_picture_proposed": "Diese Anfrage schlägt kein Bild vor – bitte prüfe sie auf ihrer eigenen Seite."
+    "approved_old_is_box": "Genehmigt. Das alte Hauptbild ist jetzt das Bild der Schachtel."
+    "box_picture_changed_meanwhile": "Das Bild der Schachtel hat sich inzwischen geändert, daher wurde nichts entschieden. Sieh dir die Karte noch einmal an: Sie zeigt das jetzige."
     "also_proposes_other_changes": "Diese Anfrage schlägt mehr als ein Bild vor – bitte entscheide sie auf ihrer eigenen Seite, damit keine ihrer Änderungen verloren geht."
   "puzzle_history":
     "restored": "Das Bild ist zurück, unter einem neuen Dateinamen. Das Bild, das es ersetzt hat, bleibt im Verlauf."
@@ -4436,6 +4447,8 @@ badges:
     "restore_already_current": "Das Puzzle hat dieses Bild bereits."
     "restore_picture_hidden": "Das Bild des Puzzles ist vorerst verborgen – stelle es nach der Enthüllung wieder her."
     "used_as_box_picture": "Das Puzzle hat dieses Bild jetzt als Bild der Schachtel."
+    "both_pictures_back": "Beide Bilder sind wieder da. Die ersetzten bleiben im Verlauf."
+    "restore_changed_since": "Das Puzzle hat inzwischen andere Bilder, daher wurde nichts zurückgeholt. Stelle sie einzeln wieder her."
   "puzzle_merge_request":
     "approved": "Zusammenführungsanfrage wurde genehmigt. Die Puzzles wurden zusammengeführt."
     "rejected": "Zusammenführungsanfrage wurde abgelehnt."
@@ -7857,7 +7870,6 @@ auth:
         newsletter: "Haltet mich auf dem Laufenden: eine E-Mail im Monat über Neues auf MySpeedPuzzling. Nur neue Funktionen – kein Marketing, keine Werbung. Jederzeit abbestellbar."
     welcome:
         title: "Willkommen bei MySpeedPuzzling!"
-        verification_sent: "Wir haben einen Bestätigungslink an %email% geschickt. Öffne ihn, um zu bestätigen, dass die Adresse dir gehört."
     verify_email:
         success:
             headline: "E-Mail-Adresse bestätigt"
@@ -8072,6 +8084,8 @@ account_activity:
         oauth_login: "Mit einem verbundenen Konto angemeldet"
         oauth_identity_linked: "Anmeldemethode verbunden"
         oauth_identity_unlinked: "Anmeldemethode getrennt"
+        email_change_requested: "E-Mail-Adresse geändert"
+        email_change_undone: "Frühere E-Mail-Adresse wiederhergestellt"
         account_deletion_requested: "Kontolöschung angefordert"
         sign_in_code_used: "Mit einem per E-Mail gesendeten Code angemeldet"
         sign_in_code_failed: "Falscher Anmeldecode eingegeben"
@@ -8869,6 +8883,9 @@ onboarding:
 
 free_trial:
     topbar_badge: "Test"
+    confirm_first:
+        button: "Bestätige zuerst deine E-Mail-Adresse"
+        note: "Sobald deine E-Mail-Adresse bestätigt ist, startest du den kostenlosen Test mit einem Tippen."
     offer:
         title: "Teste die Mitgliedschaft %days% Tage kostenlos"
         reassurance: "Keine Karte. Nichts zu kündigen. Endet von selbst."
@@ -13548,22 +13565,77 @@ online_rounds:
 
 email_unverified:
     title: "Bestätige deine E-Mail-Adresse"
-    text: "Öffne den Link, den wir an %email% geschickt haben."
-    resend: "Link erneut senden"
+    text: "Wir schicken dir einen 6-stelligen Code an %email%."
+    resend: "Code senden"
     change_address: "Adresse ändern"
+    not_arrived: "Unsere E-Mail an %email% ist nicht angekommen"
 email_undeliverable:
     blocked_title: "Wir senden keine E-Mails mehr an %email%."
     blocked_check: "Bitte prüfe deine Adresse und ändere sie, falls sie falsch ist."
     title: "Wir können keine E-Mails an %email% zustellen."
     paused: "Benachrichtigungen an diese Adresse haben wir pausiert. Wichtige E-Mails wie Anmeldelinks senden wir weiterhin."
+    paused_until_space: "Benachrichtigungen an diese Adresse haben wir pausiert. Sie starten wieder mit der nächsten E-Mail, die ankommt."
     reason:
-        no_email: "Der empfangende Mailserver meldet, dass diese Adresse nicht existiert."
+        no_email: "%provider% meldet, dass es diese Adresse nicht gibt. Ist ein Tippfehler drin?"
+        mailbox_unavailable: "%provider% meldet, dass dieses Postfach nicht verfügbar ist. Ist ein Tippfehler drin, oder ist das Postfach geschlossen?"
         suppressed: "E-Mails an diese Adresse kamen schon früher als unzustellbar zurück."
-        general: "Der empfangende Mailserver hat unsere E-Mails abgelehnt."
-        domain_not_found: "Die Domain dieser Adresse existiert nicht (es wurde kein Mailserver dafür gefunden)."
-        mailbox_full: "Das Postfach dieser Adresse ist voll, deshalb kommen unsere E-Mails zurück. Schaffe etwas Platz - die Benachrichtigungen starten wieder mit der nächsten E-Mail, die ankommt."
+        general: "Der Mailserver hat unsere E-Mail abgelehnt und nicht klar gesagt, warum."
+        domain_not_found: "Für %provider% gibt es keinen Mailserver. Ist ein Tippfehler drin?"
+        mailbox_full: "Das Postfach ist voll. Schaffe etwas Platz oder nimm eine andere Adresse."
+        blocked: "%provider% blockiert unsere E-Mails gerade. Das liegt nicht an dir, und wir kümmern uns darum. Mit einer anderen Adresse kann es klappen."
+        temporary: "%provider% hat unsere E-Mail noch nicht angenommen. Oft klappt es etwas später."
     server_said: "Antwort des Servers: %answer%"
     change_address: "E-Mail-Adresse ändern"
+undo_email_change:
+    title: "Alte Adresse wiederherstellen?"
+    text: "Die Adresse deines Kontos wurde von %old% auf %new% geändert (%date%)."
+    note: "Wir melden dann alle Geräte und verbundenen Apps ab, und du kommst mit deiner alten Adresse wieder hinein. Anmeldemethoden und verbundene Apps, die rund um die Änderung dazukamen, werden entfernt."
+    button: "Meine Adresse wiederherstellen"
+    keep: "Das war ich, neue Adresse behalten"
+    done_password: "%email% ist wieder deine Adresse, und alle Geräte sind abgemeldet. Wähle jetzt ein neues Passwort."
+    done_sign_in: "%email% ist wieder deine Adresse, und alle Geräte sind abgemeldet. Melde dich an wie vorher."
+    help: "Hat jemand anderes deine Adresse geändert? Schreib uns, wir helfen dir."
+    write: "Schreib uns"
+    dead_link:
+        expired:
+            title: "Für diesen Link ist es zu spät"
+            text: "Er war nach der Änderung deiner Adresse 7 Tage gültig."
+        invalid:
+            title: "Dieser Link funktioniert nicht"
+            text: "Er wurde vielleicht schon verwendet, oder ein Teil davon fehlt."
+        taken:
+            title: "Wir können diese Adresse nicht wiederherstellen"
+            text: "Sie gehört jetzt zu einem anderen Konto."
+        failed:
+            title: "Wir konnten deine Adresse nicht wiederherstellen"
+            text: "Auf unserer Seite ist etwas schiefgelaufen. Es wurde nichts geändert."
+
+email_confirmation:
+    title: "Bestätige deine E-Mail-Adresse"
+    sent_to: "Wir haben einen 6-stelligen Code geschickt an"
+    will_send_to: "Wir schicken einen 6-stelligen Code an"
+    sent_code_to: "Wir haben einen 6-stelligen Code an %email% geschickt."
+    not_arrived: "Unsere E-Mail ist nicht angekommen"
+    or_link: "Oder öffne den Link in der E-Mail. Beides gilt 24 Stunden."
+    nothing_arrived: "Nichts angekommen? Sieh im Spam-Ordner nach und prüfe, ob die Adresse stimmt."
+    send: "Code senden"
+    later: "Nicht jetzt"
+    confirmed: "Deine E-Mail-Adresse ist bestätigt."
+    what_to_do: "Was du tun kannst"
+    code:
+        label: "6-stelliger Code aus der E-Mail"
+        submit: "Bestätigen"
+        malformed: "Gib die 6 Ziffern aus der E-Mail ein."
+        wrong: "Dieser Code stimmt nicht. Sieh in die neueste E-Mail von uns."
+        too_many: "Zu viele Versuche. Öffne stattdessen den Link in der E-Mail oder versuche es morgen wieder."
+    correct:
+        title: "Prüfe deine E-Mail-Adresse"
+        why: "Anmeldelinks und Benachrichtigungen gehen dorthin, deshalb muss sie funktionieren, bevor es weitergeht. Alles, was du gespeichert hast, ist sicher."
+        address: "E-Mail-Adresse"
+        submit: "Speichern und Code senden"
+        again: "Die Adresse stimmt, noch einmal versuchen"
+        trying_title: "Wir haben sie noch einmal geschickt"
+        trying_text: "Wir warten auf die Antwort von %provider%. Das dauert höchstens eine Minute."
 player_birth_year:
     label: "Geburtsjahr"
     help: "Freiwillig und privat. Dein Geburtsjahr wird niemandem angezeigt und mit niemandem geteilt – weder mit anderen Spielern noch mit Veranstaltern oder Partnern. Wir verwenden es nur für Altersgruppen (zum Beispiel 40–49) in Statistiken und Filtern; andere können also sehen, zu welcher Gruppe du gehörst, aber nie dein Jahr. Du kannst es jederzeit entfernen."
@@ -24901,8 +24973,8 @@ settings:
         email: "E-Mail"
         confirmed: "Bestätigt"
         not_confirmed: "Noch nicht bestätigt"
-        not_confirmed_help: "Öffne den Link, den wir an diese Adresse geschickt haben"
-        send_again: "Erneut senden"
+        not_confirmed_help: "Wir schicken einen Code an diese Adresse"
+        send_again: "Code senden"
         password_help: "Ändere es mit deinem aktuellen"
         add_password_help: "Dann kannst du dich auch mit deiner E-Mail anmelden"
         one_tap: "Mit einem Fingertipp anmelden"

@@ -21,8 +21,8 @@ final class CompetitionPickerDateTest extends KernelTestCase
         self::bootKernel();
         $date = new CompetitionPickerDate(self::getContainer()->get(EventsPageDates::class), new MockClock('2026-10-09 12:00:00'));
 
-        self::assertSame('Tue, 13 Oct', $date->format(new DateTimeImmutable('2026-10-13')));
-        self::assertSame('Tue, 13 Oct', $date->format(new DateTimeImmutable('2026-10-13'), new DateTimeImmutable('2026-10-13')), 'one day, not a range');
+        self::assertSame('Tue 13 Oct', $date->format(new DateTimeImmutable('2026-10-13')));
+        self::assertSame('Tue 13 Oct', $date->format(new DateTimeImmutable('2026-10-13'), new DateTimeImmutable('2026-10-13')), 'one day, not a range');
         self::assertSame('Tue, 1 Apr 2025', $date->format(new DateTimeImmutable('2025-04-01')));
         self::assertSame('10–11 Oct', $date->format(new DateTimeImmutable('2026-10-10'), new DateTimeImmutable('2026-10-11')));
         self::assertSame('29 Sept – 8 Nov', $date->format(new DateTimeImmutable('2026-09-29'), new DateTimeImmutable('2026-11-08')));

@@ -1,11 +1,26 @@
-{# The account e-mail is still not verified a few days after registering (PlayerProfile::$emailVerificationReminder):
-   a quiet reminder with a new link, on every page until the link is clicked. Not dismissable - verifying ends it.
-   Neutral wording: it is about the address, never the player. #}
-{% set text %}{{ include('_text_with_email.html.twig', {text: 'email_unverified.text'|trans, email: email}, with_context = false) }}{% endset %}
-<div class="container account-notice" role="status" data-email-unverified>
+{# The account's address is still to be confirmed (PlayerProfile::$emailVerificationReminder): a few days after registering, or
+   at once with the reason when our e-mail did not arrive. On every page until it is confirmed; it blocks nothing. Its button
+   sends a new code and leads to where the code is typed (docs/features/email-confirmation.md).
+   Not dismissable - confirming ends it. Neutral wording: it is about the address, never the player.
+   confirmation: EmailConfirmation #}
+{% set text %}
+    {%- if confirmation.notAccepted -%}
+        {{ include('email_confirmation/_reason.html.twig', {reason: confirmation.reason, provider: confirmation.provider}, with_context = false) }}
+    {%- else -%}
+        {{ include('_text_with_email.html.twig', {text: 'email_unverified.text'|trans, email: confirmation.email}, with_context = false) }}
+    {%- endif -%}
+{% endset %}
+{% set title %}
+    {%- if confirmation.notAccepted -%}
+        {{ include('_text_with_email.html.twig', {text: 'email_unverified.not_arrived'|trans, email: confirmation.email}, with_context = false) }}
+    {%- else -%}
+        {{ 'email_unverified.title'|trans }}
+    {%- endif -%}
+{% endset %}
+<div class="container account-notice" role="status" data-email-unverified{{ confirmation.notAccepted ? ' data-email-not-accepted' }}>
     {% embed '_notice.html.twig' with {
         kind: 'waiting',
-        title: 'email_unverified.title'|trans,
+        title: title,
         text: text,
         link: {url: path('change_account_email'), label: 'email_unverified.change_address'|trans},
         return_url: notices_return_url ?? app.request.requestUri,

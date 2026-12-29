@@ -14,11 +14,20 @@ that would otherwise be forgotten. Newest section on top.
 ## Online rounds without the box picture (`docs/features/online-competitions/venue-parts.md` §7 "A round without the box picture", 2026-12-29)
 
 - [ ] Broadcast of a round without the box picture: say in the studio that the stream shows the puzzle
-- [ ] Somebody who still solves an Unboxed round later ("Also after the round") can see finished tables in the lounge
+- [ ] Somebody who still solves an Unboxed round later ("Also after the round") can see finished tables in the lounge, and the
+  photos of its results
 - [ ] Get ready says "Other puzzlers see it before the start and once they have finished" - in such a round only once it is over
 - [ ] A guest of such a round on the Stage is heard, but named nowhere on the others' pages: a small pill with the microphone and
   the name under the Stage's picture (the host's "What everybody sees" too), "Speaking: …" in the lounge
 - [ ] Once such a round is over, the camera of a guest already on the Stage waits for their own tap
+- [ ] While such a round runs, two texts about the finish photo are not exact: "Others see it too" after adding a photo to the
+  result (`added_public`), and "Only me" on it in the album's picker (`gallery.item.only_you`) - others see it once the round is over
+
+## Home feed: the cover of a result with several photos (`docs/features/home-feed/phase-2-feed.md`, 2026-12-29)
+
+- [ ] A finish with more than one photo shows photos 2-5 in the feed and never its cover (`GetHomeFeedRows`, column `photos`: the
+  cover comes only when there is no `result_photo` row, but those rows hold photos 2-5). To see it: a result with a cover and one
+  more photo, both shown to others, then Home → Photos - only the second one is there
 
 ## Get ready of an online round (`docs/features/online-competitions/venue-parts.md` §2 "As built: four short things", 2026-12-29)
 
@@ -1667,6 +1676,19 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] R4-23: guest puzzle detail shows the "Pending proposal" badge - product call (it links the public page on purpose)
 - [x] R4-7 on the mobile web: the same small "Add time" next to Reset after Stop (the apps have the new order)
 
+## Confirming the e-mail address (`docs/features/email-confirmation.md`, 2026-12-29)
+
+- [ ] A walk on an iPhone and an Android phone: the welcome screen's code field with the keyboard up, the code offered from the
+      notification, the page for correcting the address
+- [ ] Two weeks after the release, on production read-only: new accounts held up, addresses corrected, share confirmed (31 % did
+      not before), and trials started by new accounts against the weeks before
+
+## "Your e-mail address was changed" (`docs/features/auth-hardening/email-change-notice.md`, 2026-12-29)
+
+- [ ] Notices for the other silent changes: a password added to an account that had none, a sign-in method disconnected
+- [ ] Jan decides: hold an account deletion back while an undo of its address is open (whoever took the account over can delete
+      it before the owner reads the notice)
+
 ## Free trial without a waiting period (`docs/features/free-trial/README.md`, 2026-12-02)
 
 Jan dropped the 7-day account age on 2026-12-02 (`FreeTrial::MINIMUM_ACCOUNT_AGE_DAYS = 0`); brand-new accounts get the
@@ -1675,6 +1697,7 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
 - [ ] Weekly, until 2027-01-06 (9, 16, 23, 30 Dec, 6 Jan), on production read-only: trials started by accounts younger
       than 7 days at the start, against all trials of the week - how many, by `trial_source`, and how many of those
       accounts have a verified e-mail, a logged time, or a subscription since (`trial_converted_at`):
+      (new accounts confirm their e-mail first since 2026-12-29, email-confirmation.md)
       `SELECT count(*) FILTER (WHERE m.trial_started_at < p.registered_at + INTERVAL '7 days') AS young, count(*) AS all_trials
       FROM membership m JOIN player p ON p.id = m.player_id WHERE m.trial_started_at >= now() - INTERVAL '7 days';`
       Look at `/admin/free-trial` too (offer modal impressions vs. starts)
@@ -4335,14 +4358,15 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 - [ ] Walk the page in the iOS and Android apps (camera, photo, date field).
 
 ## Long lists (`docs/features/collections/bulk-actions.md`, `docs/design-system/action-lists.md` "In a long list", 2026-12-29)
-- [ ] A big own collection has only its first rows in the page (`COLLECTION_WINDOW`, admins): let far rows go again while somebody
-      scrolls, measured on phones (the finger's fling, Back to the exact row, turning the phone, how long a remembered order waits)
-- [ ] Before it opens for everybody: a way to print the whole list - a browser does not wait for rows that are still to come
 - [ ] Then somebody else's collection, solved, unsolved, the wishlist
+- [ ] A big collection with VoiceOver on a real iPhone (a simulator has none): "Show all", then row by row past the rows that were in
+      the page, down and up. What a screen reader finds was checked: every row in its order, none left out
+- [ ] "Print the list" of a collection: "Lent to …" at the end of a puzzle's grey line (tells why a box is not on the shelf; the page does
+      not ask for loans today, so it costs new statements), and the chosen filters in words under the name (only the browser knows them)
+- [ ] Shelf labels page (`collections/labels.html.twig`): its "Print" is still square and red. Our round coral button as on "Print the
+      list", together with the square size switch and page numbers beside it
 - [ ] With it: right after a note was added in "Your copy" the row's "Remove from …" does not ask first, only after a reload
       (nothing is lost, the server refuses)
-- [ ] Before that list opens for everybody: the search finds the owner's own comments and the names of the people a puzzle is lent to, on the
-      owner's page only - after "Show all" the browser's own search finds them today
 - [ ] iPhone app, "Move to…" with three ticked puzzles: at the tap into the field the page behind scrolls by about 100 points and the
       window bounces once. Probably iOS itself; scrolling the page back while the keyboard is up was tried and dropped
       (`docs/features/mobile-apps/keyboard.md`). Try on the simulator.

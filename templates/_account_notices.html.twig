@@ -2,11 +2,12 @@
    them up to date on a page shown again (docs/features/mobile-apps/native-chrome.md "Fresh when shown again"). The odd
    indentation keeps the web's bytes as they were when this sat in base.html.twig.
    `page_notice_first` (a page's own variable): something on the page itself waits or does not work - "Confirm your e-mail"
-   gives way to it, an address that bounces does not. #}
-{% if logged_user.profile is not null and logged_user.profile.emailUndeliverable is not null %}
+   gives way to it, an address that bounces does not.
+   `hide_account_notices`: the page itself is about the account's address (docs/features/email-confirmation.md). #}
+{% if hide_account_notices|default(false) %}{% elseif logged_user.profile is not null and logged_user.profile.emailUndeliverable is not null %}
                 {#- The player's address hard-bounced (docs/features/mass-mailing/README.md) - rides on their profile row #}
-                {{ include('_email_undeliverable_banner.html.twig', {problem: logged_user.profile.emailUndeliverable, email: logged_user.profile.email}) }}
+                {{ include('_email_undeliverable_banner.html.twig', {problem: logged_user.profile.emailUndeliverable, email: logged_user.profile.email, provider: logged_user.profile.emailProviderName}) }}
             {% elseif logged_user.profile is not null and logged_user.profile.emailVerificationReminder and not page_notice_first|default(false) %}
-                {# The verification link was never clicked - rides on the profile row too #}
-                {{ include('_email_unverified_banner.html.twig', {email: logged_user.profile.email}) }}
+                {# The address was never confirmed, or our e-mail to it did not arrive - rides on the profile row too #}
+                {{ include('_email_unverified_banner.html.twig', {confirmation: logged_user.profile.emailConfirmation}) }}
             {% endif %}

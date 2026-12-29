@@ -128,7 +128,7 @@ Since 2026-12-24 (DESIGN.md "The One Notice Rule"). `WhatStandsAboveTheContent` 
 
 The notice (`PlayerNotice`), the first that is true; the next one comes when it is done or closed:
 
-1. E-mails don't reach the player (base.html.twig's banner)
+1. E-mails don't reach the player, or the one to confirm the address was refused (base.html.twig's banner, with the reason)
 2. Results to check
 3. Getting started, open: before the first puzzle
 4. "Confirm your e-mail" (base.html.twig's banner; the page says `page_notice_first` when 2 or 3 stands there)

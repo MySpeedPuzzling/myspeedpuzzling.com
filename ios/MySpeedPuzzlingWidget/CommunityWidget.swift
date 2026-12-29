@@ -106,7 +106,7 @@ enum WidgetFormat {
     }
 
     static func number(_ value: Int) -> String {
-        value.formatted(.number.locale(WidgetLanguage.current))
+        PlainNumber.text(value)
     }
 
     static func compact(_ value: Int) -> String {
@@ -274,7 +274,7 @@ private struct HighlightCard: View {
                     .textCase(.uppercase)
                     .foregroundStyle(WidgetBrand.coral)
                     .lineLimit(1)
-                Text("widget.solved_times \(mostSolved.solves)")
+                Text("widget.solved_times \(WidgetFormat.number(mostSolved.solves))")
                     .font(.system(size: 26, weight: .heavy, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(WidgetBrand.ink(scheme))
@@ -284,7 +284,7 @@ private struct HighlightCard: View {
                     .font(.system(size: 13, weight: .semibold, design: .rounded))
                     .foregroundStyle(WidgetBrand.ink(scheme))
                     .lineLimit(2)
-                (Text("widget.fastest_pieces \(mostSolved.pieces)") + Text(verbatim: mostSolved.brand.map { " · \($0)" } ?? ""))
+                (Text("widget.fastest_pieces \(WidgetFormat.number(mostSolved.pieces))") + Text(verbatim: mostSolved.brand.map { " · \($0)" } ?? ""))
                     .font(.system(size: 11, design: .rounded))
                     .foregroundStyle(WidgetBrand.secondary(scheme))
                     .lineLimit(1)
@@ -322,7 +322,7 @@ private struct SolveCaption: View {
                 .font(.system(size: 12, design: .rounded))
                 .foregroundStyle(WidgetBrand.secondary(scheme))
                 .lineLimit(1)
-            (Text("widget.fastest_pieces \(solve.pieces)") + Text(verbatim: solve.brand.map { " · \($0)" } ?? ""))
+            (Text("widget.fastest_pieces \(WidgetFormat.number(solve.pieces))") + Text(verbatim: solve.brand.map { " · \($0)" } ?? ""))
                 .font(.system(size: 11, design: .rounded))
                 .foregroundStyle(WidgetBrand.secondary(scheme))
                 .lineLimit(1)
@@ -397,7 +397,7 @@ private struct LatestRow: View {
                     .font(.system(size: 13, weight: .semibold, design: .rounded))
                     .foregroundStyle(WidgetBrand.ink(scheme))
                     .lineLimit(1)
-                (Text(verbatim: solve.puzzle + " · ") + Text("widget.fastest_pieces \(solve.pieces)"))
+                (Text(verbatim: solve.puzzle + " · ") + Text("widget.fastest_pieces \(WidgetFormat.number(solve.pieces))"))
                     .font(.system(size: 11, design: .rounded))
                     .foregroundStyle(WidgetBrand.secondary(scheme))
                     .lineLimit(1)
@@ -438,7 +438,7 @@ private struct RectangularView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 if let fastest = snapshot.fastest, let seconds = fastest.seconds {
-                    (Text(Image(systemName: "bolt.fill")) + Text(verbatim: " " + WidgetFormat.duration(seconds) + " · ") + Text("widget.fastest_pieces \(fastest.pieces)"))
+                    (Text(Image(systemName: "bolt.fill")) + Text(verbatim: " " + WidgetFormat.duration(seconds) + " · ") + Text("widget.fastest_pieces \(WidgetFormat.number(fastest.pieces))"))
                         .font(.system(size: 12, design: .rounded))
                         .lineLimit(1)
                 } else {

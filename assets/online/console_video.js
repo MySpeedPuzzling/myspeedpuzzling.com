@@ -15,9 +15,9 @@
  *   waits (console_grid.js orderHeld()), every tile keeps its place and only its state changes (heldOrder()); the new
  *   order comes once the host is away from it, and a click on a tile that moved less than FRESH_TILE_MS ago does
  *   nothing. Another filter is another list: its own order at once (releaseOrder()).
- * - Push-to-talk into the hall: the microphone is turned on by a click and published muted, with every participant
- *   allowed to hear it (contract §8); it is open only while the button or the Space key is
- *   held, or while "Keep talking" is on (console_talk.js), with an on-air indicator.
+ * - The host talks on the Stage alone (venue-parts.md §3 "As built: one live sign"). Here stands what the host is now - "Not
+ *   live", "Live", "Live, but muted" (live_sign.js, from `online_stage_state` `me.sign`) - with the one way there, always
+ *   the same tab (stage_tab.js), and by name who may not hear them.
  * - "Bring to the stage" on every finisher - the participants' stage of the round's day, the same acts as the Lounge
  *   moderation's "Ask to the stage" (`online_stage_act` `ask_guest` / `thank_guest`, design/stage-and-broadcast.md §10
  *   A3): asked (time left to answer, "Withdraw"), on the stage ("Thank you"; said when the stage shows nobody now), the
@@ -25,35 +25,23 @@
  *   (`online_stage_state`, its `guests`), read often while somebody is asked or on the stage, rarely otherwise
  *   (console_room.js StageReader, console_invites.js stageTileView()). The page's top bar links the Stage with its state
  *   (live, how many on it). The guest stays in the hall: their tile keeps its camera.
- * - While the call is open (isCallOpen()) the host never drops it by a click (venue-parts.md §3 "As built: the host
- *   stays on air"): the call bar at the bottom (the microphone open / muted = the latch, Cmd/Ctrl+D; a red Leave that
- *   hangs up), the tools' links in a new tab on the web, every other way off the page asks first (OnAirGuard).
  *
  * Nothing here touches the control room's own work: a media server that fails leaves the clock, the polls and the grid
  * as they are.
  */
 
-import { SOURCE_MICROPHONE } from './live_session.js';
 import { dimensionsFor, heldOrder, isFreshTile, movedOnPage, orderHeld, orderTiles, PAGE_SIZE, pageOf, pageWith, stepSpotlight, subscriptionPlan, tileVideoState } from './console_grid.js';
 import { hostPerson, speakingHosts } from './host_voices.js';
-import { formatOnAir, INITIAL_TALK, isCallOpen, isOnAir, spaceTalks, talkReducer } from './console_talk.js';
-import { OnAirGuard } from './on_air_guard.js';
-import { askInDialog } from './leave_question.js';
-import { callShortcut, shortcutLabel } from './call_keys.js';
+import { hasKeyboard } from './live_sign.js';
 import { formatRemaining, stageFree, stageLinkView, stageTileView } from './console_invites.js';
 import { RoomLink, stageAct, StageReader, stageRefusal } from './console_room.js';
 import { PEOPLE_MESSAGE, PeopleDirectory, readPeople } from './people.js';
+import { hearingOf, roomSign } from './live_sign.js';
+import { StageDoor } from './stage_tab.js';
 import { scrollBehavior } from '../reduced_motion.js';
-import { isMobileDevice } from './mobile_device.js';
-import { keepRoomForBar } from './bar_room.js';
-import { constraintFor, storedDevices } from './call_devices.js';
-import { CallDevicesUi } from './call_devices_ui.js';
-import { deviceStorage } from './round_settings.js';
 
 // How long a refused "Bring to the stage" / "Thank you"'s message stays on its tile
 const STAGE_ERROR_MS = 8000;
-// Somebody else on the call spoke this recently: the host talking into the resting microphone may be answering them
-export const OTHERS_SPOKE_MS = 10000;
 
 // The tile's stage chip (stageTileView() status): asked waits, on the stage is on air, shown nowhere now is grey
 const STATE_CHIP = {
@@ -69,17 +57,21 @@ export class ConsoleVideo {
      * @param {HTMLElement} options.grid         the grid of tiles
      * @param {object} options.config            data-online-control-video-value: {urls: {token, people, stageState, stageAct}, stageDay, csrfToken, pageSize}
      * @param {function(string, object=): string} options.t
+     * @param {function(string, number, object=): string} options.tc   a text with a count
      * @param {function(): number} options.serverNow
+     * @param {function(): Array} options.participants   the round's people as online_live tells them
      * @param {function(): void} options.render  draws the grid again (the controller's renderGrid())
      * @param {function(): number} [options.now] the page's clock for holding the order (performance.now())
      */
-    constructor({ element, grid, config, t, serverNow, render, roundView = () => null, now = () => performance.now() }) {
+    constructor({ element, grid, config, t, tc = t, serverNow, render, participants = () => [], roundView = () => null, now = () => performance.now() }) {
         this.element = element;
         this.grid = grid;
         this.config = config && typeof config === 'object' ? config : {};
         this.urls = this.config.urls ?? {};
         this.pageSize = Number.isInteger(this.config.pageSize) && this.config.pageSize > 0 ? this.config.pageSize : PAGE_SIZE;
         this.t = t;
+        this.tc = tc;
+        this.participants = participants;
         this.serverNow = serverNow;
         this.render = render;
         // The round now (round_state.js deriveView(): its screen, the extra time)
@@ -93,7 +85,6 @@ export class ConsoleVideo {
         this.closed = false;
         this.roomOffs = [];
         this.offs = [];
-        this.timers = { onAir: null };
 
         // The hall: participant id → their camera device's entry (live_session.js withPeople()); the moderators
         this.cameras = new Map();
@@ -119,16 +110,6 @@ export class ConsoleVideo {
         this.drawnPage = null;
         this.movedAt = new Map();
 
-        this.talk = INITIAL_TALK;
-        this.mic = null;
-        this.micApplying = false;
-        this.onAirSince = null;
-        // The host shut the latch themselves (⌘D, Mic, "Stop talking") - Meet's "You're muted" from then on, until on
-        // air again; in push-to-talk's rest only "Hold Space to talk", once, when they seem to answer somebody
-        this.shutByHost = false;
-        this.othersSpeaking = false;
-        this.othersSpokeAt = null;
-
         // The day's stage (console_invites.js stageSnapshot(), null until it answered), the tiles waiting for an act's
         // answer, a refused act's message per participant
         this.stage = null;
@@ -144,80 +125,48 @@ export class ConsoleVideo {
         this.panel = {
             connection: part('connection'),
             retry: part('retry'),
-            micEnable: part('micEnable'),
-            hold: part('hold'),
-            latch: part('latch'),
-            onAir: part('onAir'),
-            onAirTime: part('onAirTime'),
-            talkError: part('talkError'),
+            live: part('live'),
+            liveWord: part('liveWord'),
+            liveLine: part('liveLine'),
+            liveOpen: part('liveOpen'),
+            liveOpenWord: part('liveOpenWord'),
+            liveHelp: part('liveHelp'),
+            liveElsewhere: part('liveElsewhere'),
+            hearing: part('hearing'),
+            hearingCount: part('hearingCount'),
+            hearingWaiting: part('hearingWaiting'),
+            hearingSilenced: part('hearingSilenced'),
             othersTalking: part('othersTalking'),
-            bar: part('bar'),
-            barMic: part('barMic'),
-            barLeave: part('barLeave'),
-            barQuality: part('barQuality'),
-            barMicDevices: part('barMicDevices'),
-            barHint: part('barHint'),
-            barNotice: part('barNotice'),
-            leaveDialog: part('leaveDialog'),
             stageLink: part('stageLink'),
             stageState: part('stageState'),
+            stageWords: part('stageWords'),
         };
-        this.quality = 'unknown';
 
         this.buildSpotlight();
         this.buildPager();
-        this.bindTalk();
         this.watchPointer(this.grid);
         this.watchPointer(this.spot.section);
 
-        // The call never drops by a click (on_air_guard.js): the tools open in a new tab on the web, the rest asks
-        this.guard = new OnAirGuard({
-            isOnAir: () => isCallOpen(this.talk),
-            ask: () => askInDialog(this.panel.leaveDialog, { title: this.t('video_guard_title'), body: this.t('video_guard_body') }),
-            onLeave: () => this.dropMicrophone(),
-            // The apps' own Back (bridge `leave-guard`, control.html.twig - only where the shell has it)
-            nativeGuard: this.element.hasAttribute('data-native-leave-guard-held-value') ? this.element : null,
-            newTabLinks: '[data-online-tool][href]',
+        // One Stage tab, brought to the front and never loaded again (stage_tab.js)
+        this.door = new StageDoor({
+            day: this.config.stageDay,
+            onChange: () => {
+                this.stageReader?.hint();
+                this.renderLive();
+            },
         });
-        this.offs.push(() => this.guard.stop());
-        // Room under the page's end for the fixed bar, its real height (bar_room.js)
-        this.offs.push(keepRoomForBar(this.panel.bar));
-        // The microphone this browser chose last time, and the bar's ▾ (call_devices_ui.js: microphones + speakers,
-        // the level on Mic, "You're muted") - the page's own navigator, never the SDK's
-        this.chosenMicrophone = storedDevices(deviceStorage()).microphone;
-
-        if (this.panel.bar && this.panel.barMicDevices) {
-            this.devices = new CallDevicesUi({
-                bar: this.panel.bar,
-                chevrons: { microphone: this.panel.barMicDevices },
-                micIcon: this.panel.barMic?.querySelector('.online-stage-bar__icon') ?? null,
-                hint: this.panel.barHint,
-                notice: this.panel.barNotice,
-                root: this.element,
-                track: (kind) => (kind === 'microphone' ? this.mic?.track ?? null : null),
-                use: (kind, id, options) => this.useMicrophone(id, options),
-                muted: () => !isOnAir(this.talk),
-                hintable: () => this.hintKind(),
-                keyLabel: () => shortcutLabel('D'),
-                phone: isMobileDevice(),
-                // The control room plays no voices (talk only): nothing a speaker choice could change
-                speaker: false,
-                storage: deviceStorage(),
-            });
-            this.offs.push(() => this.devices.stop());
-        }
+        this.offs.push(() => this.door.close());
 
         this.link = new RoomLink({
             tokenUrl: this.urls.token,
             room: 'hall',
-            // Push-to-talk: always heard, whatever the stage does (host_voices.js)
+            // An id of its own beside the Stage page's: this page has no microphone and is never the host's tile
             call: true,
             csrfToken: this.config.csrfToken,
             joinOptions: {
                 people: this.people,
                 // A camera stays in its tile while the names are late (live_session.js)
                 showUnnamed: true,
-                // The host's voice reaches every participant (contract §8)
                 // Only the cameras the grid shows are received (applySubscriptions())
                 connectOptions: { autoSubscribe: false },
             },
@@ -230,34 +179,23 @@ export class ConsoleVideo {
             onChange: (stage) => {
                 this.stage = stage;
                 this.renderStageLink();
+                this.renderLive();
                 this.render();
             },
         });
 
         this.listen(this.element, 'click', (event) => this.clicked(event));
         this.listen(this.panel.retry, 'click', () => this.link.retryNow());
+
+        // The apps have no tabs: there both open the Stage as any link does
+        if (this.config.tabs !== false) {
+            this.listen(this.panel.liveOpen, 'click', (event) => this.openStage(event));
+            this.listen(this.panel.stageLink, 'click', (event) => this.openStage(event));
+        }
+
         this.listen(document, 'keydown', (event) => this.keyDown(event));
-        this.listen(document, 'keyup', (event) => this.keyUp(event));
-        this.listen(document, 'visibilitychange', () => {
-            // Ended while hidden (unplugged behind another tab): moved now, or the call's microphone goes
-            if (document.visibilityState === 'visible' && this.mic !== null && this.mic.track.readyState === 'ended') {
-                this.microphoneEnded(this.mic.track);
-            }
-
-            if (document.visibilityState !== 'visible') {
-                this.dispatchTalk({ type: 'release_all' });
-
-                // A phone in a pocket never keeps the call's microphone open (the bar shows it muted when back); a
-                // computer behind another tab keeps talking, as in Meet
-                if (this.talk.latched && isMobileDevice()) {
-                    this.dispatchTalk({ type: 'latch' });
-                }
-            }
-        });
-        this.listen(window, 'blur', () => this.dispatchTalk({ type: 'release_all' }));
-
         this.renderConnection();
-        this.renderTalk();
+        this.renderLive();
         this.link.connect();
         this.stageReader.start();
         this.renderStageLink();
@@ -274,10 +212,9 @@ export class ConsoleVideo {
 
     close() {
         this.closed = true;
-        window.clearInterval(this.timers.onAir);
         this.offs.splice(0).forEach((off) => off());
         this.stageReader?.close();
-        // Lets go of the tiles, the spotlight and the microphone (lost()), then leaves the hall
+        // Lets go of the tiles and the spotlight (lost()), then leaves the hall
         this.link?.close();
     }
 
@@ -321,13 +258,11 @@ export class ConsoleVideo {
     joined(session) {
         this.session = session;
         this.roomOffs.push(session.onParticipants((list) => this.roomChanged(list)));
-        this.watchQuality(session.room ?? null);
-        this.renderTalk();
         this.render();
     }
 
     /**
-     * The hall's session is gone (dropped, or the page leaves): its videos, the spotlight's and the microphone with it
+     * The hall's session is gone (dropped, or the page leaves): its videos and the spotlight's with it
      */
     lost() {
         this.roomOffs.splice(0).forEach((off) => off());
@@ -337,7 +272,6 @@ export class ConsoleVideo {
         }
 
         this.detachSpotlight();
-        this.dropMicrophone();
         this.session = null;
         this.cameras = new Map();
         this.moderators = [];
@@ -351,7 +285,6 @@ export class ConsoleVideo {
     setConnection(connection) {
         this.connection = connection;
         this.renderConnection();
-        this.renderTalk();
 
         for (const tile of this.tiles.values()) {
             this.syncTileVideo(tile);
@@ -515,6 +448,7 @@ export class ConsoleVideo {
         this.renderSpotlight();
         // An asked one's two minutes ran out: no longer counted on the top bar's link
         this.renderStageLink();
+        this.renderHearing();
     }
 
     decorate(tile, participant) {
@@ -941,25 +875,6 @@ export class ConsoleVideo {
     }
 
     keyDown(event) {
-        // Cmd/Ctrl+D: the call's microphone open or muted (Meet's key; the latch) - never while typing
-        if (callShortcut(event) === 'microphone' && this.talk.mic === 'ready') {
-            event.preventDefault();
-            this.latchByHost();
-
-            return;
-        }
-
-        if (spaceTalks(event) && this.talk.mic === 'ready') {
-            // Never a page scroll, a click on the focused button or a radio's toggle - only talking
-            event.preventDefault();
-
-            if (!event.repeat) {
-                this.dispatchTalk({ type: 'press', source: 'space' });
-            }
-
-            return;
-        }
-
         if (this.spotlightId === null || event.altKey || event.ctrlKey || event.metaKey) {
             return;
         }
@@ -982,495 +897,92 @@ export class ConsoleVideo {
         }
     }
 
-    keyUp(event) {
-        if (this.talk.holders.includes('space') && (event.code === 'Space' || event.key === ' ')) {
+    // ---------------------------------------------------------------- the live sign, and the way to the Stage
+
+    /**
+     * "Go live", "Unmute", "To the Stage", the top bar's Stage link: the one Stage tab (stage_tab.js). With a key held (a
+     * new window, a download) the click stays the browser's
+     */
+    openStage(event) {
+        if (event.defaultPrevented || event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+        }
+
+        const went = this.door.open(event.currentTarget.href);
+
+        // A blocked window: the link opens it as links do
+        if (went !== 'blocked') {
             event.preventDefault();
-            this.dispatchTalk({ type: 'release', source: 'space' });
-        }
-    }
-
-    // ---------------------------------------------------------------- push-to-talk
-
-    bindTalk() {
-        const { micEnable, hold, latch } = this.panel;
-
-        this.listen(micEnable, 'click', () => this.enableMicrophone());
-        this.listen(latch, 'click', () => this.latchByHost());
-        this.listen(this.panel.barMic, 'click', () => this.latchByHost());
-        this.listen(this.panel.barLeave, 'click', () => this.hangUp());
-        this.listen(hold, 'pointerdown', (event) => {
-            if (event.button !== 0) {
-                return;
-            }
-
-            event.preventDefault();
-            hold.setPointerCapture?.(event.pointerId);
-            this.dispatchTalk({ type: 'press', source: 'pointer' });
-        });
-
-        for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-            this.listen(hold, type, () => this.dispatchTalk({ type: 'release', source: 'pointer' }));
         }
 
-        // A press is a hold, never a click; a long touch never opens a menu
-        this.listen(hold, 'click', (event) => event.preventDefault());
-        this.listen(hold, 'contextmenu', (event) => event.preventDefault());
-    }
-
-    async enableMicrophone() {
-        if (this.session === null || this.connection !== 'connected') {
-            this.dispatchTalk({ type: 'failed', reason: 'not_connected' });
-
-            return;
-        }
-
-        this.dispatchTalk({ type: 'enable' });
-
-        if (this.talk.mic !== 'starting') {
-            return;
-        }
-
-        let track = null;
-
-        try {
-            // The microphone this browser chose, exactly (Chrome leaves an `ideal` id aside); gone = the default
-            const ask = (exact) => navigator.mediaDevices.getUserMedia({ audio: constraintFor('microphone', this.chosenMicrophone, { exact }), video: false });
-            let stream;
-
-            try {
-                stream = await ask(this.chosenMicrophone !== null);
-            } catch (e) {
-                if (this.chosenMicrophone === null || !['OverconstrainedError', 'NotFoundError', 'NotReadableError'].includes(e?.name)) {
-                    throw e;
-                }
-
-                stream = await ask(false);
-            }
-
-            track = stream.getAudioTracks()[0] ?? null;
-
-            if (track === null) {
-                throw Object.assign(new Error('No microphone track'), { name: 'NotFoundError' });
-            }
-
-            // Silent from the first moment - the publishing included
-            track.enabled = false;
-
-            if (this.closed || this.session === null) {
-                track.stop();
-
-                return;
-            }
-
-            const publication = await this.session.publish(track, { source: SOURCE_MICROPHONE });
-
-            try {
-                await publication.mute();
-            } catch (e) {
-                // Not left behind half on: the next try starts from nothing
-                this.session?.unpublish(track).catch(() => {});
-
-                throw e;
-            }
-
-            this.mic = { track, publication };
-            this.watchMicrophone(track);
-            this.dispatchTalk({ type: 'enabled' });
-        } catch (e) {
-            track?.stop();
-
-            let reason = 'mic_failed';
-
-            if (e?.name === 'NotAllowedError' || e?.name === 'SecurityError') {
-                reason = 'mic_denied';
-            } else if (e?.name === 'NotFoundError' || e?.name === 'OverconstrainedError') {
-                reason = 'mic_missing';
-            }
-
-            this.dispatchTalk({ type: 'failed', reason });
+        if (this.panel.liveElsewhere) {
+            this.panel.liveElsewhere.hidden = went !== 'elsewhere';
         }
     }
 
     /**
-     * Unplugged, or taken away by the browser: on a page in front the call moves to the system's default and says so
-     * (call_devices_ui.js recover()); nothing to move to = the call's microphone is gone, as before (hidden: decided
-     * once the page is in front again)
+     * The sign (live_sign.js) from the host's own word on the server, with the one way on: not live - "Go live", muted -
+     * "Unmute", live - "To the Stage". Before the first answer the words stay empty: nothing is claimed
      */
-    watchMicrophone(track) {
-        track.addEventListener('ended', () => this.microphoneEnded(track));
+    renderLive() {
+        const { live, liveWord, liveLine, liveOpen, liveOpenWord, liveHelp } = this.panel ?? {};
+
+        if (!live) {
+            return;
+        }
+
+        const sign = roomSign(this.stage?.sign);
+        // Live, but no Stage tab in this browser: on the host's phone or another computer - no button here unmutes that
+        const elsewhere = (sign === 'live' || sign === 'muted') && this.door.knows && !this.door.isOpen();
+        live.dataset.sign = sign ?? 'unknown';
+        writeText(liveWord, sign === null ? '' : this.t(`video_live_${sign}`));
+        writeText(liveLine, this.liveLine(sign, elsewhere));
+        writeText(liveOpenWord, this.t(elsewhere ? 'video_live_open_here' : `video_live_open_${sign ?? 'off'}`));
+        writeText(liveHelp, elsewhere || sign === 'live' || sign === 'away' ? '' : this.t(sign === 'muted' ? `video_live_help_muted${hasKeyboard() ? '' : '_tap'}` : 'video_live_help'));
+
+        // Live: nothing to do here, only a way
+        liveOpen?.classList.toggle('btn-outline-primary', sign !== 'live' && !elsewhere);
+        liveOpen?.classList.toggle('btn-outline-secondary', sign === 'live' || elsewhere);
+        this.renderHearing();
+    }
+
+    liveLine(sign, elsewhere) {
+        if (elsewhere) {
+            return this.t('video_live_line_elsewhere');
+        }
+
+        return sign === null || sign === 'live' ? '' : this.t(sign === 'away' ? 'video_live_line_away' : 'video_live_line_nobody');
     }
 
     /**
-     * The call's microphone ended. Hidden: kept (ended - nobody hears it) until the page is in front again, then the
-     * same move (visibilitychange in start()) - an unplug behind another tab is never left without a try
+     * Who may not hear the hosts, by name - this page is for the hosts' eyes. Waiting for a tap = "6 may not hear you";
+     * whoever turned the sound off chose it: named under it, never counted there. Only while the host is live
      */
-    async microphoneEnded(track) {
-        if (this.mic?.track !== track || globalThis.document?.visibilityState === 'hidden') {
+    renderHearing() {
+        const { hearing, hearingCount, hearingWaiting, hearingSilenced } = this.panel ?? {};
+
+        if (!hearing) {
             return;
         }
 
-        const moved = (await this.devices?.recover('microphone')) === true;
+        const { waiting, silenced } = hearingOf(this.participants(), this.serverNow());
+        const sign = roomSign(this.stage?.sign);
+        hearing.hidden = (sign !== 'live' && sign !== 'muted') || waiting.length + silenced.length === 0;
 
-        if (!moved && this.mic?.track === track) {
-            this.dropMicrophone();
-            this.dispatchTalk({ type: 'failed', reason: 'mic_failed' });
-        }
-    }
-
-    /**
-     * Another microphone without leaving the call (the bar's ▾): the new track takes the old one's place in the room
-     * (the session's replaceTrack() - muted stays muted), the old one stopped after. `exact`: picked by the host
-     */
-    async useMicrophone(id, { exact = true } = {}) {
-        const before = this.chosenMicrophone;
-        this.chosenMicrophone = typeof id === 'string' && id !== '' ? id : null;
-        const old = this.mic;
-
-        if (old === null || this.session === null) {
-            return { ok: true };
-        }
-
-        let track = null;
-
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: constraintFor('microphone', this.chosenMicrophone, { exact }), video: false });
-            track = stream.getAudioTracks()[0] ?? null;
-        } catch (e) {
-            this.chosenMicrophone = before;
-
-            return { ok: false, error: 'mic_failed' };
-        }
-
-        if (track === null || this.mic !== old || this.closed || this.session === null) {
-            track?.stop();
-
-            return { ok: false, error: null };
-        }
-
-        // Heard only while on air - the same as the old one
-        track.enabled = isOnAir(this.talk);
-        const session = this.session;
-        // Dropped, the page or the session gone meanwhile: the room may hold the new track now - it goes
-        const gone = () => this.mic !== old || this.closed || this.session !== session;
-        const letGo = () => {
-            session.unpublish(track).catch(() => {});
-            track.stop();
-
-            return { ok: false, error: null };
-        };
-        let publication;
-
-        try {
-            publication = await session.replaceTrack(old.track, track);
-        } catch (e) {
-            // The session forgot the old one already (realtimekit_session.js replaceTrack()): out of the room, the new
-            // one published from nothing - silent first, as enableMicrophone() does; applyMicrophone() opens it on air
-            await session.unpublish(old.track).catch(() => {});
-
-            if (gone()) {
-                return letGo();
-            }
-
-            try {
-                track.enabled = false;
-                publication = await session.publish(track, { source: SOURCE_MICROPHONE });
-                await publication.mute();
-            } catch (again) {
-                session.unpublish(track).catch(() => {});
-                track.stop();
-
-                // Nothing reaches the room: the call's microphone is gone, as when its device ends - the panel says so
-                if (gone()) {
-                    return { ok: false, error: null };
-                }
-
-                this.dropMicrophone();
-                this.dispatchTalk({ type: 'failed', reason: 'mic_failed' });
-
-                return { ok: false, error: 'microphone_lost' };
-            }
-        }
-
-        if (gone()) {
-            return letGo();
-        }
-
-        this.mic = { track, publication };
-        this.watchMicrophone(track);
-        old.track.stop();
-        this.applyMicrophone();
-        this.renderBar();
-
-        return { ok: true };
-    }
-
-    dropMicrophone() {
-        const mic = this.mic;
-        this.mic = null;
-
-        if (mic !== null) {
-            if (this.session !== null) {
-                this.session.unpublish(mic.track).catch(() => {});
-            }
-
-            mic.track.stop();
-        }
-
-        if (this.talk.mic !== 'error') {
-            this.dispatchTalk({ type: 'off' });
-        }
-    }
-
-    /** The bar's red Leave: the call ends at once - asked first only while the hall hears the host */
-    async hangUp() {
-        if (isOnAir(this.talk) && !(await askInDialog(this.panel.leaveDialog, { title: this.t('video_leave_title'), body: this.t('video_leave_body'), danger: true }))) {
+        if (hearing.hidden) {
             return;
         }
 
-        this.dropMicrophone();
-    }
-
-    /** The latch by the host's own hand (never the phone's pocket rule): shut now = "You're muted" applies */
-    latchByHost() {
-        const latched = this.talk.latched;
-        this.dispatchTalk({ type: 'latch' });
-        this.shutByHost = this.talk.mic === 'ready' && latched && !this.talk.latched;
-        this.devices?.refresh();
-    }
-
-    /**
-     * Which hint talking into the silent microphone gets (call_devices_ui.js): after the host shut the latch, Meet's
-     * "You're muted - press ⌘D"; at push-to-talk's rest nothing - only "Hold Space to talk" (once, call_devices_ui.js)
-     * when somebody else on the call spoke in the last 10 s. A phone has its Hold button in sight: never that one
-     */
-    hintKind() {
-        if (this.talk.mic !== 'ready' || isOnAir(this.talk)) {
-            return false;
-        }
-
-        if (this.shutByHost) {
-            return 'muted';
-        }
-
-        const recently = this.othersSpeaking || (this.othersSpokeAt !== null && Date.now() - this.othersSpokeAt <= OTHERS_SPOKE_MS);
-
-        return recently && !isMobileDevice() ? 'hold' : false;
-    }
-
-    dispatchTalk(event) {
-        const before = this.talk;
-        this.talk = talkReducer(this.talk, event);
-
-        if (this.talk === before) {
-            return;
-        }
-
-        if (isOnAir(this.talk) || this.talk.mic !== 'ready') {
-            this.shutByHost = false;
-        }
-
-        this.countOnAir();
-        this.applyMicrophone();
-        this.renderTalk();
-    }
-
-    /** The connection's real quality (connection_quality.js through the room facade), calm in the call bar */
-    watchQuality(room) {
-        if (room === null || typeof room.on !== 'function') {
-            return;
-        }
-
-        const onQuality = (quality, participant) => {
-            if (participant === undefined || participant === null || participant === room.localParticipant || participant.identity === room.localParticipant?.identity) {
-                this.quality = typeof quality === 'string' ? quality : 'unknown';
-                this.renderBar();
-            }
-        };
-        room.on('connectionQualityChanged', onQuality);
-        this.roomOffs.push(() => room.off?.('connectionQualityChanged', onQuality));
-        this.quality = room.localParticipant?.connectionQuality ?? 'unknown';
-        this.renderBar();
-    }
-
-    /** The call bar: shown while the call is open; the microphone = the latch (open = everybody hears the host) */
-    renderBar() {
-        const { bar, barMic, barLeave, barQuality } = this.panel ?? {};
-
-        if (!bar) {
-            return;
-        }
-
-        const open = this.talk.mic === 'ready';
-        bar.hidden = !open;
-        this.guard?.sync();
-        this.devices?.refresh();
-
-        if (!open) {
-            return;
-        }
-
-        const muted = !this.talk.latched;
-        const draw = (button, { off, label, tip, key = null }) => {
-            if (!button) {
-                return;
-            }
-
-            button.classList.toggle('is-off', off);
-            button.title = key === null ? this.t(tip) : `${this.t(tip)} (${shortcutLabel(key)})`;
-            button.setAttribute('aria-label', `${this.t(label)}. ${this.t(tip)}`);
-            const text = button.querySelector('.online-stage-bar__label');
-
-            if (text !== null && text.textContent !== this.t(label)) {
-                text.textContent = this.t(label);
-            }
-        };
-        draw(barMic, { off: muted, label: muted ? 'video_bar_unmute' : 'video_bar_mute', tip: muted ? 'video_bar_tip_unmute' : 'video_bar_tip_mute', key: 'D' });
-        draw(barLeave, { off: false, label: 'video_bar_leave', tip: 'video_bar_tip_leave' });
-
-        if (barQuality) {
-            const kind = this.quality === 'excellent' ? 'good' : this.quality;
-            const shown = ['good', 'poor', 'lost'].includes(kind);
-            barQuality.hidden = !shown;
-            barQuality.dataset.quality = shown ? kind : '';
-            const text = shown ? this.t(`video_bar_quality_${kind}`) : '';
-
-            if (barQuality.textContent !== text) {
-                barQuality.textContent = text;
-            }
-        }
-    }
-
-    /** The time on air = the time they were heard */
-    countOnAir() {
-        const heard = isOnAir(this.talk);
-
-        if (heard && this.onAirSince === null) {
-            this.onAirSince = Date.now();
-            window.clearInterval(this.timers.onAir);
-            this.timers.onAir = window.setInterval(() => this.renderOnAirTime(), 250);
-        } else if (!heard && this.onAirSince !== null) {
-            this.onAirSince = null;
-            window.clearInterval(this.timers.onAir);
-        }
-    }
-
-    /**
-     * The microphone follows the state - one mute / unmute at a time, until it is where the state wants it
-     */
-    async applyMicrophone() {
-        if (this.micApplying) {
-            return;
-        }
-
-        this.micApplying = true;
-        let failed = false;
-
-        try {
-            for (let guard = 0; guard < 10; guard++) {
-                const publication = this.mic?.publication;
-
-                if (!publication) {
-                    break;
-                }
-
-                const wanted = isOnAir(this.talk);
-
-                if ((publication.isMuted === true) !== wanted) {
-                    break;
-                }
-
-                await (wanted ? publication.unmute() : publication.mute());
-            }
-        } catch (e) {
-            // The connection went - connectionChanged() drops the microphone. Still connected: nobody hears the host, so
-            // the panel must not say "on air"
-            failed = this.mic !== null && isOnAir(this.talk) && this.mic.publication.isMuted === true && this.connection === 'connected';
-        } finally {
-            this.micApplying = false;
-        }
-
-        if (failed) {
-            this.dropMicrophone();
-            this.dispatchTalk({ type: 'failed', reason: 'mic_failed' });
-
-            return;
-        }
-
-        // Never live by mistake: a track not on air is silent
-        if (this.mic !== null && !isOnAir(this.talk)) {
-            this.mic.track.enabled = false;
-        }
-    }
-
-    renderTalk() {
-        const panel = this.panel;
-
-        if (!panel) {
-            return;
-        }
-
-        const { mic, latched, error, holders } = this.talk;
-        const onAir = isOnAir(this.talk);
-        const usable = this.connection === 'connected';
-
-        if (panel.micEnable) {
-            panel.micEnable.hidden = mic === 'ready';
-            panel.micEnable.disabled = mic === 'starting' || !usable;
-            panel.micEnable.textContent = this.t(mic === 'starting' ? 'video_talk_starting' : 'video_talk_enable');
-        }
-
-        if (panel.hold) {
-            panel.hold.hidden = mic !== 'ready';
-            panel.hold.classList.toggle('is-held', holders.length > 0);
-            panel.hold.setAttribute('aria-pressed', holders.length > 0 ? 'true' : 'false');
-        }
-
-        if (panel.latch) {
-            panel.latch.hidden = mic !== 'ready';
-            panel.latch.setAttribute('aria-pressed', latched ? 'true' : 'false');
-            panel.latch.textContent = this.t(latched ? 'video_talk_latch_on' : 'video_talk_latch');
-            panel.latch.classList.toggle('btn-danger', latched);
-            panel.latch.classList.toggle('btn-outline-danger', !latched);
-        }
-
-        if (panel.onAir) {
-            panel.onAir.hidden = !onAir;
-        }
-
-        this.element.querySelector('.online-console')?.classList.toggle('is-on-air', onAir);
-
-        if (panel.talkError) {
-            panel.talkError.hidden = error === null;
-            panel.talkError.textContent = error === null ? '' : this.t(`video_talk_error_${error}`);
-        }
-
-        this.renderOnAirTime();
-        this.renderBar();
-    }
-
-    renderOnAirTime() {
-        if (!this.panel?.onAirTime) {
-            return;
-        }
-
-        const text = this.onAirSince === null ? '' : formatOnAir(Date.now() - this.onAirSince);
-
-        if (this.panel.onAirTime.textContent !== text) {
-            this.panel.onAirTime.textContent = text;
-        }
+        writeText(hearingCount, waiting.length > 0 ? this.tc('video_hearing_waiting', waiting.length) : this.tc('video_hearing_silenced', silenced.length));
+        writeText(hearingWaiting, waiting.length > 0 ? this.t('video_hearing_waiting_names', { names: waiting.join(', ') }) : '');
+        writeText(hearingSilenced, silenced.length > 0 ? this.t('video_hearing_silenced_names', { names: silenced.join(', ') }) : '');
     }
 
     renderOthersTalking() {
-        // A stage page's microphone is open only while it is on air; this host's own is no other
+        // This host's own microphone is on their Stage page
         const me = hostPerson(this.session?.identity);
         const names = speakingHosts(this.moderators.filter((entry) => hostPerson(entry.identity) !== me), true);
 
-        // Speaking now, or until a moment ago (hintKind())
-        if (names.length > 0 || this.othersSpeaking) {
-            this.othersSpokeAt = Date.now();
-        }
-
-        this.othersSpeaking = names.length > 0;
         const box = this.panel?.othersTalking;
 
         if (!box) {
@@ -1540,7 +1052,7 @@ export class ConsoleVideo {
         const busy = this.busyStage.has(participantId);
         const error = this.stageErrors.get(participantId) ?? null;
         const errorText = error !== null && error.until > Date.now() ? error.text : '';
-        const chipText = state.status === null ? '' : this.t(`video_stage_${state.status}`, { time: formatRemaining(state.remainingMs) });
+        const chipText = state.status === null ? '' : this.t(`video_stage_${state.late ? 'asked_late' : state.status}`, { time: formatRemaining(state.remainingMs) });
         const key = JSON.stringify([state.status, state.canBring, state.full, state.noCamera, state.canWithdraw, state.canThank, busy, errorText]);
 
         if (holder.studioKey === key) {
@@ -1630,25 +1142,23 @@ export class ConsoleVideo {
     renderStageLink() {
         const link = this.panel?.stageLink;
         const state = this.panel?.stageState;
+        const words = this.panel?.stageWords;
 
-        if (!link || !state) {
+        if (!link || !state || !words) {
             return;
         }
 
         const view = stageLinkView(this.stage, this.serverNow());
         const parts = [
-            view.live ? this.t('video_stage_link_live') : null,
+            view.muted ? this.t('video_stage_link_muted') : (view.live ? this.t('video_stage_link_live') : null),
             view.onStage > 0 ? this.t('video_stage_link_on_stage', { count: view.onStage }) : null,
             view.asked > 0 ? this.t('video_stage_link_asked', { count: view.asked }) : null,
         ].filter((part) => part !== null);
         const text = parts.join(' · ');
 
-        if (state.textContent !== text) {
-            state.textContent = text;
-        }
-
+        writeText(words, text);
         state.hidden = text === '';
-        link.dataset.stageLive = view.live ? 'true' : 'false';
+        link.dataset.stageLive = view.muted ? 'muted' : String(view.live);
     }
 
     async bring(participantId) {
@@ -1693,5 +1203,11 @@ export class ConsoleVideo {
         }
 
         this.stageReader.hint();
+    }
+}
+
+function writeText(element, text) {
+    if (element && element.textContent !== text) {
+        element.textContent = text;
     }
 }

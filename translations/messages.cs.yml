@@ -3541,7 +3541,7 @@ recap_progress:
         [[timelapse]]<li><strong>Skládání offline</strong>, pokud ho organizátor v kole povolí: puzzle složíte ještě před kolem nebo ve dnech po něm, s časomírou a kamerou soutěžní stránky. Kamera vyfotí zavřenou krabici s kódem vedle ní, během skládání pořizuje snímek každých několik sekund a nakonec vyfotí hotové puzzle; ze snímků skládání vytvoříme časosběrné video, které si můžete stáhnout. Stránka si před každým pokusem vyžádá váš souhlas a bez něj offline skládat nejde. Dokud kolo neskončí a organizátoři skládání neuznají, vidí ho jen vy, organizátoři a tým MySpeedPuzzling a vaše kamera zůstává do konce kola v salonku i studiu akce vypnutá. Jakmile kolo skončí a organizátoři skládání uznají, stane se oficiálním výsledkem s označením „Složeno offline“ všude, kde se výsledek zobrazuje, takže ostatní vidí, že jste se neúčastnili živě. Protože snímky dokládají výsledek kola, které se teprve uskuteční, počítá se doba jejich uchování od konce tohoto kola (viz tabulka níže); pokud se kolo nikdy neuskuteční, počítá se od jeho plánovaného konce a snímky ze skládání zůstanou 30 dní. Když puzzle složíte až po kole, počítá se doba od odeslání záznamu, a pokud ho neodešlete, od konce vašeho času. Jméno napsané na soukromé adrese organizátora smažeme po 12 měsících. Poznámku, kterou k záznamu pošlete, a odpověď organizátora uchováváme, dokud nesmažete svůj účet.</li>[[/timelapse]]
         <li><strong>Váš výsledek a jeho fotka v profilu</strong>: pokud soutěžíte přihlášeni ke svému účtu, přidá se váš výsledek do profilu sám, jakmile je oficiální. Pro sebe to můžete na soutěžní stránce vypnout a jeden přepínač platí pro výsledek i jeho fotku. Dokud organizátor drží puzzle v tajnosti, čeká výsledek v profilu skrytý: nikdo jiný nevidí čas, fotku ani puzzle, a výsledek se objeví sám, až bude puzzle odhaleno. Dvojice nebo tým má jeden společný výsledek. Přidá se přes účet jednoho z hráčů, spolu s ostatními, a o fotce rozhoduje jen on. Fotka je nejostřejší fotka v plném rozlišení, kterou kamera pořídí v prvních sekundách po dokončení. Uvidíte ji po dokončení a můžete ji odebrat. Ostatní ji vidí, jen když jim ji ukážete, jako každou fotku svých výsledků (bod 23): pokud máte „Ukázat ostatním“ u nových fotek už zapnuté, vidí ji každý, kdo vidí výsledek; pokud ne, vidíte ji tam jen vy a ostatní z daného výsledku, dokud přepínač nezapnete – najdete ho hned po dokončení vedle fotky. Kdykoli ho můžete zase vypnout nebo fotku odebrat; fotky, které slouží jako doklad vašeho času, zůstávají do konce své lhůty. Pokud soutěžíte jako host, do žádného profilu se nic nepřidá.</li>
         <li><strong>Rozpoznání dokončení</strong>, pokud ho organizátor zapne, poznává zvednuté ruce přímo v telefonu: analýza probíhá jen v telefonu a nám se posílá jen okamžik, který rozpoznala, spolu s výše uvedenými fotkami. Rozpoznává polohu těla, ne to, kdo jste. Náš vlastní server může fotky dokončení také zkontrolovat, zda v puzzle nechybějí dílky; výsledek slouží jen jako rada lidem, kteří kolo kontrolují.</li>
-        <li><strong>Údaje o kole:</strong> kdy byl váš telefon připravený, klepnutí a další okamžiky, které hlásí, s jejich přesným časem (i když byla stránka na pozadí nebo ztratila kameru či připojení), kvalita připojení a synchronizace hodin, identifikátor, který stránka pro vaše zařízení vytvoří, identifikace vašeho prohlížeče, velikost obrazovky a nastavení kamery a to, co nahlásíte po uplynutí času (zbývající nebo složené dílky). Tyto údaje uchováváme u vašeho záznamu v soutěži.</li>
+        <li><strong>Údaje o kole:</strong> kdy byl váš telefon připravený, klepnutí a další okamžiky, které hlásí, s jejich přesným časem (i když byla stránka na pozadí nebo ztratila kameru či připojení), kvalita připojení a synchronizace hodin, identifikátor, který stránka pro vaše zařízení vytvoří, identifikace vašeho prohlížeče, velikost obrazovky a nastavení kamery a to, co nahlásíte po uplynutí času (zbývající nebo složené dílky). Tyto údaje uchováváme u vašeho záznamu v soutěži. Během akce organizátoři také vidí, jestli je na vaší stránce slyšet jejich hlas. K vašemu záznamu v soutěži to neukládáme a do několika hodin se to smaže.</li>
         <li><strong>Živé video</strong>, pokud ho organizátor zapne: od chvíle, kdy klepnete na „Jsem připraven(a)“, jde kamera nad vaším puzzle živě do video místnosti akce, kde ji organizátoři sledují v řídicí místnosti. <strong>Ve stejné video místnosti jsou všichni, kdo se akce ten den účastní, i lidé z jejích ostatních kol.</strong> Naše stránky jim kameru nad vaším puzzle ukazují, jen kde to organizátor povolí, ale video služba technicky nedokáže zabránit, aby ji některý účastník přijal – počítejte proto s tím, že ji mohou vidět všichni. Hlas moderátora slyší všichni účastníci. Moderátor vás může pozvat do <strong>studia</strong>, kde mluvíte s kamerou a mikrofonem před veřejností; objevíte se tam, jen když klepnete na Připojit se, a kdykoli můžete odejít. Ostatní vás vidí pod jménem, pod kterým jste v akci zapsáni, stejně jako v oficiálních výsledcích, s vaší zemí a profilovým obrázkem; po klepnutí na vaše jméno uvidí i váš rating a úroveň. Se soukromým profilem z vašeho profilu neuvidí nic, jen toto jméno a zemi, kterou zadali organizátoři. Když si profil nastavíte jako soukromý, zatímco jste připojeni, ostatní změnu uvidí zhruba do minuty, aniž byste se museli připojovat znovu; totéž platí pro salonek. Jména posílají naše vlastní servery, živé video běží přes Cloudflare (bod 13). <strong>Vaše jméno Cloudflaru nedáváme.</strong> Dostává místo něj náhodné číslo, po dobu hovoru obraz a zvuk a jako při každém připojení vaši IP adresu. Stránka s videem mu také posílá statistiky hovoru: kvalitu připojení a údaje o vašem zařízení a prohlížeči. Názvy vašich kamer, mikrofonů a reproduktorů se Cloudflaru neposílají. Záznam o vašem čísle u Cloudflaru smažeme, jakmile uplyne sedm dní od skončení akce a ve video místnosti už nikdo není. Cloudflare si vede údaje o proběhlých hovorech s tímto číslem, například časy, kdy jste se připojili a odešli: ty smazat nemůžeme a Cloudflare neuvádí, jak dlouho je uchovává. U statistik hovorů uvádí 6 měsíců. Když studio sledujete na veřejné stránce akce, připojí se k Cloudflaru i váš prohlížeč. Cloudflare pak dostane vaši IP adresu a statistiky hovoru s náhodným číslem vytvořeným pro tuto návštěvu. Toto číslo si neukládáme, takže ho s vámi nedokážeme spojit, a u Cloudflaru ho nemažeme. Živé video nenahráváme a nenecháváme ho nahrávat ani Cloudflare; jako u každého videohovoru si ale jiný účastník může nahrát svou obrazovku.</li>
         <li><strong>Salonek</strong>, kde se účastníci online akce mohou potkat, když zrovna neskládají: můžete se do něj připojit a zapnout kameru a mikrofon – jen pokud chcete. Ostatní v salonku vás pak vidí a slyší; stejně jako u kamery nad puzzle počítejte s tím, že to mohou všichni ve video místnosti akce. Salonek má i psaný chat, který vidí lidé v salonku a organizátoři. Moderátoři mohou komukoli vypnout mikrofon nebo kameru a člověka ze salonku vyvést. Když organizátor někoho vyřadí do konce akce, uchováváme u akce, kdo to byl, který organizátor to udělal a kdy; pokud šlo o váš účet, smaže se záznam spolu s ním. Ze salonku se nenahrává žádné video ani zvuk – běží živě přes Cloudflare jako ostatní živé video. Chat ukládáme na našich vlastních serverech, ne u Cloudflaru. Se soukromým profilem ostatní i v salonku a jeho chatu uvidí jen jméno, pod kterým jste v akci zapsáni.</li>
         <li><strong>Zprávy:</strong> organizátoři mohou napsat všem v akci nebo jen vám a vy můžete psát organizátorům, i během skládání. Co jim napíšete, vidí jen organizátoři a tým MySpeedPuzzling, spolu s okamžikem odeslání. V chatu salonku můžete během akce smazat svou zprávu a nahlásit cizí. Nahlášené zprávy řeší organizátoři; nahlášená zpráva se může dostat i ke správcům MySpeedPuzzling, kteří si kopii jejího textu ponechají u záznamů o moderování (bod 18). Zprávy ukládáme na našich vlastních serverech a mažeme je 30 dní po napsání; do té doby uchováváme i text zprávy, kterou sami smažete, aby šlo vyřešit její nahlášení. Když smažete svůj účet, zprávy, které jste napsali, smažeme hned. Po 30 dnech mažeme také záznamy o tom, jak organizátoři v salonku zasáhli, například komu vypnuli mikrofon nebo koho vyvedli, a záznam o tom, kdo tam měl zapnutou kameru.</li>
@@ -12507,6 +12507,7 @@ online_rounds:
             expired: "Stránka byla otevřená moc dlouho. Zkus to znovu."
             no_time: "Tahle zpráva nemá čas k použití - otevři raději Výsledkový pult."
             replied: "Posláno jen tomuto člověku."
+        send_help_count: "Přijde %count% člověku, se zvukem. Zůstane, dokud neťukne na OK. Bez jmen.|Přijde všem %count%, se zvukem. Zůstane, dokud neťuknou na OK. Bez jmen.|Přijde všem %count%, se zvukem. Zůstane, dokud neťuknou na OK. Bez jmen."
     start_timer: "Spustit stopky"
     # Online timing for all dates of a series (docs/features/online-competitions/venue-parts.md "As built: season")
     season:
@@ -13258,20 +13259,7 @@ online_rounds:
             page: "Stránka %page% z %pages%"
             range: "%from%-%to% z %total%"
         talk:
-            title: "Mluvit do sálu"
-            enable: "Zapnout mikrofon"
-            starting: "Zapínání mikrofonu…"
-            hold: "Podrž a mluv"
-            latch: "Mluvit bez držení"
-            latch_on: "Přestat mluvit"
-            on_air: "Ve vysílání - sál tě slyší"
-            help: "Při mluvení drž tlačítko nebo mezerník. Čas určují pípnutí telefonů – hlasové odpočítávání dorazí se zpožděním."
             others: "Do sálu mluví: %name%"
-            error:
-                mic_denied: "Prohlížeč nepovolil mikrofon. Povol ho vedle adresního řádku a zkus to znovu."
-                mic_missing: "Nenašel se žádný mikrofon."
-                mic_failed: "Mikrofon se nepodařilo zapnout - zkus to znovu."
-                not_connected: "Video ještě není připojené - zkus to za chvíli znovu."
         # "Bring to the stage" on a camera tile of the control room (design/stage-and-broadcast.md §10 A3)
         stage:
             bring: "Pozvat na scénu"
@@ -13280,7 +13268,7 @@ online_rounds:
             working: "Okamžik…"
             asked: "Pozváno na scénu - na odpověď zbývá %time%"
             on_stage: "Na scéně"
-            on_stage_hidden: "Na scéně - teď ji nikdo nevidí (hostitelé mimo vysílání nebo přestávka)"
+            on_stage_hidden: "Na scéně - teď ji nikdo nevidí"
             full: "Scéna je plná - nejdřív někomu poděkuj."
             no_camera: "Kamera není připravená"
             error:
@@ -13289,8 +13277,10 @@ online_rounds:
                 offline: "Žádné připojení - zkus to znovu, až budeš online."
                 failed: "To se nepovedlo - zkus to znovu."
             link_live: "Živě"
+            link_muted: "Ztlumeno"
             link_on_stage: "Na scéně: %count%"
             link_asked: "Pozváno: %count%"
+            asked_late: "Zatím bez odpovědi - zbývá %time%"
         studio:
             invite: "Pozvat do studia"
             invite_again: "Pozvat znovu"
@@ -13324,6 +13314,19 @@ online_rounds:
                 forbidden: "Toto kolo už nemůžeš spravovat."
                 offline: "Žádné připojení - zkus to znovu, až budeš online."
                 failed: "To se nepovedlo - zkus to znovu."
+        live:
+            help: "Otevře scénu v nové záložce. Tam začni živě a uslyší tě všichni."
+            help_app: "Otevře scénu. Tam začni živě a uslyší tě všichni."
+            help_muted: "Přejdeš na scénu. Tam stiskni mezerník a mluv."
+            help_muted_tap: "Přejdeš na scénu."
+            to_stage: "Na scénu"
+            open_here: "Otevřít scénu tady"
+            away: "Tvoje stránka Scéna se znovu načítá"
+            elsewhere: "Na jiném zařízení nebo v jiném prohlížeči"
+            other_tab: "Scéna je otevřená v jiné záložce. Přejdi do ní."
+            silenced: "%count% člověk má vypnutý zvuk|%count% lidé mají vypnutý zvuk|%count% lidí má vypnutý zvuk"
+            waiting_names: "Jejich stránka čeká na klepnutí: %names%"
+            silenced_names: "Mají vypnutý zvuk: %names%"
     studio:
         title: "Veřejné vysílání"
         intro: "Rozhovor ve vysílání s těmi, kdo dokončili - toto vysílání vidí a slyší každý, kdo kolo sleduje živě. Do studia se zvou z velínu a objeví se tady, jakmile se připojí."
@@ -26345,7 +26348,6 @@ online_stage:
     video_unavailable: "Živé video tu není k dispozici, scéna proto ukazuje jen snímky, výsledky a přestávky."
     preview: "Co vidí všichni"
     preview_empty: "Scéna je prázdná. Stránky ji ukážou, jakmile na ní bude pořadatel nebo host."
-    preview_off_air: "Mimo vysílání - pořadatele nikdo neslyší. Snímky, výsledky a přestávky se ukazují dál."
     preview_muted: "Ztlumený mikrofon"
     results_own_round: "Každý telefon ukazuje výsledky svého kola."
     clock:
@@ -26364,9 +26366,6 @@ online_stage:
         of_round: "%round% - %line%"
     fallback: "Kamera mluvčího zmizela - ukazuje se kamera jiného pořadatele."
     held: "Schované, dokud nezačne první kolo dne."
-    on_air_badge: "Pořadatelé ve vysílání"
-    people_on_air_badge: "Ve vysílání"
-    off_air_badge: "Pořadatelé mimo vysílání"
     tabs:
         label: "Scéna a veřejné vysílání"
         stage: "Scéna"
@@ -26384,21 +26383,15 @@ online_stage:
         results: "Ukázat výsledky"
     controls:
         label: "Ovládání scény"
-        go_live: "Pustit pořadatele do vysílání"
-        off_air: "Stáhnout pořadatele z vysílání"
         back: "Zpět"
         next: "Další"
         slide_off: "Zpět do hovoru"
     me:
-        start: "Jít na scénu"
-        public_line: "Jakmile se připojíš, uvidí a uslyší tě všichni na scéně i v salonku."
-        join_co_host: "Přidat se jako druhý pořadatel"
-        join_hosts: "Přidat se k pořadatelům"
+        start: "Jít živě"
+        public_line: "Jakmile budeš živě, uvidí a uslyší tě všichni na scéně i v salonku."
         co_host_line: "Na scéně už je jiný pořadatel - přidáš se k němu a budete vedle sebe."
         echo_hint: "Vezmi si sluchátka, ať není slyšet ozvěna."
         echo_hint_dismiss: "Rozumím"
-        join: "Jít na scénu"
-        leave: "Odejít ze scény"
         mute: "Ztlumit"
         unmute: "Zapnout zvuk"
         camera_off: "Vypnout kameru"
@@ -26409,17 +26402,18 @@ online_stage:
         share_needs_computer: "Sdílení obrazovky potřebuje počítač. Použij snímky, nebo požádej jiného pořadatele."
         screen_taken: "Obrazovku už sdílí jiný pořadatel."
         share_instead: "Sdílet místo toho moji"
-        back_on_air: "Zpět do vysílání"
+        back_on_air: "Jít zase živě"
         back_on_air_muted: "Mikrofon se vrátí ztlumený - zapni ho, až budeš chtít."
         back_on_air_as_it_was: "Kamera i mikrofon se vrátí tak, jak byly."
         camera_is_off: "Kameru máš vypnutou - všichni vidí tvoje iniciály."
-        left_stage: "Už nejsi na scéně. Soutěž běží dál."
-        rejoin: "Vrátit se"
+        left_stage: "Soutěž běží dál."
+        without_camera: "Bez kamery"
+        with_camera: "S kamerou"
+        camera_stays_off: "Kamera zůstane vypnutá. Všichni uvidí tvoje iniciály."
     bar:
         label: "Tvoje kamera a mikrofon"
         hide: "Skrýt mě"
         show: "Ukázat mě"
-        leave: "Odejít"
         tip_mute: "Ztlumit - nikdo tě neslyší"
         tip_unmute: "Zapnout zvuk - všichni tě slyší"
         tip_camera_off: "Vypnout kameru - všichni uvidí tvoji kameru vypnutou"
@@ -26428,12 +26422,12 @@ online_stage:
         tip_stop_share: "Přestat sdílet obrazovku"
         tip_hide: "Skrýt jen sebe - nikdo tě neuvidí ani neuslyší, soutěž běží dál"
         tip_show: "Zpět na scénu se stejnou kamerou a mikrofonem"
-        tip_join: "Na scénu - všichni tě uvidí a uslyší"
-        tip_leave: "Odejít ze scény - tvoje video hned skončí, soutěž běží dál"
-        tip_hang_up: "Zavěsit - hovor hned skončí, soutěž běží dál"
+        tip_join: "Jít živě - všichni tě uvidí a uslyší"
         quality_good: "Dobré připojení"
         quality_poor: "Slabé připojení - ostatním se můžeš zasekávat. Zavři jiné karty nebo se přesuň blíž k Wi-Fi."
         quality_lost: "Znovu se připojuji…"
+        stop: "Skončit"
+        tip_stop: "Skončit - tvoje video hned skončí, soutěž běží dál"
     devices:
         choose_camera: "Vybrat kameru"
         choose_microphone: "Vybrat mikrofon a reproduktor"
@@ -26453,21 +26447,17 @@ online_stage:
         unplugged_microphone: "Mikrofon odpojen - teď %device%"
         unplugged_speaker: "Reproduktor odpojen - teď %device%"
         switch_failed: "Toto zařízení se nepodařilo spustit - zůstáváš u předchozího."
-        muted_key: "Máš vypnutý mikrofon - zapneš ho %key%"
-        muted_tap: "Máš vypnutý mikrofon - klepni na mikrofon a mluv"
+        muted: "Máš vypnutý mikrofon"
         camera_lost: "Žádná kamera - klepni na kameru a zkus to znovu"
         microphone_lost: "Žádný mikrofon - vyber si ho šipkou vedle mikrofonu"
         one_moment: "Moment…"
-        hold_space: "Drž mezerník a mluv"
     guard:
-        title: "Jsi ve vysílání."
-        body: "Když odejdeš z této stránky, nebudeš už ve vysílání."
+        title: "Jsi živě."
+        body: "Když odejdeš z této stránky, nikdo tě už neuvidí ani neuslyší."
         stay: "Zůstat"
         leave: "Odejít"
-        leave_title: "Odejít?"
-        leave_body: "Nebudeš už ve vysílání."
-        call_title: "Máš otevřený hovor."
-        call_body: "Když odejdeš z této stránky, hovor se zavře."
+        leave_title: "Skončit?"
+        leave_body: "Nikdo tě pak neuvidí ani neuslyší. Soutěž běží dál."
     lounge:
         title: "Poslouchat salonek"
         tap: "Klepni a uslyšíš"
@@ -26505,12 +26495,14 @@ online_stage:
         duplicate: "Video je otevřené v jiné záložce"
         failed: "Video se nepodařilo připojit"
     errors:
-        camera_denied: "Prohlížeč nepovolil kameru nebo mikrofon."
+        camera_denied: "Prohlížeč nepovolil kameru nebo mikrofon. Povol je pro tuto stránku a zkus to znovu."
         camera_missing: "Nenašla se žádná kamera ani mikrofon."
         camera_failed: "Kamera se nespustila. Zkus to znovu."
         share_failed: "Obrazovku se nepodařilo sdílet. Zkus to znovu."
         not_connected: "Video ještě není připojené - chvilku počkej."
         failed: "Nepovedlo se. Zkus to znovu."
+        camera_denied_ios: "Mikrofon nebo kamera nejsou povolené. Otevři Nastavení, MySpeedPuzzling, Mikrofon."
+        camera_denied_android: "Mikrofon nebo kamera nejsou povolené. Otevři Nastavení, Aplikace, MySpeedPuzzling, Oprávnění."
     refusal:
         outdated: "Jiný pořadatel právě změnil scénu - takhle teď vypadá. Zkus to znovu."
         not_before_start: "Tenhle snímek je schovaný, dokud nezačne první kolo dne."
@@ -26591,6 +26583,26 @@ online_stage:
             stage_full: "Scéna je plná - nejdřív někomu poděkuj."
             already_invited: "Už je pozvaný nebo na scéně."
             other: "To se nepovedlo. Zkus to znovu."
+        late: "Zatím bez odpovědi"
+    live:
+        label: "Jsi živě?"
+        not_live: "Nejsi živě"
+        live: "Živě"
+        muted: "Živě, ale ztlumeně"
+        lost: "Bez připojení"
+        nobody_hears: "Nikdo tě neslyší"
+        asking: "Pokud přijde dotaz, klepni na Povolit"
+        nobody_sees: "Teď tě nikdo nevidí"
+        say_something: "Řekni něco"
+        nothing_heard: "Zatím tě neslyšíme. Je vybraný správný mikrofon?"
+        while_you_hold: "Dokud držíš mezerník, slyší tě všichni"
+        may_not_hear: "%count% člověk tě možná neslyší|%count% lidé tě možná neslyší|%count% lidí tě možná neslyší"
+        why_not_heard: "Jejich stránka čeká na klepnutí, než tvůj hlas pustí."
+        write_to_everybody: "Napsat všem"
+        hold_space: "nebo drž mezerník a mluv"
+        still_title: "Pořád živě?"
+        still_body: "Minutu nikdo nemluvil."
+        stay: "Zůstat živě"
 
 # Solving a round in advance (docs/features/online-competitions/venue-parts.md §7)
 online_advance:

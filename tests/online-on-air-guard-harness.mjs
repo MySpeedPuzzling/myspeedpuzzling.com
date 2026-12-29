@@ -146,8 +146,9 @@ const closing = () => !window.dispatchEvent(new window.Event('beforeunload', { c
 let guard = null;
 const live = { onAir: true, answer: false, asked: 0, left: 0, stayed: 0 };
 
-// A fresh stage page; `native` = inside the apps; the guard's waits short (no real 15 s)
-async function open({ onAir = true, native = false, leaveWaitMs = 40, returnWaitMs = 40 } = {}) {
+// A fresh stage page; `native` = inside the apps. After a Leave the guard holds again when the page is still here: a minute, so
+// that a slow machine's answer is never "still here" - a scenario about that wait gives its own short one
+async function open({ onAir = true, native = false, leaveWaitMs = 60_000, returnWaitMs = 40 } = {}) {
     await settle();
     guard?.stop();
     document.documentElement.innerHTML = new window.DOMParser().parseFromString(page('Stage'), 'text/html').documentElement.innerHTML;
@@ -469,7 +470,7 @@ const scenarios = {
         const fake = {
             document: { documentElement: { style: { setProperty: (k, v) => props.set(k, v), removeProperty: (k) => props.delete(k) } } },
             getComputedStyle: (element) => ({ bottom: element.bottom }),
-            ResizeObserver: class { constructor(fn) { resized = fn; } observe() {} disconnect() { resized = null; } },
+            ResizeObserver: class { constructor(fn) { resized = fn; } observe(element, options) { assert.equal(options?.box, 'border-box', 'its padding over the home indicator counts'); } disconnect() { resized = null; } },
             MutationObserver: class { constructor(fn) { mutated = fn; } observe() {} disconnect() { mutated = null; } },
             addEventListener: (type, fn) => listeners.set(type, fn),
             removeEventListener: (type) => listeners.delete(type),

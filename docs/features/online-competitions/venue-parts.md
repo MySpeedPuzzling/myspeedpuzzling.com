@@ -1384,7 +1384,70 @@ the live results.
   canaries (`OnlineStageScene::live()`; `testAPuzzleCameraNeverCrossesABlockEitherWay`: the stage's wall, the lounge's
   wall and the strip, both directions).
 
+### As built: one live sign (2026-12-29)
+
+Decided 2026-12-29 (`onlive` a). Before, a host had two microphones: "Hold to talk" with a call bar in the control room and the
+Stage's own. Hosts believed they were live and were not, or were muted and did not know it.
+
+- **One way to talk: the Stage.** The control room has no microphone, no "Hold to talk" and no call bar any more; its page still
+  joins the hall for the cameras (`call: true` = an id of its own beside the Stage page's, nothing is published). A control
+  room opened before the deploy keeps working for one release: the puzzlers' pages still play a call.
+- **One sign in both places** (`live_sign.js`, `.live-sign`): "Not live" (a ring), "Live" (the red dot), "Live, but muted"
+  (a crossed microphone), "No connection". Never "off air" - the studio and the Broadcast keep their words.
+  - **The Stage says what this page sends** (`stageSign()`), never what the server's list says: after a reload the server keeps the
+    host for its grace, and nobody hears them. The page then says "Not live" with "Go live again".
+  - **The control room says the server's word** (`me.sign`: `off`, `live`, `muted`, `away`; `StageHostView`, from the beat's
+    `muted`), empty until the first answer. The top bar's link says the same: "Stage · Live", or "Stage · Muted" (not red) while this host stands there muted; only
+    another host live = "Live". A Stage page of the release before does not send `muted`: plain "Live". A host with two Stage
+    windows: one open microphone is enough for "Live"; a window that was closed does not count while the other one is there.
+- **Beside the sign the one coral button of the Stage**: "Go live", or "Unmute" while live and muted. "Join the stage", "Join as
+  co-host" and "Join the hosts" are all "Go live"; with one other host there the line "Another host is on the stage - you join
+  them there, side by side" stays under it. "Without camera" is small beside it and is remembered in this browser
+  (`msp:stage:camera`) - then the coral button starts without the camera and "With camera" is the small one.
+- **From the tap to "Live" the page says "Connecting to the video…"** (`goingLive`, `renderLink()`), and one tap is one start
+  (`starting`): the button is off from the tap on, also before the page has its first answer - a second tap asked for the camera
+  and joined twice. The microphone opens once the page has read that the stage is live, and the server says so only after the
+  page's first report: that report is followed by a read at once, not by the next poll (up to 5 s for a page the push does not
+  reach).
+- **What the line beside it says** (`signLine()`): "Tap Allow if you are asked" while the browser still waits for the host's answer (1.5 s
+  after "Go live"); "Say something" until the microphone brought a first sound, after 8 s of measured
+  silence "We can't hear you yet. Is the right microphone chosen?" with "Choose a microphone" (the bar's own menu) - a quiet hint, no
+  warning colour: a host may wait for their turn. It goes with the first sound and never comes again in this tab that day; muted "Nobody hears you"; else "6 may not hear you" = pages
+  whose sound waits for a tap (the heartbeat's `hosts: waiting`, `StageHearing`). **On the Stage only the number**, because hosts
+  share that page on a screen; the names stand in the control room, there also who turned the sound off themselves.
+  The number stands beside "Live"; opened, it takes the lines under the button (in the control room under the button's help line).
+- **Hold Space to talk** (`SpaceTalk`, computers): live and muted, the microphone is open while the key is down, also when the
+  window loses the focus in between it closes. A repeat counts once, the page does not scroll. Typing, menus, dialogs and any
+  control reached with the keyboard keep their Space. While it is held the hint beside the button says "Everybody hears you while you
+  hold Space", the button keeps its place and loses its colour. A device without a keyboard (`(hover: none)`) and the apps never read of
+  Space. Exception: "Unmute" focused by the control room's tap - a tap of Space
+  (< 0.3 s) opens for good, a longer hold only while it lasts.
+- **The tap on "Go live", "Mute" or "Unmute" also lets the browser play the other hosts** (`startAudio()` inside the tap): a host who is
+  live hears their co-host without looking for "Tap to hear", which stays for a page that only watches.
+- **A phone held sideways** (up to 420 px high): the Stage's sign with its button is a strip right above the call bar, else the page's
+  head and the clock fill the screen before it. An error ("The browser did not allow …") stands right above it; the bubble "You're muted"
+  is left out there.
+- **"Still live?"** after a minute of an open microphone without a word, with nobody else of the Stage talking: "Mute" /
+  "Stay live" (not asked again for 10 minutes). It never mutes by itself.
+- **One Stage tab** (`stage_tab.js`): the control room's button opens the Stage in a tab with a name and from then on only
+  brings that tab to the front - **never a new address in it**, a live Stage that loads again takes its host off. Found by the
+  handle, else by its name with an empty address; a tab that answers on the browser's channel but cannot be reached is
+  said in words ("The Stage is open in another tab"). Live on another device: "Open the Stage here", no "Unmute" that would unmute
+  nothing. The apps have no tabs: the button opens the Stage in place.
+- **The connection lost**: the host's own picture is dimmed with "Nobody sees you now". **An invitation** unanswered for 30 s of
+  its two minutes says "Has not answered yet". **"Write to everybody"** says how many get it ("Goes to all 20, with a sound"). In
+  the apps a refused microphone names the way in the device's settings.
+- **Privacy**: who plays the hosts' voices is shown to the organisers while the event runs, lives only in the presence and is
+  said in the privacy policy ("Data about the round").
+- **Left out on purpose**: "I hear nothing" (the answer in "Get ready") could tell the hosts too. It needs new data and a sentence
+  in the privacy policy, so it is a decision of its own.
+- Tests: `OnlineLiveSignScriptTest` (the rendered Stage page with its real script: reload, mute, Space, the tab, the control room's
+  sign), `OnlineStageEndpointsTest`, `StagePresenceTest`, `OnlineControlRoomVideoTest`.
+
 ### As built: the host stays on air (2026-12-22)
+
+(The words and the control room's microphone changed on 2026-12-29: "one live sign" above. "Leave" is "Stop live", "Go back on
+air" is "Go live again"; what is said here of the control room's call and its bar is gone.)
 
 Jan: "once I approve the video as host, navigating between pages or clicking for the controls should never stop the
 video" - Google Meet / Zoom reliability; and "a clear control to turn off camera and mute sound, go off air (the
@@ -1562,11 +1625,11 @@ call bar (`_call_bar.html.twig`, `control_video.html.twig`) have it, the same mo
   choice stays, so the device is used again once it is back at the next start.
 - **The level on Mic** (`mic_meter.js`): a soft green ring that grows with the voice while the host is heard; it reads
   its own clone of the call's microphone (always enabled, never sent, stopped with the call's track - never a
-  microphone held open by the meter; let go at once when the page hides). **"You're muted - press ⌘D to talk"**
-  (phones: "tap the microphone") above the bar after about 1.5 s of talking into a muted microphone (pauses between
+  microphone held open by the meter; let go at once when the page hides). **"You're muted"**
+  (the way to talk stands in the sign, 2026-12-29) above the bar after about 1.5 s of talking into a muted microphone (pauses between
   words count, gone when unmuted or after 4 s of quiet) - on the stage only for the host's own mute where they would
-  be heard (on air, live, not hidden), never when the stage muted them. **The control room** (decided 2026-12-22): at
-  push-to-talk's rest (no Space held, not latched) never "You're muted" - talking to the room around you is no mistake;
+  be heard (on air, live, not hidden), never when the stage muted them. **The control room** (decided 2026-12-22, gone with its
+  microphone on 2026-12-29): at push-to-talk's rest (no Space held, not latched) never "You're muted" - talking to the room around you is no mistake;
   only **"Hold Space to talk"**, once a page, when another host on the call spoke in the last 10 s (they may be
   answering; `hintKind()`, not on a phone - the Hold button is in sight). After the host shut the latch themselves (⌘D,
   Mic, "Stop talking"; never the pocket rule's latch) Meet's hint applies until they are on air again.
@@ -1593,6 +1656,8 @@ call bar (`_call_bar.html.twig`, `control_video.html.twig`) have it, the same mo
   a phone does not report its `facingMode`; the speech threshold (0.12) was tried with a synthetic tone only.
 
 ### As built: two hosts (2026-12-22)
+
+(Since 2026-12-29 the button says "Go live" also beside other hosts, §3 "As built: one live sign".)
 
 Jan: "i will eventually want co-host so we will be 2 (usually comentator + host)". Two organisers, two computers.
 

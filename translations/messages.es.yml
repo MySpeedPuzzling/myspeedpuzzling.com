@@ -3463,7 +3463,7 @@ badges:
         [[timelapse]]<li><strong>Resolver el puzzle offline</strong>, si el organizador lo permite en una ronda: haces el puzzle antes de la ronda o en los días siguientes, con el reloj y la cámara de la página de la competición. La cámara toma una foto de la caja cerrada con un código al lado, una cada pocos segundos mientras haces el puzzle y otra del final; con las imágenes de mientras haces el puzzle hacemos un vídeo time-lapse, que puedes descargar. Antes de cada intento, la página te pide tu consentimiento; sin él no puedes resolver el puzzle offline. Hasta que termina la ronda y los organizadores lo aceptan, solo tú, los organizadores y el equipo de MySpeedPuzzling pueden ver tu puzzle, y hasta el final de la ronda tu cámara permanece apagada en la sala común y en el estudio del evento. Cuando los organizadores lo aceptan, se convierte en un resultado oficial, con la marca «Hecho offline» allí donde se muestra, así que los demás ven que no participaste en directo. Como las imágenes prueban el resultado de una ronda que aún no se ha celebrado, los días que las conservamos cuentan desde el final de esa ronda (consulta la tabla de abajo); si la ronda no llega a celebrarse, cuentan desde su final previsto y las imágenes de mientras haces el puzzle se guardan 30 días. Si haces el puzzle después de la ronda, los días cuentan desde que envías la grabación o, si no la envías, desde el final de tu tiempo. El nombre que escribes en la dirección privada del organizador se borra a los 12 meses. La nota que envías con la grabación y la respuesta del organizador se guardan hasta que elimines tu cuenta.</li>[[/timelapse]]
         <li><strong>Tu resultado y su foto en tu perfil</strong>: si participas con tu sesión iniciada, tu resultado se añade solo a tu perfil en cuanto es oficial. Puedes desactivarlo para ti en la página de la competición, y un mismo interruptor vale para el resultado y su foto. Mientras el organizador mantenga el puzzle en secreto, el resultado espera oculto en tu perfil: nadie más ve el tiempo, la foto ni el puzzle, y aparece solo cuando se revela el puzzle. Una pareja o un equipo recibe un único resultado compartido. Se añade con la cuenta de una de las personas que lo forman, junto con las demás, y solo ella decide sobre la foto. La foto es la foto a tamaño completo más nítida que toma la cámara en los primeros segundos después de terminar. La ves al terminar y puedes quitarla. Los demás la ven solo si se la muestras, como cualquier foto de tus resultados (sección 23): si «Mostrar a los demás» ya está activado para tus fotos nuevas, la ve cualquiera que pueda ver el resultado; si no, allí solo la ven tú y los demás del resultado hasta que actives el interruptor, que está junto a la foto justo al terminar. Puedes desactivarlo o quitar la foto en cualquier momento; las fotos guardadas como prueba de tu tiempo se quedan hasta que termina su plazo. Si participas como invitado, no se añade nada a ningún perfil.</li>
         <li><strong>La detección del final</strong>, si el organizador la activa, reconoce las manos levantadas en el propio teléfono: el análisis se hace solo en el teléfono, y solo se nos envía el momento que reconoció, junto con las fotos descritas arriba. Reconoce una postura, no quién eres. Nuestro propio servidor también puede revisar las fotos del final para ver si faltan piezas; el resultado solo sirve de orientación a las personas que revisan la ronda.</li>
-        <li><strong>Datos de la ronda:</strong> cuándo estuvo listo tu teléfono, los toques y otros momentos que comunica con su hora exacta (también cuando la página estaba en segundo plano o perdió la cámara o la conexión), la calidad de la conexión y de la sincronización del reloj, un identificador que la página crea para tu dispositivo, la identificación de tu navegador, el tamaño de la pantalla y los ajustes de la cámara, y lo que indicas cuando se acaba el tiempo (piezas que faltan o piezas colocadas). Estos datos se conservan con tu entrada en la competición.</li>
+        <li><strong>Datos de la ronda:</strong> cuándo estuvo listo tu teléfono, los toques y otros momentos que comunica con su hora exacta (también cuando la página estaba en segundo plano o perdió la cámara o la conexión), la calidad de la conexión y de la sincronización del reloj, un identificador que la página crea para tu dispositivo, la identificación de tu navegador, el tamaño de la pantalla y los ajustes de la cámara, y lo que indicas cuando se acaba el tiempo (piezas que faltan o piezas colocadas). Estos datos se conservan con tu entrada en la competición. Durante el evento, los organizadores también ven si tu página reproduce las voces de los anfitriones. Esto no se guarda con tu entrada en la competición y se borra en unas horas.</li>
         <li><strong>Vídeo en directo</strong>, si el organizador lo activa: desde que tocas «Todo listo», la cámara de tu puzzle se envía en directo a la sala de vídeo del evento, donde los organizadores la ven en la sala de control. <strong>Todos los que participan ese día en el evento están en la misma sala de vídeo, también los de sus otras rondas.</strong> Nuestras páginas solo les muestran la cámara de tu puzzle donde el organizador lo permite, pero el servicio de vídeo no puede impedir técnicamente que un participante la reciba, así que cuenta con que todos ellos pueden verla. Todos los participantes oyen la voz del presentador. El presentador puede invitarte al <strong>estudio</strong>, donde hablas con tu cámara y tu micrófono ante el público; solo apareces allí si tocas «Entrar», y puedes salir en cualquier momento. Los demás te ven con el nombre con el que estás inscrito en el evento, como en los resultados oficiales, con tu país y tu foto de perfil; si tocan tu nombre, también ven tu rating y tu nivel. Con un perfil privado no ven nada de tu perfil, solo ese nombre y el país que introdujeron los organizadores. Si haces privado tu perfil mientras estás conectado, los demás ven el cambio en un minuto aproximadamente, sin que tengas que volver a entrar; lo mismo vale para la sala común. Los nombres vienen de nuestros propios servidores; el vídeo en directo pasa por Cloudflare (sección 13). <strong>No damos tu nombre a Cloudflare.</strong> Recibe un número aleatorio que te representa, la imagen y el sonido mientras dura la llamada y, como en cualquier conexión, tu dirección IP. La página de vídeo también le envía estadísticas de la llamada: la calidad de la conexión y datos de tu dispositivo y navegador. Los nombres de tus cámaras, micrófonos y altavoces no se envían a Cloudflare. Borramos en Cloudflare el registro de tu número a partir de siete días después de que termine el evento, en cuanto ya no hay nadie en la sala de vídeo. Cloudflare guarda datos de las llamadas pasadas con ese número, como las horas a las que entraste y saliste: esos datos no podemos borrarlos, y Cloudflare no indica cuánto tiempo los conserva. Para las estadísticas de las llamadas indica 6 meses. Si ves el estudio en la página pública del evento, tu navegador también se conecta a Cloudflare. Cloudflare recibe entonces tu dirección IP y estadísticas de la llamada, con un número aleatorio creado para esa visita. Ese número no lo guardamos, así que no podemos relacionarlo contigo, y no lo borramos en Cloudflare. No grabamos el vídeo en directo ni hacemos que Cloudflare lo grabe; aun así, como en cualquier videollamada, otro participante podría grabar su propia pantalla.</li>
         <li><strong>Sala común</strong>, donde los participantes de un evento online pueden encontrarse mientras no están haciendo el puzzle: puedes entrar y encender tu cámara y tu micrófono, solo si quieres. Los demás de la sala común te ven y te oyen; como con la cámara del puzzle, cuenta con que todos los de la sala de vídeo del evento pueden hacerlo. La sala común tiene un chat escrito, que ven las personas de la sala y los organizadores. Los presentadores pueden silenciar a cualquiera, apagar una cámara y sacar a una persona de la sala. Si un organizador excluye a alguien para el resto del evento, guardamos con el evento quién fue, qué organizador lo hizo y cuándo; si se trataba de tu cuenta, ese registro se elimina con ella. No se graba ni la imagen ni el sonido de la sala común: va en directo por Cloudflare, como el resto del vídeo en directo. El chat lo guardamos en nuestros propios servidores, no en Cloudflare. Con un perfil privado, también en la sala común y en su chat los demás ven solo el nombre con el que estás inscrito.</li>
         <li><strong>Mensajes:</strong> los organizadores pueden escribir a todos los del evento o solo a ti, y tú puedes escribir a los organizadores, también mientras haces el puzzle. Lo que les escribes solo lo ven los organizadores y el equipo de MySpeedPuzzling, con el momento en que lo enviaste. En el chat de la sala común puedes borrar tu propio mensaje durante el evento y denunciar los de otros. De las denuncias se ocupan los organizadores; un mensaje denunciado también puede llegar a los administradores de MySpeedPuzzling, que guardan una copia de su texto con los registros de moderación (sección 18). Guardamos los mensajes en nuestros propios servidores y los borramos 30 días después de escribirse; hasta entonces guardamos también el texto de un mensaje que borres tú, para poder atender una denuncia sobre él. Si eliminas tu cuenta, borramos enseguida los mensajes que escribiste. A los 30 días borramos también el registro de lo que hicieron los organizadores en la sala común, por ejemplo a quién silenciaron o sacaron, y el de quién tuvo allí la cámara encendida.</li>
@@ -12508,6 +12508,7 @@ online_rounds:
             expired: "La página estuvo abierta demasiado tiempo. Inténtelo de nuevo."
             no_time: "Este mensaje no tiene un tiempo que usar - abra mejor la mesa de resultados."
             replied: "Enviado solo a esta persona."
+        send_help_count: "Llega a 1 persona, con un sonido. Se queda hasta que pulse OK. Sin nombres.|Llega a los %count%, con un sonido. Se queda hasta que pulsen OK. Sin nombres."
     start_timer: "Iniciar cronómetro"
     # Online timing for all dates of a series (docs/features/online-competitions/venue-parts.md "As built: season")
     season:
@@ -13259,20 +13260,7 @@ online_rounds:
             page: "Página %page% de %pages%"
             range: "%from%-%to% de %total%"
         talk:
-            title: "Hablar a los participantes"
-            enable: "Activar el micrófono"
-            starting: "Activando el micrófono…"
-            hold: "Mantenga pulsado para hablar"
-            latch: "Seguir hablando"
-            latch_on: "Dejar de hablar"
-            on_air: "En antena: los participantes le oyen"
-            help: "Mantenga pulsado el botón o la barra espaciadora mientras habla. Los pitidos de los móviles marcan el tiempo: una cuenta atrás de viva voz llega con retraso."
             others: "%name% está hablando a los participantes"
-            error:
-                mic_denied: "El navegador no permitió el micrófono. Permítalo junto a la barra de direcciones e inténtelo de nuevo."
-                mic_missing: "No se encontró ningún micrófono."
-                mic_failed: "No se pudo activar el micrófono: inténtelo de nuevo."
-                not_connected: "El vídeo aún no está conectado: inténtelo de nuevo en un momento."
         # "Bring to the stage" on a camera tile of the control room (design/stage-and-broadcast.md §10 A3)
         stage:
             bring: "Subir al escenario"
@@ -13281,7 +13269,7 @@ online_rounds:
             working: "Un momento…"
             asked: "Invitación al escenario: quedan %time% para responder"
             on_stage: "En el escenario"
-            on_stage_hidden: "En el escenario: ahora nadie lo ve (anfitriones fuera de antena o pausa)"
+            on_stage_hidden: "En el escenario: ahora nadie lo ve"
             full: "El escenario está lleno: primero dé las gracias a alguien."
             no_camera: "Cámara no preparada"
             error:
@@ -13290,8 +13278,10 @@ online_rounds:
                 offline: "Sin conexión: inténtelo de nuevo cuando vuelva a estar en línea."
                 failed: "No ha funcionado: inténtelo de nuevo."
             link_live: "En directo"
+            link_muted: "En silencio"
             link_on_stage: "En el escenario: %count%"
             link_asked: "Invitados: %count%"
+            asked_late: "Aún sin respuesta: quedan %time%"
         studio:
             invite: "Invitar al estudio"
             invite_again: "Invitar de nuevo"
@@ -13325,6 +13315,19 @@ online_rounds:
                 forbidden: "Ya no puede gestionar esta ronda."
                 offline: "Sin conexión: inténtelo de nuevo cuando vuelva a estar en línea."
                 failed: "No ha funcionado: inténtelo de nuevo."
+        live:
+            help: "Abre el escenario en una pestaña nueva. Empiece allí el directo y todos le oirán."
+            help_app: "Abre el escenario. Empiece allí el directo y todos le oirán."
+            help_muted: "Le lleva al escenario. Pulse allí el espacio y hable."
+            help_muted_tap: "Le lleva al escenario."
+            to_stage: "Al escenario"
+            open_here: "Abrir el escenario aquí"
+            away: "Su página del escenario se está recargando"
+            elsewhere: "En otro dispositivo o en otro navegador"
+            other_tab: "El escenario está abierto en otra pestaña. Vaya a esa pestaña."
+            silenced: "1 ha quitado el sonido|%count% han quitado el sonido"
+            waiting_names: "Su página espera un toque: %names%"
+            silenced_names: "Han quitado el sonido: %names%"
     studio:
         title: "Emisión pública"
         intro: "Hable en antena con quienes terminen: todos los que siguen la ronda en directo ven y oyen esta emisión. Invite al estudio a quienes terminen desde la sala de control: aparecen aquí en cuanto entran."
@@ -26348,7 +26351,6 @@ online_stage:
     video_unavailable: "El vídeo en directo no está disponible aquí, así que el escenario solo muestra diapositivas, resultados y pausas."
     preview: "Lo que ven todos"
     preview_empty: "El escenario está vacío. Las páginas lo muestran en cuanto haya un anfitrión o un invitado."
-    preview_off_air: "Fuera del aire: nadie oye a los anfitriones. Las diapositivas, los resultados y las pausas se siguen mostrando."
     preview_muted: "Silenciado"
     results_own_round: "Cada teléfono muestra los resultados de su propia ronda."
     clock:
@@ -26367,9 +26369,6 @@ online_stage:
         of_round: "%round% - %line%"
     fallback: "La cámara de quien hablaba ya no está: se muestra la cámara de otro anfitrión."
     held: "Reservada hasta que haya empezado la primera ronda del día."
-    on_air_badge: "Anfitriones en el aire"
-    people_on_air_badge: "En el aire"
-    off_air_badge: "Anfitriones fuera del aire"
     tabs:
         label: "Escenario y emisión pública"
         stage: "Escenario"
@@ -26387,21 +26386,15 @@ online_stage:
         results: "Mostrar los resultados"
     controls:
         label: "Controles del escenario"
-        go_live: "Poner a los anfitriones al aire"
-        off_air: "Sacar a los anfitriones del aire"
         back: "Atrás"
         next: "Siguiente"
         slide_off: "Volver a la llamada"
     me:
-        start: "Subir al escenario"
-        public_line: "En cuanto se una, todos en el escenario y en la sala le verán y le oirán."
-        join_co_host: "Unirse como coanfitrión"
-        join_hosts: "Unirse a los anfitriones"
+        start: "Salir en directo"
+        public_line: "En cuanto esté en directo, todos en el escenario y en la sala le verán y le oirán."
         co_host_line: "Otro anfitrión ya está en el escenario: se une a él, uno al lado del otro."
         echo_hint: "Use auriculares para evitar el eco."
         echo_hint_dismiss: "Entendido"
-        join: "Subir al escenario"
-        leave: "Bajar del escenario"
         mute: "Silenciar"
         unmute: "Activar sonido"
         camera_off: "Apagar cámara"
@@ -26412,17 +26405,18 @@ online_stage:
         share_needs_computer: "Para compartir la pantalla hace falta un ordenador. Use diapositivas o pida a otro anfitrión que comparta."
         screen_taken: "Otro anfitrión está compartiendo una pantalla."
         share_instead: "Compartir la mía en su lugar"
-        back_on_air: "Volver a la emisión"
+        back_on_air: "Volver al directo"
         back_on_air_muted: "Su micrófono vuelve silenciado - actívelo cuando quiera."
         back_on_air_as_it_was: "Su cámara y su micrófono vuelven como los tenía."
         camera_is_off: "Su cámara está apagada - todos ven sus iniciales."
-        left_stage: "Ha salido del escenario. La competición sigue."
-        rejoin: "Volver a entrar"
+        left_stage: "La competición sigue."
+        without_camera: "Sin cámara"
+        with_camera: "Con cámara"
+        camera_stays_off: "Su cámara queda apagada. Todos ven sus iniciales."
     bar:
         label: "Su cámara y su micrófono"
         hide: "Ocultarme"
         show: "Mostrarme"
-        leave: "Salir"
         tip_mute: "Silenciar - nadie le oye"
         tip_unmute: "Activar sonido - todos le oyen"
         tip_camera_off: "Apagar la cámara - todos ven su cámara apagada"
@@ -26431,12 +26425,12 @@ online_stage:
         tip_stop_share: "Dejar de compartir su pantalla"
         tip_hide: "Ocultarse solo usted - nadie le ve ni le oye, la competición sigue"
         tip_show: "Volver al escenario con la misma cámara y el mismo micrófono"
-        tip_join: "Subir al escenario - todos le ven y le oyen"
-        tip_leave: "Salir del escenario - su vídeo termina ya, la competición sigue"
-        tip_hang_up: "Colgar - su llamada termina ya, la competición sigue"
+        tip_join: "Salir en directo - todos le ven y le oyen"
         quality_good: "Buena conexión"
         quality_poor: "Conexión débil - los demás pueden ver su imagen congelada. Cierre otras pestañas o acérquese al Wi-Fi."
         quality_lost: "Reconectando…"
+        stop: "Terminar directo"
+        tip_stop: "Terminar directo - su vídeo termina ya, la competición sigue"
     devices:
         choose_camera: "Elegir cámara"
         choose_microphone: "Elegir micrófono y altavoz"
@@ -26456,21 +26450,17 @@ online_stage:
         unplugged_microphone: "Micrófono desconectado - ahora %device%"
         unplugged_speaker: "Altavoz desconectado - ahora %device%"
         switch_failed: "Ese dispositivo no se pudo iniciar - sigue con el anterior."
-        muted_key: "Tiene el micrófono silenciado - pulse %key% para hablar"
-        muted_tap: "Tiene el micrófono silenciado - toque el micrófono para hablar"
+        muted: "Tiene el micrófono silenciado"
         camera_lost: "Sin cámara - toque la cámara para volver a intentarlo"
         microphone_lost: "Sin micrófono - elija uno con la flecha junto al micrófono"
         one_moment: "Un momento…"
-        hold_space: "Mantenga pulsada la barra espaciadora para hablar"
     guard:
-        title: "Está en emisión."
-        body: "Si sale de esta página, dejará de estar en emisión."
+        title: "Está en directo."
+        body: "Si sale de esta página, ya nadie le verá ni le oirá."
         stay: "Quedarme"
         leave: "Salir"
-        leave_title: "¿Salir?"
-        leave_body: "Dejará de estar en emisión."
-        call_title: "Su llamada está abierta."
-        call_body: "Si sale de esta página, se cerrará su llamada."
+        leave_title: "¿Terminar el directo?"
+        leave_body: "Después nadie le verá ni le oirá. La competición sigue."
     lounge:
         title: "Escuchar la sala"
         tap: "Toque para oír"
@@ -26508,12 +26498,14 @@ online_stage:
         duplicate: "El vídeo está abierto en otra pestaña"
         failed: "El vídeo no se pudo conectar"
     errors:
-        camera_denied: "El navegador no permitió la cámara o el micrófono."
+        camera_denied: "El navegador no permitió la cámara o el micrófono. Permítalos para esta página e inténtelo de nuevo."
         camera_missing: "No se encontró ninguna cámara ni micrófono."
         camera_failed: "La cámara no arrancó. Inténtelo de nuevo."
         share_failed: "No se pudo compartir la pantalla. Inténtelo de nuevo."
         not_connected: "El vídeo aún no está conectado: espere un momento."
         failed: "No ha funcionado. Inténtelo de nuevo."
+        camera_denied_ios: "El micrófono o la cámara no están permitidos. Abra Ajustes, MySpeedPuzzling, Micrófono."
+        camera_denied_android: "El micrófono o la cámara no están permitidos. Abra Ajustes, Aplicaciones, MySpeedPuzzling, Permisos."
     refusal:
         outdated: "Otro anfitrión acaba de cambiar el escenario: así se ve ahora. Inténtelo de nuevo."
         not_before_start: "Esta diapositiva está reservada hasta que haya empezado la primera ronda del día."
@@ -26594,6 +26586,26 @@ online_stage:
             stage_full: "El escenario está lleno - primero dé las gracias a alguien."
             already_invited: "Ya está invitada o en el escenario."
             other: "No ha funcionado. Inténtelo de nuevo."
+        late: "Aún no ha respondido"
+    live:
+        label: "¿Está en directo?"
+        not_live: "No está en directo"
+        live: "En directo"
+        muted: "En directo, pero en silencio"
+        lost: "Sin conexión"
+        nobody_hears: "Nadie le oye"
+        asking: "Toque «Permitir» si se lo preguntan"
+        nobody_sees: "Ahora nadie le ve"
+        say_something: "Diga algo"
+        nothing_heard: "Todavía no le oímos. ¿Está elegido el micrófono correcto?"
+        while_you_hold: "Todos le oyen mientras mantiene pulsado el espacio"
+        may_not_hear: "1 quizá no le oiga|%count% quizá no le oigan"
+        why_not_heard: "Su página espera un toque para reproducir la voz del anfitrión."
+        write_to_everybody: "Escribir a todos"
+        hold_space: "o mantenga pulsado el espacio para hablar"
+        still_title: "¿Sigue en directo?"
+        still_body: "Nadie ha hablado desde hace un minuto."
+        stay: "Seguir en directo"
 
 # Solving a round in advance (docs/features/online-competitions/venue-parts.md §7)
 online_advance:

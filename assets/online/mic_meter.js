@@ -77,7 +77,8 @@ export class MicMeter {
                 }
 
                 analyser.getByteTimeDomainData(samples);
-                this.tell(levelOf(samples));
+                // A suspended context (iOS outside a tap) gives silence: a level nobody measured
+                this.tell(levelOf(samples), this.context?.state === undefined || this.context.state === 'running');
             }, this.everyMs);
         } catch (e) {
             // No level on this browser: the call goes on, the bar shows none
@@ -91,9 +92,9 @@ export class MicMeter {
         this.context?.resume?.()?.catch?.(() => {});
     }
 
-    tell(level) {
+    tell(level, measured = false) {
         try {
-            this.onLevel(level);
+            this.onLevel(level, measured);
         } catch (e) {
             // The page went
         }

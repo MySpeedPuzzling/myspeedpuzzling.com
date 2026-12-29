@@ -311,15 +311,18 @@ changing behaviour; update both when behaviour changes.
   refs), `stage_layout.js` pure, read `/api/compete/{token}/stage`, hosts' `online_stage` tab; guests: `studio_invite.place`;
   the control room brings people only to the stage (its `ask_guest` / `thank_guest`; the studio invite = 409
   `studio_retired`, the studio page stays for "Watch live" - §3 "As built: Bring to the stage");
-  live `wall` = `LoungeWall` per viewer. Host's mic = the stage's or a call (`h:…call`, always heard): `host_voices.js`.
+  live `wall` = `LoungeWall` per viewer. Host's mic = the stage's (a call `h:…call` only from a control room of the release before): `host_voices.js`.
   Never style `.compete-stage` - the card is `.compete-live-stage`; back with a new peer id = rejoin. A host on air is
   asked before leaving (`on_air_guard.js`); gone unasked = away 25 s. A guest goes on air by a tap only (reload = "Go
   back to the studio", `LeaveStudio`/`LeftStudios`, also without video); a host's change of the own result reaches the
   page by the board (`boardDiffers()`), never the player's Done. Two hosts (§3): `pair` by video id; speaking =
   `voice_activity.js`.
   Call bar ▾ (§3 "As built: choose camera…"): device names stay on the page (the SDK: a nameless clone); exact ids
-  per kind in `msp:call:devices`, each falls back alone; 1.5 s of talk = "You're muted" for the host's own mute or a
-  control-room ⌘D shut; push-to-talk's rest only "Hold Space to talk", once a page, another host spoke ≤ 10 s.
+  per kind in `msp:call:devices`, each falls back alone; 1.5 s of talk = "You're muted" for the host's own mute.
+  **One live sign** (§3 "As built: one live sign" - read first): the host talks on the Stage alone, the control room has no
+  microphone. The Stage says what this page sends (`live_sign.js stageSign()`), never the server's list; the control room
+  `me.sign`. Numbers on the Stage (it is shared on a screen), names of who may not hear only in the control room. Never load
+  the Stage's tab again (`stage_tab.js`). Words: Live / Not live, never "off air" (studio and Broadcast keep theirs).
 - **The start on the Stage** (venue-parts.md §3 "As built: the start on the Stage"): `online_stage/_clock.html.twig` = the
   control room's controller without its `grid` target - one start logic, a new target it reads needs a `has…Target`.
 - **Stage (A) vs Broadcast (B)** (venue-parts.md §3 "As built: A0" - read first): `online_stage.kind`, one row per day

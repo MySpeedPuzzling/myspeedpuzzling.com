@@ -2,12 +2,12 @@
     The host's call bar, Google Meet's (venue-parts.md §3 "As built: the host stays on air"): round buttons at the bottom,
     each one thing, its word under it and what it does to the others in its tooltip. The script sets `is-off` (a crossed
     icon, red-tinted - only for "off") and the words; both icons stand in the markup, so nothing reloads or jumps.
-    Leave is red and always last. Stage page: online_stage_controller.js; control room (its call): console_video.js.
+    "Stop live" is red and always last. Stage page: online_stage_controller.js.
     The small ▾ beside Mic and Camera opens the devices' menu (call_devices_ui.js, "As built: choose camera and
     microphone"); the hint ("You're muted…") and the notice ("Microphone unplugged…") stand above the buttons.
 
     controller - the Stimulus identifier whose targets these are
-    camera / share / hide - which buttons this page has (the control room's call has the microphone and Leave only)
+    camera / share / hide - which buttons this page has; still - "Still live?" above them (live_sign.js OwnVoice)
 -#}
 {% set platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') %}
 <div class="online-stage-bar online-stage-bar--{{ platform }}" role="toolbar" aria-label="{{ 'online_stage.bar.label'|trans }}" data-{{ controller }}-target="bar" data-call-devices-texts="{{ include('online_stage/_device_texts.html.twig')|e('html_attr') }}" hidden>
@@ -15,6 +15,15 @@
         {#- For the eyes: a screen reader hears both through the bar's one live region (call_devices_ui.js announce()) -#}
         <span class="online-stage-bar__hint" data-{{ controller }}-target="barHint" aria-hidden="true" hidden></span>
         <span class="online-stage-bar__notice" data-{{ controller }}-target="barNotice" aria-hidden="true" hidden></span>
+        {% if still|default(false) %}
+            <div class="online-stage-bar__still" data-{{ controller }}-target="still" role="status" hidden>
+                <span><strong>{{ 'online_stage.live.still_title'|trans }}</strong> {{ 'online_stage.live.still_body'|trans }}</span>
+                <span class="online-stage-bar__still-do">
+                    <button type="button" class="btn btn-sm btn-light" data-action="{{ controller }}#toggleMute">{{ 'online_stage.me.mute'|trans }}</button>
+                    <button type="button" class="btn btn-sm btn-link" data-action="{{ controller }}#stayLive">{{ 'online_stage.live.stay'|trans }}</button>
+                </span>
+            </div>
+        {% endif %}
     </div>
     <span class="online-stage-bar__quality" data-{{ controller }}-target="quality" role="status" hidden></span>
     <div class="online-stage-bar__buttons">
@@ -47,8 +56,8 @@
             </button>
         {% endif %}
         <button type="button" class="online-stage-bar__button online-stage-bar__button--leave" data-{{ controller }}-target="leave" data-action="{{ controller }}#leaveStage">
-            <span class="online-stage-bar__icon" aria-hidden="true"><i class="bi bi-telephone-x-fill"></i></span>
-            <span class="online-stage-bar__label">{{ 'online_stage.bar.leave'|trans }}</span>
+            <span class="online-stage-bar__icon" aria-hidden="true"><i class="bi bi-x-lg"></i></span>
+            <span class="online-stage-bar__label">{{ 'online_stage.bar.stop'|trans }}</span>
         </button>
     </div>
 </div>

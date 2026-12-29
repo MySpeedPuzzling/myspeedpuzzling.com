@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineDevicePairs;
 use SpeedPuzzling\Web\Value\OnlineExtraTime;
+use SpeedPuzzling\Web\Value\OnlineHeartbeat;
 use SpeedPuzzling\Web\Value\OnlineLateReport;
 use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
 use SpeedPuzzling\Web\Value\OnlineReviewStatus;
@@ -413,7 +414,7 @@ readonly final class OnlineLiveState
      * presence is shared storage, the grid must never break on a value
      *
      * @param array<string, mixed> $beat
-     * @return array{lastSeenMs: null|int, deviceId: null|string, visible: null|bool, camera: null|array{ok: null|bool, w: null|int, h: null|int, fps: null|float}, clock: null|array{offsetMs: null|float, rttMs: null|float}, outbox: null|array{events: null|int, media: null|int}, startReported: bool, startedAtMs: null|int, detector: null|array{ok: null|bool, fps: null|float, mode: null|string, state: null|string, inferenceMs: null|float, view: null|string}}
+     * @return array{lastSeenMs: null|int, deviceId: null|string, visible: null|bool, camera: null|array{ok: null|bool, w: null|int, h: null|int, fps: null|float}, clock: null|array{offsetMs: null|float, rttMs: null|float}, outbox: null|array{events: null|int, media: null|int}, hosts: null|string, startReported: bool, startedAtMs: null|int, detector: null|array{ok: null|bool, fps: null|float, mode: null|string, state: null|string, inferenceMs: null|float, view: null|string}}
      */
     private static function presence(array $beat): array
     {
@@ -441,6 +442,8 @@ readonly final class OnlineLiveState
                 'media' => self::integer($outbox['media'] ?? null),
             ],
             // The start the phone holds - `startReported` false: a page that does not say
+            // Whether the page plays the hosts (OnlineHeartbeat::HOSTS_SOUND) - null: not its matter, or it does not say
+            'hosts' => self::oneOf($beat['hosts'] ?? null, OnlineHeartbeat::HOSTS_SOUND),
             'startReported' => array_key_exists('startedAtMs', $beat),
             'startedAtMs' => self::integer($beat['startedAtMs'] ?? null),
             'detector' => $detector === null ? null : [

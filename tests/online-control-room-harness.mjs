@@ -518,31 +518,10 @@ if (pages.stopwatch) {
     results.stopwatch = steps;
 }
 
-// ---------------------------------------------------------------- after End: one solid button (live video's "Hold to talk")
-
-const holdLook = (page) => {
-    const hold = page.window.document.querySelector('[data-online-console="hold"]');
-
-    return { solid: hold.classList.contains('btn-danger'), outline: hold.classList.contains('btn-outline-danger'), screen: page.room.dataset.screen };
-};
-
-if (pages.talk) {
-    const page = await open(pages.talk);
-    const steps = {};
-    page.controller.received(clock(page, 'running', Date.now() - 60_000));
-    await settle();
-    steps.running = holdLook(page);
-    page.controller.received(clock(page, 'stopped', Date.now() - 60_000, Date.now() - 1000));
-    await settle();
-    steps.ended = holdLook(page);
-    page.stop();
-    results.talk = steps;
-}
-
 // ---------------------------------------------------------------- the puzzle card reads on the stream's first open too
 
-if (pages.talk) {
-    const page = await open(pages.talk);
+if (pages.withVideo) {
+    const page = await open(pages.withVideo);
     const events = page.controller.events;
     let signals = 0;
     const signal = page.controller.puzzle?.signal;
@@ -564,12 +543,6 @@ if (pages.talk) {
 
     await settle();
     results.firstOpen = { card: page.controller.puzzle !== null && page.controller.puzzle !== undefined, stream: Boolean(stream), before, afterFirstOpen: signals };
-    page.stop();
-}
-
-if (pages.ended) {
-    const page = await open(pages.ended);
-    results.ended = holdLook(page);
     page.stop();
 }
 

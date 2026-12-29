@@ -630,10 +630,10 @@ asks too, with the page's own window - one question everywhere, no texts in the 
   visit waits until the question is closed (`question_gone.js`, about a third of a second). Not in it: the grey behind the
   iPhone's bars, which clears a moment later, may still be in the picture.
 - A second tap on Me still goes to the menu (above) - no question there.
-- **The host on air** (2026-12-22, web only): the stage page and the control room with its call open hold Back the same way
-  while the host is seen or heard ("You're on air." - `on_air_guard.js`, venue-parts.md §3 "As built: the host stays on
+- **The host on air** (2026-12-22, web only): the stage page holds Back the same way
+  while the host is seen or heard ("You are live." - `on_air_guard.js`, venue-parts.md §3 "As built: the host stays on
   air"). A visit the shell starts itself (a tab, a push tap) is not asked; the stage keeps the host for 25 s and offers
-  "Go back on air".
+  "Go live again".
 - Tests: `LeaveGuardTests` / `LeaveGuardTest` (one table), `HeldBackTest`, `SettingsPagesScriptTest` (the page's side),
   `LeaveGuardWalkTests` (a walk with real touches, skipped on CI).
 

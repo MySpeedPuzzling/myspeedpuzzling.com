@@ -64,7 +64,7 @@ final class AdvancePagesTest extends WebTestCase
     {
         $plain = $this->get($this->competePage());
         self::assertCount(0, $plain->filter('[data-compete-advance-cards]'));
-        self::assertStringNotContainsString('in advance', $this->body());
+        self::assertStringNotContainsString('Solve offline', $this->body());
 
         foreach (['GET' => $this->advancePage(), 'state' => $this->advanceApi('state')] as $url) {
             $this->get($url);
@@ -84,7 +84,7 @@ final class AdvancePagesTest extends WebTestCase
         $this->scene->allow(from: '2026-10-01');
         $cards = $this->get($this->competePage())->filter('[data-compete-advance-cards]');
         self::assertCount(1, $cards);
-        self::assertStringContainsString('Solve %round% in advance', (string) $cards->attr('data-compete-panel-texts'));
+        self::assertStringContainsString('Solve %round% offline', (string) $cards->attr('data-compete-panel-texts'));
 
         $page = $this->get($this->advancePage());
         self::assertResponseIsSuccessful();
@@ -558,7 +558,7 @@ final class AdvancePagesTest extends WebTestCase
             self::assertResponseRedirects();
             $links = $this->get('/en/online-competitions/' . AdvanceRunScene::COMPETITION . '/links');
             self::assertSame($allowed, $links->filter('[data-advance-people] [name="chosen[]"][checked]')->extract(['value']));
-            self::assertSame($camera === 'none', str_contains($this->body(), 'This round cannot be solved in advance.'));
+            self::assertSame($camera === 'none', str_contains($this->body(), 'This round cannot be solved offline.'));
         }
 
         self::getContainer()->get(Connection::class)->executeStatement("UPDATE online_round SET camera_mode = 'none' WHERE round_id = :round", ['round' => AdvanceRunScene::ROUND]);

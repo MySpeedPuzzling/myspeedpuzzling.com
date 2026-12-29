@@ -23,6 +23,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final class AdvanceSettingsController extends AbstractController
 {
     public const int MOST_STARTS = 1000;
+    public const int MOST_DAYS_AFTER = 60;
 
     public function __construct(
         private readonly AdvanceHostActions $actions,
@@ -64,6 +65,7 @@ final class AdvanceSettingsController extends AbstractController
         $access = OnlineAdvanceAccess::tryFrom($request->request->getString('access'));
         $from = trim($request->request->getString('from'));
         $limit = trim($request->request->getString('limit'));
+        $after = trim($request->request->getString('after'));
         $day = $from === '' ? null : DateTimeImmutable::createFromFormat('!Y-m-d', $from);
 
         if (
@@ -71,13 +73,14 @@ final class AdvanceSettingsController extends AbstractController
             || $day === false
             || ($day !== null && $day->format('Y-m-d') !== $from)
             || ($limit !== '' && (preg_match('/^\d{1,4}$/', $limit) !== 1 || (int) $limit < 1 || (int) $limit > self::MOST_STARTS))
+            || ($after !== '' && (preg_match('/^\d{1,2}$/', $after) !== 1 || (int) $after > self::MOST_DAYS_AFTER))
         ) {
             $this->actions->say('warning', 'settings_invalid', landing: 'online-advance');
 
             return $this->redirect($backUrl, Response::HTTP_SEE_OTHER);
         }
 
-        $this->messageBus->dispatch(new AllowSolvingInAdvance($competitionId, $roundId, $access, $day?->format('Y-m-d'), $limit === '' ? null : (int) $limit));
+        $this->messageBus->dispatch(new AllowSolvingInAdvance($competitionId, $roundId, $access, $day?->format('Y-m-d'), $limit === '' ? null : (int) $limit, (int) $after));
         $this->actions->say('success', 'settings', landing: 'online-advance');
 
         return $this->redirect($backUrl, Response::HTTP_SEE_OTHER);

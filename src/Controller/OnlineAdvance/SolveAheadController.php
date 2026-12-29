@@ -11,13 +11,13 @@ use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRefused;
 use SpeedPuzzling\Web\Message\AskToSolveInAdvance;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceWindow;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueAttempts;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\Turnstile\TurnstileVerifier;
 use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
-use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\TurnstileVerdict;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -71,7 +71,7 @@ final class SolveAheadController extends AbstractController
             $onlineRound === null
             || $onlineRound->advanceAccess !== OnlineAdvanceAccess::Link
             || $this->advanceSolving->isRecordingPossible($onlineRound) === false
-            || RoundClock::fromRound($onlineRound->round, $this->clock->now())->isWaiting() === false
+            || AdvanceWindow::of($onlineRound, $this->clock->now())->isOpen() === false
         ) {
             return self::private($this->render('online_advance/not_found.html.twig', [], new Response(status: Response::HTTP_NOT_FOUND)));
         }

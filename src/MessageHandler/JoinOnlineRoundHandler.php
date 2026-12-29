@@ -28,6 +28,7 @@ use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Results\OnlineJoinOutcome;
 use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCoPuzzlers;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTeamSetUp;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoor;
@@ -95,6 +96,7 @@ readonly final class JoinOnlineRoundHandler
         private VenueDoor $venueDoor,
         private GetRegistrationRounds $getRegistrationRounds,
         private RoundRegistrations $roundRegistrations,
+        private AdvanceSolving $advanceSolving,
     ) {
     }
 
@@ -122,8 +124,9 @@ readonly final class JoinOnlineRoundHandler
             throw new OnlineJoinRefused(OnlineJoinRefusal::RoundNotOpen);
         }
 
-        if (OnlineJoinWindow::isOpen($onlineRound, $now) === false) {
-            throw new OnlineJoinRefused(OnlineJoinRefusal::JoiningClosed);
+        // Over, and still open to whoever solves it offline (venue-parts.md §7)
+        if (OnlineJoinWindow::isOpen($onlineRound, $now) === false && $this->advanceSolving->takesJoinersAfterTheRound($onlineRound) === false) {
+            throw new OnlineJoinRefused(OnlineJoinWindow::refusalOf($onlineRound, $now));
         }
 
         $round = $onlineRound->round;

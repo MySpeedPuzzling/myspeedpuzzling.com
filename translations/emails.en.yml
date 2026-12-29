@@ -732,6 +732,7 @@ online_join_link:
     title: "You're in: %event%"
     greeting: "Hi %name%,"
     intro: "You joined %round%, which starts %time%. Open your personal link on the device you'll puzzle with."
+    intro_started: "You joined %round%. Open your personal link on the device you'll puzzle with."
     button: "Open my competition page"
     keep_private: "This link is yours alone - anyone who has it can compete as you, so please don't share it."
     why: "You get this e-mail because you gave this address when joining %event%."

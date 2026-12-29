@@ -723,6 +723,7 @@ online_join_link:
     title: "¡Estás dentro! %event%"
     greeting: "Hola %name%,"
     intro: "Te has inscrito en %round%, que empieza el %time%. Abre tu enlace personal en el dispositivo con el que vas a armar el puzzle."
+    intro_started: "Te has inscrito en %round%. Abre tu enlace personal en el dispositivo con el que vas a armar el puzzle."
     button: "Abrir mi página de la competición"
     keep_private: "Este enlace es solo tuyo: quien lo tenga puede competir como tú, así que no lo compartas."
     why: "Recibes este correo porque diste esta dirección al inscribirte en %event%."

@@ -12,8 +12,10 @@ use SpeedPuzzling\Web\Message\DropAdvanceRun;
 use SpeedPuzzling\Web\Message\SignalAdvanceRunMoved;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceRunRepository;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRunGoing;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceWindow;
 use SpeedPuzzling\Web\Value\OnlineAdvanceOutcome;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
 use SpeedPuzzling\Web\Value\OnlineEventType;
@@ -29,6 +31,7 @@ readonly final class DropAdvanceRunHandler
         private OnlineAdvanceEventRepository $eventRepository,
         private PlayerRepository $playerRepository,
         private AdvanceRunGoing $advanceRunGoing,
+        private OnlineRoundRepository $onlineRoundRepository,
         private ClockInterface $clock,
         private MessageBusInterface $messageBus,
     ) {
@@ -50,6 +53,13 @@ readonly final class DropAdvanceRunHandler
 
         if ($run->status !== $message->seenStatus) {
             throw new OnlineAdvanceRefused(OnlineAdvanceRefused::CHANGED_MEANWHILE);
+        }
+
+        // "Let them solve it live": the round is over for a recording begun after it
+        $onlineRound = $this->onlineRoundRepository->ofRound($message->roundId);
+
+        if ($onlineRound !== null && AdvanceWindow::of($onlineRound, $this->clock->now())->isAfterTheRound($run->startedAtMs)) {
+            throw new OnlineAdvanceRefused(OnlineAdvanceRefused::NOT_ALLOWED);
         }
 
         $runs = $this->runRepository->ofOnlineEntry($run->onlineEntry->id->toString());

@@ -60,7 +60,7 @@ final class PrintCollectionTest extends WebTestCase
         $chosen = [$all[5], $all[0], $all[3]];
         $page = $this->browser->request('POST', self::PRINT, ['puzzles' => implode(',', [...$chosen, PuzzleFixture::PUZZLE_9000])]);
         self::assertSame($chosen, self::puzzlesOf($page));
-        self::assertSame('3 of 8', $page->filter('[data-testid="collection-print-count"]')->text());
+        self::assertSame('3 of 8 puzzles', $page->filter('[data-testid="collection-print-count"]')->text());
 
         // Nothing chosen; and nothing that fits the filters
         self::assertSame($all, self::puzzlesOf($this->browser->request('POST', self::PRINT, ['puzzles' => ''])));

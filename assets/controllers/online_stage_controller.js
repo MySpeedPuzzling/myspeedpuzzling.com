@@ -178,6 +178,9 @@ export default class extends Controller {
         this.inRoom = false;
         this.wasInRoom = false;
         this.signNow = 'off';
+        // From the tap on "Go live" until the sign says so, and what the video's connection says meanwhile
+        this.goingLive = false;
+        this.linkStatus = null;
         this.voice = new OwnVoice({ heard: heardOn() === this.dayValue });
         this.othersTalkedAt = null;
         // Space held: the microphone open though muted
@@ -515,7 +518,18 @@ export default class extends Controller {
         this.wentAway = false;
 
         // `muted`: the control room's sign says it (StageHostView `me.sign`)
-        return this.post({ act: 'beat', camera, microphone, screen, muted: this.isMuted(), device: this.device });
+        const told = this.post({ act: 'beat', camera, microphone, screen, muted: this.isMuted(), device: this.device });
+
+        // The report that makes the stage live (the server derives `live` from it, a join alone does not): its answer is a
+        // bare "ok" and the microphone stays closed until the page has read it - read now, not with the next poll (a page
+        // the push does not reach)
+        return this.hidden || (this.state.live === true && this.state.me?.onAir === true) ? told : told.then(async (ok) => {
+            if (ok) {
+                await this.read();
+            }
+
+            return ok;
+        });
     }
 
     /** The host asked to go ("Leave", the Leave of the page's question): off the stage at once */
@@ -690,13 +704,19 @@ export default class extends Controller {
 
     /** A join / leave made on a state another host had just changed is refused once - asked again on the new one */
     async actOnce(act) {
-        if (!(await this.act(act)) && this.state !== null) {
+        const done = await this.act(act);
+
+        if (!done && this.state !== null) {
             const listed = this.state.me?.onAir === true;
 
             if ((act === 'join' && !listed) || (act === 'leave' && listed)) {
-                await this.act(act);
+                return this.act(act);
             }
+
+            return true;
         }
+
+        return done;
     }
 
     // ---------------------------------------------------------------- the hall
@@ -717,11 +737,20 @@ export default class extends Controller {
             onLost: () => this.lost(),
             onStatus: (status) => {
                 this.sound?.setLink(status);
-                // Only what is not yet or no longer so: a good connection needs no words beside the sign
-                this.connectionTarget.textContent = status === 'connected' || this.t(status) === status ? '' : this.t(status);
+                this.linkStatus = status;
+                this.renderLink();
             },
         });
         this.link.connect();
+    }
+
+    /**
+     * Beside the sign, only what is not yet or no longer so: a good connection needs no words - but in the video is not
+     * live yet: "Connecting…" stays until the sign says "Live", never a moment with no word of what is going on
+     */
+    renderLink() {
+        const status = this.linkStatus === 'connected' && this.goingLive ? 'connecting' : this.linkStatus;
+        write(this.connectionTarget, status === null || status === 'connected' || this.t(status) === status ? '' : this.t(status));
     }
 
     async joined(session) {
@@ -896,14 +925,16 @@ export default class extends Controller {
         } else {
             this.showError(null);
             this.memory = null;
+            this.goingLive = !this.hidden;
             this.syncMicrophone();
             this.joinedWithSound();
             // Names are there once the microphone is allowed: the speaker's for the echo hint
             this.readOutputLabel();
             this.beat();
             // Joining the stage is going live
-            if (join && this.state?.me?.onAir !== true) {
-                await this.actOnce('join');
+            if (join && this.state?.me?.onAir !== true && !(await this.actOnce('join'))) {
+                // Refused: the page says why, nothing is on its way any more
+                this.goingLive = false;
             }
         }
 
@@ -1296,6 +1327,12 @@ export default class extends Controller {
             this.signNow = sign;
         }
 
+        // Live, or not on the way there any more (hidden, stopped, the devices gone, away)
+        if (sign !== 'off' || !this.isOnAir() || this.hidden || this.awayWatch.away || this.awayWatch.needsTap) {
+            this.goingLive = false;
+        }
+
+        this.renderLink();
         const held = this.spaceOpen && sign === 'live';
         const mayNotHear = Number.isInteger(this.state.mayNotHear) ? this.state.mayNotHear : 0;
         const line = held ? null : signLine({ sign, askingForMs: Number.isFinite(this.askingAt) ? now - this.askingAt : 0, voice: this.voice.state(), mayNotHear });

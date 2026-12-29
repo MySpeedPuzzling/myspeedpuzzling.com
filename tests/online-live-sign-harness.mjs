@@ -119,12 +119,18 @@ async function stagePage({ onAir = false, storage = {}, session = {}, mayNotHear
 
         if (['beat', 'away', 'left'].includes(body.act)) {
             server.beats.push(body);
-        } else {
-            server.acts.push(body.act);
-            server.onAir = body.act === 'join' ? true : body.act === 'leave' ? false : server.onAir;
-            server.live = server.onAir;
-            server.version += 1;
+            // As the server derives it (StageHostView): listed with the join, live only once the page has reported its
+            // camera or microphone
+            server.live = server.onAir && (body.camera || body.microphone) === true;
+
+            // A report is answered with "ok" alone, never with the stage (OnlineStageActController)
+            return answer({ ok: true });
         }
+
+        server.acts.push(body.act);
+        server.onAir = body.act === 'join' ? true : body.act === 'leave' ? false : server.onAir;
+        server.live = server.onAir && server.live;
+        server.version += 1;
 
         return answer(state());
     };
@@ -581,6 +587,52 @@ const pageScenarios = {
             await page.tap('leave');
             assert.deepEqual([page.sign()[0], page.solid(), page.part('start').textContent, page.part('startLine').textContent], ['off', ['start'], 'Go live', 'The competition goes on.']);
             assert.deepEqual([page.server.acts, page.server.beats.at(-1).act], [['join', 'leave'], 'left']);
+        });
+    },
+
+    async '"Connecting…" from the tap to "Live": in the video but not yet listed is said too, the microphone opens with the report'() {
+        await withPage({}, async (page) => {
+            const link = () => page.part('connection').textContent;
+            const room = globalThis.rooms.at(-1).options;
+            room.onStatus('connecting');
+            assert.equal(link(), 'Connecting to the video…');
+            await page.tap('start');
+            assert.deepEqual([page.sign()[0], link(), page.solid()], ['off', 'Connecting to the video…', []], 'no button left for a second tap');
+
+            // The server's answer to the report is on its way: in the video, nobody hears the host yet
+            const fetched = globalThis.fetch;
+            let answered;
+            const waits = new Promise((resolve) => { answered = resolve; });
+            globalThis.fetch = page.window.fetch = async (url, options = {}) => {
+                if (options.method === 'POST' && String(url).endsWith('/act')) {
+                    await waits;
+                }
+
+                return fetched(url, options);
+            };
+            room.onStatus('connected');
+            await page.connect();
+            page.tick();
+            assert.deepEqual([page.sign()[0], link(), page.heard.muted], ['off', 'Connecting to the video…', true]);
+
+            answered();
+            await settle();
+            assert.deepEqual([page.sign()[0], link(), page.heard.muted], ['live', '', false], 'without a poll or a push');
+
+            // Hidden is no way to "Live": nothing is said to be connecting
+            await page.tap('hide');
+            assert.deepEqual([page.sign()[0], link()], ['off', '']);
+        });
+    },
+
+    async 'a refused "Go live" does not go on "Connecting…"'() {
+        await withPage({}, async (page) => {
+            const room = globalThis.rooms.at(-1).options;
+            room.onStatus('connected');
+            page.controller.act = async () => false;
+            await page.tap('start');
+            page.tick();
+            assert.equal(page.part('connection').textContent, '');
         });
     },
 

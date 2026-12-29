@@ -208,7 +208,7 @@ final class FarRowsScriptTest extends TestCase
     {
         $facts = $this->scenario('place');
 
-        self::assertSame([['msp-far-rows:visit-1:/en/collection/1', ['height' => 5080, 'row' => '01a00000-0000-7000-8000-000000000031', 'top' => -40], '1..43 (43)']], $facts['kept'], "The browser's own Back: kept under the list's address.");
+        self::assertSame([['msp-far-rows:visit-1:/en/collection/1', ['height' => 5080, 'row' => '01a00000-0000-7000-8000-000000000031', 'top' => -40], '1..43 (43)', ['16..43 (28)', 1500, '', false]]], $facts['kept'], "The browser's own Back: kept under the list's address.");
         // 30 rows above it, each 5 and then 7 px higher than before
         self::assertSame([-40, -40], self::at($facts, 'back', 'at'));
         self::assertSame(['data'], self::at($facts, 'back', 'together'), 'Rows the page came with are not asked for.');

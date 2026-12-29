@@ -203,7 +203,7 @@
         </script>
         {% endif %}
         {% if print_path is not null %}<p class="d-none d-print-block">{{ 'collections.print_list.on_this_page'|trans }}</p>{% endif %}
-        <div class="row puzzle-rows mb-3{{ not fetches_rows and items|length > constant('SpeedPuzzling\\Web\\Value\\ShowAll::ROWS_IN_THE_PAGE') ? ' rows-in-steps' }}" data-collection-filter-target="rows">
+        <div class="row puzzle-rows mb-3{{ not fetches_rows and items|length > constant('SpeedPuzzling\\Web\\Value\\ShowAll::ROWS_IN_THE_PAGE') ? ' rows-in-steps' }}" data-collection-filter-target="rows"{% if is_around_place|default(false) %} data-around-place{% endif %}>
             {{ include('collections/_rows.html.twig') }}
         </div>
         {% if part > 1 %}

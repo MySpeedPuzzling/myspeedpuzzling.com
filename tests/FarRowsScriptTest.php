@@ -113,6 +113,26 @@ final class FarRowsScriptTest extends TestCase
         self::assertSame(['asked' => 2, 'rows' => '1..100 (100)'], $this->scenario('changedMeanwhile'));
     }
 
+    public function testTheOwnersCommentsAreFoundOnRowsThatAreNotInThePage(): void
+    {
+        self::assertSame([
+            'before' => [[5, 300], [390]],
+            'after' => [[300], [], [5, 390]],
+            'count' => '2 puzzles',
+        ], $this->scenario('ownWords'));
+    }
+
+    public function testThePageToPrintGetsThePuzzlesOfTheMoment(): void
+    {
+        $facts = $this->scenario('print');
+
+        self::assertSame(['', ''], [$facts['early'], $facts['plain']], 'Nothing chosen, or not known yet: the whole list in its own order.');
+        // "big box" stands first by name, with both of its puzzles
+        self::assertSame([400, 400, [2, 120, 400, 399]], $facts['byName']);
+        self::assertSame([200, true], $facts['filtered']);
+        self::assertSame('none', $facts['nothing'], 'An empty list, not the whole one.');
+    }
+
     public function testAStreamThatSaysOnlyHowAPuzzleLooks(): void
     {
         $facts = $this->scenario('looks');

@@ -3,6 +3,7 @@ import { unpackRows } from './list_rows_data.js';
 import { inOrder, linesOf } from './list_rows.js';
 import { announce } from './live_region.js';
 import { fromKeyboard, welcomeRow } from './new_rows.js';
+import { ofThoseSaid } from './row_data.js';
 import { takeMenuLines } from './row_menu.js';
 import { ROWS_IN_A_STEP, RowsInSteps } from './rows_in_steps.js';
 import { RowsWindow } from './rows_window.js';
@@ -413,6 +414,17 @@ export class FarRows {
 
         if (this.known && (this.isBehind || this.records.has(look))) this.renewSoon();
 
+        // Its row in the page takes them itself (turbo-stream-actions.js)
+        if (action === 'set_data') {
+            const values = JSON.parse(stream.getAttribute('values'));
+
+            ids.map((id) => this.records.get(id)).filter((record) => record !== undefined).forEach((record) => {
+                record.data = { ...record.data, ...ofThoseSaid(record.data, values) };
+            });
+
+            return;
+        }
+
         const away = ids.map((id) => this.records.get(id)).filter((record) => record !== undefined && record.card === null);
 
         if (away.length === 0) return;
@@ -438,6 +450,11 @@ export class FarRows {
         return !this.list.sortsBoxesApart && members.every((record) => record !== undefined && !record.hidden);
     }
 
+    /** The puzzles that fit, in the order of the moment - those of a closed box too */
+    get fitting() {
+        return this.ordered.filter(({ puzzles, hidden }) => puzzles === undefined && !hidden).map(({ id }) => id);
+    }
+
     isHere(record) {
         return record.card !== null || this.shelf.has(record.id);
     }
@@ -460,11 +477,12 @@ export class FarRows {
         const together = new Set(boxes.filter((box) => this.isTogether(box)));
 
         this.together = together;
-        this.lines = linesOf(inOrder(
+        this.ordered = inOrder(
             this.rows().map((row) => ({ row, data: row.data, position: row.position })),
             boxes.map((box) => ({ row: box, puzzles: box.puzzles, name: box.name, isApart: !together.has(box) })),
             this.list.sortBy,
-        ), together);
+        );
+        this.lines = linesOf(this.ordered, together);
 
         const all = this.lines.flatMap(({ cards }) => cards);
         const shown = this.lines.slice(0, this.steps.limit).flatMap(({ cards }) => cards);

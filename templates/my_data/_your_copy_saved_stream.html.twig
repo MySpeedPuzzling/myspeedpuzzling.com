@@ -27,6 +27,10 @@
 
     {{ include('collections/_done_section_stream.html.twig', {collection_id: left_collection_id}, with_context = false) }}
 {% elseif not moved %}
+    {# What the search of the page finds (_puzzle_library_item.html.twig) #}
+    {% if over_its_page %}
+        <turbo-stream action="set_data" target="library-collection-{{ puzzle_id }}" values="{{ {comment: [comment]|search_lines}|json_encode }}"></turbo-stream>
+    {% endif %}
     <turbo-stream action="replace" target="collection-item-{{ item_id }}-comment">
         <template>{{ include('collections/_item_comment.html.twig', {item_id: item_id, comment: comment}, with_context = false) }}</template>
     </turbo-stream>

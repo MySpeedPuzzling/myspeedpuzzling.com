@@ -39,7 +39,11 @@ Two answers for a page that holds only some of a collection's rows (next part). 
 - **The list as data** (`collection_list_data`, `main_collection_list_data`): what the search, the filters and the orders read of
   every puzzle, a column per value, brands and artists once - about 55 bytes per puzzle on the way. `Services\CollectionListData`
   packs it, `assets/list_rows_data.js` unpacks it into objects with the names and values of a card's `dataset`, which is what
-  `list_rows.js` decides on. A comment, and who has a puzzle, are not in it.
+  `list_rows.js` decides on.
+- **The owner's search finds more:** their comments and the people a row names (lent to, borrowed from), because "Show all" and the
+  browser's own search found them. `data-comment` and `data-people` on the owner's rows, `comments` and `people` in the data (only of
+  the rows that have one; they come on top of the 55 bytes per puzzle, a comment has 500 characters at most) - for nobody else, also where their rows show the comment. A part of a row that is drawn anew brings its
+  words along: `<turbo-stream action="set_data">` (`assets/row_data.js`).
 - **Rows by their puzzles** (`collection_list_rows`, `main_collection_list_rows`, `?ids=` and `?boxes=`, at most 100 at once): the
   very rows of the page (`collections/_rows.html.twig` draws both) with the lines behind their ⋯. What is no longer on the list is
   left out.
@@ -85,6 +89,10 @@ words above the list are the same code as on a page with every row (`collection_
 - **One wait, not two:** a remembered order needs the list and then its first rows. Which rows stood first (or around the place Back
   returns to) is remembered on the device, for the last five lists, and they are asked for together with the list. Only a guess: the
   list decides, and what it wants besides is fetched. A word somebody typed is not remembered.
+- **Printing:** a browser does not wait for rows that are still to come. "Print the list" behind the collection's ⋯ (web only, only
+  where the page has not every row) opens `collection_print`: small rows with picture, name, brand, pieces and comment, some 45 to 50
+  on a sheet, two beside each other. The page posts the puzzles its search and filters leave, in its order; nothing chosen = the
+  whole list. A part of it says so under the name ("212 of 1593 puzzles"), else a sheet found later looks like all of them. Owner only, `private, no-store`, `noindex`. The page itself printed says where the whole list is.
 - **When something does not come:**
   - no connection, or the server fails: "This did not load. Try again" under the rows that are there; what was typed or chosen stays;
   - the collection is closed or not theirs any more, or somebody signed out: "This page is out of date. Load it again";

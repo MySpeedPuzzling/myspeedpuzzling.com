@@ -4350,12 +4350,15 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 - [ ] Walk the page in the iOS and Android apps (camera, photo, date field).
 
 ## Long lists (`docs/features/collections/bulk-actions.md`, `docs/design-system/action-lists.md` "In a long list", 2026-12-29)
-- [ ] Before it opens for everybody: a way to print the whole list - a browser does not wait for rows that are still to come
 - [ ] Then somebody else's collection, solved, unsolved, the wishlist
+- [ ] A big collection with VoiceOver on a real iPhone (a simulator has none): "Show all", then row by row past the rows that were in
+      the page, down and up. What a screen reader finds was checked: every row in its order, none left out
+- [ ] "Print the list" of a collection: "Lent to …" at the end of a puzzle's grey line (tells why a box is not on the shelf; the page does
+      not ask for loans today, so it costs new statements), and the chosen filters in words under the name (only the browser knows them)
+- [ ] Shelf labels page (`collections/labels.html.twig`): its "Print" is still square and red. Our round coral button as on "Print the
+      list", together with the square size switch and page numbers beside it
 - [ ] With it: right after a note was added in "Your copy" the row's "Remove from …" does not ask first, only after a reload
       (nothing is lost, the server refuses)
-- [ ] Before that list opens for everybody: the search finds the owner's own comments and the names of the people a puzzle is lent to, on the
-      owner's page only - after "Show all" the browser's own search finds them today
 - [ ] iPhone app, "Move to…" with three ticked puzzles: at the tap into the field the page behind scrolls by about 100 points and the
       window bounces once. Probably iOS itself; scrolling the page back while the keyboard is up was tried and dropped
       (`docs/features/mobile-apps/keyboard.md`). Try on the simulator.

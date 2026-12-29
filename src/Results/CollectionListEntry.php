@@ -19,6 +19,8 @@ readonly final class CollectionListEntry
         public null|string $brandName,
         // The barcodes as stored (`puzzle.ean`)
         public null|string $ean,
+        // Read for the owner alone, null also when there is none
+        public null|string $comment = null,
     ) {
     }
 }

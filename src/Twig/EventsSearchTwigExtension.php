@@ -38,6 +38,7 @@ final class EventsSearchTwigExtension extends AbstractExtension
     {
         return [
             new TwigFilter('search_fold', SearchText::fold(...)),
+            new TwigFilter('search_lines', SearchText::lines(...)),
         ];
     }
 

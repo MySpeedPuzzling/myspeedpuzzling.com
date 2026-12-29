@@ -114,6 +114,15 @@ use SpeedPuzzling\Web\Message\ChangeWhoSolvedResults;
 use SpeedPuzzling\Web\Message\CheckInParticipant;
 use SpeedPuzzling\Web\Message\CheckOnlineRoundFinishPhotos;
 use SpeedPuzzling\Web\Message\ChangeRegistrationPhone;
+use SpeedPuzzling\Web\Message\AddRegistrationQuestion;
+use SpeedPuzzling\Web\Message\ChangeRegistrationAnswers;
+use SpeedPuzzling\Web\Message\DeleteRegistrationQuestion;
+use SpeedPuzzling\Web\Message\EditRegistrationQuestion;
+use SpeedPuzzling\Web\Message\MoveRegistrationQuestion;
+use SpeedPuzzling\Web\Message\PutRegistrationQuestionAside;
+use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
+use SpeedPuzzling\Web\Value\RegistrationQuestionDraft;
+use SpeedPuzzling\Web\Value\RegistrationQuestionKind;
 use SpeedPuzzling\Web\Message\ChooseRegistrationRounds;
 use SpeedPuzzling\Web\Message\ChooseSolvingTimeRound;
 use SpeedPuzzling\Web\Message\ClaimEventResultSlot;
@@ -429,6 +438,13 @@ final class SerializedByLockMessagesTest extends TestCase
         // People choose their rounds: the last place of a round is given once
         self::assertSame($key, (new ChooseRegistrationRounds($competitionId, 'player', ['round']))->lockKey());
         self::assertSame($key, (new ChangeRegistrationPhone($competitionId, 'player', '012 345 678', ''))->lockKey());
+        // The organiser's own questions: ten at most are counted, and an answer never lands on a question being deleted
+        self::assertSame($key, (new ChangeRegistrationAnswers($competitionId, 'player', new RegistrationOwnAnswers(), new RegistrationOwnAnswers()))->lockKey());
+        self::assertSame($key, (new AddRegistrationQuestion($competitionId, Uuid::uuid7(), RegistrationQuestionKind::YesNo, new RegistrationQuestionDraft('Parking?')))->lockKey());
+        self::assertSame($key, (new EditRegistrationQuestion($competitionId, 'question', new RegistrationQuestionDraft('Parking?')))->lockKey());
+        self::assertSame($key, (new MoveRegistrationQuestion($competitionId, 'question', up: true))->lockKey());
+        self::assertSame($key, (new PutRegistrationQuestionAside($competitionId, 'question'))->lockKey());
+        self::assertSame($key, (new DeleteRegistrationQuestion($competitionId, 'question'))->lockKey());
         self::assertSame($key, (new ManageRoundRegistration($competitionId, $participantId, RoundRegistrationAction::MarkPaid))->lockKey());
         self::assertSame($key, (new MarkParticipantPaid($competitionId, $participantId))->lockKey());
         self::assertSame($key, (new UnmarkParticipantPaid($competitionId, $participantId))->lockKey());

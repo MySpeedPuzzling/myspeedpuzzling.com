@@ -10,6 +10,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionDivision;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
+use SpeedPuzzling\Web\Entity\CompetitionRegistrationAnswer;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\Player;
@@ -115,6 +116,40 @@ readonly final class ParticipantImportApplier
         }
 
         return $losing;
+    }
+
+    /**
+     * A person who goes on with another row of theirs takes their answers to the organiser's own questions along, as when they
+     * change rows themselves (CompetitionSelfJoin). Read before the rows change, for letting go of a player forgets the answers;
+     * given after it, so what the row's former person answered is not mistaken for theirs.
+     *
+     * @param array<string, CompetitionParticipant> $existing
+     *
+     * @return list<array{from: CompetitionParticipant, to: CompetitionParticipant, answers: array<CompetitionRegistrationAnswer>, there: array<CompetitionRegistrationAnswer>}>
+     */
+    private static function ownAnswersGoingAlong(ParticipantImportOperations $operations, array $existing): array
+    {
+        $along = [];
+
+        foreach ($operations->participants as $operation) {
+            $playerId = $operation['connectPlayerId'];
+            $to = $existing[$operation['key']] ?? null;
+
+            if ($to === null || $playerId === null || $to->player?->id->toString() === $playerId) {
+                continue;
+            }
+
+            foreach ($operations->participants as $other) {
+                $before = $existing[$other['key']] ?? null;
+                $leaves = $other['softDelete'] || ($other['disconnect'] ?? false) || ($other['connectPlayerId'] !== null && $other['connectPlayerId'] !== $playerId);
+
+                if ($before !== null && $leaves && $before->player?->id->toString() === $playerId) {
+                    $along[] = ['from' => $before, 'to' => $to, 'answers' => $before->ownRegistrationAnswers->toArray(), 'there' => $to->ownRegistrationAnswers->toArray()];
+                }
+            }
+        }
+
+        return $along;
     }
 
     /**
@@ -232,6 +267,8 @@ readonly final class ParticipantImportApplier
         $this->roundRegistrations->releaseOwnChoicesOf(array_values(array_filter($losing, static fn (CompetitionParticipant $participant): bool => isset($givesUpPaid[$participant->id->toString()]) === false)), placesKept: $placesInUse);
         $this->roundRegistrations->releaseOwnChoicesOf(array_values(array_filter($losing, static fn (CompetitionParticipant $participant): bool => isset($givesUpPaid[$participant->id->toString()]))), withPayments: true, placesKept: $placesInUse);
 
+        $ownAnswers = $competition->registrationHasOwnQuestions ? self::ownAnswersGoingAlong($operations, $existing) : [];
+
         foreach ($operations->participants as $operation) {
             if (str_starts_with($operation['key'], 'new:')) {
                 $participant = new CompetitionParticipant(
@@ -312,6 +349,15 @@ readonly final class ParticipantImportApplier
             }
 
             $participants[$operation['key']] = $participant;
+        }
+
+        foreach ($ownAnswers as $along) {
+            $along['to']->takeOwnAnswers($along['answers'], $along['there']);
+
+            // Removed with the link in place: nobody let go of it above
+            if ($along['from']->isDeleted()) {
+                $along['from']->forgetOwnAnswers();
+            }
         }
 
         /** @var array<string, CompetitionTeam> $newTeams key => team */

@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Query\GetCompetitionRounds;
 use SpeedPuzzling\Web\Repository\CompetitionAdvancementStepRepository;
 use SpeedPuzzling\Web\Repository\CompetitionStandingRepository;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
+use SpeedPuzzling\Web\Repository\CompetitionRegistrationQuestionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundDivisionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRegistrationRepository;
@@ -65,6 +66,7 @@ readonly final class MoveRoundToCompetitionHandler
         private LiveVideoRoomRepository $liveVideoRoomRepository,
         private CompetitionRoundRegistrationRepository $roundRegistrationRepository,
         private RoundRegistrations $roundRegistrations,
+        private CompetitionRegistrationQuestionRepository $registrationQuestionRepository,
     ) {
     }
 
@@ -160,6 +162,11 @@ readonly final class MoveRoundToCompetitionHandler
         // uses none - it has no entries to carry one (refused above)
         foreach ($this->roundDivisionRepository->ofRound($round) as $roundDivision) {
             $this->roundDivisionRepository->delete($roundDivision);
+        }
+
+        // ... and the questions of its registration that were about this round: with none left they ask nobody
+        foreach ($source->registrationHasOwnQuestions ? $this->registrationQuestionRepository->ofCompetition($source->id->toString()) : [] as $question) {
+            $question->forgetRound($round);
         }
 
         // ... and its live video studio, with the guests the target event has in it

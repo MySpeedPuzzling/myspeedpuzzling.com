@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Repository\GuestRegistrationRepository;
 use SpeedPuzzling\Web\Results\RoundChoicePlacement;
 use SpeedPuzzling\Web\Services\GuestRegistrationAccess;
 use SpeedPuzzling\Web\Services\GuestRegistrationMailer;
+use SpeedPuzzling\Web\Services\RegistrationOwnQuestions;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\GuestName;
@@ -49,6 +50,7 @@ readonly final class RequestGuestRegistrationHandler
         private GuestRegistrationMailer $mailer,
         private ClockInterface $clock,
         private RateLimiterFactoryInterface $guestRegistrationEmailLimiter,
+        private RegistrationOwnQuestions $ownQuestions,
     ) {
     }
 
@@ -95,7 +97,9 @@ readonly final class RequestGuestRegistrationHandler
             $divisionId = $plan->division?->id;
         }
 
-        RegistrationAnswersMissing::check($competition->registrationQuestions(), $message->answers);
+        $own = $this->ownQuestions->read($competition, $this->ownQuestions->askedOf($competition, $roundIds), $message->answers->ownAnswers);
+        RegistrationAnswersMissing::check($competition->registrationQuestions(), $message->answers, $own->refusals);
+        $answers = $competition->registrationQuestions()->asked($message->answers)->withOwnAnswers($own->answers);
 
         // Counted only now and never said: a refusal here would tell that somebody asked for this address before
         if ($this->guestRegistrationEmailLimiter->create($email)->consume()->isAccepted() === false) {
@@ -127,7 +131,7 @@ readonly final class RequestGuestRegistrationHandler
             }
 
             $registration->askAgain($name, $country, $message->locale, $roundIds, $divisionId, $now);
-            $registration->answer($competition->registrationQuestions()->asked($message->answers), $now);
+            $registration->answer($answers, $now);
             $this->mailer->sendConfirmation($registration);
 
             return;
@@ -138,7 +142,7 @@ readonly final class RequestGuestRegistrationHandler
         }
 
         $registration = new GuestRegistration(Uuid::uuid7(), $competition, $name, $country, $email, $message->locale, $roundIds, $divisionId, $now);
-        $registration->answer($competition->registrationQuestions()->asked($message->answers), $now);
+        $registration->answer($answers, $now);
         $this->guestRegistrationRepository->save($registration);
         $this->mailer->sendConfirmation($registration);
     }

@@ -3067,6 +3067,18 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       for a managed event - clients cannot tell registration happens on MSP. Additive field, e.g. `registrationManaged`
       plus the event page URL (no BC break); left unchanged in the port on purpose.
 
+## Own questions in the registration (`docs/features/competitions-management/registration.md` "Own questions")
+
+Built: tables, rules, messages. The privacy sentences and the privacy policy change before the first page asks anything.
+
+- [ ] The forms ask: with an account, at the choice of rounds, without an account; a refused form keeps every answer, also after the session ended
+- [ ] "Your answers": the person sees and changes them, with and without an account
+- [ ] The organiser's settings: add, change, order, put aside, delete; the last day for changes; "See the form as people see it"
+- [ ] The participants sheet, its export and the summary per question; an event without questions stays the same to the byte
+- [ ] "Put together" for pairs and teams from the names people gave
+- [ ] A named player gets a line in the bell with "This is not me"
+- [ ] One e-mail to people registered before a question was added, sent by the organiser
+
 ## Registration per round (`docs/features/competitions-management/registration.md` "Per round")
 
 - [ ] The participants export has no payment and no check-in per round, only the person's "paid" as a whole.

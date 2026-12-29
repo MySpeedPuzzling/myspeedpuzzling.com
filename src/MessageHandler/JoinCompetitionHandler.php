@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Services\CompetitionRegistrationMailer;
 use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
 use SpeedPuzzling\Web\Services\EventSpots;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantClaims;
+use SpeedPuzzling\Web\Services\RegistrationOwnQuestions;
 use SpeedPuzzling\Web\Value\ClaimOutcome;
 use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -51,6 +52,7 @@ readonly final class JoinCompetitionHandler
         private CompetitionSelfJoin $competitionSelfJoin,
         private ParticipantClaims $participantClaims,
         private MessageBusInterface $messageBus,
+        private RegistrationOwnQuestions $ownQuestions,
     ) {
     }
 
@@ -94,8 +96,11 @@ readonly final class JoinCompetitionHandler
             throw new RoundRegistrationRefused(RoundRegistrationRefusal::NoRound);
         }
 
+        $asked = $competition->registrationManaged ? $this->ownQuestions->askedOf($competition) : [];
+        $own = $this->ownQuestions->read($competition, $asked, $message->answers->ownAnswers);
+
         if ($competition->registrationManaged) {
-            RegistrationAnswersMissing::check($competition->registrationQuestions(), $message->answers);
+            RegistrationAnswersMissing::check($competition->registrationQuestions(), $message->answers, $own->refusals);
         }
 
         // A new spot of a managed event: decided before anything changes
@@ -107,6 +112,7 @@ readonly final class JoinCompetitionHandler
             // A registration made again after cancelling starts fresh - at the end of the waitlist, not paid
             $participant->register($spot->status, $this->clock->now());
             $participant->answerRegistration($competition->registrationQuestions()->asked($message->answers), $this->clock->now());
+            $this->ownQuestions->keep($participant, $asked, $own->answers, $this->clock->now());
             $this->registrationMailer->send($participant, $spot->email(), $spot->waitlistPosition);
         }
 

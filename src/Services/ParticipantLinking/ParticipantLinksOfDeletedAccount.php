@@ -70,6 +70,27 @@ SQL,
             ['p' => $playerId],
         );
 
+        // What they answered to an organiser's own questions, while the rows still say whose they are - from an organiser's row
+        // too. And their name where somebody else picked them: it came from this profile. An answer that named nobody else and
+        // says nothing more goes as well - no answer is no row
+        $conn->executeStatement(
+            'DELETE FROM competition_registration_answer WHERE participant_id IN (SELECT id FROM competition_participant WHERE player_id = :p)',
+            ['p' => $playerId],
+        );
+        $conn->executeStatement(
+            <<<SQL
+DELETE FROM competition_registration_answer answer
+WHERE answer.id IN (SELECT named.answer_id FROM competition_registration_named_puzzler named WHERE named.player_id = :p)
+    AND answer.text IS NULL
+    AND NOT EXISTS (
+        SELECT 1 FROM competition_registration_named_puzzler other
+        WHERE other.answer_id = answer.id AND other.player_id IS DISTINCT FROM :p
+    )
+SQL,
+            ['p' => $playerId],
+        );
+        $conn->executeStatement('DELETE FROM competition_registration_named_puzzler WHERE player_id = :p', ['p' => $playerId]);
+
         $holdsOfficialData = OfficialResultsGuard::sqlParticipantHoldsOfficialData('cp');
 
         /** @var list<string> $erasedIds */

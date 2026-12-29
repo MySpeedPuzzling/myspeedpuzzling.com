@@ -87,7 +87,7 @@ SQL,
     }
 
     /**
-     * Numbers at an event that lost its date, by the rule of GetGuestRegistrationsWithoutEventDate - of everybody, with an
+     * Numbers, and answers to the organiser's own questions, at an event that lost its date, by the rule of GetGuestRegistrationsWithoutEventDate - of everybody, with an
      * account too. A row without the moment of its registration counts from its connection, else from its own beginning.
      *
      * @return list<string> participant ids
@@ -105,7 +105,10 @@ LEFT JOIN LATERAL (
     FROM competition_round cr
     WHERE cr.competition_id = c.id
 ) rounds ON TRUE
-WHERE cp.phone IS NOT NULL
+WHERE (
+        cp.phone IS NOT NULL
+        OR (c.registration_has_own_questions AND EXISTS (SELECT 1 FROM competition_registration_answer answer WHERE answer.participant_id = cp.id))
+    )
     AND c.date_from IS NULL
     AND c.date_to IS NULL
     AND COALESCE(cp.registered_at, cp.connected_at, uuid_extract_timestamp(cp.id) AT TIME ZONE 'UTC', '-infinity') < CAST(:now AS timestamp) - CAST(:months AS integer) * INTERVAL '1 month'

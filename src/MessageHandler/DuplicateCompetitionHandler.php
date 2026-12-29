@@ -28,6 +28,7 @@ use SpeedPuzzling\Web\Repository\CompetitionDisplayRepository;
 use SpeedPuzzling\Web\Repository\CompetitionDivisionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionAdvancementStepRepository;
 use SpeedPuzzling\Web\Repository\CompetitionPageSectionRepository;
+use SpeedPuzzling\Web\Repository\CompetitionRegistrationQuestionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundDivisionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
@@ -94,6 +95,7 @@ readonly final class DuplicateCompetitionHandler
         private OnlineStageSettingsRepository $onlineStageSettingsRepository,
         private LoungeDays $loungeDays,
         private OnlineLoungeRepository $onlineLoungeRepository,
+        private CompetitionRegistrationQuestionRepository $registrationQuestionRepository,
     ) {
     }
 
@@ -166,6 +168,7 @@ readonly final class DuplicateCompetitionHandler
         $copy->changeRegistrationByRound($source->registrationByRound, $source->registrationDivisionQuestion);
         $copy->changeRegistrationWithoutAccount($source->registrationWithoutAccount);
         $copy->changeRegistrationQuestions($source->registrationQuestions());
+        $copy->changeRegistrationAnswersUntil($shift->apply($source->registrationAnswersUntil));
 
         if ($source->registrationTimezone !== null) {
             $copy->changeRegistrationSettings(
@@ -201,6 +204,7 @@ readonly final class DuplicateCompetitionHandler
             }
         }
 
+        $this->copyRegistrationQuestions($source, $copy, $roundIdMap, $now);
         $this->copyPageSections($source, $copy, $now);
         $this->copySlides($source, $copy, $now, $actor);
         $this->copyStageSwitches($source, $copy, $now, $actor);
@@ -232,6 +236,36 @@ readonly final class DuplicateCompetitionHandler
             }
 
             $copy->maintainers->add($member);
+        }
+    }
+
+    /**
+     * The organiser's own questions of the registration (registration.md "Own questions") that are asked, in the copies of
+     * their rounds - never the ones put aside, nor any answer
+     *
+     * @param array<string, string> $roundIdMap source round id => its copy's id
+     */
+    private function copyRegistrationQuestions(Competition $source, Competition $copy, array $roundIdMap, DateTimeImmutable $now): void
+    {
+        if ($source->registrationHasOwnQuestions === false) {
+            return;
+        }
+
+        foreach ($this->registrationQuestionRepository->ofCompetition($source->id->toString()) as $question) {
+            if ($question->isAside()) {
+                continue;
+            }
+
+            $rounds = [];
+
+            foreach ($question->question()->roundIds as $roundId) {
+                if (isset($roundIdMap[$roundId])) {
+                    $rounds[] = $this->roundRepository->get($roundIdMap[$roundId]);
+                }
+            }
+
+            $this->registrationQuestionRepository->save($question->copyTo(Uuid::uuid7(), $copy, $rounds, $now));
+            $copy->changeHasOwnRegistrationQuestions(true);
         }
     }
 

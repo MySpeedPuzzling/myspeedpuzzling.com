@@ -126,7 +126,7 @@ readonly final class JoinOnlineRoundHandler
 
         // Over, and still open to whoever solves it offline (venue-parts.md §7)
         if (OnlineJoinWindow::isOpen($onlineRound, $now) === false && $this->advanceSolving->takesJoinersAfterTheRound($onlineRound) === false) {
-            throw new OnlineJoinRefused(OnlineJoinRefusal::JoiningClosed);
+            throw new OnlineJoinRefused(OnlineJoinWindow::refusalOf($onlineRound, $now));
         }
 
         $round = $onlineRound->round;

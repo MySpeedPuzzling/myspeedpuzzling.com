@@ -10,8 +10,10 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\OnlineAdvanceRun;
 use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRefused;
+use SpeedPuzzling\Web\Exceptions\OnlineJoinRefused;
 use SpeedPuzzling\Web\Message\DropAdvanceRun;
 use SpeedPuzzling\Web\Message\EnableOnlineJoin;
+use SpeedPuzzling\Web\Message\JoinOnlineRound;
 use SpeedPuzzling\Web\Message\PruneOnlineMedia;
 use SpeedPuzzling\Web\Message\ReleaseAdvanceRuns;
 use SpeedPuzzling\Web\MessageHandler\PruneOnlineMediaHandler;
@@ -26,9 +28,11 @@ use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
+use SpeedPuzzling\Web\Value\OnlineJoinRefusal;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\ReceivedStamp;
 
@@ -89,7 +93,7 @@ final class SolveAfterTheRoundTest extends WebTestCase
         self::assertNull($this->problem());
         $this->scene->roundRan(9 * self::DAY);
         self::assertSame(OnlineAdvanceRefused::WINDOW_OVER, $this->problem());
-        self::assertNull($this->card());
+        self::assertSame('over', $this->card()['status'] ?? null, 'their page says that the round is over');
     }
 
     public function testWithoutTheDaysNothingOpensAfterTheRound(): void
@@ -124,6 +128,8 @@ final class SolveAfterTheRoundTest extends WebTestCase
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         self::assertSame(OnlineAdvanceRefused::HAS_RESULT, $this->problem());
         self::assertNull($this->card());
+        $this->scene->roundRan(9 * self::DAY);
+        self::assertNull($this->card(), 'they missed nothing: their page thanks them as ever');
     }
 
     /**
@@ -196,6 +202,7 @@ final class SolveAfterTheRoundTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
         $list = $this->browser->request('GET', '/en/online-rounds/' . AdvanceRunScene::ROUND . '/advance');
         self::assertCount(1, $list->filter('#advance-run-' . $run->id->toString() . ' [data-advance-after]'));
+        self::assertStringContainsString('A result becomes official when you accept it.', $list->filter('[data-advance-hosts]')->text());
         $check = $this->browser->request('GET', '/en/online-rounds/' . AdvanceRunScene::ROUND . '/advance/' . $run->id->toString());
         self::assertResponseIsSuccessful();
         self::assertCount(0, $check->filter('[data-advance-refuse-warning]'));
@@ -219,12 +226,16 @@ final class SolveAfterTheRoundTest extends WebTestCase
         $this->scene->allow(OnlineAdvanceAccess::Chosen, afterDays: 7);
         $page = $this->browser->request('GET', '/en/join/' . $token);
         self::assertCount(0, $page->filter('[data-join-offline]'), 'whom the hosts choose is nobody else\'s matter');
+        $this->scene->roundRan(5);
+        self::assertStringContainsString('The round has started', $this->browser->request('GET', '/en/join/' . $token)->filter('[data-online-join-state="joining_closed"]')->text());
         $this->scene->roundRan(61);
-        self::assertCount(1, $this->browser->request('GET', '/en/join/' . $token)->filter('[data-online-join-state="joining_closed"]'));
+        self::assertCount(1, $this->browser->request('GET', '/en/join/' . $token)->filter('[data-online-join-state="round_over"]'));
 
         $this->scene->allow(afterDays: 7);
         $this->scene->roundRan(9 * self::DAY);
-        self::assertCount(1, $this->browser->request('GET', '/en/join/' . $token)->filter('[data-online-join-state="joining_closed"]'), 'the days have passed');
+        $page = $this->browser->request('GET', '/en/join/' . $token)->filter('[data-online-join-state="round_over"]');
+        self::assertStringContainsString('This round is over', $page->text(), 'the days have passed');
+        self::assertStringNotContainsString('has started', $page->text());
 
         $this->scene->roundRan(61);
         $page = $this->browser->request('GET', '/en/join/' . $token);
@@ -235,7 +246,73 @@ final class SolveAfterTheRoundTest extends WebTestCase
         self::assertResponseStatusCodeSame(303);
         $joined = $this->database->fetchOne("SELECT id FROM competition_participant WHERE competition_id = :id AND player_id = :player", ['id' => AdvanceRunScene::COMPETITION, 'player' => PlayerFixture::PLAYER_WITH_FAVORITES]);
         self::assertIsString($joined);
-        self::assertSame(['open', true], [$this->card($joined)['status'] ?? null, $this->card($joined)['after'] ?? null]);
+        $card = $this->card($joined);
+        self::assertSame(['open', true], [$card['status'] ?? null, $card['after'] ?? null]);
+        $until = $card['until'] ?? '';
+        self::assertNotSame('', $until);
+
+        // "You're in!" names the last day beside the round's own past one; the day after it only says that the round is over
+        $line = $this->browser->request('GET', '/en/join/' . $token)->filter('[data-joined-offline]');
+        self::assertSame('Solve it offline until ' . $until . '. You have one try.', trim($line->text()));
+        $this->scene->roundRan(9 * self::DAY);
+        self::assertSame(['over', null], [$this->card($joined)['status'] ?? null, $this->card($joined)['until'] ?? null]);
+        self::assertSame('This round is over', trim($this->browser->request('GET', '/en/join/' . $token)->filter('[data-joined-offline]')->text()));
+    }
+
+    /**
+     * Registration closed the evening before, the link opened after the round: the page offers nothing, and an old open page
+     * that still sends its form is refused - by the page, and by the handler on its own
+     */
+    public function testAClosedRegistrationStaysClosedAfterTheRound(): void
+    {
+        $this->scene->allow(afterDays: 7);
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $bus->dispatch(new EnableOnlineJoin(AdvanceRunScene::COMPETITION));
+        $this->scene->roundRan(61);
+        $closes = function (string $change): void {
+            $this->database->executeStatement(
+                'UPDATE competition SET registration_managed = true, registration_opens_at = NULL, registration_closes_at = :at WHERE id = :id',
+                ['at' => TestClock::now()->modify($change)->format('Y-m-d H:i:s'), 'id' => AdvanceRunScene::COMPETITION],
+            );
+            self::getContainer()->get(EntityManagerInterface::class)->clear();
+        };
+        $token = $this->database->fetchOne('SELECT online_join_token FROM competition WHERE id = :id', ['id' => AdvanceRunScene::COMPETITION]);
+        self::assertIsString($token);
+        $people = fn (): mixed => $this->database->fetchOne('SELECT COUNT(*) FROM competition_participant WHERE competition_id = :id', ['id' => AdvanceRunScene::COMPETITION]);
+        $before = $people();
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+
+        $closes('+1 hour');
+        self::assertCount(1, $this->browser->request('GET', '/en/join/' . $token)->filter('[data-join-offline="after"]'), 'still open: the offer stands');
+
+        $closes('-1 day');
+        self::assertCount(1, $this->browser->request('GET', '/en/join/' . $token)->filter('[data-online-join-state="round_over"]'));
+        $this->browser->request('POST', '/en/join/' . $token, ['_token' => 'csrf-token', 'action' => 'join', 'round' => AdvanceRunScene::ROUND, 'country' => 'cz', 'email' => '']);
+        self::assertResponseStatusCodeSame(422);
+
+        try {
+            $bus->dispatch(new JoinOnlineRound(
+                competitionId: AdvanceRunScene::COMPETITION,
+                roundId: AdvanceRunScene::ROUND,
+                joinToken: $token,
+                playerId: PlayerFixture::PLAYER_WITH_FAVORITES,
+                joinerName: null,
+                country: 'cz',
+                members: [],
+                teamName: null,
+                email: null,
+                knownParticipantToken: null,
+                locale: 'en',
+            ));
+            self::fail('The handler let somebody in after the registration had closed');
+        } catch (HandlerFailedException $failed) {
+            $refused = $failed->getPrevious();
+        } catch (OnlineJoinRefused $refused) {
+        }
+
+        self::assertInstanceOf(OnlineJoinRefused::class, $refused);
+        self::assertSame(OnlineJoinRefusal::RegistrationClosed, $refused->refusal);
+        self::assertSame($before, $people());
     }
 
     public function testTheHostsSetTheDays(): void
@@ -252,15 +329,22 @@ final class SolveAfterTheRoundTest extends WebTestCase
         self::assertSame(7, $days());
         $settings = $this->browser->request('GET', '/en/online-rounds/' . AdvanceRunScene::ROUND . '/settings');
         self::assertSame('7', $settings->filter('#advance-after')->attr('value'));
-        self::assertStringContainsString('Also 7 days after the round', $settings->filter('#setting-advance')->text());
+        self::assertMatchesRegularExpression('/Also 7 days after the round, until \d{1,2} \w+ \d{4}/', $settings->filter('#setting-advance')->text());
 
         foreach (['-1', '61', 'x'] as $wrong) {
             $save($wrong);
             self::assertSame(7, $days(), $wrong);
         }
 
+        // The round's row of the join link: closed for the round, open to whoever solves it offline
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new EnableOnlineJoin(AdvanceRunScene::COMPETITION));
+        $this->scene->roundRan(61);
+        $row = fn (): string => $this->browser->request('GET', '/en/online-rounds/' . AdvanceRunScene::ROUND . '/settings')->filter('#setting-join-round .mng-setting-value')->text();
+        self::assertStringContainsString('Whoever wants to solve it offline can still join until', $row());
+
         $save('');
         self::assertSame(0, $days());
+        self::assertStringNotContainsString('offline', $row());
     }
 
     private function problem(): null|string
@@ -273,7 +357,7 @@ final class SolveAfterTheRoundTest extends WebTestCase
     }
 
     /**
-     * @return null|array{round: string, name: string, status: string, url: string, after: bool}
+     * @return null|array{round: string, name: string, status: string, url: string, after: bool, until: null|string}
      */
     private function card(string $participantId = AdvanceRunScene::PERSON): null|array
     {

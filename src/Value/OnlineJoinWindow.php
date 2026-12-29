@@ -33,4 +33,13 @@ final class OnlineJoinWindow
             OnlineJoinCloses::RoundEnd => $clock->hasEnded() === false,
         };
     }
+
+    /**
+     * What a round whose clock allows no joining any more says: it is over (for everybody, the extra time too), or it has only
+     * started
+     */
+    public static function refusalOf(OnlineRound $onlineRound, DateTimeImmutable $now): OnlineJoinRefusal
+    {
+        return RoundClock::ofOnlineRound($onlineRound, $now)->isOverForEverybody() ? OnlineJoinRefusal::RoundOver : OnlineJoinRefusal::JoiningClosed;
+    }
 }

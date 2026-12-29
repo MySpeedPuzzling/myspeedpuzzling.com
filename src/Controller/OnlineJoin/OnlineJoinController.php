@@ -416,20 +416,26 @@ final class OnlineJoinController extends AbstractController
     }
 
     /**
-     * Why nothing (or not this round) can be joined: a round that is offered but whose clock moved on = joining closed,
-     * else no round is open on the link
+     * Why nothing (or not this round) can be joined: a round that is offered but whose clock moved on = joining closed, or
+     * over once all of them are; else no round is open on the link
      *
      * @param list<OnlineRound> $onlineRounds
      */
     private function closedReason(array $onlineRounds, null|string $roundId, \DateTimeImmutable $now): OnlineJoinRefusal
     {
+        $reason = OnlineJoinRefusal::RoundNotOpen;
+
         foreach ($onlineRounds as $onlineRound) {
             if ($onlineRound->joinOpen && ($roundId === null || $roundId === '' || $onlineRound->round->id->toString() === $roundId) && OnlineJoinWindow::clockAllows($onlineRound, $now) === false) {
-                return OnlineJoinRefusal::JoiningClosed;
+                $reason = OnlineJoinWindow::refusalOf($onlineRound, $now);
+
+                if ($reason === OnlineJoinRefusal::JoiningClosed) {
+                    return $reason;
+                }
             }
         }
 
-        return OnlineJoinRefusal::RoundNotOpen;
+        return $reason;
     }
 
     /**

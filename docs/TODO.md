@@ -361,6 +361,8 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
 - [ ] Two devices of one solve: no pairing code as in the live round (the second one opens the same personal link and shows the clock and Done)
 - [ ] A reminder for a recording that was never sent (today: the hosts see "Not sent", the person sees it on their page)
 - [ ] The hosts' list refreshes by reload only
+- [ ] The join page names no puzzle, also not where a round is only open to whoever solves it offline: show its name when it is public and no other round keeps the same puzzle secret
+- [ ] After 28 February 2027: the results desk's orange "1 time missing" while somebody may still solve the round offline (its days after the round run) - it is not missing yet
 - [ ] Czech on the competition pages: the older ones say "vy" (`online_rounds`, `online_join`, `online_devices`, `online_venue`, most of `compete`), the newer ones "ty" (`online_advance`, `online_profile`, `online_timelapse`) - Jan picks one form, then one pass over all of them (German is "Sie", French "vous" everywhere there since 2026-12-20)
 - [ ] Who solved a round in advance has only the chat in the lounge while their link is about that round: no microphone (no camera anyway until the round has ended, §7 "The camera") (`LiveVideoKeys::mayBeInTheHall()` asks for an entry of the round). Letting them in means a hall key without an entry - decide with the first organiser who asks
 - [ ] `AdvanceCards` reads fresh with every state of a personal link: the shared-cache helper of #1053 belongs there if it ever shows up in the traces
@@ -2787,6 +2789,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] Event results page: an imported team keeps its sheet team name after members claim it (name badge + claimed
       members + '+N'), read from event_imported_result.name with fallback to puzzling_team.name; backfill rows with no
       stored name. Promised to Sarah (MSP #544, follow-up F257).
+- [ ] Registration: an optional phone number field and a short part that says who gets a person's data, with room for the
+      organiser's own text. Promised to an organiser (MSP #809, follow-up F419).
 - [ ] Events page: visible 'Organizers' entry to the organizations directory, organizations as first results in the
       events search, organizer name on one-time event rows. Promised to Sarah (MSP #544, follow-up F258).
 - [x] Filter results and collection puzzles by the player's own fields and tags (My fields), e.g. to count puzzles

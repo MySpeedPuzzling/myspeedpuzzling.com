@@ -3729,7 +3729,13 @@ advance" everywhere; what a person or a host reads is now "offline", because it 
 - **The join link** (`OnlineJoinController`, `JoinOnlineRoundHandler`; only with "Everybody in this round" and as long as somebody
   may still start): before the round one quiet line under the button; after it the form with "This round is over. You can still
   solve it offline … until …" in the place of "Joining has closed". Who joins then is entered in the round like anybody, so an
-  entry without a result stays on the desk when they never solve it. A managed registration that has closed stays closed.
+  entry without a result stays on the desk when they never solve it. A managed registration that has closed stays closed: the
+  page offers nothing, the handler refuses a form sent past it (`registration_closed`) - without a closing time it closes at the
+  end of the event's last day. After the last day the link says "This round is over" (`round_over`; "The round has started"
+  only while it runs). The round's row of the join link in the settings says until when it still takes offline solvers.
+- **The last day is named** wherever a person comes back to: the card of the personal page, "You're in!" of a late joiner, the
+  hosts' setting. The day after, whoever never began reads "This round is over" there (`AdvanceCards`: `over`,
+  `AdvanceSolving::hasMissedTheDaysAfter()`), not "Thank you!".
 - **Nothing is secret any more**, so the page does not ask for it, and an accepted result is official at once. The puzzle and the
   results may be public when somebody starts: that is what the hosts choose with the days, the card says so.
 - **The hosts** see "After the round" on such a recording in the same lists. "Let them solve it live" is not offered

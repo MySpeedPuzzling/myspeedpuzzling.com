@@ -35,6 +35,11 @@
             {% if joined.waitlisted %}
                 <p>{{ 'online_join.joined.waitlisted_line'|trans }}</p>
             {% elseif joined.competeUrl is not null %}
+                {% if joined.offlineUntil is not null %}
+                    <p data-joined-offline="open">{{ 'online_join.joined.offline'|trans({'%date%': joined.offlineUntil}) }}</p>
+                {% elseif joined.isOfflineOver %}
+                    <p data-joined-offline="over">{{ 'online_join.state.round_over.title'|trans }}</p>
+                {% endif %}
                 <p class="mb-3">{{ 'online_join.joined.link_intro'|trans }}</p>
                 <a href="{{ joined.competeUrl }}" class="btn btn-primary online-join-submit" data-turbo="false" data-joined-open>
                     <i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'online_join.joined.open'|trans }}

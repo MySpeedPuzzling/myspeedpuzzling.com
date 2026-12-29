@@ -4774,3 +4774,13 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
 .compete[data-solved-in-advance='1'] [data-compete-screen='not_entered'] {
     display: none;
 }
+
+// The round is over and may still be solved offline: its card is what counts, nobody is thanked for a round they have not
+// solved or offered to keep its result. What the page says of this very phone's taps and pictures stays
+.compete[data-still-to-solve='1'] .compete-screen--after {
+    > .compete-title,
+    > [data-compete-show='afterVerifying'],
+    > .compete-sign-in {
+        display: none;
+    }
+}

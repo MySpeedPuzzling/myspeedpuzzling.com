@@ -1,6 +1,7 @@
 {#
     "Can be solved offline" on a round's Online timing settings (venue-parts.md §7): off, or who may, from which day,
-    how many and for how many days after the round. Variables: round, online_round, csrf, address (null: no private address).
+    how many and for how many days after the round. Variables: round, online_round, csrf, address (null: no private address),
+    last_day (null: not after the round, or nobody knows yet when it is).
 #}
 {% set key = 'online_advance.settings.' %}
 {% set access = online_round.advanceAccess.value %}
@@ -17,7 +18,9 @@
                 {% set from = online_round.advanceFrom %}
                 {% set line = access == 'off' ? [] : [
                     from is not null ? (key ~ 'from_line')|trans({'%date%': from|events_date('yMMMMd')}) : null,
-                    online_round.advanceAfterDays > 0 ? (key ~ 'after_line')|trans({'%count%': online_round.advanceAfterDays}) : null,
+                    online_round.advanceAfterDays == 0 ? null : (last_day is null
+                        ? (key ~ 'after_line')|trans({'%count%': online_round.advanceAfterDays})
+                        : (key ~ 'after_until')|trans({'%after%': (key ~ 'after_line')|trans({'%count%': online_round.advanceAfterDays}), '%date%': last_day|events_date('yMMMMd')})),
                 ]|filter(one => one is not null) %}
                 {% embed 'organizer/_edit_row.html.twig' with {old_end: true, id: 'setting-advance', title: (key ~ 'who')|trans, value: ('online_advance.access.' ~ access)|trans, text: line is empty ? null : line|join(' · ')} %}
                     {% block panel %}

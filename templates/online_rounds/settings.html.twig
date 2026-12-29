@@ -87,7 +87,7 @@
     {% endif %}
 
     {% if online_round is not null and availability.isAvailable %}
-        {{ include('online_advance/_settings_card.html.twig', {round: round, online_round: online_round, csrf: csrf_token(csrf_token_id), address: advance_address, recording_possible: advance_recording_possible}, with_context: false) }}
+        {{ include('online_advance/_settings_card.html.twig', {round: round, online_round: online_round, csrf: csrf_token(csrf_token_id), address: advance_address, recording_possible: advance_recording_possible, last_day: advance_last_day}, with_context: false) }}
     {% endif %}
 
     {% if join_link is not null %}

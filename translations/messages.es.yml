@@ -12527,6 +12527,7 @@ online_rounds:
         offered_round_end: "Se ofrece hasta que termine la ronda"
         closed_at_start: "La inscripción se cerró al empezar la ronda"
         closed_round_end: "La inscripción se cerró al terminar la ronda"
+        offline_until: "Quien quiera hacerla offline todavía puede unirse hasta el %date%"
         closes: "Las inscripciones se cierran"
         closes_at_start: "Al empezar la ronda"
         closes_round_end: "Al terminar la ronda (se admiten inscripciones tardías)"
@@ -23459,6 +23460,9 @@ online_join:
         joining_closed:
             title: "Las inscripciones están cerradas"
             line: "La ronda ya ha empezado, así que las inscripciones están cerradas. Si crees que deberías estar, pregunta al organizador."
+        round_over:
+            title: "Esta ronda ha terminado"
+            line: "Las inscripciones están cerradas."
         round_full:
             title: "Esta ronda está completa"
             line: "No quedan plazas en esta ronda. Inscríbete en la página del evento para entrar en su lista de espera, o pregunta al organizador."
@@ -23477,6 +23481,7 @@ online_join:
     sign_in: "Iniciar sesión con MySpeedPuzzling"
     joined:
         title: "¡Ya estás dentro!"
+        offline: "Puedes hacer la ronda offline hasta el %date%. Tienes un intento."
         waitlisted_title: "Estás en la lista de espera"
         waitlisted_line: "El evento está completo ahora mismo. El organizador te avisará cuando se abra una plaza; entonces recibirás tu enlace personal."
         link_intro: "Este es tu enlace personal a la competición. Ábrelo en el dispositivo con el que vas a armar el puzzle."
@@ -26477,11 +26482,12 @@ online_advance:
         no_recording: "Para hacerla offline hacen falta la cámara sobre el puzzle y las grabaciones en timelapse. Esta ronda todavía no se puede hacer offline."
         who: "Quién puede"
         from: "Desde qué día"
-        from_help: "Vacío = desde ahora. Termina cuando empieza la ronda."
+        from_help: "Vacío = desde ahora hasta que empiece la ronda."
         from_line: "Desde el %date% hasta que empiece la ronda"
         after: "También después de la ronda, cuántos días"
         after_help: "Vacío = no después de la ronda. Se cierra solo. Para entonces el puzzle y los resultados pueden ser públicos. Quien participó en directo no puede hacerla otra vez."
         after_line: "{1}También %count% día después de la ronda|[0,Inf[También %count% días después de la ronda"
+        after_until: "%after%, hasta el %date%"
         limit: "Cuántos pueden empezar"
         limit_help: "Solo para la dirección privada y para todos: tú revisas cada grabación. Vacío = sin límite."
         people: "Las personas que has elegido"
@@ -26498,7 +26504,7 @@ online_advance:
     card:
         title: "Haz %round% offline"
         open: "Puedes hacer esta ronda hasta que empiece. Tienes un intento."
-        open_after: "La ronda ha terminado, pero todavía puedes hacerla offline. Tienes un intento."
+        open_after: "La ronda ha terminado, pero todavía puedes hacerla offline hasta el %date%. Tienes un intento."
         open_button: "Hacerla offline"
         going: "Tu reloj está en marcha."
         going_button: "Volver al reloj"
@@ -26643,6 +26649,7 @@ online_advance:
     hosts:
         title: "Hechas offline"
         intro: "Solo los organizadores ven esta página. Los resultados pasan a ser oficiales cuando la ronda ha terminado."
+        intro_after: "Solo los organizadores ven esta página. Un resultado pasa a ser oficial cuando lo aceptas."
         not_run_title: "Esta ronda no se hizo el día previsto"
         not_run: "Si se ha aplazado, cambia su fecha. Si no, las grabaciones se borrarán a partir del %date%."
         who_may: "Quién puede: %who%"

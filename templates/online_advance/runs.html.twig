@@ -20,7 +20,7 @@
     {{ include('event_manage/_round_head.html.twig', {competition: {id: competition_id, isOnline: true}, round_id: round_id, current: 'online'}, with_context: false) }}
 
     <section class="mng-section">
-        {{ include('organizer/_section_head.html.twig', {title: page_title, help: 'online_advance.hosts.intro'|trans}, with_context: false) }}
+        {{ include('organizer/_section_head.html.twig', {title: page_title, help: (has_ended ? 'online_advance.hosts.intro_after' : 'online_advance.hosts.intro')|trans}, with_context: false) }}
         {% if not recording_possible %}
             {{ include('organizer/_notice.html.twig', {tone: 'attention', title: 'online_advance.settings.no_recording'|trans, attr: 'data-advance-no-recording'}, with_context: false) }}
         {% endif %}

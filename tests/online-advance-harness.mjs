@@ -52,7 +52,7 @@ function panelOn(cards, options = {}) {
     }
 
     const panel = createAdvancePanel({ fetch: async () => ({ ok: false, status: 500 }), page: null, every: () => 1, stop: () => {}, ...options });
-    panel.mount(mount, { t: (key, params = {}) => `${key}${params.round ? `:${params.round}` : ''}` });
+    panel.mount(mount, { t: (key, params = {}) => `${key}${params.round ? `:${params.round}` : ''}${params.date ? `:${params.date}` : ''}` });
 
     return { panel, mount, page };
 }
@@ -165,14 +165,26 @@ const scenarios = {
     },
 
     async 'after the round the card has its own words'() {
-        const card = { round: 'r1', name: 'Round 1', url: '/compete/x/advance/1', status: 'open', after: true };
-        const { panel, mount } = panelOn([card], { fetch: async () => ({ ok: true, status: 200, json: async () => ({ cards: [{ ...card, status: 'accepted' }] }) }) });
+        const card = { round: 'r1', name: 'Round 1', url: '/compete/x/advance/1', status: 'open', after: true, until: '4 January 2027' };
+        const { panel, mount, page } = panelOn([card], { fetch: async () => ({ ok: true, status: 200, json: async () => ({ cards: [{ ...card, status: 'accepted' }] }) }) });
         panel.update({ round: { id: 'r1' } });
+        assert.equal(page.attributes['data-still-to-solve'], '1', 'no thanks for a round not solved yet');
         const shown = () => mount.children.map((box) => box.children[1].textContent);
-        assert.deepEqual(shown(), ['advance_open_after']);
+        assert.deepEqual(shown(), ['advance_open_after:4 January 2027']);
         await settled();
         panel.update({ round: { id: 'r1' }, solvedInAdvance: true });
         assert.deepEqual(shown(), ['advance_solved_text_after', 'advance_accepted_after']);
+        assert.equal(page.attributes['data-still-to-solve'], undefined);
+        panel.unmount();
+    },
+
+    async 'the days after the round have passed: said of the page\'s own round, with nothing to open'() {
+        const card = { round: 'r1', name: 'Round 1', url: '/compete/x/advance/1', status: 'over', after: false, until: null };
+        const { panel, mount, page } = panelOn([card, { ...card, round: 'r2' }], { fetch: async () => ({ ok: false, status: 500 }) });
+        panel.update({ round: { id: 'r1' } });
+        assert.deepEqual(mount.children.map((box) => box.children.map((node) => node.textContent)), [['advance_over_title', 'advance_over']]);
+        assert.equal(page.attributes['data-still-to-solve'], '1', 'no thanks for a round not solved');
+        await settled();
         panel.unmount();
     },
 

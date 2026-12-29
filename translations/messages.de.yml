@@ -12527,6 +12527,7 @@ online_rounds:
         offered_round_end: "Angeboten bis zum Ende der Runde"
         closed_at_start: "Anmeldung seit dem Start der Runde geschlossen"
         closed_round_end: "Anmeldung seit dem Ende der Runde geschlossen"
+        offline_until: "Wer sie offline puzzeln möchte, kann noch bis %date% teilnehmen"
         closes: "Anmeldeschluss"
         closes_at_start: "Mit dem Start der Runde"
         closes_round_end: "Mit dem Ende der Runde (Nachzügler willkommen)"
@@ -23456,6 +23457,9 @@ online_join:
         joining_closed:
             title: "Die Anmeldung ist geschlossen"
             line: "Die Runde hat begonnen, daher ist die Anmeldung geschlossen. Wenn du meinst, dass du dabei sein solltest, frag den Veranstalter."
+        round_over:
+            title: "Diese Runde ist vorbei"
+            line: "Die Anmeldung ist geschlossen."
         round_full:
             title: "Diese Runde ist voll"
             line: "In dieser Runde ist kein Platz mehr frei. Melde dich auf der Veranstaltungsseite an, um auf die Warteliste zu kommen, oder frage den Veranstalter."
@@ -23474,6 +23478,7 @@ online_join:
     sign_in: "Mit MySpeedPuzzling anmelden"
     joined:
         title: "Du bist dabei!"
+        offline: "Du kannst die Runde bis %date% offline puzzeln. Du hast einen Versuch."
         waitlisted_title: "Du stehst auf der Warteliste"
         waitlisted_line: "Die Veranstaltung ist gerade voll. Der Veranstalter meldet sich, sobald ein Platz frei wird – dann bekommst du deinen persönlichen Link."
         link_intro: "Das ist dein persönlicher Link zum Wettbewerb. Öffne ihn auf dem Gerät, mit dem du puzzelst."
@@ -26474,11 +26479,12 @@ online_advance:
         no_recording: "Offline puzzeln braucht die Kamera über dem Puzzle und Zeitraffer-Aufnahmen. Diese Runde kann noch nicht offline gepuzzelt werden."
         who: "Wer darf"
         from: "Ab welchem Tag"
-        from_help: "Leer = ab jetzt. Es endet mit dem Start der Runde."
+        from_help: "Leer = ab jetzt, bis die Runde startet."
         from_line: "Ab %date% bis zum Start der Runde"
         after: "Auch nach der Runde, wie viele Tage"
         after_help: "Leer = nicht nach der Runde. Es schließt von selbst. Das Puzzle und die Ergebnisse können dann schon öffentlich sein. Wer live dabei war, kann nicht noch einmal puzzeln."
         after_line: "{1}Auch %count% Tag nach der Runde|[0,Inf[Auch %count% Tage nach der Runde"
+        after_until: "%after%, bis %date%"
         limit: "Wie viele dürfen starten"
         limit_help: "Nur für die private Adresse und für alle: Du prüfst jede Aufnahme selbst. Leer = kein Limit."
         people: "Die Leute, die du ausgewählt hast"
@@ -26495,7 +26501,7 @@ online_advance:
     card:
         title: "%round% offline puzzeln"
         open: "Du kannst diese Runde puzzeln, bis sie startet. Du hast einen Versuch."
-        open_after: "Die Runde ist vorbei, aber du kannst sie noch offline puzzeln. Du hast einen Versuch."
+        open_after: "Die Runde ist vorbei, aber du kannst sie noch bis %date% offline puzzeln. Du hast einen Versuch."
         open_button: "Offline puzzeln"
         going: "Deine Uhr läuft."
         going_button: "Zurück zur Uhr"
@@ -26640,6 +26646,7 @@ online_advance:
     hosts:
         title: "Offline gepuzzelt"
         intro: "Nur die Veranstalter sehen diese Seite. Die Ergebnisse werden nach dem Ende der Runde offiziell."
+        intro_after: "Nur die Veranstalter sehen diese Seite. Ein Ergebnis wird offiziell, sobald du es annimmst."
         not_run_title: "Diese Runde hat am geplanten Tag nicht stattgefunden"
         not_run: "Wurde sie verschoben, ändere ihr Datum. Sonst werden die Aufnahmen ab dem %date% gelöscht."
         who_may: "Wer darf: %who%"

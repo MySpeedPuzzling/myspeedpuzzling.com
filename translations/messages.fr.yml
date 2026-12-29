@@ -12522,6 +12522,7 @@ online_rounds:
         offered_round_end: "Proposée jusqu'à la fin de la manche"
         closed_at_start: "Inscriptions closes depuis le départ de la manche"
         closed_round_end: "Inscriptions closes depuis la fin de la manche"
+        offline_until: "Pour la faire hors ligne, on peut encore s'inscrire jusqu'au %date%"
         closes: "Fin des inscriptions"
         closes_at_start: "Au départ de la manche"
         closes_round_end: "À la fin de la manche (retardataires bienvenus)"
@@ -23452,6 +23453,9 @@ online_join:
         joining_closed:
             title: "Les inscriptions sont closes"
             line: "La manche a commencé, les inscriptions sont donc closes. Si vous pensez devoir y être, demandez à l'organisateur."
+        round_over:
+            title: "Cette manche est terminée"
+            line: "Les inscriptions sont closes."
         round_full:
             title: "Cette manche est complète"
             line: "Il ne reste plus de place dans cette manche. Inscrivez-vous sur la page de l'événement pour rejoindre sa liste d'attente, ou adressez-vous à l'organisateur."
@@ -23470,6 +23474,7 @@ online_join:
     sign_in: "Se connecter avec MySpeedPuzzling"
     joined:
         title: "Vous êtes inscrit(e) !"
+        offline: "Vous pouvez faire la manche hors ligne jusqu'au %date%. Vous avez un seul essai."
         waitlisted_title: "Vous êtes en liste d'attente"
         waitlisted_line: "L'événement est complet pour le moment. L'organisateur vous préviendra quand une place se libérera – vous recevrez alors votre lien personnel."
         link_intro: "Voici votre lien personnel vers la compétition. Ouvrez-le sur l'appareil avec lequel vous ferez le puzzle."
@@ -26470,11 +26475,12 @@ online_advance:
         no_recording: "Pour faire une manche hors ligne, il faut la caméra sur le puzzle et les enregistrements en timelapse. Cette manche ne peut pas encore être faite hors ligne."
         who: "Qui peut"
         from: "À partir de quel jour"
-        from_help: "Vide = dès maintenant. Cela s'arrête au début de la manche."
+        from_help: "Vide = dès maintenant, jusqu'au début de la manche."
         from_line: "Du %date% jusqu'au début de la manche"
         after: "Aussi après la manche, pendant combien de jours"
         after_help: "Vide = pas après la manche. Cela se ferme tout seul. Le puzzle et les résultats peuvent alors être publics. Qui a participé en direct ne peut pas la refaire."
         after_line: "{1}Aussi %count% jour après la manche|[0,Inf[Aussi %count% jours après la manche"
+        after_until: "%after%, jusqu'au %date%"
         limit: "Combien peuvent commencer"
         limit_help: "Seulement pour l'adresse privée et pour tout le monde : vous vérifiez vous-même chaque enregistrement. Vide = sans limite."
         people: "Les personnes que vous avez choisies"
@@ -26491,7 +26497,7 @@ online_advance:
     card:
         title: "Faire %round% hors ligne"
         open: "Vous pouvez faire cette manche jusqu'à ce qu'elle commence. Vous avez un seul essai."
-        open_after: "La manche est terminée, mais vous pouvez encore la faire hors ligne. Vous avez un seul essai."
+        open_after: "La manche est terminée, mais vous pouvez encore la faire hors ligne jusqu'au %date%. Vous avez un seul essai."
         open_button: "Faire hors ligne"
         going: "Votre chronomètre tourne."
         going_button: "Retour au chronomètre"
@@ -26636,6 +26642,7 @@ online_advance:
     hosts:
         title: "Faites hors ligne"
         intro: "Seuls les organisateurs voient cette page. Les résultats deviennent officiels une fois la manche terminée."
+        intro_after: "Seuls les organisateurs voient cette page. Un résultat devient officiel quand vous l'acceptez."
         not_run_title: "Cette manche n'a pas eu lieu le jour prévu"
         not_run: "Si elle a été reportée, changez sa date. Sinon, les enregistrements seront supprimés à partir du %date%."
         who_may: "Qui peut : %who%"

@@ -12770,6 +12770,7 @@ online_rounds:
         offered_round_end: "Offered until the round ends"
         closed_at_start: "Joining closed when the round started"
         closed_round_end: "Joining closed when the round ended"
+        offline_until: "Whoever wants to solve it offline can still join until %date%"
         closes: "Joining closes"
         closes_at_start: "When the round starts"
         closes_round_end: "When the round ends (late joiners welcome)"
@@ -23714,6 +23715,9 @@ online_join:
         joining_closed:
             title: "Joining has closed"
             line: "The round has started, so joining is closed. Ask the organiser if you think you should be in."
+        round_over:
+            title: "This round is over"
+            line: "Joining has closed."
         round_full:
             title: "This round is full"
             line: "No spot is left in this round. Register on the event page to join its waitlist, or ask the organiser."
@@ -23732,6 +23736,7 @@ online_join:
     sign_in: "Sign in with MySpeedPuzzling"
     joined:
         title: "You're in!"
+        offline: "Solve it offline until %date%. You have one try."
         waitlisted_title: "You're on the waitlist"
         waitlisted_line: "The event is full right now. The organiser will let you know when a spot opens - your personal link comes then."
         link_intro: "This is your personal link to the competition. Open it on the device you'll puzzle with."
@@ -26736,11 +26741,12 @@ online_advance:
         no_recording: "Solving offline needs the camera on the puzzle and time-lapse recordings. This round cannot be solved offline yet."
         who: "Who may"
         from: "From which day"
-        from_help: "Empty = from now on. It stops when the round starts."
+        from_help: "Empty = from now on, until the round starts."
         from_line: "From %date% until the round starts"
         after: "Also after the round, for how many days"
         after_help: "Empty = not after the round. It closes by itself. The puzzle and the results may be public by then. Whoever took part live cannot solve it again."
         after_line: "{1}Also %count% day after the round|[0,Inf[Also %count% days after the round"
+        after_until: "%after%, until %date%"
         limit: "How many may start"
         limit_help: "Only for the private address and for everybody: you check every recording yourself. Empty = no limit."
         people: "The people you chose"
@@ -26757,7 +26763,7 @@ online_advance:
     card:
         title: "Solve %round% offline"
         open: "You can solve this round until it starts. You have one try."
-        open_after: "The round is over, but you can still solve it offline. You have one try."
+        open_after: "The round is over, but you can still solve it offline until %date%. You have one try."
         open_button: "Solve offline"
         going: "Your clock is running."
         going_button: "Back to the clock"
@@ -26902,6 +26908,7 @@ online_advance:
     hosts:
         title: "Solved offline"
         intro: "Only the hosts see this page. The results become official after the round has ended."
+        intro_after: "Only the hosts see this page. A result becomes official when you accept it."
         not_run_title: "This round has not run on its planned day"
         not_run: "If it was put off, change its date. Otherwise the recordings are deleted from %date%."
         who_may: "Who may: %who%"

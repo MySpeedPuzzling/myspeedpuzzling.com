@@ -142,6 +142,18 @@ readonly final class AdvanceSolving
     }
 
     /**
+     * They might have solved it on one of the days after the round and never began - whoever was in the round or has a result of
+     * it missed nothing
+     */
+    public function hasMissedTheDaysAfter(OnlineRound $onlineRound, CompetitionParticipant $participant): bool
+    {
+        return AdvanceWindow::of($onlineRound, $this->clock->now())->isOver
+            && $this->isAllowed($onlineRound, $participant)
+            && $this->runOf($onlineRound->round->id->toString(), $participant)?->startedAtMs === null
+            && $this->whatTheyHaveOf($onlineRound, $participant) === null;
+    }
+
+    /**
      * Their page and its requests answer: open for them, or only too late - whoever the hosts let solve it reads that the round
      * has begun (problem()), not that nothing is there. No card leads here any more (AdvanceCards).
      */

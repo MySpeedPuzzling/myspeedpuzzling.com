@@ -586,7 +586,7 @@ timers and navigator injected); the controller only calls it.
   checks: CSRF, name, e-mail shape, Turnstile (guests only, action `online_join`), then the limiters (`online_join_ip`
   30/10 min, `online_join_event` 1000/10 min, `online_join_email` 5/h) - a mistake never spends the Turnstile token.
   Success = 303 to `?joined=<round>`; a refusal of the form = 422 with the mistake by its field; a refusal of the state
-  (link off, round closed, registration closed) = 422 state page. Native: an ordinary page, in
+  (link off, round closed, round over, registration closed) = 422 state page. Native: an ordinary page, in
   `NO_PULL_TO_REFRESH_EXACT_ROUTES`, no `#[NotInNativeApp]`.
 - **The cookie:** `msp_join` (`OnlineJoinCookie`) = a **guest** joiner's personal-link token (never a signed-in player's:
   a shared computer must not hand their link to the next person), set only for the join page's path

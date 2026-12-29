@@ -12526,6 +12526,7 @@ online_rounds:
         offered_round_end: "Nabízí se do konce kola"
         closed_at_start: "Přihlašování skončilo startem kola"
         closed_round_end: "Přihlašování skončilo s koncem kola"
+        offline_until: "Kdo ho chce složit offline, se ještě může přihlásit do %date%"
         closes: "Přihlašování končí"
         closes_at_start: "Se startem kola"
         closes_round_end: "S koncem kola (pozdní příchozí vítáni)"
@@ -23456,6 +23457,9 @@ online_join:
         joining_closed:
             title: "Přihlašování skončilo"
             line: "Kolo už začalo, takže přihlašování je uzavřené. Pokud si myslíš, že v něm máš být, zeptej se organizátora."
+        round_over:
+            title: "Tohle kolo už skončilo"
+            line: "Přihlašování je uzavřené."
         round_full:
             title: "Tohle kolo je plné"
             line: "V kole už není volné místo. Na čekací listinu se dostaneš registrací na stránce události, nebo se zeptej organizátora."
@@ -23474,6 +23478,7 @@ online_join:
     sign_in: "Přihlásit se přes MySpeedPuzzling"
     joined:
         title: "Přihlášení je hotové!"
+        offline: "Kolo můžeš složit offline do %date%. Máš jeden pokus."
         waitlisted_title: "Jsi na čekací listině"
         waitlisted_line: "Akce je teď plná. Až se uvolní místo, organizátor ti dá vědět - osobní odkaz dostaneš potom."
         link_intro: "Toto je tvůj osobní odkaz do soutěže. Otevři ho na zařízení, na kterém budeš skládat."
@@ -26474,11 +26479,12 @@ online_advance:
         no_recording: "Skládání offline potřebuje kameru nad puzzlemi a časosběrné záznamy. Tohle kolo zatím offline složit nejde."
         who: "Kdo může"
         from: "Od kterého dne"
-        from_help: "Prázdné = od teď. Končí to se startem kola."
+        from_help: "Prázdné = od teď do startu kola."
         from_line: "Od %date% do startu kola"
         after: "I po kole, kolik dní"
         after_help: "Prázdné = po kole už ne. Zavře se to samo. Puzzle i výsledky už v té době můžou být veřejné. Kdo se účastnil živě, znovu skládat nemůže."
-        after_line: "{1}I %count% den po kole|[2,4]I %count% dny po kole|[5,Inf[I %count% dní po kole"
+        after_line: "{1}I %count% den po kole|[2,4]I %count% dny po kole|[0,Inf[I %count% dní po kole"
+        after_until: "%after%, do %date%"
         limit: "Kolik lidí může začít"
         limit_help: "Jen pro soukromou adresu a pro všechny: každý záznam kontroluješ sám(a). Prázdné = bez omezení."
         people: "Lidé, které jsi vybral(a)"
@@ -26495,7 +26501,7 @@ online_advance:
     card:
         title: "Slož %round% offline"
         open: "Tohle kolo můžeš složit, dokud nezačne. Máš jeden pokus."
-        open_after: "Kolo už skončilo, ale pořád ho můžeš složit offline. Máš jeden pokus."
+        open_after: "Kolo už skončilo, ale offline ho ještě můžeš složit do %date%. Máš jeden pokus."
         open_button: "Složit offline"
         going: "Hodiny ti běží."
         going_button: "Zpět k hodinám"
@@ -26640,6 +26646,7 @@ online_advance:
     hosts:
         title: "Složeno offline"
         intro: "Tuhle stránku vidí jen pořadatelé. Výsledky se stanou oficiálními po konci kola."
+        intro_after: "Tuhle stránku vidí jen pořadatelé. Výsledek se stane oficiálním, jakmile ho uznáš."
         not_run_title: "Kolo v plánovaný den neproběhlo"
         not_run: "Jestli se odložilo, změň jeho datum. Jinak se záznamy od %date% začnou mazat."
         who_may: "Kdo může: %who%"

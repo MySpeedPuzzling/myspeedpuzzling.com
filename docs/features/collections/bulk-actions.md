@@ -65,9 +65,11 @@ Guard: `WholeSelectionArrivesTest`, whose bodies go through PHP's own reading - 
   (`MultiscanEligibility`) and named in the modal; dispatches the multiscan's `LendPuzzlesToPlayer`. The lent badge
   changes every card, so the answer closes the modal and refreshes the page (`<turbo-stream action="refresh">`) with
   the message as a flash.
-- **Write**: `MovePuzzlesToCollection` / `CopyPuzzlesToCollection` / `RemovePuzzlesFromCollection` - two statements
-  (`CollectionItemRepository::findByCollectionPlayerAndPuzzles()`: the selection's source items with their puzzles,
-  then which of them the target holds), changes in memory, one flush. Each answers a `SelectedPuzzlesOutcome`
+- **Write**: `MovePuzzlesToCollection` / `CopyPuzzlesToCollection` / `RemovePuzzlesFromCollection` - the items are
+  read with two statements (`CollectionItemRepository::findByCollectionPlayerAndPuzzles()`: the selection's source items
+  with their puzzles, then which of them the target holds), changed in memory, one flush. The writing grows with the
+  selection: one statement per puzzle for Move and Remove, several for Copy, where every new item is an event of its own
+  (`PuzzleAddedToCollection`). Each answers a `SelectedPuzzlesOutcome`
   (changed / already there / skipped) read from the `HandledStamp`.
   - Move: `CollectionItem::moveTo()`; an item whose puzzle the target holds only leaves the source.
   - Copy: a new item with the source item's added date and comment; skips puzzles the target holds and secret

@@ -50,13 +50,15 @@ final class WholeSelectionArrivesTest extends WebTestCase
         $here = '/en/collections/' . self::FROM . '/selected/';
 
         // The ones that ask or let choose first: what they carry on is what will be changed
-        foreach ([
+        $addresses = [
             $here . 'move', $here . 'copy', $here . 'remove',
             '/en/my-lists/wishlist/selected/add-to-collection', '/en/my-lists/wishlist/selected/remove',
             '/en/my-lists/sell-swap/selected/remove', '/en/my-lists/sell-swap/selected/sold',
             '/en/my-lists/unsolved/selected/add-to-collection', '/en/my-lists/unsolved/selected/remove',
             '/en/my-lists/lend-borrow/selected/return',
-        ] as $address) {
+        ];
+
+        foreach ($addresses as $address) {
             $window = $browser->request('POST', $address, self::body(['_token' => 'csrf-token', PuzzleSelection::FIELD => implode(',', $ids)]), server: self::FRAME);
 
             self::assertResponseIsSuccessful($address);
@@ -74,12 +76,14 @@ final class WholeSelectionArrivesTest extends WebTestCase
         $tooMany = implode(',', array_map(self::id(...), range(1, PuzzleSelection::MAX_PUZZLES + 1)));
         $here = '/en/collections/' . self::FROM . '/selected/';
 
-        foreach ([
+        $addresses = [
             $here . 'move', $here . 'copy', $here . 'remove', $here . 'lend', $here . 'set-field', $here . 'mark-solved',
             '/en/my-lists/wishlist/selected/add-to-collection', '/en/my-lists/sell-swap/selected/reserve',
             '/en/my-lists/unsolved/selected/lend', '/en/my-lists/unsolved/selected/mark-solved', '/en/my-lists/lend-borrow/selected/return',
             '/en/selected-puzzles/add-to-event', '/en/borrow-requests/ask',
-        ] as $address) {
+        ];
+
+        foreach ($addresses as $address) {
             $window = $browser->request('POST', $address, self::body(['_token' => 'csrf-token', 'confirm' => '1', PuzzleSelection::FIELD => $tooMany]), server: self::FRAME);
 
             self::assertResponseStatusCodeSame(422, $address);

@@ -19,7 +19,8 @@ use SpeedPuzzling\Web\Value\RoundStopwatchStatus;
  * NEVER_RAN_DAYS, for a host who releases by hand.
  *
  * A solve begun after the round ("Also after the round") proves nothing about the round's day: its days count from the end of
- * its own - the sending or its time limit, whichever came last - so the hosts still find the pictures of the last day.
+ * its own - the sending (as the consent says), its time limit when it was never sent - so the hosts still find the pictures
+ * of the last day.
  *
  * One page in the prune's order (created, id) after its cursor - PruneOnlineMediaHandler puts it among the live ones.
  */
@@ -64,7 +65,7 @@ CROSS JOIN LATERAL (
 CROSS JOIN LATERAL (
     SELECT CASE
         WHEN r.stopwatch_started_at IS NOT NULL AND COALESCE(TO_TIMESTAMP(run.started_at_ms / 1000.0) AT TIME ZONE 'UTC', run.created_at) >= round_ended.ended_at
-        THEN GREATEST(round_ended.ended_at, run.created_at, run.sent_at, TO_TIMESTAMP(run.ends_at_ms / 1000.0) AT TIME ZONE 'UTC')
+        THEN GREATEST(round_ended.ended_at, run.created_at, COALESCE(run.sent_at, TO_TIMESTAMP(run.ends_at_ms / 1000.0) AT TIME ZONE 'UTC'))
         ELSE round_ended.ended_at
     END AS ended_at
 ) round_end

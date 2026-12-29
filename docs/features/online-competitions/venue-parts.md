@@ -3734,7 +3734,7 @@ advance" everywhere; what a person or a host reads is now "offline", because it 
   results may be public when somebody starts: that is what the hosts choose with the days, the card says so.
 - **The hosts** see "After the round" on such a recording in the same lists. "Let them solve it live" is not offered
   (`DropAdvanceRunHandler` refuses it), nor the warning that they cannot be in the live round.
-- **The pictures' days count from the end of the solve** (the sending or its time limit, whichever is later), not from the round's
+- **The pictures' days count from the end of the solve** (the sending, or its time limit when it was never sent), not from the round's
   end (`GetAdvanceMediaPastRetention`): one sent on the last day would lose them before a host has looked. Consent and privacy
   text say so.
 

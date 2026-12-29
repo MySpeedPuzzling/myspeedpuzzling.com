@@ -95,6 +95,19 @@ The slowest test shard grew from ~100 s (early October) to ~980 s (December) whi
   (PR #820's run). Runners vary: one main run had a shard whose same classes ran 1.6-1.9x slower. How to keep it
   that way when writing tests: `.claude/rules/testing.md` (make broad tests cheap - never cut what they catch).
 
+## The competing page measured by a browser (`compete-layout.yml`)
+
+A workflow of its own, for pull requests only and never part of the deploy. It runs when the page's templates, styles,
+translations or the check itself change (any change of `messages.*.yml` counts: a filter cannot look inside a file).
+
+- `compete page rendered` (our image, Postgres): `CompetePageLayoutTest` writes the page in 6 languages to `var/compete-layout/`.
+- `compete page measured` (a plain runner, its own Chrome): `tests/compete-layout.mjs` puts the page into every state of a run on 10
+  screen sizes and fails when Finished is not whole on the first screen, moves, or something covers the clock or the hosts' row.
+
+Two jobs, because our image has no browser. The same on a computer: `bin/worktree phpunit
+tests/Controller/Compete/CompetePageLayoutTest.php && node tests/compete-layout.mjs` (built styles needed; pictures of every
+state with `LAYOUT_PICTURES=<folder>`).
+
 ## PHPStan and PHPCS (measured 2026-10-04)
 
 Measured side by side on the runners (throwaway workflow on `ci/static-analysis-speed`):

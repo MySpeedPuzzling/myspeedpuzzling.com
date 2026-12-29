@@ -264,6 +264,7 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
 - **It closes by itself** in the transaction that leaves nothing to do: an edit, a split (it stays with the box that keeps the
   address), a merge = `already_applied`; the box undone = `box_gone`; taken back = `withdrawn`. The daily
   `myspeedpuzzling:close-outdated-puzzle-requests` checks them too, without a warning: after a reveal nobody else does.
+  A suggestion a merge closed stays closed when that merge is reverted.
 - **Secret puzzles:** one that is secret cannot be added (404, for its organisers 409), one inside the box that "does not belong" gets
   the answer of any puzzle that is not in the box. While the box or the suggestion holds a secret one, nobody decides it and
   nothing closes it. The number is never compared aloud then: "the box says 5 already" would tell there is one more.

@@ -58,7 +58,7 @@
     {% if in > 0 %}
         <div class="d-flex my-2 rounded-1 overflow-hidden" style="height: .625rem; gap: 2px; width: {{ (in / max(most, in) * 100)|round(1) }}%" aria-hidden="true">
             {% for part in [{value: split.new, color: 'other'}, {value: split.renewals, color: 'ink'}, {value: split.once, color: 'rest'}] %}
-                {% if part.value > 0 %}<span style="flex: {{ part.value }} 0 0; background: var(--chart-{{ part.color }})"></span>{% endif %}
+                {% if part.value > 0 %}<span class="chart-key-{{ part.color }}" style="flex: {{ part.value }} 0 0"></span>{% endif %}
             {% endfor %}
         </div>
     {% endif %}
@@ -67,7 +67,7 @@
 {# One part of the revenue: its square in the bar's colour, how many, the amount #}
 {% macro part(key, name, count, detail, amount, color) %}
     <li class="d-flex align-items-baseline gap-2 py-1" data-part="{{ key }}">
-        <span class="flex-shrink-0" style="width: .625rem; height: .625rem; border-radius: 2px{% if color %}; background: var(--chart-{{ color }}){% endif %}" aria-hidden="true"></span>
+        <span class="flex-shrink-0{{ color ? ' chart-key-' ~ color }}" style="width: .625rem; height: .625rem; border-radius: 2px" aria-hidden="true"></span>
         <span class="flex-grow-1">
             <span class="fw-semibold">{{ name }}</span> <span class="text-muted">{{ count }}</span>
             {% if detail %}<span class="d-block fs-xs text-muted">{{ detail }}</span>{% endif %}

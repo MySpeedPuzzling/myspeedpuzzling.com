@@ -912,12 +912,14 @@ const scenarios = {
 
         try {
             const followed = [];
+            const placed = [];
             let loud = new Set();
             const microphone = { isMuted: false, track: { mediaStreamTrack: { id: 'mic-nora' } } };
             const controller = Object.assign(Object.create(OnlineStageController.prototype), {
                 state: { guests: [{ participantId: 'NORA', muted: false }], me: { video: 'h:anna' } },
                 people: { person: (video) => (video === 'p:nora' ? { name: 'Nora' } : null), host: () => null, onChange: () => () => {} },
                 list: [{ kind: 'participant', identity: 'p:nora', microphone }],
+                previewTarget: { after: (node) => placed.push(node) },
                 hostTiles: new Map(),
                 voiceActivity: { follow: (list) => followed.push(list.map(({ key }) => key)), speaking: () => loud },
                 t: (key) => key,
@@ -938,6 +940,7 @@ const scenarios = {
             assert.equal(pills()[0].classList.contains('is-speaking'), false);
             controller.drawHeard([]);
             assert.equal(controller.heardRow.element.hidden, true);
+            assert.deepEqual(placed, [controller.heardRow.element], 'under the picture, placed once');
         } finally {
             globalThis.document = doc;
         }

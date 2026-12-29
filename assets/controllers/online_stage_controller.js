@@ -1763,13 +1763,18 @@ export default class extends Controller {
         }
 
         patchChildren(this.previewTilesBox, layout.tiles.map((tile) => this.hostTile(tile.video)));
-        patchChildren(this.previewTarget, [this.previewBox, this.previewTilesBox, this.heardRow.element]);
+        patchChildren(this.previewTarget, [this.previewBox, this.previewTilesBox]);
         this.drawHostTiles();
     }
 
     /** The guests everybody hears and nobody sees: the phones' small pills with their names (stage_heard.js) */
     drawHeard(heard) {
-        this.heardRow ??= createHeardRow(document, { block: 'online-stage', muted: this.t('host_muted') });
+        if (this.heardRow === undefined) {
+            this.heardRow = createHeardRow(document, { block: 'online-stage', muted: this.t('host_muted') });
+            // Under the picture, outside what scrolls: never over it, never out of sight
+            this.previewTarget.after(this.heardRow.element);
+        }
+
         this.heardNow = heard;
 
         if (heard.length > 0) {

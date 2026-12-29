@@ -104,8 +104,7 @@ export function renderLivePreview(host, layout) {
     }
 
     host.previewTarget.classList.add('is-live');
-    // The hosts' preview names who is only heard (its drawHeard()); the program page shows what its director shows
-    patchChildren(host.previewTarget, [host.liveBox, ...(host.heardRow ? [host.heardRow.element] : [])]);
+    patchChildren(host.previewTarget, [host.liveBox]);
     host.drawHostTiles();
 }
 

@@ -2139,12 +2139,12 @@ $online-danger: #b92740;
     object-fit: cover;
 }
 
-// The guests everybody hears and nobody sees (stage_heard.js), as the phones name them - in reach at the box's lower edge
-// also when what it shows is higher than the box
+// The guests everybody hears and nobody sees (stage_heard.js), as the phones name them: on the box's own dark ground
+.online-stage-preview-box:has(> .online-stage__heard:not([hidden])) {
+    background: #1b2130;
+}
+
 .online-stage__heard {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
@@ -2165,10 +2165,14 @@ $online-danger: #b92740;
     padding: 0.125rem 0.5rem;
     border: 2px solid transparent;
     border-radius: 999px;
-    background: #fff;
-    color: #2b3445;
+    background: #2a3142;
+    color: #fff;
     font-size: 0.8125rem;
     font-weight: 600;
+
+    .bi::before {
+        vertical-align: 0;
+    }
 }
 
 .online-stage__heard-person.is-speaking {

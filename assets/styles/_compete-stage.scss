@@ -349,11 +349,15 @@
     padding: 0.2rem 0.6rem;
     border: 2px solid transparent;
     border-radius: 999px;
-    background: var(--compete-surface);
-    box-shadow: 0 1px 4px rgba(17, 21, 29, 0.25);
+    // On the card, not on a picture as the caption: the page's own ground makes the pill in light and dark
+    background: var(--compete-bg);
     color: var(--compete-text);
     font-size: 0.875rem;
     font-weight: 600;
+
+    .bi::before {
+        vertical-align: 0;
+    }
 
     &.is-speaking {
         border-color: var(--compete-ok);

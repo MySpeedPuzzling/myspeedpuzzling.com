@@ -105,6 +105,7 @@ const inPage = async (run, ...args) => {
 
 async function paint({ screen = 'running', camera = true, puzzle = true, clock = '12:34', limit = 60, hosts = 'none', banner = null, name = 'Ida' }) {
     const { clockText, shortClock } = await import('/assets/online/compete_flow.js');
+    const { chooseTranslation } = await import('/assets/translation_choice.js');
     const root = document.querySelector('.compete');
     const texts = JSON.parse(root.dataset.competeTextsValue);
     const show = (part, on) => root.querySelectorAll(`[data-compete-show="${part}"]`).forEach((node) => { node.hidden = !on; });
@@ -133,13 +134,16 @@ async function paint({ screen = 'running', camera = true, puzzle = true, clock =
     show('extraTime', extra);
     field('statusCamera', camera ? texts.status_camera_ok : '');
     field('statusConnection', hosts === 'offline' || banner === 'offline' ? texts.status_offline : texts.status_online);
-    field('videoStatus', texts.video_status_live);
+    // The head's fullest and emptiest form: photos on their way, the video that a simple timer joins only when asked
+    field('statusPending', camera && banner !== 'reload' ? fill(chooseTranslation(texts.status_pending.message, 12, texts.status_pending.locale), { count: '12' }) : '');
+    field('videoStatus', camera || !['none', 'hear'].includes(hosts) ? texts.video_status_live : '');
     show('keepOpen', true);
 
     show('wakeTap', banner === 'reload');
     show('wakeTapStart', false);
     show('wakeTapTimeUp', true);
     show('offline', hosts === 'offline' || banner === 'offline');
+    show('videoRetry', hosts === 'lost');
     show('cameraAlert', banner === 'camera');
     show('clockAlert', banner === 'clock');
 
@@ -166,6 +170,13 @@ function measure() {
 
         return { top, bottom, left, right, height };
     };
+    // How many lines the words stand in
+    const lines = (selector) => {
+        const words = document.createRange();
+        words.selectNodeContents(document.querySelector(selector));
+
+        return new Set([...words.getClientRects()].map(({ top }) => Math.round(top))).size;
+    };
     const running = '[data-compete-screen="running"]';
     const cut = [...document.querySelectorAll(`${running} .compete-hosts *`)]
         .filter((node) => node.childElementCount === 0 && node.getClientRects().length > 0 && (node.scrollWidth > node.clientWidth + 1 || node.scrollHeight > node.clientHeight + 2) && getComputedStyle(node).display !== 'inline')
@@ -180,11 +191,14 @@ function measure() {
         row: rect(`${running} .compete-hosts`),
         help: rect(`${running} .compete-hosts__help`),
         off: rect(`${running} .compete-hosts__switch`),
-        banner: rect('.compete-banner--wake'),
+        asked: lines('.compete-banner--wake [data-compete-show="wakeTapTimeUp"]'),
         banners: Math.max(0, ...[...document.querySelectorAll('.compete-banner')].filter((node) => node.getClientRects().length > 0).map((node) => node.getBoundingClientRect().bottom)),
         font: document.fonts.check('16px Rubik') && getComputedStyle(root).fontFamily.includes('Rubik'),
         camera: rect('.compete-camera'),
         cut,
+        // The bar's words: only the photos to send may be cut
+        head: [...document.querySelectorAll('.compete-status-camera, .compete-status-connection, .compete-video-status, .compete-video-retry')]
+            .filter((node) => node.getClientRects().length > 0 && (node.scrollWidth > node.clientWidth + 1 || node.getBoundingClientRect().bottom > document.querySelector('.compete-bar').getBoundingClientRect().bottom)).map((node) => node.textContent),
     };
 }
 
@@ -295,8 +309,8 @@ try {
                         }
 
                         // "Tap here" is short: one line, on the narrowest phones two
-                        if (banner === 'reload' && at.banner.height > (width < 360 ? 80 : 60)) {
-                            problems.push(`${state}: the banner is ${px(at.banner.height)} px high`);
+                        if (banner === 'reload' && at.asked > (width < 360 ? 2 : 1)) {
+                            problems.push(`${state}: "Tap here" stands in ${at.asked} lines`);
                         }
 
                         // A banner never covers the clock, "?" or "Sound off"
@@ -310,6 +324,10 @@ try {
 
                         if (at.page > at.width) {
                             problems.push(`${state}: the page is ${at.page} px wide`);
+                        }
+
+                        if (at.head.length > 0) {
+                            problems.push(`${state}: cut in the head: ${at.head.join(' / ')}`);
                         }
 
                         if (at.cut.length > 0) {

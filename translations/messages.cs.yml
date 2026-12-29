@@ -22883,7 +22883,6 @@ home_feed:
         puzzles: "%n% puzzle|%n% puzzle|%n% puzzlí"
         puzzlers: "{1}od %m% puzzlera|[0,Inf[od %m% puzzlerů"
     card:
-        no_picture: "Bez obrázku"
         milestone: "%n% složených puzzlí"
         open_result: "Otevřít výsledek: %puzzle%"
         puzzle_group: "{1}%count% puzzler složil %puzzle%|[2,4]%count% puzzleři složili %puzzle%|[0,Inf[%count% puzzlerů složilo %puzzle%"

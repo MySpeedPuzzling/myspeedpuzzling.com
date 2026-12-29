@@ -111,7 +111,8 @@ together in one place (`_place.html.twig`, `data-controller="filter-sheet"`).
 
 The count of the list and its sort (`_sort.html.twig`) share the line under the row. A line of the sort can be `locked` (for
 members) or stand under a line (`line_above`). The sort's button shows the order's name
-and says "Sort by: ..." to a screen reader; under 360 px only its icon is left. The search can have the barcode scanner (`scanner`).
+at every width and says "Sort by: ..." to a screen reader. Where it does not fit beside the count and "Clear all" (German at 320 px) it
+stands under them, at the right: a name that only a wide screen shows is lost for everybody else. The search can have the barcode scanner (`scanner`).
 
 ## The search goes to the top on a phone
 

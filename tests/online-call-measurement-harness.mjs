@@ -53,6 +53,19 @@ await scenario('received pictures are counted per picture and second', () => {
     assert.ok(Math.abs(row.droppedShare - (40 / 1240) * 100) < 0.001);
 });
 
+await scenario('it is told how long the big picture really was big', () => {
+    const log = newLog();
+    const from = 240000;
+    const picture = (id, s, size) => ({ id, kind: 'received', each: true, counters: { framesDecoded: s * 20 }, values: { size } });
+
+    for (let s = 10; s <= 50; s += 10) {
+        log.sample(T0 + from + s * 1000, { groups: [picture('big', s, s <= 20 ? '1280x720' : '320x180'), picture('small', s, '320x180')] });
+    }
+
+    assert.equal(rowOf(log, 'big4').reallyBigShare, 25);
+    assert.match(resultText(log.toJSON(), plan), /really was big 25 % of the time/);
+});
+
 await scenario('a new connection starts its counters again and adds nothing wrong', () => {
     const log = newLog();
     log.sample(T0 + 10000, { groups: [received('a', 1000)] });

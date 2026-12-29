@@ -385,6 +385,22 @@ function limitedShare(step) {
 }
 
 /**
+ * How much of the time the big picture really was a big one: the video service sends the small size instead when it thinks
+ * that the line is thin. Null = no big picture in this step, or no size told.
+ */
+function reallyBigShare(step) {
+    const sizes = Object.entries(step.seen).filter(([key]) => key.startsWith('received.size='));
+
+    if (!STEPS[step.key].big || sizes.length === 0 || !step.spans.received) {
+        return null;
+    }
+
+    const bigMs = sizes.filter(([key]) => Math.min(...key.slice('received.size='.length).split('x').map(Number)) > 180).reduce((sum, [, ms]) => sum + ms, 0);
+
+    return Math.min(100, (bigMs / step.spans.received) * 100);
+}
+
+/**
  * @returns {Array<object>} one row of numbers per judged step; null = this browser does not tell it
  */
 export function resultRows(data, plan) {
@@ -433,6 +449,7 @@ export function resultRows(data, plan) {
             judge: step.judge,
             source: step.source,
             receivedSizes: sharesOf(step, 'received.size'),
+            reallyBigShare: reallyBigShare(step),
             batteryPerHour: step.batteryFrom === null || step.batteryCharging === true
                 ? null
                 : ((step.batteryFrom - step.batteryTo) * 100 * 3600000) / step.judgedMs,
@@ -463,6 +480,8 @@ export function resultText(data, plan) {
             return `${kind} ${seen.count} x ${number(seen.averageKb, 0, ' kB')}${sizes === '' ? '' : ` (${sizes})`}`;
         });
 
+        const big = STEPS[row.key].big ? [`The big picture really was big ${number(row.reallyBigShare, 0, ' % of the time')}, else it came in the small size`] : [];
+
         lines.push(
             '',
             `== ${row.label} (${row.judgedSeconds} s judged)`,
@@ -471,6 +490,7 @@ export function resultText(data, plan) {
             `What a host sees of this phone: ${toldText(row.judge)}`,
             `The computer sent the big picture: ${toldText(row.source)}`,
             `Received per picture ${number(row.receivedFps)} a second; dropped ${number(row.droppedShare, 1, ' %')}; freezes ${number(row.freezes, 0)}; sizes: ${sharesText(row.receivedSizes)}; packets lost ${number(row.lostShare, 2, ' %')}; opened by: ${sharesText(row.decoders)}`,
+            ...big,
             `Pictures around a finish: ${number(row.ringPerSecond)} a second; 95 of 100 gaps within ${number(row.ringWithin95Ms, 0, ' ms')}; longest ${number(row.ringMaxMs, 0, ' ms')}; over ${RING_LATE_MS} ms: ${row.ringLate}`,
             `Time-lapse: longest gap ${number(row.timelapseMaxMs, 0, ' ms')}; late ${row.timelapseLate}; missed ${row.timelapseMissed}`,
             `Pictures taken: ${pictures.length === 0 ? 'none' : pictures.join('; ')}`,

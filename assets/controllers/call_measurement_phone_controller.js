@@ -39,15 +39,24 @@ export default class extends Controller {
         this.timers = [];
         this.lagMs = 0;
         this.onVisibility = () => this.visibilityChanged();
-        this.onPageHide = () => this.save();
+        this.onPageHide = () => {
+            this.save();
+            // The session says goodbye now - that is the page going, not a lost connection
+            this.leaving = true;
+        };
+        this.onPageShow = () => {
+            this.leaving = false;
+        };
         document.addEventListener('visibilitychange', this.onVisibility);
         window.addEventListener('pagehide', this.onPageHide);
+        window.addEventListener('pageshow', this.onPageShow);
         this.goOnAfterReload();
     }
 
     disconnect() {
         document.removeEventListener('visibilitychange', this.onVisibility);
         window.removeEventListener('pagehide', this.onPageHide);
+        window.removeEventListener('pageshow', this.onPageShow);
         this.stopEverything();
     }
 
@@ -139,6 +148,7 @@ export default class extends Controller {
             this.unlockSound();
             await this.openCamera();
             await this.join();
+            this.log.event('no pictures taken while the page loaded again', Date.now() - saved.atMs);
             this.measure();
         } catch (e) {
             this.fail(e);
@@ -373,7 +383,7 @@ export default class extends Controller {
 
     save() {
         if (this.log && this.finished !== true) {
-            localStorage.setItem(SAVED, JSON.stringify({ log: this.log.toJSON(), settings: this.settings }));
+            localStorage.setItem(SAVED, JSON.stringify({ atMs: Date.now(), log: this.log.toJSON(), settings: this.settings }));
         }
     }
 
@@ -488,6 +498,10 @@ export default class extends Controller {
     }
 
     connectionChanged(state, reason) {
+        if (this.leaving) {
+            return;
+        }
+
         this.log?.event(`connection ${state}`);
 
         if (state === 'disconnected' && !this.finished) {

@@ -47,6 +47,8 @@ Object.defineProperty(window.HTMLElement.prototype, 'popover', { set(value) { th
 window.HTMLElement.prototype.getClientRects = () => [{}];
 
 const { installActionLists, CLOSING_MS } = await import('../assets/action_list.js');
+const { opens } = await import('../assets/action_list.js');
+const { Modal } = require('bootstrap');
 const { LATEST_MS } = await import('../assets/after_closing.js');
 installActionLists(require('bootstrap').Dropdown);
 
@@ -282,6 +284,150 @@ const scenarios = {
         assert.deepEqual(lines('p2'), ['/copy/i-p2', '/move/p2']);
         assert.equal(window.document.activeElement.getAttribute('href'), '/copy/i-p2');
         key('Escape');
+    },
+    async 'what a line opens'() {
+        const box = window.document.createElement('div');
+        box.innerHTML = `<a href="/a">page</a><a href="/a" data-turbo-frame="_top">page</a><a href="/a" data-turbo-frame="modal-frame">window</a>
+            <button type="button" data-bs-toggle="modal">window</button><form data-turbo-frame="modal-frame"><button>window</button></form>
+            <form data-turbo-confirm="Sure?" data-turbo-frame="modal-frame"><button>null</button></form><form><button>null</button></form>
+            <a href="/a" data-turbo-confirm="Sure?" data-turbo-frame="modal-frame">null</a><a href="#a">null</a><a href="/a" target="_blank">null</a>
+            <button type="button">null</button><turbo-frame id="list"><a href="/a">null</a></turbo-frame><turbo-frame id="list" target="_top"><a href="/a">page</a></turbo-frame>`;
+
+        for (const line of box.querySelectorAll('a, button')) {
+            assert.equal(String(opens(line)), line.textContent, line.parentElement.outerHTML);
+        }
+    },
+    async 'one dim from the list to the window its line opens, whichever way it opens'() {
+        const { body } = window.document;
+        body.insertAdjacentHTML('beforeend', '<div class="modal fade" id="window" tabindex="-1"><div class="modal-dialog"><div class="modal-content"></div></div></div>');
+        const dims = () => [window.document.querySelectorAll('.action-list-shade:not([data-closing])').length, window.document.querySelectorAll('.modal-backdrop.show').length];
+        const edit = $('#edit');
+        const attributes = edit.cloneNode();
+        const shown = () => new Promise((resolve) => { $('#window').addEventListener('shown.bs.modal', resolve, { once: true }); });
+        const hidden = () => new Promise((resolve) => { $('#window').addEventListener('hidden.bs.modal', resolve, { once: true }); Modal.getInstance($('#window')).hide(); });
+
+        // From the server: the list has gone down long before its window comes
+        edit.dataset.turboFrame = 'modal-frame';
+        tap($('#dots'));
+        tap(edit);
+        await wait(CLOSING_MS + 50);
+        assert.deepEqual(dims(), [1, 0], 'still dimmed');
+        assert.equal(list.hasAttribute('popover'), false, 'the list is closed');
+        heard.length = 0;
+        tap($('.action-list-shade'));
+        assert.deepEqual(heard, [], 'a second tap reaches nothing');
+        let ready = shown();
+        Modal.getOrCreateInstance($('#window')).show();
+        await null;
+        assert.deepEqual(dims(), [0, 1], 'one goes as the other comes');
+        assert.equal(body.classList.contains('dim-stays'), true);
+        await ready;
+        await null;
+        assert.equal(body.classList.contains('dim-stays'), false);
+
+        // Over an open window the list's own dim goes as before
+        assert.equal((await import('../assets/list_dim.js')).keepDim(window.document.createElement('div'), CLOSING_MS), false);
+        await hidden();
+
+        // One that stands in the page opens in the very same tap
+        delete edit.dataset.turboFrame;
+        edit.setAttribute('data-bs-toggle', 'modal');
+        edit.setAttribute('href', '#window');
+        ready = shown();
+        tap($('#dots'));
+        tap(edit);
+        await null;
+        assert.deepEqual(dims(), [0, 1]);
+        await ready;
+        await hidden();
+        [...edit.attributes].forEach(({ name }) => edit.removeAttribute(name));
+        [...attributes.attributes].forEach(({ name, value }) => edit.setAttribute(name, value));
+        $('#window').remove();
+    },
+    async 'the dim never stays without a window'() {
+        const edit = $('#edit');
+        edit.dataset.turboFrame = 'modal-frame';
+        const goes = () => $('.action-list-shade') === null || $('.action-list-shade').hasAttribute('data-closing');
+        const say = (type, detail) => window.document.dispatchEvent(new window.CustomEvent(type, { detail }));
+        const pick = () => { tap($('#dots')); tap(edit); };
+
+        pick();
+        say('turbo:before-fetch-response', { fetchResponse: { contentType: 'text/html; charset=utf-8' } });
+        assert.equal(goes(), false, 'a window is in this answer');
+        say('turbo:before-fetch-response', { fetchResponse: { contentType: 'text/vnd.turbo-stream.html; charset=utf-8' } });
+        assert.equal(goes(), true, 'an answer without one');
+        await wait(CLOSING_MS + 50);
+
+        pick();
+        say('turbo:frame-missing');
+        assert.equal(goes(), true, 'a page in its place');
+        await wait(CLOSING_MS + 50);
+
+        pick();
+        await wait(LATEST_MS - 100);
+        assert.equal(goes(), false);
+        await wait(CLOSING_MS + 200);
+        assert.equal($('.action-list-shade'), null, 'nothing came');
+
+        pick();
+        window.document.dispatchEvent(new window.Event('turbo:before-cache'));
+        assert.equal($('.action-list-shade'), null, 'the page is kept for Back');
+
+        const stop = (event) => event.preventDefault();
+        list.parentElement.addEventListener('click', stop);
+        pick();
+        list.parentElement.removeEventListener('click', stop);
+        assert.equal(goes(), true, 'somebody stopped the tap');
+        await wait(CLOSING_MS + 50);
+
+        window.document.body.classList.add('links-as-before');
+        pick();
+        assert.equal(goes(), true, 'the pages of online events stay as they are');
+        window.document.body.classList.remove('links-as-before');
+        delete edit.dataset.turboFrame;
+    },
+    async 'the iPhone app: the list is gone before the page it opens is asked for'() {
+        const visits = [];
+        const adapter = Object.create({ visitProposedToLocation: (url) => visits.push([url, $('.action-list-shade') === null && !list.hasAttribute('popover')]) });
+        const edit = $('#edit');
+        window.Turbo = { session: { adapter } };
+        edit.setAttribute('href', '/edit');
+        // As Turbo: on the window, after everybody else
+        const turbo = (event) => {
+            if (event.target === edit) {
+                event.preventDefault();
+                adapter.visitProposedToLocation(edit.getAttribute('href'));
+            }
+        };
+        window.addEventListener('click', turbo);
+        const pick = () => { tap($('#dots')); tap(edit); };
+
+        try {
+            pick();
+            assert.equal(list.hasAttribute('popover'), true, 'the website and Android: it goes down as before');
+            assert.equal(visits.splice(0).length, 1);
+            await wait(CLOSING_MS + 50);
+
+            window.nativePlatform = 'ios';
+            framesAfter = 20;
+            pick();
+            assert.equal(list.hasAttribute('popover') || $('.action-list-shade') !== null, false, 'gone at once');
+            assert.deepEqual(visits, [], 'not before that is drawn');
+            await wait(100);
+            assert.deepEqual(visits.splice(0), [['/edit', true]]);
+            assert.equal(Object.hasOwn(adapter, 'visitProposedToLocation'), false, 'the app\'s own way is back');
+
+            framesAfter = 60_000;
+            pick();
+            await wait(1100);
+            assert.equal(visits.splice(0).length, 1, 'a page that draws nothing: the link is not dead');
+        } finally {
+            framesAfter = 0;
+            window.removeEventListener('click', turbo);
+            edit.setAttribute('href', '#edit');
+            delete window.nativePlatform;
+            delete window.Turbo;
+        }
     },
     async 'other menus are left alone'() {
         tap($('#other'));

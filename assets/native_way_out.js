@@ -12,21 +12,53 @@ export const PATIENCE_MS = 1000;
 
 let asking = null;
 
+const drawn = () => new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+});
+
 /** A visit that has not begun yet: the page is on its way out */
 export const isVisitWaiting = () => asking?.hasVisit() === true;
 
 /** Called by the leave guard once it has said that Back is free */
 export function visitsWaitUntilBackIsFree() {
+    // Copies nothing: without a picture the app only answers. No answer: the limit
+    visitsWait(() => askNative('image-actions', 'copy', {}, PATIENCE_MS));
+}
+
+/** What was taken off the page is off the screen too: the app makes its picture of the page in the moment it is asked for the next one */
+export function visitsWaitUntilDrawn() {
+    visitsWait(drawn);
+}
+
+function visitsWait(until) {
     const adapter = window.Turbo?.session?.adapter;
 
     if (window.nativePlatform !== 'ios' || typeof adapter?.visitProposedToLocation !== 'function') {
         return;
     }
 
+    // Both said in one step, no visit yet: it waits for both
+    if (asking?.hasVisit() === false) {
+        asking.waitFor(until());
+
+        return;
+    }
+
     asking?.goOn();
     let visit = null;
+    let answers = 0;
     const mine = {
         hasVisit: () => visit !== null,
+        waitFor(answer) {
+            answers += 1;
+            answer.then(() => {
+                answers -= 1;
+
+                if (answers === 0) {
+                    mine.goOn();
+                }
+            }, () => {});
+        },
         goOn() {
             if (asking !== mine) {
                 return;
@@ -48,7 +80,5 @@ export function visitsWaitUntilBackIsFree() {
     };
     const limit = setTimeout(() => mine.goOn(), PATIENCE_MS);
     asking = mine;
-
-    // Copies nothing: without a picture the app only answers. No answer: the limit
-    askNative('image-actions', 'copy', {}, PATIENCE_MS).then(() => mine.goOn(), () => {});
+    mine.waitFor(until());
 }

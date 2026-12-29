@@ -87,6 +87,9 @@ final class CollectionWindowTest extends WebTestCase
         self::assertCount(2, $page->filter('[data-collection-filter-target="waits"][hidden], [data-collection-filter-target="outOfDate"][hidden]'));
         self::assertSame(['index, follow'], $page->filter('meta[name="robots"]')->extract(['content']));
 
+        // A remembered order: these rows are not seen before the script knows the right ones
+        self::assertCount(1, $page->filter('#collection-list-container > script'));
+
         $first = self::rowsOf($page);
         $second = $this->browser->click($more->link());
         self::assertCount(50, self::rowsOf($second));
@@ -132,6 +135,7 @@ final class CollectionWindowTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount($puzzles, self::rowsOf($page));
         self::assertCount(0, $page->filter('[data-collection-filter-data-url-value], [data-collection-filter-target="waits"]'));
+        self::assertCount(0, $page->filter('#collection-list-container > script'));
         self::assertCount(1, $page->filter('.rows-in-steps'));
         self::assertCount(1, $page->filter('[data-collection-filter-target="end"][hidden] button[data-action="collection-filter#showMore"]'));
         self::assertSame(['noindex, follow'], $page->filter('meta[name="robots"]')->extract(['content']));

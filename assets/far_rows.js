@@ -162,6 +162,8 @@ export class FarRows {
         const height = this.height = Math.max(here, this.height ?? this.kept?.height ?? 0);
 
         this.places.outOfDate.hidden = true;
+        // The page itself hid it until this knows what is to be seen (collections/detail.html.twig)
+        rows.parentElement.style.visibility = '';
         rows.setAttribute('aria-busy', 'true');
         waits.dispatchEvent(new CustomEvent('loading-place:waiting'));
         // Back finds its old place: the page is as high as it was before the rows are there again

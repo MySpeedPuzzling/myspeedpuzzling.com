@@ -53,6 +53,7 @@ final class FarRowsScriptTest extends TestCase
 
         self::assertTrue(self::at($order, 'before', 'rowsHidden'));
         self::assertSame('waiting', self::at($order, 'before', 'waits'));
+        self::assertTrue(self::at($order, 'before', 'listIsSeen'), 'What the page hid itself (detail.html.twig) is given back.');
         self::assertSame([400], $order['firstRowsSeen']);
         self::assertSame(['400..351 (50)', false], [self::at($order, 'after', 'rows'), self::at($order, 'after', 'rowsHidden')]);
 

@@ -129,7 +129,7 @@ globalThis.fetch = window.fetch = async (address, { signal }) => {
 
 const words = (message) => `data-filter-words='${JSON.stringify({ message, locale: 'en' })}'`;
 
-async function page({ search = '', storage = {}, visit = {} } = {}) {
+async function page({ search = '', storage = {}, visit = {}, isHiddenByThePage = false } = {}) {
     application.stop();
     document.body.replaceChildren();
     await pause(1);
@@ -156,6 +156,7 @@ async function page({ search = '', storage = {}, visit = {} } = {}) {
         <button type="button" id="select-all" data-action="collection-selection#selectAll"></button>
         <div hidden data-collection-selection-target="bar"><span data-collection-selection-target="count"></span><span data-collection-selection-target="inputs"></span></div>
     </div>`;
+    if (isHiddenByThePage) template.content.querySelector('#collection-list-container').style.visibility = 'hidden';
     document.body.append(template.content);
     document.querySelector('[data-collection-filter-target="waits"]').addEventListener('loading-place:failed', (event) => { event.target.dataset.said = 'failed'; });
     document.querySelector('[data-collection-filter-target="waits"]').addEventListener('loading-place:waiting', (event) => { event.target.dataset.said = 'waiting'; });
@@ -259,8 +260,8 @@ const scenarios = {
     async order() {
         makeList(400);
         answers.takes = 30;
-        await page({ storage: { sort: 'name' } });
-        const before = state();
+        await page({ storage: { sort: 'name' }, isHiddenByThePage: true });
+        const before = { ...state(), listIsSeen: part('rows').parentElement.style.visibility === '' };
         const seen = new Set();
         const watch = setInterval(() => { if (!part('rows').hidden) seen.add(here()[0]); }, 1);
         await settle();

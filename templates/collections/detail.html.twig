@@ -184,6 +184,22 @@
     {% if items is empty %}
         {{ include('collections/_empty_state.html.twig', {own_collection: own_collection_page, at_home: collection.countsAsOwned, all_done: own_collection_page and has_done_items|default(false) ? collection.type : null}) }}
     {% else %}
+        {% if fetches_rows %}
+        {# A full load: these rows are not the first ones of a remembered order or of an address with a filter, and nobody sees
+           them before the script knows (far_rows.js shows the list again). It never came: they are there after three seconds #}
+        <script>
+            if (document.readyState === 'loading') {
+                ((list) => {
+                    let order = null;
+                    try { order = localStorage.getItem(list.closest('[data-collection-filter-sort-key-value]').dataset.collectionFilterSortKeyValue); } catch {}
+                    if (order || location.search) {
+                        list.style.visibility = 'hidden';
+                        setTimeout(() => { list.style.visibility = ''; }, 3000);
+                    }
+                })(document.currentScript.parentElement);
+            }
+        </script>
+        {% endif %}
         <div class="row puzzle-rows mb-3{{ not fetches_rows and items|length > constant('SpeedPuzzling\\Web\\Value\\ShowAll::ROWS_IN_THE_PAGE') ? ' rows-in-steps' }}" data-collection-filter-target="rows">
             {{ include('collections/_rows.html.twig') }}
         </div>

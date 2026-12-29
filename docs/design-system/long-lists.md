@@ -61,6 +61,7 @@ words above the list are the same code as on a page with every row (`collection_
 - **Before the data is there** the first rows can be used. No number is said and never "nothing found": nobody knows the list yet.
   A remembered order, or a filter in the address, is not shown wrong first: the rows' room stays empty, the grey shapes come after a
   second as everywhere (`_loading.html.twig`). The order is remembered in the browser as before, no cookie.
+  On a full load a line in the page hides the first rows until the script knows (three seconds at most, should it never come).
 - **A search, a filter, an order:** the old rows stay until all of the new ones are there, after a second the grey shapes take their
   room. Something asked for later drops the answer before it. Rows that were in the page a moment ago come back without a question.
 - **"Show all"** brings the rows as somebody comes nearer to the end, one screen ahead.

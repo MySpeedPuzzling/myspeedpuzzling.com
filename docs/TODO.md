@@ -4,6 +4,11 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## The database refuses at the very end (`docs/features/marketplace/02-messaging.md` "A first message that cannot be sent", 2026-12-29)
+
+- [ ] Forms that catch only `HandlerFailedException` still end on the 500 page when the database refuses at the flush or the commit: that
+  error comes after the handler and is not wrapped (`doctrine_transaction`). The first message catches both; one answer for all forms is open.
+
 ## Web base image (`docs/ci-pipeline.md` "Base image", 2026-12-29)
 
 - [ ] Hardening: Dependabot alerts of this repository are off, and no gate looks for known holes in PHP and JavaScript packages

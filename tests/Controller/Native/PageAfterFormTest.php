@@ -118,6 +118,38 @@ final class PageAfterFormTest extends WebTestCase
         }
     }
 
+    /**
+     * "Show now" right after saving: another address would be another screen for the app, white until the page is there
+     */
+    public function testAnActionOnTheMarkedProfileStaysOnItsAddress(): void
+    {
+        foreach ($this->devices() as $device => $agent) {
+            foreach (['show-now', 'delete', 'not-first-try'] as $at => $action) {
+                $browser = $this->signedIn($agent);
+                $form = [
+                    ...$this->submission($browser->request('GET', '/en/puzzle-add'), minutes: ['web' => 31, 'ios' => 36, 'android' => 41][$device] + $at),
+                    'hidden_until' => ['on' => '1', 'mode' => 'time', 'at' => '2026-10-16T10:00', 'timezone' => 'Europe/Prague'],
+                ];
+                $browser->request('POST', '/en/puzzle-add', $form);
+                $id = $form['time_id'];
+
+                if ($action === 'not-first-try') {
+                    self::getContainer()->get(Connection::class)->executeStatement("UPDATE hidden_result SET status = 'needs_attention', failure = 'first_try_taken' WHERE id = :id", ['id' => $id]);
+                }
+
+                foreach ([self::HIDDEN_ON_PROFILE => $device === 'web' ? '/en/my-profile#hidden-results' : self::HIDDEN_ON_PROFILE, '/en/player-profile/' . self::ME => '/en/my-profile#hidden-results'] as $opened => $leadsTo) {
+                    $sent = $browser->request('GET', $opened)->filter('form[action="/en/hidden-results/' . $id . '/' . $action . '"]');
+                    self::assertCount(1, $sent, $device . ': ' . $action . ' on ' . $opened);
+                    // Refused, so that the same result is there for the second page
+                    $browser->request('POST', (string) $sent->attr('action'), [...$sent->form()->getPhpValues(), '_token' => 'wrong'], server: ['HTTP_ORIGIN' => 'http://localhost']);
+                    self::assertResponseRedirects($leadsTo, 303, $device . ': ' . $action . ' on ' . $opened);
+                }
+
+                self::ensureKernelShutdown();
+            }
+        }
+    }
+
     #[TestWith(['__system_collection__', '/en/puzzle-collection/' . self::ME])]
     #[TestWith([CollectionFixture::COLLECTION_STRIPE_TREFL, '/en/collection/' . CollectionFixture::COLLECTION_STRIPE_TREFL])]
     #[TestWith(['Puzzles from the attic', null])]

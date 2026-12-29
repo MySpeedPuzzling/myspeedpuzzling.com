@@ -43,4 +43,7 @@ enum PuzzleModerationAction: string
     case BoxSplit = 'box_split';
     case BoxDeleted = 'box_deleted';
     case BoxesSeparate = 'boxes_separate';
+    // A suggested change of a box (PuzzleBoxChangeRequest) turned down - an approved one is the BoxEdited it led to, with
+    // `details.changeRequestId`
+    case BoxChangeDeclined = 'box_change_declined';
 }

@@ -38,10 +38,11 @@ Background and the merge that started it: `docs/features/wasgij-and-multipacks.m
 | `puzzle_box_item` | box, puzzle, position, `label`, `whole_as_one`; one row per box and puzzle |
 | `puzzle_box_separation` + `_item` | the answer "separate boxes" and the puzzles it is about |
 | `puzzle_box_suggestion` + `_voice` | a card for the moderators: the puzzles (JSON list, read through merges like a merge request), its answer, and who or what said so |
+| `puzzle_box_change_request` | "Suggest a change" of a box ("part 8"): the names, the number, puzzles that belong in or do not, what the names and the number were, the answer and what went in |
 
 The brand and brand code are not on the box - they are its puzzles', and a merged brand would leave a copy stale.
 Every change goes into `puzzle_moderation_decision` with the whole box in `details` (`box_confirmed`, `box_edited`,
-`box_split`, `box_deleted`, `boxes_separate`). Karma counts it like the same work on a puzzle, for whoever suggested the box
+`box_split`, `box_deleted`, `boxes_separate`, `box_change_declined`). Karma counts it like the same work on a puzzle, for whoever suggested the box
 first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
 
 ## As built: part 1, boxes exist (2026-12-22)
@@ -225,8 +226,8 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
 - **Like a puzzle's, with the puzzle's own parts:** `alternative_names` and `name_language` on `puzzle_box` (both nullable),
   `PuzzleNames`, the editor `puzzle/_names_editor.html.twig`, "Also known as" (`puzzle/_other_names.html.twig`). `BoxNamesForm`
   puts the editor's one form field (`names`) on the moderators' card and box editor.
-- **Who:** moderators, where a box is made or changed. A player suggests which puzzles share a box, never its name, so there is
-  nothing new to suggest.
+- **Who:** moderators, where a box is made or changed. A player suggests a name with
+  "Suggest a change" ("part 8").
 - **Where they show:** the name in the reader's language under the main one (box page, the box's card in a collection and in the
   search), all of them at the end of the box page, the page's title with the name in the page's language.
 - **The search:** `name_key` holds every name folded, one per line, and each without its punctuation
@@ -239,6 +240,37 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
 - **`alternativeNames: null` in a message = leave them, and the language, as they are** (a new puzzle that joins its box). The log
   keeps both with the rest of the box. A split leaves them with the old box: they are the names of the whole.
 - Tests: `PuzzleBoxHandlersTest`, `PuzzleBoxPagesTest`, `Component/PuzzleSearchBoxesTest`, `CollectionFilterScriptTest`.
+
+## As built: part 8, a player suggests a change of a box (2026-12-29)
+
+**Step 1 of 3: the write side, nothing to see yet.** Step 2 is the moderators' list, form and the bell, step 3 the player's window.
+
+- **What can be suggested**, any of it at once: the names (main name, its language, other names), the number of puzzles, a puzzle
+  that belongs in (with its label), one that does not. **Not the brand** - a box has none, it shows that of its puzzles, so it is
+  suggested at the puzzle - and not the picture, which comes with a suggestion for a puzzle inside.
+- **A table of its own.** A card of `puzzle_box_suggestion` asks one thing and is joined with every other card that shares a
+  puzzle; a `puzzle_change_request` belongs to exactly one puzzle. No foreign key to the box or its puzzles: the row outlives a
+  box that was undone, and a puzzle merged meanwhile is read as the one that stayed (`PuzzleBoxChangeRequests::proposalsOf()`).
+- **One rule for everything**, `PuzzleBoxProposal::leftFor(PuzzleBoxState)`: what of a suggestion is news to this box. It decides what
+  is filed, what drops out while it waits, when it is closed, and what went in. The other names are a diff against what the
+  player had in front of them, so a name added meanwhile stays.
+- **Sending** (`SubmitPuzzleBoxChangeRequest`): what waits already is not filed again, from whoever it is
+  (`PuzzleBoxChangeWaitsAlready` when that is all of it), also when a card "Is this one box?" holds the puzzle with one of this
+  box; the names count as one part. Different things wait side by side, five per person and box (`TooManyWaitingPuzzleBoxChanges`),
+  no limit for moderators. **Ask `PuzzleBoxChangeRequests::hasRoomFor()` before the window is offered**, so nobody fills it in for
+  nothing.
+- **Approving** (`ApprovePuzzleBoxChangeRequest`) is `EditPuzzleBox` with the suggestion's id in its log row. Decided as a whole, but
+  the moderator may change a part or leave it out first; with nothing of it in the box it is refused before anything is saved.
+  `went_in` keeps the values the box got and `withChanges`: whoever suggested it is told what went in, never that their words were
+  taken as they wrote them. Declining needs a reason and has its own log row.
+- **It closes by itself** in the transaction that leaves nothing to do: an edit, a split (it stays with the box that keeps the
+  address), a merge = `already_applied`; the box undone = `box_gone`; taken back = `withdrawn`. The daily
+  `myspeedpuzzling:close-outdated-puzzle-requests` checks them too, without a warning: after a reveal nobody else does.
+  A suggestion a merge closed stays closed when that merge is reverted.
+- **Secret puzzles:** one that is secret cannot be added (404, for its organisers 409), one inside the box that "does not belong" gets
+  the answer of any puzzle that is not in the box. While the box or the suggestion holds a secret one, nobody decides it and
+  nothing closes it. The number is never compared aloud then: "the box says 5 already" would tell there is one more.
+- Tests: `PuzzleBoxChangeRequestHandlersTest`, `Value/PuzzleBoxProposalTest`, `PuzzleBoxKarmaTest`.
 
 ## Checked after the release (2026-12-23)
 

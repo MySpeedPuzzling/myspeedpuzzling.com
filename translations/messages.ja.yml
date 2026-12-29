@@ -11615,12 +11615,13 @@ karma:
         change_request: "あなたの変更の提案が承認されました"
         merge_request: "あなたの重複の報告が統合されました"
         direct_edit: "パズルを編集しました"
-        box_suggestion: "パズルが同じ箱に入っているというあなたの提案が承認されました"
+        box_suggestion: "複数のパズルが入った箱についてのあなたの提案が承認されました"
         box_decision:
             box_confirmed: "同じ箱に入っているパズルを確認しました"
             box_edited: "複数のパズルが入った箱を編集しました"
             box_split: "箱を2つに分けました"
             boxes_separate: "パズルが別々の箱に入っていることを確認しました"
+            box_change_declined: "箱の変更の提案を却下しました"
         duplicate_puzzle: "先に追加されたパズルに統合"
         decision:
             change_request_approved: "変更の提案を承認しました"

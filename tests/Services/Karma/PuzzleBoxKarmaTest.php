@@ -7,12 +7,15 @@ namespace SpeedPuzzling\Web\Tests\Services\Karma;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AnswerPuzzleBoxesSeparate;
+use SpeedPuzzling\Web\Message\ApprovePuzzleBoxChangeRequest;
 use SpeedPuzzling\Web\Message\ChangePuzzleBoxPicture;
 use SpeedPuzzling\Web\Message\ConfirmPuzzleBoxSuggestion;
+use SpeedPuzzling\Web\Message\DeclinePuzzleBoxChangeRequest;
 use SpeedPuzzling\Web\Message\DeletePuzzleBox;
 use SpeedPuzzling\Web\Message\EditPuzzleBox;
 use SpeedPuzzling\Web\Message\RecalculateKarma;
 use SpeedPuzzling\Web\Message\SplitPuzzleBox;
+use SpeedPuzzling\Web\Message\SubmitPuzzleBoxChangeRequest;
 use SpeedPuzzling\Web\Message\SubmitPuzzleMergeRequest;
 use SpeedPuzzling\Web\Message\SuggestPuzzleBox;
 use SpeedPuzzling\Web\Query\GetPlayerKarma;
@@ -20,6 +23,7 @@ use SpeedPuzzling\Web\Services\Karma\KarmaRecalculator;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Value\KarmaKind;
+use SpeedPuzzling\Web\Value\PuzzleBoxNames;
 use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
 use SpeedPuzzling\Web\Value\PuzzleBoxSuggestionSource;
 use SpeedPuzzling\Web\Value\PuzzleModerationAction;
@@ -212,6 +216,68 @@ final class PuzzleBoxKarmaTest extends KernelTestCase
         $this->assertGained([self::SUGGESTER => 1, self::MODERATOR => 1]);
     }
 
+    public function testASuggestedChangeCountsOncePerPersonAndBox(): void
+    {
+        $boxId = $this->confirm($this->suggest(self::SUGGESTER, self::A, self::B), [self::A, self::B], self::MODERATOR);
+        $this->assertGained([self::SUGGESTER => 1, self::MODERATOR => 1]);
+
+        // Whoever suggested the box has their one already, somebody else gets theirs - once
+        $this->approveName($boxId, 'Happy Days 1', self::SUGGESTER);
+        $this->assertGained([self::SUGGESTER => 1, self::MODERATOR => 2]);
+        $this->approveName($boxId, 'Happy Days 2', self::ANOTHER_SUGGESTER);
+        $this->approveName($boxId, 'Happy Days 3', self::ANOTHER_SUGGESTER);
+        $this->assertGained([self::SUGGESTER => 1, self::ANOTHER_SUGGESTER => 1, self::MODERATOR => 4]);
+
+        [$suggested] = $this->getPlayerKarma->items(self::ANOTHER_SUGGESTER, 1, 0);
+        self::assertSame(KarmaKind::BoxSuggestion, $suggested->kind);
+        self::assertSame('Happy Days 2', $suggested->puzzleName);
+    }
+
+    /**
+     * Two cards of one person that ended in one box counted twice before a change of a box could be suggested, and still do
+     */
+    public function testConfirmedSuggestionsOfOneBoxAllCountAndTheirSuggestersChangeAddsNothing(): void
+    {
+        $boxId = $this->confirm($this->suggest(self::SUGGESTER, self::A, self::B), [self::A, self::B], self::MODERATOR);
+        $this->confirm($this->suggest(self::SUGGESTER, self::B, self::C), [self::A, self::B, self::C], self::MODERATOR, existingBoxId: $boxId);
+        $this->assertGained([self::SUGGESTER => 2, self::MODERATOR => 2]);
+
+        $this->approveName($boxId, 'Happy Days 1', self::SUGGESTER, [self::A, self::B, self::C]);
+        $this->assertGained([self::SUGGESTER => 2, self::MODERATOR => 3]);
+        self::assertSame(2, $this->getPlayerKarma->breakdown(self::SUGGESTER)->of(KarmaKind::BoxSuggestion));
+    }
+
+    public function testASuggestionConfirmedAfterAChangeTakesItsPlace(): void
+    {
+        $boxId = $this->confirm($this->suggest(self::SUGGESTER, self::A, self::B), [self::A, self::B], self::MODERATOR);
+        $this->approveName($boxId, 'Happy Days 1', self::ANOTHER_SUGGESTER);
+        $this->assertGained([self::SUGGESTER => 1, self::ANOTHER_SUGGESTER => 1, self::MODERATOR => 2]);
+
+        $this->confirm($this->suggest(self::ANOTHER_SUGGESTER, self::B, self::C), [self::A, self::B, self::C], self::MODERATOR, existingBoxId: $boxId);
+        $this->assertGained([self::SUGGESTER => 1, self::ANOTHER_SUGGESTER => 1, self::MODERATOR => 3]);
+    }
+
+    public function testOnesOwnSuggestedChangeCountsOnceAndDecliningIsADecision(): void
+    {
+        $boxId = $this->confirm($this->suggest(self::SUGGESTER, self::A, self::B), [self::A, self::B], self::ANOTHER_MODERATOR);
+        $this->approveName($boxId, 'Happy Days 1', self::MODERATOR);
+        $this->assertGained([self::SUGGESTER => 1, self::ANOTHER_MODERATOR => 1, self::MODERATOR => 1]);
+
+        $this->messageBus->dispatch(new DeclinePuzzleBoxChangeRequest($this->suggestName($boxId, 'Sad Days', self::ANOTHER_SUGGESTER), self::MODERATOR, 'Not on the box'));
+        $this->assertGained([self::SUGGESTER => 1, self::ANOTHER_MODERATOR => 1, self::MODERATOR => 2]);
+        self::assertSame(PuzzleModerationAction::BoxChangeDeclined, $this->getPlayerKarma->items(self::MODERATOR, 1, 0)[0]->action);
+    }
+
+    public function testUndoingABoxTakesTheKarmaOfWhoeverSuggestedAChange(): void
+    {
+        $boxId = $this->confirm($this->suggest(self::SUGGESTER, self::A, self::B), [self::A, self::B], self::MODERATOR);
+        $this->approveName($boxId, 'Happy Days 1', self::ANOTHER_SUGGESTER);
+        $this->assertGained([self::SUGGESTER => 1, self::ANOTHER_SUGGESTER => 1, self::MODERATOR => 2]);
+
+        $this->messageBus->dispatch(new DeletePuzzleBox($boxId, self::ANOTHER_MODERATOR));
+        $this->assertGained([self::MODERATOR => 2]);
+    }
+
     /**
      * @param array<string, int> $gained Player id => karma since the start of the test; the others nothing
      */
@@ -261,7 +327,7 @@ final class PuzzleBoxKarmaTest extends KernelTestCase
     /**
      * @param list<string> $puzzleIds
      */
-    private function confirm(string $suggestionId, array $puzzleIds, string $moderatorId, null|string $mergeRequestId = null): string
+    private function confirm(string $suggestionId, array $puzzleIds, string $moderatorId, null|string $mergeRequestId = null, null|string $existingBoxId = null): string
     {
         $boxId = Uuid::uuid7();
         $this->messageBus->dispatch(new ConfirmPuzzleBoxSuggestion(
@@ -273,9 +339,10 @@ final class PuzzleBoxKarmaTest extends KernelTestCase
             newBoxId: $boxId,
             shownPuzzleIds: $puzzleIds,
             mergeRequestId: $mergeRequestId,
+            existingBoxId: $existingBoxId,
         ));
 
-        return $boxId->toString();
+        return $existingBoxId ?? $boxId->toString();
     }
 
     private function edit(string $boxId, string $name, string $moderatorId): void
@@ -287,6 +354,30 @@ final class PuzzleBoxKarmaTest extends KernelTestCase
             places: self::places([self::A, self::B]),
             puzzlesCount: 2,
             eans: [],
+        ));
+    }
+
+    private function suggestName(string $boxId, string $name, string $playerId): string
+    {
+        $id = Uuid::uuid7();
+        $this->messageBus->dispatch(new SubmitPuzzleBoxChangeRequest($id, $boxId, $playerId, new PuzzleBoxNames($name)));
+
+        return $id->toString();
+    }
+
+    /**
+     * @param list<string> $puzzleIds
+     */
+    private function approveName(string $boxId, string $name, string $playerId, array $puzzleIds = [self::A, self::B]): void
+    {
+        $this->messageBus->dispatch(new ApprovePuzzleBoxChangeRequest(
+            changeRequestId: $this->suggestName($boxId, $name, $playerId),
+            moderatorId: self::MODERATOR,
+            name: $name,
+            places: self::places($puzzleIds),
+            puzzlesCount: count($puzzleIds),
+            eans: [],
+            shownPuzzleIds: $puzzleIds,
         ));
     }
 

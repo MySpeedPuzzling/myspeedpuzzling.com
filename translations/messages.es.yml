@@ -11624,12 +11624,13 @@ karma:
         change_request: "Se aceptó tu cambio sugerido"
         merge_request: "Se fusionó tu reporte de duplicado"
         direct_edit: "Editaste un puzzle"
-        box_suggestion: "Se confirmó tu sugerencia de que unos puzzles vienen en la misma caja"
+        box_suggestion: "Se aceptó tu sugerencia sobre una caja con varios puzzles"
         box_decision:
             box_confirmed: "Confirmaste qué puzzles vienen en la misma caja"
             box_edited: "Editaste una caja con varios puzzles"
             box_split: "Dividiste una caja en dos"
             boxes_separate: "Confirmaste que unos puzzles vienen en cajas separadas"
+            box_change_declined: "Rechazaste un cambio sugerido de una caja"
         duplicate_puzzle: "Fusionado con un puzzle añadido antes"
         decision:
             change_request_approved: "Aceptaste un cambio sugerido"

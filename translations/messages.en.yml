@@ -11868,12 +11868,13 @@ karma:
         change_request: "Your suggested change was accepted"
         merge_request: "Your duplicate report was merged"
         direct_edit: "You edited a puzzle"
-        box_suggestion: "Your suggestion that puzzles come in one box was confirmed"
+        box_suggestion: "Your suggestion about a box with several puzzles was accepted"
         box_decision:
             box_confirmed: "You confirmed which puzzles come in one box"
             box_edited: "You edited a box with several puzzles"
             box_split: "You split a box into two"
             boxes_separate: "You confirmed that puzzles come in separate boxes"
+            box_change_declined: "You declined a suggested change of a box"
         duplicate_puzzle: "Merged into a puzzle added earlier"
         decision:
             change_request_approved: "You accepted a suggested change"

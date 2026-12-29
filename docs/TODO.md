@@ -1656,8 +1656,12 @@ every modal and sheet on the site and in the apps and unify:
 
 ## Confirming the e-mail address (`docs/features/email-confirmation.md`, 2026-12-29)
 
-- [ ] SES: the configuration set `transactional` without suppressed reasons, or "This address is right, try again" never reaches
-      the server (production change, Jan's OK; doc "Release")
+- [ ] Before the merge: does SES ask the server again for an address that bounced? If not, "This address is right, try again" can
+      never succeed (doc "Release": what to look up and the two ways to solve it, Jan's OK)
+- [ ] A walk on an iPhone and an Android phone: the welcome screen's code field with the keyboard up, the code offered from the
+      notification, the page for correcting the address
+- [ ] "Change your e-mail address" asks for the current password, which an account with only a social sign-in has not got. Four such
+      accounts had a bouncing address on 2026-12-29 (none of them new: a new one corrects it without a password)
 - [ ] Two weeks after the release, on production read-only: new accounts held up, addresses corrected, share confirmed (31 % did
       not before), and trials started by new accounts against the weeks before
 

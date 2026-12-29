@@ -95,14 +95,20 @@ The link works on after the tenth.
 **delivery of a confirmation e-mail** sent after the bounce. No other delivery lifts it, and nobody but the team lifts a block
 by hand.
 
-**SES has a list of its own.** An address that bounced for good is on the account's suppression list, and SES then answers for
-the server without asking it ("OnAccountSuppressionList"). "Try again" would never reach the server. The configuration set
-`transactional` has to be told not to use that list; whether it is: see "Release" below.
+**SES has a list of its own (not checked yet, 2026-12-29).** The account's suppression list is on for bounces
+(mass-mailing/README.md). By Amazon's documentation SES then answers for the server without asking it, unless the
+configuration set says otherwise. If that is so for `transactional`, "This address is right, try again" is refused every time,
+and somebody whose address does work is stuck on that page. So it is looked up **before this is merged**: "Release" below.
 
 ## Release
 
-- [ ] SES, region eu-north-1: `transactional` without suppressed reasons (Jan's OK, it is a change on production). Until then
-      "This address is right, try again" always comes back with the same answer; correcting the address works.
+- [ ] **Before the merge**, SES in eu-north-1, read-only: `aws sesv2 get-account --query SuppressionAttributes`,
+      `aws sesv2 get-configuration-set --configuration-set-name transactional`, and `get-suppressed-destination` for an address
+      that bounced. Does `transactional` use the list? Then one of two, with Jan's OK (a change on production):
+      - the set `transactional` without suppressed reasons: one setting, no code. Every sign-in link to a dead address then
+        reaches the real server again and counts as a bounce (a few a month);
+      - or the one address is taken off the list when the player presses "try again": narrower, but needs code and one more
+        permission for the app's key (`ses:DeleteSuppressedDestination`).
 - [ ] After two weeks: how many new accounts were held up, how many corrected the address, how many confirmed at all
       (31 % did not before).
 
@@ -111,6 +117,8 @@ the server without asking it ("OnAccountSuppressionList"). "Try again" would nev
 One page for all three: the web, the iOS and the Android app show the same two screens in the look of "Check your email"
 (`auth-ux-redesign.md`), without a second Back. No field takes the focus in the apps by itself. The trial and the receipts
 line are web only; memberships bought in the apps are not touched.
+
+Looked at on 2026-12-29 in a browser with the apps' user agents, not yet on a phone.
 
 ## Tests
 

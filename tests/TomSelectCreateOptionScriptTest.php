@@ -96,6 +96,65 @@ final class TomSelectCreateOptionScriptTest extends TestCase
         self::assertSame('Cech', $accent['value'], 'only the punctuation: another accent is another name here');
     }
 
+    /**
+     * With a mouse the list takes the room under it (`max-height` in _tom-select.scss): 200 px showed two puzzles above the
+     * card while the window was half empty. Measured when it opens and when the window changes, never while somebody types
+     */
+    public function testTheListTakesTheRoomUnderIt(): void
+    {
+        [$much, $some, $little, $window, $upwards, $narrow] = $this->rooms([
+            ['window' => 862, 'top' => 359, 'under' => 40, 'resizedTo' => 660],
+            ['window' => 862, 'top' => 580, 'under' => 40],
+            ['window' => 600, 'top' => 500],
+            ['window' => 862, 'top' => 347, 'fieldsEnd' => 618],
+            ['window' => 862, 'top' => 500, 'field' => 704],
+            ['window' => 640, 'top' => 277, 'bar' => 56],
+        ]);
+
+        self::assertSame(['350px', '353px'], [$much['opened'], $much['typed']], 'at most 24rem, and the end in the middle of a row');
+        self::assertSame(1, $much['reads'], 'one look when it opens');
+        self::assertSame('278px', $much['resized']);
+        self::assertSame($much['resized'], $much['closed'], 'a closed list does not look at the window');
+        self::assertSame(['200px', '274px'], [$some['opened'], $some['typed']], 'the line under the rows goes with the card there');
+        self::assertSame(['', ''], [$little['opened'], $little['typed']], 'the 200 px it always had');
+        self::assertSame('263px', $window['typed'], 'where the fields of a window end');
+        self::assertSame('', $upwards['typed'], 'a list over its field has its own height');
+        self::assertSame('278px', $narrow['typed'], 'above the bar at the end of a narrow window');
+    }
+
+    /**
+     * Rows of 75 px under a card that covers 83: 293 px end at the edge of the third row, and nothing said that more follow
+     */
+    public function testAListThatGoesOnEndsInsideARowAndOneThatFitsIsNotCut(): void
+    {
+        [$more, $all, $lower] = $this->rooms([['window' => 660, 'top' => 359], ['window' => 660, 'top' => 359, 'rows' => 2], ['window' => 650, 'top' => 359, 'found' => 63]]);
+
+        self::assertSame('278px', $more['typed'], 'the third row is seen to its middle');
+        self::assertSame('293px', $all['typed'], 'at most: with two rows the list is as low as they are');
+        self::assertSame('246px', $lower['typed'], 'by the rows that are found, not by those the list began with');
+    }
+
+    /**
+     * The picture has its room before it is loaded: rows of 63 px became 75 px under the mouse. The style knows it by the size the
+     * list's HTML gives it
+     */
+    public function testThePictureOfAPuzzleHasItsRoomFromTheStart(): void
+    {
+        $size = 'max-width: 60px';
+
+        self::assertStringContainsString('style="' . $size . '; max-height: 60px;"', (string) file_get_contents(__DIR__ . '/../src/Services/PuzzleChoicesBuilder.php'));
+        self::assertStringContainsString('.option .icon > img[style*="' . $size . '"]', (string) file_get_contents(__DIR__ . '/../assets/styles/_tom-select.scss'));
+    }
+
+    public function testTheRowTheArrowsGoToIsNeverUnderTheCard(): void
+    {
+        [$tall, $low] = $this->rooms([['window' => 862, 'top' => 359, 'downs' => 11], ['window' => 600, 'top' => 500, 'downs' => 11]]);
+
+        // The card, the white above it and the list's own padding under it: 64 + 9 + 5
+        self::assertCount(11, $tall['ends']);
+        self::assertSame([359 + 353 - 78, 500 + 200 - 78], [max(0, ...$tall['ends']), max(0, ...$low['ends'])]);
+    }
+
     public function testWithoutAMatchTheCardIsTheOnlyRowAndEnterCreates(): void
     {
         $result = $this->scenario(['options' => self::BRANDS, 'typed' => 'Zzyzx Puzzles', 'keys' => ['Enter']]);
@@ -243,6 +302,18 @@ final class TomSelectCreateOptionScriptTest extends TestCase
         $result = $this->answers([$scenario])[0];
 
         return $result;
+    }
+
+    /**
+     * @param list<array<string, int>> $rooms
+     * @return list<array{opened: string, typed: string, reads: int, ends: list<int>, resized: null|string, closed: string}>
+     */
+    private function rooms(array $rooms): array
+    {
+        /** @var list<array{opened: string, typed: string, reads: int, ends: list<int>, resized: null|string, closed: string}> $answers */
+        $answers = $this->answers($rooms);
+
+        return $answers;
     }
 
     /**

@@ -740,6 +740,45 @@ const pageScenarios = {
         });
     },
 
+    async 'a tablet in front again, its camera ended but still there: the device menu calls it no unplug and asks for nothing; after the minute nobody does'() {
+        await withPage({}, async (page) => {
+            const { navigator, document: doc } = page.window;
+            navigator.mediaDevices.enumerateDevices = async () => [{ kind: 'videoinput', deviceId: 'front', label: 'Front camera' }, { kind: 'audioinput', deviceId: 'mic', label: 'Microphone' }];
+            await liveHost(page);
+            const camera = page.controller.publisher.track('camera');
+            Object.assign(camera, { label: 'Front camera', getSettings: () => ({ deviceId: 'front' }) });
+            const { devices, awayWatch } = page.controller;
+            const used = [];
+            const use = devices.use.bind(devices);
+            devices.use = (...pick) => { used.push(pick); return use(...pick); };
+            let looked = 0;
+            const recover = devices.recover.bind(devices);
+            devices.recover = (...what) => { looked += 1; return recover(...what); };
+            page.window.setTimeout = (task) => { queueMicrotask(task); return 0; };
+            let shown = 'hidden';
+            Object.defineProperty(doc, 'visibilityState', { configurable: true, get: () => shown });
+            camera.stop();
+            camera.dispatchEvent(new page.window.Event('ended'));
+            await settle();
+            assert.deepEqual([awayWatch.cameraGone, page.sign()[0]], [true, 'live']);
+
+            shown = 'visible';
+            doc.dispatchEvent(new page.window.Event('visibilitychange'));
+            await settle();
+            awayWatch.clearTimer(awayWatch.timer);
+            page.clock.now += 10 * 60_000;
+            await awayWatch.cameraBack();
+            await settle();
+            assert.ok(looked >= 2, 'on the return and when the camera was let go');
+            assert.deepEqual([used, page.asked.length], [[], 1], 'only "Go live" ever asked');
+            assert.deepEqual([page.sign()[0], page.heard.muted, page.controller.publisher.cameraIsOn()], ['live', false, false]);
+
+            // The bar's Camera button brings it
+            await page.tap('camera');
+            assert.deepEqual([page.asked.length, page.controller.publisher.sending('camera')], [2, true]);
+        });
+    },
+
     async 'the connection goes: "No connection", the picture is the host\'s alone; back = live'() {
         await withPage({}, async (page) => {
             await liveHost(page);

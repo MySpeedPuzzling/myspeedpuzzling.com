@@ -42,8 +42,7 @@ enum PuzzleListSelectionAction: string
     public function maxPuzzles(PuzzleList $list): int
     {
         return match ($list) {
-            PuzzleList::SellSwap => PuzzleSelection::MAX_LISTINGS,
-            PuzzleList::LendBorrow => PuzzleSelection::MAX_LOANS,
+            PuzzleList::SellSwap, PuzzleList::LendBorrow => PuzzleSelection::MAX_LOANS_OR_LISTINGS,
             default => PuzzleSelection::MAX_PUZZLES,
         };
     }

@@ -30,7 +30,7 @@ batch with a puzzle already in the target.
 **All ids travel in one field** (`puzzles`, comma separated, `templates/puzzle_selection/_ids.html.twig`). A field per puzzle
 (`puzzleIds[]`, until 2026-12-29) was cut by PHP itself: it reads 1,000 fields of a form (`max_input_vars`) and drops the
 rest without a word, so of a longer selection only 999 puzzles were moved. One request changes at most
-`PuzzleSelection::MAX_PUZZLES` = 5,000, Lend and Return `MAX_LOANS` = 2,000, the sell/swap list `MAX_LISTINGS` = 500 ("How long it
+`PuzzleSelection::MAX_PUZZLES` = 5,000, Lend, Return and the sell/swap list `MAX_LOANS_OR_LISTINGS` = 2,000 ("How long it
 takes"); more is refused before anything is read or written
 (`TooManyPuzzlesSelected`, `TooManyPuzzlesSelectedSubscriber`: the window says that nothing was changed), never cut.
 A page opened before the change still sends the old fields: up to 900 of them are read, more are refused the same way.
@@ -45,14 +45,20 @@ Guard: `WholeSelectionArrivesTest`, whose bodies go through PHP's own reading - 
 | Copy, Add to collection | 5,000 | 2 s |
 | Lend | 500 / 2,000 / 5,000 | 1 s / 2.6 s / 3-7 s |
 | Return | 500 / 2,000 / 5,000 | 1 s / 1.8 s / 3-5 s |
-| Sold | 500 / 1,600 / 5,000 | 1.5 s / 3.5 s / 7 s |
-| Reserve, Unreserve, take off the sell/swap list | 500 / 1,600 / 5,000 | 1 s / 1.5 s / 2.4 s |
+| Sold | 500 / 2,000 / 5,000 | 1 s / 2 s / 4-7 s |
+| Reserve, Unreserve, take off the sell/swap list | 500 / 2,000 / 5,000 | 1 s / 1 s / 2.4 s |
 
 Until 2026-12-29 the last four changed one puzzle after the other, and each sent events of its own: a message on the bus ends with
 a flush, and every flush looks at all rows loaded so far, so twice the puzzles took four times as long (lending 500 to a player:
 46 s, 2,501 flushes). `PuzzleListSelectionAction::maxPuzzles()` says which action has which limit: what stays under about three
-seconds. The sell/swap list stays at 500 for another reason: every chat about a listing is told live (two calls to the hub per
-chat) while the save is still open, and a hub that does not answer would hold the locked rows.
+seconds. For the sell/swap list the calls to the live hub come on top, two per chat about one of the listings.
+
+**The chats hear of it after the save** (`ShowSystemMessagesLive`, sent with `DispatchAfterCurrentBusStamp`): the lines are written
+with the sale, then, in the same request and with no transaction open, each goes out live on its own, and each reader's badge and
+list of chats once at the end. Before, the hub was called while the save still held its rows, and a hub that did not answer was asked
+again for every chat. Now the first call that fails ends it, with one warning; the lines are in the chats at the next load. Through the
+queue was turned down: somebody looking at the chat would see the line only when the worker gets to it.
+Guard: `ShowSystemMessagesLiveTest`.
 
 **One save, one event** (Copy, Add to collection, Move from a list into an own collection, 2026-12-29): `PuzzlesAddedToCollection` is a `MergedDomainEvent` - each
 item still records its own, and `DomainEventsSubscriber` sends what one flush recorded for the same player as one event with all

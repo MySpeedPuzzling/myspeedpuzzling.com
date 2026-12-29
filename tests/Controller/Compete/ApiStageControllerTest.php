@@ -324,6 +324,17 @@ final class ApiStageControllerTest extends WebTestCase
 
         $this->publish();
         self::assertSame(['stage' => null, 'refused' => 'still_solving', 'live' => true, 'voices' => [self::HALL_ID], 'changesAtMs' => $goneAtMs], $answer());
+
+        // The hosts' end and no other moment of the stage: neither a later one (a page open off the Stage), nor a sooner one
+        // (that page reloads)
+        $presence = self::getContainer()->get(StagePresence::class);
+        $other = [OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, '2026-10-14', PlayerFixture::PLAYER_WITH_STRIPE, true, false];
+        $presence->beat(...$other, nowMs: TestClock::timestamp() * 1000 + 5000);
+        $this->round("starts_at = '2026-10-14 11:50:00'");
+        self::assertSame($goneAtMs, $answer()['changesAtMs'], 'a page off the Stage keeps nobody on it');
+        $presence->away(...$other, nowMs: TestClock::timestamp() * 1000);
+        $this->round("starts_at = '2026-10-14 11:50:00'");
+        self::assertSame($goneAtMs, $answer()['changesAtMs'], 'a reload is the stage\'s business');
         $this->act(StageAct::Leave, 1);
         self::assertSame(['stage' => null, 'refused' => 'still_solving', 'live' => false, 'voices' => [], 'changesAtMs' => null], $answer());
 

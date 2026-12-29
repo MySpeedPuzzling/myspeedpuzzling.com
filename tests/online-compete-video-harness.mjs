@@ -3452,6 +3452,14 @@ const scenarios = {
         row();
         assert.equal(page.fields.get('hostsLine'), 'video_hosts_talking_name name=Ben');
 
+        // The one named dies while the other one talks: still on the server's list, the other one is named at once
+        Object.assign(page.snapshot, { listed: ['Ida', 'Ben'], talking: ['Ben', 'Ida'] });
+        row();
+        assert.equal(page.fields.get('hostsLine'), 'video_hosts_talking_name name=Ben');
+        page.snapshot.talking = ['Ida'];
+        assert.equal(row(), 'talking');
+        assert.equal(page.fields.get('hostsLine'), 'video_hosts_talking_name name=Ida');
+
         // Nobody on the Stage, a call from the control room: live as long as the microphone is open
         Object.assign(page.snapshot, { talking: ['Eva'], calling: true, listed: null });
         page.page.stageAir(false);

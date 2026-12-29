@@ -424,8 +424,9 @@ default - most people never heard them and nobody knew why.
   silent: once nobody is live the row says **"No host is live right now"** at once (after "Ida lost the connection", when that is
   how they went; without "?" - there is nobody to hear), and a host who left the Stage is never "talking" for ten more seconds.
 - **A host whose page dies** goes off the Stage 30 s after its last sign (`StagePresence::GONE_AFTER_MS`; 25 s after a reload), only
-  that one of several. Nobody is left to signal it, so the answer names the moment (`changesAtMs`, also to somebody solving and
-  to a draft's link) and the pages read again then.
+  that one of several. Nobody is left to signal it, so the answer names the moment (`changesAtMs`) and the pages read again
+  then. Somebody solving and a draft's link outside its team get the last host's end alone (`OnlineStageView::hostsGoneAtMs()`),
+  never another moment of the stage they do not have (`DraftCanaryTest`, `ApiStageControllerTest`).
 - **Whether a page hears the hosts** goes with its heartbeat (`hosts`: `on`, `silenced`, `waiting` for a tap; `HostsVoice.sound()`)
   - telemetry in the presence, never stored. A silenced page reads nothing of the Stage, so the heartbeat is the one thing that
   can say it.

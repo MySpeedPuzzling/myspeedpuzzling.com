@@ -4,6 +4,7 @@ import { inOrder, linesOf } from './list_rows.js';
 import { announce } from './live_region.js';
 import { fromKeyboard, welcomeRow } from './new_rows.js';
 import { ofThoseSaid } from './row_data.js';
+import { showRows } from './remembered_filters.js';
 import { takeMenuLines } from './row_menu.js';
 import { ROWS_IN_A_STEP, RowsInSteps } from './rows_in_steps.js';
 import { RowsWindow } from './rows_window.js';
@@ -255,8 +256,8 @@ export class FarRows {
         const height = this.height = Math.max(here, this.height ?? this.kept?.height ?? 0);
 
         this.places.outOfDate.hidden = true;
-        // The page itself hid it until this knows what is to be seen (collections/detail.html.twig)
-        rows.parentElement.style.visibility = '';
+        // The page itself hid them until this knows what is to be seen
+        showRows(this.list.element);
         rows.setAttribute('aria-busy', 'true');
         waits.dispatchEvent(new CustomEvent('loading-place:waiting'));
         // Back finds its old place: the page is as high as it was before the rows are there again

@@ -97,7 +97,7 @@ final class CollectionWindowTest extends WebTestCase
         self::assertCount(0, $inTheApp->filter('[data-testid="collection-print-link"], .d-print-block'));
 
         // A remembered order: these rows are not seen before the script knows the right ones
-        self::assertCount(1, $page->filter('#collection-list-container > script'));
+        self::assertCount(1, $page->filter('#collection-list-container > .opens-later-shapes[data-order] + script'));
 
         $first = self::rowsOf($page);
         $second = $this->browser->click($more->link());
@@ -144,7 +144,7 @@ final class CollectionWindowTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount($puzzles, self::rowsOf($page));
         self::assertCount(0, $page->filter('[data-collection-filter-data-url-value], [data-collection-filter-target="waits"]'));
-        self::assertCount(0, $page->filter('#collection-list-container > script'));
+        self::assertCount(0, $page->filter('#collection-list-container > .opens-later-shapes[data-order]'));
         self::assertCount(1, $page->filter('.rows-in-steps'));
         self::assertCount(0, $page->filter('[data-testid="collection-print-link"], .d-print-block'), 'The browser prints it whole.');
         self::assertCount(1, $page->filter('[data-collection-filter-target="end"][hidden] button[data-action="collection-filter#showMore"]'));

@@ -33,9 +33,11 @@
         <p class="small">{{ collection.description }}</p>
     {% endif %}
 
+    {% set remember = is_own and items|length > 3 ? {player: player.playerId, list: 'unsolved', seen: {newest: (items|first).addedAt|date('Y-m-d\\TH:i:s', false), rows: items|length}} : null %}
     {% if items|length > 3 %}
         {{ include('filters/_list.html.twig', {
             items: items,
+            remember: remember,
             insights: puzzle_insights,
             with_difficulty: insights_with_difficulty,
             sorts: insights_with_difficulty ? {
@@ -58,6 +60,7 @@
     {% if items is empty %}
         {{ include('unsolved_puzzles/_empty_state.html.twig', {own: isOwnProfile}, with_context = false) }}
     {% else %}
+        {{ include('filters/_remembered_rows.html.twig', {remember: remember}, with_context = false) }}
         <div class="row puzzle-rows mb-3{{ items|length > constant('SpeedPuzzling\\Web\\Value\\ShowAll::ROWS_IN_THE_PAGE') ? ' rows-in-steps' }}">
             {% for item in items %}
                 {{ include('_puzzle_library_item.html.twig', {
@@ -74,7 +77,7 @@
         </div>
         {{ include('_rows_in_steps.html.twig', {total: items|length}, with_context = false) }}
 
-        {{ include('filters/_list_nothing_found.html.twig', {icon: 'puzzle', fits: 'puzzles'}, with_context = false) }}
+        {{ include('filters/_list_nothing_found.html.twig', {icon: 'puzzle', fits: 'puzzles', remember: remember}, with_context = false) }}
     {% endif %}
     </div>
     {{ include('puzzle/_row_menus.html.twig', {menus: menus}, with_context = false) }}

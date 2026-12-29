@@ -1,0 +1,17 @@
+{#
+    "Remember my filters", the last line of every filter of a list of the player's own (docs/design-system/filters.md): this list
+    opens the way they left it, on this device. Off until they switch it on; assets/remembered_filters.js keeps it, the server
+    knows nothing of it. Never on somebody else's list: do not include it there.
+
+    Inputs:
+      - id (string)
+      - remember ({player, list, seen: {newest, rows}}): whose list, which one, and what it has now: the day of its newest row
+        ('' where a row has none) and how many rows. After one was added the list opens whole once
+      - attributes (array): the script's target and action
+#}
+<div class="filter-part filter-part--line filter-remember">
+    <label class="filter-line form-switch" for="{{ id }}">
+        <span class="filter-line-name">{{ 'filters.remembered.switch'|trans }}<small>{{ 'filters.remembered.switch_hint'|trans }}</small></span>
+        <input type="checkbox" class="form-check-input filter-line-switch" role="switch" id="{{ id }}" autocomplete="off" {{ html_attr({'data-remembers': remember|json_encode, 'data-testid': 'remember-filters'}, attributes) }}>
+    </label>
+</div>

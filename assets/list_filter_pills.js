@@ -147,6 +147,11 @@ export function writeCount(element, count) {
     element.textContent = (chooseTranslation(message, count, locale) ?? String(count)).replaceAll(/%(?:formatted_count|number)%/g, String(count));
 }
 
+/** "12 of 214 puzzles" while filters are on (data-filter-words-of) */
+export function writeCountOf(element, count, total) {
+    element.textContent = element.dataset.filterWordsOf.replace('%found%', () => String(count)).replace('%count%', () => String(total));
+}
+
 /**
  * Nothing is left: because of the filters, of what was typed, or of both (_list_nothing_found.html.twig) - or a reason of the
  * list's own (`why`)

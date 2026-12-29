@@ -1129,6 +1129,58 @@ html:where(:not(.native-app)) body:where(:has(.filter-sheet:is(.showing, .show:n
     margin: 0;
 }
 
+// "Remember my filters": the last line, no filter itself
+.filter-remember {
+    margin-top: .5rem;
+    border-top: 1px solid $line;
+
+    .filter-line {
+        padding-block: .5rem;
+    }
+
+    small {
+        display: block;
+        color: $text-soft;
+        font-size: .875rem;
+        line-height: 1.35;
+    }
+}
+
+.filter-part--line + .filter-remember {
+    margin-top: 0;
+    border-top: 0;
+}
+
+// "Opened with your filters from last time.", under the count
+.filter-note {
+    display: flex;
+    gap: .55rem;
+    margin: .25rem 0 0;
+    color: $ink;
+    font-size: .9375rem;
+    line-height: 1.4;
+}
+
+// The rows of a list that opens with filters or an order from last time: grey shapes until they are the right ones
+// (templates/filters/_remembered_rows.html.twig)
+.opens-later-shapes {
+    display: none;
+}
+
+.opens-later {
+    .opens-later-shapes {
+        display: block;
+    }
+
+    .opens-later-shapes ~ * {
+        display: none;
+    }
+
+    .filter-row {
+        visibility: hidden;
+    }
+}
+
 // The fields of a filter that has no choices of its own (a price from-to, faster than 25 PPM)
 .filter-range {
     display: flex;

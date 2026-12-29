@@ -1,6 +1,6 @@
 // The moderators' picture review (templates/admin/puzzle_change_request_pictures.html.twig, docs/features/puzzle-approvals.md
 // "Picture proposals"): the current picture and the proposed one side by side, decided card by card - from the keyboard
-// on a desktop, by thumb on a phone (the pictures stack, the buttons are full width and 48 px tall).
+// on a desktop, by thumb on a phone.
 
 .picture-proposal {
   // The keyboard's place in the grid (J / K) - visible, not only the browser's thin ring
@@ -30,4 +30,114 @@
 
 .picture-proposal-keys kbd {
   font-size: .75em;
+}
+
+// The answers to a suggested picture (templates/admin/_picture_answer.html.twig, picked as pzboxm): each shows the result -
+// large the main picture, small the box picture on its corner. On a card they are buttons, on the request's page the
+// labels of radios. None is coloured: which one is right differs from picture to picture.
+.picture-answers {
+  display: grid;
+  gap: .5rem;
+}
+
+.picture-answer {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  width: 100%;
+  min-height: 60px;
+  padding: .5rem .75rem .5rem .5rem;
+  border: 1px solid $line;
+  border-radius: .75rem;
+  background-color: $card;
+  color: $ink;
+  text-align: start;
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background-color: $fill;
+    }
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &:disabled {
+    opacity: .5;
+    cursor: default;
+  }
+
+  &:has(input:checked) {
+    border-color: $ink;
+    box-shadow: inset 0 0 0 1px $ink;
+  }
+
+  .form-check {
+    flex: none;
+    margin: 0;
+  }
+}
+
+.picture-answer-result {
+  position: relative;
+  flex: none;
+  width: 86px;
+  height: 46px;
+}
+
+.picture-answer-main,
+.picture-answer-box {
+  position: absolute;
+  border-radius: 5px;
+  background: $fill center / cover no-repeat;
+}
+
+.picture-answer-main {
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 57px;
+  height: 42px;
+}
+
+.picture-answer-box {
+  inset-block-start: 17px;
+  inset-inline-start: 46px;
+  width: 38px;
+  height: 28px;
+  box-shadow: 0 0 0 2px $card, $shadow-on-picture;
+}
+
+.picture-answer-words {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.picture-answer-title {
+  display: block;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+// A key is of use where there is a keyboard, whatever the width
+.picture-answer-key {
+  display: none;
+
+  @media (hover: hover) and (pointer: fine) {
+    display: inline-block;
+  }
+}
+
+.picture-box-now {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+
+  img {
+    display: block;
+    width: 44px;
+    height: 34px;
+    object-fit: cover;
+  }
 }

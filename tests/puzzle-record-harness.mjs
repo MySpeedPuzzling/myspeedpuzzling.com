@@ -1,5 +1,6 @@
 // Runs the real puzzle_record_controller.js and same_box_controller.js (with the real @hotwired/stimulus) in jsdom on the form the
-// server rendered, for PuzzleBoxChangeReviewTest and PuzzleChangeRequestControllerTest (tests/Controller/Admin/). Input: the form and what is typed or pressed; answer:
+// server rendered, for PuzzleBoxChangeReviewTest, PuzzleChangeRequestControllerTest and PictureProposalReviewControllerTest
+// (tests/Controller/Admin/). Input: the form and what is typed or pressed; answer:
 // what the form says before and after each step.
 
 import { createRequire, registerHooks } from 'node:module';
@@ -52,11 +53,13 @@ await serve(async ({ html, steps }) => {
     await settled();
     const answers = [says()];
 
-    for (const { type, press } of steps) {
+    for (const { type, press, tap } of steps) {
         if (type) {
             const input = document.querySelector(type[0]);
             input.value = type[1];
             input.dispatchEvent(new window.Event('input', { bubbles: true }));
+        } else if (tap) {
+            document.querySelector(tap).click();
         } else {
             document.querySelector(`[data-puzzle-id="${press[0]}"] [data-role="${press[1]}"]`).click();
         }

@@ -624,7 +624,7 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         ]);
         self::assertResponseStatusCodeSame(404);
 
-        // "Restore this picture" and "Use as the box picture" neither, on a line of its history that really has a picture
+        // "Restore this picture", "Use as the box picture" and "Put both pictures back" neither, on a line of its history that really has a picture
         $database = self::getContainer()->get(Connection::class);
         self::getContainer()->get(Filesystem::class)->write('secret-earlier.jpg', 'an earlier picture');
         $decisionId = Uuid::uuid7()->toString();
@@ -644,7 +644,7 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         ];
         $before = $state();
 
-        foreach (['/admin/puzzles/{id}/history/{decisionId}/restore-image', '/admin/puzzles/{id}/history/{decisionId}/use-as-box-picture'] as $path) {
+        foreach (['/admin/puzzles/{id}/history/{decisionId}/restore-image', '/admin/puzzles/{id}/history/{decisionId}/use-as-box-picture', '/admin/puzzles/{id}/history/{decisionId}/put-both-pictures-back'] as $path) {
             $browser->request('POST', str_replace(['{id}', '{decisionId}'], [$secretPuzzleId, $decisionId], $path));
             self::assertResponseStatusCodeSame(404, $path);
             self::assertSame($before, $state(), $path);

@@ -124,6 +124,7 @@ enum PushCategory: string
             NotificationType::EventCommunityPhotosAdded => self::Events,
 
             NotificationType::PuzzleChangeRequestApproved,
+            NotificationType::PuzzleChangeRequestPictureIsBox,
             NotificationType::PuzzleChangeRequestRejected,
             NotificationType::PuzzleChangeRequestAlreadyApplied,
             NotificationType::PuzzleMergeRequestApproved,

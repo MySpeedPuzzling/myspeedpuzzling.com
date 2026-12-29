@@ -99,6 +99,11 @@ export default class extends Controller {
             return value === current ? 'unchanged' : 'proposed';
         }
 
+        // The proposed picture goes in too when it becomes the box picture, or the old one does
+        if (field.dataset.proposedOtherWays?.split(' ').includes(value)) {
+            return 'proposed';
+        }
+
         if (value === current) {
             return 'proposed' in field.dataset ? 'kept' : 'unchanged';
         }

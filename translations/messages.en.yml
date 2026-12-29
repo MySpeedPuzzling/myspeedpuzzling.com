@@ -2539,6 +2539,7 @@ notifications:
         your_puzzle_passed: "Your puzzle was passed from %from% to %to%"
     puzzle_report:
         change_approved: "Your suggested changes were approved"
+        change_picture_is_box: "Your suggestion was approved: your picture is now the picture of the box"
         change_rejected: "Your suggested changes were rejected"
         change_already_applied: "Your suggestion was closed: this puzzle has it already. Thank you!"
         change_lost_to_another: "Another suggestion was used this time. Thank you!"
@@ -5158,6 +5159,8 @@ admin:
         rejected: "Change request has been rejected."
         rejection_reason_required: "Rejection reason is required."
         no_picture_proposed: "This request proposes no picture - review it on its own page."
+        approved_old_is_box: "Approved. The old main picture is the box picture now."
+        box_picture_changed_meanwhile: "The box picture of this puzzle changed meanwhile, so nothing was decided. Look at the card again: it shows the one there is now."
         also_proposes_other_changes: "This request proposes more than a picture - decide it on its own page, so none of its changes is lost."
     puzzle_history:
         restored: "The picture is back, under a new file name. The picture it replaced stays in the history."
@@ -5166,6 +5169,8 @@ admin:
         restore_already_current: "The puzzle already has this picture."
         restore_picture_hidden: "The puzzle's picture is hidden for now - restore it after the reveal."
         used_as_box_picture: "The puzzle has this picture as its box picture now."
+        both_pictures_back: "Both pictures are back, under new file names. The ones they replaced stay in the history."
+        restore_changed_since: "The puzzle has other pictures by now, so nothing was put back. Restore them one by one."
     puzzle_edit:
         saved: "Puzzle saved."
     box_text_mismatches:

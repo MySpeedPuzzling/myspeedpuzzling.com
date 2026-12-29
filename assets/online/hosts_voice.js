@@ -24,7 +24,7 @@ export const TAP_AFTER_MS = 600;
 export const LOST_KEPT_MS = 120_000;
 // The screens that have the row (templates/compete/_hosts_row.html.twig)
 export const SCREENS = Object.freeze(['waiting', 'countdown', 'running', 'finished', 'timeup', 'after']);
-const SOLVING = ['countdown', 'running'];
+export const SOLVING = Object.freeze(['countdown', 'running']);
 
 export class HostsVoice {
     /**
@@ -91,6 +91,11 @@ export class HostsVoice {
         return byTap && !this.asked ? 'ask' : 'hear';
     }
 
+    /** Whether the row is the place that asks for the tap - silenced or not asked for yet it has nothing to play */
+    asksForTap({ screen, may, byTap }) {
+        return SCREENS.includes(screen) && may && this.wish(byTap) === 'hear';
+    }
+
     /**
      * What the row says now - called on every frame, remembers what it saw.
      *
@@ -146,12 +151,17 @@ export class HostsVoice {
         }
 
         // One question at a time: the same tap brings the voices too
-        if (!this.seen || tapAsked) {
+        if (tapAsked) {
             return none;
         }
 
+        // Also before the first host of the round: whoever waits for the first word must not miss it
         if (this.blockedAtMs !== null && this.now() - this.blockedAtMs >= TAP_AFTER_MS) {
             return { state: 'tap', name: '' };
+        }
+
+        if (!this.seen) {
+            return none;
         }
 
         if (this.lost !== null) {

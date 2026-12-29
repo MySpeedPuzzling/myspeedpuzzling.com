@@ -12391,7 +12391,7 @@ compete:
         status_off: "Video vypnuté"
         host_speaking: "Mluví pořadatel"
         host_speaking_name: "Mluví %name%"
-        audio_tap: "Klepni sem - uslyšíš pořadatele"
+        audio_tap: "Klepni sem a zapni zvuk"
         invite_title: "Máš pozvánku do studia"
         invite_text: "Pořadatel by si s tebou rád popovídal ve vysílání - s tvojí kamerou na puzzle a mikrofonem. Studio je veřejné a může se vysílat na YouTube kanálu organizátora."
         invite_join: "Připojit se"

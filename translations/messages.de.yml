@@ -12392,7 +12392,7 @@ compete:
         status_off: "Video aus"
         host_speaking: "Der Gastgeber spricht"
         host_speaking_name: "%name% spricht"
-        audio_tap: "Tippe hier, um den Gastgeber zu hören"
+        audio_tap: "Tippe hier, um den Ton einzuschalten"
         invite_title: "Du bist ins Studio eingeladen"
         invite_text: "Der Gastgeber möchte auf Sendung mit dir sprechen – mit deiner Puzzle-Kamera und deinem Mikrofon. Das Studio ist öffentlich und kann auf dem YouTube-Kanal des Veranstalters übertragen werden."
         invite_join: "Beitreten"

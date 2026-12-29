@@ -2,7 +2,7 @@
 // online-competitions/venue-parts.md §2 "As built: hearing the hosts"): jsdom has no layout. The page is the one
 // tests/Controller/Compete/CompetePageLayoutTest.php rendered into var/compete-layout/<locale>.html, with the built CSS
 // (public/build) and without its scripts; this puts it into the states of the solve and looks where things stand. CI runs
-// it in the job `layout` (.github/workflows/test.yml), on a computer: bin/worktree phpunit
+// it for pull requests that touch the page (.github/workflows/compete-layout.yml), on a computer: bin/worktree phpunit
 // tests/Controller/Compete/CompetePageLayoutTest.php && node tests/compete-layout.mjs
 //
 // Chrome by --remote-debugging-pipe: no package, no port. Prints {scenario: "ok" | error} and fails on any error;
@@ -103,16 +103,22 @@ const inPage = async (run, ...args) => {
 
 // ---- the page in a state of the solve - what the controller paints (compete_controller.js, compete_video_page.js)
 
-function paint({ screen = 'running', camera = true, puzzle = true, clock = '12:34', hosts = 'none', banner = null, name = 'Ida' }) {
+async function paint({ screen = 'running', camera = true, puzzle = true, clock = '12:34', limit = 60, hosts = 'none', banner = null, name = 'Ida' }) {
+    const { clockText, shortClock } = await import('/assets/online/compete_flow.js');
     const root = document.querySelector('.compete');
     const texts = JSON.parse(root.dataset.competeTextsValue);
     const show = (part, on) => root.querySelectorAll(`[data-compete-show="${part}"]`).forEach((node) => { node.hidden = !on; });
     const field = (part, text) => root.querySelectorAll(`[data-compete-field="${part}"]`).forEach((node) => { node.textContent = text; });
     const fill = (text, params) => Object.entries(params).reduce((done, [key, value]) => done.replace(`%${key}%`, value), text);
 
+    // The clock's form follows the round's limit, never the time: 12:34 up to an hour, 00:12:34 in a longer round
+    const limitMs = limit * 60_000;
+    const elapsedMs = clock.split(':').reduce((sum, part) => sum * 60 + Number(part), 0) * 1000;
+    const extra = elapsedMs >= limitMs;
+
     Object.assign(root.dataset, {
         screen, camera: camera ? 'live' : 'off', cameraMode: camera ? 'required' : 'none', puzzle: puzzle ? '1' : '0',
-        clock: clock.length > 5 ? 'long' : 'short', connection: hosts === 'offline' || banner === 'offline' ? 'offline' : 'online', hosts,
+        clock: shortClock(limitMs) ? 'short' : 'long', extra: extra ? 'on' : 'off', connection: hosts === 'offline' || banner === 'offline' ? 'offline' : 'online', hosts,
     });
     root.querySelectorAll('[data-compete-screen]').forEach((node) => { node.hidden = node.dataset.competeScreen !== screen; });
     root.querySelector('[data-compete-target="cameraBox"]').hidden = !camera;
@@ -122,8 +128,9 @@ function paint({ screen = 'running', camera = true, puzzle = true, clock = '12:3
         card.querySelector('[data-puzzle-card="name"]').textContent = 'A quite long name of a puzzle with 500 pieces of many colours';
         card.querySelector('[data-puzzle-card="meta"]').textContent = 'Ravensburger · 500';
     });
-    field('elapsed', clock);
-    field('remaining', fill(texts.left, { time: '1:17:26' }));
+    field('elapsed', clockText(elapsedMs, { limitMs }));
+    field('remaining', extra ? fill(texts.extra_left, { time: clockText(12 * 60_000, { limitMs }) }) : fill(texts.left, { time: clockText(limitMs - elapsedMs, { limitMs, ceil: true }) }));
+    show('extraTime', extra);
     field('statusCamera', camera ? texts.status_camera_ok : '');
     field('statusConnection', hosts === 'offline' || banner === 'offline' ? texts.status_offline : texts.status_online);
     field('videoStatus', texts.video_status_live);
@@ -133,6 +140,8 @@ function paint({ screen = 'running', camera = true, puzzle = true, clock = '12:3
     show('wakeTapStart', false);
     show('wakeTapTimeUp', true);
     show('offline', hosts === 'offline' || banner === 'offline');
+    show('cameraAlert', banner === 'camera');
+    show('clockAlert', banner === 'clock');
 
     show('hostsVoice', hosts === 'talking' || hosts === 'quiet');
     show('hostsSilenced', hosts === 'silenced');
@@ -172,6 +181,7 @@ function measure() {
         help: rect(`${running} .compete-hosts__help`),
         off: rect(`${running} .compete-hosts__switch`),
         banner: rect('.compete-banner--wake'),
+        banners: Math.max(0, ...[...document.querySelectorAll('.compete-banner')].filter((node) => node.getClientRects().length > 0).map((node) => node.getBoundingClientRect().bottom)),
         font: document.fonts.check('16px Rubik') && getComputedStyle(root).fontFamily.includes('Rubik'),
         camera: rect('.compete-camera'),
         cut,
@@ -218,7 +228,8 @@ const SIZES = [[320, 460], [320, 640], [360, 560], [360, 640], [390, 664], [390,
 // The phone's own edges in the app: the bar with the time, the line at the bottom, the notch at the side
 const INSETS = { '390x844': { top: 47, bottom: 34 }, '844x390': { bottom: 21, left: 47, right: 47 } };
 const HOSTS = ['none', 'talking', 'quiet', 'silenced', 'tap', 'lost', 'offline'];
-const CLOCKS = ['12:34', '1:02:34'];
+// [time, the round's limit in minutes]: a short round and its extra time, a longer round before and after its first hour
+const CLOCKS = [['12:34', 60], ['59:59', 60], ['59:59', 80], ['1:00:00', 80], ['1:02:34', 80], ['1:02:34', 55], ['1:32:34', 80]];
 const LOCALES = ['en', 'de', 'fr', 'es', 'cs', 'ja'];
 const results = {};
 const px = (value) => Math.round(value * 10) / 10;
@@ -248,17 +259,25 @@ try {
             const insets = INSETS[`${width}x${height}`] ?? {};
             await send('Emulation.setSafeAreaInsetsOverride', { insets });
 
-            for (const [camera, puzzle] of [[true, true], [true, false], [false, true]]) {
+            for (const [camera, puzzle] of [[true, true], [true, false], [false, true], [false, false]]) {
                 const where = `${locale} ${width}x${height} ${camera ? 'camera' : 'timer'}${puzzle ? '' : ' without a puzzle'}`;
                 const problems = [];
 
-                for (const clock of CLOCKS) {
-                    let rest = null;
+                let rest = null;
+                let partOfRest = null;
+
+                for (const [clock, limit] of CLOCKS) {
+                    const part = `${limit} ${clock.split(':').reduce((sum, value) => sum * 60 + Number(value), 0) >= limit * 60}`;
+
+                    if (part !== partOfRest) {
+                        // Within a round nothing moves, at its first hour neither; the extra time has a line of its own
+                        [rest, partOfRest] = [null, part];
+                    }
 
                     // A row in every state, a reload in the middle of the run, the connection gone without a host
-                    for (const [hosts, banner] of [...(camera ? HOSTS : [...HOSTS, 'hear']).map((state) => [state, null]), ['none', 'reload'], ['none', 'offline']]) {
-                        const state = `${clock} ${hosts}${banner === null ? '' : ` + ${banner}`}`;
-                        await inPage('(input) => window.paint(input)', { camera, puzzle, clock, hosts, banner });
+                    for (const [hosts, banner] of [...(camera ? HOSTS : [...HOSTS, 'hear']).map((state) => [state, null]), ['none', 'reload'], ['none', 'offline'], ['talking', 'camera'], ['talking', 'clock']].filter(([, banner]) => camera || banner !== 'camera')) {
+                        const state = `${clock} of ${limit} ${hosts}${banner === null ? '' : ` + ${banner}`}`;
+                        await inPage('(input) => window.paint(input)', { camera, puzzle, clock, limit, hosts, banner });
                         const at = await inPage('() => window.measure()');
 
                         if (at.finish.top < 0 || at.finish.bottom > at.height - (insets.bottom ?? 0)) {
@@ -280,6 +299,11 @@ try {
                             problems.push(`${state}: the banner is ${px(at.banner.height)} px high`);
                         }
 
+                        // A banner never covers the clock, "?" or "Sound off"
+                        if (at.banners > at.row.top + 0.5) {
+                            problems.push(`${state}: the banner ends at ${px(at.banners)}, the row begins at ${px(at.row.top)}`);
+                        }
+
                         if (!at.font) {
                             problems.push('not the page\'s own font');
                         }
@@ -298,8 +322,8 @@ try {
                             problems.push(`${state}: Finished moves from ${px(rest.finish.top)} to ${px(at.finish.top)}`);
                         }
 
-                        if (clock === CLOCKS[0] || hosts === 'talking') {
-                            await picture(`${where} ${hosts} ${banner ?? ''}${clock === CLOCKS[0] ? '' : ' after an hour'}`);
+                        if (clock === '12:34' || (hosts === 'talking' && clock !== '59:59')) {
+                            await picture(`${where} ${hosts} ${banner ?? ''}${clock === '12:34' ? '' : ` at ${clock}`}`);
                         }
                     }
                 }

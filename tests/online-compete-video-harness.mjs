@@ -3362,7 +3362,7 @@ const scenarios = {
         assert.deepEqual(told, [true, false], 'stopped listening');
     },
 
-    'the page: "speaking" of a second screen only while the hall is there; "tap to hear the host" is a banner only where the hosts have no row'() {
+    'the page: "speaking" of a second screen only while the hall is there; the tap for the sound is a banner only where the row of the hosts does not ask'() {
         const page = videoPage();
         page.snapshot.speaking = ['Hannah Host'];
         page.page.plan(pageInput());
@@ -3488,6 +3488,47 @@ const scenarios = {
         page.wall += TAP_AFTER_MS;
         assert.equal(row(), 'tap');
         assert.deepEqual(ROW_PARTS.filter((part) => page.shown.get(part)), ['hostsTap']);
+    },
+
+    'the row: sound held back before the first host of the round - it asks at once, on every screen that has it'() {
+        for (const screen of ['waiting', 'countdown', 'running', 'finished']) {
+            const page = videoPage();
+            const row = rowOf(page);
+            page.page.plan({ ...pageInput(), screen });
+            page.snapshot.audioBlocked = true;
+            row();
+            page.wall += TAP_AFTER_MS;
+            assert.equal(row(), 'tap', screen);
+            assert.equal(page.shown.get('videoAudioTap'), false, `${screen}: asked once`);
+            page.snapshot.audioBlocked = false;
+            assert.equal(row(), 'none', `${screen}: nobody was live, the row is empty again`);
+        }
+    },
+
+    'the row does not ask (silenced, a simple timer that never asked for the hosts): the banner does, for a voice of the Lounge only'() {
+        const silenced = videoPage();
+        silenced.page.plan({ ...pageInput(), screen: 'finished' });
+        silenced.page.silenceHosts();
+        const timer = videoPage();
+        timer.page.plan({ ...pageInput(), state: simpleTimerState(), screen: 'finished', cameraTrack: null, cameraStatus: 'off' });
+
+        for (const page of [silenced, timer]) {
+            const row = rowOf(page);
+            page.snapshot.audioBlocked = true;
+            row();
+            page.wall += TAP_AFTER_MS;
+            assert.notEqual(row(), 'tap');
+            assert.equal(page.shown.get('videoAudioTap'), false, 'nothing to hear');
+            page.snapshot.loungeVoices = 1;
+            row();
+            assert.equal(page.shown.get('videoAudioTap'), true);
+            row({ wakeTapShown: true });
+            assert.equal(page.shown.get('videoAudioTap'), false, 'one request at a time');
+        }
+
+        silenced.page.plan(pageInput());
+        rowOf(silenced)();
+        assert.equal(silenced.shown.get('videoAudioTap'), false, 'never while solving');
     },
 
     'the row: a host who fell out, and no connection - with what to do; another host still live is no loss'() {

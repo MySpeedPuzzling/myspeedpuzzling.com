@@ -12383,7 +12383,7 @@ compete:
         status_off: "映像オフ"
         host_speaking: "ホストが話しています"
         host_speaking_name: "%name%が話しています"
-        audio_tap: "ここをタップすると、ホストの声が聞こえます"
+        audio_tap: "ここをタップすると、音が出ます"
         invite_title: "スタジオに招待されました"
         invite_text: "ホストが、オンエアであなたとお話ししたいそうです。パズル用カメラとマイクを使います。スタジオは公開されており、主催者のYouTubeチャンネルで配信されることがあります。"
         invite_join: "参加する"

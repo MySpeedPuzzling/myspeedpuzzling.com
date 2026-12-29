@@ -12387,7 +12387,7 @@ compete:
         status_off: "Vidéo coupée"
         host_speaking: "L'hôte parle"
         host_speaking_name: "%name% parle"
-        audio_tap: "Touchez ici pour entendre l'hôte"
+        audio_tap: "Touchez ici pour activer le son"
         invite_title: "Vous êtes invité(e) au studio"
         invite_text: "L'hôte aimerait vous parler à l'antenne – avec la caméra qui filme votre puzzle et votre micro. Le studio est public et peut être diffusé sur la chaîne YouTube de l'organisateur."
         invite_join: "Rejoindre"

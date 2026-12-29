@@ -431,7 +431,9 @@ default - most people never heard them and nobody knew why.
   are live, without `?hear=1` - it is not counted as watching.
 - **One request to tap at a time**: "Tap here to hear the hosts" stands in the row only when nothing else asks for a tap. After a
   reload in the middle of a run that is the page's own banner, and its one tap brings the beeps, the host's voice and the
-  screen lock. The row asks only after 600 ms (`TAP_AFTER_MS`): right after a tap the sound is still on its way.
+  screen lock. The row asks only after 600 ms (`TAP_AFTER_MS`): right after a tap the sound is still on its way. It asks also
+  before the first host of the round, so nobody misses the first word. Silenced, or a simple timer that never asked for the
+  hosts: after Done a banner asks, for a voice of the Lounge only.
 - **Something is wrong**: "Ida lost the connection. Keep puzzling, your time goes on." only while no other host of the Stage is
   there (6 s, `HOST_LOST_MS`; kept 2 minutes at most); "No connection. Keep puzzling. Finished works too." instead of the page's
   banner while solving.

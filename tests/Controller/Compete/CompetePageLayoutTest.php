@@ -14,7 +14,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * Hands the participant page with live video to the browser that measures it: tests/compete-layout.mjs - "Finished is
  * whole on the first screen" on every phone size, also after a reload in the middle of a run (docs/features/
  * online-competitions/venue-parts.md §2 "As built: hearing the hosts"). The test image has no browser, so the page is
- * written to var/compete-layout/ and CI's job `layout` measures it on a runner with Chrome.
+ * written to var/compete-layout/ and .github/workflows/compete-layout.yml measures it on a runner with Chrome.
  */
 final class CompetePageLayoutTest extends WebTestCase
 {

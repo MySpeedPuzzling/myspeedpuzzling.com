@@ -12636,7 +12636,7 @@ compete:
         status_off: "Video off"
         host_speaking: "The host is speaking"
         host_speaking_name: "%name% is speaking"
-        audio_tap: "Tap here to hear the host"
+        audio_tap: "Tap here to turn the sound on"
         invite_title: "You're invited to the studio"
         invite_text: "The host would like to talk to you on air - with your puzzle camera and your microphone. The studio is public and can be broadcast on the organiser's YouTube channel."
         invite_join: "Join"

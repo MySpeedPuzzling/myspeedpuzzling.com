@@ -2491,6 +2491,8 @@ export class ParticipantVideo {
             talking: [...(this.voiceActivity?.speaking() ?? [])].filter((key) => this.voiceNames.has(key)).map((key) => this.voiceNames.get(key)),
             calling: this.hall.people.moderators.some((entry) => isCall(entry.identity) && entry.microphone && entry.microphone.isMuted !== true),
             hostHere: hosts.present,
+            // Voices of the Lounge received now (the guests of the stage are not among them)
+            loungeVoices: [...this.hall.loungeMics.keys()].filter((key) => !this.isStageVoice(key.replace(/:microphone$/, ''))).length,
             hostLost: hosts.lost,
             moderators: this.hall.people.moderators.length,
             cameras: this.hall.people.cameras.length,

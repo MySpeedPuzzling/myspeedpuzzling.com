@@ -41,7 +41,7 @@ import {
 } from './compete_video.js';
 import { MICROPHONE_CONSTRAINTS, ParticipantVideo } from './compete_video_runtime.js';
 import { TalkingCamera } from './talking_camera.js';
-import { HostsVoice, SCREENS as HOSTS_SCREENS } from './hosts_voice.js';
+import { HostsVoice, SCREENS as HOSTS_SCREENS, SOLVING } from './hosts_voice.js';
 import { audioSession } from './puzzler_away.js';
 import { LeftStudios } from './studio_left.js';
 import { clockText, countdownText, isTeamRound } from './compete_flow.js';
@@ -919,8 +919,11 @@ export class CompeteVideoPage {
         audioSession.hostTalks(speaking.length > 0);
         shown('videoSpeaking', speaking.length > 0);
         field('videoSpeaking', speaking.length > 0 && speaking[0] !== '' ? t('video_host_speaking_name', { name: speaking[0] }) : t('video_host_speaking'));
-        // The screens with the hosts' row ask in it
-        shown('videoAudioTap', snapshot.audioBlocked === true && !wakeTapShown && !HOSTS_SCREENS.includes(input.screen));
+        // The hosts' row asks for its own voices. Where it does not (silenced; a simple timer that never asked for them) only
+        // for a voice of the Lounge held back - nobody solving hears one
+        const rowAsks = this.hosts.asksForTap({ screen: input.practice ? '' : input.screen, may: this.mayHearHosts(input, hall), byTap: talkingHall(input.state) });
+        const heldBack = !HOSTS_SCREENS.includes(input.screen) || (!SOLVING.includes(input.screen) && snapshot.loungeVoices > 0);
+        shown('videoAudioTap', snapshot.audioBlocked === true && !wakeTapShown && !rowAsks && heldBack);
         this.paintHosts(input, hall, snapshot, status, wakeTapShown);
 
         // The others - the strip only once it has a camera to show (2026-12-21): "0 other participants · No other cameras
@@ -992,7 +995,7 @@ export class CompeteVideoPage {
             blocked: snapshot.audioBlocked === true,
             tapAsked: wakeTapShown,
         });
-        const solving = ['countdown', 'running'].includes(input.screen);
+        const solving = SOLVING.includes(input.screen);
 
         data('hosts', row.state);
         shown('hostsVoice', row.state === 'talking' || row.state === 'quiet');

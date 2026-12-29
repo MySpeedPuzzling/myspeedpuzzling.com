@@ -55,6 +55,7 @@ final class SideMenu: NSObject {
         dimming.accessibilityIdentifier = "side-menu-close"
         dimming.addAction(UIAction { [weak self] _ in self?.close() }, for: .touchUpInside)
         root.fill(root.clip, with: dimming)
+        root.fill(dimming, with: CardEdge())
         root.menuHost.isHidden = false
         root.menuHost.isUserInteractionEnabled = false
         root.menuHost.accessibilityElementsHidden = true
@@ -248,7 +249,8 @@ final class SideMenu: NSObject {
         root.card.transform = progress == 0 ? .identity : CGAffineTransform(translationX: motion.cardOffset(progress), y: 0)
         root.menuHost.transform = CGAffineTransform(translationX: motion.menuOffset(progress), y: 0)
         root.menuHost.alpha = progress
-        dimming.alpha = motion.dimming(progress)
+        // How dark it gets is the colour's own (Palette)
+        dimming.alpha = progress
     }
 
     private func arrived() {
@@ -344,6 +346,41 @@ extension SideMenu: UIGestureRecognizerDelegate {
             view = current.superview
         }
         return false
+    }
+}
+
+/// The fine line along the card's left side and its two round corners. The other sides lie on the screen's rim, where a line
+/// would only be seen as a stripe
+private final class CardEdge: UIView {
+    private let ring = UIView()
+
+    init() {
+        super.init(frame: .zero)
+        isUserInteractionEnabled = false
+        ring.layer.cornerCurve = .continuous
+        ring.layer.cornerRadius = RootController.corners
+        ring.layer.borderWidth = 1
+        addSubview(ring)
+        paint()
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (edge: CardEdge, _) in edge.paint() }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        ring.frame = bounds
+        // A continuous corner reaches about one and a half times its radius along the side
+        let mask = CALayer()
+        mask.backgroundColor = UIColor.black.cgColor
+        mask.frame = CGRect(x: 0, y: 0, width: RootController.corners * 1.5, height: bounds.height)
+        layer.mask = mask
+    }
+
+    /// A layer's colour does not follow the look by itself
+    private func paint() {
+        ring.layer.borderColor = Palette.cardEdge.resolvedColor(with: traitCollection).cgColor
     }
 }
 

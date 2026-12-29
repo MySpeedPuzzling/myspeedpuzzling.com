@@ -13,16 +13,14 @@ final class SideMenuMotionTests: XCTestCase {
         XCTAssertEqual(SideMenuMotion(screenWidth: 440).width, 340)
     }
 
-    func testClosedNothingIsMovedAndNothingDimmed() {
+    func testClosedNothingIsMoved() {
         XCTAssertEqual(motion.cardOffset(0), 0)
-        XCTAssertEqual(motion.dimming(0), 0)
         XCTAssertLessThan(motion.menuOffset(0), 0)
     }
 
     func testOpenTheMenuStandsAtTheEdge() {
         XCTAssertEqual(motion.cardOffset(1), motion.width)
         XCTAssertEqual(motion.menuOffset(1), 0)
-        XCTAssertEqual(motion.dimming(1), 0.3)
     }
 
     func testTheCardFollowsTheFingerAndStopsAtItsEnds() {

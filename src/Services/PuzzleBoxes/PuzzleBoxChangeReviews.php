@@ -186,7 +186,7 @@ readonly final class PuzzleBoxChangeReviews
             'main_title_language' => 'Main title language: ' . ($change['after'] ?? 'English, or not known'),
             'added' => '+ ' . $change['after'],
             'changed' => $change['before'] . ' → ' . $change['after'],
-            'removed' => '- ' . $change['before'],
+            'removed' => '− ' . $change['before'],
         }, self::nameChanges($proposal, $names));
     }
 
@@ -238,7 +238,7 @@ readonly final class PuzzleBoxChangeReviews
 
         return [
             ...array_map(static fn (PuzzleBoxPlace $place): string => '+ ' . $name($place->puzzleId) . ($place->label !== null ? ' (' . $place->label . ')' : ''), $added),
-            ...array_map(static fn (string $puzzleId): string => '- ' . $name($puzzleId), $removed),
+            ...array_map(static fn (string $puzzleId): string => '− ' . $name($puzzleId), $removed),
         ];
     }
 

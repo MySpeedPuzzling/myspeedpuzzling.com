@@ -14,7 +14,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * Puzzles by name or barcode as tiles to tick, for the "Same box" tab and the moderators' box pages.
+ * Puzzles by name or barcode as tiles to tick, for the "Same box" tab, "Suggest a change" of a box (`suggest`) and the moderators' box pages (`labels`).
  */
 final class SameBoxSearchController extends AbstractController
 {
@@ -42,6 +42,7 @@ final class SameBoxSearchController extends AbstractController
         return $this->render('puzzle-report/_same_box_results.html.twig', [
             'puzzles' => array_slice($puzzles, 0, 60),
             'labels' => $request->query->getBoolean('labels'),
+            'suggest' => $request->query->getBoolean('suggest'),
         ]);
     }
 }

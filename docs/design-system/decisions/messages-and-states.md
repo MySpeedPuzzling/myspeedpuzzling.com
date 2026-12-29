@@ -191,5 +191,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   same as a comment on a collection's puzzle).
 - **The problem:** the field was locked, so a player who knew better could not say so and had to wait for weeks.
 - **Why this one:** a player asked for it and Jan wants it: the moderator decides between two values, not the first one who came.
+- **After "Take it back"** the tapped line says "Your suggestion is taken back." The site's message lay over the window's buttons,
+  a notice at its top is out of sight for somebody further down.
 - **Turned down:** the name of who suggested it (nobody should feel corrected by a person); the photo itself (nobody
   approved it yet); a link to a list of what waits (the value stands there already).

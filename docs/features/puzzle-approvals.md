@@ -148,7 +148,8 @@ proposable field is a new case there + a line in `PuzzleProposalChanges`).
   moderators, the internal API and the image pipeline have no limit. The scanner's quiet proposal (`proposeOnly`) stops
   there without a word - nobody asked for it.
 - **"Take it back"** under the player's own waiting suggestion (`WithdrawPuzzleChangeRequest`, a POST with a question; a
-  request goes as a whole, so with several things in it the question names them). It closes as `outdated` with the reason `withdrawn`, its picture
+  request goes as a whole, so with several things in it the question names them). The tapped line itself
+  answers, at its place (`_taken_back_stream.html.twig`). It closes as `outdated` with the reason `withdrawn`, its picture
   and a brand it created and nobody uses are deleted; the review and the history say "Taken back". Also when it is with the
   team. Never one the internal API filed in the player's name.
 - **The review** shows what other waiting requests propose for the same field beside this one's proposal, below it on a

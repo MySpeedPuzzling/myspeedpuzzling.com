@@ -1,7 +1,7 @@
 {#
     What waits for review already, under its part of "Suggest a change": what somebody else suggested - never who, two lines of
-    it at most until "Show more" - and what the viewer did themselves, with "Take it back". Always there, empty when nothing
-    waits: taking one back replaces exactly this element (puzzle-report/_taken_back_stream.html.twig).
+    it at most until "Show more" - and what the viewer did themselves, with "Take it back". The button says at
+    which part it was tapped: there the line becomes the answer (puzzle-report/_taken_back_stream.html.twig).
 
     Required: place (PuzzleProposalField::formPlace()), suggestions (null|WaitingSuggestions)
 #}
@@ -20,11 +20,11 @@
     {% endif %}
     {% for own in suggestions is not null ? suggestions.own : [] %}
         {% if own.places[place] is defined %}
-            <div class="form-text waiting-value" data-testid="own-waiting-value">
+            <div class="form-text waiting-value" id="own-waiting-{{ place }}-{{ own.changeRequestId }}" data-testid="own-waiting-value">
                 <span class="flex-shrink-0">{{ own_icon('wait', 'line') }}</span>
                 <span class="min-w-0 text-break">
                     {{ 'puzzle_report.waiting.own_value'|trans({'%value%': own.places[place]}) }}
-                    <button type="submit" form="take-back-{{ own.changeRequestId }}" class="link-button link-button--quiet">{{ 'puzzle_report.waiting.take_back'|trans }}</button>
+                    <button type="submit" form="take-back-{{ own.changeRequestId }}" name="place" value="{{ place }}" class="link-button link-button--quiet">{{ 'puzzle_report.waiting.take_back'|trans }}</button>
                 </span>
             </div>
         {% endif %}

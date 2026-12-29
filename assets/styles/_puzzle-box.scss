@@ -629,6 +629,74 @@
   }
 }
 
+.same-box-tiles.is-suggested {
+  row-gap: 1rem;
+
+  // No word stands there that is not true, also where a browser has no :has(): the words are beside their tick
+  input[type="checkbox"]:checked ~ .when-unticked,
+  input[type="checkbox"]:not(:checked) ~ .when-ticked {
+    display: none;
+  }
+
+  // The number is outside of the label. Without :has() its field is always there, which says nothing untrue
+  .same-box-tile:not(:has(input[type="checkbox"]:checked)) > .same-box-number {
+    display: none;
+  }
+
+  + .waiting-value,
+  + div > .waiting-value:first-child {
+    margin-top: .75rem;
+  }
+}
+
+.same-box-number {
+  margin-top: .5rem;
+}
+
+// Under "Add another name"
+.box-change-names .waiting-value:first-child {
+  margin-top: .75rem;
+}
+
+.box-change-count {
+  max-width: 8rem;
+}
+
+.box-change-elsewhere,
+.box-change-own {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    padding: .75rem 0;
+    border-top: $border-width solid $line;
+  }
+}
+
+.box-change-elsewhere {
+  font-size: $font-size-sm;
+}
+
+.box-change-own {
+  margin-top: .75rem;
+
+  > li {
+    display: flex;
+    align-items: baseline;
+    gap: .5rem;
+  }
+
+  > li:first-child {
+    border-top: 0;
+  }
+
+  .link-button {
+    flex: none;
+    margin-left: auto;
+  }
+}
+
 .same-box-fields {
   display: grid;
   gap: .375rem;

@@ -119,7 +119,7 @@ final class PuzzleBoxChangeReviewTest extends WebTestCase
         $names = $this->database->fetchAllKeyValue('SELECT id, name FROM puzzle');
         self::assertIsString($names[self::A]);
         self::assertIsString($names[self::C]);
-        [$in, $out, $new] = ['- ' . $names[self::A], '+ ' . $names[self::C], '[name="names[name]"]'];
+        [$in, $out, $new] = ['− ' . $names[self::A], '+ ' . $names[self::C], '[name="names[name]"]'];
 
         $steps = ScriptHarnessProcess::run(__DIR__ . '/../../puzzle-record-harness.mjs', [
             'html' => $this->asModerator($this->url($id))->filter('form[data-controller~="puzzle-record"]')->outerHtml(),

@@ -6,7 +6,7 @@
 <div class="compete-sheet-backdrop" data-hear-backdrop hidden></div>
 <dialog class="compete-hear" data-hear-help aria-labelledby="compete-hear-title">
     <h2 class="compete-hear__title" id="compete-hear-title" data-hear-title tabindex="-1">{{ 'compete.hearing.title'|trans }}</h2>
-    {{ include('compete/_hearing_help.html.twig', with_context = false) }}
+    {{ include('compete/_hearing_help.html.twig', {short: true}, with_context = false) }}
     <p class="compete-todo__playing" data-sound-step="playing" role="status" hidden><span class="compete-todo__wave" aria-hidden="true"><i></i><i></i><i></i></span>{{ 'compete.checklist.sound_playing'|trans }}</p>
     <div data-sound-step="question" hidden>
         <p class="compete-hear__question">{{ 'compete.checklist.sound_question'|trans }}</p>

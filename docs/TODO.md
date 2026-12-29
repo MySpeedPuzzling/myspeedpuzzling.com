@@ -4,6 +4,13 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Get ready of an online round (`docs/features/online-competitions/venue-parts.md` §2 "As built: four short things", 2026-12-29)
+
+- [ ] The round that shows cameras while people puzzle (`settings.callsWhilePuzzling`): ask again whoever agreed before it was on, before the
+  start and never in the middle of a run
+- [ ] The hosts see who said "I hear it" and who said "I hear nothing" (today the answer stays on the device)
+- [ ] On a computer the dashed frame of Get ready stands around the whole camera column, not around the picture in it
+
 ## Boxes in the puzzle search (`docs/features/multi-box/README.md` "part 6", 2026-12-28)
 
 - [ ] The name of a box and a brand typed together ("lantern nights ravensburger") find neither the box nor its puzzles: words

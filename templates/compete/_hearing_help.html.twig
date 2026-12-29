@@ -2,11 +2,14 @@
     What to try when nothing is heard ("Can you hear us?" → "I hear nothing", and "Can't hear?"). The script shows the
     lines of this device (assets/online/sound_check.js hearingHelp()): silent mode first on an iPhone, "On an iPhone, …"
     where the browser does not say surely what it is, not at all on Android and on a computer.
+    Variable: short (optional) - each line also in a few words, shown while puzzling (compete.scss `data-place='top'`)
 #}
+{% macro line(key, short_key, short) %}{% if short %}<span class="compete-hearing-help__long">{{ key|trans }}</span><span class="compete-hearing-help__short">{{ short_key|trans }}</span>{% else %}{{ key|trans }}{% endif %}{% endmacro %}
+{% set short = short|default(false) %}
 <ul class="compete-hearing-help">
-    <li data-hearing-silent="iphone" hidden>{{ 'compete.hearing.silent_iphone'|trans }}</li>
-    <li data-hearing-silent="maybe" hidden>{{ 'compete.hearing.silent_maybe'|trans }}</li>
-    <li data-hearing-volume="phone">{{ 'compete.hearing.volume_phone'|trans }}</li>
-    <li data-hearing-volume="computer" hidden>{{ 'compete.hearing.volume_computer'|trans }}</li>
-    <li>{{ 'compete.hearing.bluetooth'|trans }}</li>
+    <li data-hearing-silent="iphone" hidden>{{ _self.line('compete.hearing.silent_iphone', 'compete.hearing.silent_short', short) }}</li>
+    <li data-hearing-silent="maybe" hidden>{{ _self.line('compete.hearing.silent_maybe', 'compete.hearing.silent_short', short) }}</li>
+    <li data-hearing-volume="phone">{{ _self.line('compete.hearing.volume_phone', 'compete.hearing.volume_short', short) }}</li>
+    <li data-hearing-volume="computer" hidden>{{ _self.line('compete.hearing.volume_computer', 'compete.hearing.volume_short', short) }}</li>
+    <li>{{ _self.line('compete.hearing.bluetooth', 'compete.hearing.bluetooth_short', short) }}</li>
 </ul>

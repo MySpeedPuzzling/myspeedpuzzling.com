@@ -46,7 +46,7 @@ import {
     buildEvent,
     CAMERA_NONE,
     cameraModeOf,
-    othersMayWatch,
+    cameraWatchers,
     cameraWanted,
     checklistRows,
     CONNECTION_FAILURES_SHOWN,
@@ -3898,8 +3898,10 @@ export default class extends Controller {
         const plan = this.devices();
         // A device of the same pairing is no surprise - the devices panel names it
         this.setShown('otherDevice', screen === 'checklist' && this.otherDeviceActive && plan.mode !== 'controls' && !this.isLinked());
-        // Get ready's line about the lounge's puzzle wall - by the state of the round shown, never a surprise later
-        this.setShown('othersWatch', othersMayWatch(this.state));
+        // Get ready: who can watch the camera - by the state of the round shown, never a surprise later
+        const watchers = cameraWatchers(this.state);
+        this.setShown('othersWatch', watchers !== null);
+        this.setField('othersWatch', watchers === null ? '' : this.t(`video_watched_${watchers}`));
         this.setShown('takenOverElsewhere', !this.unpaired);
         this.setShown('takenOverText', !this.unpaired && !isTeamRound(this.state));
         this.setShown('takenOverTeam', !this.unpaired && isTeamRound(this.state));

@@ -31,9 +31,9 @@
     </div>
     {%~ if video is defined and video is not null %}
     {{ include('compete/_video_second_offer.html.twig') }}
-    {#- The lounge's puzzle wall (venue-parts.md §4, Jan 2026-12-20): only where the round shows it - compete_flow.js
-        othersMayWatch() on the state of the round shown, before "I'm ready", never later as a surprise -#}
-    <p class="compete-others-watch compete-intro small fw-semibold" data-compete-show="othersWatch" hidden><i class="bi bi-eye me-1" aria-hidden="true"></i>{{ 'compete.checklist.others_watch'|trans }}</p>
+    {#- Who can watch the camera (venue-parts.md §4, Jan 2026-12-20): what is true for the round shown - compete_flow.js
+        cameraWatchers(), before "I'm ready", never later as a surprise -#}
+    <p class="compete-others-watch compete-intro small fw-semibold" data-compete-show="othersWatch" hidden><i class="bi bi-eye me-1" aria-hidden="true"></i><span data-compete-field="othersWatch"></span></p>
     {%~ endif %}
 
     <div class="compete-get-ready">

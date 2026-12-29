@@ -12163,7 +12163,9 @@ compete:
         offline_banner: "Hors ligne – tout est conservé sur ce téléphone et sera envoyé dès le retour de la connexion."
     checklist:
         camera_seen: "Quand la vidéo en direct est activée, toute personne qui participe à l'événement ce jour-là peut voir la caméra filmant votre puzzle – notre page ne la montre aux autres que si l'organisateur l'autorise. Elle n'est pas enregistrée."
-        others_watch: "Les hôtes et les autres participants peuvent regarder votre caméra, aussi pendant qu'ils font leur puzzle."
+        watched_hosts: "Les hôtes peuvent regarder votre caméra."
+        watched_not_puzzling: "Les hôtes peuvent regarder votre caméra. Les autres participants la voient avant le départ et une fois qu'ils ont eux-mêmes terminé."
+        watched_always: "Les hôtes et les autres participants peuvent regarder votre caméra, aussi pendant qu'ils font leur puzzle."
         title: "Préparez-vous"
         row_camera: "Caméra"
         row_clock: "Horloge"
@@ -12246,6 +12248,9 @@ compete:
         volume_phone: "Montez le volume avec les boutons sur le côté."
         volume_computer: "Montez le volume sur l'ordinateur et dans le navigateur."
         bluetooth: "Des écouteurs Bluetooth sont connectés ? Le son sort alors par là."
+        silent_short: "iPhone : désactivez le mode silencieux."
+        volume_short: "Montez le volume."
+        bluetooth_short: "Un casque est connecté ? Le son est là."
     screen:
         waiting: "En attente de l'organisateur"
         waiting_host: "En attente du départ donné par l'organisateur"

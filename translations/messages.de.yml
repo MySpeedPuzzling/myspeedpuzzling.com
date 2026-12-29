@@ -12168,7 +12168,9 @@ compete:
         offline_banner: "Offline – alles bleibt auf diesem Handy und wird gesendet, sobald die Verbindung wieder da ist."
     checklist:
         camera_seen: "Bei eingeschaltetem Live-Video können alle, die an diesem Tag an der Veranstaltung teilnehmen, deine Puzzle-Kamera sehen – unsere Seite zeigt sie anderen nur, wenn der Veranstalter es erlaubt. Sie wird nicht aufgezeichnet."
-        others_watch: "Die Hosts und die anderen Teilnehmenden können deine Kamera sehen, auch während sie puzzeln."
+        watched_hosts: "Die Hosts können deine Kamera sehen."
+        watched_not_puzzling: "Die Hosts können deine Kamera sehen. Die anderen Teilnehmenden sehen sie vor dem Start und sobald sie selbst fertig sind."
+        watched_always: "Die Hosts und die anderen Teilnehmenden können deine Kamera sehen, auch während sie puzzeln."
         title: "Vorbereitung"
         row_camera: "Kamera"
         row_clock: "Uhr"
@@ -12251,6 +12253,9 @@ compete:
         volume_phone: "Stell den Ton mit den Tasten an der Seite lauter."
         volume_computer: "Stell den Ton am Computer und im Browser lauter."
         bluetooth: "Sind Bluetooth-Kopfhörer verbunden? Dann kommt der Ton dort an."
+        silent_short: "iPhone: Stummmodus ausschalten."
+        volume_short: "Ton lauter stellen."
+        bluetooth_short: "Kopfhörer verbunden? Der Ton ist dort."
     screen:
         waiting: "Warten auf den Veranstalter"
         waiting_host: "Warten, bis der Veranstalter startet"

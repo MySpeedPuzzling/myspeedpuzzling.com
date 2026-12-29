@@ -941,7 +941,8 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
         align-items: center;
         min-width: 0;
         min-height: 2.75rem;
-        padding: 0;
+        // A name of two lines keeps its distance from the words under it
+        padding: 0.5rem 0;
         border: 0;
         background: none;
         color: inherit;
@@ -1763,6 +1764,14 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     margin-top: 0.5rem;
 }
 
+.compete-hearing-help {
+    list-style: disc;
+
+    &__short {
+        display: none;
+    }
+}
+
 // "Can't hear the hosts?" (hear_help.js): a sheet from the bottom, a panel in the middle on a computer. While puzzling
 // at the top instead - over the picture, never over Finished
 .compete-hear {
@@ -1812,6 +1821,23 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
         padding-bottom: 1rem;
         border-radius: 0 0 1rem 1rem;
         box-shadow: 0 8px 30px rgba(17, 24, 39, 0.3);
+
+        // A few words a line and the buttons in one row: the clock under it stays in sight too
+        .compete-hearing-help {
+            margin-bottom: 0.625rem;
+        }
+
+        .compete-hearing-help__long {
+            display: none;
+        }
+
+        .compete-hearing-help__short {
+            display: inline;
+        }
+
+        .btn {
+            padding-inline: 0.75rem;
+        }
     }
 }
 

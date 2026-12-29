@@ -12411,7 +12411,9 @@ compete:
         offline_banner: "Offline - everything is kept on this phone and sent when the connection is back."
     checklist:
         camera_seen: "With live video on, everybody taking part in the event that day can see your puzzle camera - our page shows it to others only if the organiser allows it. It is not recorded."
-        others_watch: "The hosts and the other puzzlers can watch your camera, also while they puzzle."
+        watched_hosts: "The hosts can watch your camera."
+        watched_not_puzzling: "The hosts can watch your camera. Other puzzlers see it before the start and once they have finished."
+        watched_always: "The hosts and the other puzzlers can watch your camera, also while they puzzle."
         title: "Get ready"
         row_camera: "Camera"
         row_clock: "Clock"
@@ -12494,6 +12496,9 @@ compete:
         volume_phone: "Turn the volume up with the buttons on the side."
         volume_computer: "Turn the volume up on the computer and in the browser."
         bluetooth: "Bluetooth headphones connected? Then the sound is there."
+        silent_short: "iPhone: turn silent mode off."
+        volume_short: "Turn the volume up."
+        bluetooth_short: "Headphones connected? The sound is there."
     screen:
         waiting: "Waiting for the organiser"
         waiting_host: "Waiting for the host to start"

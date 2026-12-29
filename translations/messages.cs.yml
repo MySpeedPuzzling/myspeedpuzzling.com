@@ -12167,7 +12167,9 @@ compete:
         offline_banner: "Offline - vše zůstává v tomto telefonu a odešle se, až se obnoví připojení."
     checklist:
         camera_seen: "Když běží živé video, kameru nad tvým puzzle mohou vidět všichni, kdo se akce ten den účastní - naše stránka ji ostatním ukáže, jen pokud to organizátor povolí. Nenahrává se."
-        others_watch: "Pořadatelé i ostatní puzzleři můžou sledovat tvoji kameru, i když sami skládají."
+        watched_hosts: "Pořadatelé můžou sledovat tvoji kameru."
+        watched_not_puzzling: "Pořadatelé můžou sledovat tvoji kameru. Ostatní puzzleři ji vidí před startem a potom, co sami dokončí."
+        watched_always: "Pořadatelé i ostatní puzzleři můžou sledovat tvoji kameru, i když sami skládají."
         title: "Připrav se"
         row_camera: "Kamera"
         row_clock: "Hodiny"
@@ -12250,6 +12252,9 @@ compete:
         volume_phone: "Zesil zvuk tlačítky na boku telefonu."
         volume_computer: "Zesil zvuk v počítači i v prohlížeči."
         bluetooth: "Máš připojená sluchátka přes Bluetooth? Pak zvuk hraje v nich."
+        silent_short: "iPhone: vypni tichý režim."
+        volume_short: "Přidej hlasitost."
+        bluetooth_short: "Připojená sluchátka? Zvuk je v nich."
     screen:
         waiting: "Čeká se na organizátora"
         waiting_host: "Čeká se, až pořadatel odstartuje"

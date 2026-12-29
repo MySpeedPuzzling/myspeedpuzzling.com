@@ -398,10 +398,14 @@ with an answer folds and the next one opens; a tapped line opens itself. **None 
   website can read silent mode or the volume, the person's answer is the only proof.
 - **"Can't hear?"** (`hear_help.js`, `_speaking.html.twig`) stands beside "… is speaking" and 10 s after the last word, over the
   picture, so nothing moves. It opens the same help with the same test and the same two answers. A sheet from the bottom;
-  **while puzzling it stands at the top and ends above Finished** (beside it on a phone held sideways), the page under it stays
-  alive.
-- "The hosts and the other puzzlers can watch your camera, also while they puzzle." (`compete.checklist.others_watch`) above
-  "I'm ready", and the tip names the charger and Do Not Disturb.
+  **while puzzling it stands at the top and ends above Finished** (beside it on a phone held sideways), in short words so that
+  the clock stays in sight too, and the page under it stays alive.
+- **Who can watch the camera** stands above the list and says only what is true for the round shown (`compete_flow.js`
+  `cameraWatchers()`, texts `compete.checklist.watched_*`): the hosts; with "Participants see each other" also the others,
+  before the start (the strip) and once they have finished (the wall). A third sentence, "also while they puzzle", is only
+  for a round whose state says `settings.callsWhilePuzzling` - no round does yet. The change that brings that setting must
+  ask again whoever agreed before it was on (before the start, never in the middle of a run: the photos are the evidence).
+- The tip names the charger and Do Not Disturb.
 - The hosts' pages (control room, Stage) keep their screen on (`hosts_awake.js`).
 - Tests: `OnlineReadyTodosScriptTest` + `online-ready-todos-harness.mjs`.
 
@@ -4233,8 +4237,8 @@ online series. Reached from the series' ⋯ menu, its Dates page ("More"), the O
 **What is proposed for an organisation with a venue**: camera + automatic results + live video (while the server has it)
 + "Participants see each other" ticked - **on by default since Jan's decision of 2026-12-20** (the lounge's puzzle wall);
 the organiser can untick it, and existing rounds are not changed. Every puzzler of such a round reads on Get ready,
-above "I'm ready", that the hosts and the other puzzlers can watch their camera (`compete.checklist.others_watch`, shown by
-`compete_flow.js` `othersMayWatch()` from the state of the round shown: live video, see each other, camera round - never
+above "I'm ready", who can watch their camera (`compete.checklist.watched_*`,
+`compete_flow.js` `cameraWatchers()` from the state of the round shown: live video, see each other, camera round - never
 a new line during the round). On this page
 (`OnlineRoundSettingsFormData::proposed()`) and in the wizard's Extras, behind its switch (off as for everybody:
 creation-wizard.md "Extras"). "With a venue" = the organisation has one, open or

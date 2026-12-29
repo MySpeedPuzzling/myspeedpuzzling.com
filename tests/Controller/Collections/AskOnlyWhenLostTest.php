@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\LentPuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\RowMenus;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -135,7 +136,7 @@ final class AskOnlyWhenLostTest extends WebTestCase
         $this->seedOwned(self::PLAYER, self::PUZZLE, self::LIST);
         $before = $this->rows('collection_item');
 
-        $page = $this->browser->request('GET', self::LIST_PAGE);
+        $page = RowMenus::opened($this->browser->request('GET', self::LIST_PAGE));
         $lines = $page->filter('#library-collection-' . self::PUZZLE . ' form[action$="/remove-at-once"]');
         self::assertCount(2, $lines);
         $main = $lines->reduce(static fn (Crawler $form): bool => $form->filter('input[name="collectionId"]')->attr('value') === '__system_collection__');
@@ -149,7 +150,7 @@ final class AskOnlyWhenLostTest extends WebTestCase
         self::assertEqualsCanonicalizing($before, $this->rows('collection_item'));
 
         // Unsolved puzzles: it is there as long as it is in one of them
-        $page = $this->browser->request('GET', '/en/unsolved-puzzles/' . self::PLAYER);
+        $page = RowMenus::opened($this->browser->request('GET', '/en/unsolved-puzzles/' . self::PLAYER));
         $first = $this->send($page->filter('#library-unsolved-' . self::PUZZLE . ' form[action$="/remove-at-once"]')->first());
         $card = 'turbo-stream[target="library-unsolved-' . self::PUZZLE . '"]';
         self::assertCount(0, $first->filter('turbo-stream[action="take_off"]'));
@@ -271,7 +272,7 @@ final class AskOnlyWhenLostTest extends WebTestCase
 
         self::assertSame($asks, $question(PuzzleFixture::PUZZLE_2000, LentPuzzleFixture::LENT_01));
 
-        $list = $this->browser->request('GET', '/en/lend-borrow-list/' . self::PLAYER);
+        $list = RowMenus::opened($this->browser->request('GET', '/en/lend-borrow-list/' . self::PLAYER));
         self::assertSame($asks, $list->filter('form[action$="' . LentPuzzleFixture::LENT_01 . '"][action*="return"]')->first()->attr('data-turbo-confirm'));
         self::assertNull($list->filter('form[action$="' . LentPuzzleFixture::LENT_02 . '"][action*="return"]')->first()->attr('data-turbo-confirm'), 'no note, nothing is lost');
 
@@ -303,7 +304,7 @@ final class AskOnlyWhenLostTest extends WebTestCase
     private function lineOf(Crawler $page, string $list, string $action): Crawler
     {
         self::assertResponseIsSuccessful();
-        $forms = $page->filter('#library-' . $list . '-' . self::PUZZLE . ' form[action*="' . $action . '"]');
+        $forms = RowMenus::opened($page)->filter('#library-' . $list . '-' . self::PUZZLE . ' form[action*="' . $action . '"]');
         self::assertCount(1, $forms, $action);
 
         return $forms;

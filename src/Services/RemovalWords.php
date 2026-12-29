@@ -253,7 +253,10 @@ readonly final class RemovalWords
         return self::cut($name);
     }
 
-    private static function cut(string $name): string
+    /**
+     * The name of a puzzle as a message or a question says it
+     */
+    public static function cut(string $name): string
     {
         return mb_strwidth($name) <= self::NAME_UP_TO ? $name : rtrim(mb_strimwidth($name, 0, self::NAME_UP_TO - 1)) . '…';
     }

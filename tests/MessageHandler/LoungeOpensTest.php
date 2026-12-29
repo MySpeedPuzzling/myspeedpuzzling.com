@@ -211,6 +211,7 @@ final class LoungeOpensTest extends KernelTestCase
     {
         $this->connection->executeStatement('DELETE FROM online_round WHERE round_id = :second' . ($hasOnlineRound ? '' : ' OR round_id IN (SELECT id FROM competition_round WHERE competition_id = :event)'), ['second' => self::SECOND] + ($hasOnlineRound ? [] : ['event' => self::COMPETITION]));
         $this->connection->executeStatement('UPDATE competition SET online_lounge_opens = :opens WHERE id = :id', ['opens' => $chosen?->value, 'id' => self::COMPETITION]);
+        $this->connection->executeStatement('DELETE FROM online_stage_settings WHERE competition_id = :id', ['id' => self::COMPETITION]);
         $this->entityManager->clear();
 
         $this->bus->dispatch(new EnableOnlineRound(self::COMPETITION, self::SECOND, PlayerFixture::PLAYER_ADMIN));
@@ -218,6 +219,8 @@ final class LoungeOpensTest extends KernelTestCase
         self::assertSame($expected?->value, $this->connection->fetchOne('SELECT online_lounge_opens FROM competition WHERE id = :id', ['id' => self::COMPETITION]) ?: null);
         $this->written();
         self::assertSame($expected ?? LoungeOpens::FirstStart, $this->day()->opens, 'the rule its lounge goes by');
+        // "Screen share on the stage" is on for a new one; an existing one keeps it off
+        self::assertSame($hasOnlineRound ? [] : [true], $this->connection->fetchFirstColumn('SELECT stage_screen_share FROM online_stage_settings WHERE competition_id = :id', ['id' => self::COMPETITION]));
     }
 
     /**

@@ -588,6 +588,9 @@ $puzzle-rows-compact-narrow: 312px;
     background: transparent;
     color: $quiet;
     font-size: 1rem;
+    text-decoration: none;
+    // In a long list it is a link for whoever has no JavaScript: a long press shows no preview of a page
+    -webkit-touch-callout: none;
 
     &:hover,
     &[aria-expanded="true"] {

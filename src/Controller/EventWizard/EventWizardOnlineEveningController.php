@@ -38,6 +38,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Results\ManagedSeries;
 use SpeedPuzzling\Web\Results\OnlineEveningOrganization;
 use SpeedPuzzling\Web\Results\OnlineEveningPrefill;
+use SpeedPuzzling\Web\Results\OnlineEveningSettings;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardAccess;
@@ -46,6 +47,7 @@ use SpeedPuzzling\Web\Services\EventWizard\EventWizardRefusal;
 use SpeedPuzzling\Web\Services\EventWizard\GetReady\EventGetReadyChecklist;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardTimezones;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoor;
 use SpeedPuzzling\Web\Services\Restructuring\MoveRefusalText;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\BrandCodeList;
@@ -81,7 +83,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * part. Everything else is set without asking, the way the venue's events are run: under the organisation, online, every
  * round with online timing and the venue's proposals (OnlineRoundSettingsFormData::proposed()), automatic results, each
  * puzzle secret until its round's stopwatch starts, no referees, the join link on (the venue's door decides who joins by
- * it), every round on its own (no standings, no qualification).
+ * it), every round on its own (no standings, no qualification). From the second evening on the online settings are the
+ * last online event's (GetOnlineEvenings::settingsOf(), OnlineSettingsLikeEvent) and the page says so.
  *
  * The rounds start as the organisation's latest online event's (GetOnlineEvenings::prefillOf()) - a club's evenings are
  * alike. Times are typed in the organisation's zone, asked only where its country keeps several clocks (or it has
@@ -107,6 +110,7 @@ final class EventWizardOnlineEveningController extends AbstractController
         private readonly RoundPuzzleFormType $roundPuzzleFormType,
         private readonly ClockInterface $clock,
         private readonly FormFactoryInterface $formFactory,
+        private readonly VenueDoor $venueDoor,
     ) {
     }
 
@@ -132,6 +136,7 @@ final class EventWizardOnlineEveningController extends AbstractController
         $country = CountryCode::fromCode($organization->countryCode)?->name;
         $askZone = $country === null || LeagueWizardTimezones::hasSeveralClocks($country);
         $prefill = $this->getOnlineEvenings->prefillOf($organization->id);
+        $like = $this->getOnlineEvenings->settingsOf($organization->id);
         $seriesChoices = array_values(array_filter(
             $this->getManagedSeries->forPlayer($player->playerId, $organization->id),
             static fn (ManagedSeries $series): bool => $series->organizationId === $organization->id && $series->isOnline,
@@ -160,7 +165,7 @@ final class EventWizardOnlineEveningController extends AbstractController
             $request->request->set(self::FORM, $sent);
         }
 
-        $form = $this->formFactory->createNamed(self::FORM, OnlineEveningFormType::class, self::startingData($competitionId, $prefill, $country, $askZone), [
+        $form = $this->formFactory->createNamed(self::FORM, OnlineEveningFormType::class, self::startingData($competitionId, $prefill, $like, $country, $askZone), [
             'action' => $this->generateUrl('event_wizard_online_evening', ['organization' => $organization->id]),
             'competition_id' => $competitionId,
             'ask_timezone' => $askZone,
@@ -190,13 +195,13 @@ final class EventWizardOnlineEveningController extends AbstractController
                 $series = $data->series !== null ? array_find($seriesChoices, static fn (ManagedSeries $choice): bool => $choice->id === $data->series) : null;
 
                 try {
-                    $this->messageBus->dispatch($this->message($competitionId, $organization, $country, $data, $starts, $zone, $series, $draft, $player->playerId, $user->getUserIdentifier()));
+                    $this->messageBus->dispatch($this->message($competitionId, $organization, $country, $data, $starts, $zone, $series, $draft, $player->playerId, $user->getUserIdentifier(), $like?->competitionId));
                 } catch (HandlerFailedException | HttpExceptionInterface $failure) {
                     if ($this->explain($failure, $form) === false) {
                         throw $failure;
                     }
 
-                    return $this->page($form, $organization, $prefill, $zone);
+                    return $this->page($form, $organization, $prefill, $like, $zone);
                 }
 
                 if ($draft === false) {
@@ -210,18 +215,18 @@ final class EventWizardOnlineEveningController extends AbstractController
 
         $zone = $askZone ? (is_string($form->getData()->timezone) && LeagueWizardTimezones::isZone($form->getData()->timezone) ? $form->getData()->timezone : RoundTimezone::FALLBACK) : RoundTimezone::resolve(null, $country);
 
-        return $this->page($form, $organization, $prefill, $zone);
+        return $this->page($form, $organization, $prefill, $like, $zone);
     }
 
     /**
      * What the page opens with: the rounds of the organisation's latest online evening (else one solo round), its zone
-     * when it is one of the country's, the camera the venue proposes
+     * when it is one of the country's, the camera as at its last event with online timing (else as the venue proposes)
      */
-    private static function startingData(string $competitionId, null|OnlineEveningPrefill $prefill, null|string $country, bool $askZone): OnlineEveningFormData
+    private static function startingData(string $competitionId, null|OnlineEveningPrefill $prefill, null|OnlineEveningSettings $like, null|string $country, bool $askZone): OnlineEveningFormData
     {
         $data = new OnlineEveningFormData();
         $data->draftId = $competitionId;
-        $data->cameraMode = OnlineRoundSettingsFormData::proposed(true)->cameraMode ?? OnlineCameraMode::Required;
+        $data->cameraMode = $like->cameraMode ?? OnlineRoundSettingsFormData::proposed(true)->cameraMode ?? OnlineCameraMode::Required;
 
         if ($askZone) {
             $zones = LeagueWizardTimezones::ofCountry($country);
@@ -359,6 +364,7 @@ final class EventWizardOnlineEveningController extends AbstractController
         bool $draft,
         string $playerId,
         string $userId,
+        null|string $likeCompetitionId,
     ): SetUpOnlineEvening {
         $admin = $this->isGranted(AdminAccessVoter::ADMIN_ACCESS);
         // A valid page has a start for every row, and at least one row
@@ -428,7 +434,8 @@ final class EventWizardOnlineEveningController extends AbstractController
             );
         }
 
-        // The venue's proposals (the same object "Online timing for all dates" and the Extras step read), never asked here:
+        // The venue's proposals (the same object "Online timing for all dates" and the Extras step read), never asked here -
+        // the settings of the organisation's last event go over them ($likeCompetitionId):
         // results recorded automatically, live video with the camera while the server has it
         $camera = $data->cameraMode === OnlineCameraMode::Required;
         $proposed = OnlineRoundSettingsFormData::proposed(true);
@@ -477,6 +484,7 @@ final class EventWizardOnlineEveningController extends AbstractController
             publish: $draft === false && $series === null ? new PublishCompetition($competitionId, notifyAdmin: $admin === false) : null,
             publishIntoSeries: $draft === false && $series !== null ? new PublishEventIntoSeries($competitionId, $series->id, $playerId) : null,
             moveToSeries: $draft && $series !== null ? new MoveEventToSeries($competitionId, $series->id, $playerId, numberTakenSlug: true) : null,
+            likeCompetitionId: $likeCompetitionId,
         );
     }
 
@@ -525,12 +533,15 @@ final class EventWizardOnlineEveningController extends AbstractController
     /**
      * @param FormInterface<OnlineEveningFormData> $form
      */
-    private function page(FormInterface $form, OnlineEveningOrganization $organization, null|OnlineEveningPrefill $prefill, string $zone): Response
+    private function page(FormInterface $form, OnlineEveningOrganization $organization, null|OnlineEveningPrefill $prefill, null|OnlineEveningSettings $like, string $zone): Response
     {
         return $this->render('event_wizard/online_evening.html.twig', [
             'form' => $form,
             'organization' => $organization,
             'prefill' => $prefill,
+            'like' => $like,
+            // The door comes along: one that lets in only the organiser's list turns the join link off for everybody
+            'door_lets_only_the_list' => $like !== null && $this->venueDoor->joinLinkNote($this->competitionRepository->get($like->competitionId)) === 'door_list',
             'zone' => $zone,
             'zone_assumed' => $form->has('timezone') === false && RoundTimezone::isAssumed(null, CountryCode::fromCode($organization->countryCode)?->name),
             'max_rounds' => OnlineEveningFormData::MAX_ROUNDS,

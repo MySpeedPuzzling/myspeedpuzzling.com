@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Repository;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineStageSettings;
 use SpeedPuzzling\Web\Value\StageSwitches;
 
@@ -20,6 +21,29 @@ readonly final class OnlineStageSettingsRepository
         $settings = $this->entityManager->getRepository(OnlineStageSettings::class)->findOneBy(['competition' => strtolower($competitionId)]);
 
         return $settings instanceof OnlineStageSettings ? $settings : null;
+    }
+
+    /**
+     * Which of the events have settings of their own, in one query
+     *
+     * @param list<string> $competitionIds
+     * @return array<string, true> event id => true
+     */
+    public function existingAmong(array $competitionIds): array
+    {
+        $competitionIds = array_values(array_filter($competitionIds, Uuid::isValid(...)));
+
+        if ($competitionIds === []) {
+            return [];
+        }
+
+        $existing = [];
+
+        foreach ($this->entityManager->getRepository(OnlineStageSettings::class)->findBy(['competition' => array_map(strtolower(...), $competitionIds)]) as $settings) {
+            $existing[$settings->competition->id->toString()] = true;
+        }
+
+        return $existing;
     }
 
     /**

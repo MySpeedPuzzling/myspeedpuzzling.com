@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\OwnIconFinder;
+use SpeedPuzzling\Web\Tests\RowMenus;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\CollectionDisplayMode;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -78,7 +79,7 @@ final class CollectionDetailControllerTest extends WebTestCase
         foreach ($pages as $page) {
             $crawler = $browser->request('GET', $page);
             $this->assertResponseIsSuccessful();
-            $links = $crawler->filter($editLinks);
+            $links = RowMenus::opened($crawler)->filter($editLinks);
             self::assertCount($crawler->filter($items)->count(), $links, $page);
             self::assertSame(array_fill(0, $links->count(), 'nofollow'), $links->each(static fn (Crawler $link): null|string => $link->attr('rel')), $page);
             self::assertSame(array_fill(0, $links->count(), 'modal-frame'), $links->each(static fn (Crawler $link): null|string => $link->attr('data-turbo-frame')), $page);
@@ -99,6 +100,8 @@ final class CollectionDetailControllerTest extends WebTestCase
         ];
         $items = '[id^="library-collection-"]';
         $menus = '[id^="library-collection-"] [data-bs-toggle="dropdown"]';
+        // Its lines stand once on the page, a row has only their numbers: neither is there for anybody else
+        $traces = $menus . ', [data-lines], #row-menu-lines';
         $hearts = '[id^="library-collection-"] .puzzle-wishlist-toggle';
 
         // Guest - crawlers included
@@ -107,7 +110,7 @@ final class CollectionDetailControllerTest extends WebTestCase
             $crawler = $browser->request('GET', $page);
             $this->assertResponseIsSuccessful();
             self::assertGreaterThan(0, $crawler->filter($items)->count(), $page);
-            self::assertCount(0, $crawler->filter($menus), $page);
+            self::assertCount(0, $crawler->filter($traces), $page);
             self::assertCount(0, $crawler->filter($hearts), $page);
         }
 
@@ -116,7 +119,7 @@ final class CollectionDetailControllerTest extends WebTestCase
         foreach ($pages as $page) {
             $crawler = $browser->request('GET', $page);
             $this->assertResponseIsSuccessful();
-            self::assertCount(0, $crawler->filter($menus), $page);
+            self::assertCount(0, $crawler->filter($traces), $page);
             self::assertCount($crawler->filter($items)->count(), $crawler->filter($hearts), $page);
 
             $crawler->filter($hearts . ' form')->each(static function (Crawler $form) use ($page): void {
@@ -133,6 +136,7 @@ final class CollectionDetailControllerTest extends WebTestCase
             $crawler = $browser->request('GET', $page);
             $this->assertResponseIsSuccessful();
             self::assertCount($crawler->filter($items)->count(), $crawler->filter($menus), $page);
+            self::assertCount(2 * $crawler->filter($items)->count() + 1, $crawler->filter($traces), $page);
             self::assertCount(0, $crawler->filter($hearts), $page);
         }
     }

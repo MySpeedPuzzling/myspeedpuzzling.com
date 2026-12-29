@@ -28,3 +28,21 @@ with a `text` icon.
   a photo white on a dark round. Where one thing is chosen it says in words what is chosen, with a small arrow.
 - For members only: a lock at the end. A second line under the words and "New" at the end are the only other things in a line. One
   exception: the live event pill has the live dot in the icon's place and the event's time at the end.
+
+## In a long list
+
+A page that shows a whole library holds its lines once, not once per row. For own collections, unsolved, solved, wished for, lent and
+borrowed puzzles (`_puzzle_library_item.html.twig`).
+
+- A row has the numbers of its lines (`data-lines="0 1 4|7 8"`) and only the ids those lines need. Every different line stands once in
+  `<template id="row-menu-lines">` after the rows, with placeholders for ids and names. `assets/row_menu.js` puts the list together when
+  it opens for the first time: no request, no wait. What a person typed goes in as text, never as HTML.
+- **Which lines a row has the server decides**, with the same templates as everywhere: `Services\PuzzleRowMenus` renders
+  `puzzle/_row_menu_lines.html.twig` once per different state of a row. A new line goes in there and needs nothing else, unless it says
+  something of its own about the row: then it needs a placeholder (`PuzzleRowMenus`, `row_menu.js`, `tests/RowMenus.php`).
+- A new page of such rows: `{% set menus = puzzle_row_menus() %}` before the rows, `menus` handed to each one, `_row_menus.html.twig` after
+  them and outside the element an answer replaces. A row in a Turbo stream comes without `menus` and has its whole list.
+- ⋯ is a link to the puzzle's page, so it leads somewhere without JavaScript too. With it, it is a button: Enter, Space, no long press.
+- A row holds no Twig indentation (`{%-`), it is most of what is left of its size.
+- Tests: `PuzzleRowMenusTest` compares the browser's lists with the server's in every state and holds the size. A test that looks for a
+  line on such a page asks `RowMenus::opened($page)`: on the page itself "this line is not there" is always true.

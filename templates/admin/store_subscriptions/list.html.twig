@@ -108,7 +108,7 @@
                                 {% if row.discount_percent %}<span class="fs-sm text-muted">−{{ row.discount_percent }} %</span>{% endif %}
                                 <span class="fs-sm text-muted" title="{{ row.created_at|format_datetime('medium', 'short', timezone: 'UTC') }} UTC" data-purchased>· bought {{ row.created_at|format_datetime('medium', 'short', timezone: 'UTC') }}</span>
                                 {% if row.player_registered_at %}
-                                    <span class="fs-sm text-muted">· {{ include('admin/_registered_from.html.twig', {registered_at: row.player_registered_at, registered_from: row.player_registered_from, timezone: 'UTC', ago: true}) }}</span>
+                                    <span class="fs-sm text-muted">· {{ include('admin/_registered_from.html.twig', {registered_at: row.player_registered_at, registered_from: row.player_registered_from, timezone: 'UTC'}) }}</span>
                                 {% endif %}
                             </div>
                             <div class="d-flex flex-wrap align-items-center gap-1 fs-sm mt-1">

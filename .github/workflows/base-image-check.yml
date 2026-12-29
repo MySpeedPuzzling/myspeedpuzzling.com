@@ -1,0 +1,167 @@
+# TEMPORARY (never merged): validates a candidate base image against the current
+# one on amd64 - pixel parity of every image generator, the upload pipeline and
+# the PDF tools, the tool inventory, and the production image built on top.
+
+name: Base image check
+
+on: pull_request
+
+permissions:
+    contents: read
+    packages: read
+
+env:
+    DATABASE_URL: postgresql://postgres:postgres@postgres:5432/speedpuzzling_test?serverVersion=18&charset=utf8
+
+jobs:
+  inputs:
+      runs-on: ubuntu-latest
+      container: ghcr.io/myspeedpuzzling/web-base-php85:main
+      steps:
+          -   uses: actions/checkout@v7
+          -   name: Generate the same inputs for both images
+              run: |
+                  mkdir -p parity-inputs && cd parity-inputs
+                  convert ../public/img/placeholder-puzzle.jpg -resize '2400x1800!' base.png
+                  for ext in jpg png webp heic avif; do convert base.png -quality 85 upload.$ext; done
+                  convert base.png -quality 90 -orient right-top upload.oriented.jpg
+                  convert base.png -resize 50% -quality 92 -set comment 'camera comment' upload.small-with-comment.jpg
+                  ls -la
+          -   uses: actions/upload-artifact@v7
+              with:
+                  name: parity-inputs
+                  path: parity-inputs
+
+  dump:
+      needs: inputs
+      strategy:
+          fail-fast: false
+          matrix:
+              include:
+                  - label: current
+                    image: ghcr.io/myspeedpuzzling/web-base-php85:main
+                  - label: candidate
+                    image: ghcr.io/myspeedpuzzling/web-base-php85:new-extension-installer
+      runs-on: ubuntu-latest
+      container: ${{ matrix.image }}
+      services:
+          postgres:
+              image: ghcr.io/myspeedpuzzling/postgres-pgvector:18.7-pgvector1.0.0@sha256:8bb3cada7a4ec4358e72522af757c91d6958378b9073830f9e5f81453369983d
+              env:
+                  POSTGRES_PASSWORD: postgres
+              options: --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 15
+      steps:
+          -   uses: actions/checkout@v7
+          -   uses: actions/cache/restore@v6
+              with:
+                  path: |
+                      vendor
+                      .composer-cache
+                  key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+                  restore-keys: |
+                      ${{ runner.os }}-composer-
+          -   uses: actions/cache/restore@v6
+              with:
+                  path: public/build
+                  key: ${{ runner.os }}-webpack-${{ hashFiles('assets/**', 'package-lock.json', 'webpack.config.js') }}
+          -   run: composer install --no-scripts --no-progress
+              env:
+                  COMPOSER_CACHE_DIR: .composer-cache
+                  COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ secrets.GITHUB_TOKEN }}"}}'
+          -   uses: actions/download-artifact@v7
+              with:
+                  name: parity-inputs
+                  path: parity-inputs
+          -   name: Dump the generators' outputs
+              run: PARITY_DIR=$PWD/parity-out/gen PARITY_INPUTS=$PWD/parity-inputs vendor/bin/phpunit tests/ImageParityDumpTest.php
+          -   name: Tools and inventory
+              run: |
+                  O=$PWD/parity-out; mkdir -p $O/tools; cd $O
+                  php -m > php-m.txt
+                  php -r 'foreach (get_loaded_extensions() as $e) echo $e, " ", phpversion($e), "\n";' | sort > php-versions.txt
+                  XDEBUG_MODE=debug docker-entrypoint.sh php -m | grep -i xdebug > xdebug-opt-in.txt; php -r '$p=new ExcimerProfiler; $p->setPeriod(0.001); $p->start(); $t=microtime(true); while(microtime(true)-$t<0.3){} $p->stop(); exit(count($p->getLog())>0?0:1);'; echo "excimer samples exit $?" > excimer.txt
+                  for e in imagick intl gd redis xsl zip apcu excimer uuid pdo_pgsql; do echo "== $e"; php --ri $e 2>&1 | grep -v -i -E "compiled|release date|build date|Imagick using"; done > php-ri.txt
+                  php -r 'echo implode(",", (new Imagick())->queryFormats()), "\n";' > imagick-formats.txt
+                  convert -list format > im-formats.txt
+                  convert -list delegate > im-delegates.txt
+                  convert -list policy > im-policy.txt
+                  ldd "$(find /usr/lib -path '*coders*' -name heic.so | head -1)" | grep -i heif | sed 's/ (0x.*//' > heic-coder-ldd.txt
+                  { node --version; npm --version; composer --version 2>/dev/null | head -1; sentry-cli --version; brotli --version; zstd --version | head -1; git --version; heif-info --version; php -v | head -1; frankenphp version; curl --version | head -1; } > versions.txt 2>&1
+                  fc-list | sort > fc-list.txt
+                  for f in sans-serif serif monospace "Noto Sans CJK JP" DejaVu; do echo "$f => $(fc-match "$f")"; done > fc-match.txt
+                  dpkg-query -Wf '${Package}\n' | grep -i -E 'font|magick|heif|rsvg|cairo|pango|freetype|harfbuzz|png|jpeg|webp|tiff|ghostscript|poppler|inkscape|wkhtml|icu' | sort > image-font-pkgs.txt
+                  cd tools; I=$GITHUB_WORKSPACE/parity-inputs
+                  for t in wkhtmltopdf inkscape rsvg-convert; do printf '%s: %s\n' $t "$(command -v $t || echo absent)"; done > ../tools-present.txt
+                  convert $I/upload.heic heic-decoded.png; convert $I/upload.avif avif-decoded.png; echo "heic/avif decode exit $?" >> exits.txt
+                  ls -la
+          -   uses: actions/upload-artifact@v7
+              with:
+                  name: parity-${{ matrix.label }}
+                  path: parity-out
+
+  compare:
+      needs: dump
+      runs-on: ubuntu-latest
+      container: ghcr.io/myspeedpuzzling/web-base-php85:main
+      steps:
+          -   uses: actions/download-artifact@v7
+              with:
+                  pattern: parity-*
+          -   name: Pixel parity and inventory
+              run: |
+                  fail=0
+                  n=0
+                  for a in $(cd parity-current && find gen tools -type f \( -name '*.png' -o -name '*.out' \) | sort); do
+                      n=$((n+1)); b=parity-candidate/$a
+                      if [ ! -f "$b" ]; then echo "MISSING in candidate: $a"; fail=1; continue; fi
+                      ae=$(compare -metric AE "parity-current/$a" "$b" null: 2>&1 | cut -d' ' -f1)
+                      if [ "$ae" = "0" ]; then echo "identical  $a"; else echo "DIFFERS    $a (AE=$ae)"; fail=1; fi
+                  done
+                  echo "compared $n image outputs"
+                  # Must not change
+                  for t in php-m.txt php-versions.txt xdebug-opt-in.txt excimer.txt php-ri.txt im-delegates.txt im-policy.txt heic-coder-ldd.txt versions.txt tools/exits.txt; do
+                      if diff -u parity-current/$t parity-candidate/$t > /tmp/d.txt; then echo "same       $t"; else echo "CHANGED    $t"; cat /tmp/d.txt; fail=1; fi
+                  done
+                  # Expected to change with the removed tools - printed for review
+                  for t in tools-present.txt imagick-formats.txt im-formats.txt fc-list.txt fc-match.txt image-font-pkgs.txt; do
+                      if diff -u parity-current/$t parity-candidate/$t > /tmp/d.txt; then echo "same       $t"; else echo "REVIEW     $t"; cat /tmp/d.txt; fi
+                  done
+                  exit $fail
+
+  production-image:
+      runs-on: ubuntu-latest
+      steps:
+          -   uses: actions/checkout@v7
+          -   name: Build FROM the candidate base
+              run: sed -i 's#^FROM ghcr.io/myspeedpuzzling/web-base-php85:main AS app#FROM ghcr.io/myspeedpuzzling/web-base-php85:new-extension-installer AS app#' Dockerfile && grep -n '^FROM' Dockerfile
+          -   uses: actions/cache/restore@v6
+              with:
+                  path: |
+                      vendor
+                      .composer-cache
+                  key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+                  restore-keys: |
+                      ${{ runner.os }}-composer-
+          -   run: mkdir -p .composer-cache
+          -   uses: docker/setup-buildx-action@v4
+          -   uses: docker/build-push-action@v7
+              with:
+                  context: .
+                  target: app
+                  load: true
+                  tags: local/website:candidate
+                  build-args: |
+                      APP_VERSION=${{ github.sha }}
+                  build-contexts: |
+                      composer-cache=.composer-cache
+                  secrets: |
+                      github_token=${{ secrets.GITHUB_TOKEN }}
+          -   name: Smoke test the production image
+              run: |
+                  set -x
+                  docker run --rm --entrypoint php local/website:candidate -m | tr '\n' ' '
+                  docker run --rm --entrypoint php local/website:candidate bin/console about
+                  docker run --rm --entrypoint php local/website:candidate -r 'exit(phpversion("excimer") === "1.2.8" && !extension_loaded("xdebug") ? 0 : 1);'
+                  docker run --rm --entrypoint sh local/website:candidate -c 'if ls /usr/local/etc/php/conf.d | grep -i xdebug; then exit 1; fi'
+                  docker run --rm --entrypoint php local/website:candidate -r 'echo implode(",", array_intersect(["HEIC","AVIF","WEBP","SVG","JPEG","PNG"], (new Imagick())->queryFormats())), "\n";'
+                  docker run --rm --entrypoint sh local/website:candidate -c 'frankenphp version; ls /app/public/build | wc -l; test -s /app/public/build/entrypoints.json && echo entrypoints-ok; for t in sentry-cli convert ffmpeg; do echo "$t: $(command -v $t || echo absent)"; done'

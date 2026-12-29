@@ -13,8 +13,7 @@ What goes into which coming version, so every change to `ios/` or `android/` kno
 request moves its item from here to the version's lines below when it merges; a new idea for the apps gets its line here first.
 
 - **1.4.1 (probably January, earlier only for a critical fix; 1.5.0 if something big joins - Jan, 2026-12-29):** the normal icon instead of the
-  Santa hat (both; only in a January release, a fix in December keeps the hat), the system rating
-  prompt after a happy moment (both), App Store keywords checked ("puzzle tracker" first); the lists behind ⋯ as each
+  Santa hat (both; only in a January release, a fix in December keeps the hat), App Store keywords checked ("puzzle tracker" first); the lists behind ⋯ as each
   phone shows them, Apple's menu and Google's sheet (both; the page sends the lines and hears which one was tapped,
   installed versions keep the page's own list from the bottom)
 - **1.4.1:** the pages in the look just chosen (built, see below): tried on a real phone before the review

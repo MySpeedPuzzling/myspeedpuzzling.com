@@ -1,5 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
+import { chosenAppearance } from '../native_appearance.js';
 import { canStartPull, PullGesture } from '../pull_to_refresh.js';
+import { somebodyIsBusy } from '../quiet_page.js';
 import { UnsavedTyping } from '../unsaved_typing.js';
 
 const STALE_THRESHOLD_MS = 15 * 60 * 1000; // 15 minutes
@@ -64,6 +66,11 @@ export default class extends Controller {
             return;
         }
 
+        if (this._isLightAgainstTheChoice()) {
+            window.location.reload();
+            return;
+        }
+
         if (this._isPwa && this._lastHiddenAt !== null && (Date.now() - this._lastHiddenAt) >= STALE_THRESHOLD_MS) {
             if (!this._hasActiveFormInput()) {
                 window.location.reload();
@@ -122,9 +129,30 @@ export default class extends Controller {
     _handlePageShow(event) {
         // Brought back whole, as it was left: loaded again, so a list never misses what was added since - but never over
         // something typed and not sent
-        if (event.persisted && !this._unsaved.any) {
+        if (event.persisted ? !this._unsaved.any : this._isTakenFromTheCache() && this._isLightAgainstTheChoice()) {
             window.location.reload();
         }
+    }
+
+    // Back without the page kept whole: the browser takes what the server once sent, however old. Never after a reload of
+    // ours: no loop, whatever the server answers
+    _isTakenFromTheCache() {
+        return window.performance?.getEntriesByType?.('navigation')[0]?.type === 'back_forward';
+    }
+
+    // Made while Light was chosen, and by now it would be dark (docs/features/dark-mode.md "A page from before the choice"). It
+    // has no dark sheet to turn with, unlike the other way round (_kept_look.html.twig), so it is loaded again - not over
+    // something typed or open. The link at its foot is on every page that can turn and on no other
+    _isLightAgainstTheChoice() {
+        if (this._isNativeApp || document.querySelector('.footer-appearance') === null
+            || document.querySelector('meta[name="theme-color"][media]') !== null) {
+            return false;
+        }
+
+        const chosen = chosenAppearance(document.cookie);
+        const isDarkNow = chosen === 'dark' || (chosen === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+        return isDarkNow && !this._unsaved.any && !somebodyIsBusy() && document.querySelector(CLOCK_SELECTOR) === null;
     }
 
     // Which touches may become a pull and when one is: assets/pull_to_refresh.js (tested under node). This controller
@@ -166,8 +194,8 @@ export default class extends Controller {
                 height: ${INDICATOR_SIZE}px;
                 margin-left: -${INDICATOR_SIZE / 2}px;
                 border-radius: 50%;
-                background: #e9ecef;
-                box-shadow: 0 1px 6px rgba(0,0,0,.16);
+                background: var(--ptr-ground, #e9ecef);
+                box-shadow: 0 0 0 1px var(--ptr-edge, transparent), 0 1px 6px rgba(0,0,0,.16);
                 display: flex;
                 align-items: center;
                 justify-content: center;
@@ -188,7 +216,7 @@ export default class extends Controller {
             .pwa-ptr-arrow {
                 width: 20px;
                 height: 20px;
-                color: #555;
+                color: var(--ptr-sign, #555);
                 transition: transform .15s ease;
             }
             .pwa-ptr-spinner {
@@ -198,7 +226,7 @@ export default class extends Controller {
             }
             .pwa-ptr-spinner circle {
                 fill: none;
-                stroke: #555;
+                stroke: var(--ptr-sign, #555);
                 stroke-width: 2.5;
                 stroke-linecap: round;
                 stroke-dasharray: 40, 60;

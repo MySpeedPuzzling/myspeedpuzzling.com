@@ -31,7 +31,7 @@ use Symfony\UX\Chartjs\Model\Chart;
  */
 readonly final class ComparisonChartsFactory
 {
-    public const string COLOR_A = '#fe696a';
+    public const string COLOR_A = ChartColour::You->value;
     public const string COLOR_B = ChartColour::Other->value;
     public const string COLOR_OTHER = ChartColour::Rest->value;
     public const string COLOR_PARITY = ChartColour::Tie->value;
@@ -897,7 +897,8 @@ readonly final class ComparisonChartsFactory
         $ticks = [];
 
         for ($value = -$limit; $value <= $limit; $value += $step) {
-            $ticks[] = [$value, $this->percentTick($value)];
+            // Up = faster = less time: a minus above the zero line
+            $ticks[] = [$value, $this->percentTick(-$value)];
         }
 
         $endLabels = [

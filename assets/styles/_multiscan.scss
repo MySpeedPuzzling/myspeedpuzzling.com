@@ -33,10 +33,10 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     // Room for the action bar pinned to the bottom (phones and tablets): two rows, a third one with the open note + the safe
     // area. The apps show no footer under the tray, there the last puzzle would stay behind the bar
     @media (max-width: 991.98px) {
-        padding-bottom: calc(118px + env(safe-area-inset-bottom));
+        padding-bottom: calc(118px + var(--page-safe));
 
         &:has(#multiscan-notes) {
-            padding-bottom: calc(174px + env(safe-area-inset-bottom));
+            padding-bottom: calc(174px + var(--page-safe));
         }
     }
 
@@ -239,12 +239,12 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     position: fixed;
     left: 0;
     right: 0;
-    bottom: 0;
+    bottom: var(--page-bar);
     z-index: 9; // below the sticky header and the global search overlay
     border-color: $card-border-color;
     border-radius: 12px 12px 0 0;
     box-shadow: $box-shadow-lg !important; // a bar, not a white card: over .shadow-lg's meaning on a .card
-    padding-bottom: env(safe-area-inset-bottom);
+    padding-bottom: var(--page-safe);
 
     @media (min-width: 992px) {
         position: sticky;
@@ -337,6 +337,8 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     border-radius: $window-radius-phone $window-radius-phone 0 0;
     box-shadow: $shadow-sheet !important; // a window, not a white card
     animation: multiscan-sheet-up 0.2s ease-out;
+
+    @include app-sheet-height(.88);
 
     .multiscan-sheet-body {
         overflow-y: auto;

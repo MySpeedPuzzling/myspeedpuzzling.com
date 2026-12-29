@@ -24,7 +24,6 @@
                 {% if is_private %}{{ include('event_collection/_private_note.html.twig', {collection: collections|length == 1 ? collections|first : null}, with_context: false) }}{% endif %}
                 {{ include('form/_end.html.twig', {
                     main: 'event_collection.selected.submit'|trans({'%count%': selection.puzzleIds|length}),
-                    main_attributes: {'data-loading-text': 'forms.saving'|trans},
                     cancel: {attributes: {'data-bs-dismiss': 'modal'}},
                 }, with_context: false) }}
             </form>

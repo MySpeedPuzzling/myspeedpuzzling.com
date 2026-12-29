@@ -53,6 +53,7 @@ so the website's HTML stays the same (checked by diffing the web pages before an
 | Long press (R1-1, R2-17) | `_native-app.scss`: no `-webkit-touch-callout` and no drag on any link or picture inside a link (no iOS link sheet, no Android drag shadow); only links that are the UI (list rows, card links, tab and nav links, the menu sheet's rows, player-card actions) do not select their label. Names, codes and times in headings, tables, paragraphs and detail pages stay selectable; photos outside links keep "Save image". **Since 2026-12-08** a shell advertising `link-menu` gets its own menu on links to pages instead (Open, Copy link, Share - iOS context menu, Android bottom sheet; the browser sheet and drag shadow stay off) - native-chrome.md "Link menu" |
 | Press feedback (R2-5) | A quiet tint (`rgba(43,52,69,.07)`) on `:active` for list-group links, block/flex links, card links, row-link table rows (the cells' inset shadow, `--cz-table-accent-bg`) and a puzzle card while one of its links is pressed; instant on press, 0.15 s fade on release. Buttons keep their 0.7 opacity |
 | Menu sheet (R1-5a, R4-11) | iOS opens ☰ at half height, dragged to full (path property `modal_style: medium` on `native_menu`, iOS only - Hotwire 1.3.1 applies it when the sheet is presented; a sign-in pushed inside it grows to full height with the keyboard; the sign-in sheet itself stays large). "Your account" rows now look like the other rows: the old CSS used `var(--bs-*)`, which the theme never defines (its custom properties are `--cz-*`), so borders and coral icons were missing - SCSS variables now, plus the chevron. Log out and Delete account sit right under "Your account" (Data deletion stays under Help); sentence case through `native_app.menu.rows.*` (the web keeps its labels); Explore's Achievements is "All achievements" next to the account's "My achievements" |
+| ☰ menu: how Appearance is set (2026-12-29) | "Automatic", "Light" or "Dark" stands under the word where it does not fit beside it (`.menu-line-set`): narrow phones and large letters showed nothing there. From the server, no release |
 | Haptics (R1-8) | `native_feel_controller.js` (shells with `haptic`, never on a page with the add-result form - not rendered on `TIME_FORM_ROUTES`: the add form, the stopwatch save, edit time; on other pages it ignores every event from inside `#modal-frame` - the edit-time modal - and from the time form itself): selection when a switch or `.btn-check` changes, error when a form answers 422, success after a sent chat message, and `data-native-haptic` on a tapped link/button (favourite: success, unfavourite: light; the wish-list heart) or a form (after a successful submit). Passive listeners, try/catch, fail open |
 | QR Save (R2-8) | `puzzle_qr_code_image`, `ravensburger_puzzle_month_qr_code_image` (sessionless) and `competition_referees_qr_code` in `DOWNLOAD_ROUTES`; the puzzle QR modal's Save in an app with `share` is the native share sheet with the image (Save to Photos / Files). `NativeNoDeadTapsTest` now also finds controllers answering PNG / SVG / WebP |
 | Two Back buttons (R4-5) | Hidden in the apps by one class, `web-back` (`_native-app.scss`), on the page's own link back - or on its wrapper, or on the arrow alone. First the chat header's back, the "Back to" chip (`_return_back_button.html.twig` and its copies), the small "← list" links above a heading and the player / rating cards' page back, found by a list of selectors; **since 2026-12-13** (Jan's "‹ Back to sign in" under the native ‹) the class, and with it the sign-in pages, the ‹ of the breadcrumbs row (the trail of parents stays), the account pages' "Back to profile settings", the import pages, the organisers' pages and the participants sheet, and the admin pages. Every sheet has its ✕ and every pushed page its ‹, also "Check your email" after a sign-in code was asked for (its "Change it" leads back to the address; walked on the iPhone 17e simulator). Steps of a flow, modals' inner steps, previews and "what next" buttons stay: the list with reasons is in `NativeBackLinkTest`, which fails on a new unmarked back link |
@@ -94,6 +95,31 @@ Only at the very top of a page: once the page was scrolled a little, the same sw
   the title or the space between sections. A native fix (a refresh layout that ignores mostly sideways drags) would keep
   that pull too, but needs a new build and an override of Hotwire's `hotwire_view.xml`; not needed for now.
 
+## A hasty flick on a sheet (Android, 2026-12-28)
+
+A flick on the handle of a card, with hardly any rest before the finger moves, sometimes did not close it on a page at its very
+top: the page behind started its pull to refresh, the card stayed, and a white half circle stayed under the bar.
+
+- **Why**: Hotwire Android keeps one flag, "no refresh from this touch". The page sets it by a message at `touchstart` and it is
+  cleared at every `touchend` (`core/assets/js/turbo.js`). A finger that is some pixels down before the message has arrived
+  belongs to the refresh already. `data-native-prevent-pull-to-refresh` on the sheet cannot help, it is only read at the touch.
+  Measured on the emulator: closed 10 of 10 with 60 ms of rest, 7 of 10 with 20 ms, 5 of 20 with almost none.
+- **Why the half circle stays**: the message still arrives, late, and with the flag set `SwipeRefreshLayout.onTouchEvent()`
+  (1.1.0) drops the rest of the touch, the lifted finger too. So nobody puts the circle away.
+- **Fix, server only**: `assets/native_refresh_hold.js`. As long as a card or a sheet is open (the player's and the puzzle's card,
+  a window with `data-sheet`, the achievement, the filters, the list behind ⋯) the page keeps the flag set: when it opens, again
+  after every `touchend`, and cleared when it is closed, when the page goes and when Turbo makes a copy of it. The attribute
+  stands on the whole layer and on the dark beside the filters too, so a finger there starts no refresh either.
+- **It cannot get stuck**: the next touch on the page asks anew, that is Hotwire's own listener.
+- **Not** in the iPhone app and the browser, on a window that no finger closes (a question, a form), and on the pages of online
+  events until March 2027.
+- **Versions**: every version of the Android app so far (1.0.0 to 1.4.0) has Hotwire 1.4.1, where the page speaks through
+  `TurboSessionChannel`. An unknown message is only written into the app's log; without the channel nothing is said.
+  `NativeRefreshHoldScriptTest` fails when the library gets another version: look the names up again.
+- **Seen on the Pixel emulator** (app 1.4.0, 2026-12-28): flicks of 110 ms without a rest, five each on the puzzle's card, the
+  player's card, a result and the filters: 20 of 20 closed, the page not loaded, nothing left under the bar; a pull on the page
+  afterwards loads it on all four. A pull that starts on the dark beside them does nothing (12 of 12). A real phone: docs/TODO.md.
+
 ## A pull on a window over the app's own sheet (2026-12-28)
 
 Sign-in and sign-up are a native sheet in the iPhone app. A window of the page opens inside it (the terms over a half-filled
@@ -106,6 +132,8 @@ and everything typed were gone. The window's text was safe: it scrolls, and `ove
   still took the sheet.
 - **A tap whose finger slips:** iOS makes no click of a finger that was held, so up to 10 px the script taps itself, once (the
   touch's end is prevented first) and only where the finger is lifted on what it began on.
+- **The swipe back** from the left edge is not held either (2026-12-29, `isSwipeBack()` in `sheet_pull.js`): it did nothing on a
+  window's head, its handle and the dimmed page.
 - **Left alone:** what scrolls, a strip that is moved sideways, two fingers, a field, and the online events' pages
   (`links-as-before`) until March 2027. It listens on the window itself, after everything inside it, and stops no event.
 - **Tried on iOS 26.1 and 27.2** (simulator, three pulls each on the head, the dimmed page, the text and from the ×): with it

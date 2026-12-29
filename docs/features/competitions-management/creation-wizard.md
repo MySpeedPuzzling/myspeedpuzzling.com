@@ -435,13 +435,12 @@ there are none, else the review). Words never shown on these pages: edition, leg
 `EventGetReadyChecklist` + one `GetReadyItem` class per row (`src/Services/EventWizard/GetReady/`), facts from
 `GetEventGetReadyFacts` (exactly 2 statements, pinned). Rows only when meaningful: event details, rounds and puzzles,
 judges (tip until added), registration (x of y taken), table numbers (entries + tables), name tags (QR), stopwatch display /
-OBS overlay / stopwatch test run tips, and for an online event with its join link on "Join link - share it" (link + Copy,
-N joined) and "Do a test run" (join-link.md "As built: Stream W"). Collapse remembered per event in localStorage; hidden once the event is over.
+OBS overlay / stopwatch test run tips, and for an online event with its join link on "Do a test run" (join-link.md "As built:
+Stream W"). The join link and the way to the control room are in the two cards above it (organizer-pages.md "The host's two cards"). Collapse remembered per event in localStorage; hidden once the event is over.
 
 **The list fits the event** (2026-12-12, organiser-guide screenshots): an online event (`GetReadyFacts::$isOnline` =
 `EventIsOnline` - an edition by its series) gets no judges suggestion (judges added anyway still show as done), no name
-tags, no table numbers and no stopwatch display tip; it gets "On the day: start the round in the Control room"
-(`StartTimerTip`, order 85, its link the round's control room - since 2026-12-21, before the Round Stopwatch with "Start timer"; until the first online round's stopwatch is started or scheduled). **One test run**:
+tags, no table numbers and no stopwatch display tip. **One test run**:
 `StopwatchTestRunTip` stays away while `OnlineTestRunTip::applies()`; the online tip's note then says to leave "Reveal"
 unticked when a round has a secret puzzle (`online_test_run_note_secret`). Page names as the UI says them: "Stopwatch
 screen" (the displays of kind `screen` - the wizard's Extras row, its Review line and the tip), "Reveal" quoted as the
@@ -485,6 +484,14 @@ For an organisation with an online venue a whole online evening is one page (`ev
   has it), the join link on.
 - **The next evening is prefilled** from the organisation's latest online event (`GetOnlineEvenings::prefillOf()`: its
   rounds' kinds, local starts, limits, team sizes; "The same rounds as at …"). Puzzles never.
+- **The online settings are the last event's, too** (2026-12-29): of the organisation's latest event with online timing
+  (`GetOnlineEvenings::settingsOf()`, drafts count), put over the venue's proposals in the same transaction
+  (`OnlineSettingsLikeEvent`), and said in one line under "How people take part" ("Online timing is set as at …";
+  the join link is named only when the door that comes along lets anybody join by it). Per round from
+  its round of the same kind and number (`OnlineRound::takeSettingsOf()`, the same method a duplicate uses, so a new column is
+  taken by both); for the event the door, when the lounge opens and the stage's switches. "How people take part" is still asked
+  and starts as last time; chosen differently, what only a camera round has stays the proposal. What nobody ever chose keeps
+  the preset of a new event. Never a link, a stream, slides or a lounge closed by hand. The first evening has the proposals.
 - **One message** `SetUpOnlineEvening` (`SerializedByLocks`: the event's participants key + the online timing's keys)
   dispatches `AddCompetition` (a draft), the rounds, `AddPuzzleToCompetitionRound` + `ChangeRoundPuzzleReveal` per round,
   `SaveEventWizardExtras` (online timing + join link) and then at most one ending - `PublishCompetition`, or with a series

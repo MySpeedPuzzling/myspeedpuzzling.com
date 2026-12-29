@@ -1,7 +1,7 @@
 # The dark look
 
-What the website does (as built). The apps' own bars and screens: `docs/features/mobile-apps/dark-mode.md` (comes with their
-part). Closed for everybody today: `DARK_MODE` in [feature_flags.md](feature_flags.md).
+What the website does (as built). The apps' own bars and screens: `docs/features/mobile-apps/dark-mode.md`. Open for everybody
+since app 1.4.0 came out: `DARK_MODE` in [feature_flags.md](feature_flags.md).
 
 Decided by Jan, 2026-12-27: dark blue; it follows the device by itself; the choice Automatic / Light / Dark is kept per phone
 or browser, never on the account.
@@ -20,7 +20,7 @@ wins:
    page follows without a new load.
 5. **On the web** the browser's cookie: Light → light, Dark → dark, nothing or Automatic → automatic.
 
-An error page asks about the address that was asked for, so an online event's error stays light too. While `admins`, a page
+An error page asks about the address that was asked for, so an online event's error stays light too. With `admins` a page
 not found is light for an admin as well: the site does not know yet who asks.
 
 ## What a page carries
@@ -30,8 +30,9 @@ not found is light for an admin as well: the site does not know yet who asks.
 
 - the link of the sheet `dark`, right after the site's own: **there or not there**, tracked by Turbo (`reload`). So going
   between a dark and a light page is a full load, and a light page never keeps the sheet. Never `disabled` and never an empty
-  file: `_asset_self_heal.html.twig` would take it for a broken one and load the page again and again. Never a script that
-  changes the link: every later visit would be a full load and a 422 answer would lose the typed text;
+  file: `_asset_self_heal.html.twig` would take it for a broken one and load the page again and again. A script may change the
+  link only into exactly what the server sends for the look that is chosen now ("A page from before the choice"). Anything else
+  there makes every later visit a full load, and a 422 answer loses the typed text;
 - the colours before the sheets arrive (`_dark_look.html.twig`; `FirstPaintColoursTest` compares it with the light ones);
 - `theme-color` and, for the scrollbars and the browser's own fields, `color-scheme`;
 - the logo in the header and the footer (`_logo_by_look.html.twig`): a `<picture>` with `img/speedpuzzling-logo-dark.svg`, our logo with one
@@ -51,6 +52,8 @@ They have nothing of `base.html.twig`, so each includes the parts of `_dark_look
 the app's choice), a third-party app's consent (`oauth2/consent`), the apps' side menu (`native/side_menu`). Two small pages have no
 sheet of the site and take only the bars and the colours before the sheets: a one-time link used twice (`native/browser_ticket_used`)
 and `asset-recovery`, which has to work without any of our files.
+The three `native/…` pages of the system browser have no script, in the dark look too: they ask for the colours with
+`with_script: false`, so "A page from before the choice" is not for them (`PrivateAddressCanaryTest`).
 
 **Pages that stay light** on purpose - `DarkLookLayoutsTest` holds the same list with a reason for each, and a new layout is in it or
 carries the look:
@@ -65,7 +68,8 @@ carries the look:
 - a design of their own: `puzzled/story`, `organizer_guide`;
 - seen by nobody or only by us: `profile_link/preview` (meta tags for chat apps), `sandbox/gate`.
 
-The offline page of the service worker (`public/offline.html`) is a fixed file and light too.
+The offline page of the service worker (`public/offline.html`) is a fixed file that cannot ask the server. It follows the device
+by itself and a small script in it reads the cookie. It does not know `DARK_MODE`, so it came together with `everybody`.
 
 ## The choice
 
@@ -91,6 +95,28 @@ What leads there, all only while the look is open for the person:
 The menu stays loaded behind the page and a page is kept for Back, so the choice shown there is read again from the cookie
 whenever it comes in front (`chosen_look_controller.js`): on `pageshow` and `visibilitychange`, and in the apps' menu when the shell
 says `msp:menu-opened`. That page is loaded and visible to itself all the time, and opening it moves no focus (iOS 27.2).
+
+### A page from before the choice
+
+The server draws each page for the choice of that moment. Some pages are shown again later without asking it: one the browser
+kept whole for Back (Safari), one Back takes from the browser's own cache although it is out of date (Chrome, when it did not
+keep the page), and a second tab. Until 2026-12-28 such a page came back in the old look: in Safari for up to a second, until it
+was loaded again, in Chrome until somebody reloaded it. A form sent from such a tab with a mistake lost what was typed: the
+answer had the other head, so Turbo loaded the page again.
+
+- **From a page with the dark sheet it turns in place** (`_kept_look.html.twig`, a small script in the head, before the first
+  paint): every part of the look has the same `media`. For Light all of them are taken out, for Dark and Automatic they get
+  the `media` the server writes. Then the page is the one the server sends now, to the letter (`KeptLookTest` compares the two), so
+  Turbo has nothing to load again and an answer with mistakes keeps the text. Turned off with `disabled` or `media="not all"`
+  it would look right and still be another head to Turbo. It asks as the page is read, on `pageshow`, `focus`, `visibilitychange`
+  and before Turbo looks at an answer - so the choice on the page Appearance needs no full load either. It drops Turbo's copies
+  of other pages and says `msp:look-turned`, for the charts (`onLookTurned()`).
+- **A light page has nothing to turn with** and nothing in its head for it. When by now it would be dark, it is loaded again
+  (`pwa_lifecycle_controller.js`): when it comes in front, never over something typed or open, never under a running clock, never
+  twice. The link "Appearance" at its foot tells that it can turn at all. Left: a light page with something typed stays light, and
+  sent with a mistake it still loses the text.
+- **Not in the apps:** their pages are always automatic, whatever the cookie says, and the shell turns the web view.
+- Without cookies the script finds "automatic", which is what the server sent: nothing happens, nothing loads twice.
 
 ### The message
 

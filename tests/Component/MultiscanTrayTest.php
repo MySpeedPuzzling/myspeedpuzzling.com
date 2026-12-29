@@ -386,12 +386,14 @@ final class MultiscanTrayTest extends WebTestCase
 
         $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_6000]);
         $tray->call('scan', ['ean' => PuzzleFixture::EAN_UNKNOWN]);
+        self::assertStringContainsString('The catalogue does not know this barcode yet', $tray->render()->toString());
         $tray->call('toggleQuickAdd');
         $tray->set('newName', 'Scanned box');
         $tray->set('newPiecesCount', '1000');
         $tray->call('createPuzzle');
         $html = $tray->render()->toString();
 
+        self::assertStringNotContainsString('The catalogue does not know this barcode yet', $html, 'how it goes on is said while searching, the form needs the room');
         self::assertStringContainsString('Take a photo of the box first', $html);
         self::assertSame(PuzzleFixture::EAN_UNKNOWN, self::component($tray)->resolvingEan);
         self::assertTrue(self::component($tray)->quickAddOpen);

@@ -1,0 +1,26 @@
+{#
+    "Can't hear?" (assets/online/hear_help.js): opened by "?" and "Can't hear?" of the hosts' row (_hosts_row.html.twig). A
+    sheet from the bottom; while puzzling it stands at the top instead, so it never covers Finished (`data-place`). Only the
+    tips scroll (`.compete-hear__text`): the question and the buttons stay in view on the smallest phone. In the iOS app
+    with the leave-guard component the back swipe closes it, as with "More options".
+#}
+<div class="compete-sheet-backdrop" data-hear-backdrop hidden></div>
+<dialog class="compete-hear" data-hear-help aria-labelledby="compete-hear-title">
+    <div class="compete-hear__text">
+        <h2 class="compete-hear__title" id="compete-hear-title" data-hear-title tabindex="-1">{{ 'compete.hearing.title'|trans }}</h2>
+        {{ include('compete/_hearing_help.html.twig', {short: true}, with_context = false) }}
+    </div>
+    <p class="compete-todo__playing" data-sound-step="playing" role="status" hidden><span class="compete-todo__wave" aria-hidden="true"><i></i><i></i><i></i></span>{{ 'compete.checklist.sound_playing'|trans }}</p>
+    <p class="compete-hear__question" data-sound-step="question" hidden>{{ 'compete.checklist.sound_question'|trans }}</p>
+    <div class="compete-todo__buttons" data-sound-step="question" hidden>
+        <button type="button" class="btn btn-outline-primary" data-hear-answer="yes">{{ 'compete.checklist.sound_yes'|trans }}</button>
+        <button type="button" class="btn btn-outline-secondary" data-hear-answer="no">{{ 'compete.checklist.sound_no'|trans }}</button>
+    </div>
+    <div class="compete-todo__buttons" data-sound-step="help">
+        <button type="button" class="btn btn-outline-primary" data-hear-play><i class="bi bi-volume-up me-1" aria-hidden="true"></i><span data-hear-first>{{ 'compete.checklist.sound_play'|trans }}</span><span data-hear-again hidden>{{ 'compete.hearing.try_again'|trans }}</span></button>
+        <button type="button" class="btn btn-outline-secondary" data-hear-close>{{ 'compete.result.close'|trans }}</button>
+    </div>
+</dialog>
+{% if is_ios() and native_bridge_component('leave-guard') %}
+<div data-hear-guard data-controller="native-leave-guard" data-native-leave-guard-held-value="false" hidden></div>
+{% endif %}

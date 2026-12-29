@@ -64,7 +64,7 @@ use Symfony\Contracts\Service\ResetInterface;
  * participant id, no player.
  *
  * @phpstan-type StageRef array{kind: string, id?: string, video: null|string, hidden?: bool, cameraOff?: bool, away?: bool, _player?: string}
- * @phpstan-type StageAnswer array{id: string, kind: string, version: int, label: null|string, scene: null|string, layout: null|string, chosen: string, live: bool, overlays?: array<string, mixed>, voices?: list<string>, fallback: bool, slide: null|array{id: string, url: string, width: int, height: int}, speaker: null|StageRef, cameras: list<StageRef>, screen: null|StageRef, quiet: list<string>, spotlight: list<StageRef>, guests: list<string>, _guestPlayers?: array<string, string>, logo: null|string, changedAtMs: int, changesAtMs: null|int}
+ * @phpstan-type StageAnswer array{id: string, kind: string, version: int, label: null|string, scene: null|string, layout: null|string, chosen: string, live: bool, overlays?: array<string, mixed>, voices?: list<string>, fallback: bool, slide: null|array{id: string, url: string, width: int, height: int}, speaker: null|StageRef, cameras: list<StageRef>, screen: null|StageRef, quiet: list<string>, spotlight: list<StageRef>, guests: list<string>, _guestPlayers?: array<string, string>, logo: null|string, changedAtMs: int, changesAtMs: null|int, _hostsGoneAtMs?: null|int}
  */
 final class OnlineStageView implements ResetInterface
 {
@@ -208,7 +208,7 @@ final class OnlineStageView implements ResetInterface
         }
 
         // A fresh link, and the next moment every beat moves: neither is a change
-        unset($stage['slide'], $stage['changesAtMs']);
+        unset($stage['slide'], $stage['changesAtMs'], $stage['_hostsGoneAtMs']);
 
         return sha1(json_encode($stage, JSON_THROW_ON_ERROR));
     }
@@ -317,7 +317,30 @@ final class OnlineStageView implements ResetInterface
             'changedAtMs' => RoundClock::milliseconds($stage->changedAt),
             // The Stage's `live` is derived: it ends by itself when its last host counts as gone - the same moment
             'changesAtMs' => $live ? self::changesAtMs($present) : null,
+            // Never leaves the server as it is (withoutPlayers()): hostsGoneAtMs()
+            '_hostsGoneAtMs' => $kind === StageKind::Stage ? self::lastGoneAtMs($onAir->cameras, $present) : null,
         ];
+    }
+
+    /**
+     * When the last host standing on the Stage counts as gone, with nobody left to signal it - all that somebody without
+     * the stage (still solving, a draft's link outside its team) learns of its moments: never `changesAtMs`, which comes
+     * sooner for a host who reloads, or later for one whose page is open off the Stage. Null = no host stands there
+     */
+    public function hostsGoneAtMs(LoungeDay $day): null|int
+    {
+        return $this->of($day)['_hostsGoneAtMs'] ?? null;
+    }
+
+    /**
+     * @param list<StageSource> $hosts
+     * @param array<string, array{goneAtMs: int, ...}> $present
+     */
+    private static function lastGoneAtMs(array $hosts, array $present): null|int
+    {
+        $moments = array_values(array_filter(array_map(static fn (StageSource $host): null|int => $present[$host->id]['goneAtMs'] ?? null, $hosts), is_int(...)));
+
+        return $moments === [] ? null : max($moments);
     }
 
     /**
@@ -383,7 +406,7 @@ final class OnlineStageView implements ResetInterface
 
     /**
      * Are the stage's hosts on air for this link? All that somebody still solving learns of the stage (§3: no picture; the
-     * sound with "Hear the talk", lounge_talk_panel.js) - of a draft only for its team (`$draftTeam`, as forViewer())
+     * sound of the hosts, lounge_talk_panel.js) - of a draft only for its team (`$draftTeam`, as forViewer())
      */
     public function isLive(LoungeDay $day, Competition $competition, bool $draftTeam = false): bool
     {
@@ -496,7 +519,7 @@ final class OnlineStageView implements ResetInterface
 
         $stage['spotlight'] = $spotlight;
         $players = $stage['_guestPlayers'] ?? [];
-        unset($stage['_guestPlayers']);
+        unset($stage['_guestPlayers'], $stage['_hostsGoneAtMs']);
         $stage['guests'] = array_values(array_filter(
             $stage['guests'],
             static fn (string $guest): bool => !isset($players[$guest]) || !in_array($players[$guest], $notGuests, true),

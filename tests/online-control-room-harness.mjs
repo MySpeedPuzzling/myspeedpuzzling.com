@@ -53,7 +53,23 @@ async function open(html, { prepareState = null } = {}) {
     globalThis.EventSource = window.EventSource = class { addEventListener() {} removeEventListener() {} close() {} };
     window.addEventListener('error', (event) => errors.push(String(event.error ?? event.message)));
 
-    const page = { window, posts: [], answer: () => ({ status: 500, body: {} }) };
+    const page = { window, posts: [], answer: () => ({ status: 500, body: {} }), holdRest: false, rests: [] };
+    // The second a button rests in the place just pressed (REST_MS) - over at once, or when the harness says so
+    const later = window.setTimeout.bind(window);
+    window.setTimeout = (task, ms, ...more) => {
+        if (ms !== 1000) {
+            return later(task, ms, ...more);
+        }
+
+        if (page.holdRest) {
+            page.rests.push(task);
+        } else {
+            queueMicrotask(task);
+        }
+
+        return 0;
+    };
+    page.rested = () => page.rests.splice(0).forEach((task) => task());
     const room = window.document.querySelector('[data-controller~="online-control"]');
     const urls = JSON.parse(room.dataset.onlineControlUrlsValue);
     const routes = new Map([[urls.schedule, 'schedule'], [urls.cancel, 'cancel'], [urls.stop, 'stop']]);
@@ -85,6 +101,41 @@ async function open(html, { prepareState = null } = {}) {
     page.stop = () => application.stop();
 
     return page;
+}
+
+/**
+ * A finger that taps twice: "Start in 10 s" and "Cancel the start" take each other's place, so the second tap lands on the
+ * other one. What each tap sent, whether the new button rests, and that it works after its rest - also when the start came
+ * from another host's page
+ */
+async function doubleTaps(page) {
+    const doc = page.window.document;
+    const start = doc.querySelector('[data-action="online-control#startInTen"]');
+    const cancel = doc.querySelector('[data-action="online-control#cancelStart"]');
+    const sent = [];
+    const twice = async (first, second) => {
+        const before = page.posts.length;
+        first.click();
+        await settle();
+        const rests = second.disabled && second.closest('[hidden]') === null;
+        second.click();
+        await settle();
+        sent.push([page.posts.slice(before).map(({ route }) => route), rests]);
+        page.rested();
+        sent.at(-1).push(second.disabled);
+    };
+    page.holdRest = true;
+    page.answer = (route) => ({ status: 200, body: { stopwatch: route === 'schedule' ? clock(page, 'scheduled', Date.now() + 9000) : clock(page, null) } });
+    await twice(start, cancel);
+    await twice(cancel, start);
+    page.controller.received(clock(page, 'scheduled', Date.now() + 9000));
+    sent.push(cancel.disabled);
+    page.rested();
+    page.holdRest = false;
+    cancel.click();
+    await settle();
+
+    return sent;
 }
 
 /**
@@ -135,11 +186,11 @@ if (pages.reveal) {
 
         return answerYes;
     };
-    const name = doc.querySelector('label[for="online-control-reveal"] strong').textContent;
+    const label = doc.querySelector('label[for="online-control-reveal"]').textContent.trim();
     const question = () => {
         const text = asked.at(-1) ?? '';
 
-        return { namesPuzzle: text.includes(name), isTestRun: text === testButton.dataset.confirm };
+        return { saysWhatTheTickSays: text.includes(label), isTestRun: text === testButton.dataset.confirm };
     };
     const steps = { loaded: look(), testButton: { label: testButton.textContent.trim(), solid: testButton.classList.contains('btn-primary') } };
     const lastPost = () => {
@@ -240,6 +291,7 @@ if (pages.reveal) {
     await settle();
     steps.refusedThenCancelled = look();
 
+    steps.doubleTaps = await doubleTaps(page);
     page.stop();
     results.reveal = steps;
 }
@@ -457,7 +509,7 @@ if (pages.stopwatch) {
     const startInTen = doc.querySelector('form[data-stopwatch-reveal-start] input[name="countdown"]').form;
     const testStart = doc.querySelector('form[data-stopwatch-test-start]');
     const sentOf = (fields) => ({ countdown: fields.countdown ?? null, reveal: fields.reveal ?? null, hash: typeof fields.reveal_hash === 'string' });
-    const steps = { beforeConnect: { checked: beforeConnect }, loaded: { checked: box.checked, suffix: startInTen.querySelector('[data-stopwatch-reveal-suffix]') !== null } };
+    const steps = { beforeConnect: { checked: beforeConnect }, loaded: { checked: box.checked, suffix: startInTen.querySelector('[data-stopwatch-reveal-suffix]') !== null, button: [...startInTen.querySelector('button').children].map((part) => part.textContent.trim()) } };
     steps.startInTen = sentOf(submit(startInTen));
     steps.testStart = sentOf(submit(testStart));
     box.click();
@@ -466,31 +518,10 @@ if (pages.stopwatch) {
     results.stopwatch = steps;
 }
 
-// ---------------------------------------------------------------- after End: one solid button (live video's "Hold to talk")
-
-const holdLook = (page) => {
-    const hold = page.window.document.querySelector('[data-online-console="hold"]');
-
-    return { solid: hold.classList.contains('btn-danger'), outline: hold.classList.contains('btn-outline-danger'), screen: page.room.dataset.screen };
-};
-
-if (pages.talk) {
-    const page = await open(pages.talk);
-    const steps = {};
-    page.controller.received(clock(page, 'running', Date.now() - 60_000));
-    await settle();
-    steps.running = holdLook(page);
-    page.controller.received(clock(page, 'stopped', Date.now() - 60_000, Date.now() - 1000));
-    await settle();
-    steps.ended = holdLook(page);
-    page.stop();
-    results.talk = steps;
-}
-
 // ---------------------------------------------------------------- the puzzle card reads on the stream's first open too
 
-if (pages.talk) {
-    const page = await open(pages.talk);
+if (pages.withVideo) {
+    const page = await open(pages.withVideo);
     const events = page.controller.events;
     let signals = 0;
     const signal = page.controller.puzzle?.signal;
@@ -512,12 +543,6 @@ if (pages.talk) {
 
     await settle();
     results.firstOpen = { card: page.controller.puzzle !== null && page.controller.puzzle !== undefined, stream: Boolean(stream), before, afterFirstOpen: signals };
-    page.stop();
-}
-
-if (pages.ended) {
-    const page = await open(pages.ended);
-    results.ended = holdLook(page);
     page.stop();
 }
 
@@ -567,6 +592,274 @@ if (pages.extra) {
     results.extra = steps;
 }
 
+// ---------------------------------------------------------------- the clock and the start on the hosts' Stage page
+
+// The same controller on online_stage/_clock.html.twig - no list, no "End now", no "Start at": every phase drawn, the card
+// taken away while the round runs (another round's card in its frame)
+if (pages.stage) {
+    const page = await open(pages.stage);
+    const doc = page.window.document;
+    const tick = doc.querySelector('#online-control-reveal');
+    const look = () => ({
+        screen: page.room.dataset.screen,
+        buttons: [...page.room.querySelectorAll('[data-action^="online-control#"]')].filter((button) => button.matches('button') && !button.closest('[hidden]')).map((button) => button.dataset.action.replace('online-control#', '')),
+        ticked: tick.checked,
+        errors: errors.length,
+    });
+    const press = async (action) => {
+        doc.querySelector(`[data-action="online-control#${action}"]`).click();
+        await settle();
+        const { route, body } = page.posts.at(-1) ?? {};
+
+        return { ...look(), sent: [route, body?.countdown ?? null, body?.reveal ?? null, body?.reveal_hash === undefined ? null : body.reveal_hash === tick.dataset.revealHash] };
+    };
+    const push = async (...clockArgs) => {
+        page.controller.received(clock(page, ...clockArgs));
+        await settle();
+        page.controller.renderGrid();
+
+        return look();
+    };
+    page.answer = (route) => ({ status: 200, body: { stopwatch: route === 'schedule' ? clock(page, 'scheduled', Date.now() + 9000) : clock(page, null) } });
+    const steps = { loaded: look() };
+    page.controller.renderGrid();
+    steps.reach = doc.querySelector('[data-online-control-target="startReach"]').hidden;
+    steps.started = await press('startInTen');
+    page.controller.renderGrid();
+    steps.cancelled = await press('cancelStart');
+    steps.testStarted = await press('testStart');
+    steps.testCancelled = await press('cancelStart');
+    steps.running = await push('running', Date.now() - 60_000);
+    // The extra time after the limit, then its end
+    page.controller.state = { ...page.controller.state, round: { ...page.controller.state.round, startedAtMs: Date.now() - 31 * 60_000, endsAtMs: Date.now() - 60_000, minutesLimit: 30, extraEndsAtMs: Date.now() + 120_000 } };
+    page.controller.renderClock();
+    page.controller.renderGrid();
+    steps.extra = look();
+    steps.ended = await push('stopped', Date.now() - 60_000, Date.now() - 1000);
+    steps.reset = (await push(null)).screen;
+    // A start that is refused is said in the card, one that goes through takes the words away
+    const problem = () => { const box = doc.querySelector('[data-online-control-target="notice"]'); return box.hidden ? null : box.querySelector('.notice.is-problem p').textContent !== ''; };
+    page.answer = () => ({ status: 422, body: { error: 'start_in_the_past' } });
+    await press('startInTen');
+    steps.refused = problem();
+    page.answer = () => ({ status: 200, body: { stopwatch: clock(page, 'scheduled', Date.now() + 9000) } });
+    await press('startInTen');
+    steps.accepted = problem();
+    page.answer = () => ({ status: 200, body: { stopwatch: clock(page, null) } });
+    doc.querySelector('[data-action="online-control#cancelStart"]').click();
+    await settle();
+    steps.doubleTaps = await doubleTaps(page);
+    // The numbers alone, as the page's own answer has them (event_round_clock)
+    page.controller.received(clock(page, 'scheduled', Date.now() + 9000));
+    page.controller.state = { ...page.controller.state, startReach: { have: 12, present: 14 } };
+    page.controller.renderGrid();
+    steps.phones = doc.querySelector('[data-online-control-target="startReach"]').textContent;
+    page.room.remove();
+    await settle();
+    steps.errorsAfterRemoval = errors.length;
+    page.stop();
+    results.stage = steps;
+}
+
+// What the card says about the round's secret puzzle from the tap to eleven seconds after GO, on a clock of the harness's own.
+// Its place is as high as "Reveal … at GO" was until ten seconds after GO, then it goes, once
+if (pages.stage) {
+    const page = await open(pages.stage);
+    const doc = page.window.document;
+    const go = (Math.floor(Date.now() / 1000) + 3600) * 1000;
+    let now = go;
+    page.controller.clock.serverNow = () => now;
+    const place = doc.querySelector('[data-online-control-target="secretPlace"]');
+    Object.defineProperty(place, 'offsetHeight', { configurable: true, get: () => 151 });
+    const target = (name) => doc.querySelector(`[data-online-control-target="${name}"]`);
+    const at = (seconds) => {
+        now = go + seconds * 1000;
+        page.controller.renderClock();
+
+        return [
+            target('clock').textContent,
+            target('statusBadge').textContent,
+            target('testMark').hidden ? '' : target('testMark').textContent,
+            place.hidden ? null : place.style.minHeight,
+            target('secretLine').hidden ? '' : target('secretLine').textContent,
+        ];
+    };
+    const press = async (action, seconds) => {
+        now = go + seconds * 1000;
+        doc.querySelector(`[data-action="online-control#${action}"]`).click();
+        await settle();
+    };
+    page.answer = (route) => ({ status: 200, body: { stopwatch: route === 'schedule' ? clock(page, 'scheduled', go) : clock(page, null) } });
+    const steps = { waiting: at(-20) };
+    // Stored in whole seconds: the first moment is up to eleven seconds before GO
+    await press('startInTen', -10.9);
+    steps.real = [-10.9, -9.5, 0, 9.9, 10].map(at);
+    page.controller.received(clock(page, null));
+    await settle();
+    // The puzzle came out at that start on this page - as after a reload of a round still waiting
+    page.controller.revealGone = false;
+    page.controller.giveRevealTickBack();
+    steps.back = at(-20);
+    await press('testStart', -10.4);
+    steps.test = [-10.4, 9.9, 10].map(at);
+    // Started at a time from the control room: the server's answer alone says what it does
+    page.controller.received(clock(page, null));
+    await settle();
+    page.controller.ownStart = null;
+    at(-1000);
+    page.controller.state = { ...page.controller.state, round: { ...page.controller.state.round, startedAtMs: go, stopwatchStatus: 'scheduled' }, secretAtStart: { count: 2, startedAtMs: go, revealAtMs: go + 300_000 } };
+    steps.planned = [-900, 5].map(at);
+    steps.plannedLine = (at(-900), target('clockLine').textContent.replace(/\d\d:\d\d:\d\d/, 'TIME'));
+    // Another start than the one the answer was about: nothing is said until it is known
+    page.controller.state = { ...page.controller.state, secretAtStart: { count: 2, startedAtMs: go - 1000, revealAtMs: go } };
+    steps.unknown = at(-900);
+    // The words and the list change while the page is open, without rows of puzzles
+    steps.reads = page.controller.secretPuzzles !== null && doc.querySelector('[data-secret-puzzle]') === null;
+    page.stop();
+    results.stageSecret = steps;
+}
+
+// The Stage behind another tab: a start pushed meanwhile stands right in the very task the tab is seen again (a hidden tab
+// is drawn rarely); a page the push does not reach goes on reading, any other hidden page reads nothing
+if (pages.stage) {
+    const steps = {};
+
+    for (const [name, html, pushed] of [['pushed', pages.stage, true], ['unpushed', pages.stage, false], ['controlRoom', pages.reveal, false]]) {
+        const page = await open(html);
+        const { controller, window } = page;
+        const doc = window.document;
+        const start = (Math.floor(Date.now() / 1000) - 60) * 1000;
+        let now = start - 5000;
+        let shown = 'visible';
+        let reads = 0;
+        const waits = [];
+        controller.clock.serverNow = () => now;
+        controller.events.isLive = () => pushed;
+        controller.poll = async () => { reads += 1; return 'ok'; };
+        window.clearInterval(controller.renderTimer);
+        window.setTimeout = (task, ms) => { waits.push([task, ms]); return waits.length; };
+        Object.defineProperty(doc, 'visibilityState', { configurable: true, get: () => shown });
+        const turn = (state) => {
+            shown = state;
+            doc.dispatchEvent(new window.Event('visibilitychange'));
+        };
+        const clockNow = () => doc.querySelector('[data-online-control-target="clock"]').textContent;
+        turn('hidden');
+        controller.scheduleNextPoll(2500);
+        waits.at(-1)[0]();
+        const hiddenReads = reads;
+        controller.received(clock(page, 'running', start));
+        now = start + 95_000;
+        const before = clockNow();
+        turn('visible');
+        steps[name] = [hiddenReads, before === clockNow(), clockNow()];
+        page.stop();
+    }
+
+    results.stageHidden = steps;
+}
+
 results.errors = errors;
+// ---------------------------------------------------------------- the secret puzzles above the start
+
+// "Reveal now": asked once, posted with the row's own address and token, the answer drawn into the page - the tick as the host
+// left it, its words of the list now. A read older than what is shown draws nothing, a read during the question waits for
+// its answer; with nothing left for GO the tick and "Test start" go
+if (pages.secrets) {
+    const page = await open(pages.secrets.page);
+    const doc = page.window.document;
+    const { first, both, before } = pages.secrets;
+    const tick = doc.querySelector('#online-control-reveal');
+    const look = () => ({
+        rows: [...doc.querySelectorAll('[data-secret-puzzle] .mng-row-title')].map((title) => title.textContent.trim()),
+        buttons: doc.querySelectorAll('[data-secret-puzzle] button').length,
+        tick: doc.querySelector('[data-online-control-reveal]').hidden ? null : { label: doc.querySelector('label[for="online-control-reveal"]').textContent.trim(), checked: tick.checked },
+        testStart: !doc.querySelector('[data-online-control-test-start]').hidden,
+    });
+    const button = () => doc.querySelector('[data-secret-puzzle] button');
+    const sent = [];
+    const pending = globalThis.fetch;
+    let answer = null;
+    globalThis.fetch = async (url, options = {}) => {
+        if (options.method !== 'POST') {
+            return pending(url, options);
+        }
+
+        sent.push({ url: String(url), token: new URLSearchParams(String(options.body)).get('_token') });
+
+        return { ok: answer.status < 300, status: answer.status, type: 'basic', json: async () => answer.body };
+    };
+    const asked = [];
+    let onQuestion = () => false;
+    page.window.confirm = (text) => {
+        asked.push(text);
+
+        return onQuestion();
+    };
+    const steps = { loaded: look() };
+    const expected = { url: button().dataset.revealUrl, token: button().dataset.revealToken };
+
+    // Answered No: nothing goes
+    button().click();
+    await settle();
+    steps.declined = { ...look(), sent: sent.length };
+
+    // Refused: said on the page, the rows stay
+    answer = { status: 403, body: { error: 'invalid_csrf' } };
+    onQuestion = () => true;
+    button().click();
+    await settle();
+    steps.refused = { ...look(), notice: !doc.querySelector('[data-online-control-target="notice"]').hidden };
+
+    // The tick taken off by hand stays off; the keyboard stays on the row whose button went
+    tick.click();
+    answer = { status: 200, body: first };
+    button().focus();
+    button().click();
+    await settle();
+    steps.revealed = {
+        ...look(),
+        sentRight: sent.at(-1).url === expected.url && sent.at(-1).token === expected.token,
+        asked: [...new Set(asked)].length,
+        notice: !doc.querySelector('[data-online-control-target="notice"]').hidden,
+        focus: doc.activeElement === doc.querySelector('[data-secret-puzzle]'),
+        hash: tick.dataset.revealHash !== '' && first.atStart.includes(tick.dataset.revealHash),
+    };
+
+    // A read sent before the reveal, answered after it
+    page.controller.secretPuzzles.take({ ...before, serverNowMs: first.serverNowMs - 1 });
+    steps.olderRead = look();
+
+    // The same rows again leave the page alone (a new token every time)
+    const row = doc.querySelector('[data-secret-puzzle]');
+    page.controller.secretPuzzles.take({ ...first, puzzles: first.puzzles.replace(/data-reveal-token="[^"]*"/, 'data-reveal-token="another"') });
+    steps.sameRows = row === doc.querySelector('[data-secret-puzzle]');
+
+    // Revealed elsewhere while the host reads a question: drawn after its answer
+    onQuestion = () => {
+        page.controller.secretPuzzles.take(both);
+        steps.duringQuestion = look();
+
+        return false;
+    };
+    button().click();
+    await settle();
+    steps.afterQuestion = look();
+
+    // The push and the clock both have the rows read again
+    let signals = 0;
+    page.controller.secretPuzzles.signal = () => { signals += 1; };
+    page.controller.received({ type: 'online.puzzle' });
+    page.controller.received(clock(page, 'scheduled', Date.now() + 9000));
+    steps.signals = signals;
+
+    // Hidden for GO once more (the organiser changed it on the puzzles' page): the tick is back, ticked
+    page.controller.received(clock(page, null));
+    page.controller.secretPuzzles.take(before);
+    steps.waitsAgain = look();
+    page.stop();
+    results.secrets = steps;
+}
+
 process.stdout.write(JSON.stringify(results));
 process.exit(0);

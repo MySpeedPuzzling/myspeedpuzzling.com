@@ -46,6 +46,7 @@ final class LetterSizeScriptTest extends TestCase
             'pageGone' => ['200', '2'],
             'watched' => 1,
             'withoutObserver' => ['130', '1.3'],
+            'menu' => ['normal' => '', 'iphone' => 'has-large-letters is-large-text', 'android' => 'has-large-letters is-large-text'],
         ], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
     }
 
@@ -63,6 +64,11 @@ final class LetterSizeScriptTest extends TestCase
             "data-datepicker-clear=\"{{ 'forms.clear'|trans }}\">{{ is_native_app() ? include('_letter_size.html.twig', with_context = false) }}\n",
             $this->read('templates/base.html.twig'),
             'First in the <body>: the iPhone sets the size on it',
+        );
+        // The menu under the page has a layout of its own, and only the apps open it
+        self::assertMatchesRegularExpression(
+            '/<body[^\n]*>\s*(\{#[^\n]*#\}\s*)?\{\{ include\(\'_letter_size\.html\.twig\', with_context = false\) \}\}/',
+            $this->read('templates/native/side_menu.html.twig'),
         );
     }
 

@@ -86,6 +86,31 @@ final class PuzzleMergeRequestControllerTest extends WebTestCase
         self::assertSelectorExists('.file-drop-area input[name="' . self::FORM . '[puzzlePhoto]"]');
     }
 
+    public function testTheReviewListsTheChangesWaitingForItsPuzzles(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        // PuzzleReportFixture: a change of the name and the EAN waits for PUZZLE_500_01, a picture for PUZZLE_500_02
+        $crawler = $browser->request('GET', '/admin/puzzle-merge-requests/' . PuzzleReportFixture::MERGE_REQUEST_PENDING);
+
+        self::assertResponseIsSuccessful();
+        $waiting = $crawler->filter('[data-role="waiting-changes"]');
+        self::assertStringContainsString('Suggestions waiting for these puzzles (2)', $waiting->text());
+        self::assertStringContainsString('Main title: Updated Puzzle Name, EAN: + 1234567890123 for Puzzle 1', $waiting->text());
+        self::assertStringContainsString('Image for Puzzle 2', $waiting->text());
+        self::assertCount(1, $waiting->filter('a[href^="/admin/puzzle-change-requests/' . PuzzleReportFixture::CHANGE_REQUEST_PENDING . '"]'));
+
+        // Decided: nothing to keep in mind any more
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE puzzle_merge_request SET status = 'rejected' WHERE id = :id",
+            ['id' => PuzzleReportFixture::MERGE_REQUEST_PENDING],
+        );
+        $browser->request('GET', '/admin/puzzle-merge-requests/' . PuzzleReportFixture::MERGE_REQUEST_PENDING);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-role="waiting-changes"]');
+    }
+
     public function testTheReviewSaysWhatTheMergeDoesWithPeopleOnBothPuzzles(): void
     {
         $browser = self::createClient();
@@ -528,6 +553,8 @@ final class PuzzleMergeRequestControllerTest extends WebTestCase
             sourcePuzzleId: $sourceId,
             reporterId: PlayerFixture::PLAYER_REGULAR,
             duplicatePuzzleIds: [$duplicateId],
+            // Two reports of the same puzzles wait since before the rule, or from the internal API
+            evenIfReported: true,
         ));
 
         return $mergeRequestId;

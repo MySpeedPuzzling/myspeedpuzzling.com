@@ -72,7 +72,7 @@ final class BorrowRequestControllersTest extends WebTestCase
         $ask = $crawler->filter('.page-head-buttons > :first-child');
         self::assertSame('Ask to borrow 1', $ask->filter('.d-sm-inline')->text() . ' ' . $ask->filter('.page-head-count')->text());
         self::assertSame(json_encode([$this->lighthouse]), $ask->attr('data-collection-selection-puzzles-param'));
-        self::assertStringContainsString('Ask the fewest people for the most puzzles', (string) $ask->attr('title'));
+        self::assertSame('People you follow could lend you 1 puzzle from this list. Ask the fewest people for the most puzzles.', $crawler->filter('[data-testid="ask-to-borrow-line"]')->text());
         self::assertSame(['Edit', 'My borrow requests'], $crawler->filter('.page-head-buttons .dropdown-menu .dropdown-item')->each(static fn (Crawler $item): string => $item->text()));
         // Asking is free: a player without a membership gets the selection with "Ask to borrow"
         self::assertCount(1, $crawler->filter('button[formaction="/en/borrow-requests/ask"]'));

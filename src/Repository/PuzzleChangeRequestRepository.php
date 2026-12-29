@@ -41,20 +41,6 @@ readonly final class PuzzleChangeRequestRepository
     }
 
     /**
-     * A still-open proposal of exactly this code list for the puzzle (multiscan
-     * linking is idempotent: a retry must not queue a second request).
-     */
-    public function findPendingEanProposal(Puzzle $puzzle, string $proposedEan): null|PuzzleChangeRequest
-    {
-        return $this->entityManager->getRepository(PuzzleChangeRequest::class)
-            ->findOneBy([
-                'puzzle' => $puzzle,
-                'proposedEan' => $proposedEan,
-                'status' => PuzzleReportStatus::Pending,
-            ]);
-    }
-
-    /**
      * The image pipeline's proposals made from one picture of the puzzle, in any status (ImagePipelineProposalRules).
      *
      * @return list<PuzzleChangeRequest>
@@ -100,6 +86,26 @@ readonly final class PuzzleChangeRequestRepository
     public function findByPuzzle(Puzzle $puzzle): array
     {
         return $this->entityManager->getRepository(PuzzleChangeRequest::class)->findBy(['puzzle' => $puzzle]);
+    }
+
+    /**
+     * Every request that names this stored picture - as the puzzle's when filed, or as the proposed one - in any status
+     * and of any puzzle: a merge moves requests, and the picture with them.
+     *
+     * @return list<PuzzleChangeRequest>
+     */
+    public function findNamingImage(string $image): array
+    {
+        /** @var list<PuzzleChangeRequest> $requests */
+        $requests = $this->entityManager->createQueryBuilder()
+            ->select('request')
+            ->from(PuzzleChangeRequest::class, 'request')
+            ->where('request.originalImage = :image OR request.proposedImage = :image')
+            ->setParameter('image', $image)
+            ->getQuery()
+            ->getResult();
+
+        return $requests;
     }
 
     /**

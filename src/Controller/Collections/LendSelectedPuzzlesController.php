@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Services\MultiscanEligibility;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CollectionSelection;
 use SpeedPuzzling\Web\Value\MultiscanAction;
+use SpeedPuzzling\Web\Value\PuzzleSelection;
 use SpeedPuzzling\Web\Value\SelectedPuzzlesOutcome;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
@@ -76,6 +77,7 @@ final class LendSelectedPuzzlesController extends AbstractController
             $collectionId,
             $this->getPlayerCollections->byPlayerId($player->playerId, true),
             $this->translator->trans('collections.system_name'),
+            PuzzleSelection::MAX_LOANS_OR_LISTINGS,
         );
 
         if ($selection === null) {

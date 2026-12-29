@@ -226,7 +226,7 @@ WHERE cs.id IN (:ids)
 SQL;
 
         $now = $this->clock->now();
-        /** @var array<string, array{row: array<string, null|string|int|bool>, count: int, next: null|DateTimeImmutable, nextZone: null|string, last: null|DateTimeImmutable, blocking: array{0: int, 1: int, 2: int}}> $series */
+        /** @var array<string, array{row: array<string, null|string|int|bool>, count: int, severalDates: bool, next: null|DateTimeImmutable, nextZone: null|string, last: null|DateTimeImmutable, blocking: array{0: int, 1: int, 2: int}}> $series */
         $series = [];
 
         /** @var array<string, null|string|int|bool> $row */
@@ -236,6 +236,7 @@ SQL;
             $series[$id] ??= [
                 'row' => $row,
                 'count' => 0,
+                'severalDates' => false,
                 'next' => null,
                 'nextZone' => null,
                 'last' => null,
@@ -255,7 +256,10 @@ SQL;
 
             $series[$id]['count']++;
 
-            foreach ($this->sessions($row) as $dates) {
+            $sessions = $this->sessions($row);
+            $series[$id]['severalDates'] = $series[$id]['severalDates'] || count($sessions) > 1;
+
+            foreach ($sessions as $dates) {
                 if ($dates->start === null) {
                     continue;
                 }
@@ -291,6 +295,7 @@ SQL;
                 rejectionReason: self::string($row['rejection_reason']),
                 isRejected: (bool) $row['is_rejected'],
                 editionCount: $item['count'],
+                editionsHoldSeveralDates: $item['severalDates'],
                 nextEditionDate: $item['next'],
                 nextEditionZone: $item['nextZone'],
                 lastEditionDate: $item['last'],

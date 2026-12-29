@@ -374,6 +374,11 @@ main:has(.home-closing) ~ .site-footer {
             white-space: normal;
             text-wrap: balance;
         }
+
+        @media (min-width: 576px) {
+            max-width: $lone-button-width;
+            margin-inline: auto;
+        }
     }
 
     // On a narrow phone (360 px) and in the longer languages the link takes two lines: balanced, the arrow on the
@@ -491,11 +496,14 @@ main:has(.home-closing) ~ .site-footer {
         display: none;
     }
 
+    // From 576px the button stands beside the field, as on a computer
     .home-database-search {
-        flex-direction: column;
+        @media (max-width: 575.98px) {
+            flex-direction: column;
 
-        .btn {
-            width: 100%;
+            .btn {
+                width: 100%;
+            }
         }
     }
 
@@ -525,12 +533,18 @@ main:has(.home-closing) ~ .site-footer {
         }
     }
 
+    // From 576px side by side in the middle, as on a computer
     .home-closing-actions {
-        flex-direction: column;
-        padding: 0 .5rem;
+        @media (max-width: 575.98px) {
+            flex-direction: column;
+            padding: 0 .5rem;
+
+            .btn {
+                width: 100%;
+            }
+        }
 
         .btn {
-            width: 100%;
             white-space: normal;
             text-wrap: balance;
         }

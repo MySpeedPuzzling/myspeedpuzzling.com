@@ -142,7 +142,7 @@
                         <p class="mb-0">{{ 'organizer_tools.form.edition_organization'|trans({'%name%': series_organization.name}) }}</p>
                     </div>
                 {% endif %}
-                <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
+                <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}"{% if competition.isOnline %} data-player-search-autocomplete-town-value="false"{% endif %}>
                     {{ form_row(form.maintainers) }}
                 </div>
             </div>

@@ -9,6 +9,8 @@ paths:
 
 # Frontend: Turbo, Stimulus, Live Components
 
+Messages, windows, the list behind ⋯, asking first, notices and the computer's top bar: `components.md` beside this file, loaded in the same moments.
+
 ## Design work (`docs/design-system/impeccable.md`)
 Jan does not type design commands: pick the step by the size of the change and just do it. He sees the result, not the process.
 - **A look Jan has not picked waits for his yes** (2026-12-22: "users are already used to our design"): before / after pictures at
@@ -45,7 +47,17 @@ Jan does not type design commands: pick the step by the size of the change and j
 - **Turbo Drive is globally enabled** for SPA-like forward navigation
 - **Snapshot cache is disabled** via `<meta name="turbo-cache-control" content="no-cache">` — no stale content flashes. Exception: the native apps keep class A and B pages for Back and refresh B in place (`NativeSnapshotPolicy`, `native_page_cache.js`, `native_page_refresh.js` - `.claude/rules/features/mobile-apps.md` "Page cache"); the web is unchanged. A controller that builds DOM or toggles state on a B page must survive a restored copy and a morph of `<main>` (native-chrome.md "Page cache, stage B")
 - **Link prefetch is disabled** via `<meta name="turbo-prefetch" content="false">`
-- **Back/forward is Turbo's restoration visit, also on the web** (only the pages of online events still load in full, from them and to them, until after 28 February 2027: `back_in_place.js`): no copy is kept, so the page is fetched fresh, the page being left stays until the answer is there, and Turbo scrolls to the old place at once (`back_in_place.js`: no slide) **in the same document** (never answer it with `window.location.href`: every Back then starts at the top). So a script may not count on a new document after Back (page views, listeners, timers: tidy up in `disconnect()`). Rows fetched by "Show more" are gone unless the list remembers them per history entry (`rows_in_steps.js`, `puzzle_load_more_controller.js`: Turbo's `restorationIdentifier`; what a script opened itself: `kept_for_back.js`; the open one of Bootstrap's tabs: `kept_tab_controller.js` on the tablist, `KeptTabScriptTest`). **A Live Component with "Show more"** puts `data-kept-rows` (`Value\KeptRows`: its list's key and sizes, null while nothing was opened) on its root and reads `RequestedKeptRows::of()` in a `PostMount` before its rows are loaded: Back's own request carries it in a header (`kept_rows.js`), so the first answer has the old place in it. A board that fetches its rows from an address: `docs/design-system/long-lists.md`. Only sizes, at most 200 rows, only for the same list; never in an address, never in the shared cache (`KeptRowsTest`: every such list goes in there). Guard: `BackOnTheWebTest`
+- **Back/forward is Turbo's restoration visit, also on the web** (only the pages of online events still load in full, from them and to them, until after 28 February 2027: `back_in_place.js`): no copy is kept, so the page is fetched fresh, the page being left stays until the answer is there, and Turbo scrolls to the old place at once (`back_in_place.js`: no slide) **in the same document** (never answer it with `window.location.href`: every Back then starts at the top). So a script may not count on a new document after Back (page views, listeners, timers: tidy up in `disconnect()`). Rows fetched by "Show more" are gone unless the list remembers them per history entry (`rows_in_steps.js`, `puzzle_load_more_controller.js`: Turbo's `restorationIdentifier`; what a script opened itself: `kept_for_back.js`; the open one of Bootstrap's tabs: `kept_tab_controller.js` on the tablist, `KeptTabScriptTest`). **A Live Component with "Show more"** puts `data-kept-rows` (`Value\KeptRows`: its list's key and sizes, null while nothing was opened) on its root and reads `RequestedKeptRows::of()` in a `PostMount` before its rows are loaded: Back's own request carries it in a header (`kept_rows.js`), so the first answer has the old place in it. A board that fetches its rows from an address: `docs/design-system/long-lists.md`. Only sizes (at most 200 rows, only for the same list) and the private filters of a page others open too (`KeptRows::$collection`, `$ownFields`; `docs/design-system/filters.md`); never in an address, never in the shared cache (`KeptRowsTest`: every such list goes in there). Guard: `BackOnTheWebTest`
+- **An error page inside the site** (a link or a form that ends in 404 / 500) runs no script again: Turbo would run `app.js` a second
+  time, so its tags carry `data-turbo-eval="false"` and `error_page.js` brings the late styles along; a page of another build loads in
+  full. It starts at its top (Turbo scrolls no error page). A new head script that must run once per document gets the attribute too. Guards: `ErrorPageScriptTest`, `ErrorPagesTest`
+- **A form that leads to a place** (`redirectToRoute(…, ['_fragment' => 'hidden-results'])`) needs nothing more: `fetch()` drops the
+  `#…` of a redirect, so `AnchorAfterFormSubscriber` names the place in the header `X-Page-Anchor` of the page the redirect ends at
+  (session, only for the request that follows, known by Turbo's `Accept` of a form), and `anchor_after_form.js` goes there in
+  `turbo:load`, before the paint (in `turbo:render` Turbo still scrolls to the top after it). The address stays without the `#`, so
+  Back and a reload never jump - and a script that reads `location.hash` hears nothing. At least 12 px below the bars, the
+  app's too, also without a `scroll-margin`. Not to a place in a shut fold, not when the page says above its content what did not work or is left to do (flash
+  `warning`, `danger`, `stays`, `waiting`: it starts at its top), not for a visitor without a session. Tests: `AnchorAfterFormScriptTest`, `AnchorAfterFormSubscriberTest`
 - **A save in a window over a list** answers `_refresh_in_place_stream.html.twig`; a new list of own results with filters
   calls `EditedResultInList` (`docs/design-system/long-lists.md`)
 - To disable Turbo on specific links or forms, use `data-turbo="false"`
@@ -55,80 +67,6 @@ Jan does not type design commands: pick the step by the size of the change and j
 - **Full-page form POSTs must never answer 200.** Turbo Drive discards a 200 answer to a form submission (only a `console.error`) — no page, no flash, no field error; the visitor sees nothing happen. Redirect on success; re-render with 422. `render()` sets 422 only when handed the `FormInterface` itself (`'form' => $form`), never `$form->createView()`; a valid form re-rendered with a flash needs an explicit `new Response(status: 422)`. Frame submissions (`Turbo-Frame` header) are exempt. `TurboDriveFormResponseSubscriber` logs a warning (→ Sentry) for every such answer a real browser gets
 - See `.claude/symfony-ux-hotwire-architecture-guide.md` for modal architecture patterns and the full Gotchas list
 - **A page the browser brings back whole** (Back from another site) is loaded again, never stale (`pwa_lifecycle_controller.js`), but not over something typed and not sent (`unsaved_typing.js`, no GET forms; `UnsavedTypingTest`). **A short text** (a comment) keeps its words on the device till sent: `kept-words` on the field (`kept_words.js`).
-
-
-## Messages (DESIGN.md "The Message Rule")
-
-- **The one floating message**: `templates/_floating_message.html.twig` + `assets/styles/_floating-message.scss` +
-  `toast_controller.js` on `<body>`. From a stream `_toast_stream.html.twig`, from a script `say(text, type)` of
-  `assets/floating_message.js` (clones the `<template>` in `base.html.twig`), from a Live Component the browser event
-  `toast:show`. Never build another one, never pass a duration: 6 s, 10 s with an action or more than 60 characters, longer
-  while touched, hovered or focused.
-- **After a redirect: `addFlash()`**, `base.html.twig` decides (`flash_floats()`): `success` and `info` up to 120 characters on one
-  line float, everything else is the notice above the content (`_flash_notice.html.twig`, `data-flash="<type>"` on both).
-  `danger` / `warning` = it did not work, never something that is done. Short, but to be read: `stays` (money, the account,
-  something to do) or `waiting` (somebody else's turn). A page answered to a POST (422) floats nothing.
-  With a link: a named flash and a line of its own in `base.html.twig` (`AddComparisonSubjectController::ADDED_FLASH`).
-- One at a time: a newer one replaces it; two within 500 ms are one answer and follow each other, but one with
-  a form (Undo) never waits. It stays until its Undo is answered. It measures what bar lies
-  at the bottom (any `fixed` / `sticky` element lower than 40 % of the screen) and stands above it, so a new bar needs
-  nothing. **What opens after it lies over it** and stops its clock (`LAYERS` in `toast_controller.js`: a new kind of menu, sheet or
-  window goes in there); a message that comes while something is open stands above it, an open `<dialog>` takes it in (outside it is inert). `body:has(.rpe)` keeps it at the top.
-
-## Windows (`assets/styles/_window.scss`, DESIGN.md "The Window Rule")
-- A Bootstrap window may open over the shared one: closing it (button, Escape, a tap outside) leaves the lower one open with
-  everything typed. A listener for `…bs.modal` on a window checks `event.target`, the events of an inner one bubble
-  (`WindowOverWindowScriptTest`).
-- One frame for every Bootstrap window, the shared `modal-frame` included: corners, shadow, title, × and "from the bottom" on
-  phones, for the web and the apps. Values: `$window-*`, `$shadow-window`, `$shadow-sheet`. It is imported before the pages' own
-  styles; only the iPhone app's keyboard rules live elsewhere (`_native-app.scss`). A page adds no corners, shadow or place.
-- A phone browser's keyboard lies over the window's end: `assets/window_keyboard.js` gives it that much room (`docs/features/mobile-apps/keyboard.md`).
-- One that has to be a `<dialog>` (over a form, over another window): `<dialog class="modal">` around the same inside, `showModal()`.
-  It never has `.show`: a script asks for `dialog[open]` too. Its `.bottom-edge` for the iPhone app stands inside it.
-- `modal-dialog-scrollable` = only the body scrolls; without it the `.modal` scrolls and nothing inside is clipped (pickers' lists).
-
-## The list behind ⋯ (`templates/action_list/`, `assets/action_list.js`, DESIGN.md "The List Rule")
-- A Bootstrap dropdown whose `<ul>` has the class `action-list` and prints `action_list/_attributes.html.twig` (title, second line,
-  picture). Each `.dropdown-item` holds `action_list/_line.html.twig`; what deletes also has `action-list-danger` and stands last
-  after a divider. A shared button in a list: `in_list: true`.
-- On a phone the same `<ul>` is a `popover` while it is open: it stays in its row, form or Live Component and is painted above
-  everything. Never move it, never give it an id (a header and its compact bar print the same list).
-- Clicks that hit no line stop in the list, so `row-link` around it hears nothing.
-- A puzzle's list: `puzzle/_dropdown_actions.html.twig`, what removes in `puzzle/_dropdown_removals.html.twig`; a seller's offer:
-  `sell-swap/_own_offer_lines.html.twig`; behind a page title's ⋯: the `menu` of `_page_head.html.twig`, `<li>`s with these lines.
-- One of many is chosen (an order, a country): each line is `action_list/_choice.html.twig` (tick, `aria-current`), no icons.
-  A long list opens with that line in sight: the list's own `scrollTop`, never `scrollIntoView()` or `scrollBy()`; by a key at its first line.
-- A list a script of the participants sheet builds: `listLineHtml()` (`assets/participants_sheet/sheet_grid.js`) prints the same line; the menu at a cell (`.sheet-cell-menu`) has the look without the class.
-- A stream that draws a list again passes the same title, second line and picture as the page (`ActionListTest`).
-
-## Asking first (`assets/question.js`, `templates/_question.html.twig`)
-- "Delete this?" on a page for players: `data-turbo-confirm` (the question, then what happens) + `data-native-confirm-button`
-  (the verb, max. 40 characters) + `data-native-confirm-style="destructive"` where something is gone, on the form or its button.
-  The web opens our own question, the apps the system's box (iOS reads the same attributes and needs the unchanged text). Never a
-  bare `confirm()`. Without the verb the browser's box asks: admin pages and the few places that `DestructiveActionsAskFirstTest`
-  lists. Organiser pages ask with `organizer/_confirm_dialog.html.twig` (same look, the focus always on Cancel) or as here; leaving with unsaved changes still asks with
-  the browser's box (`turbo:before-visit` needs its answer at once).
-- A form with `data-turbo="false"` also needs `onsubmit="return window.askFirst ? askFirst(event) : confirm(this.dataset.turboConfirm)"`.
-- A button a script listens to (a Live Component's action): the same attributes + the `onclick` of
-  `RoundTableManager.html.twig` (`askFirstOnClick`, with the browser's box for a cached older script).
-- A window with the class `question` that a script opens itself: `markTapped(dialog)` (`assets/tapped.js`) before `showModal()`.
-- A script: `await ask(question, { yes, danger: true, opener })`. The answer comes later: read again what it acts on.
-- The question sits in the browser's top layer, above every Bootstrap window, and keeps Escape for itself.
-- Only a question that needs a count from the server, a small choice, a third answer or a script's words is a Bootstrap window:
-  `_question_window.html.twig` in a `.modal-dialog.modal-question`; in `modal-frame` its wrapper and the button that opens it both
-  carry `data-modal-size="modal-question"` (the bar of ticked puzzles: `danger` or `asks` on the action).
-
-## Notices (DESIGN.md "The One Notice Rule")
-
-- **A box that stays on a page** is `templates/_notice.html.twig` (`problem`, `waiting`, `info`, `done`, `tip`), never `class="alert"`:
-  `NoticeTest` holds the list of pages that still have one, and it only gets shorter. Always `with_context = false` / `only`.
-- In a card or a form `inside: true`. Rich words and forms go into the blocks `body` / `actions` of an embed. A tip gets × from
-  its `hint` (a `HintType`), only for somebody signed in.
-- In a window a refusal or an error is the first thing in `.modal-body`; a hint about one field stays at the field. With something
-  under it, it stands in a `<div class="mb-3">`, an answer to a sent form also with `role="alert"`.
-
-## The computer's top bar
-From 992 px on the web only; **a new menu line goes into two lists**, or `DeskBarTest` fails: `docs/design-system/top-bar.md`.
 
 ## Private addresses
 A page whose address carries a secret (a personal competition link, a claim link, a password reset, a gallery) tells the
@@ -155,12 +93,18 @@ address to nobody. Two independent halves:
 
 ## Frontend Architecture
 
+- **`:has()` in the site's sheet is paid by every long page**: WebKit asks each such rule about each element that comes in. Never a
+  loop of `:nth-child()` inside `:has()` there, it goes into its page's template (`advancement_step_form.html.twig`); inside `:has()`
+  name what is looked for, not `> *` (`HasRulesGuardTest`; to measure whole sheets: `assets/build/measure-put-in.swift`).
 - **Scripts run in Safari 15 and old Android WebViews too**; Babel adds no missing function (`.at(-1)`, `findLast`, `:has()` in
   `querySelector()` …): the list is in `NestedHasSelectorTest`. `requestSubmit()` is fine (`request_submit.js`).
 - **Form fields** (`docs/design-system/forms.md`): a form of a player's page starts with `{% form_theme form 'form/fields.html.twig' %}`; fields by hand include `form/_label`, `_help`, `_error`, `_choice` (switch, tick), such a form ends with `form/_end`. Star or "optional" is worked out by `FieldMarkExtension`; the option `field_mark` corrects it where the server says something else - never change `required` for the look. Pages move family by family; which organiser pages still say " * Required" is in the doc
 - **Our own icons**: `{{ own_icon('wish', 'off', 'me-1') }}` - look `line` (a fact), `off` (soft coral: choose or open) or `on` (red: chosen, yours); a script toggles the one class `own-icon--on` on the `<i>`. One icon = one meaning: take the name from the dictionary in `docs/design-system/icons.md` before you use or draw one
 - **The puzzle icon** is Lucide's `puzzle` through `{{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}` (an `<i>` with the glyph's classes holding an inline 1em SVG - Jan 2026-12-06, the Android tab's piece; iOS's tab uses an SF Symbol), never `bi-puzzle`
 - **Stimulus Controllers** (`assets/controllers/`): Interactive components (stopwatch, barcode scanner, charts)
+- **A controller that sits in every row of a list never reads a size and changes the page in its own turn**: each reading then lays the whole
+  list out again. The first one that connects reads them all and then changes them all, **in the same turn**: an observer or a frame comes
+  after Back has set the page's place, and the rows move away from it (`expandable_text_controller.js`, `ExpandableTextScriptTest`)
 - **A page of an older release** whose Live Components cannot re-render (stale checksum, or a signed prop that no longer fits
   after a `LiveProp` type was narrowed) is reloaded by `StaleLiveComponentPageSubscriber`; a repeat within 10 min reaches Sentry.
 - **Every list runs edge to edge on phones** (below 576 px; DESIGN.md "The Edge to Edge Rule"): the mixin
@@ -209,6 +153,9 @@ address to nobody. Two independent halves:
 - **A page glides only within itself**: `scroll-behavior: smooth` sits on `html:where(:not([aria-busy]))` (app.scss), so a tapped link's page starts at its top, or at its `#place`, at once. A plain `#place` link on the same page is a Turbo visit too (it asks for the page again and jumps): on the web give it, or what holds the links, `jump_link_controller.js` `glide` (Membership, Insights, the moderator guide; a holder needs `click->`), in the apps leave it plain. `jump` = at once, for long lists.
 - **Less motion when asked for** (polish.md "Reduced motion"): `assets/styles/_reduced-motion.scss`, imported LAST in `app.scss`, ends every transition/animation at once under `prefers-reduced-motion: reduce` (Android "Remove animations", iOS Reduce Motion) - .01ms, so the end events still fire; busy spinners keep turning (add a new one to its list). Scripts take `scrollBehavior()` / `prefersReducedMotion()` from `assets/reduced_motion.js` - never a literal `behavior: 'smooth'` (`ReducedMotionTest`); charts draw without animation
 - **Lazy puzzle pictures** (`lazy_puzzle_image()`): transparent over the grey box until `loaded` - the first four of a list rendered with it, the rest by their `onload`. A morph that keeps an `<img>` can take `loaded` away from a picture that never loads again (a re-sorted Live list moving a row out of the first four - grey boxes, 2026-12-12), so `assets/lazy_image_reveal.js` gives it back after every Live Component render and Turbo render/morph (`LazyImageRevealScriptTest`, the real library)
+- **The end of the screen = three lengths** of `:root` in `app.scss`, never `env(safe-area-inset-bottom)` of your own (`PageEndTest`):
+  a bar at the very edge has `bottom: var(--page-bar)` and `var(--page-safe)` in its padding, what floats above the edge
+  `calc(1rem + var(--page-end))`, a box as high as the screen takes `var(--page-bar)` off. Sheets and windows lie over the page's end and ask the device.
 - **iOS app, keyboard up**: `<html>` carries `native-keyboard-up` and every web modal is as high as what is left above the keyboard (`_native-app.scss`, `native_keyboard_fields_controller.js`) - iOS never shrinks the layout viewport, `vh`/`dvh`/`fixed` do not know the keyboard. Never scroll the page back while the keyboard is up; the script does it once it is gone (`docs/features/mobile-apps/keyboard.md` "Sheets above the keyboard"). A fixed sheet or bar with fields that is no Bootstrap `.modal` gets neither: it needs its own rule under `native-keyboard-up` and, for a sheet, a place in `OWN_SCROLLER` (`native_keyboard_keep.js`) - the scanner's "not found" sheet was missed twice.
 - **A short form that ends its page** (field + button, nothing below) gets the class `keyboard-keep`, else the iOS app leaves both under the keyboard with no way to scroll (`native_keyboard_keep.js`, `docs/features/mobile-apps/keyboard.md`).
 - **A date on a page**: `|format_date('medium')`, `result_date()`, `event_dates()`, in PHP a locale from `DateLocale`, in a script `dateLocale()` of `assets/date_locale.js` - English is "8 Oct 2026", "19:30"; never `|date('d.m.Y')` for a person (`EnglishDatesTest`).

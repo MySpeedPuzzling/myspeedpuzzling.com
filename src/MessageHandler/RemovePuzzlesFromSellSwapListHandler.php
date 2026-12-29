@@ -46,16 +46,14 @@ readonly final class RemovePuzzlesFromSellSwapListHandler
 
         // Every conversation is told before any listing is deleted: the sender flushes, and a flush must not meet a
         // conversation whose listing an earlier step already deleted
-        foreach ($items as $item) {
-            $this->systemMessageSender->sendToAllConversations($item, SystemMessageType::ListingRemoved);
+        $this->systemMessageSender->sendAboutListings($items, SystemMessageType::ListingRemoved);
+
+        // The chats about them stay; their link goes before a later flush of this request meets the deleted listing
+        foreach ($this->conversationRepository->findAllByListItems($items) as $conversation) {
+            $conversation->listingLeft();
         }
 
         foreach ($items as $item) {
-            // The chats about it stay; their link goes before a later flush of this request meets the deleted listing
-            foreach ($this->conversationRepository->findAllByListItem($item) as $conversation) {
-                $conversation->listingLeft();
-            }
-
             $this->sellSwapListItemRepository->delete($item);
         }
 

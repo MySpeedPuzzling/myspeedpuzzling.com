@@ -167,7 +167,7 @@ final class CompetePageControllerTest extends WebTestCase
         self::assertSame('compete#wakeUp', $banner->attr('data-action'));
         self::assertSame('Tap here once - so you hear the start and the screen stays on', $banner->filter('[data-compete-show="wakeTapStart"]')->text());
         self::assertNull($banner->filter('[data-compete-show="wakeTapStart"]')->attr('hidden'));
-        self::assertSame("Tap here once - so you hear time's up and the screen stays on", $banner->filter('[data-compete-show="wakeTapTimeUp"]')->text());
+        self::assertSame("Tap here: sound on, screen stays on", $banner->filter('[data-compete-show="wakeTapTimeUp"]')->text());
         self::assertNotNull($banner->filter('[data-compete-show="wakeTapTimeUp"]')->attr('hidden'));
 
         // The practice is a quiet text link (never a second button under "I'm ready") with no hint, and gone after the round
@@ -266,7 +266,8 @@ final class CompetePageControllerTest extends WebTestCase
         // ...and, as the event's organiser, the way to start the round on its waiting screen
         $start = $browser->getCrawler()->filter('[data-compete-screen="waiting"] [data-compete-organiser-start] a');
         self::assertSame('Start timer', $start->text());
-        self::assertSame('/en/manage-round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO, $start->attr('href'));
+        self::assertSame('/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/control', $start->attr('href'));
+        self::assertStringContainsString('in the Control room, then come back here.', $browser->getCrawler()->filter('[data-compete-organiser-start]')->text());
     }
 
     public function testOnlyTheEventsOrganisersAreOfferedTheStart(): void

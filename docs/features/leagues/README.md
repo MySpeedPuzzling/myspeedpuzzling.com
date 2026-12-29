@@ -47,7 +47,10 @@ Words people read: team, player, week, night, league, division, side - never "ri
   import backfills every night) - and duplicates nothing; partners arrive later (sheet, teams page or a partner
   column) - [roster-import.md](roster-import.md).
 - **J17** The final table is held until the awards night by keeping the last week's round results unpublished (only
-  published rounds count publicly); the publish card explains it - no separate hide switch.
+  published rounds count publicly); the publish card explains it - no separate hide switch. Where an awards night has a
+  date (a later week that never counts and has no night), the overview and the weeks page say it once above the last
+  week's nights, from their day on until they are published or the awards day has come (`RoundAwardsNight`), and none of
+  them gets the page's solid "Check and publish" (`LeagueNightsNow`); the results desk says nothing.
 - **J20** Every rule family is an open **strategy** chosen by a string key (see "Rules"): a new approach = one class +
   its translations + a test, no migration, no change to the calculator, forms or API.
 - Everything the organiser has not decided yet is a **setting** (`LeagueRules`), never a model choice.
@@ -528,7 +531,8 @@ repeats the next night only when its own is another one). No statement more.
 
 **My row.** A row carries `data-league-players` = the ids its profile links already show; a masked person has neither. The
 page (never the shared table part) has a `<style>` that tints the viewer's rows: plain CSS, so it is there with the first
-paint (a second one for the dark look). In the viewer's own division the place line of the lists of times (`times/_my_place.html.twig`: place, value, "My row")
+paint (a second one for the dark look). The word "You" stands in the row itself, only in a viewer's own answer (`own` of
+`league/_team.html.twig`), never in the shared one. In the viewer's own division the place line of the lists of times (`times/_my_place.html.twig`: place, value, "My row")
 stands above the table; `league_table_controller.js` scrolls - the box under the site's header, then the row inside the box.
 
 **The choice of a division** (`league/_divisions.html.twig`, page and its fragment; `docs/design-system/decisions/` `ldiv`).

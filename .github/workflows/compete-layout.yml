@@ -1,0 +1,94 @@
+# "Finished is whole on the first screen and never moves": the competing page measured by a real browser
+# (tests/compete-layout.mjs, docs/features/online-competitions/venue-parts.md §2 "As built: hearing the hosts"). Only for pull
+# requests that touch the page. Never part of the deploy (test.yml).
+name: Compete page layout
+
+on:
+    pull_request:
+        paths:
+            - 'templates/compete/**'
+            - 'assets/styles/**'
+            - 'assets/online/hear_help.js'
+            - 'assets/online/compete_flow.js'
+            - 'assets/translation_choice.js'
+            - 'translations/messages.*.yml'
+            - 'package-lock.json'
+            - 'webpack.config.js'
+            - 'tests/compete-layout.mjs'
+            - 'tests/Controller/Compete/CompetePageLayoutTest.php'
+            - '.github/workflows/compete-layout.yml'
+
+permissions:
+    contents: read
+
+concurrency:
+    group: compete-layout-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    # Our image has PHP and no browser, the runner has Chrome and no PHP: one renders the page, the other measures it
+    render:
+        name: compete page rendered
+        runs-on: ubuntu-latest
+        container: ghcr.io/myspeedpuzzling/web-base-php85:main
+        timeout-minutes: 10
+        env:
+            DATABASE_URL: postgresql://postgres:postgres@postgres:5432/speedpuzzling_test?serverVersion=18&charset=utf8
+        services:
+            # The same as in test.yml
+            postgres:
+                image: ghcr.io/myspeedpuzzling/postgres-pgvector:18.7-pgvector1.0.0@sha256:8bb3cada7a4ec4358e72522af757c91d6958378b9073830f9e5f81453369983d
+                env:
+                    POSTGRES_PASSWORD: postgres
+                options: --shm-size=1g --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 15
+        steps:
+            -   uses: actions/checkout@v7
+            # The caches of test.yml, only read
+            -   uses: actions/cache/restore@v6
+                with:
+                    path: |
+                        vendor
+                        .composer-cache
+                    key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+                    restore-keys: |
+                        ${{ runner.os }}-composer-
+            -   id: webpack-cache
+                uses: actions/cache/restore@v6
+                with:
+                    path: public/build
+                    key: ${{ runner.os }}-webpack-${{ hashFiles('assets/**', 'package-lock.json', 'webpack.config.js') }}
+            -   run: composer install --no-scripts --no-progress
+                env:
+                    COMPOSER_CACHE_DIR: .composer-cache
+                    COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ secrets.GITHUB_TOKEN }}"}}'
+            -   if: steps.webpack-cache.outputs.cache-hit != 'true'
+                id: npm-cache
+                uses: actions/cache/restore@v6
+                with:
+                    path: node_modules
+                    key: ${{ runner.os }}-npm-${{ hashFiles('**/package-lock.json') }}
+            -   if: steps.webpack-cache.outputs.cache-hit != 'true' && steps.npm-cache.outputs.cache-hit != 'true'
+                run: npm install
+            -   if: steps.webpack-cache.outputs.cache-hit != 'true'
+                run: npm run dev
+            -   run: vendor/bin/phpunit tests/Controller/Compete/CompetePageLayoutTest.php
+            -   uses: actions/upload-artifact@v7
+                with:
+                    name: compete-layout-page
+                    path: |
+                        public/build
+                        var/compete-layout
+                    if-no-files-found: error
+                    retention-days: 1
+
+    measure:
+        name: compete page measured
+        needs: render
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            -   uses: actions/checkout@v7
+            -   uses: actions/download-artifact@v7
+                with:
+                    name: compete-layout-page
+            -   run: node tests/compete-layout.mjs

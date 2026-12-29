@@ -33,7 +33,7 @@
         {% endif %}
         {% if row.ownedSince is not null %}
             <dt>{{ 'previously_owned.sheet.owned_since'|trans }}</dt>
-            <dd class="text-nowrap">{{ row.ownedSince|format_date('medium') }}</dd>
+            <dd class="text-nowrap">{{ result_date(row.ownedSince, null, 'compact') }}</dd>
         {% endif %}
         {% if row.comment is not null and row.comment|trim is not empty %}
             <dt>{{ 'previously_owned.sheet.comment'|trans }}</dt>

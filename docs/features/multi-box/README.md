@@ -34,14 +34,15 @@ Background and the merge that started it: `docs/features/wasgij-and-multipacks.m
 
 | Table | What |
 |---|---|
-| `puzzle_box` | name, `ean` (`EanList`, only codes printed on the box), `puzzles_count` (how many are inside, may be more than we know), who confirmed it and when |
+| `puzzle_box` | name, its language and the other names ("part 7"), `ean` (`EanList`, only codes printed on the box), `puzzles_count` (how many are inside, may be more than we know), who confirmed it and when |
 | `puzzle_box_item` | box, puzzle, position, `label`, `whole_as_one`; one row per box and puzzle |
 | `puzzle_box_separation` + `_item` | the answer "separate boxes" and the puzzles it is about |
 | `puzzle_box_suggestion` + `_voice` | a card for the moderators: the puzzles (JSON list, read through merges like a merge request), its answer, and who or what said so |
 
 The brand and brand code are not on the box - they are its puzzles', and a merged brand would leave a copy stale.
 Every change goes into `puzzle_moderation_decision` with the whole box in `details` (`box_confirmed`, `box_edited`,
-`box_split`, `box_deleted`, `boxes_separate`; no karma).
+`box_split`, `box_deleted`, `boxes_separate`). Karma counts it like the same work on a puzzle, for whoever suggested the box
+first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
 
 ## As built: part 1, boxes exist (2026-12-22)
 
@@ -71,15 +72,26 @@ Every change goes into `puzzle_moderation_decision` with the whole box in `detai
   reads the answer (`PuzzleBoxAlreadyKnown`), the nightly job skips it; a new puzzle with the barcode is a new question.
 - **Nightly job** `myspeedpuzzling:detect-puzzle-boxes` (`GetPuzzleBoxCandidates`, 0.27 s on production): puzzles of one brand
   with one barcode where a name ("2 of 4", "Day 7", "4-in-1") or the text on the box photo says there are more, or where
-  every one of them has another barcode too - sold alone and in the box, as the four of "Happy Days No6" (production
+  every one of them has another barcode that none of the others has - sold alone and in the box, as the four of "Happy Days No6" (production
   2026-12-23: 21 barcodes, about a dozen boxes, nearly all Ravensburger 2 x 500). A shared barcode alone is no reason - about
   900 of those are separate boxes. It also closes cards with fewer than two puzzles left.
+- **The card says only what holds now** (`PuzzleBoxEvidence`, 2026-12-29): the source of a card is stored, but barcodes, names and
+  pictures change and cards are joined. So "Each has a barcode of its own", "The names say" and "The photo of the box says" are
+  checked against the card's puzzles as they are; who suggested it and "Left out of another box" are history and stay.
 - **The card is prepared** (`PuzzleBoxDrafter`): name, order, labels, how many are inside, which one is "all as one". When a
   puzzle of it is in a box already, the card adds the others to that box. Two or more pictures left out become a card of
   their own.
 - **Players**: "Same box", third tab of "Suggest changes" - a lazy Turbo frame of its own (`SameBoxController`), so opening the
   modal costs nothing more. Puzzles with the same barcode first, then search or scan. Also reachable while other proposals
   lock the form. A moderator goes on to the card; its form targets `_top`.
+- **What waits is said** (2026-12-29, `GetPuzzleBoxSuggestions::waitingWith()`): while a card with the puzzle waits, whoever or
+  whatever suggested it, "Already suggested. A moderator will check it." stands instead of the help text (never who said it).
+  The card's puzzles come first with the label "Suggested" and nothing to tick, so they do not count as picked; what is
+  missing can be added and joins the card. With nothing ticked a player sends "It's the same in my box": the card's puzzles
+  as their voice (the form's `shown[]`), so a card of the nightly job still moves up. Whoever said it reads "also by you" and
+  has no button until something is ticked. A moderator who adds nothing goes on to the card. A card with a
+  secret puzzle is not mentioned, a puzzle hidden until later (its picture alone too) is left out, and its own page says
+  nothing. The add form and the scanner's tray do not look at waiting cards: their questions also save something else.
 - **Report a duplicate**: only when both share a barcode, "Is it the same picture?" is asked with both pictures. "No" opens
   "Same box" with the other one ticked. The server asks, no script.
 - **Moderators**: key menu → Boxes (list, card, next card after an answer; Not sure, presence and the queue number like the
@@ -135,7 +147,7 @@ Every change goes into `puzzle_moderation_decision` with the whole box in `detai
   500" (`AddFormSameBox`, `ScannedBoxesForForm`). It is saved after the result and never blocks it. After saving, "More from this
   box?" opens the form with brand, pieces and barcode filled in (`?box_with=`). Switch: `BOXES_IN_ADD_FORM`.
 - A new puzzle joins its box with the approval (`NewPuzzleJoinsItsBox`, a ticked box on the review).
-- **The box page** `/en/box/{id}` (every puzzle, the player's times and progress), linked from the strip; the puzzle search
+- **The box page** `/en/box/{id}` (every puzzle, the player's times and progress; "Edit box" for moderators), linked from the strip; the puzzle search
   finds a box by its name - only what the box page shows: two or more approved puzzles without a secret.
 - A barcode of separate boxes, or of two boxes, suggests nothing from the add form: it does not say which box it is.
 - Tests: `GetScannedBarcodeMeaningTest`, `MultiscanBoxTest`, `AddFormSameBoxTest`, `AddFormBoxScriptTest`,
@@ -157,12 +169,15 @@ Every change goes into `puzzle_moderation_decision` with the whole box in `detai
   every collection page. Full = every puzzle of the box this viewer may see is in the list; a puzzle stands behind one card at
   most, the bigger box wins. Ticks and "2 of 4 solved" are the viewer's own, a guest sees none.
 - **The puzzles' own cards stay in the page**, hidden by the class `collection-in-box`: filters, counts, selection, streams and
-  menus know only them. `collection_filter_controller.js` shows them one by one when any filter is on, when sorted by difficulty
-  (a box has none), or behind "Show one by one"; other sorts place the box by its first puzzle, by name by its own name. A
+  menus know only them. Under a filter a box stays one card while every one of its puzzles passes, the ones that pass stand
+  alone when only some do, and with none nothing of it is left (`collection_filter_controller.js` `syncBoxes()`, each box by
+  itself: `is-apart`, since 2026-12-28; before, any filter took every box apart). The typed name of a box finds all of its
+  puzzles; only a full box has its name on the page, a half one is found by its puzzles' own names. Sorted by difficulty (a box
+  has none) they stand one by one, or behind "Show one by one"; other sorts place the box by its first puzzle, by name by its own name. A
   puzzle that leaves the page takes the box apart, a card drawn again by a stream goes back behind it.
 - The box's checkbox ticks its puzzles, so move, copy, lend, remove take the whole box; "Select all" includes them, a
   Shift-click range goes by what is on the screen (a closed box = its puzzles).
-- Tests: `Controller/Collections/WholeBoxTest`, `CollectionFilterScriptTest` (scenario `box`).
+- Tests: `Controller/Collections/WholeBoxTest`, `CollectionFilterScriptTest` (scenarios `box`, `boxFilters`).
 
 ## As built: part 5, the picture of the box (2026-12-23)
 
@@ -187,6 +202,43 @@ Every change goes into `puzzle_moderation_decision` with the whole box in `detai
   missing, for anybody; no picture is accepted either.
 - Not built: cutting the puzzles' pictures out of one photo of the box.
 - Tests: `Controller/PuzzleBoxPictureTest`.
+
+## As built: part 6, a search by the name of a box (2026-12-28)
+
+- The puzzle search found a box's puzzles by its name and did not say so. Now **each such row says it** in one quiet line under
+  pieces and brand: the box sign, the box's name with the found words marked, a link to the box - also when the puzzle's own
+  name matches. A puzzle in two such boxes names the first one.
+- **The box itself stands above them** on the first page: the collection's card (`puzzle/_box_card.html.twig`) without the tick
+  and "Show one by one". The whole name comes first, then a name that begins with the words, then the others, in each the newest.
+  A phone shows one, a computer one row of three, "Show all 9 boxes" opens the others in place.
+  "Total found" counts puzzles. With other filters only a box with a puzzle that passes them (`SearchPuzzle::passingAmong()`).
+- `GetPuzzleBoxes::named()` asks exactly what the search asks (`PuzzleTextSearch::boxTest()`): from three letters on, never
+  without words. So a puzzle that is secret, not approved or has a hidden picture is in no card and its row says nothing.
+- **The site search** (2026-12-29) has one row per box above its puzzles: the photo of the box or the box sign, its name with the found
+  words marked, "3 puzzles · 100 pieces each · Trefl" (the brand when it is one). Three boxes, up to 30 behind the "Puzzles" chip; the chip counts puzzles.
+- Not here: the add form's picker has rows of its own; an event's puzzles share the row, without words.
+- Times among 49,000 puzzles: 1 ms for 41 boxes, 1.4 ms with 2,000 boxes more, the filters 0.6 ms.
+- Tests: `Component/PuzzleSearchBoxesTest`, `Controller/SiteSearch/SiteSearchBoxesTest`.
+
+## As built: part 7, a box has names in other languages (2026-12-28)
+
+- **Like a puzzle's, with the puzzle's own parts:** `alternative_names` and `name_language` on `puzzle_box` (both nullable),
+  `PuzzleNames`, the editor `puzzle/_names_editor.html.twig`, "Also known as" (`puzzle/_other_names.html.twig`). `BoxNamesForm`
+  puts the editor's one form field (`names`) on the moderators' card and box editor.
+- **Who:** moderators, where a box is made or changed. A player suggests which puzzles share a box, never its name, so there is
+  nothing new to suggest.
+- **Where they show:** the name in the reader's language under the main one (box page, the box's card in a collection and in the
+  search), all of them at the end of the box page, the page's title with the name in the page's language.
+- **The search:** `name_key` holds every name folded, one per line, and each without its punctuation
+  (`PuzzleSearchKeys::boxNames()`): "ukiyo e" and "ukiyoe" find "Ukiyo-E Quartet". A row found by another name says which
+  ("Ukiyo-E Quartet · Japanische Holzschnitte"), the card says "Matched". A collection's search reads the same names
+  (`PuzzleBoxView::searchNames()` in `data-search`).
+- **Keys from before** have the main name only and still work. The nightly
+  `myspeedpuzzling:rebuild-puzzle-search-keys --alert-on-drift` completes them without a warning; a wrong key of a box is
+  repaired and warned about, like a puzzle's.
+- **`alternativeNames: null` in a message = leave them, and the language, as they are** (a new puzzle that joins its box). The log
+  keeps both with the rest of the box. A split leaves them with the old box: they are the names of the whole.
+- Tests: `PuzzleBoxHandlersTest`, `PuzzleBoxPagesTest`, `Component/PuzzleSearchBoxesTest`, `CollectionFilterScriptTest`.
 
 ## Checked after the release (2026-12-23)
 

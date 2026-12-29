@@ -4,16 +4,19 @@
     shows it once it has counted (a full box is one row), without JavaScript every row shows and this does not. "Show all" is offered at any length: nothing has to be loaded.
 
     total: int - the puzzles of the list; nothing stands here up to 50
+    more_url: null|string - the other rows are not in the page (assets/far_rows.js): this stands here from the start, and the button
+      is a link to the next part of the list until the script knows the rest
 -#}
 {% set step = constant('SpeedPuzzling\\Web\\Value\\ShowAll::ROWS_IN_THE_PAGE') %}
+{% set more_url = more_url|default(null) %}
 {% if total > step %}
-    <div hidden data-collection-filter-target="end"
+    <div{{ more_url is null ? ' hidden' }} data-collection-filter-target="end"
          data-step="{{ browser_translation('show_more_end.step')|json_encode }}"
          data-count="{{ 'show_more_end.count'|trans }}"
          data-all-came="{{ 'show_more_end.all_came'|trans }}">
         {{ include('_show_more.html.twig', {
             list: null,
-            button: {'data-action': 'collection-filter#showMore'},
+            button: {'data-action': 'collection-filter#showMore'}|merge(more_url is null ? {} : {href: more_url, rel: 'nofollow'}),
             step: min(step, total - step),
             shown: step,
             total: total,

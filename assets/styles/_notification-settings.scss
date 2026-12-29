@@ -264,7 +264,7 @@ $ns-android-outline: #79747e !default;
 .ns-toast {
     position: fixed;
     left: 50%;
-    bottom: calc(1rem + env(safe-area-inset-bottom));
+    bottom: calc(1rem + var(--page-end));
     z-index: $zindex-fixed;
     padding: .5rem .875rem;
     border-radius: 2rem;

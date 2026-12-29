@@ -73,6 +73,35 @@ readonly final class BrandCodeList
     }
 
     /**
+     * The codes of this list the other one does not have - `$after->without($before)` is what a change added.
+     */
+    public function without(self $other): self
+    {
+        $others = array_column($other->items, 'key');
+
+        return new self(array_values(array_filter($this->items, static fn (array $item): bool => in_array($item['key'], $others, true) === false)));
+    }
+
+    /**
+     * This list with a change somebody made to another state of it: what `$after` adds to `$before` comes in at the end,
+     * what it leaves out goes, every other code here stays - a suggestion never takes away a code that came while it
+     * waited (docs/features/puzzle-approvals.md "Several proposals at once"). The list as it was changed: exactly `$after`.
+     */
+    public function withChangeOf(self $before, self $after): self
+    {
+        if ($this->equals($before)) {
+            return $after;
+        }
+
+        $had = array_column($before->items, 'key');
+        $has = array_column($after->items, 'key');
+        $kept = array_filter($this->items, static fn (array $item): bool => in_array($item['key'], array_diff($had, $has), true) === false);
+        $added = array_filter($after->items, static fn (array $item): bool => in_array($item['key'], $had, true) === false);
+
+        return new self(array_values($kept))->union(new self(array_values($added)));
+    }
+
+    /**
      * The same codes in the same order - whatever the case they are stored in.
      */
     public function equals(self $other): bool

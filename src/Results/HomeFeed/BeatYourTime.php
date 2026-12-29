@@ -18,6 +18,8 @@ readonly final class BeatYourTime
         public string $puzzleId,
         public string $puzzleName,
         public null|string $puzzleImage,
+        public int $piecesCount,
+        public null|string $brandName,
         public int $seconds,
         public int $viewerSeconds,
         public DateTimeImmutable $occurredAt,

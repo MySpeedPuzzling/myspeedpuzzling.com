@@ -201,7 +201,7 @@
         {# The bar: what an "Add" would add now - it moves with every "Don't import" - and the way back to the button #}
         {# Fixed at the bottom of the window (a sticky bar left with the list at the page's end); the frame keeps
            room for it - the script sets the bar's real height #}
-        <div class="bg-body border-top py-2 px-3" style="position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)) !important;" data-testid="import-add-list-bar" data-import-fixed-bar data-import-frame-address="{{ list_address }}">
+        <div class="bg-body border-top py-2 px-3" style="position: fixed; left: 0; right: 0; bottom: var(--page-bar); z-index: 20; padding-bottom: calc(0.5rem + var(--page-safe)) !important;" data-testid="import-add-list-bar" data-import-fixed-bar data-import-frame-address="{{ list_address }}">
           <div class="mx-auto" style="max-width: 720px;">
             {# What the last "Don't import" / "Put back" did: said here, in the bar that stays in view inside the
                frame - a notice at the top of the list moved every row under the finger #}
@@ -242,7 +242,7 @@
                 </div>
             {% endif %}
             <p class="fw-semibold mb-2" data-testid="import-add-list-will-add">{{ 'data_import.add_list.bar.will_add'|trans({'%count%': add.toAdd, '%number%': add.toAdd|plain_number}) }}</p>
-            <a href="{{ path('data_import_add', {importId: import.importId}) }}" class="btn btn-primary btn-lg w-100 text-wrap d-flex align-items-center justify-content-center" style="min-height: 52px;" data-testid="import-add-list-done">
+            <a href="{{ path('data_import_add', {importId: import.importId}) }}" class="btn btn-primary btn-lg w-100 lone-button text-wrap d-flex align-items-center justify-content-center" style="min-height: 52px;" data-testid="import-add-list-done">
                 {{ 'data_import.add_list.bar.done'|trans }}
             </a>
           </div>

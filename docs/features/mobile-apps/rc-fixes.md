@@ -37,7 +37,7 @@ A `<dialog>` a script takes out of the page while closing it is heard too: `clos
 `OverlayComponent.kt` (through `HeldBack.kt`) keeps an `OnBackPressedCallback` **enabled only while something is open on the page in front**;
 otherwise Hotwire's own callback (pop) and the system (leave the app, predictive back-to-home on Android 13+) are in
 charge, unchanged. On Back it replies to the last `change`; the page closes its topmost overlay (dropdown → dialog →
-modal → player card → offcanvas → search bar) and answers at once with what is still open (`open: false` when it found nothing it
+modal → player card → organisers' menu → scan tray's sheet → offcanvas → search bar; the list is `assets/open_overlays.js`) and answers at once with what is still open (`open: false` when it found nothing it
 knows how to close).
 
 - **Never a dead Back**: a new visit, a cold boot or an error screen on the page releases it (`MspWebFragment` →
@@ -63,11 +63,19 @@ whole sheet, and Back closed the sheet instead of the window - what was typed wa
   too. While one is open, the page is now as tall as what shows of it, as with the keyboard up, and scrolls by itself; the
   sheet takes no finger and cannot be pulled (`MspWebBottomSheetFragment.windowOver`). The page stays where it was read.
 
-The page's `change` says `window: true` for a modal, an offcanvas, a `<dialog>`, the player card and the picture viewer, never for
-a dropdown or the search bar. It comes the moment a modal starts to open, `open` only once it is there. Older apps ignore it.
+The page's `change` says `window: true` for a modal, an offcanvas, a `<dialog>`, the player card, the organisers' menu, the
+scanner's sheets and the picture viewer (`assets/open_overlays.js`), never for a dropdown or the search bar. It comes the
+moment a modal starts to open, `open` only once it is there. Older apps ignore it.
 A shell that can do this has the name `sheet-windows` in its user agent; the site opens no window in a sheet of an older one
 (`_registration_terms.html.twig`). `vh` is 0 in such a sheet, `%` of a fixed box is not: the dim behind a window has its height
 in percent on Android (`_native-app.scss`), with Bootstrap's `100vh` nothing was dimmed.
+
+## Android: Back goes to Home first (1.4.0)
+
+System Back on the first page of another tab than Home shows Home, and only from there it leaves the app, as Android's own apps with a
+bottom bar do. `BackToHome.kt` is the last one asked: before it come what is open over the page or unsaved (`HeldBack`) and Hotwire's
+pushed pages. The callback asked first is the one added last, so it is added in `onCreate` **without a lifecycle owner**; with one it
+would be added again at every start, after Hotwire's, and a pushed page would jump to Home. The tab left behind stays as it was.
 
 ## iOS: the page text follows Dynamic Type (#5)
 

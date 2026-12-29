@@ -320,6 +320,7 @@ final class ManageLeagueWeeksController extends AbstractController
             // The saved ones: a night with another row stays in the league when one goes (LeagueRounds::assertMayLeave())
             'rows_of_night' => LeagueWeekRows::rowsOfNights($pageWeeks),
             'now' => LeagueNightsNow::of($nights),
+            'awards_night' => LeagueNightsNow::awardsNight($nights),
             'places' => $places,
             'candidates' => $candidates,
             'in_weeks' => $inWeeks,

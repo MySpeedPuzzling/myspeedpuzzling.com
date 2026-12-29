@@ -6,7 +6,9 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\SuspiciousTimeNotice;
 use SpeedPuzzling\Web\Exceptions\ModerationItemNotEscalatable;
 use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
 use SpeedPuzzling\Web\Message\ApprovePuzzle;
@@ -14,6 +16,7 @@ use SpeedPuzzling\Web\Message\ApprovePuzzleChangeRequest;
 use SpeedPuzzling\Web\Message\ApprovePuzzleMergeRequest;
 use SpeedPuzzling\Web\Message\EscalateModerationItem;
 use SpeedPuzzling\Web\Message\GrantModeratorRole;
+use SpeedPuzzling\Web\Message\KeepSolvingTimeSuspicious;
 use SpeedPuzzling\Web\Message\MarkSolvingTimeSuspicious;
 use SpeedPuzzling\Web\Message\RejectPuzzleChangeRequest;
 use SpeedPuzzling\Web\Message\RejectPuzzleMergeRequest;
@@ -23,8 +26,12 @@ use SpeedPuzzling\Web\Query\GetModerationEscalations;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
+use SpeedPuzzling\Web\Repository\SuspiciousTimeCaseRepository;
+use SpeedPuzzling\Web\Repository\SuspiciousTimeNoticeRepository;
+use SpeedPuzzling\Web\Results\ModerationEscalationListItem;
 use SpeedPuzzling\Web\Services\ModerationEscalationGuard;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspicionFingerprint;
+use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeClassifier;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -37,9 +44,12 @@ use SpeedPuzzling\Web\Value\MergeDecisionSource;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
 use SpeedPuzzling\Web\Value\SuspiciousTimeCaseStatus;
+use SpeedPuzzling\Web\Value\SuspiciousTimeResponse;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
+use SpeedPuzzling\Web\Value\SuspiciousTimeNoticeVia;
+use SpeedPuzzling\Web\Message\ReplySuspiciousTimeIsCorrect;
 
 /**
  * "Not sure" (docs/features/moderation-escalation.md): a moderator passes an item to the team, and from then on every
@@ -250,6 +260,156 @@ final class ModerationEscalationTest extends KernelTestCase
 
         $guard->assertDecidable(EscalationSubject::TimeCase, SuspiciousTimesFixture::CASE_PENDING_FAST, $moderator);
         self::assertNull($this->getModerationEscalations->latestOf(EscalationSubject::TimeCase, SuspiciousTimesFixture::CASE_PENDING_FAST));
+    }
+
+    public function testAReplyPassedToTheTeamWaitsForAnAdminAndStaysOpen(): void
+    {
+        // A marked case nobody replied to has nothing to pass on
+        $this->expectRefusal(ModerationItemNotEscalatable::class, fn () => $this->escalate(EscalationSubject::TimeCase, SuspiciousTimesFixture::CASE_MARKED));
+        $this->replyThatTheTimeIsCorrect();
+        $waitingBefore = $this->getModerationEscalations->countWaitingForTeam();
+
+        $this->escalate(EscalationSubject::TimeCase, SuspiciousTimesFixture::CASE_MARKED, 'Could be real');
+
+        $this->clearEntityManager();
+        self::assertNull($this->markedNotice()->answer, 'The player is not answered by passing it on');
+        self::assertSame($waitingBefore + 1, $this->getModerationEscalations->countWaitingForTeam());
+        $waiting = $this->escalationItem($this->getModerationEscalations->waitingForTeam());
+        self::assertTrue($waiting->isWaitingForTeam());
+        self::assertSame('Could be real', $waiting->escalation->note);
+
+        // Neither passed on twice nor decided by a moderator
+        $this->expectRefusal(ModerationItemNotEscalatable::class, fn () => $this->escalate(EscalationSubject::TimeCase, SuspiciousTimesFixture::CASE_MARKED));
+        $this->expectRefusal(ModerationItemWithTheTeam::class, fn () => $this->messageBus->dispatch($this->keep(self::MODERATOR, 'Mine')));
+        $this->expectRefusal(ModerationItemWithTheTeam::class, fn () => $this->messageBus->dispatch($this->trustMarked(self::MODERATOR)));
+        $this->clearEntityManager();
+        self::assertNull($this->markedNotice()->answer);
+
+        // The team's answer reaches the player, and the list says what came of it - not the note of the mark
+        $this->messageBus->dispatch($this->keep(PlayerFixture::PLAYER_ADMIN, 'Still far beyond your other times.'));
+
+        self::assertSame('Still far beyond your other times.', $this->markedNotice()->answerNote);
+        self::assertSame($waitingBefore, $this->getModerationEscalations->countWaitingForTeam());
+        $answered = $this->escalationItem($this->getModerationEscalations->answered());
+        self::assertFalse($answered->isWaitingForTeam());
+        self::assertSame(['Needs verification', 'Admin User', 'Still far beyond your other times.'], [$answered->outcomeLabel(), $answered->decidedByName, $answered->decisionNote]);
+    }
+
+    public function testAnEditedMarkedTimeIsPassedOnAndHandedBack(): void
+    {
+        $this->editTheMarkedTime('-1 hour');
+        $this->escalate(EscalationSubject::TimeCase, SuspiciousTimesFixture::CASE_MARKED);
+        $escalation = $this->getModerationEscalations->latestOf(EscalationSubject::TimeCase, SuspiciousTimesFixture::CASE_MARKED);
+        self::assertTrue($escalation?->isOpen());
+
+        $this->messageBus->dispatch(new ReturnEscalationToModerators($escalation->escalationId, PlayerFixture::PLAYER_ADMIN, 'Compare it with the photo.'));
+
+        // Back on the tab for everybody, with the hint
+        $returned = $this->getModerationEscalations->latestOf(EscalationSubject::TimeCase, SuspiciousTimesFixture::CASE_MARKED);
+        self::assertFalse($returned?->isOpen());
+        self::assertFalse($returned->settled);
+        self::assertSame('Back with the moderators', $this->escalationItem($this->getModerationEscalations->answered())->outcomeLabel());
+
+        $this->messageBus->dispatch($this->trustMarked(self::MODERATOR));
+        self::assertSame(SuspiciousTimeCaseStatus::Trusted, self::getContainer()->get(SuspiciousTimeCaseRepository::class)->get(SuspiciousTimesFixture::CASE_MARKED)->status);
+    }
+
+    public function testAnEscalationFromBeforeTheReplyHoldsNobodyBack(): void
+    {
+        // Passed on while the case was pending, marked by the team, then the player replied: new work for everybody
+        $this->replyThatTheTimeIsCorrect();
+        $this->escalate(EscalationSubject::TimeCase, SuspiciousTimesFixture::CASE_MARKED);
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE moderation_escalation SET escalated_at = escalated_at - INTERVAL '1 hour' WHERE subject_id = :id",
+            ['id' => SuspiciousTimesFixture::CASE_MARKED],
+        );
+        $this->clearEntityManager();
+
+        $earlier = $this->getModerationEscalations->latestOf(EscalationSubject::TimeCase, SuspiciousTimesFixture::CASE_MARKED);
+        self::assertTrue($earlier?->settled);
+        self::assertFalse($earlier->isOpen());
+        self::assertFalse($this->escalationItem($this->getModerationEscalations->answered())->isWaitingForTeam());
+
+        $this->messageBus->dispatch($this->keep(self::MODERATOR, 'Still far off.'));
+        self::assertSame('Still far off.', $this->markedNotice()->answerNote);
+    }
+
+    public function testTheTeamKeepsTheCaseWhenThePlayerRepliesAgain(): void
+    {
+        $this->replyThatTheTimeIsCorrect();
+        $this->escalate(EscalationSubject::TimeCase, SuspiciousTimesFixture::CASE_MARKED);
+
+        // Once per mark: a second "The time is correct" changes nothing
+        $this->messageBus->dispatch(new ReplySuspiciousTimeIsCorrect(SuspiciousTimesFixture::CASE_MARKED, SuspiciousTimesFixture::PLAYER_MARKED, 'Did you read it?'));
+        self::assertSame('It is right.', $this->markedNotice()->responseText);
+
+        // Somebody else of the result replies later, and the entry changes outside the edit form
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $later = self::getContainer()->get(ClockInterface::class)->now()->modify('+1 hour');
+        $first = $this->markedNotice();
+        $second = new SuspiciousTimeNotice(Uuid::uuid7(), $first->case, self::getContainer()->get(PlayerRepository::class)->get(SuspiciousTimesFixture::PLAYER_PARTNER), $first->markedAt, $later, SuspiciousTimeNoticeVia::Run);
+        $second->respond(SuspiciousTimeResponse::SaysCorrect, 'I was there.', $later);
+        $entityManager->persist($second);
+        $this->editTheMarkedTime('+1 hour');
+
+        self::assertTrue($this->getModerationEscalations->latestOf(EscalationSubject::TimeCase, SuspiciousTimesFixture::CASE_MARKED)?->isOpen());
+        self::assertTrue($this->escalationItem($this->getModerationEscalations->waitingForTeam())->isWaitingForTeam());
+        $this->expectRefusal(ModerationItemWithTheTeam::class, fn () => $this->messageBus->dispatch($this->trustMarked(self::MODERATOR)));
+    }
+
+    public function testAnotherEntryAfterThePassedOnOneIsNewWork(): void
+    {
+        $this->editTheMarkedTime('-1 hour');
+        $this->escalate(EscalationSubject::TimeCase, SuspiciousTimesFixture::CASE_MARKED);
+        $this->editTheMarkedTime('+1 hour');
+
+        self::assertFalse($this->getModerationEscalations->latestOf(EscalationSubject::TimeCase, SuspiciousTimesFixture::CASE_MARKED)?->isOpen());
+        self::assertSame('Raised again since - new work', $this->escalationItem($this->getModerationEscalations->answered())->outcomeLabel());
+
+        $this->messageBus->dispatch($this->trustMarked(self::MODERATOR));
+        self::assertSame(SuspiciousTimeCaseStatus::Trusted, self::getContainer()->get(SuspiciousTimeCaseRepository::class)->get(SuspiciousTimesFixture::CASE_MARKED)->status);
+    }
+
+    private function replyThatTheTimeIsCorrect(): void
+    {
+        $this->markedNotice()->respond(SuspiciousTimeResponse::SaysCorrect, 'It is right.', self::getContainer()->get(ClockInterface::class)->now());
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+    }
+
+    private function editTheMarkedTime(string $when): void
+    {
+        $case = self::getContainer()->get(SuspiciousTimeCaseRepository::class)->get(SuspiciousTimesFixture::CASE_MARKED);
+        $case->playerEdited(null, SuspicionFingerprint::ofTime($case->time), SuspiciousTimeClassifier::VERSION, self::getContainer()->get(ClockInterface::class)->now()->modify($when));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+    }
+
+    private function markedNotice(): SuspiciousTimeNotice
+    {
+        return self::getContainer()->get(SuspiciousTimeNoticeRepository::class)->get(SuspiciousTimesFixture::NOTICE_MARKED);
+    }
+
+    private function keep(string $by, string $note): KeepSolvingTimeSuspicious
+    {
+        return new KeepSolvingTimeSuspicious(SuspiciousTimesFixture::CASE_MARKED, $by, $note, $this->fingerprintOf(SuspiciousTimesFixture::TIME_MARKED));
+    }
+
+    private function trustMarked(string $by): TrustSolvingTime
+    {
+        return new TrustSolvingTime(SuspiciousTimesFixture::CASE_MARKED, $by, null, $this->fingerprintOf(SuspiciousTimesFixture::TIME_MARKED), SuspiciousTimeCaseStatus::Marked);
+    }
+
+    /**
+     * @param list<ModerationEscalationListItem> $items
+     */
+    private function escalationItem(array $items): ModerationEscalationListItem
+    {
+        foreach ($items as $item) {
+            if ($item->escalation->subjectId === SuspiciousTimesFixture::CASE_MARKED) {
+                return $item;
+            }
+        }
+
+        self::fail('The marked case is not on the list');
     }
 
     private function escalate(EscalationSubject $subject, string $subjectId, null|string $note = null, string $by = self::MODERATOR): void

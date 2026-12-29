@@ -19,7 +19,8 @@
 
 {% set season_word = head.seasonWord %}
 
-{% block title %}{{ 'league_public.meta.title'|trans({'%name%': head.name, '%home%': head.home.name}) }}{% endblock %}
+{# A league and the event it belongs to often have one name: said once #}
+{% block title %}{{ head.name == head.home.name ? head.name : 'league_public.meta.title'|trans({'%name%': head.name, '%home%': head.home.name}) }}{% endblock %}
 
 {% block meta_description %}
     {%- if head.description -%}

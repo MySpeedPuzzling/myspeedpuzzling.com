@@ -10,6 +10,8 @@ The rules: "The Page Title Rule", "The Plain Heading Rule". Why: [decisions](dec
 
 - **Its buttons:** on phones a row of their own below it, on a computer beside it. Icon + word, quiet, at most three, the most used
   first, the rest behind ⋯. Where the words do not fit, the last button becomes round.
+- **A computer has room for a fourth** (`on_computer`): something used often that a phone keeps behind ⋯ - "Pick from this collection",
+  the history of loans and sales. It gives way before the others, and its line behind ⋯ is there below 992 px only.
 - **One more button** may stand in the title's own line on a phone (`beside`), when it leads to the reader's own things and a row of its
   own would only push the list down: "Manage my offers" on the marketplace.
 - **What else belongs to the name** is small: a state (BETA, New, Default) right after it (`state`), facts (whose, how many, Only me /

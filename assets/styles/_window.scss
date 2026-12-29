@@ -40,6 +40,16 @@
     }
 }
 
+// In the apps: a sheet at most this share of what is to be seen, of the part above the keyboard too
+// (native_keyboard_fields_controller.js says how much that is). In the iPhone app `vh` counts the part behind its glass bars as
+// well, a fifth of the screen: a tall sheet stood with its handle or its × behind the top bar. Where nothing says it, the
+// box of the page, which ends there too
+@mixin app-sheet-height($share) {
+    .native-app & {
+        max-height: calc(var(--native-viewport-height, 100%) * #{$share});
+    }
+}
+
 .modal {
     --window-corner: #{$window-radius};
     // One written into a form sits in a .row, whose children get side padding
@@ -139,32 +149,83 @@
 
 // A phone on its side: title and buttons would leave two lines between them. The title stays, the buttons come after the last
 // line like on a page, so nobody presses one before everything above it went by. A question keeps its buttons in view: it has no ×
+@mixin window-scrolls-whole {
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-top: 4rem; // a field reached with Tab does not stop under the title
+
+    .modal-header {
+        position: sticky;
+        z-index: $zindex-sticky; // over a picker's open list
+        top: 0;
+        background: $modal-content-bg;
+        // The line under it as soon as something lies under it; browsers without it show none
+        animation: window-title-line linear both;
+        animation-timeline: scroll();
+        animation-range: 0 1px;
+    }
+
+    .modal-body {
+        overflow: visible;
+        background: none;
+    }
+
+    .modal-footer {
+        padding-top: 0;
+        border-top: 0;
+    }
+}
+
 @media #{$window-low-screen} {
-    .modal-dialog:is(.modal-dialog-scrollable, [class*='modal-fullscreen']):not(.modal-question) > .modal-content:has(.modal-footer) {
-        display: block;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        scroll-padding-top: 4rem; // a field reached with Tab does not stop under the title
+    .modal-dialog:is(.modal-dialog-scrollable, [class*='modal-fullscreen']):not(.modal-question) > .modal-content:has(.modal-footer):not(:has(.window-list-room)) {
+        @include window-scrolls-whole;
+    }
+}
 
-        .modal-header {
-            position: sticky;
-            z-index: $zindex-sticky; // over a picker's open list
-            top: 0;
-            background: $modal-content-bg;
-            // The line under it as soon as something lies under it; browsers without it show none
-            animation: window-title-line linear both;
-            animation-timeline: scroll();
-            animation-range: 0 1px;
+// One list to choose from and nothing to fill in: the buttons stay, the list gets lower. Only with the keyboard is there no room
+@media #{$window-low-screen} and (max-height: 299.98px) {
+    .modal-dialog-scrollable > .modal-content:has(.window-list-room) {
+        @include window-scrolls-whole;
+    }
+}
+
+// Somebody types into a list to choose from and the keyboard leaves little: the buttons step aside until something is chosen, so
+// what exists is seen above "Add as new" (docs/design-system/windows.md "A list over the keyboard")
+$window-list-typed-in: '.modal-body .ts-wrapper.focus.dropdown-active';
+
+// A phone on its side has a low window without the keyboard too: there only while the keyboard is up (under 300px)
+@media (pointer: coarse) and (max-width: 575.98px), (pointer: coarse) and (min-height: 430.02px), (pointer: coarse) and (max-height: 299.98px) {
+    @container low-window (max-height: 26rem) {
+        .modal-content:has(#{$window-list-typed-in}) .modal-footer {
+            display: none;
         }
+    }
+}
 
-        .modal-body {
-            overflow: visible;
-            background: none;
+@media (pointer: coarse) {
+    // The smallest phones: the window takes most of the strip above it too
+    @media (max-width: 575.98px) {
+        @container low-window (max-height: 18.75rem) {
+            .modal-dialog-scrollable > .modal-content:has(#{$window-list-typed-in}) {
+                max-height: calc(100% + 2.75rem);
+            }
         }
+    }
 
-        .modal-footer {
-            padding-top: 0;
-            border-top: 0;
+    // On its side: from edge to edge, and the title goes up with the page
+    @media #{$window-low-screen} and (max-height: 299.98px) {
+        .modal-dialog-scrollable:has(#{$window-list-typed-in}) {
+            height: calc(100% - 1rem);
+            margin-block: .5rem;
+
+            > .modal-content {
+                scroll-padding-top: 0;
+            }
+
+            .modal-header {
+                position: static;
+            }
         }
     }
 }

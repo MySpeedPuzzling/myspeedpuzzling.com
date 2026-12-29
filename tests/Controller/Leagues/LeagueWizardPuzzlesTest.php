@@ -208,6 +208,27 @@ final class LeagueWizardPuzzlesTest extends WebTestCase
     }
 
     /**
+     * A catalogue puzzle one night hides on its own pages: chosen for all nights, the step says which night keeps it
+     */
+    public function testAPuzzleOneNightKeepsSecretIsNotPutOnTheOthers(): void
+    {
+        $leagueId = $this->league('Shutter Pool League');
+        $url = '/en/league-wizard/' . $leagueId . '/puzzles';
+        $night = $this->nights($leagueId)[1];
+        $this->addToNight($night, PuzzleFixture::PUZZLE_500_03);
+        $this->database->executeStatement("UPDATE competition_round_puzzle SET hide_until_round_starts = true, hide_mode = 'entirely', reveal_mode = 'manual' WHERE round_id = :id", ['id' => $night]);
+        $rows = $this->rows($leagueId);
+
+        $this->browser->request('POST', $url, $this->filled($this->browser->request('GET', $url), 'form[data-league-wizard-puzzles]', ['groups' => [
+            ['mode' => 'pool', 'pool' => [['brand' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER, 'puzzle' => PuzzleFixture::PUZZLE_500_03]]],
+        ]]));
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('until it is revealed there. Reveal it there first', $this->browser->getCrawler()->filter('form[data-league-wizard-puzzles]')->text());
+        self::assertSame($rows, $this->rows($leagueId));
+    }
+
+    /**
      * @param list<string> $divisions
      */
     private function league(string $name, int $places = 1, array $divisions = []): string

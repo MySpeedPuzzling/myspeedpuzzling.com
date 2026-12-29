@@ -15,6 +15,11 @@ $footer-rule-color:    rgba($white, .12);
 
 .site-footer {
   margin-top: 3rem;
+  // Large letters on a phone (its `em` is the reader's own size): a word wider than its column breaks. A page wider than the
+  // phone would take the bar at its end along. Not at normal letters, where it would also let the columns get narrower
+  @media (max-width: 19.99em) {
+    overflow-wrap: anywhere;
+  }
   background-color: $footer-bg;
   box-shadow: $footer-edge;
   color: $footer-muted-color;
@@ -127,6 +132,11 @@ $footer-rule-color:    rgba($white, .12);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.75rem 1.25rem;
+
+  // "MySpeedPuzzling" is one word: beside another column it would push the page wider than the screen
+  @include any-large-letters {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
   @include media-breakpoint-up(md) {
     grid-template-columns: repeat(4, minmax(0, 1fr));

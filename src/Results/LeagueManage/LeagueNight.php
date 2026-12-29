@@ -70,7 +70,19 @@ readonly final class LeagueNight implements RoundToWorkOn
         public int $withoutPuzzle = 0,
         // The event's public standings that score a missing result as a no-show, '' when none does
         public string $noShowStandings = '',
+        // A night of the last week: the awards night still ahead (RoundAwardsNight) - publishing it would give the final table away
+        public null|DateTimeImmutable $awardsNight = null,
     ) {
+    }
+
+    /**
+     * Its results wait for the awards night: from its day on, while nobody sees them yet
+     */
+    public function waitsForAwardsNight(): bool
+    {
+        return $this->awardsNight !== null
+            && ($this->today || $this->toCome === false)
+            && in_array($this->state, [LeagueNightState::Published, LeagueNightState::Incomplete], true) === false;
     }
 
     /**

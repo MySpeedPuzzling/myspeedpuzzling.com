@@ -5,7 +5,7 @@ import { keepAddressesOut, reportedAddress, reportedReferrer } from '../analytic
 const ADDRESS_READ_MS = 1500;
 
 // Off from the first moment of every Turbo visit, before the next page and its address are there. Only listen() switches it
-// on again. The state is on the window: an error page makes Turbo run the scripts a second time.
+// on again. The state is on the window, should the scripts ever run twice in one document (error_page.js).
 document.addEventListener('turbo:visit', () => {
     window.gaVisiting = true;
     window.clearTimeout(window.gaTimer);

@@ -141,8 +141,8 @@ progress: `STATUS.md` there.
   a signed-in one via `POST /native/browser-ticket` → `/native/browser/t/{ticket}`, single use, 60 s, stateless
   firewall `native_browser` - a new download or Turbo-less layout must go into `NativePathConfiguration::EXTERNAL_ROUTES`
   / `DOWNLOAD_ROUTES`, `NativeNoDeadTapsTest`), `share` (`native_bridge.js` `sendToNative()`), `link-menu` (long press: Open / Copy / Share + page actions; links = `html.native-link-menu` in `_native-app.scss`, URLs = path property `link_menu: false`); Android `image-menu` (pictures); `image-actions` (Copy/Save); `picture-share` (`share-studio.md`). `share`: a site path only. `app-settings` (the app's page in the system settings - the scanner's "camera not allowed"
-  message), `leave-guard` (Back asks: unsaved Edit profile, host on air) and, Android only, `overlay` (system Back closes an open search bar / modal / dropdown first; held
-  only while one is open) - rc-fixes.md. `search`
+  message), `leave-guard` (Back closes what is open - a new kind of window goes into `open_overlays.js` - then asks: unsaved Edit profile, host on air), Android's `overlay` (the same
+  for system Back). `search`
   (native search screen: iOS `SearchScreen`, Android `MspSearchFragment`, page `native_search` - docs/features/site-search.md). The apps' bridge
   elements sit at the END of `base.html.twig` with `{%~` (the web output and the live components' line-based ids stay
   byte-identical - golden tests). Native error screen + `POST /native/visit-error` beacon (`native_app` log channel),
@@ -193,9 +193,9 @@ progress: `STATUS.md` there.
   (`native_you`, no Back copy) by this morph (+ launcher), any other page only
   `#msp-account-notices` from `native_account_notices` (no page GET, no Turbo reload); the Android shell sends `msp:shown-again` (`ShownAgain.kt`, never pauses WebViews).
 - **Native feel on the server** (polish.md "Night 2026-12-04"): pull-to-refresh off for clocks, the chat and every
-  form page the apps visit = `NativePathConfiguration::NO_PULL_TO_REFRESH_EXACT_ROUTES` (whole-path patterns - a new
-  typed-form page goes there; iOS 1.3.1 reads only this list) + Android's `data-native-prevent-pull-to-refresh`, set on
-  `<body>` by `native_feel_controller.js` once a POST form is touched and on drag handles, `native_horizontal_scroll.js` on a touched sideways scroller; the same controller does the
+  form page the apps visit = `NativePathConfiguration::NO_PULL_TO_REFRESH_EXACT_ROUTES` (whole paths; new
+  typed-form pages go there; iOS 1.3.1 reads only this list) + Android's `data-native-prevent-pull-to-refresh`, set on
+  `<body>` by `native_feel_controller.js` once a POST form is touched, on drag handles, `native_horizontal_scroll.js` on a touched strip, `native_refresh_hold.js` under a sheet; the controller does the
   opt-in haptics (`data-native-haptic` on a link/button/form, switches, 422, chat send) - rendered at the end of
   `base.html.twig`, never on `TIME_FORM_ROUTES` (add-result form pages), and it ignores events inside `#modal-frame` and the time form. Long press / press states / hidden web "← Back" links live in
   `_native-app.scss`; its custom properties are the theme's `--cz-*` - prefer SCSS
@@ -209,9 +209,8 @@ progress: `STATUS.md` there.
   profile / Hub-Puzzles-Players items; no header on modal pages (`NativePathConfiguration::ALL_MODAL_ROUTES`); no footer.
   Web output must stay unchanged - every change behind `is_native_app()` / `is_web()`, server-side (never the JS
   `html.native-app` class, it flashes).
-- **Top bar**: shells advertising `top-bar` get no title text (`no-title`, the `<h1>` is the title),
-  the same actions on every non-sheet page (v5), the logo → Home (`data-tab`) only on a tab's first screen (the shells
-  decide by the stack), Search, Messages, Notifications / Sign in, ☰ = the menu sheet
+- **Top bar**: shells advertising `top-bar` get no title text (`no-title`, the `<h1>` is the title; scrolled away: `page-name`),
+  the same actions on every non-sheet page (v5), the logo → Home (`data-tab`) only on a tab's first screen, Search, Messages, Notifications / Sign in, ☰ = the menu sheet
   `native_menu` (native-chrome.md "Menu sheet"; `.native-menu*` in `_native-app.scss`; Android `nav-drawer`: ☰ left, drawer - "Navigation drawer") - **about the site only** since 2026-12-05: the
   player's own things are on the Me tab's **"You" page** (`native_you`, "You page" - the tab's
   start URL and its gate send top-bar shells there, `NativeTabController::startsOnTheYouPage()`; an ordinary page,
@@ -270,7 +269,7 @@ progress: `STATUS.md` there.
   `NotificationType` needs a text/path and a category in `PushCategory::ofNotificationType()`); a chat push =
   sender name (else `#CODE`, as the chat shows) + text; a push never names a player blocked either way. Device lookup first, then category (`PushSettings`, page
   `push_notification_settings`), then the burst limit `push_per_player` (`PushFanOut`), one async `DeliverPush` per
-  device (`HandledOutsideTransaction`, APNs ES256 JWT / FCM v1 service-account token, HttpClient, no SDK; retried by the transport, dropped after an hour; dead token → `RemovePushDevice`). **Never a
+  device (`HandledOutsideTransaction`, APNs / FCM v1, no SDK; retried by the transport, dropped after an hour; dead token → `RemovePushDevice`). **Never a
   token in a log or Sentry**: the clients use `push.http_client` (no framework logger - the APNs URL ends in the
   token), scrub exception messages, `GenericObjectSerializer` redacts the messages' `token`,
   `PushTokenSentryScrubber` (`before_send` + `before_breadcrumb`) - guarded by `PushTokensNeverLoggedTest`. A new
@@ -279,7 +278,7 @@ progress: `STATUS.md` there.
   (`PushDeviceSignOutSubscriber`), account deletion by FK. Secrets `APNS_PRIVATE_KEY`, `FCM_SERVICE_ACCOUNT_JSON`
   (empty = no push). Only an error naming the token removes a device. The page re-registers unless the server knows this installation
   (`push_device_registered()`). Tests: `PushNotificationsTest`, `PushNotificationsHandlersTest` (`PushHttpMock`),
-  `PushComposerTest` (every type × 6 locales). **Soft ask** (push-notifications.md "Asking for permission"):
+  `PushComposerTest`. **Icon number**: `aps.badge`, iPhone app 1.4.0+ only (`IconNumber`). **Soft ask** (push-notifications.md "Asking for permission"):
   `push/_soft_ask.html.twig` (`native-push` mode `ask`) after a sent chat message, in a conversation with replies, on a
   fresh `added_time_recap` of a player with favorites (never in the add form) - only while `status` is `undetermined`,
   30 days after it was shown (localStorage, `assets/push_soft_ask.js`); its Allow after a saved time also switches on (never over a stored off)

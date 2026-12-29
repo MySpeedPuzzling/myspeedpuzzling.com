@@ -19,6 +19,8 @@
         {% endif %}
 
         {% set delete_form = solved_puzzle.playerId is same as logged_user.profile.playerId ? 'delete-time' : null %}
+        {% import '_leave_question.html.twig' as leave_question %}
+        <div {{ leave_question.guard(true) }}>
         <div data-controller="puzzle-add-form" data-puzzle-add-form-mode-value="{{ initial_mode|default('speed_puzzling') }}">
             <div class="mb-4">
                 {{ include('_result_mode_switch.html.twig', {modes: ['speed_puzzling', 'relax'], mode: initial_mode|default('speed_puzzling')}) }}
@@ -26,6 +28,8 @@
 
             {# The way out goes where Back at the top goes. The apps have their own Back #}
             {{ include('_solving_time_form.html.twig', {cancel: is_web() ? {href: return_url, attributes: {'data-turbo': 'false'}} : null}) }}
+        </div>
+        {{ leave_question.window() }}
         </div>
 
         {# Group members may edit, but deleting stays with whoever tracked the time. Its button stands at the end of the form above #}

@@ -36,6 +36,11 @@ $community-card-radius: .75rem;
         flex: 0 0 auto;
         max-width: 100%;
     }
+
+    // The apps' button: with the phone's largest letters a long country ends in dots, it does not leave the page
+    > .filter-pills {
+        min-width: 0;
+    }
 }
 
 // The pill of filters.md with a country in it: a long name ends in dots
@@ -77,8 +82,6 @@ $community-card-radius: .75rem;
     padding: .375rem 1rem .5rem;
 }
 
-// Android: M3 filter chips under the title, one tap each, "More" opens the scope sheet. The row wraps rather than
-// scrolls, so "More" and the selected chip are never off-screen (the 16 dp row gap keeps the 48 dp targets apart)
 // ---- search --------------------------------------------------------------------------------------------------------
 
 // iOS (and Android shells without top-bar): a field-shaped row that opens the native search screen

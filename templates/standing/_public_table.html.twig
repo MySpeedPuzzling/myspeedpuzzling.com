@@ -5,7 +5,8 @@
     fragment the open page reloads on a standings signal (standing/table_fragment.html.twig).
 
     Variables: table (PublicStandingTable), standing (PublishedStandingRef), round_route, route_params, calm (true on our
-    own page: the small table, DESIGN.md "Tables"; without it the look the embed keeps on other sites).
+    own page: the small table, DESIGN.md "Tables"; without it the look the embed keeps on other sites), names_waiting (a phone reads which rounds
+    are not published yet; not on an online event until 28 February 2027, docs/TODO.md).
 #}
     <p class="small mb-1" data-standing-state>
         {% if table.provisional %}
@@ -98,6 +99,11 @@
         {% set without_result = table.rows|filter(item => item.row.perRound|filter(score => score.status.value in ['no_result', 'did_not_start', 'not_in_round']) is not empty) is not empty %}<ul class="small text-muted list-unstyled mb-4{{ calm|default(false) ? ' standing-legend' }}" data-standing-legend>
             <li class="d-lg-none">{{ 'public_standing.legend.rounds'|trans }}
                 {%- set between = ' ' %}{% for round in table.table.rounds %}{% if not calm|default(false) or round.counted %}{{ between }}{% set between = ', ' %}{{ 'public_standing.round_short'|trans({'%number%': loop.index}) }} = {% if round.slug is not null and round.counted %}<a href="{{ path(round_route, route_params|merge({roundSlug: round.slug})) }}">{{ round.name }}</a>{% else %}{{ round.name }}{% endif %}{% endif %}{% endfor %}</li>
+            {%- if names_waiting|default(false) %}{% set waiting = table.table.rounds|filter(round => not round.counted) %}{% if waiting is not empty %}
+            {# A computer has the empty columns with their names #}
+            <li class="d-lg-none" data-standing-legend-waiting>{{ 'public_standing.legend.waiting'|trans({'%rounds%': waiting|map(round => round.name)|join(', ')}) }}</li>
+            {%- endif %}{% endif %}
+
             <li>{{ 'public_standing.legend.places'|trans }}</li>
             {% if table.hasUnfinishedScores %}<li>{{ 'finished_missing.standing.legend_unfinished'|trans }}</li>{% endif %}
             {% if table.hasIncomplete %}<li>{{ 'public_standing.legend.incomplete'|trans }}</li>{% endif %}

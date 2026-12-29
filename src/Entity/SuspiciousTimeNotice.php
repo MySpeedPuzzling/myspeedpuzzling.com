@@ -129,6 +129,14 @@ class SuspiciousTimeNotice
     }
 
     /**
+     * "The time is correct" without a moderator's answer - what keeps the case on the "Player replied" tab.
+     */
+    public function isOpenReply(): bool
+    {
+        return $this->answer === null && $this->response === SuspiciousTimeResponse::SaysCorrect;
+    }
+
+    /**
      * The player fixed the time or said it is correct - something a moderator answers ("Keep it marked" / "Looks
      * fine"). Leaving it as it is asks nothing.
      */

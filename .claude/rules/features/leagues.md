@@ -167,7 +167,8 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   (a dropped cell with `roundId` null came from a missed week - no new cell field); "Behind" + total pinned right; > 20 rows
   scroll in their own box; opens at the latest week (`assets/league_grid.js`); phones: a `<details>` per team, no
   grid; "First place after all N" strip only when nothing is ahead (`$allCounted`), never "winner" / "final"; never played in a division (event mode, `played_here` tables only, `LeagueRow::neverPlayed()`) = folded, not counted. **The viewer's rows are tinted by a `<style>` of the
-  page keyed on `data-league-players`** (linked people only, masked rows have no id); "My row" = `times/_my_place.html.twig`.
+  page keyed on `data-league-players`** (linked people only, masked rows have no id); "You" only in a viewer's own answer (`own`); "My row" = `times/_my_place.html.twig`, above every table with
+  their row, the overall one too.
   What a script writes into the table part is copied in `carryChoices()`, else every live signal looks like a change.
   Guards: `LeagueTablePartTest` (`MadeUpLeague`, no database), `LeagueGridScriptTest`.
 - **Puzzles this season (2026-12):** per division a block in the table part (`league/_puzzles.html.twig`, page +
@@ -231,6 +232,7 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   (`league_puzzle_set_item`, one for the league or one per division), team + night → puzzle (`league_planned_puzzle`).
   `LeaguePuzzlePlanner` is pure and seeded, never makes a conflict; a hand-made one is saved, marked, listed. Copies count
   per night (event + place + start), a result is a fact, a missed night keeps its puzzle and uses no copy.
+- One night's puzzles on others: `PuzzleCopyNights` = who may take them, `RoundPuzzleSet` = what goes along (puzzle-plan.md).
 - **Who sees the plan** (`league.plan_visibility`, default organisers only; `LeaguePlanVisibility`): when opened, a
   signed-in player linked to a team (no substitute; not by only picking a name from the list, `isConfirmed()`) sees **their own team's one puzzle** in "Your puzzle" on the league's
   page - from the night's start, or before it. One rule for the block and the organiser's "what teams see now" line:
@@ -246,7 +248,8 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
 - Entry surfaces get `plannedPuzzles` ("pick 1" rounds, `PlannedRoundPuzzles`, absent when none) and only **start** from it
   (`assets/planned_puzzles.js`): saved record > draft > proposal > planned; never saved without a result, never "replaced".
   On a make-up night = the puzzle the team missed that week (`MissedNightPuzzles`, per team, nothing when unsure).
-- "Add the puzzles to the nights" goes through the round-puzzle messages, all nights or none, never a secret.
+- "Add the puzzles to the nights" goes through the round-puzzle messages, all nights or none, never a secret - nor one a
+  night nearby hides on its own pages only (`GetPuzzlesKeptByRelatedRounds`).
 - Merging puzzles or teams moves the plan (`ApprovePuzzleMergeRequestHandler`, its revert, `MergeLeagueEntrantsHandler`).
 
 ## Roster import (ROSTER) - as built

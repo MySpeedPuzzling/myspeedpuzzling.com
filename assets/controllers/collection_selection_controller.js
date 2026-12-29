@@ -10,7 +10,10 @@ import { chooseTranslation } from '../translation_choice.js';
  *   it instead of opening the puzzle, and the card menus step aside. Shift-click selects a range. Esc clears.
  * - "Select all" picks every card that matches the filters (collection_filter_controller.js hides the rest), also those that
  *   wait behind "Show 50 more" (rows_in_steps.js).
- * - The bar's actions post the selected ids into the modal frame as hidden inputs - never in the URL.
+ * - The bar's actions post the selected ids into the modal frame - never in the URL, and in one field: PHP reads 1,000
+ *   fields of a form and drops the rest without a word (Value\PuzzleSelection).
+ * - What is ticked is kept as ids (`selected`), so one tap touches one card, not every card of a long list - and a card that
+ *   leaves the page but not the list (`data-let-go`, collection_filter_controller.js) stays ticked, also once it is back.
  * - The selection lives on this page only: a reload or another page starts empty.
  * - After a successful Move / Copy / Remove (a form marked data-collection-selection-form) the selection is cleared;
  *   cards the answer removed simply drop out of the targets.
@@ -18,7 +21,7 @@ import { chooseTranslation } from '../translation_choice.js';
  */
 export default class extends Controller {
     // boxCheckbox: on a full box's card - stands for the checkboxes of its puzzles (docs/features/multi-box/README.md)
-    static targets = ['checkbox', 'boxCheckbox', 'bar', 'count', 'inputs'];
+    static targets = ['waiting', 'checkbox', 'boxCheckbox', 'bar', 'count', 'inputs'];
 
     static values = {
         countText: Object,
@@ -27,7 +30,27 @@ export default class extends Controller {
     lastToggled = null;
 
     connect() {
-        this.update();
+        // A page the browser brings back may come with ticked cards
+        this.selected = new Set();
+        this.set(this.checkboxTargets.filter((checkbox) => checkbox.checked).map(({ value }) => value), true);
+    }
+
+    checkboxTargetConnected(checkbox) {
+        if (this.selected?.has(checkbox.value) && this.isLetGo(checkbox)) {
+            this.show(checkbox, true);
+        } else if (this.selected !== undefined && this.list?.fetchesRows) {
+            // Fetched, or back as it was when it left: ticked or not since
+            this.show(checkbox, this.selected.has(checkbox.value));
+        }
+    }
+
+    isLetGo(checkbox) {
+        return checkbox.closest('[data-collection-filter-target~="item"]')?.dataset.letGo !== undefined;
+    }
+
+    // Knows the rows that are not in the page. Lent and borrowed puzzles have no filters
+    get list() {
+        return this.application.getControllerForElementAndIdentifier(this.element, 'collection-filter');
     }
 
     checkboxTargetDisconnected(checkbox) {
@@ -48,16 +71,55 @@ export default class extends Controller {
             const boxes = this.disconnectedBoxes;
             this.disconnectedBoxes = new Set();
 
-            if ([...boxes].every((box) => this.element.contains(box))) {
+            const gone = [...boxes].filter((box) => !this.element.contains(box) && !this.isLetGo(box));
+
+            if (gone.length === 0) {
                 return;
             }
 
+            // Unticked as well: Undo brings the very same card back (taken_off.js)
+            const still = new Set(this.checkboxTargets.filter((box) => box.checked).map((box) => box.value));
+            gone.forEach((box) => {
+                this.show(box, false);
+                this.selected.delete(box.value);
+            });
+            // Lent and borrowed: the puzzle's row on the other tab is there, and ticked
+            gone.filter((box) => still.has(box.value)).forEach((box) => this.selected.add(box.value));
             this.update();
         });
     }
 
+    // A box drawn again, or back with Undo (not yet while the page starts: connect())
+    boxCheckboxTargetConnected(boxCheckbox) {
+        if (this.selected !== undefined) {
+            this.showBox(boxCheckbox);
+        }
+    }
+
+    // Ticks puzzles by their ids. A tick is about the puzzle: lent and borrowed, it has a row on both tabs
+    set(ids, checked) {
+        const wanted = new Set(ids);
+
+        wanted.forEach((id) => (checked ? this.selected.add(id) : this.selected.delete(id)));
+        // One tap touches one card
+        (wanted.size === 1 ? this.checkboxesWith(ids[0]) : this.checkboxTargets.filter(({ value }) => wanted.has(value)))
+            .forEach((checkbox) => this.show(checkbox, checked));
+
+        this.update();
+    }
+
+    show(checkbox, checked) {
+        checkbox.checked = checked;
+        checkbox.closest('[data-collection-filter-target~="item"]')?.classList.toggle('collection-item-selected', checked);
+    }
+
+    checkboxesWith(id) {
+        return this.element.querySelectorAll(`[data-collection-selection-target~="checkbox"][value="${id}"]`);
+    }
+
     toggle(event) {
         const checkbox = event.currentTarget;
+        const changed = [checkbox.value];
 
         if (event.shiftKey && this.lastToggled !== null && this.lastToggled !== checkbox) {
             const shown = this.shownCheckboxes();
@@ -66,15 +128,13 @@ export default class extends Controller {
 
             if (from !== -1 && to !== -1) {
                 shown.slice(Math.min(from, to), Math.max(from, to) + 1).forEach((box) => {
-                    (this.boxCheckboxTargets.includes(box) ? this.checkboxesOf(box) : [box]).forEach((one) => {
-                        one.checked = checkbox.checked;
-                    });
+                    changed.push(...(this.boxCheckboxTargets.includes(box) ? this.puzzlesOf(box) : [box.value]));
                 });
             }
         }
 
         this.lastToggled = checkbox;
-        this.update();
+        this.set(changed, checkbox.checked);
     }
 
     // The whole box at once
@@ -83,18 +143,13 @@ export default class extends Controller {
     }
 
     checkBox(boxCheckbox, checked) {
-        this.checkboxesOf(boxCheckbox).forEach((checkbox) => {
-            checkbox.checked = checked;
-        });
-
         this.lastToggled = null;
-        this.update();
+        this.set(this.puzzlesOf(boxCheckbox), checked);
     }
 
-    checkboxesOf(boxCheckbox) {
-        const ids = new Set(JSON.parse(boxCheckbox.closest('[data-box-puzzles]').dataset.boxPuzzles));
-
-        return this.checkboxTargets.filter((checkbox) => ids.has(checkbox.value));
+    // Exactly the ones with a row here: a box that lost one is taken off the page (collection_filter_controller.js syncBoxes())
+    puzzlesOf(boxCheckbox) {
+        return JSON.parse(boxCheckbox.closest('[data-box-puzzles]').dataset.boxPuzzles);
     }
 
     // While selecting, a tap on a card (outside its checkbox) toggles the card instead of following its links
@@ -131,17 +186,12 @@ export default class extends Controller {
         }
 
         event.preventDefault();
-        checkbox.checked = !checkbox.checked;
         this.lastToggled = checkbox;
-        this.update();
+        this.set([checkbox.value], !checkbox.checked);
     }
 
     selectAll() {
-        this.visibleCheckboxes().forEach((checkbox) => {
-            checkbox.checked = true;
-        });
-
-        this.update();
+        this.set([...this.visibleCheckboxes().map(({ value }) => value), ...(this.list?.fittingAway() ?? [])], true);
     }
 
     // "Ask the fewest people for the most puzzles" (docs/features/wishlist-availability.md): ticks exactly the puzzles
@@ -149,11 +199,10 @@ export default class extends Controller {
     selectSuggested(event) {
         const suggested = new Set(event.params.puzzles ?? []);
 
-        this.checkboxTargets.forEach((checkbox) => {
-            checkbox.checked = suggested.has(checkbox.value);
-        });
+        const here = new Set(this.checkboxTargets.map(({ value }) => value));
 
-        this.update();
+        this.set([...this.selected].filter((id) => !suggested.has(id)), false);
+        this.set([...suggested].filter((id) => here.has(id) || this.list?.isAway(id)), true);
     }
 
     escape() {
@@ -168,12 +217,8 @@ export default class extends Controller {
             return;
         }
 
-        this.checkboxTargets.forEach((checkbox) => {
-            checkbox.checked = false;
-        });
-
         this.lastToggled = null;
-        this.update();
+        this.set([...this.selected], false);
     }
 
     submitted(event) {
@@ -183,7 +228,7 @@ export default class extends Controller {
     }
 
     selecting() {
-        return this.checkboxTargets.some((checkbox) => checkbox.checked);
+        return this.selected.size > 0;
     }
 
     // The cards a person sees, in their order: a closed box stands for its puzzles, which wait hidden anywhere in the list
@@ -203,39 +248,46 @@ export default class extends Controller {
             // - but behind its box's card it is shown, by the box
             return card === null || card.getClientRects().length > 0
                 || (card.classList.contains('row-waits') && card.style.display !== 'none')
-                || (card.matches('.collection-in-box') && this.element.matches('.collection-boxes-apart') === false);
+                || (card.matches('.collection-in-box') && card.style.display !== 'none');
         });
     }
 
+    showBox(boxCheckbox) {
+        const ids = this.puzzlesOf(boxCheckbox);
+        const checked = ids.filter((id) => this.selected.has(id)).length;
+
+        boxCheckbox.checked = checked > 0 && checked === ids.length;
+        boxCheckbox.indeterminate = checked > 0 && checked < ids.length;
+        boxCheckbox.closest('[data-box-puzzles]').classList.toggle('collection-item-selected', boxCheckbox.checked);
+    }
+
     update() {
-        const selected = this.checkboxTargets.filter((checkbox) => checkbox.checked);
-        const count = selected.length;
+        const count = this.selected.size;
 
         this.element.classList.toggle('collection-selecting', count > 0);
-        this.checkboxTargets.forEach((checkbox) => {
-            checkbox.closest('[data-collection-filter-target~="item"]')?.classList.toggle('collection-item-selected', checkbox.checked);
-        });
 
-        this.boxCheckboxTargets.forEach((boxCheckbox) => {
-            const boxes = this.checkboxesOf(boxCheckbox);
-            const checked = boxes.filter((checkbox) => checkbox.checked).length;
-
-            boxCheckbox.checked = checked > 0 && checked === boxes.length;
-            boxCheckbox.indeterminate = checked > 0 && checked < boxes.length;
-            boxCheckbox.closest('[data-box-puzzles]').classList.toggle('collection-item-selected', boxCheckbox.checked);
-        });
+        this.boxCheckboxTargets.forEach((boxCheckbox) => this.showBox(boxCheckbox));
 
         if (!this.hasBarTarget) {
             return;
         }
 
+        if (this.barTarget.hidden && count > 0) {
+            // The bar takes the place of what the last action said (toast_controller.js)
+            document.dispatchEvent(new CustomEvent('msp:bar-comes'));
+        }
+
         this.barTarget.hidden = count === 0;
 
+        if (count > 0) {
+            // The windows of the bar say how many with the tap that opens them, before the server's answer
+            this.waitingTargets.forEach((template) => template.content.querySelectorAll('[data-count-words]').forEach((place) => {
+                place.textContent = this.words(JSON.parse(place.dataset.countWords), count);
+            }));
+        }
+
         if (this.hasCountTarget) {
-            const text = this.countTextValue;
-            this.countTarget.textContent = text && typeof text.message === 'string'
-                ? chooseTranslation(text.message, count, text.locale) ?? String(count)
-                : String(count);
+            this.countTarget.textContent = this.words(this.countTextValue, count);
 
             // On a phone the list behind the bar's ⋯ covers the bar: the count stands on top of it (action_list.js)
             const list = this.barTarget.querySelector('.action-list');
@@ -246,14 +298,17 @@ export default class extends Controller {
         }
 
         if (this.hasInputsTarget) {
-            this.inputsTarget.replaceChildren(...selected.map((checkbox) => {
-                const input = document.createElement('input');
-                input.type = 'hidden';
-                input.name = 'puzzleIds[]';
-                input.value = checkbox.value;
-
-                return input;
-            }));
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'puzzles';
+            input.value = [...this.selected].join(',');
+            this.inputsTarget.replaceChildren(...(count > 0 ? [input] : []));
         }
+    }
+
+    words(text, count) {
+        return text && typeof text.message === 'string'
+            ? chooseTranslation(text.message, count, text.locale) ?? String(count)
+            : String(count);
     }
 }

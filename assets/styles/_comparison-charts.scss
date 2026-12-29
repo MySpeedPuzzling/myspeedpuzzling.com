@@ -3,7 +3,7 @@
 // A coral, B indigo, everyone else gray; every text in ink, never in a series colour. Readable from 320 px, never
 // scrolls sideways (the head-to-head grid scrolls inside its own box).
 
-$cmp-a: $primary;
+$cmp-a: $chart-you;
 $cmp-b: $accent;
 $cmp-ink: $ink;
 $cmp-ink-body: $text;
@@ -52,11 +52,17 @@ $cmp-divider: $line;
 
 .cmp-chart-axis {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: .5rem;
+    gap: 0 .5rem;
     margin-top: .125rem;
     font-size: .75rem;
     color: $cmp-ink-muted;
+
+    // Too long for one line (the form chart on a phone): each part stays whole, the right one still ends on the right
+    > :last-child {
+        margin-left: auto;
+    }
 }
 
 .cmp-chart-legend {

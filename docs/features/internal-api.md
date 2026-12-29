@@ -147,7 +147,7 @@ nothing for the field. The reviewer player is the reporter, unless `reporterId` 
 player's id, else `400`): a proposal a person found - a moderator's report filed in bulk - is filed in their name, so the
 approval's karma and notification go to them. Answers `400` for an invalid field or when nothing differs,
 `404` for an unknown puzzle and `409` when the puzzle already has a pending merge request or a pending change request of
-more than its names (the web form allows one at a time too). A secret competition puzzle (hidden until a round reveals
+more than its names (the web form takes a suggestion while a merge request waits; this endpoint keeps answering `409`). A secret competition puzzle (hidden until a round reveals
 it) is in no queue, and approving a change request of it answers `409` - unless the reviewer player
 (`INTERNAL_API_REVIEWER_PLAYER_ID`) is an admin: then the API approves it like the admin UI does (a correction the
 organiser asked for). Approving the puzzle itself and merges wait for the reveal for everybody. A proposal of the names only (`name`, `nameLanguage`,
@@ -190,7 +190,7 @@ is `SerializedByLock` on the puzzle, so two at once never both pass):
 - **Never twice:** an `image_pipeline` request of the same puzzle, `sourceImageFingerprint` and tag already exists, in
   **any** status (a rejected one is remembered): `409` with `"code": "already_proposed"` (the error names that request).
   A new picture has a new fingerprint and may be proposed again.
-- **One pending proposal per field, like the web form** (`GetPendingPuzzleProposals::locks()`, puzzle-approvals.md
+- **One pending proposal per field** (`PendingProposalLocks::heldForAutomationAmong()`, puzzle-approvals.md
   "Several proposals at once"): a field another pending change request of the puzzle changes (its proposed value
   differs from its original; `image` = it proposes a picture), or any field while a merge request of the puzzle is
   pending, answers `409` with `"code": "pending_proposal"` and `"fields"` - the refused fields as `selectedFields` names
@@ -462,6 +462,53 @@ curl -s -X POST -H "Authorization: Bearer $INTERNAL_API_TOKEN" -H 'Content-Type:
 #    "skipped": []}, …]}
 ```
 
+### Pairs and teams of a round
+
+Backfilling an organiser's past event with official results: event → rounds → **pairs/teams** → `PUT
+/internal-api/rounds/{id}/results` (by `"entry": "team:<teamId>"`) → publish. Through the participants sheet's write
+message, like `POST …/participants` (`AddRoundTeamsController`).
+
+| Method | Path | Mirrors | Body |
+|---|---|---|---|
+| `POST` | `/internal-api/rounds/{roundId}/teams` | the participants sheet (new pair/team + people put into it) | `teams` (1..500): `[{"name", "members": [{"name", "country"}]}]` - `name` required (≤ 255 after collapsing whitespace), `members` 0..20 (left out = `[]`), member `name` required, `country` optional (ISO alpha-2) |
+
+- One change set of `ApplyParticipantSheetChanges` (one group, all or nothing, the reviewer player in its receipt): a
+  new participant per new person, a new pair/team per new name, then each member's place in **this round** (`out`, or
+  in the round without a pair/team → into the pair/team). Nothing else of theirs changes (other rounds, country, name).
+- **`members: []` works** - a pair/team without named people (an organiser's sheet listing a team without its captain).
+  The sheet keeps a named empty pair/team (made in advance), and its result goes on by `"entry": "team:<teamId>"`.
+- **Idempotent for a script**: a name is matched to the round's pair/team of that name like the import matches it (case
+  and repeated whitespace do not matter); a match is not created again, its missing members are added. The same name
+  twice in the body is one pair/team. Members are matched to the event's participants who are not removed by
+  `ParticipantNameKey`, exactly like `POST …/participants` (no match = a new participant; the same person twice = one).
+  Two calls racing each other can still both create a person or a pair/team (then `409 ambiguous_team_name` until one
+  is deleted on the participants sheet).
+- Answers `201` `{"roundId", "teams": [{"teamId", "name", "created", "members": [{"participantId", "name",
+  "created"}]}]}` in the body's order - `members` = the people the body named, names as stored.
+- Refusals, nothing written: **`422 not_a_team_round`** (a solo round), **`422 pair_too_big`** (a pair of a `duo`
+  round would hold more than 2 people - the members it has count; a `team` round's `teamSize` is a hint, never a limit),
+  **`422 in_another_team`** (somebody already in another pair/team of the round, or named for two in the body - never
+  moved silently; the message names the person and both pairs/teams; move them on the participants sheet if right),
+  `409 ambiguous_name` (a member's name of several participants), `409 ambiguous_team_name` (two pairs/teams of the
+  round have the name), `422 refused` (the sheet's rules, e.g. an unknown country - reasons in `error`),
+  `409 changed_meanwhile` (send it again), `404` unknown round, `400` invalid body.
+
+```bash
+# A past teams event: the round without a time limit, the teams (one listed without anybody), their results
+curl -s -X POST -H "Authorization: Bearer $INTERNAL_API_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name": "Teams", "category": "team", "startsAt": "2025-10-04T14:00", "minutesLimit": null}' \
+  https://myspeedpuzzling.com/internal-api/competitions/<competitionId>/rounds | jq .roundId
+curl -s -X POST -H "Authorization: Bearer $INTERNAL_API_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"teams": [{"name": "Puzzle Pals", "members": [{"name": "Robin Example", "country": "us"}]}, {"name": "Corner Crew", "members": []}]}' \
+  https://myspeedpuzzling.com/internal-api/rounds/<roundId>/teams | jq
+# → {"roundId": "…", "teams": [{"teamId": "…", "name": "Puzzle Pals", "created": true,
+#    "members": [{"participantId": "…", "name": "Robin Example", "created": true}]},
+#    {"teamId": "…", "name": "Corner Crew", "created": true, "members": []}]}
+curl -s -X PUT -H "Authorization: Bearer $INTERNAL_API_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"results": [{"entry": "team:<Corner Crew teamId>", "finished": true, "seconds": 4321}]}' \
+  https://myspeedpuzzling.com/internal-api/rounds/<roundId>/results | jq .changed
+```
+
 ### Online-competition photos: withdrawn consent
 
 The privacy policy lets a participant withdraw their consent to the online competition's evidence photos at any time
@@ -676,7 +723,7 @@ update, like the pages.
 | `PUT` | `…/puzzle-plan/sets` | "Puzzles and copies" (`SetLeaguePuzzleSets`) | `entries` [{`divisionId`?, `puzzleId`, `copies` 1-99}] - the whole list in letter order, every entry with a division or none; 422 `unknown`, `duplicate`, `division_required`, `out_of_range`, `too_many` |
 | `POST` | `…/puzzle-plan/make` | "Make the plan" / "Shuffle" (`PlanLeaguePuzzles`) | `seed`?, `shuffle`?, `alsoByHand`? - fills the empty places; `shuffle` plans the nights to come anew. What does not fit is in `issues`, never an error |
 | `PUT` | `…/puzzle-plan/places` | a place picked by hand (`SetLeaguePlannedPuzzles`) | `choices` [{`entrantId`, `roundId`, `puzzleId` (null empties)}]; a conflict is saved and told in `issues`; 422 `unknown`, `duplicate`, `already_played` |
-| `POST` | `…/puzzle-plan/nights` | "Add the puzzles to the nights" (`AddLeaguePlanPuzzlesToNights`) | - ; every night with `lacksPuzzles`, all or none; 409 for a puzzle still secret or a round that cannot change its format |
+| `POST` | `…/puzzle-plan/nights` | "Add the puzzles to the nights" (`AddLeaguePlanPuzzlesToNights`) | - ; every night with `lacksPuzzles`, all or none; 409 for a puzzle still secret (on the whole site, or on another night of the event, series or league) or a round that cannot change its format |
 
 - **Rules** (`rules`): `scoring`, `count`, `missedWeek`, `sides` = `{"key", "params"}`; `tieBreaks`, `awards` = lists of
   them; `penaltySecondsPerPiece`, `penaliseFinishedMissing`, `order`. A key is a strategy of its family's registry and
@@ -684,7 +731,9 @@ update, like the pages.
   own form. Refused `422` with `code`: `unknown_rule` (+ `family`, `key`), `unknown_rule_param` (+ `family`, `key`,
   `param`), `unknown_rule_field` (+ `field`), `invalid_rule` (+ `field` - a value out of range, a wrong type).
   Told and stored only when set: `sideTables` = `own` (each side ranked on its own; `together` takes it away) and `everybody`
-  = `{"key": "own_points" | "league_scoring", "params"}` (a table of everybody; `none` takes it away).
+  = `{"key": "own_points" | "league_scoring", "params"}` (a table of everybody; `none` takes it away). `pointsFrom` =
+  `whole_round` (points by the place among all divisions; `division` takes it away) and `divisionScoring` (a list per
+  division) answer one question: sending one takes the stored other away, both at once = 422 `invalid_rule`, `pointsFrom`.
 - **The organiser view** (`…/standings`): `league` (+ `home.publiclyVisible`), `divisions`, `groups`, `weeks` with
   their rounds (published, recorded, make-up), `teams` with tickets and people (`playerCode` only of a public
   profile), `tables` (per division: `format`, rows with `rank`, `total`, `totalText` and `cells` per week - `status`,
@@ -1435,7 +1484,7 @@ is no JSON object (`{"error": "The body must be a JSON object."}`). Every invali
 | `name` | Required on create |
 | `shortcut`, `description` | |
 | `location`, `locationCountryCode` | ISO 3166-1 alpha-2, any letter case (`"cz"`) |
-| `dateFrom`, `dateTo` | ISO 8601 days (`"2026-11-14"`; a date-time counts by its day). An in-person standalone event needs location and both dates (like the form; an edition of a series needs neither - its series holds the place); `dateTo` not before `dateFrom`, at most 30 days later |
+| `dateFrom`, `dateTo` | ISO 8601 days (`"2026-11-14"`; a date-time counts by its day). An in-person standalone event needs location and both dates (like the form; an edition of a series needs neither - its series holds the place); `dateTo` not before `dateFrom`, at most 92 days later - plus the days between its first and last round, so an event of a whole season (a league's) or a copy of one fits, a wrong year does not |
 | `link` (website), `registrationLink`, `resultsLink` | URLs |
 | `isOnline` | `false` by default. **An online event has no place**, like in the web form: `true` clears `location` (sent or stored - a `PATCH` of just `{"isOnline": true}` clears it too); `locationCountryCode` stays. **Its dates stay** - optional for an online event (leave them out / `null` for an ongoing one), never cleared by `isOnline` |
 | `slug` | See above |
@@ -1453,7 +1502,7 @@ edition.
 
 **A `PATCH` validates only when it holds competition fields** (any field besides `organizationId` and `draft`, even one
 sent with its stored value) - and then the whole record as it would be stored: a record saved before a rule existed (a
-span over 30 days, say, or an edition created through `POST …/series/{seriesId}/editions`, which does not check the
+span longer than that, say, or an edition created through `POST …/series/{seriesId}/editions`, which does not check the
 span) must be fixed in the same `PATCH` that changes any of its fields. A `PATCH` of only `organizationId` and / or
 `draft` validates nothing else. Everything a `PATCH` checks - the fields, the right to the target organization, whether
 it may go back to draft - is checked before anything of it is written.
@@ -1464,7 +1513,7 @@ it may go back to draft - is checked before anything of it is written.
 | `category` | `solo` (default), `duo`, `team` |
 | `startsAt` | Required on create. ISO 8601 date-time, **stored and answered in UTC** like the round form stores it: with an offset (`"2026-11-14T10:00:00+01:00"`, `"…Z"`) it is that moment; without one (`"2026-11-14T10:00"`) a wall-clock time in the round's zone (the `timezone` sent along, else the round's own) - a `400` when a daylight-saving change skips or repeats that time there (send it with an offset). Left out of a `PATCH`, the start stays exactly as stored |
 | `timezone` | The round's own IANA zone (`"America/Chicago"`) - its times are typed and shown in it, on the organiser's form and the event pages, and the answer carries it. A new round gets the zone of the event's other rounds, else of its country (`CountryCode::defaultTimezone()`, the series' country for an edition), else `Europe/Prague` - like the form. Only together with `startsAt` (a `400` alone: it would leave open whether the round keeps its moment or its wall-clock time); `null` is a `400` too |
-| `minutesLimit` | Required on create, ≥ 1 |
+| `minutesLimit` | Required on create: whole minutes ≥ 1, or an explicit `null` = a round without a time limit (a past event backfilled - shown nowhere, like the wizard's backfilled rounds; an unfinished result is recorded by its `piecesPlaced` and ranked after the finished times). A `PATCH` takes minutes only (`EditCompetitionRound` needs a limit) - `null` there is a `400`; left out, the round keeps what it has, no limit included |
 | `revealDelayMinutes` | When the round's secret puzzles with an automatic reveal come out: whole minutes after `startsAt`, from `0` (when the round starts) to `240` (the longest round on record - anything later is an own reveal time, set in the UI); `10` when left out on create. Anything else (`-1`, `241`, `2.5`, `"10"`, `null`) is a `400`. Left out of a `PATCH`, the round keeps its delay. Moving the automatic reveal earlier needs `"confirmReveal": true` (see below) |
 | `stopwatchRevealDelayMinutes` | When the round's secret puzzles revealed **at the stopwatch start** (`revealMode` `stopwatch`) come out: whole minutes after a start with "Reveal" ticked, from `0` (right at the start - the default, as before) to `240`. Anything else (`-1`, `241`, `2.5`, `"10"`, `null`) is a `400`. Left out of a `PATCH`, the round keeps it. Needs no `confirmReveal`: nothing written moves - it counts from the next stopwatch start (a stop, pause or reset before the moment takes that reveal back) |
 | `teamSize` | Team rounds: how many people a team is expected to have, `2` to `20` - a hint for the participants sheet, never a limit. Ignored for `solo` and `duo` rounds (a pair always has 2) - a round changed to one of them loses it. `null` takes it away; left out of a `PATCH`, the round keeps it. Anything else for a team round is a `400` |
@@ -1477,8 +1526,10 @@ it may go back to draft - is checked before anything of it is written.
 `puzzleIds` (`[]` removes all): a puzzle no longer listed is removed, a new one attached, the others keep their secret
 reveal (new ones are not hidden - a secret puzzle and its reveal are set on the round's page in the UI). A hidden
 puzzle - a competition's secret one, or a placeholder hidden by hand - is never attached unhidden: the event page
-would show it (`409`, nothing changes; on create, no round is created). **Several rounds of one category may share a
-puzzle** (a team challenge and an open round on one puzzle - since 2026-11,
+would show it (`409`, nothing changes; on create, no round is created). The same `409` for a puzzle that another
+round of the event, of its series or of its league still keeps secret, also when only on its own event's pages: `error`
+names that round and its reveal ("Reveal it there first, or wait until then."); a puzzle the round has already is never
+asked about. **Several rounds of one category may share a puzzle** (a team challenge and an open round on one puzzle - since 2026-11,
 [shared-puzzles-and-divisions.md](./competitions-management/shared-puzzles-and-divisions.md)): a solving time's round
 then follows from each player's entry in those rounds ([round-results.md](./competitions-management/round-results.md)),
 and every round puzzle of an answer carries `sharedWithRounds` - the names of the other rounds of the competition in
@@ -1531,11 +1582,11 @@ Each item of `revealedPuzzles` has:
   its yes to it too, so a round whose reveal moved meanwhile is asked again.
 - **How far:** `scope` is one of:
   - `everywhere`: everything the round hid comes out on the whole site.
-  - `name_everywhere`: its name comes out on the whole site; its picture stays hidden elsewhere until
+  - `name_everywhere`: its name comes out on the whole site; its picture stays hidden, on this event too, until
     `stillHiddenElsewhereUntil`.
-  - `event`: it comes out on this event only; another round keeps it hidden elsewhere until
-    `stillHiddenElsewhereUntil` - or, when that is `null`, it was public elsewhere all along (a public catalogue puzzle
-    the round keeps secret on its event pages only).
+  - `event`: another round keeps it hidden, on this event too, until `stillHiddenElsewhereUntil` - or, when that is
+    `null`, it comes out on this event only: it was public elsewhere all along (a public catalogue puzzle the round
+    keeps secret on its event pages only).
 - `revealedEverywhere` (`true` when `scope` is `everywhere`) and `stillHiddenElsewhereUntil`. Both existed before
   `scope` and stay. `stillHiddenElsewhereUntil` = `9999-12-31T00:00:00+00:00` means until a manual reveal: another
   round waits for its organiser's "Reveal now".

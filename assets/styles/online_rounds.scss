@@ -645,58 +645,200 @@ $online-on-air: #d6293e;
     background-color: shade-color($danger, 25%);
 }
 
-// The console's panel: red-edged while the hall hears the moderator
-.online-console {
-    transition: box-shadow 0.15s ease-in-out;
+// ---------------------------------------------------------------- the one live sign (venue-parts.md §3 "As built: one live sign")
+// The Stage page and the control room say it alike: a mark, a word, what it means, and beside it the one button it asks for.
+// The row keeps the button's height without one, so nothing under it moves when it comes or goes.
 
-    &.is-on-air {
-        box-shadow: 0 0 0 3px $online-on-air, 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075) !important;
-    }
-}
-
-.online-talk {
+.live-sign-block {
     padding-top: 0.75rem;
     border-top: 1px solid var(--#{$prefix}border-color, #dee2e6);
 }
 
-// Held, never clicked: no text selection, no scrolling or long-press menu on a touch screen
-.online-talk-hold {
-    min-width: 10rem;
-    user-select: none;
-    -webkit-user-select: none;
-    touch-action: none;
-    -webkit-touch-callout: none;
+.live-sign {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    min-height: 3rem;
+    margin-bottom: 0.25rem;
+}
 
-    &.is-held {
-        transform: scale(0.97);
-        box-shadow: inset 0 0.2rem 0.4rem rgba(0, 0, 0, 0.3);
+.live-sign__say {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.5rem;
+    margin: 0;
+
+    strong {
+        font-size: 1.125rem;
     }
 }
 
-.online-talk-on-air {
-    display: inline-flex;
+.live-sign__do {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.375rem;
-    padding: 0.375rem 0.75rem;
-    border-radius: 2rem;
-    background: $online-on-air;
-    color: #fff;
-    font-weight: 600;
+    gap: 0.25rem 0.5rem;
 }
 
-.online-talk-dot {
-    display: inline-block;
-    width: 0.625rem;
-    height: 0.625rem;
-    border-radius: 50%;
-    background: #fff;
+// What the button does: right under it, above the opened names
+.live-sign__help {
+    flex-basis: 100%;
+    order: 1;
+
+    &:empty {
+        display: none;
+    }
+}
+
+.live-sign__other {
+    padding-right: 0.5rem;
+    padding-left: 0.5rem;
+}
+
+.live-sign__key,
+.live-sign__link {
+    font-size: 0.875rem;
+}
+
+// No keyboard at hand
+@media (hover: none) {
+    .live-sign__key {
+        display: none;
+    }
+}
+
+.live-sign__key[hidden],
+.live-sign .btn[hidden] {
+    display: none;
+}
+
+// Not live: an empty ring. Live: the red dot. Muted and no connection: their crossed signs
+.live-sign__mark {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+
+    i {
+        display: none;
+        font-size: 1.125rem;
+        line-height: 1;
+    }
+
+    &::before {
+        width: 0.75rem;
+        height: 0.75rem;
+        border: 2px solid currentcolor;
+        border-radius: 50%;
+        opacity: 0.6;
+        content: "";
+    }
+}
+
+.live-sign[data-sign="live"] .live-sign__mark::before {
+    border-color: $online-on-air;
+    background: $online-on-air;
+    opacity: 1;
     animation: online-on-air-pulse 1.2s ease-in-out infinite;
+}
+
+.live-sign[data-sign="muted"] .live-sign__mark::before,
+.live-sign[data-sign="lost"] .live-sign__mark::before,
+.live-sign[data-sign="unknown"] .live-sign__mark::before {
+    display: none;
+}
+
+.live-sign[data-sign="muted"] .bi-mic-mute-fill,
+.live-sign[data-sign="lost"] .bi-wifi-off {
+    display: inline;
+}
+
+// A phone held sideways: the page's head and the clock fill the screen, so the Stage's sign with its one button is a strip at the
+// bottom, right above the call bar - always in view, wherever the page is scrolled
+@media (max-height: 26.25rem) {
+    .online-stage .live-sign {
+        position: fixed;
+        right: 0;
+        bottom: max(var(--page-bar, 0px), var(--online-stage-bar-room, 0px));
+        left: 0;
+        z-index: 1035;
+        flex-wrap: nowrap;
+        justify-content: center;
+        margin: 0;
+        // Eight pixels under the button; without a bar below it also the iPhone's own edge
+        padding: 0.25rem 1rem calc(0.5rem + max(0px, env(safe-area-inset-bottom, 0px) - max(var(--page-bar, 0px), var(--online-stage-bar-room, 0px))));
+        border-top: 1px solid $line;
+        background: $card;
+    }
+
+    .online-stage .live-sign:has(.live-sign-hearing[open]) {
+        flex-wrap: wrap;
+    }
+
+    .online-stage .live-sign__link,
+    .online-stage .live-sign__key {
+        display: none;
+    }
+
+    .online-stage-bar .online-stage-bar__above {
+        bottom: calc(100% + 4.25rem);
+    }
+
+    // The strip says it already
+    .online-stage-bar .online-stage-bar__hint {
+        display: none;
+    }
+
+    // "The browser did not allow …" on the strip whose button was tapped, one block with it
+    .online-stage .online-stage-error {
+        position: fixed;
+        right: 0;
+        bottom: calc(max(var(--page-bar, 0px), var(--online-stage-bar-room, 0px), env(safe-area-inset-bottom, 0px)) + 3.5rem);
+        left: 0;
+        z-index: 1035;
+        margin: 0 !important;
+        padding: 0.5rem 1rem;
+        border-top: 1px solid $line;
+        background: $card;
+        text-align: center;
+    }
+
+    .online-stage {
+        margin-bottom: 3.75rem;
+    }
+}
+
+.live-sign-hearing {
+    max-width: 48rem;
+    font-size: 0.875rem;
+
+    // Beside the word; what it means and the names take the line under it, after the button
+    &[open] {
+        flex-basis: 100%;
+        order: 2;
+        max-width: none;
+        margin-bottom: 0.5rem;
+    }
+
+    summary {
+        display: list-item;
+        width: fit-content;
+        padding: 0.25rem 0;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    p {
+        overflow-wrap: anywhere;
+    }
 }
 
 .online-talk-others {
     color: #0a4ea8;
 }
-
 
 .online-chip--muted {
     color: $text-muted;
@@ -1045,13 +1187,12 @@ $online-on-air: #d6293e;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .online-talk-dot,
+    .live-sign[data-sign="live"] .live-sign__mark::before,
     .online-studio-live-badge.is-live::before {
         animation: none;
     }
 
-    .online-tile-video,
-    .online-console {
+    .online-tile-video {
         transition: none;
     }
 }
@@ -1081,6 +1222,10 @@ $online-edge: $gray-400;
 $online-ok: #17714a;
 $online-warn: #875300;
 $online-danger: #b92740;
+
+.online-stage-error {
+    color: $online-danger;
+}
 
 // The clock's bar: the state, the time, how many are ready or finished, who is offline, how fresh - sticky
 .online-control-bar {
@@ -1126,6 +1271,115 @@ $online-danger: #b92740;
 
 .online-control-bar.is-stuck .online-control-clock-digits {
     flex-basis: auto;
+}
+
+// The same clock and start on the hosts' Stage page (online_stage/_clock.html.twig): one low card over the call
+.online-stage-clock {
+    padding: .75rem 1rem;
+    border-radius: .75rem;
+    background: $white;
+    box-shadow: 0 0.125rem 0.5rem rgba(0, 0, 0, 0.08);
+
+    &__line {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .25rem .75rem;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 2.75rem;
+
+        @media (min-width: 576px) {
+            justify-content: flex-start;
+            column-gap: 1.5rem;
+        }
+    }
+
+    &__words {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .25rem .75rem;
+        align-items: center;
+        margin-top: .25rem;
+        color: $online-muted;
+    }
+
+    .online-control-clock-digits {
+        font-size: 2rem;
+    }
+
+    // On a phone one height in every phase and language: what stands below (Join the stage, Mute) never moves in the ten
+    // seconds before GO. The button keeps the place beside the clock, in two lines where its words are long; under them
+    // always two lines, a longer text is cut
+    @media (max-width: 575.98px) {
+        &__line {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            gap: 0 .5rem;
+            height: 3rem;
+
+            .btn {
+                display: block;
+                max-width: 100%;
+                min-height: 2.75rem;
+                margin-inline-start: auto;
+                padding: .25rem .75rem;
+                line-height: 1.15;
+                white-space: normal;
+            }
+        }
+
+        &__words {
+            display: -webkit-box;
+            height: 3rem;
+            overflow: hidden;
+            font-size: .875rem;
+            line-height: 1.5rem;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+
+            > * {
+                margin-inline-end: .375rem;
+            }
+        }
+
+        // Words of their own line are not torn apart; the longer ones (a start by the clock, the extra time) flow
+        &:is([data-screen='waiting'], [data-screen='running'], [data-screen='ended']) &__limit {
+            display: inline-block;
+        }
+    }
+
+    @media (max-width: 359.98px) {
+        .online-control-clock-digits {
+            font-size: 1.75rem;
+        }
+    }
+
+    // Nothing moves at the start: the clock counts by itself, "Starts in 9 s" says it again
+    &[data-screen="countdown"] &__limit {
+        display: none;
+    }
+
+    // How fresh it is, only once it is not
+    &:not(.is-stale) .online-control-updated {
+        display: none;
+    }
+}
+
+// "Test start (the puzzle stays secret)" is longer than a narrow phone in some languages
+[data-online-control-test-start] {
+    max-width: 100%;
+
+    .btn {
+        max-width: 100%;
+        white-space: normal;
+    }
+}
+
+// The counts under it grow a line once the round runs, on a narrow phone: their place is there from the beginning
+@media (max-width: 399.98px) {
+    [data-online-stage-counts] {
+        min-height: 2lh;
+    }
 }
 
 // The state as a word: waiting grey, counting down coral, running green, ended dark
@@ -1213,6 +1467,15 @@ $online-danger: #b92740;
         content: "·";
         margin-right: .375rem;
         color: $online-muted;
+    }
+
+    .bi {
+        display: none;
+        margin-right: .25rem;
+    }
+
+    [data-stage-live="muted"] > & .bi {
+        display: inline;
     }
 
     [data-stage-live="true"] > & {
@@ -1735,6 +1998,12 @@ $online-danger: #b92740;
 
 // At most 18rem high (324 px with the theme's 18 px): the scenes, Mute and Off air stay on the first screen (1440 × 900)
 // once the camera runs. A 16:9 picture keeps its shape (576 × 324, centred); a taller scene (Results, Live) scrolls inside
+.online-stage-preview-box {
+    position: relative;
+    border-radius: 0.75rem;
+    overflow: hidden;
+}
+
 .online-stage-preview {
     width: 100%;
     max-height: 18rem;
@@ -2070,9 +2339,33 @@ $online-danger: #b92740;
 }
 
 .online-stage-self {
+    aspect-ratio: 16 / 9;
+}
+
+.online-stage-self-box {
+    position: relative;
     max-width: 16rem;
     border-radius: 0.5rem;
-    aspect-ratio: 16 / 9;
+    overflow: hidden;
+}
+
+// The connection is gone, or the phone took the camera: the picture is the host's alone
+.online-stage-self-gone {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0.75rem;
+    background: rgba(0, 0, 0, 0.7);
+    color: $white;
+    font-weight: 600;
+    text-align: center;
+
+    .is-gone > & {
+        display: flex;
+    }
 }
 
 // ---------------------------------------------------------------- the host stays on air (venue-parts.md §3)
@@ -2103,8 +2396,7 @@ $online-danger: #b92740;
 
 .online-stage-bar[hidden],
 .online-stage-bar__button[hidden],
-.online-stage-bar__quality[hidden],
-.online-stage-left[hidden] {
+.online-stage-bar__quality[hidden] {
     display: none;
 }
 
@@ -2359,6 +2651,34 @@ $online-danger: #b92740;
     }
 }
 
+// "Still live?" - above the bar, nothing on the page moves for it
+.online-stage-bar__still {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem 1rem;
+    padding: 0.625rem 0.875rem;
+    border-radius: 1rem;
+    background: $gray-900;
+    color: $white;
+    box-shadow: 0 4px 14px rgba(27, 33, 48, 0.25);
+    pointer-events: auto;
+
+    &[hidden] {
+        display: none;
+    }
+
+    .btn-link {
+        color: $white;
+    }
+}
+
+.online-stage-bar__still-do {
+    display: inline-flex;
+    gap: 0.5rem;
+}
+
 .online-stage-bar__hint {
     background: $white;
     color: $body-color;
@@ -2489,14 +2809,6 @@ body:has(.online-stage-bar:not([hidden])) {
 
 .online-stage-echo[hidden] {
     display: none;
-}
-
-.online-stage-left {
-    margin: 0.75rem 0;
-    padding: 1rem;
-    border-radius: 0.75rem;
-    background: $white;
-    box-shadow: 0 1px 2px rgba(43, 52, 69, 0.06), 0 4px 14px rgba(43, 52, 69, 0.08);
 }
 
 // The page's own question before going off air (never confirm())

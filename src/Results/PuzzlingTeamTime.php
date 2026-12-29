@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\DatePrecision;
+use SpeedPuzzling\Web\Value\PuzzleCardLines;
 
 readonly final class PuzzlingTeamTime
 {
@@ -34,6 +35,8 @@ readonly final class PuzzlingTeamTime
         public int $relayPuzzleCount = 0,
         // The round's time limit - never the time solved into its extra time
         public null|int $timeLimitSeconds = null,
+        // Of the VIEWER's times on the puzzle, for its card (PuzzleCardLines); null without one, and where the list asks for them itself
+        public null|PuzzleCardLines $cardLines = null,
     ) {
     }
 

@@ -145,8 +145,11 @@ Both are in the HTML; CSS shows one (`d-none d-lg-block` / `d-lg-none`), so no J
   (`max-height: calc(100vh - 140px)`), so the header row and the column with the puzzle's name stay in sight (`position: sticky`) and **the page body never
   scrolls sideways** whatever the number of columns. Sortable headers are links (`aria-sort` on the sorted one).
 
+**In the head**: the button of the export, and under the sentence the links Import a spreadsheet and Unlisted puzzles, at every
+width and never behind a ⋯ - the computer's menu "Me" leaves the three out and sends people here (`DeskBarTest::LEFT_OUT`).
+
 **Above the rows, on every width** (`_toolbar.html.twig`, `MyDataFilterPills`, `docs/design-system/filters.md`): the search in a form
-of its own, a pill per filter, the count and the order. Every state is a link; the sheet with all the filters is a GET form that
+of its own, a pill per filter, the count ("12 results · 285 in all"; on a phone "285 in all" is a line under it) and the order. Every state is a link; the sheet with all the filters is a GET form that
 "Show" sends. A filter that could take nothing away is not there (`MyDataResultFacts`, `MyDataPuzzleFacts`: no "With a photo"
 without a photo, no "Collection" with one), a chosen one always is. "Clear all" keeps the tab, the typed search and the order
 (`MyDataCriteria::queryWithoutFilters()`). A tab without a row has none of it.

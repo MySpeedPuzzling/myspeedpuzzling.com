@@ -4,7 +4,8 @@
         {{ include('action_list/_line.html.twig', {icon: 'bi-upc-scan', label: 'multiscan.entry.scan'|trans, members: not is_member}, with_context = false) }}
     </a>
 </li>
-<li>
+{# A button of its own on a computer #}
+<li class="d-lg-none">
     <a class="dropdown-item" href="{{ path('sold_swapped_history', {playerId: player_id}) }}">
         {{ include('action_list/_line.html.twig', {icon: 'period', label: 'sell_swap_list.history.button'|trans}, with_context = false) }}
     </a>

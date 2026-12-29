@@ -53,7 +53,7 @@ final class ComparisonChartsTest extends KernelTestCase
             self::assertNotSame('', $summary);
         }
 
-        self::assertStringContainsString('between You and Ben Berger', (string) $canvases->first()->attr('aria-label'));
+        self::assertStringContainsString('You vs Ben Berger', (string) $canvases->first()->attr('aria-label'));
 
         // An HTML legend under every chart: A coral, B indigo, the rest gray
         $legends = $crawler->filter('ul[data-testid="comparison-chart-legend"]');

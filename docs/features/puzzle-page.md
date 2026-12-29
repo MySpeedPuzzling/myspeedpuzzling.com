@@ -15,8 +15,8 @@ One centred column on every width, `templates/puzzle_detail.html.twig` + `assets
 2. **Share** in the corner, beside the name from 992 px. Nothing for a secret puzzle (`sharing.md`).
 3. **The name**, whole however long it is: smaller letters over 32 and over 60 characters. Then "500 pieces · Brand" and
    the artists.
-4. **One line of facts**: the difficulty (members only), what a solve earns ("3 XP", the whole sentence is the link's
-   title), the offers.
+4. **One line of facts**: the difficulty (members only), what a solve earns ("50 XP", for a repeat "3 XP, repeat"; the whole sentence is the
+   link's title), the offers.
 5. **The pills** the switches do not say (`puzzle/_status_pills`: Ordered, own lists by name, borrowed, lent), for moderators
    "Pending proposal". Turbo streams put the whole content of `.puzzle-pills-<id>` anew: nothing else may stand in it.
 6. **The four switches**, see below.
@@ -70,7 +70,7 @@ best and my times stand left, the prediction right (`--two`).
 - **My place is counted among everybody** (`$myPlace` of `$everybodyCount`), over the same people as the list and before its
   filters: a filter never moves it. While one is on, the line above the list says the place in what is shown.
 - One time is "My time" and stands once; two or more are "All my times (3) · latest 01:08:25, 12 Dec" and open; when the latest is the best, only its day ("latest 12 Dec"). The way to the
-  next goal ("2:42 from the top 50") is the first line inside.
+  next goal ("2:42 from the top 50") stands on that closed line, in sight without a tap (the fold's block `under`).
 - The prediction has no title: the bar says "Likely for you" (beside the green box "Our prediction"). What it rests on, and the
   sentence about the collection, are in the window a tap opens - the one of the lists. The small info sign in the corner says that
   it opens. It is drawn inside the one button over the prediction, and only there: not on the lock, not where there is nothing to
@@ -109,7 +109,9 @@ median, average, filters or chart. A filter that leaves so few does the same (`h
 always a way out.
 
 **Everybody's times** start with "126 times", one "Filters" that opens them all, the ones that are on, and "2× relax mode". A
-guest gets no filters. Without a membership the chart is a low locked card.
+guest gets no filters. Without a membership the chart is a low locked card. The filters are in the address (`first_try`, `unboxed`,
+`favorites`, `mine`, `country`; docs/design-system/filters.md), so Back brings them again. "Favorites" there names nobody: somebody
+who gets the address sees their own favorites, and without a membership everybody.
 
 ## The four switches
 

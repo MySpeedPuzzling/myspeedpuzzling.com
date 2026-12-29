@@ -2,8 +2,11 @@
     What the rating averages, opened: the strongest results, how many more count, the way to the explanation - on the
     rating card and in the profile's rating block.
 
-    Inputs: what_counts (RatingWhatCounts), shows_difficulty (bool: members only, like every difficulty)
+    Inputs: what_counts (RatingWhatCounts), shows_difficulty (bool: members only, like every difficulty), opens_cards (bool,
+            optional): a tap opens the puzzle's card - on the profile; in the rating card, a window itself, the page
 #}
+{% set opens_cards = opens_cards ?? false %}
+{% set card_lines = opens_cards ? puzzle_card_lines(what_counts.entries|map(entry => entry.puzzleId)) : [] %}
 <ol class="puzzle-rows-compact" data-testid="msp-what-counts-list">
     {% for entry in what_counts.entries %}
         {% set time %}<span class="msp-what-counts-time">{{ entry.seconds|puzzlingTime }}</span>{% endset %}
@@ -14,6 +17,7 @@
                 image: entry.puzzleImage,
                 ratio: entry.puzzleImageRatio,
                 brand: entry.brandName,
+                opens_card: opens_cards ? puzzle_card(entry.puzzleId, entry.puzzleName, entry.piecesCount, entry.brandName, lines: card_lines[entry.puzzleId] ?? null) : null,
                 meta: [entry.brandName, result_date(entry.solvedAt, null, 'compact')],
                 facts: [
                     ('msp_rating.what_counts.' ~ entry.portfolio.value)|trans,

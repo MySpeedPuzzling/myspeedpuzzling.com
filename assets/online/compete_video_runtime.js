@@ -25,7 +25,7 @@
  */
 
 import { joinRoom, keyOptions, SOURCE_CAMERA, SOURCE_MICROPHONE } from './live_session.js';
-import { hostPerson, hostVoices, mayBeHeardIn, speakingHosts } from './host_voices.js';
+import { hostPerson, hostVoices, isCall, mayBeHeardIn, speakingHosts } from './host_voices.js';
 import { isUnreachable } from './video_reach.js';
 import { BACK_BY_ITSELF_MS } from './puzzler_away.js';
 import { isMobileDevice } from './mobile_device.js';
@@ -56,6 +56,12 @@ export const LOUNGE_CAMERA_SIZE = Object.freeze({ width: 640, height: 360 });
 export const LEAVE_WAIT_MS = 3000;
 // The page shown again: its voice context resumes by itself within this (puzzler_away.js) - not "held back" meanwhile
 export const AUDIO_RESUME_GRACE_MS = 1500;
+// Nobody speaks yet and the voice context stands still for this long: the page asks for the tap now, not at the first word
+export const AUDIO_STOPPED_MS = 1500;
+// The stage's voices of an answer this old still play until the next one (voicesJustNow())
+export const LAST_VOICES_MS = 45_000;
+// A host of the live Stage missing from the video this long lost the connection (stageHosts()) - longer than a reload of theirs
+export const HOST_LOST_MS = 6000;
 
 // The lounge's tiles without a picture (watchPictures()): looked at this often, subscribed to again after this long without
 // a frame - 6, 9 and 13.5 s, 20 s after the last try the name stands alone; a picture that lasted starts the count over
@@ -452,6 +458,13 @@ export class ParticipantVideo {
         this.requestToken = requestToken;
         this.createVoiceActivity = createVoiceActivity;
         this.voiceActivity = null;
+        // The names behind the voices followed, and who was told to be speaking last (followStageVoices(), markSpeaking())
+        this.voiceNames = new Map();
+        this.toldSpeaking = '';
+        // The stage's voices of the last answer (voicesJustNow()), and the hosts met here (stageHosts())
+        this.lastVoices = null;
+        this.hostNames = new Map();
+        this.hostsMissingSinceMs = null;
         this.people = people;
         this.join = join;
         this.audioContext = audioContext;
@@ -473,6 +486,8 @@ export class ParticipantVideo {
         this.loungeMicHeld = false;
         // Shown again: the voice context resumes by itself a moment later - no "Tap to hear" for that moment
         this.audioGraceUntilMs = 0;
+        // Since when the voice context stands still (audioBlocked()), null = it runs
+        this.audioStoppedAtMs = null;
 
         this.closed = false;
         this.plan = {
@@ -483,6 +498,9 @@ export class ParticipantVideo {
             hostVideo: false,
             studio: false,
             voiceVolume: 1,
+            // "Sound off" (hosts_voice.js): the hosts, their calls and the guests of the stage are silent. While the stage's
+            // picture shows here they are still received, at volume 0; without a picture not at all (receivesHosts())
+            hostsSilenced: false,
             // The stage (venue-parts.md §3, stage_panel.js stage()): `{cameras, screen, live}` - hall identities, and whether its
             // hosts are heard (host_voices.js) - null = no stage
             stage: null,
@@ -544,7 +562,9 @@ export class ParticipantVideo {
             voices: null,
             loungeMics: new Map(),
             mic: null,
+            // The browser was asked for the microphone and has not answered yet; it is being unpublished and still captures
             micAsking: false,
+            micClosing: false,
             micPublished: false,
             micBusy: false,
             micError: null,
@@ -609,6 +629,7 @@ export class ParticipantVideo {
             && previous.hostVideo === next.hostVideo
             && previous.studio === next.studio
             && previous.voiceVolume === next.voiceVolume
+            && previous.hostsSilenced === next.hostsSilenced
             && sameStage(previous.stage, next.stage)
             && sameList(previous.voices, next.voices)
             && previous.hear === next.hear
@@ -1025,7 +1046,8 @@ export class ParticipantVideo {
         const loungeWanted = new Map((this.plan.loungeTiles ?? []).map((tile) => [tile.identity, tile]));
 
         const stage = this.plan.stage;
-        const voices = hostVoices(hall.people.moderators, this.stageVoices());
+        const receives = this.receivesHosts();
+        const voices = receives ? hostVoices(hall.people.moderators, this.stageVoices()) : new Map();
 
         for (const moderator of hall.people.moderators) {
             if (moderator.microphone && !voices.has(moderator)) {
@@ -1079,7 +1101,6 @@ export class ParticipantVideo {
         }
 
         this.orderStageTiles(hall);
-        this.followStageVoices(voices);
 
         // The strip: `people` speaks for a camera that came back only once read since (the lounge reads its venue itself)
         const waiting = this.plan.strip && this.plan.cameras === null ? hall.people.unvouched : [];
@@ -1116,12 +1137,12 @@ export class ParticipantVideo {
         // The lounge's voices (venue-parts.md §4): only while "Hear the talk" is on and the server lists them - the
         // session reports the microphone of nobody else
         const heard = new Set();
+        const guests = [];
 
         for (const person of hall.people.voices ?? []) {
-            // A guest on the stage is heard with the stage, as its hosts - by the stage's own list ("Hear the stage" while
-            // solving too: no picture needed), never by the lounge's switch. A server of before: on the stage on air
-            const stageVoices = this.stageVoices();
-            const onAir = Array.isArray(stageVoices) ? stageVoices.includes(person.identity) : stageVoices === true && this.isOnStage(person.identity);
+            // A guest on the stage is heard with the stage, as its hosts - by the stage's own list (while solving too: no
+            // picture needed), never by the lounge's switch. A server of before: on the stage on air
+            const onAir = receives && this.isStageVoice(person.identity);
             const inLounge = this.plan.hear && Array.isArray(this.plan.voices) && mayBeHeardIn(person.identity, this.plan.voices);
 
             if (!onAir && !inLounge) {
@@ -1132,6 +1153,11 @@ export class ParticipantVideo {
             subscribe(person.microphone);
             wanted.add(key);
             heard.add(key);
+
+            if (onAir) {
+                guests.push(person);
+            }
+
             hall.loungeMics.set(key, person.microphone);
             this.ensureAudio(hall, key, person.microphone, session);
         }
@@ -1145,6 +1171,7 @@ export class ParticipantVideo {
         }
 
         this.dropUnwanted(hall, wanted);
+        this.followStageVoices(voices, guests);
         this.syncVolume(hall, true);
     }
 
@@ -1164,22 +1191,34 @@ export class ParticipantVideo {
     }
 
     /**
-     * Who of the hosts on the stage speaks now (voice_activity.js, by the level of the voices this page plays anyway): their
-     * tile's ring. A host heard by their call is marked on their stage tile (host_voices.js hostPerson()); a voice played
-     * at volume 0 or muted is nobody speaking. Nothing is measured while no host of the stage is heard.
+     * Who of the hosts and guests heard speaks now (voice_activity.js, by the level of the voices this page receives
+     * anyway): their tile's ring on the stage and the words "Ida is talking" (snapshot().talking). A host heard by their
+     * call is marked on their stage tile (host_voices.js hostPerson()); the second of one host's two microphones or a muted
+     * one is nobody speaking. Whether the person silenced them is another matter: the level is of the voice as it came, not
+     * as it plays. Nothing is measured while nobody is received.
      */
-    followStageVoices(voices) {
+    followStageVoices(voices, guests = []) {
         const list = [];
+        this.voiceNames = new Map();
 
-        if (this.stageContainer !== null) {
-            for (const [entry, { silent }] of voices) {
-                const person = hostPerson(entry.identity);
-                const track = entry.microphone?.track?.mediaStreamTrack ?? null;
+        const add = (key, entry) => {
+            const track = entry.microphone?.track?.mediaStreamTrack ?? null;
 
-                if (!silent && track && entry.microphone.isMuted !== true && this.isOnStage(person)) {
-                    list.push({ key: person, track });
-                }
+            if (track && entry.microphone.isMuted !== true) {
+                list.push({ key, track });
+                this.voiceNames.set(key, entry.name || '');
+                this.hostNames.set(key, entry.name || '');
             }
+        };
+
+        for (const [entry, { silent }] of voices) {
+            if (!silent) {
+                add(hostPerson(entry.identity), entry);
+            }
+        }
+
+        for (const guest of guests) {
+            add(guest.identity, guest);
         }
 
         if (list.length === 0 && this.voiceActivity === null) {
@@ -1198,6 +1237,14 @@ export class ParticipantVideo {
             if (key.endsWith(':stage-camera')) {
                 tile.element?.classList?.toggle?.('is-speaking', speaking.has(key.slice(0, -':stage-camera'.length)));
             }
+        }
+
+        const now = [...speaking].sort().join(' ');
+
+        // The page's words follow (snapshot().talking)
+        if (now !== this.toldSpeaking) {
+            this.toldSpeaking = now;
+            this.onChange();
         }
     }
 
@@ -1535,6 +1582,7 @@ export class ParticipantVideo {
                 const mic = hall.mic;
                 hall.mic = null;
                 hall.micBusy = true;
+                hall.micClosing = mic.readyState !== 'ended';
 
                 try {
                     if (hall.micPublished) {
@@ -1545,6 +1593,7 @@ export class ParticipantVideo {
                 }
 
                 mic.stop?.();
+                hall.micClosing = false;
                 hall.micPublished = false;
                 hall.micBusy = false;
                 this.changed();
@@ -1564,6 +1613,7 @@ export class ParticipantVideo {
             }
 
             hall.micBusy = true;
+            hall.micAsking = true;
 
             try {
                 const stream = await this.getMicrophone();
@@ -1578,6 +1628,7 @@ export class ParticipantVideo {
                 hall.micError = typeof e?.name === 'string' ? e.name : 'Error';
             }
 
+            hall.micAsking = false;
             hall.micBusy = false;
         }
 
@@ -1668,9 +1719,9 @@ export class ParticipantVideo {
         this.syncLoungeMicrophone(this.hall);
     }
 
-    /** A microphone of this page captures now (the audio session's `play-and-record`, puzzler_away.js) */
+    /** A microphone of this page captures now, until its track is stopped, or is being asked for (the audio session, puzzler_away.js) */
     microphoneOpen() {
-        return this.hall.mic !== null || (this.studio?.mic ?? null) !== null;
+        return this.hall.mic !== null || this.hall.micAsking || this.hall.micClosing || (this.studio?.mic ?? null) !== null || this.studio?.asking === true;
     }
 
     /**
@@ -1770,7 +1821,7 @@ export class ParticipantVideo {
     }
 
     syncVolume(hall, force = false) {
-        const volume = this.plan.voiceVolume;
+        const volume = this.plan.hostsSilenced === true ? 0 : this.plan.voiceVolume;
 
         if (!force && hall.volume === volume) {
             return;
@@ -1778,13 +1829,85 @@ export class ParticipantVideo {
 
         hall.volume = volume;
 
-        for (const [moderator, { silent }] of hostVoices(hall.people.moderators, this.stageVoices())) {
+        const play = (publication, at) => {
             try {
-                moderator.microphone.track?.setVolume?.(silent ? 0 : volume);
+                publication.track?.setVolume?.(at);
             } catch (e) {
                 // Not playing yet - set again when it does
             }
+        };
+
+        for (const [moderator, { silent }] of hostVoices(hall.people.moderators, this.stageVoices())) {
+            play(moderator.microphone, silent ? 0 : volume);
         }
+
+        // Everybody else heard: a guest on the stage goes with its hosts, a voice of the lounge plays as it is
+        for (const person of hall.people.voices ?? []) {
+            if (hall.loungeMics.has(`${person.identity}:microphone`)) {
+                play(person.microphone, this.isStageVoice(person.identity) ? volume : 1);
+            }
+        }
+    }
+
+    /** Whether the hosts' voices are received here at all: silenced without a picture they would only cost data */
+    receivesHosts() {
+        return this.plan.hostsSilenced !== true || this.stageContainer !== null;
+    }
+
+    /** Whether somebody who is no host is heard with the stage: the server lists them among its voices */
+    isStageVoice(identity) {
+        const voices = this.stageVoices();
+
+        return Array.isArray(voices) ? voices.includes(identity) : voices === true && this.isOnStage(identity);
+    }
+
+    /**
+     * The stage's voices a moment ago - the lobby's stage is gone at the countdown and the solve's own read is on its way
+     * (lounge_talk_panel.js): the host counting down is not cut off for that second. Null once the server said off air.
+     */
+    voicesJustNow() {
+        return this.lastVoices !== null && this.now() - this.lastVoices.atMs <= LAST_VOICES_MS ? this.lastVoices.voices : null;
+    }
+
+    /** The names of whoever may be talking by the server's last answer, and of the hosts calling; null = not live, or no list */
+    listedVoices() {
+        const voices = this.stageVoices();
+
+        if (!Array.isArray(voices)) {
+            return null;
+        }
+
+        const calling = this.hall.people.moderators.filter((entry) => isCall(entry.identity)).map((entry) => entry.identity);
+
+        return [...voices, ...calling].map((identity) => this.hostNames.get(hostPerson(identity)) ?? '');
+    }
+
+    /** What is known of the Stage's hosts being in this hall: `present` one of them is, `lost` = everybody fell out ('' = no name) */
+    stageHosts() {
+        const voices = this.stageVoices();
+        const wanted = Array.isArray(voices) ? voices.filter((identity) => identity.startsWith('h:')) : [];
+        const here = new Map(this.hall.people.moderators.map((entry) => [hostPerson(entry.identity), entry.name || '']));
+
+        for (const [person, name] of here) {
+            this.hostNames.set(person, name);
+        }
+
+        const present = wanted.some((identity) => here.has(hostPerson(identity)));
+
+        if (wanted.length === 0 || present || this.hall.status !== 'connected') {
+            this.hostsMissingSinceMs = null;
+
+            return { present, lost: null };
+        }
+
+        this.hostsMissingSinceMs ??= this.now();
+
+        // A reload, a page change of theirs, the hall just joined: back in a moment
+        if (this.now() - this.hostsMissingSinceMs < HOST_LOST_MS) {
+            return { present, lost: null };
+        }
+
+        return { present, lost: this.hostNames.get(hostPerson(wanted[0])) ?? '' };
     }
 
     // ---- the studio
@@ -1793,7 +1916,7 @@ export class ParticipantVideo {
      * The stage (venue-parts.md §3, stage_panel.js): the hosts' cameras and the shared screen it shows - hall identities -
      * as tiles in `container` (the tile's `data-tile` says whose), and `live` = the server says it is on air for this person:
      * only then its voices are heard - `voices`, the answer's list of the hosts and guests on it (host_voices.js; a guest's
-     * microphone with the Lounge closed too, the session told it). Without a container (solving, "Hear the stage"): the
+     * microphone with the Lounge closed too, the session told it). Without a container (solving): the
      * voices alone. `standing` (as of a read started at `standingAsOfMs`): this person stands on it - the camera device
      * publishes camera and microphone for it (standsNow()). Tiles of a container left are dropped. Called with nothing:
      * the stage is gone from this page.
@@ -1818,6 +1941,13 @@ export class ParticipantVideo {
             // Standing with their own microphone off (the answer's `me.muted`, StageGuests): the camera alone goes out
             muted: stands && muted === true,
         };
+
+        if (next?.live === true && next.voices !== null) {
+            this.lastVoices = { voices: next.voices, atMs: this.now() };
+        } else if (container !== null || Array.isArray(voices)) {
+            // An answer: off air. A panel that only leaves says nothing about it
+            this.lastVoices = null;
+        }
 
         const moved = container !== this.stageContainer;
         const puzzlesMoved = puzzlesBox !== this.stagePuzzleContainer;
@@ -2326,17 +2456,22 @@ export class ParticipantVideo {
     }
 
     /**
-     * Sound to play that the browser holds back (no tap since the page loaded, iOS interrupted the audio)
+     * Sound that the browser holds back (no tap since the page loaded, iOS interrupted the audio) - in the hall also
+     * before anybody speaks: whoever waits for the first word must not miss it. Without a voice yet only once the context
+     * stood still for AUDIO_STOPPED_MS: right after a tap it is still on its way.
      */
     audioBlocked() {
+        const stopped = this.audioContext !== null && this.audioContext.state !== 'running' && this.audioContext.state !== 'closed';
+        this.audioStoppedAtMs = stopped ? (this.audioStoppedAtMs ?? this.now()) : null;
         const sounds = this.hall.audio.size + (this.studio?.room.audio.size ?? 0);
 
+        // Shown again a moment ago: the context resumes by itself (puzzler_away.js) - no "Tap to hear" for that moment
+        const contextStopped = stopped && this.now() >= this.audioGraceUntilMs;
+
         if (sounds === 0) {
-            return false;
+            return contextStopped && this.hall.role !== null && this.now() - this.audioStoppedAtMs >= AUDIO_STOPPED_MS;
         }
 
-        // Shown again a moment ago: the context resumes by itself (puzzler_away.js) - no "Tap to hear" for that moment
-        const contextStopped = this.audioContext !== null && this.audioContext.state !== 'running' && this.now() >= this.audioGraceUntilMs;
         const roomBlocked = [this.hall, this.studio?.room].some((room) => room?.session?.room?.canPlaybackAudio === false);
 
         return contextStopped || roomBlocked;
@@ -2357,6 +2492,7 @@ export class ParticipantVideo {
 
     snapshot() {
         const studio = this.studio;
+        const hosts = this.stageHosts();
 
         return {
             hall: this.hall.role === null ? 'off' : this.hall.status,
@@ -2364,6 +2500,15 @@ export class ParticipantVideo {
             quality: this.hall.quality,
             publishing: this.hall.published !== null,
             speaking: speakingHosts(this.hall.people.moderators, this.stageVoices()),
+            // Whose voice is loud now (hosts and guests of the stage), whether a host calls from the control room, and
+            // whether the hosts of the stage are here (hosts_voice.js view())
+            talking: [...(this.voiceActivity?.speaking() ?? [])].filter((key) => this.voiceNames.has(key)).map((key) => this.voiceNames.get(key)),
+            calling: this.hall.people.moderators.some((entry) => isCall(entry.identity) && entry.microphone && entry.microphone.isMuted !== true),
+            listed: this.listedVoices(),
+            hostHere: hosts.present,
+            // Voices of the Lounge received now (the guests of the stage are not among them)
+            loungeVoices: [...this.hall.loungeMics.keys()].filter((key) => !this.isStageVoice(key.replace(/:microphone$/, ''))).length,
+            hostLost: hosts.lost,
             moderators: this.hall.people.moderators.length,
             cameras: this.hall.people.cameras.length,
             // No names yet, or the read fails with none known: never "0 other participants" then

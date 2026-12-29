@@ -89,6 +89,31 @@ final class SetUpOnlineTimingForRoundsHandlerTest extends KernelTestCase
         self::assertSame($tokens, $this->tokens($first));
     }
 
+    /**
+     * The lounge of an event new to online timing opens for whoever has finished; one that has an online round and never chose
+     * keeps the first start (venue-parts.md §4 "As built: when it opens"). The same with "Screen share on the stage": on for the
+     * new one, once however many of its rounds are set up
+     */
+    public function testOnlyAnEventNewToOnlineTimingGetsTheLoungesPreset(): void
+    {
+        $new = $this->addDate(10);
+        $existing = $this->addDate(20);
+        $newRound = $this->addRound($new, 10);
+        $this->setUpRounds([$existing => [$this->addRound($existing, 20)]]);
+        $this->database->executeStatement('UPDATE competition SET online_lounge_opens = NULL WHERE id = :id', ['id' => $existing]);
+        $this->database->executeStatement('DELETE FROM online_stage_settings WHERE competition_id = :id', ['id' => $existing]);
+        self::getContainer()->get('doctrine')->getManager()->clear();
+
+        $this->setUpRounds([$new => [$newRound, $this->addRound($new, 10)], $existing => [$this->addRound($existing, 20)]]);
+
+        $opens = $this->database->fetchAllKeyValue('SELECT id, online_lounge_opens FROM competition WHERE id IN (:new, :existing)', ['new' => $new, 'existing' => $existing]);
+        self::assertSame('finished', $opens[$new] ?? null);
+        self::assertArrayHasKey($existing, $opens);
+        self::assertNull($opens[$existing]);
+        $shares = $this->database->fetchAllAssociative('SELECT competition_id::text AS id, stage_screen_share AS shares FROM online_stage_settings WHERE competition_id IN (:new, :existing)', ['new' => $new, 'existing' => $existing]);
+        self::assertSame([['id' => $new, 'shares' => true]], $shares);
+    }
+
     public function testEveryEventNeedsItsOwnPermissionAndEveryRoundItsOwnEvent(): void
     {
         $date = $this->addDate(10);
@@ -142,8 +167,9 @@ final class SetUpOnlineTimingForRoundsHandlerTest extends KernelTestCase
         self::assertCount(144, $this->onlineRounds());
         $inserts = array_filter($sql, static fn (string $statement): bool => str_starts_with($statement, 'INSERT INTO online_round'));
         self::assertCount(144, $inserts);
-        // Per date: its lock, the people without a link, the signal to its open pages - the rest is read once
-        self::assertLessThanOrEqual(24 * 5 + 12, count($sql) - count($inserts), implode("\n", array_unique($sql)));
+        // Per date: its lock, the people without a link, the signal to its open pages, the presets of an event new to online
+        // timing (one UPDATE for its lounge, one INSERT for its stage, the first time only) - the rest is read once
+        self::assertLessThanOrEqual(24 * 7 + 13, count($sql) - count($inserts), implode("\n", array_unique($sql)));
     }
 
     public function testTheMessageLocksEveryEventInOneOrderAndHasALimit(): void

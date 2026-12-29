@@ -6,10 +6,11 @@
     /native/after-sign-in → /refresh_historical_location: the modal closes and this tab reloads into the real page. No membership, no prices (D5).
     `reason` = the tab, `stopwatch` / `scan` for a quick action (`?for=`), or `membership` for an App Store purchase intent (`?next=membership`, the reload then leads to
     the membership page) - only the "why" text changes, never a price.
+    The website's Me page is this one for a guest (MeController) and comes back to itself.
 #}
 
 {% set hide_comparison_launcher = true %}
-{% set native_return = {'return': constant('SpeedPuzzling\\Web\\Controller\\Native\\NativeHistoricalLocationController::AFTER_SIGN_IN')} %}
+{% set native_return = {'return': is_web() ? path('me') : constant('SpeedPuzzling\\Web\\Controller\\Native\\NativeHistoricalLocationController::AFTER_SIGN_IN')} %}
 {% set illustration = tab == 'add' ? 'track-times' : 'leaderboards' %}
 {% set reason = reason|default(tab) %}
 
@@ -17,19 +18,19 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-    <div class="row justify-content-center py-3" data-testid="native-sign-in-gate" data-controller="native-auth-gate">
+    <div class="row justify-content-center py-3" data-testid="native-sign-in-gate"{{ is_native_app() ? ' data-controller="native-auth-gate"' }}>
         <div class="col-md-8 col-lg-6 text-center">
             <picture>
                 {{ include('_dark_drawing.html.twig', {drawing: 'img/homepage/' ~ illustration}, with_context = false) }}
                 <source srcset="{{ asset('img/homepage/' ~ illustration ~ '.avif') }}" type="image/avif">
                 <source srcset="{{ asset('img/homepage/' ~ illustration ~ '.webp') }}" type="image/webp">
-                <img src="{{ asset('img/homepage/' ~ illustration ~ '.png') }}" alt="" width="1120" height="840" class="img-fluid mb-3" style="max-width: 18rem;">
+                <img src="{{ asset('img/homepage/' ~ illustration ~ '.png') }}" alt="" width="1120" height="840" class="img-fluid mb-3" style="max-width: min(18rem, 100%);{# Both buttons above the bar on the smallest phone #}{{ is_web() ? ' max-height: 27vh; width: auto;' }}">
             </picture>
 
             <h1 class="page-title mb-2">{{ ('native_app.gate.' ~ reason ~ '.title')|trans }}</h1>
             <p class="text-body-secondary mb-4">{{ ('native_app.gate.' ~ reason ~ '.text')|trans }}</p>
 
-            <div class="d-grid gap-2">
+            <div class="d-grid gap-2 lone-button mx-auto">
                 <a href="{{ path('login', native_return) }}" class="btn btn-primary btn-lg" data-testid="native-gate-sign-in">{{ 'native_app.welcome.sign_in'|trans }}</a>
                 <a href="{{ path('register', native_return) }}" class="btn btn-outline-primary btn-lg" data-testid="native-gate-register">{{ 'native_app.welcome.create_account'|trans }}</a>
             </div>

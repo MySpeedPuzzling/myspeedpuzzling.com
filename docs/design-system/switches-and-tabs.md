@@ -37,7 +37,7 @@ and 20px outside, chosen on `coral-tint`. Always `aria-pressed`, `aria-current` 
 A tab leads to a sister page (a player's profile, statistics, calendar; requests you sent and got): `_tabs.html.twig`, under the page's title.
 
 - Dark words, a 3px coral line under the open page, 48 px high. The others grey, without a line.
-- **Phones:** from edge to edge, the row slides, the edge that hides more fades, the open tab is brought into view. `control` words, 14px
+- **Phones:** from edge to edge, the row slides, the edge that hides more fades, the open tab is brought into view - on load, and when the row gets another width that hides it (never for another height, never under a finger). `control` words, 14px
   between them, 15px before the first, a tab at least 44px wide (Android 48). The player's header has 10px between them. The
   organisers' rows and the public standings keep `row` words with 30px until March 2027, because online events use those pages (`docs/TODO.md`).
 - **Android:** the line is as wide as the words, round at the top. **From 768 px:** from the left, as wide as the words, which are 1.0625rem there.

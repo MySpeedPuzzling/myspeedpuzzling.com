@@ -1825,8 +1825,8 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
 }
 
 // --- Results of a round (round_results/_list_row.html.twig): a row here opens no window, so nothing is left out. Long names and
-// facts go on on the next line, and what somebody can do with the row stands on it. One exception: a narrow list leaves out the PPM
-// of an unfinished result. Everybody in the round had the same time, so it says the same as the pieces
+// facts go on on the next line, and what somebody can do with the row stands on it. One exception until 28 February 2027 (docs/TODO.md):
+// a narrow list of an online event leaves out the PPM of an unfinished result (`is-not-narrow`)
 .times-list-event {
     container-name: times;
 
@@ -2208,7 +2208,7 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
 
 // The one fact left out, see the start of this section
 @container times (max-width: #{$times-wide - 0.02}) {
-    .times-row-event .times-fact:has(> .unfinished-result-ppm) {
+    .times-row-event .times-fact.is-not-narrow {
         display: none;
     }
 }

@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCards;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineDetectorAssets;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundResultsLink;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundStartPage;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundState;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseSettings;
 use SpeedPuzzling\Web\Services\OnlineVenue\PartnersOfEvent;
@@ -95,6 +96,7 @@ final class CompetePageController extends AbstractController
         private readonly PartnersOfEvent $partnersOfEvent,
         private readonly AdvanceCards $advanceCards,
         private readonly OnlineStageSettingsRepository $stageSettingsRepository,
+        private readonly OnlineRoundStartPage $onlineRoundStartPage,
     ) {
     }
 
@@ -157,7 +159,7 @@ final class CompetePageController extends AbstractController
             'language_urls' => $this->languageUrls($token),
             'video' => $this->videoConfig($token, $context),
             'detection' => $this->detectionConfig($context),
-            'organiser_stopwatch_url' => $this->organiserStopwatchUrl($context),
+            'organiser_start_url' => $this->organiserStartUrl($context),
             // "Make my time-lapse" (venue.md §5): its panel and texts are on the page only while it is offered
             'timelapse_offered' => $this->onlineTimelapseSettings->isOn(),
             // "You are in with Ben" for the event's later pair and team rounds (venue-parts.md §9) - partners_panel.js draws
@@ -174,9 +176,9 @@ final class CompetePageController extends AbstractController
 
     /**
      * An organiser who competes too, or who opened a participant's link to try it: the waiting screen offers the round's
-     * stopwatch page, where they start it for everybody - null for anybody else. A guest costs no statement.
+     * control room, where they start it for everybody - null for anybody else. A guest costs no statement.
      */
-    private function organiserStopwatchUrl(OnlineAccessContext $context): null|string
+    private function organiserStartUrl(OnlineAccessContext $context): null|string
     {
         if ($context->round === null || $this->retrieveLoggedUserProfile->getProfile() === null) {
             return null;
@@ -186,7 +188,7 @@ final class CompetePageController extends AbstractController
             return null;
         }
 
-        return $this->generateUrl('manage_round_stopwatch', ['roundId' => $context->round->id->toString()]);
+        return $this->onlineRoundStartPage->of($context->round->id->toString());
     }
 
     /**

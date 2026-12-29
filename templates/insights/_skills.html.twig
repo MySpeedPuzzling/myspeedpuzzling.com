@@ -31,9 +31,8 @@
             testid: 'insights-lock-skills',
         }) }}
     {% elseif map.groups is not empty %}
-        <div class="ins-saxis" aria-hidden="true"><span></span><span class="ins-saxis__scale"><span>{{ 'insights.skills.axis.slower'|trans }}</span><span>{{ 'insights.skills.axis.faster'|trans }}</span></span><span class="ins-saxis__n">{{ 'insights.skills.axis.results'|trans }}</span><span></span></div>
-
         <div class="ins-smap">
+            <div class="ins-saxis" aria-hidden="true"><span></span>{{ ins.direction }}<span class="ins-saxis__scale"><span>{{ 'insights.skills.axis.faster'|trans }}</span><span>{{ 'insights.skills.axis.slower'|trans }}</span></span><span class="ins-saxis__n">{{ 'insights.skills.axis.results'|trans }}</span><span></span></div>
             {% for group in map.groups %}
                 <div class="ins-sgroup{{ group.preview ? ' is-preview' }}">
                     <h3 class="ins-sgroup__title">
@@ -47,6 +46,14 @@
                         {% set open = this.drill == id %}
                         {% set verdict = group.preview and stats.verdict.value in ['strength', 'weak_spot'] ? 'about_usual' : stats.verdict.value %}
                         {% set label = this.segmentLabel(segment) %}
+                        {% set verdict_name = ('insights.verdict.' ~ verdict)|trans %}
+                        {# How far from your usual, in words without a sign: "−6 % · Strength" would sound like a loss. Every row that is
+                           sure has it, "About usual" too, and on every screen (InsightsComponentTest) #}
+                        {% set size = null %}
+                        {% if stats.effect is not null and verdict != 'not_sure_yet' %}
+                            {% set percent = (stats.effect|abs * 100)|round %}
+                            {% set size = {key: percent == 0 ? 'level' : (stats.effect < 0 ? 'faster' : 'slower'), percent: percent} %}
+                        {% endif %}
                         <button type="button" class="ins-srow{{ open ? ' is-open' }}"
                             aria-expanded="{{ open ? 'true' : 'false' }}"
                             data-action="live#action" data-live-action-param="toggleDrill" data-live-segment-param="{{ id }}"
@@ -58,16 +65,23 @@
                                     {% set low = max(-range, min(range, (stats.low ?? stats.effect))) %}
                                     {% set high = max(-range, min(range, (stats.high ?? stats.effect))) %}
                                     {% set effect = max(-range, min(range, stats.effect)) %}
-                                    {# Faster (a negative effect) to the right, like the prototype #}
-                                    <span class="ins-strip__range" style="left: {{ ((range - high) / (2 * range) * 100)|round(1) }}%; width: {{ ((high - low) / (2 * range) * 100)|round(1) }}%"></span>
-                                    <span class="ins-strip__dot" style="left: {{ ((range - effect) / (2 * range) * 100)|round(1) }}%"></span>
+                                    {# Faster (a negative effect, less time) to the left #}
+                                    <span class="ins-strip__range" style="left: {{ ((low + range) / (2 * range) * 100)|round(1) }}%; width: {{ ((high - low) / (2 * range) * 100)|round(1) }}%"></span>
+                                    <span class="ins-strip__dot" style="left: {{ ((effect + range) / (2 * range) * 100)|round(1) }}%"></span>
                                 {% endif %}
                             </span>
-                            <span class="ins-srow__n">{{ stats.sampleSize }}</span>
+                            <span class="ins-srow__n d-none d-md-block">{{ stats.sampleSize }}</span>
                             <span class="ins-stag ins-stag--{{ verdict }}">
-                                {%- if stats.effect is not null and verdict != 'not_sure_yet' -%}
-                                    <span class="ins-stag__pct">{{ ins.signed_percent(-stats.effect) }} · </span>{% endif -%}
-                                {{ ('insights.verdict.' ~ verdict)|trans }}
+                                {%- if size is null -%}
+                                    {{ verdict_name }}
+                                {%- else -%}
+                                    <span class="d-none d-md-inline">{{ ('insights.pill.' ~ size.key)|trans({'%percent%': size.percent, '%verdict%': verdict_name}) }}</span><span class="d-md-none">{{ verdict_name }}</span>
+                                {%- endif -%}
+                            </span>
+                            {# A phone has no column for either: both stand on a line under the name #}
+                            <span class="ins-srow__facts facts-line facts-line--auto d-md-none">
+                                {%- if size is not null %}<span>{{ ('insights.size.' ~ size.key)|trans({'%percent%': size.percent}) }}</span> {% endif -%}
+                                <span>{{ 'insights.skills.row_results'|trans({'%count%': stats.sampleSize}) }}</span>
                             </span>
                         </button>
 
@@ -80,7 +94,7 @@
                                         {% set puzzle = this.puzzle(result.puzzleId) %}
                                         {{ include('insights/_result_row.html.twig', {
                                             puzzle: puzzle,
-                                            meta: ['insights.skills.pieces'|trans({'%count%': result.piecesCount}), result.manufacturerName, {text: result_date(result.solvedAt, null, 'compact'), wide: true}],
+                                            meta: ['insights.skills.pieces'|trans({'%count%': result.piecesCount}), result.manufacturerName, result_date(result.solvedAt, null, 'compact')],
                                             number: result.seconds|puzzlingTime,
                                             facts: [ins.versus(result.residual, 'usual')],
                                             position: loop.index,

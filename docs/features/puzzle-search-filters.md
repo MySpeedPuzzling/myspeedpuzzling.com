@@ -89,7 +89,8 @@ narrowed computer window gets 18 px, because half of its scrollbar lies over eac
 - **`_puzzle_item.html.twig`** (the list around it is `.row.puzzle-rows`): below `lg` a plain row with a line under it,
   from `lg` two columns of white cards, two side by side equally tall (`.puzzle-rows`, the library too). The picture and the name link the puzzle; in the apps the whole row does. The
   picture's link holds the discs (the apps lift a row's links above the stretched name link - the picture alone would cover them). Under the
-  name the second name and "Matched: …", behind the brand the code the search found it by, under the facts "Used at N
+  name the second name and "Matched: …", behind the brand the code the search found it by, under it the box whose name was found
+  ([multi-box](multi-box/README.md) "part 6"), under the facts "Used at N
   competitions". The loading placeholder has the same boxes.
 
 - **`_puzzle_library_item.html.twig`** (the same `.row.puzzle-rows`): the select checkbox over the picture's top left corner, under
@@ -131,7 +132,8 @@ narrowed computer window gets 18 px, because half of its scrollbar lies over eac
   (`puzzle/_row_mark_stream.html.twig`, class `puzzle-mark-<id>` - every list of the page at once).
 - **Text**: the name (500, at most 3 lines, the whole one in `title`), then "**500 pieces** · Brand", then one line of facts with
   our own icons (`own_icon`): the viewer's best solo time in coral ("You 48:20"), else the **usual solo time**
-  (`PuzzleOverview::$usualTimeSolo`, rounded: "55 min", "1 h 13"; nothing when there is only one solo time - that would
+  (`PuzzleOverview::$usualTimeSolo`, rounded: "55 min", "1 h 13", to the second only in the lists of the hardest and
+  easiest puzzles, which say above the rows what the two numbers are; nothing when there is only one solo time - that would
   be somebody's own), then how many times it was solved ("2,127×", nothing for 0). The words behind an icon are in
   `title` and for screen readers. A list that counts people says so in words, never with ×.
 

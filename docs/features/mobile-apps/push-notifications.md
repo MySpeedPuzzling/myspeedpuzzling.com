@@ -56,7 +56,10 @@ newsletters, anything promotional.
    for every phone - those are `Refused` (warning, a person looks).
 
 **Bursts**: a per-player limiter (`push_per_player`, 20 per 10 min, sliding window) drops the rest - the bell still has
-them. Pushes collapse per thread: a conversation's messages replace each other on the lock screen (APNs
+them. Several notifications of one kind for one player in one save (somebody lends them a hundred puzzles) are one job, which stops
+once the limit is used up: the same first twenty pushes, without a hundred jobs in front of the sign-in e-mails. The job writes its
+`sent_push` rows and its `DeliverPush` messages in one transaction, so a worker that dies in the middle has sent nothing; one that
+dies after the commit leaves the job to come again, and rows of it pushed already (`SentPushRepository::isAnyPushed()`) end it. Pushes collapse per thread: a conversation's messages replace each other on the lock screen (APNs
 `apns-collapse-id` + `thread-id`, FCM `tag`), followed-player times share one slot.
 
 **Logging**: never a token. Logs carry the device id (our uuid), platform and the provider's reason. Failed deliveries
@@ -74,6 +77,27 @@ are `info` (routine: uninstalled apps); a configuration error (403 from APNs, 40
   the message and breadcrumbs.
 - Guarded by `PushTokensNeverLoggedTest`: a real HttpClient against a real local server (`php -S`) with a real
   Monolog logger - and a control case showing a client with the framework logger *does* log the token.
+
+## The number on the icon (iPhone, Jan 2026-12-28)
+
+Every push to an iPhone says how much is waiting: `aps.badge` = unread messages + news about the player, the same two
+counts as in the app's bar (`GetConversations::countUnreadForPlayer()`, the bell's `aboutYou`; `/native/unread-counts`).
+Never the times of people one follows: they are the bell's dot.
+
+- **Counted when the push goes out** (`IconNumber`, called by `DeliverPushHandler`): after the message is saved, so it is in the
+  number, and again on every retry. Nothing rides in the queued `DeliverPush`. A worker has no viewer, so the bell is
+  asked with the reader's own blocks (`bellForReader()`). 0 is sent too: it takes the number away.
+- **Only to an app that can take the number away again**: the phone's stored `appVersion` is 1.4.0 or higher
+  (`IconNumber::FIRST_APP_VERSION`, `version_compare`, so 1.10 is newer than 1.4). An older app would keep the number for
+  ever, and nobody could clear it but the next push. A version that is not plain numbers is unknown and gets none. After an
+  update the phone registers again on its first page (the version is part of what the page remembers of the registration), so
+  the number starts there.
+- The app sets it as well whenever it learns new counts, and to 0 on sign-out (its component `icon-number`, a name without
+  messages).
+- **Known and accepted**: who reads on the computer keeps the old number on the phone until the next push or until the app is
+  opened.
+- **Android gets nothing**: the phone puts its own dot on the icon.
+- Tests: `IconNumberTest`; `PushNotificationsHandlersTest` pins the payload of an older app byte by byte.
 
 ## Opens (AI-93, 2026-12-12)
 
@@ -244,6 +268,17 @@ registration exactly like the card) and **Not now**.
 - Turbo never caches the page with the sheet open (`turbo:before-cache` closes it at once).
 - Texts: `native_app.push.ask.*`, 6 locales. Tests: `PushSoftAskTest` (markup only for push apps, only at the
   moments; the followed switch), `PushSoftAskScriptTest` (the 30-day rule). Server/web only - **no new app build**.
+
+## The number on the iPhone's icon (Jan's pick, 2026-12-28, from 1.4.0)
+
+Unread messages plus news about you, the two counts of the top bar - never the times of people you follow.
+
+- The server adds `aps.badge` to every push for an iPhone whose stored app version is 1.4.0 or higher. Older versions cannot
+  take a number away again, so they never get one.
+- The app (`IconNumber.swift`) sets it at every report of the counts, also an unchanged one (a push may have changed the
+  icon meanwhile), and to 0 as soon as a page says signed out. Component `icon-number`, only a name.
+- Known: who reads on the computer keeps the old number on the phone until the next push or until the app is opened.
+- Whoever said no to notifications gets no number and no new question. Android: the phone puts its own dot on the icon.
 
 ## Delivery providers (no SDK on the server, no bundle)
 

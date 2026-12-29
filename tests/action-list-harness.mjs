@@ -13,17 +13,25 @@ const PAGE = `<div id="row"><a href="/result" id="under">Result</a><div class="d
         <li id="gap"><hr class="dropdown-divider"></li>
         <li><button class="dropdown-item" id="delete">Delete</button></li>
     </ul></div></div>
-    <div class="dropdown"><button id="other" data-bs-toggle="dropdown">Language</button><ul class="dropdown-menu"><li><a class="dropdown-item" href="#cs">Čeština</a></li></ul></div>`;
+    <div class="dropdown"><button id="other" data-bs-toggle="dropdown">Language</button><ul class="dropdown-menu"><li><a class="dropdown-item" href="#cs">Čeština</a></li></ul></div>
+    <div id="long-list">${['p1', 'p2'].map((id) => `<div data-puzzle-id="${id}"><a class="puzzle-row-name" href="/puzzle/${id}">Puzzle ${id}</a><div class="puzzle-row-meta">500&nbsp;pieces · Brand</div>
+        <div class="dropdown"><a id="dots-${id}" role="button" href="/puzzle/${id}" data-bs-toggle="dropdown" aria-expanded="false">…</a>
+        <ul class="dropdown-menu action-list" data-lines="0|1" data-item="i-${id}" data-no-picture><div class="puzzle-dropdown-actions-${id}" style="display: contents;"></div></ul></div></div>`).join('')}</div>
+    <template id="row-menu-lines" data-close="Close"><li><a class="dropdown-item" href="/copy/00000000-0000-7000-8000-0000000000a2">Your copy</a></li><li><a class="dropdown-item" href="/add/00000000-0000-7000-8000-0000000000a1">Add</a></li></template>`;
 
 const { window } = new JSDOM(PAGE, { url: 'https://msp.test/', pretendToBeVisual: true });
 const phone = Object.assign(new window.EventTarget(), { matches: true });
 window.matchMedia = (query) => (query.includes('575.98') ? phone : Object.assign(new window.EventTarget(), { matches: false }));
 
-for (const name of ['document', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent', 'DOMParser', 'getComputedStyle', 'MutationObserver', 'ShadowRoot', 'SVGElement', 'AbortController']) {
+for (const name of ['document', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent', 'NodeFilter', 'DOMParser', 'getComputedStyle', 'MutationObserver', 'ShadowRoot', 'SVGElement', 'AbortController']) {
     globalThis[name] = window[name];
 }
 
 globalThis.window = window;
+// The frames of a page nothing holds up, unless a scenario lets them come late
+let framesAfter = 0;
+globalThis.requestAnimationFrame = (callback) => setTimeout(callback, framesAfter);
+globalThis.cancelAnimationFrame = (frame) => clearTimeout(frame);
 const popovers = (on) => {
     for (const name of ['showPopover', 'hidePopover']) {
         if (on) {
@@ -39,6 +47,7 @@ Object.defineProperty(window.HTMLElement.prototype, 'popover', { set(value) { th
 window.HTMLElement.prototype.getClientRects = () => [{}];
 
 const { installActionLists, CLOSING_MS } = await import('../assets/action_list.js');
+const { LATEST_MS } = await import('../assets/after_closing.js');
 installActionLists(require('bootstrap').Dropdown);
 
 const $ = (selector) => window.document.querySelector(selector);
@@ -50,6 +59,8 @@ const tap = (element) => {
     click(element);
 };
 const key = (name, target = window.document.activeElement) => target.dispatchEvent(new window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+// false: the browser follows no link
+const tapped = (selector) => click($(selector));
 const heard = [];
 $('#row').addEventListener('click', (event) => heard.push(event.target.id || event.target.className || event.target.tagName));
 $('#under').addEventListener('click', (event) => event.preventDefault());
@@ -185,6 +196,72 @@ const scenarios = {
         delete list.clientHeight;
         delete list.scrollHeight;
         delete list.offsetHeight;
+    },
+    async 'a phone that draws late still shows it go down, and one that draws nothing does not keep it'() {
+        framesAfter = 300;
+        tap($('#dots'));
+        tap($('#dots'));
+        await wait(framesAfter + CLOSING_MS - 100);
+        const lateFrame = $('.action-list-shade') !== null;
+        await wait(200);
+        const afterIt = $('.action-list-shade');
+
+        framesAfter = 60_000;
+        tap($('#dots'));
+        tap($('#dots'));
+        await wait(LATEST_MS + 100);
+        const never = $('.action-list-shade');
+        assert.deepEqual([lateFrame, afterIt, never], [true, null, null]);
+
+        window.document.body.classList.add('links-as-before');
+        tap($('#dots'));
+        tap($('#dots'));
+        const goes = $('.action-list-shade') !== null;
+        await wait(CLOSING_MS + 50);
+        const online = $('.action-list-shade');
+        window.document.body.classList.remove('links-as-before');
+        framesAfter = 0;
+        assert.deepEqual([goes, online], [true, null], 'the pages of online events count from the tap, as before');
+    },
+    async 'in a long list the lines come when it opens, a link that is a button'() {
+        const lines = (id) => [...window.document.querySelectorAll(`[data-puzzle-id="${id}"] .dropdown-item`)].map((line) => line.getAttribute('href'));
+        assert.deepEqual(lines('p1'), []);
+
+        // Space presses it, and nobody follows the link
+        $('#dots-p1').focus();
+        assert.equal(key(' '), false);
+        assert.equal($('#dots-p1').getAttribute('aria-expanded'), 'true');
+        assert.deepEqual(lines('p1'), ['/copy/i-p1', '/add/p1']);
+        assert.equal(window.document.activeElement.getAttribute('href'), '/copy/i-p1', 'the first line, as in every list');
+        assert.equal($('[data-puzzle-id="p1"] .action-list-name').textContent, 'Puzzle p1500 pieces · Brand');
+        key('Escape');
+        await wait(CLOSING_MS + 50);
+
+        // The second time they are there already
+        assert.equal(tapped('#dots-p1'), false);
+        assert.deepEqual(lines('p1'), ['/copy/i-p1', '/add/p1']);
+        tap($('#dots-p1'));
+        await wait(CLOSING_MS + 50);
+
+        // A finger held on it: not the browser's menu for links, a mouse has it
+        const held = (pointerType) => $('#dots-p2').dispatchEvent(Object.assign(new window.Event('contextmenu', { bubbles: true, cancelable: true }), { pointerType }));
+        assert.deepEqual([held('touch'), held('mouse')], [false, true]);
+
+        // A line the page does not have: no list with something missing, the link is followed
+        const list2 = $('[data-puzzle-id="p2"] .action-list');
+        $('#dots-p2').setAttribute('href', '#puzzle-p2');
+        list2.dataset.lines = '0|7';
+        tap($('#dots-p2'));
+        assert.deepEqual([list2.classList.contains('show'), lines('p2'), window.location.hash], [false, [], '#puzzle-p2']);
+        list2.dataset.lines = '0|1';
+
+        // An answer came first: its lines are the newer ones
+        $('.puzzle-dropdown-actions-p2').innerHTML = '<li><a class="dropdown-item" href="/move/p2">Move</a></li>';
+        $('#dots-p2').focus();
+        key('ArrowDown');
+        assert.deepEqual(lines('p2'), ['/copy/i-p2', '/move/p2']);
+        assert.equal(window.document.activeElement.getAttribute('href'), '/copy/i-p2');
+        key('Escape');
     },
     async 'other menus are left alone'() {
         tap($('#other'));

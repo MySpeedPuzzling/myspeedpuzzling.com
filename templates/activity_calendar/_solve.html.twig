@@ -8,10 +8,12 @@
       colours    {solo, duo, team}: the dots of the legend under the grid
       viewer     null|string, the viewer's player id: whoever may edit the result has the pencil
       with_date  bool, optional: the day it was solved - the list of a day does not say it again
+      card_lines null|PuzzleCardLines of the VIEWER's times on the puzzle: its picture and its name open its card
 #}
 {% set people_count = solve.players is null ? 1 : solve.players|length + solve.anonymousCount %}
 {% set category = people_count == 1 ? 'solo' : (people_count == 2 ? 'duo' : 'team') %}
 {% set puzzle_url = puzzle_path_from_result(solve.puzzleId, solve.players is null ? 1 : solve.players|length) %}
+{% set opens_card = puzzle_card(solve.puzzleId, solve.puzzleName, solve.piecesCount, solve.manufacturerName, lines: card_lines|default(null)) %}
 <li data-controller="row-link" data-action="click->row-link#open">
     <div class="puzzle-row puzzle-row-small">
         {{ include('puzzle/_row_picture.html.twig', {
@@ -19,10 +21,10 @@
             statuses: null,
             with_difficulty: tiers is not null,
             tier: tiers[solve.puzzleId] ?? null,
-            small: true, position: position, href: puzzle_url,
+            small: true, position: position, href: puzzle_url, opens_card: opens_card,
         }, with_context = false) }}
         <div class="puzzle-row-body">
-            <a class="puzzle-row-name" href="{{ puzzle_url }}" title="{{ solve.puzzleName }}">{{ solve.puzzleName }}</a>
+            <a class="puzzle-row-name" href="{{ puzzle_url }}"{{ opens_card|raw }} title="{{ solve.puzzleName }}">{{ solve.puzzleName }}</a>
             <div class="puzzle-row-meta facts-line facts-line--auto">
                 <span class="puzzle-row-pieces">{{ 'pieces_count'|trans({'%count%': solve.piecesCount})|raw }}</span>
                 <span>{{ solve.manufacturerName }}</span>

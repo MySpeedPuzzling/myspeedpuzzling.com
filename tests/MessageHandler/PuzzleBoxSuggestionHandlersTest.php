@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Message\EscalateModerationItem;
 use SpeedPuzzling\Web\Message\SubmitPuzzleMergeRequest;
 use SpeedPuzzling\Web\Message\SuggestPuzzleBox;
 use SpeedPuzzling\Web\Query\GetPuzzleBoxSuggestions;
+use SpeedPuzzling\Web\Results\PuzzleBoxCard;
 use SpeedPuzzling\Web\Results\PuzzleBoxDetectionSummary;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -27,6 +28,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\EscalationSubject;
 use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
 use SpeedPuzzling\Web\Value\PuzzleBoxSuggestionStatus;
+use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
@@ -115,6 +117,41 @@ final class PuzzleBoxSuggestionHandlersTest extends KernelTestCase
         $this->database->executeStatement("UPDATE puzzle SET ean = '4005556174904, 4005556147373' WHERE id = :id", ['id' => self::C]);
         $this->detect();
         self::assertSame(['other_barcodes'], $cards());
+
+        // The sentence stands only while it is true: C has now the same two barcodes as B
+        $reason = 'Each has a barcode of its own next to the shared one';
+        $reasons = fn (): array => $this->cards->pending()[0]->reasons();
+        self::assertSame([$reason], $reasons());
+        $this->database->executeStatement("UPDATE puzzle SET ean = '4005556174904, 4005556148172' WHERE id = :id", ['id' => self::C]);
+        self::assertSame([], $reasons());
+    }
+
+    public function testPuzzlesWithTheSameTwoBarcodesHaveNoneOfTheirOwn(): void
+    {
+        $this->sameCode('4005556174904, 4005556148172', self::A, self::B);
+
+        self::assertSame(0, $this->detect()->newCards);
+    }
+
+    public function testWhatTheNamesAndThePhotoSaidIsSaidOnlyWhileTheyStillSayIt(): void
+    {
+        $this->sameCode('4005556174904', self::A, self::B);
+        $this->sameCode('4005556174911', self::C, self::D);
+        $this->database->executeStatement("UPDATE puzzle SET name = 'Evening 2 of 4' WHERE id = :id", ['id' => self::A]);
+        $this->database->executeStatement("UPDATE puzzle SET image = 'box-front.jpg' WHERE id = :id", ['id' => self::C]);
+        $now = TestClock::SQL_NOW;
+        $this->database->executeStatement(<<<SQL
+INSERT INTO puzzle_image_analysis (id, puzzle_id, analyzer, analyzer_version, image_fingerprint, result, received_at)
+VALUES (:id, :puzzle, 'box_text', '1.0.0', :fingerprint, '{"multiPack": {"count": 2, "pieces": 500}}', {$now})
+ON CONFLICT (analyzer, puzzle_id) DO UPDATE SET image_fingerprint = EXCLUDED.image_fingerprint, result = EXCLUDED.result
+SQL, ['id' => Uuid::uuid7()->toString(), 'puzzle' => self::C, 'fingerprint' => PuzzleImageFingerprint::of('box-front.jpg')]);
+        self::assertSame(2, $this->detect()->newCards);
+        $reasons = fn (): array => array_merge(...array_map(static fn (PuzzleBoxCard $card): array => $card->reasons(), $this->cards->pending()));
+        self::assertEqualsCanonicalizing(['The names say there are more in the box', 'The photo of the box says there are more inside'], $reasons());
+
+        $this->database->executeStatement("UPDATE puzzle SET name = 'Evening' WHERE id = :id", ['id' => self::A]);
+        $this->database->executeStatement("UPDATE puzzle SET image = 'another-picture.jpg' WHERE id = :id", ['id' => self::C]);
+        self::assertSame([], $reasons());
     }
 
     public function testPuzzlesLeftOutOfTheBoxAreACardOfTheirOwn(): void

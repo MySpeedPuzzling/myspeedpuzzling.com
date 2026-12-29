@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\EventRounds;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardResume;
 use SpeedPuzzling\Web\Services\EventWizard\GetReady\EventGetReadyChecklist;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineEventHostCards;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -34,6 +35,7 @@ final class ManageCompetitionController extends AbstractController
         private readonly EventGetReadyChecklist $getReadyChecklist,
         private readonly EventWizardResume $eventWizardResume,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        private readonly OnlineEventHostCards $onlineEventHostCards,
     ) {
     }
 
@@ -64,11 +66,16 @@ final class ManageCompetitionController extends AbstractController
         $session = $getReady !== null ? $request->getSession() : null;
         $justPublished = $session instanceof FlashBagAwareSessionInterface && $session->getFlashBag()->get(EventGetReadyChecklist::PUBLISHED_FLASH) !== [];
 
+        $now = LeagueNightsNow::of($rounds);
+        $setup = $this->getEventSetupFacts->of($competitionId);
+        $hostCards = $this->onlineEventHostCards->of($competition, $rounds, $now, $setup, over: $getReady === null, wizardGoesOn: $wizardContinue);
+
         return $this->render('event_manage/overview.html.twig', [
             'competition' => $competition,
             'rounds' => $rounds,
-            'now' => LeagueNightsNow::of($rounds),
-            'setup' => $this->getEventSetupFacts->of($competitionId),
+            'now' => $now,
+            'setup' => $setup,
+            'host_cards' => $hostCards,
             'get_ready' => $getReady,
             'get_ready_published' => $justPublished,
             'wizard_continue' => $wizardContinue,

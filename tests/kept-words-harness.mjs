@@ -41,6 +41,7 @@ const { Application } = await import('@hotwired/stimulus');
 const { default: KeptWords } = await import('../assets/controllers/kept_words_controller.js');
 const { default: ResultComments } = await import('../assets/controllers/result_comments_controller.js');
 const { default: FeedbackScreenshots } = await import('../assets/controllers/feedback_screenshots_controller.js');
+const { default: PuzzleQaForm } = await import('../assets/controllers/puzzle_qa_form_controller.js');
 const { installKeptWords } = await import('../assets/kept_words.js');
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
@@ -76,6 +77,8 @@ async function open(body, { viewer = null } = {}) {
     installKeptWords();
     application = new Application(window.document.documentElement);
     application.handleError = (error) => { throw error; };
+    // Before the words are back, as on a page: its counter hears of them by the event only
+    application.register('puzzle-qa-form', PuzzleQaForm);
     application.register('kept-words', KeptWords);
     application.register('result-comments', ResultComments);
     application.register('feedback-screenshots', FeedbackScreenshots);
@@ -216,6 +219,24 @@ facts.otherChat = words();
 await open(chat('ada', 'chat-1'));
 facts.sameChat = words();
 
+// A first message that was refused, the two have a conversation: the words go on in that one. They cannot be sent
+// again, so they stand there without a form and read-only (_first_message_refused_body.html.twig)
+const refusedAt = (text) => `<div class="field"><textarea id="message" readonly data-controller="kept-words" data-kept-words-player-value="ada" data-kept-words-place-value="chat-1" data-kept-words-refused-at-value="first-bob">${text}</textarea></div>`;
+await fresh(chat('ada', 'first-bob'));
+type('Is it complete?');
+await open(refusedAt('Is it complete?'));
+facts.refusedForm = words();
+// As Turbo keeps the page for Back
+const leftPage = window.document.body.innerHTML;
+await open(chat('ada', 'chat-1'));
+facts.goesOnThere = words();
+send(true);
+await open(leftPage);
+await open(chat('ada', 'chat-1'));
+facts.backAfterSending = words();
+await open(chat('ada', 'first-bob'));
+facts.firstPlace = words();
+
 const draft = () => ({ words: words(), page: $('[name="feedback_form[url]"]').value, again: !$('#again').hidden });
 const pick = async () => {
     Object.defineProperty($('input[type=file]'), 'files', { value: [new File(['x'], 'shot.png', { type: 'image/png' })], configurable: true, writable: true });
@@ -256,6 +277,21 @@ await fresh();
 full = true;
 type('No room');
 facts.noStorage = look();
+
+// A question about a puzzle (puzzle_qa/_form_body.html.twig): its counter knows the words that came back
+const question = (player, puzzle) => `<form method="post" action="/en/puzzle/${puzzle}/questions/ask" data-controller="puzzle-qa-form" data-puzzle-qa-form-max-value="20">
+    <textarea name="text" data-controller="kept-words" data-kept-words-player-value="${player}" data-kept-words-place-value="qa-question-${puzzle}" data-puzzle-qa-form-target="field"
+        data-action="input->puzzle-qa-form#update kept-words:back->puzzle-qa-form#update"></textarea><div id="counter" data-puzzle-qa-form-target="counter"></div></form>`;
+const asked = () => ({ words: words(), counter: $('#counter').textContent });
+await fresh(question('ada', 'p1'));
+type('Is the sky all one?');
+await open(question('ada', 'p1'));
+facts.question = asked();
+await open(question('ada', 'p2'));
+facts.questionOtherPuzzle = asked();
+cookie = 'msp_signed_out=1800000000';
+await open('<p>signed out</p>');
+facts.questionSignedOut = stored.size;
 
 console.log(JSON.stringify(facts));
 process.exit(0);

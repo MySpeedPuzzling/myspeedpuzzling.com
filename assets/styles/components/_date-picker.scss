@@ -64,9 +64,6 @@ $picker-ground: darken($gray-100, 1%) !default;
   &.flatpickr-disabled {
     color: word-darken($pale-old, 6%) !important;
   }
-  &.nextMonthDay {
-    color: word-darken($pale, 5%);
-  }
   &.inRange {
     border-color: $picker-ground !important;
     background-color: $picker-ground !important;
@@ -79,6 +76,11 @@ $picker-ground: darken($gray-100, 1%) !default;
     border-color: $primary !important;
     background-color: $primary !important;
   }
+}
+// A day of the month before or after that can be chosen is a word like any other; only what cannot be chosen is pale.
+// Through the calendar, because flatpickr's own sheet comes after this one (datepicker_controller.js).
+.flatpickr-calendar .flatpickr-day:is(.prevMonthDay, .nextMonthDay):not(.flatpickr-disabled, .notAllowed, .selected, .startRange, .endRange, .today) {
+  color: $text-soft;
 }
 .flatpickr-day.selected.endRange,
 .flatpickr-day.startRange.endRange,

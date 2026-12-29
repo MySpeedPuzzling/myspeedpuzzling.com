@@ -21,6 +21,15 @@ class EmptyPageTest {
     }
 
     @Test
+    fun theDarkLooksGroundAloneIsEmptyToo() {
+        val ground = EmptyPage.DARK_GROUND
+        fun dark(vararg other: Int) = IntArray(EmptyPage.WIDTH * EmptyPage.HEIGHT) { other.getOrElse(it) { ground } }
+        assertTrue(EmptyPage.isEmpty(dark()))
+        assertFalse("a card", EmptyPage.isEmpty(dark(ground, 0xFF1C243A.toInt())))
+        assertFalse("another dark colour", EmptyPage.isEmpty(IntArray(8) { 0xFF1C243A.toInt() }))
+    }
+
+    @Test
     fun onlyAPageWithNothingInsideIsLoadedAgain() {
         assertTrue(EmptyPage.Facts(true, text = 0, elements = 0, readyState = "complete").nothingInside)
         // There but not painted: it may hold what the player typed, or a photo being sent

@@ -1,10 +1,12 @@
 import { Controller } from '@hotwired/stimulus';
+import { afterClosing } from '../after_closing.js';
+import { giveFocus } from '../give_focus.js';
 import { SheetPull, SLIDE_MS, isPageAsBefore, isStill, settleHeight, sheetHandle } from '../sheet_pull.js';
 
 /**
  * The player's card (docs/features/players-page/README.md "The player card") and the puzzle's (docs/features/puzzle-card.md
- * "The tap"). Sits once on <body>; a tap on an element with `data-player-card` or `data-opens-puzzle-card` (its address; only the
- * Twig functions player_card() and puzzle_card() write it) opens that card instead of following the link to the page.
+ * "The tap"). Sits once on <body>; a tap on an element with the attribute of one of the KINDS (its address; only Twig functions -
+ * player_card(), puzzle_card() … - write it) opens that card instead of following the link to the page.
  * One listener for the whole page: rows a Live Component draws again need nothing.
  *   - from 576 px up a popover next to the person or the puzzle's name, kept inside the viewport,
  *   - below that a full-width bottom sheet over a scrim.
@@ -20,11 +22,14 @@ import { SheetPull, SLIDE_MS, isPageAsBefore, isStill, settleHeight, sheetHandle
 // `name`: the id of the card's heading; `waiting`: the <template> of what stands in the card until it is there
 const PLAYER = { attribute: 'data-player-card', frame: 'player-card', name: 'players-card-name', waiting: 'player-card-waiting' };
 const PUZZLE = { attribute: 'data-opens-puzzle-card', frame: 'puzzle-card', name: 'puzzle-card-name', waiting: 'puzzle-card-waiting' };
-const KINDS = [PLAYER, PUZZLE];
+// The line under a profile's tabs (docs/features/player-header.md): the details of the tier or the place, under what was tapped
+const STANDING = { attribute: 'data-standing-card', frame: 'player-card', name: 'players-card-name', waiting: 'standing-card-waiting' };
+const KINDS = [PLAYER, PUZZLE, STANDING];
 const OPENS = KINDS.map(({ attribute }) => `[${attribute}]`).join(', ');
 // One puzzle's row: its picture and its name open the same card, which stands beside the name
-const ROW = '.puzzle-row, .result-row';
-const ROW_NAME = '.puzzle-row-name, .ps-puzzle-name';
+// - the nearest one: a card of Home's feed may hold the rows of an opened group and a busy player's covers (no name: beside the cover)
+const ROW = '.puzzle-row, .result-row, .times-row, .cmp-puzzle, .hf-compact, .hf-thumb, .hf-card, .community-today-solve';
+const ROW_NAME = '.puzzle-row-name, .ps-puzzle-name, .times-puzzle-name, .cmp-puzzle__name, .hf-compact-puzzle, .hf-puzzle-name, .hf-card .name-link, .community-today-puzzle';
 // From this many letters on the name on the card is a size smaller (templates/puzzle/_card.html.twig)
 const LONG_NAME = 33;
 // The big picture (photo_viewer_controller.js) lies over the card: a tap or a key there is its own
@@ -48,8 +53,6 @@ const NO_PICTURE = '/placeholder-puzzle.jpg';
 const NO_PUZZLE = '00000000-0000-0000-0000-000000000000';
 // The row whose card is open (_puzzle-card.scss: seen where the card is a popover beside it)
 const ROW_IS_OPEN = 'is-on-its-card';
-// Has the focus after a tap or a click: no ring, that is for the keyboard (players/_card.scss)
-const TAPPED = 'is-tapped';
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export default class extends Controller {
@@ -67,7 +70,6 @@ export default class extends Controller {
         this.pull = null;
         this.leaving = null;
         this.row = null;
-        this.byKeyboard = false;
         this.media = window.matchMedia(POPOVER_MEDIA);
 
         this.onTap = this.onTap.bind(this);
@@ -79,20 +81,14 @@ export default class extends Controller {
         this.onFrameLoad = this.onFrameLoad.bind(this);
         this.onFrameMissing = this.onFrameMissing.bind(this);
         this.onViewerClosed = this.onViewerClosed.bind(this);
-        this.onInput = (event) => { this.byKeyboard = event.type === 'keydown'; };
 
         // Back may bring a copy of the page that was taken with a card open
         this.element.querySelectorAll(':scope > .players-card-layer').forEach((layer) => layer.remove());
         this.element.addEventListener('click', this.onTap);
-        // Before anybody else hears it: the big picture keeps its Escape to itself
-        window.addEventListener('keydown', this.onInput, true);
-        window.addEventListener('pointerdown', this.onInput, true);
     }
 
     disconnect() {
         this.element.removeEventListener('click', this.onTap);
-        window.removeEventListener('keydown', this.onInput, true);
-        window.removeEventListener('pointerdown', this.onInput, true);
         this.close({ restoreFocus: false, slides: false });
         this.layer?.remove();
         this.layer = null;
@@ -198,7 +194,7 @@ export default class extends Controller {
     fillFromTheRow(anchor) {
         const part = (name) => this.frame.querySelector(`[data-waiting-${name}]`);
         const { cardName, cardFacts, cardBox } = anchor.dataset;
-        const picture = anchor.closest(ROW)?.querySelector(`[${PUZZLE.attribute}] img`);
+        const picture = this.pictureBeside(anchor);
         const box = part('box');
 
         part('name').textContent = cardName;
@@ -236,30 +232,15 @@ export default class extends Controller {
         this.leavesInFull();
     }
 
+    // In what was tapped, else the row's: a link too, or lying under the name's link (puzzle/_row_compact.html.twig)
+    pictureBeside(anchor) {
+        return anchor.querySelector('img') ?? anchor.closest(ROW)?.querySelector(`[${PUZZLE.attribute}] img, .puzzle-row-picture img`);
+    }
+
     markRow(row) {
         this.row?.classList.remove(ROW_IS_OPEN);
         this.row = row;
         row?.classList.add(ROW_IS_OPEN);
-    }
-
-    // Focus given by the script: the browser draws a ring for it also after a tap
-    focusOn(element) {
-        if (element === null || element === undefined) {
-            return;
-        }
-
-        if (!this.byKeyboard) {
-            element.classList.add(TAPPED);
-            const seen = () => {
-                element.classList.remove(TAPPED);
-                element.removeEventListener('blur', seen);
-                element.removeEventListener('keydown', seen);
-            };
-            element.addEventListener('blur', seen);
-            element.addEventListener('keydown', seen);
-        }
-
-        element.focus({ preventScroll: true });
     }
 
     /** The row's link may name a tab of the puzzle's page (Pair, Team): so do the ways to it from the card */
@@ -303,7 +284,7 @@ export default class extends Controller {
         // Closed for everybody from here on; only the eyes still see it go
         if (goesDown) {
             this.layer.classList.add('is-leaving');
-            this.leaving = setTimeout(() => this.putAway(), SLIDE_MS);
+            this.leaving = afterClosing(() => this.putAway(), SLIDE_MS);
         } else {
             this.putAway();
         }
@@ -325,7 +306,7 @@ export default class extends Controller {
         this.openingEvent = null;
 
         if (restoreFocus) {
-            this.focusOn(anchor);
+            giveFocus(anchor);
         }
 
         document.dispatchEvent(new CustomEvent(CHANGED_EVENT));
@@ -333,7 +314,7 @@ export default class extends Controller {
 
     putAway() {
         const wasLeaving = this.leaving !== null;
-        clearTimeout(this.leaving);
+        this.leaving?.();
         this.leaving = null;
         this.layer.hidden = true;
         this.layer.classList.remove('is-leaving');
@@ -393,6 +374,7 @@ export default class extends Controller {
         this.pull = new SheetPull(dialog, {
             active: () => this.isOpen() && this.isSheet(),
             close: () => this.close({ slides: true }),
+            dim: () => scrim,
         });
     }
 
@@ -453,13 +435,15 @@ export default class extends Controller {
         const fitsRight = (left) => left + width <= viewportWidth - EDGE;
         const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 
+        // The line on a profile: beside the tapped part it would lie over the others
+        const standsUnder = this.kind === STANDING;
         let left = anchor.left + Math.min(anchor.width, NAME_WIDTH) + GAP;
         let top = anchor.top - 2 * GAP;
 
-        if (!fitsRight(left)) {
+        if (standsUnder || !fitsRight(left)) {
             left = anchor.left - width - GAP;
 
-            if (left < EDGE) {
+            if (standsUnder || left < EDGE) {
                 // No room on either side: under the person, or over them when that is where the room is
                 left = anchor.left;
                 top = anchor.bottom + GAP;
@@ -539,7 +523,7 @@ export default class extends Controller {
         // Into the card once it has its name; after Favorite / Compare the pressed button is gone - stay in the card
         if (this.focusOnLoad || !this.dialog.contains(document.activeElement)) {
             this.focusOnLoad = false;
-            this.dialog.focus({ preventScroll: true });
+            giveFocus(this.dialog);
         }
     }
 
@@ -617,7 +601,7 @@ export default class extends Controller {
     // The big picture is closed: back to the one on the card
     onViewerClosed(event) {
         if (this.isOpen()) {
-            this.focusOn(event.target.querySelector('a[data-photo-viewer-target="item"]'));
+            giveFocus(event.target.querySelector('a[data-photo-viewer-target="item"]'));
         }
     }
 

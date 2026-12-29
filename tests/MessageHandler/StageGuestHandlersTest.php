@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Message\AnswerStageInvite;
 use SpeedPuzzling\Web\Message\AskToSpeak;
 use SpeedPuzzling\Web\Message\AskToStage;
 use SpeedPuzzling\Web\Message\AllowLiveVideoVoice;
+use SpeedPuzzling\Web\Message\ChangeLoungeOpens;
 use SpeedPuzzling\Web\Message\ChangeOnlineLounge;
 use SpeedPuzzling\Web\Message\EndStageGuest;
 use SpeedPuzzling\Web\Message\ShowLoungeCamera;
@@ -43,6 +44,7 @@ use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\LoungeDay;
+use SpeedPuzzling\Web\Value\LoungeOpens;
 use SpeedPuzzling\Web\Value\OnlineModerationActionType;
 use SpeedPuzzling\Web\Value\OnlineVideoConnection;
 use SpeedPuzzling\Web\Value\StageKind;
@@ -92,7 +94,7 @@ final class StageGuestHandlersTest extends KernelTestCase
         $this->clock = self::getContainer()->get(ClockInterface::class);
 
         $this->connection->executeStatement(
-            "UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id",
+            "UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 11:30:00', stopwatch_stopped_at = '2026-10-14 11:40:00' WHERE id = :id",
             ['id' => self::ROUND],
         );
         // A published event: a draft's stage is its team's alone (StageDraftTeam - ApiStageControllerTest has that case)
@@ -210,6 +212,28 @@ final class StageGuestHandlersTest extends KernelTestCase
         $this->dispatch(new EndStageGuest(self::COMPETITION, $this->day->scope, $invite->id->toString(), self::HOST));
         self::assertSame([], $this->shown());
         self::assertSame(0, $this->voicesOf(self::OLIVIA));
+    }
+
+    /**
+     * Neither is "The lounge opens" the Stage's: with no lounge at all the guest is still heard there, and somebody whom the
+     * lounge would not let in before they finish may be asked up
+     */
+    public function testAnEventWithoutALoungeHasItsStage(): void
+    {
+        $this->answer($this->ask(self::OLIVIA), self::OLIVIA, StageGuestAnswer::Join);
+
+        foreach ([LoungeOpens::Finished, LoungeOpens::Nobody] as $opens) {
+            $this->dispatch(new ChangeLoungeOpens(self::COMPETITION, $opens));
+            self::assertSame(1, $this->voicesOf(self::OLIVIA), $opens->value);
+            self::assertSame([self::OLIVIA], $this->shown(), $opens->value);
+        }
+
+        $day = self::getContainer()->get(LoungeDays::class)->ofScope(self::COMPETITION, $this->day->scope);
+        self::assertNotNull($day);
+        self::assertFalse($day->isOpenAt($this->clock->now()));
+        $this->day = $day;
+        $this->answer($this->ask(self::ARTHUR), self::ARTHUR, StageGuestAnswer::Join);
+        self::assertSame([self::OLIVIA, self::ARTHUR], $this->shown());
     }
 
     public function testAHostsThankYouTakesTheGuestOff(): void

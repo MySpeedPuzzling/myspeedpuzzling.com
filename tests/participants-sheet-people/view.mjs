@@ -898,6 +898,31 @@ export default function (test) {
         assert.ok(JSON.stringify(view.cell('p-jo', 'name')).includes('sheet-badge-waitlist'));
     });
 
+    test('people choose their rounds: a payment marked without a round selected says that it is of every round', async () => {
+        const state = smallState({ competition: { id: 'c1', name: 'Open', isOnline: false, registrationManaged: true, registrationByRound: true, capacity: null } });
+        const place = { round: 'r-solo', status: 'reserved', registeredAt: null, paidAt: null, checkedInAt: null, waitlistPosition: null };
+        state.people = state.people.map((row) => ({ ...row, registration: { status: 'reserved', registeredAt: null, paidAt: null, checkedInAt: null, rounds: [place] } }));
+        const { view } = await setup({ state });
+        const said = async () => {
+            view.openRegistrationMenu('p-jo', null);
+            const menu = document.querySelector('.sheet-cell-menu [role="menuitem"]').textContent;
+            view.closeMenu(false);
+            view.setSelected(['p-jo'], true);
+            view.bulkElement.querySelector('[data-bulk="markPaid"]').click();
+            await tick();
+            const dialog = openDialog('dialog.sheet-run');
+            const text = dialog.textContent;
+            dialog.querySelector('[data-run-cancel]').click();
+            await tick();
+
+            return [menu, text].map((shown) => shown.includes('reg_every_round'));
+        };
+
+        assert.deepEqual(await said(), [true, true]);
+        view.setFilter('all', { roundFilter: 'in:r-solo' });
+        assert.deepEqual(await said(), [false, false], 'of the round selected');
+    });
+
     test('participant linking L4a: the row menu hands a person not linked their claim link - the QR in a dialog, a new link after a confirm', async () => {
         const { view, context, shown } = await setup();
         context.urls.claimLink = '/en/participants-sheet-api/c1/claim-link';

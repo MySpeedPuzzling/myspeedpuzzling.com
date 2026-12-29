@@ -92,8 +92,9 @@ readonly final class SeriesEditionScenario
 
     /**
      * @param null|string $day Y-m-d - the edition is dated that one day; null = undated
+     * @param null|string $lastDay Y-m-d - its last day, when it is not the first
      */
-    public function edition(string $seriesId, string $name, null|string $day, bool $draft = false): string
+    public function edition(string $seriesId, string $name, null|string $day, bool $draft = false, null|string $lastDay = null): string
     {
         $competitionId = Uuid::uuid7();
         $date = $day !== null ? new DateTimeImmutable($day) : null;
@@ -103,7 +104,7 @@ readonly final class SeriesEditionScenario
             seriesId: $seriesId,
             name: $name,
             dateFrom: $date,
-            dateTo: $date,
+            dateTo: $lastDay !== null ? new DateTimeImmutable($lastDay) : $date,
             registrationLink: null,
             resultsLink: null,
             isDraft: $draft,

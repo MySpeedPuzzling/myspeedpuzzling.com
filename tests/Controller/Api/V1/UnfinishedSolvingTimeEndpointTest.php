@@ -159,6 +159,26 @@ final class UnfinishedSolvingTimeEndpointTest extends WebTestCase
         self::assertSame(['pieces_placed' => 450, 'seconds_to_solve' => null, 'finished_later_seconds' => 3900, 'created_via' => null], $this->stored($timeId));
     }
 
+    public function testTheTotalStaysWhenLeftOutAndGoesWithNull(): void
+    {
+        $browser = $this->authorised();
+        $timeId = $this->unfinishedResult('1:10:00');
+
+        $this->send($browser, 'PUT', '/api/v1/me/solving-times/' . $timeId, ['pieces_placed' => 450]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['pieces_placed' => 450, 'seconds_to_solve' => null, 'finished_later_seconds' => 4200, 'created_via' => null], $this->stored($timeId));
+
+        $this->send($browser, 'PUT', '/api/v1/me/solving-times/' . $timeId, ['pieces_placed' => 450, 'time' => null]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['pieces_placed' => 450, 'seconds_to_solve' => null, 'finished_later_seconds' => null, 'created_via' => null], $this->stored($timeId));
+
+        // The time of a finished result is no total over the limit - it is not taken as one
+        $this->send($browser, 'PUT', '/api/v1/me/solving-times/' . $timeId, ['time' => '0:59:00']);
+        $this->send($browser, 'PUT', '/api/v1/me/solving-times/' . $timeId, ['pieces_placed' => 450]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['pieces_placed' => 450, 'seconds_to_solve' => null, 'finished_later_seconds' => null, 'created_via' => null], $this->stored($timeId));
+    }
+
     public function testAClientThatDoesNotKnowTheFieldKeepsItUnfinished(): void
     {
         $browser = $this->authorised();
@@ -169,6 +189,8 @@ final class UnfinishedSolvingTimeEndpointTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame(['pieces_placed' => 479, 'seconds_to_solve' => null, 'finished_later_seconds' => 4200, 'created_via' => null], $this->stored($timeId));
+        // Nor does it take the day away
+        self::assertSame('2026-03-02', self::getContainer()->get(Connection::class)->fetchOne('SELECT finished_at::date::text FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]));
     }
 
     public function testATimeWithoutPiecesPlacedFinishesIt(): void

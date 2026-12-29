@@ -1,0 +1,74 @@
+{#
+    What is behind the skill tier under the profile's tabs, in the window of the shared card (SkillTierCardController,
+    docs/features/player-header.md). Coral is about you: somebody else's way is grey.
+
+    Inputs: player (PlayerProfile), own (bool), standing (SkillTierStanding), before (null|SkillShareBefore), counting (int),
+    needed (int), solvers (int), pieces (int)
+#}
+{% from 'puzzle_intelligence/_macros.html.twig' import own_share, skill_icon %}
+{% set to_statistics = path('player_statistics', {playerId: player.playerId}) ~ '#how-fast' %}
+{% set help = path('methodology', {return: path('player_profile', {playerId: player.playerId}), return_title: player_display_name(player.playerName, player.code)}) ~ '#skill-tier' %}
+<turbo-frame id="player-card">
+    <article class="players-card standing-card{{ is_ios() ? ' is-ios' }}" aria-labelledby="players-card-name" data-testid="skill-tier-card">
+        {{ include('players/_standing_card_head.html.twig', {title: 'puzzle_intelligence.skill.title'|trans, player: player, own: own, pieces: pieces}, with_context = false) }}
+
+        <div class="standing-card-body">
+            {% if standing.tier is not null %}
+                {% set tier_name = standing.tier.name|lower %}
+                {% set change = null %}
+                {% if before is not null %}
+                    {% set gained = before.gainedTo(standing.percentile) %}
+                    {% set day = before.day|events_date('MMMd') %}
+                    {% set change = {
+                        by: gained,
+                        amount: '',
+                        than: gained == 0
+                            ? 'player_header.tier_card.same'|trans({'%date%': day})
+                            : 'player_header.tier_card.from'|trans({'%share%': own_share(before.percentile), '%date%': day}),
+                    } %}
+                {% endif %}
+                <div class="standing-tier">
+                    {{ include('_numbers.html.twig', {items: [{
+                        label: 'puzzle_intelligence.skill.faster_than_label'|trans({'%percent%': (min(99.9, standing.percentile) / 100)|format_percent_number({min_fraction_digit: 1, max_fraction_digit: 1})}),
+                        value: own_share(standing.percentile),
+                        testid: 'tier-card-share',
+                        change: change,
+                    }], big: true, bare: true}, with_context = false) }}
+                    <span class="players-card-tier" style="--tier-color: var(--rank-{{ tier_name }})">{{ skill_icon(tier_name, 20) }}{{ ('puzzle_intelligence.skill.tiers.' ~ tier_name)|trans }}</span>
+                </div>
+
+                {% if standing.nextTier is not null %}
+                    {% set next_name = standing.nextTier.name|lower %}
+                    {% set next %}{{ 'puzzle_intelligence.skill.next_tier'|trans }} {{ skill_icon(next_name, 16) }} {{ ('puzzle_intelligence.skill.tiers.' ~ next_name)|trans }}{% endset %}
+                    {{ include('_progress.html.twig', {
+                        name: next,
+                        number: 'puzzle_intelligence.skill.next_tier_threshold'|trans({'%threshold%': 100 - standing.nextTier.minimumPercentile}),
+                        percent: standing.wayToNextTier,
+                        note: 'puzzle_intelligence.skill.next_tier_gap'|trans({'%gap%': standing.gapToNextTier|format_number({min_fraction_digit: 1, max_fraction_digit: 1})}),
+                        you: own,
+                    }, with_context = false) }}
+                {% else %}
+                    <small class="standing-next text-skill-legend">{{ skill_icon('legend', 14) }} {{ 'puzzle_intelligence.skill.highest_tier_reached'|trans }}</small>
+                {% endif %}
+            {% elseif counting >= needed %}
+                <p class="standing-words" data-testid="skill-tier-soon">{{ (own ? 'recap_progress.competition.skill_soon' : 'puzzle_intelligence.skill.tier_soon')|trans }}</p>
+            {% else %}
+                {{ include('_progress.html.twig', {
+                    name: 'puzzle_intelligence.skill.progress_qualifying'|trans({'%count%': solvers}),
+                    number: counting ~ ' / ' ~ needed,
+                    percent: counting / needed * 100,
+                    note: own ? 'recap_progress.competition.skill_progress'|trans({'%count%': needed - counting}) : null,
+                    you: own,
+                }, with_context = false) }}
+            {% endif %}
+        </div>
+
+        <div class="players-card-lines">
+            <a class="players-card-line" href="{{ to_statistics }}" rel="nofollow" data-turbo-frame="_top" data-testid="tier-card-statistics">{{ own_icon('stats') }}<span>{{ 'statistics.page.sizes.by_month'|trans }}</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+            {% if own and player.mspRatingRank is null %}
+                <a class="players-card-line" href="{{ path('player_statistics', {playerId: player.playerId}) }}#way-to-msp-rating" rel="nofollow" data-turbo-frame="_top" data-testid="tier-card-rating">{{ own_icon('place') }}<span>{{ 'player_header.tier_card.way_to_rating'|trans }}</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+            {% endif %}
+            <a class="players-card-line" href="{{ help }}" data-turbo-frame="_top" data-testid="tier-card-help">{{ own_icon('help') }}<span>{{ 'player_header.tier_card.how'|trans }}</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+        </div>
+    </article>
+</turbo-frame>

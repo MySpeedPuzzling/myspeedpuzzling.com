@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Component;
 
+use Closure;
 use DateTimeImmutable;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetArtists;
@@ -37,6 +38,7 @@ use SpeedPuzzling\Web\Services\PersonalBests;
 use SpeedPuzzling\Web\Services\PuzzlesSorter;
 use SpeedPuzzling\Web\Services\RequestedKeptRows;
 use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
+use SpeedPuzzling\Web\Results\BestTimeOfPuzzle;
 use SpeedPuzzling\Web\Results\OwnFieldFilter\OwnFieldFilterSetup;
 use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterOptions;
 use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterSql;
@@ -149,7 +151,8 @@ final class PlayerSolvedPuzzles
     /**
      * The owner's own collections (the owner alone - a visitor's page never reads, offers or applies them):
      * COLLECTION_MAIN, COLLECTION_NONE ("not in any of my collections") or a custom collection's id (members).
-     * Private, so never in the page's address, unlike the other filters - the same for the own fields below
+     * Private, so never in the page's address, unlike the other filters - the same for the own fields below. Back brings
+     * both again (getKeptRows())
      */
     #[LiveProp(writable: true)]
     public null|string $collection = null;
@@ -322,7 +325,8 @@ final class PlayerSolvedPuzzles
         $this->personalBests = new PersonalBests();
     }
 
-    // Back: as many rows as were shown. Another list (keepTheShownRowsOfTheSameList()) starts from its top
+    // Back: as many rows as were shown and the private filters - populate() checks them like those of a tap. Another list
+    // (keepTheShownRowsOfTheSameList()) starts from its top
     #[PostMount(priority: 30)]
     public function openAsItWasLeft(): void
     {
@@ -331,15 +335,21 @@ final class PlayerSolvedPuzzles
         if ($kept !== null) {
             $this->pagedList = $kept->list;
             $this->limit = max(self::PAGE_SIZE, $kept->rows);
+            $this->collection = $kept->collection;
+            $this->own = $kept->ownFields;
         }
     }
 
     /**
-     * What Back asks for again, null while nothing more was shown (assets/kept_rows.js)
+     * What Back asks for again, null while nothing more was shown and no private filter is on (assets/kept_rows.js)
      */
     public function getKeptRows(): null|string
     {
-        return $this->limit > self::PAGE_SIZE ? new KeptRows($this->pagedList, $this->limit)->attribute('results') : null;
+        if ($this->limit === self::PAGE_SIZE && $this->collection === null && $this->own === []) {
+            return null;
+        }
+
+        return new KeptRows($this->pagedList, $this->limit, collection: $this->collection, ownFields: $this->own)->attribute('results');
     }
 
     /**
@@ -693,6 +703,32 @@ final class PlayerSolvedPuzzles
         $place = $shown->players === null && $shown->suspicious === false ? $this->ranking[$shown->puzzleId] ?? null : null;
 
         return $place !== null && $place->time === $shown->time ? $place : null;
+    }
+
+    /**
+     * What the row leaves out when it shows another attempt than the best one - newest first shows the last: a place and a time
+     * the list can be sorted by. Null when the row shows the best itself, or when there is no counted time.
+     *
+     * @param array<SolvedPuzzle> $attempts
+     */
+    public function bestOf(SolvedPuzzle $shown, array $attempts): null|BestTimeOfPuzzle
+    {
+        $place = $shown->players === null ? $this->ranking[$shown->puzzleId] ?? null : null;
+        $seconds = $place?->time;
+
+        if ($seconds === null) {
+            foreach ($attempts as $attempt) {
+                if ($attempt->time !== null && $attempt->suspicious === false) {
+                    $seconds = min($seconds ?? $attempt->time, $attempt->time);
+                }
+            }
+        }
+
+        if ($seconds === null || ($shown->time === $seconds && $shown->suspicious === false)) {
+            return null;
+        }
+
+        return new BestTimeOfPuzzle($seconds, $place);
     }
 
     /**
@@ -1106,11 +1142,9 @@ final class PlayerSolvedPuzzles
     private function applyFilters(array $puzzles, bool $withTeamFilter): array
     {
         $piecesRange = PiecesRange::parse($this->piecesCountRange);
-        $search = SearchText::fold($this->searchQuery ?? '');
-        // A puzzle comes back once per result - its names are folded once
-        $searchableTexts = [];
+        $matchesSearch = $this->searchMatcher($puzzles);
 
-        return array_filter($puzzles, function (SolvedPuzzle $puzzle) use ($piecesRange, $search, $withTeamFilter, &$searchableTexts): bool {
+        return array_filter($puzzles, function (SolvedPuzzle $puzzle) use ($piecesRange, $matchesSearch, $withTeamFilter): bool {
             // The owner's own fields (free, the owner only)
             if ($this->ownMatches !== null && isset($this->ownMatches[$puzzle->timeId]) === false) {
                 return false;
@@ -1146,7 +1180,7 @@ final class PlayerSolvedPuzzles
             }
 
             // Search: every name of the puzzle and its brand code, folded like what was typed
-            if ($search !== '' && str_contains($searchableTexts[$puzzle->puzzleId] ??= $this->searchableText($puzzle), $search) === false) {
+            if ($matchesSearch($puzzle) === false) {
                 return false;
             }
 
@@ -1174,6 +1208,49 @@ final class PlayerSolvedPuzzles
     }
 
     /**
+     * What was typed stands in one line of a puzzle. Only when no puzzle of the list has it: a brand and a name typed together
+     * ("trefl lake"), either one first, the brand from the start of one of its words - the browser's lists do the same
+     * (`brandAndRest` in assets/list_rows.js)
+     *
+     * @param array<SolvedPuzzle> $puzzles
+     * @return Closure(SolvedPuzzle): bool
+     */
+    private function searchMatcher(array $puzzles): Closure
+    {
+        $search = SearchText::fold($this->searchQuery ?? '');
+
+        if ($search === '') {
+            return static fn (SolvedPuzzle $puzzle): bool => true;
+        }
+
+        // A puzzle comes back once per result - its names are folded once
+        $texts = [];
+        $holds = function (SolvedPuzzle $puzzle, string $words) use (&$texts): bool {
+            return str_contains($texts[$puzzle->puzzleId] ??= $this->searchableText($puzzle), $words);
+        };
+        $asTyped = static fn (SolvedPuzzle $puzzle): bool => $holds($puzzle, $search);
+
+        if (array_any($puzzles, $asTyped)) {
+            return $asTyped;
+        }
+
+        $words = explode(' ', $search);
+        $ways = [];
+
+        for ($index = 1; $index < count($words); $index++) {
+            $first = implode(' ', array_slice($words, 0, $index));
+            $last = implode(' ', array_slice($words, $index));
+            array_push($ways, [$first, $last], [$last, $first]);
+        }
+
+        return static function (SolvedPuzzle $puzzle) use ($ways, $holds): bool {
+            $brand = ' ' . SearchText::fold($puzzle->manufacturerName);
+
+            return array_any($ways, static fn (array $way): bool => str_contains($brand, ' ' . $way[0]) && $holds($puzzle, $way[1]));
+        };
+    }
+
+    /**
      * The tier value, PuzzleSearchCriteria::UNRATED_DIFFICULTY for a puzzle without one yet
      */
     private function difficultyOf(SolvedPuzzle $puzzle): int
@@ -1182,13 +1259,14 @@ final class PlayerSolvedPuzzles
     }
 
     /**
-     * One line per name (main title first), the brand code as printed and each artist's name, each folded
+     * One line per name (main title first), the brand code as printed, the brand and each artist's name, each folded
      * (SearchText) - a typed text never matches across two of them.
      */
     private function searchableText(SolvedPuzzle $puzzle): string
     {
         return PuzzleSearchKeys::names($puzzle->puzzleName, $puzzle->puzzleAlternativeNames)
             . SearchText::fold($puzzle->puzzleIdentificationNumber ?? '') . "\n"
+            . SearchText::fold($puzzle->manufacturerName) . "\n"
             . $this->artistsOf($puzzle)->searchLines();
     }
 

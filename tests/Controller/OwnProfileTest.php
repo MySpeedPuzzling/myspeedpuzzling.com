@@ -343,7 +343,11 @@ final class OwnProfileTest extends WebTestCase
         $row = $page->filter('[data-testid="way-to-achievements"]');
         self::assertCount(3, $row->filter('img.badge-art'));
         self::assertStringContainsString('streak-t3', (string) $row->filter('img.badge-art')->first()->attr('src'), 'the best first');
-        self::assertSame('5', $this->words($page, '[data-testid="way-to-achievements"] .ns-row-value'));
+        // Of how many, and the points, on every device - the numbers of the achievements page
+        $ofAll = $this->words($page, '[data-testid="achievements-of-all"]');
+        self::assertMatchesRegularExpression('/^5 of \d+$/', $ofAll);
+        self::assertSame('5 AP', $this->words($page, '[data-testid="achievement-points"]:not([class*="d-"])'));
+        self::assertStringContainsString($ofAll, $this->browser->request('GET', '/en/player-achievements/' . $this->player)->filter('.achievements-summary')->text());
         self::assertStringNotContainsString('speed_500_pieces', $page->filter('.profile-body')->html(), 'Not before its reveal');
         self::assertSame('/en/my/achievement-reveals', $page->filter('.profile-latest a[data-testid="achievements-to-reveal"]')->attr('href'));
     }

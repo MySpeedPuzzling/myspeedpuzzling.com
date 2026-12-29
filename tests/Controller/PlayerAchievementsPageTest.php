@@ -237,6 +237,10 @@ final class PlayerAchievementsPageTest extends WebTestCase
         self::assertSelectorTextContains('.page-tab.active', 'Profile');
         self::assertSelectorExists('a.btn[href="/en/membership"]');
         self::assertCount(0, $crawler->filter('.achievement-cell'));
+
+        // Their XP history opens for them, without a membership
+        $browser->click($crawler->filter('[data-testid="xp-history"]')->link());
+        self::assertResponseIsSuccessful();
     }
 
     public function testANonMembersAchievementsAreNotThereForOthers(): void

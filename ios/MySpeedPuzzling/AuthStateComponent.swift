@@ -35,6 +35,7 @@ final class AuthStateComponent: BridgeComponent {
                 reporter = tab
             }
             Self.onAvatar?(data.signedIn, data.avatar, data.initials)
+            IconNumber.heard(signedIn: data.signedIn)
             let change = Self.change(signedIn: data.signedIn, account: data.account.flatMap { $0.isEmpty ? nil : $0 })
             if change != .none {
                 Self.onChange?(data.signedIn, reporter)

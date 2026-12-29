@@ -39,9 +39,9 @@ import {
     videoStatus,
     voiceVolume,
 } from './compete_video.js';
-import { ParticipantVideo } from './compete_video_runtime.js';
+import { MICROPHONE_CONSTRAINTS, ParticipantVideo } from './compete_video_runtime.js';
 import { TalkingCamera } from './talking_camera.js';
-import { hearTheTalk } from './round_settings.js';
+import { HostsVoice, SCREENS as HOSTS_SCREENS, SOLVING } from './hosts_voice.js';
 import { audioSession } from './puzzler_away.js';
 import { LeftStudios } from './studio_left.js';
 import { clockText, countdownText, isTeamRound } from './compete_flow.js';
@@ -114,10 +114,17 @@ export class CompeteVideoPage {
         // "Watch the stage here" was tapped on this page (watchStage())
         this.stageWatch = false;
         // A simple timer's hall (venue-parts.md §3 "As built: A4", compete_video.js talkingHallPlan()): the stage is live on
-        // this page (its panel draws it), "Hear the stage" plays it while solving, and the talking camera - opened only
+        // this page (its panel draws it), its voices play while solving, and the talking camera - opened only
         // by the person's tap (talking_camera.js)
         this.stageLive = false;
         this.stageHeard = false;
+        // The hosts' voices as the person steers them - "Sound off", "Hear the hosts" (hosts_voice.js) - and whether the
+        // server says the hosts are live (stage(), stageAir())
+        this.hosts = new HostsVoice({ storage, now: () => Date.now() });
+        this.hostsLive = false;
+        // on | silenced | waiting | null - what the heartbeat says (hosts_voice.js sound())
+        this.hostsSound = null;
+        this.hostsListeners = new Set();
         this.talking = talkingCamera ?? new TalkingCamera({ onChange: () => this.requestRender() });
         this.talkingUnheldSinceMs = null;
         this.timers = timers;
@@ -135,6 +142,12 @@ export class CompeteVideoPage {
                 ? this.api.tableVideoToken({ deviceId: this.deviceId, tableId, role })
                 : this.api.videoToken({ deviceId: this.deviceId, room, role })),
             audioContext,
+            // Said before it is asked for: iOS refuses a microphone while the page's sound goes through silent mode
+            getMicrophone: () => {
+                audioSession.microphoneOpen(true);
+
+                return globalThis.navigator.mediaDevices.getUserMedia({ audio: MICROPHONE_CONSTRAINTS, video: false });
+            },
             containers: {
                 audio: this.parts.get('audio') ?? null,
                 strip: this.parts.get('strip') ?? null,
@@ -165,6 +178,7 @@ export class CompeteVideoPage {
      */
     plan(input) {
         this.input = input;
+        this.hosts.round(input.state?.round?.id ?? null);
         this.dispatch({ type: 'tick' });
 
         // The phone can not be in the studio any more
@@ -200,8 +214,8 @@ export class CompeteVideoPage {
             wants: talking ? {
                 stage: this.stageLive,
                 hear: this.stageHeard,
-                // The device's "Hear the stage" switch as set (off by default; the Lounge's toggle writes the same key)
-                hearSetting: hearTheTalk(this.storage, { inLounge: false }),
+                // "Hear the hosts" or "Watch the stage here" tapped in this round, and not silenced since
+                hosts: this.hosts.wish(true) === 'hear',
                 lounge: this.loungeOwnsCameras,
                 speaks: this.loungeTapped === true,
                 camera: this.talking.isLive() || this.stageHoldsCamera === true,
@@ -269,6 +283,7 @@ export class CompeteVideoPage {
             hostVideo: hall.room === 'screen' && hall.stageOnly !== true,
             studio: studioWanted(this.studio),
             voiceVolume: voiceVolume(input.view, input.serverNowMs),
+            hostsSilenced: this.hosts.silenced,
         });
         // A microphone open: the audio session records too (puzzler_away.js)
         audioSession.microphoneOpen(this.video.microphoneOpen?.() === true);
@@ -395,7 +410,12 @@ export class CompeteVideoPage {
     stage({ cameras = [], screen = null, live = false, container = null, puzzles = [], puzzleContainer = null, voices = null, standing = false, standingAsOfMs = null, muted = false } = {}) {
         // Standing on the stage keeps the camera running, as the lounge's camera does (plan()) - published by the runtime's rule
         this.stageHoldsCamera = standing === true && container !== null;
-        // A simple timer's hall (plan()): the stage drawn live here, or played alone ("Hear the stage" while solving)
+        // An answer about the Stage; a panel that only leaves says nothing (its successor asks at once)
+        if (container !== null || live === true || Array.isArray(voices)) {
+            this.hostsLive = live === true;
+        }
+
+        // A simple timer's hall (plan()): the stage drawn live here, or its voices played alone (while solving)
         this.stageLive = live === true && container !== null;
         this.stageHeard = live === true && container === null;
         // Who the stage shows here (the lounge's tiles leave them out, loungeCameras())
@@ -418,6 +438,73 @@ export class CompeteVideoPage {
         this.requestRender();
     }
 
+    /** The Stage's voices of a moment ago (compete_video_runtime.js voicesJustNow()), null = none known */
+    voicesJustNow() {
+        return this.video.voicesJustNow?.() ?? null;
+    }
+
+    /** Whether the hosts are live, from a page that does not play them (lounge_talk_panel.js: "Hear the hosts" waits) */
+    stageAir(live) {
+        if (this.hostsLive !== (live === true)) {
+            this.hostsLive = live === true;
+            this.requestRender();
+        }
+    }
+
+    /** Whether this device hears the hosts, as of the last frame - for the heartbeat */
+    hearing() {
+        return this.hostsSound;
+    }
+
+    /** What the solving page does about the Stage's voices: 'hear' | 'ask' | 'none' (hosts_voice.js wish()) */
+    hostsWish() {
+        return this.hosts.wish(this.input !== null && talkingHall(this.input.state));
+    }
+
+    /** Told when hostsWish() may have changed by a tap; returns the function that stops it */
+    onHosts(listener) {
+        this.hostsListeners.add(listener);
+
+        return () => this.hostsListeners.delete(listener);
+    }
+
+    /** "Sound off": the hosts, their calls and their guests are silent on this device for this round */
+    silenceHosts() {
+        this.hosts.silence();
+        this.hostsChanged();
+    }
+
+    /** "Sound on", "Hear the hosts" */
+    hearHosts() {
+        this.hosts.hear();
+        this.hostsChanged();
+    }
+
+    hostsChanged() {
+        for (const listener of [...this.hostsListeners]) {
+            try {
+                listener();
+            } catch (e) {
+                // A panel's listener never stops the tap
+            }
+        }
+
+        this.requestRender();
+    }
+
+    /**
+     * Whether this device can hear the hosts at all: it is in the hall, or it is the simple timer's own phone that joins
+     * once asked - and it is the one device of a pairing with the sound
+     */
+    mayHearHosts(input, hall) {
+        if (input.soundHere === false || studioHoldsPhone(this.studio)) {
+            return false;
+        }
+
+        return hall.room !== null || (talkingHall(input.state) && input.ready === true && input.claimPending !== true
+            && !input.takenOver && !input.secondScreen && !input.preview && !input.linkDead && !input.practice);
+    }
+
     /**
      * Whether this person stands on the stage by the stage panel's last read (stage_panel.js) - the lounge panel then steps
      * its own microphone, camera and Raise hand aside: the stage's guest line is the one place to mute
@@ -437,7 +524,7 @@ export class CompeteVideoPage {
      * "Watch the stage here" (§4.1, a pair's partner phone): this page joins the hall as a screen for the stage only -
      * after the tap, until the stage panel goes (false). Nothing of the page's own role changes. A simple timer's own
      * phone in the lobby (A4, lobbyWatchable()) joins with its camera role, publishing nothing, for the Stage alone
-     * (talkingHallPlan() `stageOnly`) - the panel goes at the countdown, so "Hear the stage" takes over from there.
+     * (talkingHallPlan() `stageOnly`) - the panel goes at the countdown, the hosts' voices go on (hosts_voice.js).
      */
     watchStage(on) {
         if (this.stageWatch === (on === true)) {
@@ -445,6 +532,12 @@ export class CompeteVideoPage {
         }
 
         this.stageWatch = on === true;
+
+        // They hear the hosts from here on, also once the picture goes at the countdown
+        if (this.stageWatch) {
+            this.hosts.hear();
+        }
+
         this.requestRender();
     }
 
@@ -829,10 +922,16 @@ export class CompeteVideoPage {
 
         // The host's voice - "speaking" only while the hall is there (not while it reconnects); "tap to hear the host"
         // only when "Tap here once" is not up already
-        const speaking = hall.room !== null && !inStudio && snapshot.hall === 'connected' ? snapshot.speaking : [];
+        const speaking = hall.room !== null && !inStudio && snapshot.hall === 'connected' && !this.hosts.silenced ? snapshot.speaking : [];
+        audioSession.hostTalks(speaking.length > 0);
         shown('videoSpeaking', speaking.length > 0);
         field('videoSpeaking', speaking.length > 0 && speaking[0] !== '' ? t('video_host_speaking_name', { name: speaking[0] }) : t('video_host_speaking'));
-        shown('videoAudioTap', snapshot.audioBlocked === true && !wakeTapShown);
+        // The hosts' row asks for its own voices. Where it does not (silenced; a simple timer that never asked for them) only
+        // for a voice of the Lounge held back - nobody solving hears one
+        const rowAsks = this.hosts.asksForTap({ screen: input.practice ? '' : input.screen, may: this.mayHearHosts(input, hall), byTap: talkingHall(input.state) });
+        const heldBack = !HOSTS_SCREENS.includes(input.screen) || (!SOLVING.includes(input.screen) && snapshot.loungeVoices > 0);
+        shown('videoAudioTap', snapshot.audioBlocked === true && !wakeTapShown && !rowAsks && heldBack);
+        this.paintHosts(input, hall, snapshot, status, wakeTapShown);
 
         // The others - the strip only once it has a camera to show (2026-12-21): "0 other participants · No other cameras
         // yet" was one more box saying "nothing here", against the ready count above it. What is sent stays the plan's
@@ -883,6 +982,55 @@ export class CompeteVideoPage {
             field('videoSecondLine', secondScreenLine(input.view, t));
             shown('videoSecondNoHost', snapshot.hostTiles === 0);
             shown('videoWatchLink', input.state?.round?.settings?.studio === true);
+        }
+    }
+
+    /** The hosts' row (templates/compete/_hosts_row.html.twig): one state at a time (hosts_voice.js view()) */
+    paintHosts(input, hall, snapshot, status, wakeTapShown) {
+        const { field, shown, data, t } = this.paint;
+        const connected = snapshot.hall === 'connected';
+        const facts = {
+            screen: input.practice ? '' : input.screen,
+            may: this.mayHearHosts(input, hall),
+            byTap: talkingHall(input.state),
+            blocked: snapshot.audioBlocked === true,
+        };
+        this.hostsSound = this.hosts.sound(facts);
+        const row = this.hosts.view({
+            ...facts,
+            live: this.hostsLive,
+            talking: connected ? (snapshot.talking ?? []) : [],
+            calling: connected && snapshot.calling === true,
+            listed: connected ? (snapshot.listed ?? null) : null,
+            lost: connected ? (snapshot.hostLost ?? null) : null,
+            present: connected && snapshot.hostHere === true,
+            offline: input.online === false || ['retrying', 'unreachable'].includes(status),
+            tapAsked: wakeTapShown,
+        });
+        const solving = SOLVING.includes(input.screen);
+
+        data('hosts', row.state);
+        // Silenced with a host live: the row must stay, it has the only "Sound on" (compete.scss, a round still to solve)
+        data('hostsLive', this.hostsLive || (connected && snapshot.calling === true) ? '1' : '0');
+        shown('hostsVoice', ['talking', 'quiet', 'not_live'].includes(row.state));
+        shown('hostsSilenced', row.state === 'silenced');
+        shown('hostsTap', row.state === 'tap');
+        shown('hostsHear', row.state === 'hear');
+        shown('hostsNote', row.state === 'lost' || row.state === 'offline');
+
+        // The words of a state that is gone stay in its hidden part
+        if (row.state === 'talking') {
+            field('hostsLine', row.name === '' ? t('video_hosts_talking') : t('video_hosts_talking_name', { name: row.name }));
+        } else if (row.state === 'quiet') {
+            field('hostsLine', t('video_hosts_quiet'));
+        } else if (row.state === 'not_live') {
+            field('hostsLine', t('video_hosts_not_live'));
+        } else if (row.state === 'offline') {
+            field('hostsNoteTitle', t('video_hosts_offline'));
+            field('hostsNoteText', t('video_hosts_offline_help'));
+        } else if (row.state === 'lost') {
+            field('hostsNoteTitle', row.name === '' ? t('video_hosts_lost') : t('video_hosts_lost_name', { name: row.name }));
+            field('hostsNoteText', solving ? t('video_hosts_lost_solving') : t('video_hosts_lost_waiting'));
         }
     }
 

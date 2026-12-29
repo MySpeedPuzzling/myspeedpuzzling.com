@@ -143,7 +143,7 @@ final class InsightsFramesControllerTest extends WebTestCase
 
         $rating = $frames['/en/insights/rating'];
         self::assertCount(0, $rating->filter('.ins-lock'), 'no locks for a member');
-        self::assertStringContainsString("today's ladder", $rating->filter('[data-testid="insights-rating-takeaway"]')->text());
+        self::assertStringContainsString("today's leaderboard", $rating->filter('[data-testid="insights-rating-takeaway"]')->text());
         self::assertGreaterThan(0, $rating->filter('[data-testid="insights-rating-moves"] .ins-moves__list--points li')->count(), 'moves');
         self::assertSame(['points', 'hour'], $rating->filter('[data-testid="insights-rating-moves"] .seg-switch input')->extract(['value']), 'one list or the other');
         self::assertCount(4, $rating->filter('[data-testid="insights-section-rating"] .numbers--bare dt'));
@@ -156,6 +156,10 @@ final class InsightsFramesControllerTest extends WebTestCase
         self::assertGreaterThan(0, $shelf->filter('[data-testid="insights-shelf-picks"] li')->count(), 'shelf picks');
         self::assertCount($shelf->filter('[data-testid="insights-shelf-picks"] li')->count(), $shelf->filter('[data-testid="insights-shelf-picks"] [data-testid="estimate-line"]'), '6c\'s estimate line on every pick');
         self::assertCount(0, $shelf->filter('[data-testid="insights-shelf-picks"] a [data-testid="estimate-line"]'), 'the line is no part of a link');
+        // No picture says the level here, so the line does, in words
+        $levels = $shelf->filter('[data-testid="insights-shelf-picks"] .est-line > .est-chip')->each(static fn (Crawler $chip): string => trim($chip->filter('.est-chip__label')->text()));
+        self::assertNotEmpty($levels);
+        self::assertNotContains('', $levels);
         self::assertStringContainsString('Insights Puzzle 4', $shelf->filter('[data-testid="insights-shelf-picks"]')->text());
 
         $top = $this->frame($browser, '/en/insights/top-findings');
@@ -416,7 +420,7 @@ final class InsightsFramesControllerTest extends WebTestCase
         self::assertCount(1, $chart);
         $view = (string) $chart->attr('data-symfony--ux-chartjs--chart-view-value');
         self::assertStringContainsString('Rating 720', $view);
-        self::assertStringNotContainsString('ladder', $view);
+        self::assertStringNotContainsString('leaderboard', $view);
 
         // Private: no MSP rating at all, like the rating section says
         $connection->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => self::MEMBER]);

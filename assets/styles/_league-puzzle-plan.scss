@@ -706,11 +706,12 @@ button.lpp-chip {
     padding: .375rem .5rem;
     border: 1px solid transparent;
     border-radius: .625rem;
-    background: $card;
+    background: none;
     color: $lpp-ink;
     text-align: left;
 
     &:hover,
+    &:active,
     &:focus-visible {
         background: $fill;
     }

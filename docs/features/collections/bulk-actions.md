@@ -25,7 +25,61 @@ batch with a puzzle already in the target.
 ## Sizes (production, 2026-10-08)
 
 2,429 collections with items: median 7 puzzles, p90 99, p99 432, largest 1,347. The page renders every card, so
-"Select all" on the largest one posts ~1,350 ids (~50 KB body). `CollectionSelection::MAX_PUZZLES` = 2,000.
+"Select all" on the largest one posts ~1,350 ids (~50 KB body).
+
+**All ids travel in one field** (`puzzles`, comma separated, `templates/puzzle_selection/_ids.html.twig`). A field per puzzle
+(`puzzleIds[]`, until 2026-12-29) was cut by PHP itself: it reads 1,000 fields of a form (`max_input_vars`) and drops the
+rest without a word, so of a longer selection only 999 puzzles were moved. One request changes at most
+`PuzzleSelection::MAX_PUZZLES` = 5,000, Lend, Return and the sell/swap list `MAX_LOANS_OR_LISTINGS` = 2,000 ("How long it
+takes"); more is refused before anything is read or written
+(`TooManyPuzzlesSelected`, `TooManyPuzzlesSelectedSubscriber`: the window says that nothing was changed), never cut.
+A page opened before the change still sends the old fields: up to 900 of them are read, more are refused the same way.
+Guard: `WholeSelectionArrivesTest`, whose bodies go through PHP's own reading - the test browser alone would not notice.
+
+**How long it takes** (test database, a busy computer, 2026-12-29):
+
+| Action | Puzzles | Time |
+|---|---|---|
+| Move, Remove, Set a field, take off the wishlist or the unsolved list | 5,000 | 1-4 s |
+| Shelf labels | 5,000 | 4 s |
+| Copy, Add to collection | 5,000 | 2 s |
+| Lend | 500 / 2,000 / 5,000 | 1 s / 2.6 s / 3-7 s |
+| Return | 500 / 2,000 / 5,000 | 1 s / 1.8 s / 3-5 s |
+| Sold | 500 / 2,000 / 5,000 | 1 s / 2 s / 4-7 s |
+| Reserve, Unreserve, take off the sell/swap list | 500 / 2,000 / 5,000 | 1 s / 1 s / 2.4 s |
+
+Until 2026-12-29 the last four changed one puzzle after the other, and each sent events of its own: a message on the bus ends with
+a flush, and every flush looks at all rows loaded so far, so twice the puzzles took four times as long (lending 500 to a player:
+46 s, 2,501 flushes). `PuzzleListSelectionAction::maxPuzzles()` says which action has which limit: what stays under about three
+seconds. For the sell/swap list the calls to the live hub come on top, two per chat about one of the listings.
+
+**The chats hear of it after the save** (`ShowSystemMessagesLive`, sent with `DispatchAfterCurrentBusStamp`): the lines are written
+with the sale, then, in the same request and with no transaction open, each goes out live on its own, and each reader's badge and
+list of chats once at the end. Before, the hub was called while the save still held its rows, and a hub that did not answer was asked
+again for every chat. Now the first call that fails ends it, with one warning; the lines are in the chats at the next load. There is no
+time limit for all calls together: each has its own (`config/packages/mercure.php`, 2 s without an answer, 3 s in all), the first
+refusal ends it, and only listings somebody wrote about have a chat. Through the
+queue was turned down: somebody looking at the chat would see the line only when the worker gets to it.
+Guard: `ShowSystemMessagesLiveTest`.
+
+**One save, one event** (Copy, Add to collection, Move from a list into an own collection, 2026-12-29): `PuzzlesAddedToCollection` is a `MergedDomainEvent` - each
+item still records its own, and `DomainEventsSubscriber` sends what one flush recorded for the same player as one event with all
+the puzzles (one puzzle added = one in it, never a second kind of event). Its two listeners read everything with one statement
+and write it with one flush: three flushes for any number of puzzles, where 500 made 1,001. `PuzzlesIntoCollection` is the one
+place that puts a player's puzzles into a collection, for one and for many. The ids go into a statement as one array
+(`AMONG_UUIDS` in DQL, `= ANY(CAST(… AS uuid[]))`), not as a parameter each. Switching off the flush of nested handlers for
+the whole site was turned down: every other handler relies on it.
+Guard: `ManyPuzzlesIntoACollectionTest` (many at once = the same one by one, into every type of collection; the number of saves).
+
+**The same for loans and listings** (2026-12-29): `PuzzlesLending` ("Lend to …" and "Borrow from …") and `LoansReturning` are the one
+place each, for one and for many; `LendingTransfersCompleted` and `PuzzlesBorrowed` always carry a list. For listings
+`SystemMessageSender::sendAboutListings()`, `ListingRequestCloser`, `ListingReservation` and `SoldCopyLeavesHome::afterSales()` take
+all of them, each looking things up with one statement. Who is told what did not change: a notification per puzzle for whoever
+borrowed or held it, one line in every chat, one "no longer available" per request. Only the unread badge and the chat list are
+told once per reader at the end instead of once per listing. Many notifications of one kind for one player in one save are one
+push job (`NotificationCreated`, a `MergedDomainEvent`; `docs/features/mobile-apps/push-notifications.md` "Bursts").
+Guard: `ManyLoansAndListingsTest` against `tests/fixtures/many-loans-and-listings.json`, written down from the code that went puzzle
+by puzzle; it also counts the saves and compares the pushes.
 
 ## How it works
 
@@ -37,10 +91,11 @@ batch with a puzzle already in the target.
   `collection_selection_controller.js`:
   - first tick shows the bar ("N selected", plural from `browser_translation()`); while anything is selected a tap on
     a card toggles it instead of following its links, and the card menus are hidden (one action at a time);
+  - what is ticked is kept as ids, so one tap touches one card and not every card of a long list;
   - shift-click selects a range; Esc clears (not while a modal is open);
   - "Select all" picks every card that matches the filters, also those that wait behind "Show 50 more"
     (`assets/rows_in_steps.js`: 50 rows show at first) - the bar and the question name the number; selected cards hidden by a later filter stay selected;
-  - the bar is a form: Move / Copy / Remove post `puzzleIds[]` (+ stateless CSRF `collection_selection`) into
+  - the bar is a form: Move / Copy / Remove post the ids (+ stateless CSRF `collection_selection`) into
     `modal-frame`; after a successful modal submit (`data-collection-selection-form`) the selection is cleared.
   - Phones: the bar spans the screen; Select all, Copy, Lend and Remove sit behind ⋯.
   - **The bar is a form outside the modal frame** that targets it. Turbo fires that submission's fetch events on the
@@ -56,13 +111,15 @@ batch with a puzzle already in the target.
   (`MultiscanEligibility`) and named in the modal; dispatches the multiscan's `LendPuzzlesToPlayer`. The lent badge
   changes every card, so the answer closes the modal and refreshes the page (`<turbo-stream action="refresh">`) with
   the message as a flash.
-- **Write**: `MovePuzzlesToCollection` / `CopyPuzzlesToCollection` / `RemovePuzzlesFromCollection` - two statements
-  (`CollectionItemRepository::findByCollectionPlayerAndPuzzles()`: the selection's source items with their puzzles,
-  then which of them the target holds), changes in memory, one flush. Each answers a `SelectedPuzzlesOutcome`
+- **Write**: `MovePuzzlesToCollection` / `CopyPuzzlesToCollection` / `RemovePuzzlesFromCollection` - the items are
+  read with two statements (`CollectionItemRepository::findByCollectionPlayerAndPuzzles()`: the selection's source items
+  with their puzzles, then which of them the target holds), changed in memory, one flush. The writing grows with the
+  selection: one statement per puzzle (`PuzzlesAddedToCollection` goes out once for all copies, "One save, one event"). Each answers a `SelectedPuzzlesOutcome`
   (changed / already there / skipped) read from the `HandledStamp`.
   - Move: `CollectionItem::moveTo()`; an item whose puzzle the target holds only leaves the source.
   - Copy: a new item with the source item's added date and comment; skips puzzles the target holds and secret
-    puzzles (`SecretPuzzleAccess`). Records `PuzzleAddedToCollection` per copy like any add.
+    puzzles (`SecretPuzzleAccess`). The
+    copies are in the order of the source, also those added in the same second. Sends `PuzzlesAddedToCollection` like any add.
   - Remove: this collection only.
 - **Answer**: `CollectionSelectionResponder` - Turbo Streams (close the modal, remove the cards for move/remove,
   count, empty state, one toast with "Open"); without the `Turbo-Frame` header a redirect to the collection with a
@@ -109,10 +166,10 @@ Jan's calls: all four lists, the fuller set of actions, members only (owner of t
 | Lend/borrow (both tabs) | **Return** (confirm; owner and holder alike, `ReturnLentPuzzles`) | refresh |
 
 Every action keeps the collection rules: one request, one message, stale ids skipped and counted, one toast.
-Sell/swap messages run the single handlers per listing, so buyers in a conversation get the same system messages.
+Sell/swap messages share the single handlers' steps, so buyers in a conversation get the same system messages.
 
 How it works:
-- `Value\PuzzleSelection` reads the ids (`puzzleIds[]`, `MAX_PUZZLES`, CSRF id `collection_selection`, shared with
+- `Value\PuzzleSelection` reads the ids (`FIELD`, the two limits, CSRF id `collection_selection`, shared with
   collections - `CollectionSelection` uses it). `Value\PuzzleList` = the four lists (URL segment, page route, card id
   prefix + count/container ids + empty state for the streams); `Value\PuzzleListSelectionAction` = remove / sold /
   reserve / unreserve / return (which list has which, which asks first, which takes cards off).
@@ -133,10 +190,10 @@ How it works:
   batch messages `AddPuzzlesToCollection`, `LendPuzzlesToPlayer`, `ReturnLentPuzzles` reject a whole batch on one
   ineligible puzzle, so the controllers filter first (`MultiscanEligibility`, `SecretPuzzleAccess::pendingRevealAmong()`
   for secret puzzles, borrowed puzzles left out of Lend).
-- **Gotcha: `SystemMessageSender::sendToAllConversations()` flushes.** A batch that deletes listings must tell every
+- **Gotcha: `SystemMessageSender::sendAboutListings()` flushes.** A batch that deletes listings must tell every
   conversation first and delete afterwards - a flush meeting a conversation whose listing was deleted earlier in the
   batch fails ("A new entity was found through the relationship Conversation#sellSwapListItem").
-  `MarkPuzzleAsSoldOrSwappedHandler` is split into `recordSale()` + `removeEverywhere()` for that.
+  `MarkPuzzleAsSoldOrSwappedHandler` is split into `recordSales()` + `removeEverywhere()` for that.
 - Answer: `PuzzleListSelectionResponder` - streams for wishlist remove and sell/swap sold/remove (cards, count, empty
   state, toast), the page loaded again (`<turbo-stream action="refresh">` + flash) for the rest, a redirect to the
   list page without the modal frame.

@@ -34,13 +34,12 @@ use SpeedPuzzling\Web\Services\Api\ApiTokenOwner;
 use SpeedPuzzling\Web\Services\Api\SolvingTimeEventLinkResolver;
 use SpeedPuzzling\Web\Value\ApiFinishDay;
 use SpeedPuzzling\Web\Value\DuplicatePreventionKind;
+use SpeedPuzzling\Web\Value\SolveDate;
 use SpeedPuzzling\Web\Value\SolvingTime;
 use SpeedPuzzling\Web\Value\SolvingTimeSource;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
 use DateTimeImmutable;
-use DateTimeZone;
-use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
@@ -111,12 +110,10 @@ final readonly class CreateSolvingTimeProcessor implements ProcessorInterface
                 ?? throw new UnprocessableEntityHttpException('finished_at must be a date (2026-02-02) or a date-time (2026-02-02T21:30:00-06:00).');
         }
 
-        // A public result without a day is dated by its tracked_at (= now); a hidden one is added at its release, so it
-        // gets today's day now - in the player's zone, else UTC, stored at midnight UTC like ApiFinishDay
-        if ($finishedAt === null && $hidden) {
-            $zone = TimezoneIdentifier::normalize($user->getPlayer()->timezone) ?? 'UTC';
-            $today = $this->clock->now()->setTimezone(new DateTimeZone($zone))->format('Y-m-d');
-            $finishedAt = new DateTimeImmutable($today . ' 00:00:00', new DateTimeZone('UTC'));
+        // No day sent: today where the player is, like the add form (docs/features/player-timezone.md). A result of an event
+        // stays without one - it may be of long ago; a hidden one is added at its release, so it gets the day now even then
+        if ($finishedAt === null && ($eventLink === null || $hidden)) {
+            $finishedAt = $this->ownDay($timeId, $user->getPlayer());
         }
 
         $addMessage = $data->piecesPlaced !== null
@@ -219,6 +216,29 @@ final readonly class CreateSolvingTimeProcessor implements ProcessorInterface
             keptGoingSeconds: $solvingTime->keptGoingSeconds,
             prediction: $this->predictionBefore($data->groupPlayers !== [], $timeSeconds, $timeId->toString(), $data->puzzleId),
         );
+    }
+
+    /**
+     * The player's today - or, for a retry (Idempotency-Key), the day its first request was saved with: sent again after
+     * midnight it is still the same result.
+     */
+    private function ownDay(UuidInterface $timeId, Player $player): null|DateTimeImmutable
+    {
+        if ($this->idempotencyKey() !== '') {
+            $saved = $this->puzzleSolvingTimeRepository->findById($timeId);
+
+            if ($saved?->isTrackedBy($player) === true) {
+                return $saved->finishedAt;
+            }
+
+            $waiting = $this->hiddenResultRepository->find($timeId->toString());
+
+            if ($waiting?->isTrackedBy($player->id->toString()) === true) {
+                return $waiting->payload()->finishedAt;
+            }
+        }
+
+        return SolveDate::dayOf($this->clock->now(), $player->timezone);
     }
 
     /**

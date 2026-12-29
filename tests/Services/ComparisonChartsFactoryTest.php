@@ -119,7 +119,7 @@ final class ComparisonChartsFactoryTest extends KernelTestCase
         self::assertSame('1 dead heat', $card->legendNote, 'Every decided puzzle is a bar');
         self::assertSame('← You faster', $card->axisStart);
         self::assertSame('Anna Novak faster →', $card->axisEnd);
-        self::assertStringContainsString('between You and Anna Novak', $card->summary);
+        self::assertStringContainsString('You vs Anna Novak', $card->summary);
     }
 
     public function testOnlyTheBiggestLeadsAndLagsAreBars(): void
@@ -416,6 +416,17 @@ final class ComparisonChartsFactoryTest extends KernelTestCase
         self::assertSame([['datasetIndex' => 0, 'text' => 'You'], ['datasetIndex' => 1, 'text' => 'Anna Novak']], self::at($plugin, 'endLabels'));
         self::assertSame(['title' => 'August 2026', 'lines' => ['You: 10% faster than the line-up median']], self::at($plugin, 'tooltips', 0, 9));
         self::assertNull(self::at($plugin, 'tooltips', 0, 10));
+
+
+        // ... and less time: a minus above the zero line
+        $ticks = self::arrayAt($plugin, 'ticks', 'y');
+        $lowest = self::at($ticks, 0, 1);
+        $highest = self::at($ticks, count($ticks) - 1, 1);
+        self::assertIsString($lowest);
+        self::assertIsString($highest);
+        self::assertStringStartsWith('+', $lowest);
+        self::assertStringStartsWith('−', $highest);
+        self::assertSame('↑ faster · ↓ slower than the median', $card->axisStart);
 
         self::assertSame('You lost 10 points on the line-up since August 2026', $card->takeaway);
         self::assertSame('Nov 2025 – Oct 2026', $card->axisEnd);

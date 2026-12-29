@@ -223,6 +223,14 @@ Disallow: /ja/msp-rating/card/
 Disallow: /fr/msp-rating/carte/
 Disallow: /de/msp-rating/karte/
 
+# What is behind a player's skill tier: a fragment, elsewhere a redirect to their statistics.
+Disallow: /uroven-dovednosti/karta/
+Disallow: /en/skill-tier/card/
+Disallow: /es/nivel-de-habilidad/tarjeta/
+Disallow: /ja/skill-tier/card/
+Disallow: /fr/niveau-de-competence/carte/
+Disallow: /de/skill-stufe/karte/
+
 # Player statistics: every ?month=&year= period is its own noindex URL.
 Disallow: /statistiky-hrace
 Disallow: /en/player-statistics

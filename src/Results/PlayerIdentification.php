@@ -16,6 +16,8 @@ readonly final class PlayerIdentification
         public null|string $playerAvatar = null,
         // Hidden from the current viewer (PrivateProfileAccess) - only where the query selects it
         public bool $isPrivate = false,
+        // The town of their public profile, null for a private player - only where the query selects it
+        public null|string $playerCity = null,
     ) {
     }
 
@@ -27,6 +29,7 @@ readonly final class PlayerIdentification
      *     player_country: null|string,
      *     player_avatar?: null|string,
      *     is_private?: bool,
+     *     player_city?: null|string,
      * } $row
      */
     public static function fromDatabaseRow(array $row): self
@@ -38,6 +41,7 @@ readonly final class PlayerIdentification
             playerCountry: CountryCode::fromCode($row['player_country']),
             playerAvatar: $row['player_avatar'] ?? null,
             isPrivate: $row['is_private'] ?? false,
+            playerCity: $row['player_city'] ?? null,
         );
     }
 }

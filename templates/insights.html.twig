@@ -11,4 +11,6 @@
     <twig:PlayerHeader player="{{ player }}" tab="insights" />
 
     {{ component('Insights') }}
+    {# For the lists in the lazy frames too #}
+    {{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}
 {% endblock %}

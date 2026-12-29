@@ -55,6 +55,10 @@ final class LegalTextPartsTest extends TestCase
             self::assertSame($key === 'privacy_policy.content_v2', str_contains($storageOnly, 'Cloudflare R2'), "{$locale} {$key}");
             self::assertStringNotContainsString('LiveKit', $all, "{$locale} {$key}");
 
+            // The cookies of small choices, in every language
+            self::assertSame($key === 'privacy_policy.content_v2' ? 1 : 0, substr_count($none, '<code>msp_share_format</code>'), "{$locale} {$key}");
+            self::assertSame($key === 'privacy_policy.content_v2' ? 1 : 0, substr_count($none, '<code>msp_compare_aside</code>'), "{$locale} {$key}");
+
             // The cookie of the dark look: named once, only when everybody can choose
             self::assertStringNotContainsString('msp_look', $none, "{$locale} {$key}");
             self::assertSame($key === 'privacy_policy.content_v2' ? 1 : 0, substr_count(LegalTextParts::keep($text, [LegalTextParts::DARK_LOOK]), 'msp_look'), "{$locale} {$key}");
@@ -66,12 +70,12 @@ final class LegalTextPartsTest extends TestCase
      */
     public static function locales(): iterable
     {
-        yield 'en' => ['en', '~time-?lapse|in advance|Cloudflare R2~iu', '~at a table|its tables~iu'];
-        yield 'cs' => ['cs', '~časosběr|skládání předem|Cloudflare R2~iu', '~ke stolu|u stolu|jeho stolů~iu'];
-        yield 'de' => ['de', '~Zeitraffer|im Voraus|Cloudflare R2~iu', '~an einen Tisch|am Tisch|ihrer Tische~iu'];
-        yield 'es' => ['es', '~time-?lapse|por adelantado|Cloudflare R2~iu', '~a una mesa|la mesa|sus mesas~iu'];
-        yield 'fr' => ['fr', "~time-?lapse|fait à l'avance|Cloudflare R2~iu", '~à une table|la table|ses tables~iu'];
-        yield 'ja' => ['ja', '~タイムラプス|事前の完成|事前に完成|Cloudflare R2~u', '~テーブルに着く|そのテーブル~u'];
+        yield 'en' => ['en', '~time-?lapse|in advance|solv(?:e|ed|ing) offline|Cloudflare R2~iu', '~at a table|its tables~iu'];
+        yield 'cs' => ['cs', '~časosběr|skládání předem|skládání offline|složili offline|Cloudflare R2~iu', '~ke stolu|u stolu|jeho stolů~iu'];
+        yield 'de' => ['de', '~Zeitraffer|im Voraus|offline|Cloudflare R2~iu', '~an einen Tisch|am Tisch|ihrer Tische~iu'];
+        yield 'es' => ['es', '~time-?lapse|por adelantado|offline|Cloudflare R2~iu', '~a una mesa|la mesa|sus mesas~iu'];
+        yield 'fr' => ['fr', "~time-?lapse|fait à l'avance|hors ligne|Cloudflare R2~iu", '~à une table|la table|ses tables~iu'];
+        yield 'ja' => ['ja', '~タイムラプス|事前の完成|事前に完成|オフライン|Cloudflare R2~u', '~テーブルに着く|そのテーブル~u'];
     }
 
     /**

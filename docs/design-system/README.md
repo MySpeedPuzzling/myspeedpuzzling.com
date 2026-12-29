@@ -14,6 +14,7 @@ and what was turned down: [decisions.md](decisions.md). The product facts: [`PRO
 | **Cards**, grey tiles, lists from edge to edge; **Shadows, rings and bars** | [cards-and-shadows.md](cards-and-shadows.md) | One Box, Lift, Edge to Edge |
 | **A page's title**, its buttons, the name of a part | [titles.md](titles.md) | Page Title, Plain Heading |
 | **The computer's top bar**, its menus More and Me | [top-bar.md](top-bar.md) | Top Bar |
+| **The bar on a phone**, its header and the page Me | [phone-bar.md](phone-bar.md) | Phone Bar |
 | **Shortcuts**: the places that belong to a tab | [shortcuts.md](shortcuts.md) | Shortcuts |
 | **Links** and names | [links.md](links.md) | Link |
 | **Windows**, questions, a sheet from the bottom | [windows.md](windows.md) | Window, Question |
@@ -31,7 +32,8 @@ and what was turned down: [decisions.md](decisions.md). The product facts: [`PRO
 | **Icons** | [icons.md](icons.md) | Icon |
 | **Numbers**, **progress** | [numbers.md](numbers.md), [progress.md](progress.md) | |
 | **Tables** | [tables.md](tables.md) | |
-| **Puzzles, results, the people in them**, charts, places to go on to | [puzzles-and-results.md](puzzles-and-results.md); [list-of-times.md](../features/list-of-times.md) | Big Moment, Puzzle Line, Offer, Tap To Change, Result Line, List Of Times, People Of A Result, Player Card, Prediction |
+| **Charts** | [charts.md](charts.md) | |
+| **Puzzles, results, the people in them**, places to go on to | [puzzles-and-results.md](puzzles-and-results.md); [list-of-times.md](../features/list-of-times.md) | Big Moment, Puzzle Line, Offer, Tap To Change, Result Line, List Of Times, People Of A Result, Player Card, Prediction |
 
 A new component gets its page here in the same change: a line in the table, its rule in `DESIGN.md`, its entry in
 [decisions.md](decisions.md#a-new-component).

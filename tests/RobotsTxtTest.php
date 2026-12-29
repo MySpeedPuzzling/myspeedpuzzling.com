@@ -42,6 +42,8 @@ final class RobotsTxtTest extends KernelTestCase
             'puzzle card' => ['puzzle_card', ['puzzleId' => self::SAMPLE_ID]],
             // The MSP Rating card on the ladder (docs/features/msp-rating-history.md)
             'MSP rating card' => ['msp_rating_card', ['playerId' => self::SAMPLE_ID]],
+            // The card behind the skill tier on a profile (docs/features/player-header.md)
+            'skill tier card' => ['skill_tier_card', ['playerId' => self::SAMPLE_ID]],
             // The old 1:1 compare page, now a redirect to the compare page (docs/features/player-comparison.md)
             'old compare page' => ['compare_players', ['opponentPlayerId' => self::SAMPLE_ID]],
         ];

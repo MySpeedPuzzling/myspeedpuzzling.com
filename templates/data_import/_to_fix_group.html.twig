@@ -58,12 +58,12 @@
                         ]|filter(sentence => sentence != '')|join(' '),
                         id: 'answer-help-' ~ group.key,
                     }, with_context: false) }}
-                    <button type="submit" name="action" value="answer" class="btn btn-outline-primary w-100 mt-2 text-wrap" style="min-height: 44px;" data-testid="import-to-fix-use">
+                    <button type="submit" name="action" value="answer" class="btn btn-outline-primary w-100 lone-button mt-2 text-wrap" style="min-height: 44px;" data-testid="import-to-fix-use">
                         <i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'data_import.to_fix.use'|trans({'%number%': group.rows|plain_number}) }}
                     </button>
                     {% if group.field == 'time' %}
                         {# Solved, but not timed: every row of the group becomes a result without a time #}
-                        <button type="submit" name="action" value="no_time" class="btn btn-outline-secondary w-100 mt-2 text-wrap" style="min-height: 44px;" formnovalidate data-testid="import-to-fix-no-time">
+                        <button type="submit" name="action" value="no_time" class="btn btn-outline-secondary w-100 lone-button mt-2 text-wrap" style="min-height: 44px;" formnovalidate data-testid="import-to-fix-no-time">
                             {{ own_icon('time', 'line', 'bi me-1') }}{{ 'data_import.to_fix.no_time'|trans({'%number%': group.rows|plain_number}) }}
                         </button>
                     {% endif %}

@@ -10,6 +10,8 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\OnlineEveningOrganization;
 use SpeedPuzzling\Web\Results\OnlineEveningPrefill;
 use SpeedPuzzling\Web\Results\OnlineEveningPrefillRound;
+use SpeedPuzzling\Web\Results\OnlineEveningSettings;
+use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 
@@ -114,6 +116,39 @@ SQL;
             day: $first['date_from'] !== null ? new DateTimeImmutable($first['date_from']) : null,
             timezone: RoundTimezone::resolve($first['timezone'], $first['location_country_code'], $first['series_country_code']),
             rounds: $rounds,
+        );
+    }
+
+    /**
+     * The organisation's latest event that has a round with online timing (by its last such round's start) - whose online
+     * settings a new evening takes; null when it has none. One statement.
+     */
+    public function settingsOf(string $organizationId): null|OnlineEveningSettings
+    {
+        if (Uuid::isValid($organizationId) === false) {
+            return null;
+        }
+
+        /** @var false|array{id: string, name: string, camera_mode: string} $row */
+        $row = $this->database->fetchAssociative(
+            <<<SQL
+SELECT c.id::text AS id, c.name, o.camera_mode
+FROM competition c
+LEFT JOIN competition_series cs ON cs.id = c.series_id
+JOIN competition_round r ON r.competition_id = c.id
+JOIN online_round o ON o.round_id = r.id
+WHERE COALESCE(c.organization_id, cs.organization_id) = :organizationId
+    AND c.rejected_at IS NULL
+ORDER BY r.starts_at DESC, c.id DESC, r.id DESC
+LIMIT 1
+SQL,
+            ['organizationId' => $organizationId],
+        );
+
+        return $row === false ? null : new OnlineEveningSettings(
+            competitionId: $row['id'],
+            eventName: $row['name'],
+            cameraMode: OnlineCameraMode::from($row['camera_mode']),
         );
     }
 }

@@ -42,7 +42,10 @@ import * as Turbo from '@hotwired/turbo';
 import './turbo-stream-actions.js'
 import { installQuestion } from './question.js';
 import { installWindowKeyboard } from './window_keyboard.js';
+import { installPhoneBar } from './phone_bar.js';
+import { installPhoneMenu } from './phone_menu.js';
 import { installKeptWords } from './kept_words.js';
+import { installSending } from './sending.js';
 import { installFormSetAside } from './form_set_aside.js';
 import { installActionLists } from './action_list.js';
 import { installClearedFilters } from './cleared_filters.js';
@@ -59,7 +62,9 @@ installPunctuationSearch();
 // After a sign-out (or another player signing in) the live result entry's saved rounds and drafts of the previous
 // player leave the device (competition toolkit C4, live_entry_device.js) - one localStorage read on every other device
 import { leftLiveEntryCleanup } from './live_entry_device.js';
+import { installAnchorAfterForm } from './anchor_after_form.js';
 import { installBackOnTheWeb } from './back_in_place.js';
+import { installErrorPage } from './error_page.js';
 import { installKeptRows } from './kept_rows.js';
 import { installStayInPlace } from './stay_in_place.js';
 import { keepScrollRestorationManualInApps } from './native_scroll_restoration.js';
@@ -68,6 +73,7 @@ import { installNativeBackAddress } from './native_back_address.js';
 import { installNativePageCache } from './native_page_cache.js';
 import { installNativeLanguage } from './native_language.js';
 import { installNativeHandedMessage } from './native_handed_message.js';
+import { installNativeKeptAnswer } from './native_kept_answer.js';
 import { installNativePageRefresh } from './native_page_refresh.js';
 import { installNativeUnsavedWork } from './native_unsaved_work.js';
 import { installNativeVisitLimit } from './native_visit_limit.js';
@@ -76,6 +82,8 @@ import { installNativeWindowDim } from './native_window_dim.js';
 import { installNativeWindowStrips } from './native_window_strips.js';
 import { installNativeTabFront } from './native_tab_front.js';
 import { installNativeHorizontalScroll } from './native_horizontal_scroll.js';
+import { installNativeRefreshHold } from './native_refresh_hold.js';
+import { installNativeNewPageAtTop } from './native_new_page_at_top.js';
 import { installNativeWindowPull } from './native_window_pull.js';
 import { installViewerLockRelease } from './viewer_lock.js';
 import { installStaleScrollLockRelease } from './stale_scroll_lock.js';
@@ -85,6 +93,7 @@ import { prefersReducedMotion } from './reduced_motion.js';
 import { installLazyImageReveal, revealLoadedLazyImages } from './lazy_image_reveal.js';
 import { installLiveLostRequest } from './live_lost_request.js';
 import { installPushOpenMarkerCleanup } from './push_open_marker.js';
+import { useLettersOfThePage } from './chart_letters.js';
 import { installChartTooltipDismiss } from './chart_tooltip_dismiss.js';
 
 document.addEventListener('turbo:load', () => leftLiveEntryCleanup());
@@ -109,18 +118,25 @@ Turbo.config.drive.progressBarDelay = 0;
 installQuestion(Turbo);
 // The end of a window above a phone browser's keyboard
 installWindowKeyboard();
+installPhoneBar();
+installPhoneMenu();
 // The lists behind ⋯: from the bottom on a phone (action_list.js)
 installActionLists(Dropdown);
 // "Clear all" in an empty place: the focus goes to the list (cleared_filters.js)
 installClearedFilters();
 // Comments and messages not sent yet: what was kept for a day, a signed-out or another account goes (kept_words.js)
 installKeptWords();
+// The ring in a button while its form is on its way, and what a form says that could not be sent (sending.js)
+installSending();
 
 // Back and Forward on the web (back_in_place.js). Not in the apps: there Back pops a native screen and Hotwire Native runs
 // its own restore visit (docs/features/mobile-apps/README.md D3)
 if (!window.isNativeApp) {
     installBackOnTheWeb(Turbo.session.history);
 }
+
+// An error page inside the site runs no script a second time (error_page.js)
+installErrorPage();
 
 // Back to the add form finds what was typed, on the web and in the apps (form_set_aside.js)
 installFormSetAside(Turbo.session, app);
@@ -130,6 +146,9 @@ installKeptRows(Turbo.session);
 
 // A page loaded again after a change in a window over it stays in its place (stay_in_place.js)
 installStayInPlace(Turbo.session);
+
+// A form that leads to a place on a page (`#hidden-results`) opens it there (anchor_after_form.js)
+installAnchorAfterForm();
 
 // After Turbo morph/render, cached images lose the "loaded" class.
 // Re-check all lazy images and mark already-complete ones as loaded.
@@ -159,6 +178,7 @@ installChartColours(app);
 
 // register zoom plugin only when a chart initializes (lazy-loaded)
 document.addEventListener('chartjs:init', function (event) {
+    useLettersOfThePage(event.detail.Chart);
     // Charts draw at once when the visitor asked their system for less motion (reduced_motion.js)
     if (prefersReducedMotion()) {
         event.detail.Chart.defaults.animation = false;
@@ -194,11 +214,15 @@ installLeftPageRelease(document, [Modal, Dropdown, Collapse, Tab]);
 // page (native_horizontal_scroll.js) - Hotwire Android only spares vertical scrollers
 if (window.nativePlatform === 'android') {
     installNativeHorizontalScroll(window);
+    // Nor a flick that closes a card or a sheet (native_refresh_hold.js)
+    installNativeRefreshHold(window);
 }
 
 // A finger on a window's head or on the dim never pulls away the iPhone app's own sheet under it (native_window_pull.js)
 if (window.nativePlatform === 'ios') {
     installNativeWindowPull(window);
+    // A page opened from far down on another one starts at its top (native_new_page_at_top.js)
+    installNativeNewPageAtTop(Turbo, window);
 }
 
 // The apps' page cache (class A pages, NativeSnapshotPolicy): the rules that keep Turbo's copies honest - Hotwire iOS
@@ -208,8 +232,13 @@ if (window.isNativeApp) {
     // Back opens a list with the filters it was left with (native_back_address.js)
     installNativeBackAddress(Turbo.session);
     // "Saved" after a form that leads back to the screen before (native_handed_message.js). After the line above: it goes by
-    // the address the shell asks for, not by the one the list was left with
-    installNativeHandedMessage(Turbo);
+    // the address the shell asks for, not by the one the list was left with. On Android together with the page the form leads
+    // to, which is never sent through the app (native_kept_answer.js)
+    if (window.nativePlatform === 'android') {
+        installNativeKeptAnswer(Turbo);
+    } else {
+        installNativeHandedMessage(Turbo);
+    }
     // A tab left in another language loads again when it is shown (native_language.js)
     installNativeLanguage(Turbo);
     // Class B pages (Home, puzzle and player pages...): the copy shown on Back is refreshed in place (native_page_refresh.js)

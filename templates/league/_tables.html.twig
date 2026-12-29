@@ -4,14 +4,14 @@
     Nothing here may depend on the viewer beyond what the LeagueView already says (a guest's answer is cached and
     shared): the reader dropped hidden teams after ranking (places kept, never renumbered) and masked private players.
     A row carries the ids of its linked, unmasked people only (`data-league-players` - the same ids its profile links already
-    show), the page's own style (outside this part) marks the viewer's.
+    show), the page's own style (outside this part) marks the viewer's; "You" stands in it only in a viewer's own answer.
 
     Every number is formatted by its LeagueValueFormat only (league_manage/_value.html.twig) - never by a strategy key
     (J20); the chips, "How scoring works" and the "without a place" line come from the chosen strategies
     (LeaguePublicTablesBuilder → LeaguePublicTableState, one per table).
 
     On our own page (`calm`) the choice of a division is league/_divisions.html.twig: it opens with `open_division`, else the
-    viewer's own (`own_division`, LeagueOwnDivision), else the first, and the own one says where the viewer stands
+    viewer's own (`own_division`, LeagueOwnDivision), else the first, and every table with the viewer's row says where they stand
     (league/_my_row.html.twig). `viewer_player_id` and `own_division` come only with a viewer's own answer.
 
     In the embed divisions are tabs without JavaScript (it has none): hidden radios before the tab labels and the panels, the
@@ -66,6 +66,7 @@
 {%- set calm = calm ?? false -%}
 {%- set noun = league.category.value -%}
 {%- set solo = noun == 'solo' -%}
+{%- set viewer_id = calm ? viewer_player_id|default(null) : null -%}
 {%- set division_names = {} -%}
 {%- for division in league.divisions %}{% set division_names = division_names|merge({(division.id): division.name}) %}{% endfor -%}
 {#- The marks of a week played in a division (divisions from the event): its short name, else its name -#}
@@ -289,8 +290,9 @@
                 </p>
             {% endfor %}
 
-            {% if calm and viewer_player_id|default(null) and (panel.key ~ '' == own_division) %}
-                {%- set own_row = table.rows|filter(r => viewer_player_id in _self.players(league.teams[r.entrantId] ?? null))|first -%}
+            {# In every table that has it: the overall one and a second division too #}
+            {% if viewer_id %}
+                {%- set own_row = table.rows|filter(r => viewer_id in _self.players(league.teams[r.entrantId] ?? null))|first -%}
                 {% if own_row %}{{ include('league/_my_row.html.twig', {row: own_row, of: placed_rows|length, format: table.format, target: prefix ~ panel.key}, with_context = false) }}{% endif %}
             {% endif %}
 
@@ -326,7 +328,7 @@
                             {% set usual_id = usual[row.entrantId] ?? null %}
                             <tr class="{{ row.rank is null and placed_rows is not empty and loop.index0 == placed_rows|length ? 'lg-first-unplaced' }}{{ row.rank is not null and row.rank <= 3 ? ' lg-podium' }}{{ podium_rows > 0 and loop.index == podium_rows and rows|length > podium_rows ? ' lg-podium-end' }}" data-league-row data-league-rank="{{ row.rank }}"{% if players %} data-league-players="{{ players }}"{% endif %}>
                                 <td class="lg-col-rank">{{ include('league/_rank.html.twig', {row: row}, with_context = false) }}</td>
-                                <td class="lg-col-team">{{ include('league/_team.html.twig', {team: team, side_names: side_names, solo: solo, usual_mark: usual_id ? division_marks[usual_id] ?? null : null, with_card: with_card, calm: calm}, with_context = false) }}</td>
+                                <td class="lg-col-team">{{ include('league/_team.html.twig', {team: team, side_names: side_names, solo: solo, usual_mark: usual_id ? division_marks[usual_id] ?? null : null, with_card: with_card, calm: calm, own: viewer_id and viewer_id in players}, with_context = false) }}</td>
                                 {% for week in weeks %}
                                     {% set cell = row.cells[week.id] ?? null %}
                                     <td class="lg-col-week" data-league-cell="{{ cell ? cell.status.value : '' }}">{{ include('league/_cell.html.twig', {season_word: season_word, cell: cell, format: table.format, noun: noun, divisions: cell_marks, usual_division: usual_id}, with_context = false) }}</td>
@@ -361,6 +363,7 @@
                             season_word: season_word,
                             with_card: with_card,
                             calm: calm,
+                            own: viewer_id and viewer_id in _self.players(team),
                         }, with_context = false) }}
                     {% endfor %}
                 </ol>
@@ -433,7 +436,7 @@
                                     {% set players = players_of(team)|trim %}
                                     {% set usual_id = usual[row.entrantId] ?? null %}
                                     <li class="lg-unplaced-row" data-league-unplaced-row{% if players %} data-league-players="{{ players }}"{% endif %}>
-                                        <span class="lg-unplaced-team">{{ include('league/_team.html.twig', {team: team, side_names: side_names, solo: solo, usual_mark: usual_id ? division_marks[usual_id] ?? null : null, with_card: with_card, calm: calm}, with_context = false) }}</span>
+                                        <span class="lg-unplaced-team">{{ include('league/_team.html.twig', {team: team, side_names: side_names, solo: solo, usual_mark: usual_id ? division_marks[usual_id] ?? null : null, with_card: with_card, calm: calm, own: viewer_id and viewer_id in players}, with_context = false) }}</span>
                                         <span class="lg-unplaced-played">{{ 'league_public.unplaced.played'|league_trans({'%count%': row.played}) }}</span>
                                         <span class="lg-unplaced-total"><span class="visually-hidden">{{ 'league_public.total'|trans }}:</span> {{ include('league_manage/_value.html.twig', {value: row.total, format: table.format}, with_context = false) }}</span>
                                     </li>

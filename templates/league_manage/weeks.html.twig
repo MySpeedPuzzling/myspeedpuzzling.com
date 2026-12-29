@@ -167,6 +167,7 @@
                         </details>
                     </div>
 
+                    {% if awards_night and week.nights|filter(night => nights[night.roundId] is defined and nights[night.roundId].waitsForAwardsNight()) is not empty %}<p class="mng-table-note pb-0" data-league-awards-hint>{{ 'league_manage.night.awards_hint'|league_trans({'%date%': awards_night|events_date('MMMEd')}) }}</p>{% endif %}
                     {% if week.nights is not empty %}
                         <ul class="mng-list" data-league-week-rounds{% if finished %} id="nights-{{ week.id }}"{% endif %}>
                             {% for night in week.nights %}

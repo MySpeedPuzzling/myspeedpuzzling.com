@@ -1,22 +1,23 @@
 import { Controller } from '@hotwired/stimulus';
 
-// A tile of today's menu, icon beside the word; a shortcut of the menu under the page, icon above it (native/side_menu.html.twig)
+// A tile of today's menu and of the Me page, icon beside the word: a long word is hyphenated there (_native-app.scss)
 const TILES = '.native-menu-tile, .side-menu-shortcut';
+// A shortcut of the menu under the page, icon above the word (native/side_menu.html.twig)
+const SHORTCUTS = '.side-menu-shortcut';
 const CJK = /[\u3000-\u9fff\uff00-\uffef]/;
 // Frames to wait for a laid-out sheet before the word check gives up (the text-scale rule applies meanwhile)
 const MAX_LAYOUT_TRIES = 10;
 
 /**
  * The apps' menu (native/more.html.twig, docs/features/mobile-apps/native-chrome.md "Menu sheet") and the Profile tab's
- * "You" page (native/you.html.twig): one column of tiles when two columns would cut a word.
+ * "You" page (native/you.html.twig): one column of tiles with large letters.
  *
- * A tile's label wraps at spaces and hyphens; a word longer than the tile's line would break mid-word ("Aktivitäts-
- * kalender" on a 360 dp phone, every long German word at a slightly larger text size). The CSS minimum of 9.5em per
- * column covers iOS only: its text size (PageTextSize, `-webkit-text-size-adjust`) scales `em`, while Android's WebView
- * `textZoom` does not (Blink resolves `em` from the specified size) - but there the computed font size shows it (the
- * root's 16 px reads 32 px at a font scale of 2.0). So the menu gets `is-large-text` when
+ * The CSS minimum of 9.5em per column covers iOS only: its text size (PageTextSize, `-webkit-text-size-adjust`) scales
+ * `em`, while Android's WebView `textZoom` does not (Blink resolves `em` from the specified size) - but there the computed
+ * font size shows it (the root's 16 px reads 32 px at a font scale of 2.0). So the menu gets `is-large-text` when
  * - the text is scaled to 1.25 or more (Android's 1.3 step and up), or
- * - any word of a tile's label (Japanese breaks anywhere and is left out) is wider than the tile's line.
+ * - in the menu under the page, any word of a shortcut (Japanese breaks anywhere and is left out) is wider than its line.
+ * A tile keeps two columns whatever its words: one too long for its line is hyphenated (CSS `hyphens`, the page's `lang`).
  * Measured with the label's computed font, which includes both text sizes.
  * The menu under the page has lines beside its shortcuts: their letters say it on both phones, and with large ones it gets
  * `has-large-letters` as well (no arrows, their room is the words').
@@ -25,10 +26,8 @@ const MAX_LAYOUT_TRIES = 10;
  * page is laid out narrower before the tab takes its full width - measured only then, the "You" page kept one column
  * for good (simulator walk 2026-12-05, 3 of 3 cold launches; fine after a pull-to-refresh).
  *
- * Android's navigation drawer (`.native-menu-drawer`, native-chrome.md "Navigation drawer", Jan 2026-12-11) keeps two
- * columns whatever the words: a word too long for its compact tile is hyphenated (CSS `hyphens`, the page's `lang`) -
- * only the text scale gives one column there. It also marks the page under the drawer (`current` value: its path, from the Referer) and
- * draws Material's ripple from the touch point.
+ * Android's navigation drawer (`.native-menu-drawer`, native-chrome.md "Navigation drawer", Jan 2026-12-11) also marks the
+ * page under it (`current` value: its path, from the Referer) and draws Material's ripple from the touch point.
  */
 export default class extends Controller {
     static LARGE_TEXT_SCALE = 1.25;
@@ -117,7 +116,9 @@ export default class extends Controller {
     update() {
         cancelAnimationFrame(this.retry);
         const scale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
-        const largeText = scale >= this.constructor.LARGE_TEXT_SCALE || this.linesAreLarge();
+        // Always asked, it marks the lines: on Android the root's letters grow as well
+        const linesAreLarge = this.linesAreLarge();
+        const largeText = scale >= this.constructor.LARGE_TEXT_SCALE || linesAreLarge;
 
         if (!largeText && !this.isLaidOut()) {
             if (this.layoutTries < MAX_LAYOUT_TRIES) {
@@ -129,8 +130,7 @@ export default class extends Controller {
         }
 
         this.element.classList.remove('is-large-text', 'has-icons-above');
-        // The drawer hyphenates a long word: only the text scale decides there
-        this.element.classList.toggle('is-large-text', largeText || (!this.drawer && this.aWordDoesNotFit()));
+        this.element.classList.toggle('is-large-text', largeText || this.aWordDoesNotFit());
 
         // The menu under the page: one word too long beside its icon, and the icons go above the words on all of them
         if (this.element.querySelector('.is-large-text .side-menu-shortcut') && this.aWordDoesNotFit()) {
@@ -161,7 +161,7 @@ export default class extends Controller {
     aWordDoesNotFit() {
         const context = document.createElement('canvas').getContext('2d');
 
-        return [...this.element.querySelectorAll(TILES)].some((tile) => {
+        return [...this.element.querySelectorAll(SHORTCUTS)].some((tile) => {
             const label = tile.querySelector('span');
             const icon = tile.querySelector('.bi, .own-icon');
 

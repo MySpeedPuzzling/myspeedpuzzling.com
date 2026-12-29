@@ -92,7 +92,7 @@
                 </div>
                 <div class="fs-sm"><i class="bi bi-check-circle text-success me-1" aria-hidden="true"></i>{{ 'import_guide.steps.check.summary'|trans }}</div>
                 <div class="fs-sm text-muted mt-1">{{ 'import_guide.steps.check.month'|trans({'%cell%': 'import_guide.sample.month'|trans}) }}</div>
-                <span class="btn btn-primary w-100 text-wrap mt-2" aria-disabled="true">{{ 'data_import.flow.looks_right'|trans }}</span>
+                <span class="btn btn-primary w-100 lone-button text-wrap mt-2" aria-disabled="true">{{ 'data_import.flow.looks_right'|trans }}</span>
             </figure>
         </section>
 
@@ -151,7 +151,7 @@
                         <div class="flex-grow-1" style="min-width: 0;">{{ include('data_import/guide/_puzzle.html.twig', {row: row, state: loop.index == 2 ? 'data_import.columns.field.none'|trans : row.time}, with_context = false) }}</div>
                     </div>
                 {% endfor %}
-                <span class="btn btn-primary w-100 text-wrap mt-2" aria-disabled="true">{{ 'data_import.add.button'|trans({'%number%': 5}) }}</span>
+                <span class="btn btn-primary w-100 lone-button text-wrap mt-2" aria-disabled="true">{{ 'data_import.add.button'|trans({'%number%': 5}) }}</span>
             </figure>
             {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.dont_import'|trans, testid: 'guide-explain-dont-import'}, with_context = false) }}
             {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.daily_limit'|trans({'%number%': daily_limit|plain_number}), testid: 'guide-explain-daily-limit'}, with_context = false) }}

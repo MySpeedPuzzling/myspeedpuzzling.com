@@ -9,6 +9,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -132,6 +133,22 @@ final class OnlineRoundMessagesControllerTest extends WebTestCase
         self::assertStringContainsString('&lt;img src=x onerror=alert(2)&gt;', (string) $browser->getResponse()->getContent());
     }
 
+    public function testTheHelpNamesNoNumberWhileNobodyHasEntered(): void
+    {
+        $browser = self::createClient();
+        // The board's answer is shared and outlives the test's rolled back rows: nobody else may find this one
+        $board = self::getContainer()->get(OnlineBoard::class);
+        $this->connection($browser)->delete('competition_participant_round', ['round_id' => self::ROUND]);
+        $board->forget(self::ROUND);
+        TestingLogin::asPlayer($browser, self::ORGANISER);
+
+        try {
+            self::assertStringStartsWith('Pops up on every phone', $browser->request('GET', self::CONTROL)->filter('#online-messages-help')->text());
+        } finally {
+            self::getContainer()->get(OnlineBoard::class)->forget(self::ROUND);
+        }
+    }
+
     public function testAHostSendsAMessageToEverybodyOnce(): void
     {
         $browser = self::createClient();
@@ -140,6 +157,7 @@ final class OnlineRoundMessagesControllerTest extends WebTestCase
         self::assertInstanceOf(NullMercureHub::class, $hub);
 
         $crawler = $browser->request('GET', self::CONTROL);
+        self::assertStringStartsWith('Goes to all 2, with a sound.', $crawler->filter('#online-messages-help')->text());
         $form = $crawler->filter('form[data-online-messages-send]')->form();
         $form['text'] = 'Restart in 2 minutes';
         $form['message_id'] = $messageId = Uuid::uuid7()->toString();

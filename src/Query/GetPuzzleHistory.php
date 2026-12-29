@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\PuzzleHistoryChange;
 use SpeedPuzzling\Web\Results\PuzzleHistoryEntry;
 use SpeedPuzzling\Web\Results\PuzzleHistoryPuzzle;
 use SpeedPuzzling\Web\Value\PuzzleHistoryEntryKind;
+use SpeedPuzzling\Web\Value\PuzzleReportOutdatedReason;
 use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 
 /**
@@ -419,7 +420,9 @@ SQL;
 
             case 'change_request_outdated':
                 return new PuzzleHistoryEntry(
-                    kind: PuzzleHistoryEntryKind::ChangeRequestOutdated,
+                    kind: ($details['reason'] ?? null) === PuzzleReportOutdatedReason::Withdrawn->value
+                        ? PuzzleHistoryEntryKind::ChangeRequestWithdrawn
+                        : PuzzleHistoryEntryKind::ChangeRequestOutdated,
                     at: $at,
                     byId: null,
                     byName: null,

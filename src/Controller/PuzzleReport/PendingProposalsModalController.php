@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\PuzzleReport;
 
+use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Query\GetPendingPuzzleProposals;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
@@ -19,6 +21,7 @@ final class PendingProposalsModalController extends AbstractController
         readonly private GetPuzzleOverview $getPuzzleOverview,
         readonly private GetPendingPuzzleProposals $getPendingPuzzleProposals,
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
+        readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
     }
 
@@ -44,7 +47,10 @@ final class PendingProposalsModalController extends AbstractController
         $this->secretPuzzleAccess->assertVisible($puzzleId, alsoWhileImageHidden: true);
 
         $puzzle = $this->getPuzzleOverview->byId($puzzleId);
-        $proposals = $this->getPendingPuzzleProposals->forPuzzle($puzzleId);
+        // Who suggested it follows their profile's setting; who decides about it sees everybody
+        $proposals = $this->isGranted(PuzzleModerationVoter::PUZZLE_MODERATION_ACCESS)
+            ? $this->getPendingPuzzleProposals->forModerators($puzzleId)
+            : $this->getPendingPuzzleProposals->forPuzzle($puzzleId, $this->retrieveLoggedUserProfile->getProfile()?->playerId);
 
         $templateParams = [
             'puzzle' => $puzzle,

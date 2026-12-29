@@ -1,7 +1,11 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { SHARING_MS, hideRing, showRing } from '../button_ring.js';
 import { hasNativeBridgeComponent, sendToNative } from '../native_bridge.js';
 import { say } from '../floating_message.js';
+
+// Without an answer of the app the ring in the button goes by itself
+const PICTURE_MS = 15000;
 
 /**
  * A result's share sheet (templates/result_social/_share_sheet.html.twig, docs/features/home-feed/phase-3-reactions-share.md
@@ -204,9 +208,12 @@ export default class extends Controller {
         event?.preventDefault();
 
         if (this.native) {
+            // The app loads the picture first and does not say when it is done
+            showRing(this.shareTarget, { after: 0, atMost: SHARING_MS });
             const sent = await sendToNative('share', 'share', { imageUrl: this.imageUrlValue, title: this.titleValue });
 
             if (!sent) {
+                hideRing(this.shareTarget);
                 say(this.failedValue, 'danger');
             }
 
@@ -232,7 +239,10 @@ export default class extends Controller {
         event?.preventDefault();
 
         if (this.nativeImage) {
+            showRing(this.copyImageTarget, { atMost: PICTURE_MS });
             const sent = await sendToNative('image-actions', 'copy', { imageUrl: this.imageUrlValue, title: this.titleValue }, (reply) => {
+                hideRing(this.copyImageTarget);
+
                 if (reply.result === 'copied') {
                     // Android 13+ confirms every copy itself - a second confirmation would be noise
                     if (reply.confirmed !== true) {
@@ -244,6 +254,7 @@ export default class extends Controller {
             });
 
             if (!sent) {
+                hideRing(this.copyImageTarget);
                 say(this.actionFailedValue, 'danger');
             }
 
@@ -268,8 +279,11 @@ export default class extends Controller {
         }
 
         event?.preventDefault();
+        showRing(this.saveTarget, { atMost: PICTURE_MS });
 
         const sent = await sendToNative('image-actions', 'save', { imageUrl: this.imageUrlValue, title: this.titleValue }, (reply) => {
+            hideRing(this.saveTarget);
+
             if (reply.result === 'saved') {
                 say(this.imageSavedValue);
             } else if (reply.result === 'denied') {
@@ -285,6 +299,7 @@ export default class extends Controller {
         });
 
         if (!sent) {
+            hideRing(this.saveTarget);
             say(this.actionFailedValue, 'danger');
         }
     }

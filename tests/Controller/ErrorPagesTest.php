@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use SpeedPuzzling\Web\Tests\OneThingPageAssertions;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * The error pages (templates/bundles/TwigBundle/Exception) each show their own illustration - 403 "this piece does
@@ -46,6 +47,26 @@ final class ErrorPagesTest extends WebTestCase
             self::assertNotNull($src, "illustration of $status");
             self::assertSame($image, parse_url($src, PHP_URL_PATH), "illustration of $status");
             self::assertFileExists($publicDir . $image);
+        }
+    }
+
+    /**
+     * Turbo compares the tags of two pages: the same ones, or every link to an error page would load in full - and our
+     * bundle is not run a second time there (assets/error_page.js, ErrorPageScriptTest)
+     */
+    public function testAnErrorPageDoesNotRunOurScriptsAgain(): void
+    {
+        $client = self::createClient();
+        $tags = fn (string $url): array => $client->request('GET', $url)->filter('head [data-turbo-track="reload"]')
+            ->each(static fn (Crawler $tag): string => $tag->outerHtml());
+        $ours = $tags('/en/faq');
+        $scripts = array_filter($ours, static fn (string $tag): bool => str_starts_with($tag, '<script'));
+
+        self::assertNotEmpty($scripts);
+        self::assertSame($scripts, array_filter($scripts, static fn (string $tag): bool => str_contains($tag, 'data-turbo-eval="false"')));
+
+        foreach ([403, 404, 500] as $status) {
+            self::assertSame($ours, $tags('/_error/' . $status), "status $status");
         }
     }
 

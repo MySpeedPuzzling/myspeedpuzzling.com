@@ -38,6 +38,59 @@ final class SheetPullScriptTest extends TestCase
         ], $spring);
     }
 
+    public function testAFlickIsMeasuredUntilTheFingerLifts(): void
+    {
+        [$flicks] = $this->scenarios(['flicks']);
+
+        self::assertSame([
+            'a steady 1 px/ms, its last step cut short (iPhone, recorded)' => true,
+            'the same, then the finger rests for 50 ms' => false,
+            '80 px slowly' => false,
+            'faster and faster' => true,
+            'down fast and up again' => false,
+            'a page that hangs, two events' => true,
+        ], $flicks);
+    }
+
+    public function testTheSheetGoesToTheFingerWithItsFirstMove(): void
+    {
+        [$oneMove] = $this->scenarios(['oneMove']);
+
+        self::assertSame([
+            'a flick' => ['translateY(52px)', true],
+            'its smallest, 33 px' => ['translateY(25px)', true],
+            '32 px' => ['translateY(24px)', false],
+            'far enough, slowly' => ['translateY(97px)', true],
+            '90 px slowly' => ['translateY(90px)', false],
+            'one small move' => ['translateY(2px)', false],
+            'a rest on the handle, then slowly' => ['translateY(52px)', false],
+            'a rest on the handle, then a flick' => ['translateY(42px)', true],
+            'down and up again in the next' => ['translateY(0px)', false],
+            'the content, not at its top' => ['', false],
+        ], $oneMove, 'What is seen is what counts: 96 px and 24 px of the sheet, which is 8 px behind the finger');
+    }
+
+    public function testWhereTheFingerLiftsCounts(): void
+    {
+        [$lifts] = $this->scenarios(['lifts']);
+
+        self::assertSame([
+            'a flick, lifted further down' => ['translateY(70px)', true],
+            'one move, then further down' => ['translateY(12px)', true],
+            'slowly, lifted 97 px down' => ['translateY(80px)', true],
+            'slowly, lifted 96 px down' => ['translateY(80px)', false],
+            'a flick told ahead of the finger (Android, recorded)' => ['translateY(93px)', true],
+            'the same, 9 px ahead' => ['translateY(100px)', true],
+            'the page heard it going back up' => ['translateY(72px)', false],
+            'the same, lifted lower again' => ['translateY(72px)', false],
+            'down fast, lifted on its way back up' => ['translateY(60px)', false],
+            '100 px, lifted at 90' => ['translateY(100px)', false],
+            'a page that hangs, lifted 1 px further' => ['translateY(92px)', true],
+            'no move heard' => ['', false],
+            'another finger lifts far down' => ['translateY(40px)', false],
+        ], $lifts, 'A busy page misses the last moves of a flick: the sheet leaves, or springs back, from where it is seen');
+    }
+
     public function testWhatIsDraggedItselfKeepsItsFinger(): void
     {
         [$theirs, $scrolled] = $this->scenarios(['theirs', 'scrolled']);
@@ -62,6 +115,22 @@ final class SheetPullScriptTest extends TestCase
             'nameMoves' => 'translateY(40px)',
             'handleCloses' => true,
         ], $scrolled, 'Scrolled down only the handle and the name beside it hold the sheet');
+    }
+
+    public function testTheIphonesSwipeBackIsNotHeldByTheHandle(): void
+    {
+        [$swipes] = $this->scenarios(['swipeBack']);
+
+        // [the page keeps the finger, the sheet closed by the pull]
+        self::assertSame([
+            'a browser' => [true, false],
+            'Android' => [true, false],
+            'the iPhone app' => [false, false],
+            'not from the edge' => [true, false],
+            'a pull from the edge' => [true, true],
+            'a pull from the edge, sideways first' => [true, true],
+            'a page of an online event' => [true, false],
+        ], $swipes, 'A finger that is held never reaches the app, and its Back does not close the sheet');
     }
 
     public function testAWindowThatAsksForItIsASheet(): void
@@ -104,8 +173,42 @@ final class SheetPullScriptTest extends TestCase
             'still' => true,
         ], $card);
         self::assertSame(['closed' => [false, true], 'dim' => true, 'after' => true, 'cardClosed' => true], $under, 'A pull closes only the upper one');
-        self::assertSame(['handle' => true, 'beside' => true, 'escape' => true, 'pull' => false, 'pulled' => true], $onlineEvent, 'The pages of online events stay as they are until 28 February 2027: only a pull slides');
+        self::assertSame(['handle' => true, 'beside' => true, 'escape' => true, 'pull' => false, 'pulled' => true, 'oneMove' => ['translateY(0px)', true], 'lifts' => true], $onlineEvent, 'The pages of online events stay as they are until 28 February 2027: only a pull slides');
         self::assertSame(['handles' => 0, 'atOnce' => true, 'pulled' => [false, false], 'gone' => true], $browser, 'The website stays as it was');
+    }
+
+    public function testTheDarkBehindItGetsLighterWithThePull(): void
+    {
+        // [while it is pulled, how it goes from there, what is left on the element]
+        $untouched = [['', ''], [], ['', '']];
+        [$dim] = $this->scenarios(['dim']);
+
+        self::assertEqualsWithDelta([
+            'back' => [['0.30000000000000004', 'none'], [[0.3, 0.4, 180, 'none', 'over']], ['', '']],
+            'taken' => [['0.30000000000000004', 'none'], [], ['', '']],
+            'under' => $untouched,
+            'refused' => [['0.2', 'none'], [[0.2, 0.4, 180, 'none', 'over']], ['', '']],
+            'closes' => [['0.2', 'none'], [[0.2, 0, 180, 'forwards', 'over']], ['', '']],
+            'closed' => true,
+            'held' => '0.30000000000000004',
+            'shutWhileHeld' => ['', ''],
+            'resultsDesk' => $untouched,
+            'still' => [['0.30000000000000004', 'none'], [], ['', '']],
+            'iPhoneApp' => $untouched,
+            'browser' => [['0.5', 'none'], [[0.5, 0, 180, 'forwards', 'over']], ['', '']],
+            'onlineEvent' => $untouched,
+        ], $dim, 0.0001, 'A quarter down is a quarter lighter, and Bootstrap gets its element back clean for the next window');
+    }
+
+    public function testTheFiltersAndAnAchievementHaveTheSameDark(): void
+    {
+        [$dim] = $this->scenarios(['dimOfTheirOwn']);
+
+        self::assertEqualsWithDelta([
+            'filters' => [[0.3, [[0.3, 0.4, 300, 'ease-in-out', 'over']], true, ''], [0.2, [[0.2, 0, 300, 'ease-in-out', 'over']], true, ''], false],
+            // Its window goes in Bootstrap's own time, and the dark with it
+            'achievement' => [[0.3, [[0.3, 0.4, 300, 'ease', 'over']], true, ''], [0.2, [[0.2, 0, 300, 'ease', 'over']], false, ''], false],
+        ], $dim, 0.0001, 'It takes as long as its sheet');
     }
 
     public function testTheSheetGoesFromTheHeightOfItsShapesToItsOwnInOneMovement(): void
@@ -153,6 +256,7 @@ final class SheetPullScriptTest extends TestCase
             'focusAfterAKey' => ['Big', false],
             'sameRow' => [false, 'harbour-picture', false],
             'under' => [['numbers', 'box'], true, null],
+            'covered' => 'https://msp.test/moon.jpg',
             'none' => [['numbers'], 'is-empty', false, 1],
             'person' => [true, null, '/card/anna', 'players-card-name'],
         ], $puzzle);
@@ -167,6 +271,17 @@ final class SheetPullScriptTest extends TestCase
             'personThere' => true,
             'noWaitingCard' => true,
         ], $links);
+    }
+
+    /**
+     * docs/features/puzzle-card.md "On Home": one card of the feed holds several puzzles, a busy player's covers and their rows
+     */
+    public function testOnHomeTheNearestRowIsThePuzzles(): void
+    {
+        self::assertSame([[
+            'cover' => ['/card/bay', 'https://msp.test/bay.jpg', ['other-cover']],
+            'row' => [true, '/card/hill', ['hill-row']],
+        ]], $this->scenarios(['feed']));
     }
 
     public function testThePuzzlesCardIsPulledLikeThePlayersCard(): void

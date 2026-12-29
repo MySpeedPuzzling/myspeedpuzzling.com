@@ -177,9 +177,22 @@ final class NativeSideMenuTest extends WebTestCase
         $showsAndroid = NativeChromeTest::android(...[...self::SHELL, 'nav-drawer', 'side-menu']);
         $older = NativeChromeTest::android(...[...self::SHELL, 'nav-drawer']);
 
-        // Nobody has it until it is switched on
+        // As the switches stand in config/services.php: everybody, on both phones, and only in an app that can
         $browser = $this->browser(PlayerFixture::PLAYER_REGULAR);
-        self::assertSame(['/native/en/menu', 'right', null], $this->menuButton($browser, '/en/hub', $shows));
+        self::assertSame(['/native/en/side-menu', 'left', 'side-menu'], $this->menuButton($browser, '/en/hub', $shows));
+        self::assertSame(['/native/en/side-menu', 'left', 'side-menu'], $this->menuButton($browser, '/en/hub', $showsAndroid));
+        self::assertSame(['/native/en/menu', 'left', 'drawer'], $this->menuButton($browser, '/en/hub', $older));
+
+        // For admins alone
+        $this->overrideFeatureFlagEnvValue('SIDE_MENU_IOS', 'admins');
+        $this->overrideFeatureFlagEnvValue('SIDE_MENU_ANDROID', 'admins');
+
+        foreach ([PlayerFixture::PLAYER_REGULAR => false, PlayerFixture::PLAYER_ADMIN => true] as $player => $isAdmin) {
+            $browser = $this->browser($player);
+            self::assertSame($isAdmin ? ['/native/en/side-menu', 'left', 'side-menu'] : ['/native/en/menu', 'right', null], $this->menuButton($browser, '/en/hub', $shows));
+            self::assertSame($isAdmin ? ['/native/en/side-menu', 'left', 'side-menu'] : ['/native/en/menu', 'left', 'drawer'], $this->menuButton($browser, '/en/hub', $showsAndroid));
+            self::assertSame(['/native/en/menu', 'left', 'drawer'], $this->menuButton($browser, '/en/hub', $older));
+        }
 
         // One switch per phone
         $this->overrideFeatureFlagEnvValue('SIDE_MENU_ANDROID', 'everybody');
@@ -188,12 +201,11 @@ final class NativeSideMenuTest extends WebTestCase
         self::assertSame(['/native/en/side-menu', 'left', 'side-menu'], $this->menuButton($browser, '/en/hub', $showsAndroid));
         self::assertSame(['/native/en/menu', 'left', 'drawer'], $this->menuButton($browser, '/en/hub', $older));
 
-        // Admins first, then a word nobody knows
-        $this->overrideFeatureFlagEnvValue('SIDE_MENU_IOS', 'admins');
-        self::assertSame(['/native/en/menu', 'right', null], $this->menuButton($this->browser(PlayerFixture::PLAYER_REGULAR), '/en/hub', $shows));
-        self::assertSame(['/native/en/side-menu', 'left', 'side-menu'], $this->menuButton($this->browser(PlayerFixture::PLAYER_ADMIN), '/en/hub', $shows));
-        $this->overrideFeatureFlagEnvValue('SIDE_MENU_IOS', 'yes');
-        self::assertSame(['/native/en/menu', 'right', null], $this->menuButton($this->browser(PlayerFixture::PLAYER_ADMIN), '/en/hub', $shows));
+        // Off again, and a word nobody knows: not even for an admin
+        foreach (['nobody', 'yes'] as $setting) {
+            $this->overrideFeatureFlagEnvValue('SIDE_MENU_IOS', $setting);
+            self::assertSame(['/native/en/menu', 'right', null], $this->menuButton($this->browser(PlayerFixture::PLAYER_ADMIN), '/en/hub', $shows), $setting);
+        }
     }
 
     public function testTheButtonStandsOnTheFirstPageOfATabAndNeverOnAdd(): void

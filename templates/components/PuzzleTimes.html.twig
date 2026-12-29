@@ -114,7 +114,7 @@
                     {% set my_place %}
                         {%- if this.myPlace is not null -%}
                             <span class="text-nowrap" data-testid="my-rank">{{ 'puzzle_times.stats.rank'|trans({'%rank%': this.myPlace|plain_number, '%total%': this.everybodyCount|plain_number}) }}</span>
-                            {%- if share %}<span class="puzzle-me__dot"> · </span>{{ include('_rank_share.html.twig', {share: share, bar: false}, with_context = false) }}{% endif -%}
+                            {%- if share %}<span class="puzzle-me__dot"> · </span>{{ include('_rank_share.html.twig', {share: share, you: true}, with_context = false) }}{% endif -%}
                         {%- endif -%}
                     {% endset %}
                     {% if own_leads %}
@@ -199,6 +199,9 @@
                             {{ last_day }}
                         {%- endif -%}
                     {% endset %}
+                    {% set next_goal = this.myTargetRank is null ? null : (this.myTargetRank == 1
+                        ? 'puzzle_times.my_attempts.behind_fastest'|trans({'%time%': this.myTargetGap|plainTime})
+                        : 'puzzle_times.my_attempts.behind_top'|trans({'%time%': this.myTargetGap|plainTime, '%rank%': this.myTargetRank})) %}
                     {% embed '_fold.html.twig' with {fold: {
                         title: attempts_count == 1 ? 'puzzle_times.my_attempts.my_time_title'|trans : (attempts_count > timed_count ? 'puzzle_times.my_attempts.show_all_results' : 'puzzle_times.my_attempts.show_all')|trans({'%count%': attempts_count}),
                         count: newest|trim == '' ? null : newest,
@@ -207,21 +210,13 @@
                         class: 'my-attempts-fold',
                         id: 'my-attempts-' ~ this.category,
                     }} %}
+                    {% block under %}{% if next_goal is not null %}<span class="my-attempts-goal" data-testid="my-next-goal">{{ next_goal }}</span>{% endif %}{% endblock %}
                     {% block body %}
-                        {% if this.myTargetRank is not null %}
-                            <p class="fs-sm mb-2" data-testid="my-next-goal">
-                                {%- if this.myTargetRank == 1 -%}
-                                    {{ 'puzzle_times.my_attempts.behind_fastest'|trans({'%time%': this.myTargetGap|plainTime}) }}
-                                {%- else -%}
-                                    {{ 'puzzle_times.my_attempts.behind_top'|trans({'%time%': this.myTargetGap|plainTime, '%rank%': this.myTargetRank}) }}
-                                {%- endif -%}
-                            </p>
-                        {% endif %}
                         <div class="attempts-history-list">
                             {% for row in this.myAttemptsWithContext %}
                                 <div class="attempts-history-entry {% if not loop.first %}border-top pt-2 mt-2{% endif %}"{% if row.kind == 'unfinished' %} data-testid="my-unfinished-attempt"{% elseif row.kind == 'relax' %} data-testid="my-relax-attempt"{% endif %}>
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <span>
+                                    <div class="attempts-history-line d-flex justify-content-between {{ row.kind == 'timed' ? 'align-items-baseline' : 'align-items-center' }}">
+                                        <span class="attempts-history-day flex-shrink-0 text-nowrap">
                                             {{ own_icon('cal', 'line', 'bi text-muted me-1') -}}
                                             {% if row.attempt.finishedAt is not null -%}
                                                 <span class="tabular-nums">{{ result_date(row.attempt.finishedAt, row.attempt.datePrecision, 'compact') }}</span>
@@ -238,54 +233,56 @@
                                             {% endif %}
                                         </span>
                                         {% elseif row.kind == 'unfinished' %}
-                                        <span class="ms-2">
-                                            {{ include('_unfinished_result_badge.html.twig', {placed: row.attempt.piecesPlaced, total: this.piecesCount, finished_later: row.attempt.finishedLaterSeconds, time_limit: row.attempt.timeLimitSeconds, limit_seconds: row.attempt.placedInSeconds, people: row.attempt.players|length, kept_going: row.attempt.keptGoingSeconds is not null, ppm_wide: true}) }}
-                                            {% if row.attempt.isEditableBy(profile.playerId) %}
-                                                {{ include('_edit_time_button.html.twig', {timeId: row.attempt.timeId, context: 'puzzle-detail'}) }}
-                                            {% endif %}
+                                        <span class="attempts-history-unfinished ms-auto ps-2 text-end">
+                                            {{ include('_unfinished_result_badge.html.twig', {placed: row.attempt.piecesPlaced, total: this.piecesCount, finished_later: row.attempt.finishedLaterSeconds, time_limit: row.attempt.timeLimitSeconds, limit_seconds: row.attempt.placedInSeconds, people: row.attempt.players|length, kept_going: row.attempt.keptGoingSeconds is not null}) }}
                                         </span>
-                                        {% else %}
-                                        <span>
-                                            {% if row.isBest %}
-                                                {{ own_icon('best', 'line', 'bi text-primary fs-xs me-1') -}}
-                                            {% endif -%}
-                                            {{ own_icon('time', 'line', 'bi text-muted me-1') -}}
-                                            <span class="tabular-nums">{{ row.attempt.time|puzzlingTime }}</span>
-                                            {% if row.attempt.isEditableBy(profile.playerId) %}
-                                                {{ include('_edit_time_button.html.twig', {timeId: row.attempt.timeId, context: 'puzzle-detail'}) }}
-                                            {% endif %}
-                                        </span>
+                                        {# Beside its lines, not after the last word: at the right edge like the others - with large letters beside the day, the lines under both #}
+                                        {% if row.attempt.isEditableBy(profile.playerId) %}
+                                            <span class="flex-shrink-0">{{ include('_edit_time_button.html.twig', {timeId: row.attempt.timeId, context: 'puzzle-detail'}) }}</span>
                                         {% endif %}
-                                    </div>
+                                        {% else %}
+                                        {% set showPrevDelta = row.prevTime is not null %}
+                                        {% set showBestDelta = not row.isBest and my_best is not null and my_best.time is not null and row.attempt.time is not null %}
+                                        {# The changes end where their time ends, the pencil stands beside both #}
+                                        <div class="attempts-history-time">
+                                            <span>
+                                                {% if row.isBest %}
+                                                    {{ own_icon('best', 'line', 'bi text-primary fs-xs me-1') -}}
+                                                {% endif -%}
+                                                {{ own_icon('time', 'line', 'bi text-muted me-1') -}}
+                                                <span class="tabular-nums">{{ row.attempt.time|puzzlingTime }}</span>
+                                            </span>
+                                            {% if row.attempt.isEditableBy(profile.playerId) %}
+                                                <span class="ps-1">{{ include('_edit_time_button.html.twig', {timeId: row.attempt.timeId, context: 'puzzle-detail'}) }}</span>
+                                            {% endif %}
+                                            {% if showPrevDelta or showBestDelta %}
+                                                <div class="attempts-history-changes fs-xs">
+                                                    {% if showPrevDelta %}
+                                                        {% set delta = row.attempt.time - row.prevTime %}
+                                                        <div>
+                                                            <i class="bi bi-arrow-return-left text-muted me-1"></i>
+                                                            {% if delta < 0 %}
+                                                                <span class="text-success tabular-nums">−{{ delta|plainTime }}</span>
+                                                            {% elseif delta > 0 %}
+                                                                <span class="text-danger tabular-nums">+{{ delta|plainTime }}</span>
+                                                            {% else %}
+                                                                <span class="text-muted tabular-nums">+0:00</span>
+                                                            {% endif %}
+                                                        </div>
+                                                    {% endif %}
 
-                                    {% set showPrevDelta = row.kind == 'timed' and row.prevTime is not null %}
-                                    {% set showBestDelta = row.kind == 'timed' and not row.isBest and my_best is not null and my_best.time is not null and row.attempt.time is not null %}
-
-                                    {% if showPrevDelta or showBestDelta %}
-                                        <div class="fs-xs text-end" style="padding-right: 30px;">
-                                            {% if showPrevDelta %}
-                                                {% set delta = row.attempt.time - row.prevTime %}
-                                                <div>
-                                                    <i class="bi bi-arrow-return-left text-muted me-1"></i>
-                                                    {% if delta < 0 %}
-                                                        <span class="text-success tabular-nums">-{{ delta|plainTime }}</span>
-                                                    {% elseif delta > 0 %}
-                                                        <span class="text-danger tabular-nums">+{{ delta|plainTime }}</span>
-                                                    {% else %}
-                                                        <span class="text-muted tabular-nums">+0:00</span>
+                                                    {% if showBestDelta %}
+                                                        {% set delta_best = row.attempt.time - my_best.time %}
+                                                        <div>
+                                                            {{ own_icon('best', 'line', 'bi text-muted me-1') -}}
+                                                            <span class="text-danger tabular-nums">+{{ delta_best|plainTime }}</span>
+                                                        </div>
                                                     {% endif %}
                                                 </div>
                                             {% endif %}
-
-                                            {% if showBestDelta %}
-                                                {% set delta_best = row.attempt.time - my_best.time %}
-                                                <div>
-                                                    {{ own_icon('best', 'line', 'bi text-muted me-1') -}}
-                                                    <span class="text-danger tabular-nums">+{{ delta_best|plainTime }}</span>
-                                                </div>
-                                            {% endif %}
                                         </div>
-                                    {% endif %}
+                                        {% endif %}
+                                    </div>
                                 </div>
                             {% endfor %}
                         </div>

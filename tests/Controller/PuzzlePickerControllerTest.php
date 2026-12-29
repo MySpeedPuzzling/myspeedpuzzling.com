@@ -276,11 +276,13 @@ final class PuzzlePickerControllerTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
 
         self::assertCount(4, $crawler->filter('.puzzle-picker-card'));
-        // The difficulty is said once, on the picture - of a puzzle without one too; the estimate line keeps its chip for the sheet
+        // The difficulty is a sign on the picture - of a puzzle without one too - and its word beside the pieces; the estimate line keeps its chip for the sheet
         $corners = $crawler->filter('.puzzle-picker-card [data-testid="difficulty-corner"]');
         self::assertCount(4, $corners);
         self::assertCount(2, $corners->reduce(static fn (Crawler $corner): bool => $corner->attr('title') === 'Average'), 'Difficulty tier on the two scored puzzles');
         self::assertStringContainsString('Average', (string) $corners->filter('[title="Average"]')->attr('aria-label'));
+        $words = $crawler->filter('.puzzle-picker-card [data-testid="picker-difficulty"]')->each(static fn (Crawler $word): string => $word->text());
+        self::assertCount(2, array_keys($words, 'Average', true), 'In words too: a title is out of reach on a phone');
         self::assertCount(0, $crawler->filter('.puzzle-picker-card .est-line > [data-testid="estimate-chip"]'));
         // The personal estimate line (docs/features/insights/estimates.md) on the three puzzles with a prediction, "no
         // prediction" on the fourth
@@ -371,7 +373,7 @@ final class PuzzlePickerControllerTest extends WebTestCase
         // Exactly one lock per card, no difficulty, no prediction numbers
         self::assertCount(6, $crawler->filter('.puzzle-picker-card .puzzle-picker-prediction-locked [data-bs-target="#membersExclusiveModal"]'));
         self::assertStringContainsString('Your time prediction', $content);
-        self::assertCount(0, $crawler->filter('.puzzle-picker-card [data-testid="difficulty-corner"]'));
+        self::assertCount(0, $crawler->filter('.puzzle-picker-card [data-testid="difficulty-corner"], .puzzle-picker-card [data-testid="picker-difficulty"]'));
         self::assertCount(0, $crawler->filter('.puzzle-picker-prediction'));
         self::assertCount(0, $crawler->filter('.puzzle-picker-prediction-unavailable'));
         self::assertCount(0, $crawler->filter('.puzzle-picker-prediction-opted-out'));

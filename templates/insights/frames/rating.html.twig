@@ -14,6 +14,8 @@
 {% set standing = o.standing.value %}
 {% set has_entries = standing not in ['private', 'no_entries'] %}
 {% set show_moves = predictions and o.movesCount > 0 %}
+{# A move may be a puzzle solved only with others, or not at all #}
+{% set card_lines = is_member and predictions ? puzzle_card_lines([...o.moves, ...o.movesByGainPerHour]|map(move => move.puzzle.puzzleId)) : [] %}
 <turbo-frame id="{{ context.frameId }}">
 <section class="ins-sec" id="insights-rating" data-testid="insights-section-rating">
     {{ include('insights/_section_head.html.twig', {question: 'insights.rating.question', title: 'insights.rating.title', badge_text: 'insights.badge.members'}) }}
@@ -109,6 +111,7 @@
                                     {# The likely window is among the facts; the per-hour list says what it sorts by #}
                                     {{ include('insights/_result_row.html.twig', {
                                         puzzle: move.puzzle,
+                                        card_lines: card_lines[move.puzzle.puzzleId] ?? null,
                                         lead: include('_label.html.twig', {label: ('insights.rating.kind.' ~ move.kind.value)|trans, class: 'me-1'}, with_context = false),
                                         number: '+' ~ move.gain|format_number({fraction_digit: 1}),
                                         note: list.key == 'hour' ? 'insights.rating.moves.per_hour'|trans({'%value%': move.gainPerHour|format_number({fraction_digit: 1})}) : null,

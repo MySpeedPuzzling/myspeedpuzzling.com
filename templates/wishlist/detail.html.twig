@@ -43,6 +43,8 @@
         <p class="small">{{ collection.description }}</p>
     {% endif %}
 
+    {% if asks %}{{ include('wishlist/_ask_to_borrow_line.html.twig', {wishlist_availability: wishlist_availability}, with_context = false) }}{% endif %}
+
     {{ include('wishlist/_offers_notice.html.twig') }}
 
     {% if items|length > 3 %}
@@ -66,6 +68,7 @@
     {% endif %}
 
     {% set isOwnProfile = logged_user.profile is not null and logged_user.profile.playerId == collection.playerId %}
+    {% set menus = puzzle_row_menus() %}
     <div id="wishlist-list-container">
     {% if items is empty %}
         {{ include('wishlist/_empty_state.html.twig', {isOwnProfile: isOwnProfile, player: player}) }}
@@ -80,6 +83,7 @@
                     puzzle_statuses: puzzle_statuses,
                     logged_user: logged_user,
                     isOwnProfile: isOwnProfile,
+                    menus: menus,
                 }) }}
             {% endfor %}
         </div>
@@ -88,6 +92,7 @@
         {{ include('filters/_list_nothing_found.html.twig', {rows: 'puzzles', fits: 'puzzles'}, with_context = false) }}
     {% endif %}
     </div>
+    {{ include('puzzle/_row_menus.html.twig', {menus: menus}, with_context = false) }}
 
     {% if can_tick %}
         {% set ask_action = can_ask ? [{label: 'borrow_request.ask_action'|trans, short: 'borrow_request.ask_action_short'|trans, icon: 'borrowed', url: path('borrow_ask_sheet')}] : [] %}

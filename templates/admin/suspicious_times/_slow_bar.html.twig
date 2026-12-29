@@ -1,0 +1,17 @@
+{# The bar in force for times raised as too slow (docs/features/suspicious-time-review.md, "Too slow: the others and the
+   bar"), in words. Expects: bars (list of SlowTimeBar), puzzlers_count (for the word: most puzzlers / pairs / teams).
+   The numbers are SuspiciousTimeClassifier's own. #}
+{%- set people = puzzlers_count == 1 ? 'puzzlers' : (puzzlers_count == 2 ? 'pairs' : 'teams') -%}
+{%- set compared_with = {
+    slower_than_predicted: 'their predicted time',
+    slower_than_usual: 'their usual time',
+    below_slow_floor: 'what most ' ~ people ~ ' take',
+} -%}
+{%- set own = bars|filter(bar => bar.isThePuzzlesOwn)|first -%}
+{%- set usual = bars|filter(bar => not bar.isThePuzzlesOwn) -%}
+{%- if own -%}
+    <div data-role="slow-bar" data-bar="own">Too slow here from <strong>{{ own.times|number_format(1)|replace({'.0': ''}) }}×</strong> {{ bars|length == 1 ? compared_with[own.rule.value] : 'the expected time' }} - this puzzle's own bar, set on {{ own.setAt|format_date('medium') }}.</div>
+{%- endif -%}
+{%- if usual is not empty -%}
+    <div data-role="slow-bar" data-bar="usual">Too slow from {% for bar in usual %}<strong>{{ bar.times|number_format(1)|replace({'.0': ''}) }}×</strong> {{ compared_with[bar.rule.value] }}{% if not loop.last %}{{ loop.revindex == 2 ? ' or ' : ', ' }}{% endif %}{% endfor %} - the usual bar.</div>
+{%- endif -%}

@@ -8,10 +8,13 @@ use SpeedPuzzling\Web\Query\GetModerationEscalations;
 use SpeedPuzzling\Web\Value\EscalationSubject;
 use SpeedPuzzling\Web\Value\WithTheTeamLast;
 use SpeedPuzzling\Web\Query\GetSuspiciousTimeCaseDetail;
+use SpeedPuzzling\Web\Query\GetSuspiciousTimeComparisons;
 use SpeedPuzzling\Web\Query\GetSuspiciousTimeQueue;
 use SpeedPuzzling\Web\Query\GetSuspiciousTimesOverview;
+use SpeedPuzzling\Web\Results\SuspiciousTimeCaseCard;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\SuspiciousResultsVoter;
+use SpeedPuzzling\Web\Value\SuspicionDirection;
 use SpeedPuzzling\Web\Value\SuspiciousTimeQueueTab;
 use SpeedPuzzling\Web\Value\SuspiciousTimeReasonCode;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -34,6 +37,7 @@ final class TimeVerificationController extends AbstractController
     public function __construct(
         private readonly GetSuspiciousTimeQueue $getSuspiciousTimeQueue,
         private readonly GetSuspiciousTimeCaseDetail $getSuspiciousTimeCaseDetail,
+        private readonly GetSuspiciousTimeComparisons $getSuspiciousTimeComparisons,
         private readonly GetSuspiciousTimesOverview $getSuspiciousTimesOverview,
         private readonly GetModerationEscalations $getModerationEscalations,
     ) {
@@ -112,12 +116,32 @@ final class TimeVerificationController extends AbstractController
         if ($onlyCase !== null) {
             $total = count($cases);
         }
-        // Pending cases a moderator passed to the team ("Not sure", docs/features/moderation-escalation.md): listed,
-        // marked, at the end of the page - only an admin decides them
-        $escalations = $direction !== null || $onlyCase !== null
+
+        // The team's list links to the case alone: one the player replied to is decided as on "Player replied"
+        if ($onlyCase !== null && ($cases[0] ?? null)?->hasPlayerReply() === true) {
+            $tab = SuspiciousTimeQueueTab::Replied;
+        }
+
+        // Cases a moderator passed to the team ("Not sure", docs/features/moderation-escalation.md) - pending ones and
+        // the player's replies: listed, marked, at the end of the page, only an admin decides them. "Needs verification"
+        // keeps its order (a record, newest first) and only locks them
+        $escalations = $direction !== null || $onlyCase !== null || $tab === SuspiciousTimeQueueTab::Replied || $tab === SuspiciousTimeQueueTab::Marked
             ? $this->getModerationEscalations->latestFor(EscalationSubject::TimeCase, [...$caseIds, ...array_keys($puzzleCardCases)])
             : [];
-        $cases = WithTheTeamLast::sort($cases, $escalations, static fn ($case): string => $case->caseId);
+
+        if ($tab !== SuspiciousTimeQueueTab::Marked) {
+            $cases = WithTheTeamLast::sort($cases, $escalations, static fn ($case): string => $case->caseId);
+        }
+
+        // The other people's times beside a time that is too slow, where somebody decides it
+        $slowToDecide = static fn (SuspiciousTimeCaseCard $case): bool => $case->direction === SuspicionDirection::Slow && $case->isToBeDecided();
+        $comparisons = $direction === SuspicionDirection::Slow || $tab === SuspiciousTimeQueueTab::Replied || $onlyCase !== null
+            ? $this->getSuspiciousTimeComparisons->of(
+                array_values(array_filter($cases, $slowToDecide)),
+                array_values(array_filter($puzzleCardCases, $slowToDecide)),
+                $isAdmin,
+            )
+            : ['cases' => [], 'puzzles' => []];
 
         return $this->render('admin/suspicious_times/queue.html.twig', [
             'tab' => $tab,
@@ -133,6 +157,8 @@ final class TimeVerificationController extends AbstractController
             'puzzle_card_cases' => $puzzleCardCases,
             'cases' => $cases,
             'escalations' => $escalations,
+            'comparisons' => $comparisons['cases'],
+            'puzzle_comparisons' => $comparisons['puzzles'],
             'log' => $tab === SuspiciousTimeQueueTab::Log ? $this->getSuspiciousTimesOverview->log($page, $isAdmin) : [],
             'numbers' => $tab === SuspiciousTimeQueueTab::Numbers ? $this->getSuspiciousTimesOverview->numbers() : null,
             'reason_codes' => SuspiciousTimeReasonCode::cases(),

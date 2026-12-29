@@ -12,11 +12,13 @@ use SpeedPuzzling\Web\Exceptions\GuestRegistrationRefused;
 use SpeedPuzzling\Web\Exceptions\RegistrationNotOpen;
 use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
 use SpeedPuzzling\Web\Message\RequestGuestRegistration;
+use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\EmailSuppressionRepository;
 use SpeedPuzzling\Web\Repository\GuestRegistrationRepository;
 use SpeedPuzzling\Web\Results\RoundChoicePlacement;
+use SpeedPuzzling\Web\Services\GuestRegistrationAccess;
 use SpeedPuzzling\Web\Services\GuestRegistrationMailer;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\CountryCode;
@@ -41,6 +43,8 @@ readonly final class RequestGuestRegistrationHandler
         private EmailSuppressionRepository $emailSuppressionRepository,
         private IsCompetitionPubliclyVisible $isCompetitionPubliclyVisible,
         private RoundRegistrations $roundRegistrations,
+        private GetRoundRegistrations $getRoundRegistrations,
+        private GuestRegistrationAccess $access,
         private GuestRegistrationMailer $mailer,
         private ClockInterface $clock,
         private RateLimiterFactoryInterface $guestRegistrationEmailLimiter,
@@ -113,7 +117,7 @@ readonly final class RequestGuestRegistrationHandler
             }
 
             if ($registration->isConfirmed()) {
-                $this->mailer->sendAlreadyRegistered($registration);
+                $this->mailer->sendAlreadyRegistered($registration, $this->notTheirsYet($registration, $roundIds));
 
                 return;
             }
@@ -131,5 +135,29 @@ readonly final class RequestGuestRegistrationHandler
         $registration = new GuestRegistration(Uuid::uuid7(), $competition, $name, $country, $email, $message->locale, $roundIds, $divisionId, $now);
         $this->guestRegistrationRepository->save($registration);
         $this->mailer->sendConfirmation($registration);
+    }
+
+    /**
+     * What somebody registered already asks for in addition - none when their link cannot change the registration
+     *
+     * @param list<string> $roundIds
+     *
+     * @return list<string>
+     */
+    private function notTheirsYet(GuestRegistration $registration, array $roundIds): array
+    {
+        if ($roundIds === []) {
+            return [];
+        }
+
+        try {
+            $participant = $this->access->participantToChange($registration);
+        } catch (GuestRegistrationRefused) {
+            return [];
+        }
+
+        $theirs = $this->getRoundRegistrations->ofParticipant($registration->competition->id->toString(), $participant->id->toString())->rounds;
+
+        return array_values(array_filter($roundIds, static fn (string $roundId): bool => isset($theirs[$roundId]) === false));
     }
 }

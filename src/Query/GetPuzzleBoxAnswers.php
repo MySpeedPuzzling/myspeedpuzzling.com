@@ -72,6 +72,28 @@ SQL, ['puzzleIds' => $puzzleIds, 'count' => count($puzzleIds)], ['puzzleIds' => 
     }
 
     /**
+     * Everybody who suggested a box a moderator confirmed, with any of these puzzles in it.
+     *
+     * @param list<string> $puzzleIds
+     * @return list<string>
+     */
+    public function suggestersOf(array $puzzleIds): array
+    {
+        /** @var list<string> $playerIds */
+        $playerIds = $this->database->fetchFirstColumn(<<<SQL
+SELECT DISTINCT voice.player_id
+FROM puzzle_box_suggestion suggestion
+CROSS JOIN LATERAL jsonb_array_elements_text(suggestion.puzzle_ids) suggested(puzzle_id)
+JOIN puzzle_box_suggestion_voice voice ON voice.suggestion_id = suggestion.id
+WHERE suggestion.status = :oneBox
+    AND suggested.puzzle_id IN (:puzzleIds)
+    AND voice.player_id IS NOT NULL
+SQL, ['oneBox' => PuzzleBoxSuggestionStatus::OneBox->value, 'puzzleIds' => $puzzleIds], ['puzzleIds' => ArrayParameterType::STRING]);
+
+        return $playerIds;
+    }
+
+    /**
      * The box a card about these puzzles adds to.
      *
      * @param list<string> $puzzleIds

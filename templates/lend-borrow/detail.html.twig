@@ -24,6 +24,7 @@
             visibility.value == 'public' ? {html: share, label: 'share'|trans, icon: is_android() ? 'bi-share' : 'bi-box-arrow-up'} : null,
             edit_path is not null ? {label: 'edit'|trans, icon: ['edit'], url: edit_path, attr: {'data-turbo': 'true', 'data-turbo-frame': 'modal-frame'}} : null,
         ] : [],
+        on_computer: isOwnProfile ? {label: 'lend_borrow.history.button'|trans, icon: ['period'], url: path('lend_borrow_history', {playerId: player.playerId})} : null,
         menu: isOwnProfile ? include('lend-borrow/_more_menu.html.twig', {player_id: player.playerId, is_member: logged_user.profile.activeMembership}, with_context = false) : '',
     }, with_context = false) }}
 
@@ -44,6 +45,7 @@
         ],
     }, with_context = false) }}
 
+    {% set menus = puzzle_row_menus() %}
     <div class="tab-content">
         {# Lent Puzzles Tab #}
         <div class="tab-pane fade show active" id="lent-pane" role="tabpanel" aria-labelledby="lent-tab">
@@ -60,6 +62,7 @@
                             puzzle_statuses: puzzle_statuses,
                             logged_user: logged_user,
                             isOwnProfile: isOwnProfile,
+                            menus: menus,
                         }) }}
                     {% endfor %}
                 </div>
@@ -82,6 +85,7 @@
                             puzzle_statuses: puzzle_statuses,
                             logged_user: logged_user,
                             isOwnProfile: isOwnProfile,
+                            menus: menus,
                         }) }}
                     {% endfor %}
                 </div>
@@ -89,6 +93,7 @@
             </div>
         </div>
     </div>
+    {{ include('puzzle/_row_menus.html.twig', {menus: menus}, with_context = false) }}
 
     {% if can_select %}
         {{ include('_puzzle_selection_bar.html.twig', {actions: [

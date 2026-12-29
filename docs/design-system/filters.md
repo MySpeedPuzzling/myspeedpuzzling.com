@@ -18,7 +18,8 @@ and My data.
 - **One of a few that is always chosen and always in sight** is the same pill, pale coral with `aria-current` or `aria-pressed`, without
   a × because there is nothing to take away, and with the coral line of 2 px because no × or solid icon says it: the countries of the events page, the years of an archive, the piece counts of Records,
   what a page of achievements shows. The row is `_one_of_few.html.twig`: it wraps, or slides on a phone (`slides`). How many there
-  are stands small behind the words (`.filter-pill-n`). A long value of a player's own wraps inside its pill. Never a dark chip.
+  are stands small behind the words (`.filter-pill-n`), and so it does on a yes/no pill of a player's lists while it is off
+  (`FilterPill::$count`): how many puzzles it would leave. A long value of a player's own wraps inside its pill. Never a dark chip.
 - **A setting that opens a list** ("Estimates for: You" on the lists, "Who's solving? You" in "What should I solve next?") is the
   plain pill with an arrow (`_setting.html.twig`), never coral: it always has a value and takes nothing out of the list. In a `.filter-pills` of its own.
   Where the list has a count it stands beside it (`setting` of `_row_end`, the marketplace), so the first row of the list starts higher;
@@ -58,7 +59,7 @@ the page renders them with `include()` and hands them on (`FilterPartsGuardTest`
 "Filters" opens all of them, a pill only its own part. `filter_sheet_controller.js` drives both; the row and the sheet stand
 together in one place (`_place.html.twig`, `data-controller="filter-sheet"`).
 
-- **A phone, and the apps at every width:** a sheet from the bottom, "Clear all" and "Show 25 puzzles" at its foot. ×, Escape,
+- **A phone, and the apps at every width:** a sheet from the bottom, at most 640 px wide and then in the middle, "Clear all" and "Show 25 puzzles" at its foot. ×, Escape,
   the page behind it, a pull down and Android's Back close it. No keyboard comes up by itself.
 - **A computer (from 992 px):** a small panel under the pill. The panel hangs under its pill, so the pills keep their
   places while it is open; what was chosen moves to the front once it is closed. The cursor stands in the field of a single opened filter. Escape or a click beside it closes it. So does a click on
@@ -110,7 +111,8 @@ together in one place (`_place.html.twig`, `data-controller="filter-sheet"`).
 
 The count of the list and its sort (`_sort.html.twig`) share the line under the row. A line of the sort can be `locked` (for
 members) or stand under a line (`line_above`). The sort's button shows the order's name
-and says "Sort by: ..." to a screen reader; under 360 px only its icon is left. The search can have the barcode scanner (`scanner`).
+at every width and says "Sort by: ..." to a screen reader. Where it does not fit beside the count and "Clear all" (German at 320 px) it
+stands under them, at the right: a name that only a wide screen shows is lost for everybody else. The search can have the barcode scanner (`scanner`).
 
 ## The search goes to the top on a phone
 
@@ -136,13 +138,20 @@ Test: `SearchToTopScriptTest`. The site's own search has a screen of its own and
 
 ## Back brings them again, a fresh visit starts empty
 
-A filter is in the address (`url:` on the Live property, a short name in `UrlMapping`), so Back shows the list as it was left. It
-is never kept anywhere else.
+A filter is in the address (`url:` on the Live property, a short name in `UrlMapping`), so Back shows the list as it was left. Only
+a private one is kept elsewhere, see below.
 
 - **An address can be typed or sent.** A filter for members is dropped in the component before the query, never only hidden in
   the template, and an id that the page does not have is dropped too (`CompetitionParticipants::populate()`,
   `CompetitionParticipantsFilterTest`).
-- Never in the address: what is private (own fields, somebody's collections). On the web Back shows the list without them.
+- **Private filters of a page others open too** (a player's Results: the owner's collections and own fields) are never in the
+  address: it gets copied and sent. The list says them in `data-kept-rows` (`KeptRows::$collection`, `$ownFields`), the browser
+  keeps them for this entry of this tab (`kept_rows.js`, sessionStorage), and only Back's own request, and the one after a save in a
+  window over the list, carries them, in a header. The first answer is therefore filtered already and always fresh. The component
+  takes them before its checks (`openAsItWasLeft()`), so a header can do no more than a tap. No name or value goes along, only ids
+  and codes, and Sentry never sees the header (`AuthorizationHeaderSentryScrubber`). Another list with such a filter does the same.
+- My data, the statistics' own fields and "My list" of the puzzle search stand in the address, as ids and codes, never as text,
+  and mean nothing to anybody else (`docs/features/own-field-filters.md` "The address carries no value text").
 - A picker (TomSelect) needs `""` for "Any", never null: with null no option is chosen, the browser shows the first one and
   Live sends it back as a choice. A LiveProp that changes from null to `""` breaks the pages that are open during the
   deploy: a prop whose type must change takes both for one release.

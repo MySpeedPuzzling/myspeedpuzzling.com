@@ -41,6 +41,7 @@ final class MspRatingCardControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('turbo-frame#player-card .players-card.msp-card'));
         self::assertCount(1, $crawler->filter('#players-card-name'));
+        self::assertSame('#PLAYER1', trim($crawler->filter('#players-card-name .players-card-code')->text()));
         // The name leads to the profile, out of the card's frame
         self::assertSame('/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, $crawler->filter('#players-card-name a')->attr('href'));
         self::assertSame('_top', $crawler->filter('#players-card-name a')->attr('data-turbo-frame'));
@@ -69,6 +70,25 @@ final class MspRatingCardControllerTest extends WebTestCase
         }
     }
 
+    /**
+     * From the player's own page: the same story without the person, who is behind it, and the ways on instead of the buttons
+     */
+    public function testOpenedFromTheProfileItHasATitleInsteadOfThePerson(): void
+    {
+        $browser = $this->browser(PlayerFixture::PLAYER_ADMIN);
+        $this->rateWithHistory(PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', '/en/msp-rating/card/' . PlayerFixture::PLAYER_REGULAR . '?standing=1', server: ['HTTP_TURBO_FRAME' => self::FRAME]);
+        self::assertResponseIsSuccessful();
+        $card = $crawler->filter('turbo-frame#player-card [data-testid="standing-rating-card"]');
+        self::assertSame('MSP Rating', trim($card->filter('#players-card-name')->text()));
+        self::assertCount(1, $card->filter('.standing-card-head .players-card-close'));
+        self::assertCount(1, $card->filter('.msp-days'));
+        self::assertCount(0, $card->filter('.lb-avatar, .players-card-shortcuts, .players-card-actions'));
+        self::assertCount(1, $card->filter('a.players-card-line[href="/en/msp-rating"][data-turbo-frame="_top"]'));
+        self::assertCount(1, $card->filter('a.players-card-line[href$="#msp-rating"][data-turbo-frame="_top"]'));
+    }
+
     public function testAGainIsAnArrowAndANewPlayerHasNoChartYet(): void
     {
         $browser = $this->browser();
@@ -82,7 +102,7 @@ final class MspRatingCardControllerTest extends WebTestCase
         $new = $this->card($browser, PlayerFixture::PLAYER_ADMIN);
         self::assertSame('Best place', $new->filter('.players-card-numbers dt')->eq(2)->text());
         self::assertCount(0, $new->filter('canvas, .msp-days-switch'));
-        self::assertStringContainsString('after a second day on the ladder', $new->filter('.msp-story-note')->text());
+        self::assertStringContainsString('after a second day on the leaderboard', $new->filter('.msp-story-note')->text());
     }
 
     /**
@@ -155,7 +175,7 @@ final class MspRatingCardControllerTest extends WebTestCase
         $this->rateWithHistory(PlayerFixture::PLAYER_ADMIN);
         $new = $this->card($browser, PlayerFixture::PLAYER_ADMIN, self::PROFILE_FRAME);
         self::assertCount(0, $new->filter('canvas, .msp-days-switch'));
-        self::assertStringContainsString('after a second day on the ladder', $new->filter('.msp-story-note')->text());
+        self::assertStringContainsString('after a second day on the leaderboard', $new->filter('.msp-story-note')->text());
     }
 
     public function testAPlayerOffTheLadderHasNoCard(): void

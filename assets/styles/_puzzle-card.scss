@@ -204,7 +204,8 @@ $puzzle-card-line: rgba($primary, .28);
 .puzzle-card-box-words > .puzzle-card-box-lock {
     display: flex;
     align-items: center;
-    gap: .3rem;
+    // Grows with the letters in the apps too, where rem stays
+    gap: calc(.3rem * var(--letters, 1));
 
     .own-icon {
         flex: none;
@@ -339,6 +340,11 @@ $puzzle-card-line: rgba($primary, .28);
         min-width: 0;
     }
 
+    // One ink with the four on the player's card, words and signs; what is on has its ring, its red sign and its weight
+    .puzzle-status-toggle {
+        color: $ink;
+    }
+
     .is-nothing {
         color: $text-soft;
 
@@ -422,7 +428,21 @@ $puzzle-card-line: rgba($primary, .28);
 // The row whose card stands beside it
 @media (min-width: 576px) {
     .puzzle-row.is-on-its-card,
-    .result-row.is-on-its-card {
+    .result-row.is-on-its-card,
+    .hf-compact.is-on-its-card,
+    .community-today-solve.is-on-its-card {
         background: $fill;
+    }
+
+    // Keeps the line above it; one's own keeps its colour, as under the mouse
+    .times-row.is-on-its-card:not(.is-own) {
+        background-color: $fill;
+    }
+
+    // Rows without room at their sides: the grey goes a bit past the words, which stay where they are. Never a whole card of the feed
+    .hf-compact.is-on-its-card,
+    .community-today-solve.is-on-its-card {
+        margin-inline: -.5rem;
+        padding-inline: .5rem;
     }
 }

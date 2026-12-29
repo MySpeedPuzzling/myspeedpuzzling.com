@@ -41,6 +41,7 @@
         }, with_context = false) }}
     {% endif %}
 
+    {% set menus = puzzle_row_menus() %}
     <div id="solved-list-container">
     {% if items is empty %}
         {{ include('solved_puzzles/_empty_state.html.twig', {own: isOwnProfile, rows: 'puzzles'}, with_context = false) }}
@@ -54,6 +55,7 @@
                     puzzle_statuses: puzzle_statuses,
                     logged_user: logged_user,
                     isOwnProfile: isOwnProfile,
+                    menus: menus,
                 }) }}
             {% endfor %}
         </div>
@@ -62,6 +64,7 @@
         {{ include('filters/_list_nothing_found.html.twig', {rows: 'puzzles', fits: 'puzzles'}, with_context = false) }}
     {% endif %}
     </div>
+    {{ include('puzzle/_row_menus.html.twig', {menus: menus}, with_context = false) }}
 </div>
     {# A tap on somebody else's puzzle opens its card (docs/features/puzzle-card.md "The tap") #}
     {% if not isOwnProfile %}{{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}{% endif %}

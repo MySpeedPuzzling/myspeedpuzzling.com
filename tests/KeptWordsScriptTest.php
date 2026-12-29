@@ -72,6 +72,17 @@ final class KeptWordsScriptTest extends TestCase
     }
 
     /**
+     * Refused, because the two have a conversation: the words wait in that one, and only until they were sent
+     */
+    public function testARefusedFirstMessageGoesOnInTheConversation(): void
+    {
+        self::assertSame('Is it complete?', self::$facts['refusedForm']);
+        self::assertSame('Is it complete?', self::$facts['goesOnThere']);
+        self::assertSame('', self::$facts['backAfterSending'], 'Back to the refused form does not keep them again');
+        self::assertSame('', self::$facts['firstPlace'], 'Not in two places');
+    }
+
+    /**
      * Feedback: the words name the page they were written on; its pictures do not come back, one line says so
      */
     public function testFeedbackKeepsItsWordsAndAsksForThePicturesAgain(): void
@@ -88,6 +99,13 @@ final class KeptWordsScriptTest extends TestCase
         self::assertSame($draft('Refused, and more', '/en/events', true), self::$facts['feedbackRefusedLeft']);
         self::assertSame(['left' => 1], self::$facts['feedbackWaiting'], 'Send waits for the picture: nothing is sent yet');
         self::assertSame(['left' => 0], self::$facts['feedbackWaited'], 'Then it goes by itself');
+    }
+
+    public function testAQuestionAboutAPuzzleComesBackWithItsCounter(): void
+    {
+        self::assertSame(['words' => 'Is the sky all one?', 'counter' => '19 / 20'], self::$facts['question']);
+        self::assertSame(['words' => '', 'counter' => ''], self::$facts['questionOtherPuzzle']);
+        self::assertSame(0, self::$facts['questionSignedOut']);
     }
 
     public function testAnotherAccountNeverSeesThem(): void

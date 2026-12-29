@@ -104,6 +104,7 @@ use SpeedPuzzling\Web\Value\TimezoneIdentifier;
  *     msp_rating_rank?: null|int|string,
  *     msp_rating_rank_before?: null|int|string,
  *     skill_tier?: null|int|string,
+ *     skill_percentile?: null|float|string,
  *     email_undeliverable?: bool,
  *     email_undeliverable_sub_type?: null|string,
  *     email_undeliverable_diagnostic?: null|string,
@@ -272,6 +273,8 @@ readonly final class PlayerProfile
          * shown through PlayerStanding and the player card's rules, never on its own.
          */
         public null|SkillTier $skillTier = null,
+        // With the tier, members-only like it: 87.6 = faster than 87.6 % of the players, the same number as PlayerSkillResult's
+        public null|float $skillPercentile = null,
         /**
          * The signed-in player's own profile only: their address hard-bounced or is blocked by hand (email_suppression)
          * - the banner asks for a working one (docs/features/mass-mailing/README.md)
@@ -591,6 +594,7 @@ readonly final class PlayerProfile
             mspRatingRank: isset($row['msp_rating_rank']) ? (int) $row['msp_rating_rank'] : null,
             mspRatingRankBefore: isset($row['msp_rating_rank_before']) ? (int) $row['msp_rating_rank_before'] : null,
             skillTier: isset($row['skill_tier']) ? SkillTier::tryFrom((int) $row['skill_tier']) : null,
+            skillPercentile: isset($row['skill_percentile']) ? (float) $row['skill_percentile'] : null,
             emailUndeliverable: $emailUndeliverable,
             emailVerificationReminder: $emailVerificationReminder,
             // As it can be printed (a stored zone may be newer than ICU, or an old name by now); one nothing is known of stays

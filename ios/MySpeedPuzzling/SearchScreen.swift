@@ -8,7 +8,8 @@ import WebKit
 /// screen fades in, so the keyboard comes up with it every time (a script focus in a web view needs a touch first). The web page below
 /// shows the empty state and the results; the bridge component `search` (SearchComponent) connects the two. A tapped
 /// result is an ordinary visit: Hotwire closes this screen and pushes the page on the tab it was opened from.
-final class SearchScreen: HotwireWebViewController, UISearchBarDelegate {
+final class SearchScreen: HotwireWebViewController, UISearchBarDelegate, HasPageLook {
+    private(set) lazy var pageLook = PageLook(self)
     /// The path-configuration property `view_controller` of the search page (NativePathConfiguration)
     static let viewControllerName = "search"
 
@@ -23,6 +24,7 @@ final class SearchScreen: HotwireWebViewController, UISearchBarDelegate {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = Palette.page
+        paintGround()
         loading.install(in: visitableView)
         // The page starts below the bar (the field sits in it) and runs to the bottom - a full-screen modal has no tab bar
         edgesForExtendedLayout = []
@@ -52,6 +54,7 @@ final class SearchScreen: HotwireWebViewController, UISearchBarDelegate {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        pageLook.wear()
         // Before the animation: the keyboard rises together with the screen
         searchBar.becomeFirstResponder()
     }
@@ -197,9 +200,11 @@ final class SearchScreen: HotwireWebViewController, UISearchBarDelegate {
         }
 
         let size = CGSize(width: barcode.size.width + 4, height: barcode.size.height + 2)
-        let image = UIGraphicsImageRenderer(size: size).image { _ in
-            barcode.draw(at: CGPoint(x: 0, y: 2))
-            lock.draw(at: CGPoint(x: size.width - lock.size.width, y: 0))
+        let image = LookPicture.draw {
+            UIGraphicsImageRenderer(size: size).image { _ in
+                barcode.draw(at: CGPoint(x: 0, y: 2))
+                lock.draw(at: CGPoint(x: size.width - lock.size.width, y: 0))
+            }
         }
         searchBar.setImage(image, for: .bookmark, state: .normal)
         nameScanButton()

@@ -112,7 +112,7 @@ class OnlineRound
     public null|int $extraMinutes = null;
 
     /**
-     * "Can be solved in advance" (docs/features/online-competitions/venue-parts.md §7): who may solve the round before the
+     * "Can be solved offline" (docs/features/online-competitions/venue-parts.md §7): who may solve the round before the
      * event, from which day (the event's day, in its time zone; null = from now on), the private address and how many may
      * start (null = no limit) - off for every round until its hosts turn it on
      */
@@ -131,6 +131,14 @@ class OnlineRound
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::SMALLINT, nullable: true)]
     public null|int $advanceLimit = null;
+
+    /**
+     * "Also after the round": for so many days after its end, counted by the event's days (AdvanceWindow) - 0 = no, every
+     * round's default
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::SMALLINT, options: ['default' => 0])]
+    public int $advanceAfterDays = 0;
 
     /**
      * The hosts allowed it once - never taken back: whoever recorded a run meanwhile stays out of the live round although
@@ -207,36 +215,51 @@ class OnlineRound
             round: $round,
             enabledAt: $now,
             enabledBy: $by,
-            detectionMode: $this->detectionMode,
-            videoEnabled: $this->videoEnabled,
-            participantsSeeEachOther: $this->participantsSeeEachOther,
-            studioEnabled: $this->studioEnabled,
-            recordingEnabled: $this->recordingEnabled,
-            unfinishedMeasure: $this->unfinishedMeasure,
-            missingPieceRule: $this->missingPieceRule,
         );
         $copy->changeTimingMode($this->cameraMode, $this->confirmation);
-        // Offered once the copy has a join link of its own (EnableOnlineJoin)
-        $copy->changeJoining(false, $this->joinCloses);
-        $copy->changePublishing($this->publishesItself);
-        $copy->changeReadyStep($this->asksReady);
-        $copy->changeUnofficialDays($this->unofficialDays);
-        $copy->changeExtraTime($this->extraMinutes);
-        $copy->changeAdvanceSolving($this->advanceAccess, $shift->apply($this->advanceFrom), $this->advanceLimit);
+        // Not offered by a join link: the copy has none of its own yet (EnableOnlineJoin)
+        $copy->takeSettingsOf($this, $shift);
 
         return $copy;
+    }
+
+    /**
+     * Every setting of another round but how people take part (the camera mode) and whether the join link offers it: those
+     * stay this round's. What only a camera round has (live video, finish detection…) and how the taps become results come
+     * from a round with the same camera mode - another one says nothing about them.
+     */
+    public function takeSettingsOf(self $other, DuplicateDateShift $shift): void
+    {
+        $camera = $other->cameraMode === $this->cameraMode ? $other : $this;
+        $this->changeSettings(
+            detectionMode: $camera->detectionMode,
+            videoEnabled: $camera->videoEnabled,
+            participantsSeeEachOther: $camera->participantsSeeEachOther,
+            studioEnabled: $camera->studioEnabled,
+            recordingEnabled: $camera->recordingEnabled,
+            unfinishedMeasure: $other->unfinishedMeasure,
+            missingPieceRule: $other->missingPieceRule,
+            confirmation: $camera->confirmation,
+        );
+        $this->changeJoining($this->joinOpen, $other->joinCloses);
+        $this->changePublishing($other->publishesItself);
+        $this->changeReadyStep($other->asksReady);
+        $this->changeUnofficialDays($other->unofficialDays);
+        $this->changeExtraTime($other->extraMinutes);
+        $this->changeAdvanceSolving($other->advanceAccess, $shift->apply($other->advanceFrom), $other->advanceLimit, $other->advanceAfterDays);
     }
 
     /**
      * Who may solve the round in advance (venue-parts.md §7) - a run that has started goes on whatever this becomes. The
      * private address is made the first time it is asked for, and stays while the choice moves there and back.
      */
-    public function changeAdvanceSolving(OnlineAdvanceAccess $access, null|DateTimeImmutable $from, null|int $limit): void
+    public function changeAdvanceSolving(OnlineAdvanceAccess $access, null|DateTimeImmutable $from, null|int $limit, int $afterDays): void
     {
         $this->advanceAccess = $access;
         $this->advanceEverAllowed = $this->advanceEverAllowed || $access !== OnlineAdvanceAccess::Off;
         $this->advanceFrom = $from;
         $this->advanceLimit = $access->mayBeLimited() ? $limit : null;
+        $this->advanceAfterDays = max(0, $afterDays);
 
         if ($access === OnlineAdvanceAccess::Link) {
             $this->advanceToken ??= OnlineToken::generate();

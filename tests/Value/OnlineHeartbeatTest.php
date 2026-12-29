@@ -51,6 +51,22 @@ final class OnlineHeartbeatTest extends TestCase
         }
     }
 
+    public function testWhetherAPhoneHearsTheHostsIsOneOfThreeWords(): void
+    {
+        $telemetry = static fn (array $body): array => OnlineHeartbeat::read(['deviceId' => 'phone-1', ...$body])->telemetry ?? [];
+
+        foreach (OnlineHeartbeat::HOSTS_SOUND as $word) {
+            self::assertSame($word, $telemetry(['hosts' => $word])['hosts'] ?? null);
+        }
+
+        foreach ([null, 'loud', true] as $value) {
+            self::assertArrayHasKey('hosts', $telemetry(['hosts' => $value]));
+            self::assertNull($telemetry(['hosts' => $value])['hosts']);
+        }
+
+        self::assertArrayNotHasKey('hosts', $telemetry([]), 'a page of before does not say');
+    }
+
     public function testWhatAPhoneMadeUpIsNotKept(): void
     {
         $heartbeat = OnlineHeartbeat::read([

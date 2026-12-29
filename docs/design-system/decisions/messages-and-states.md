@@ -17,6 +17,16 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **On a small phone** the button stays beside the words, which wrap; it goes under them only where they would get narrower than
   about 150 px.
 
+### Closing a message (28 December)
+
+- **What:** a × at the end of every message; one without an action also goes when it is tapped. The swipe stays.
+- **The problem:** Jan could not get rid of one: "it would be nice click to dismiss or X icon or something". There was only the swipe,
+  which nobody is told about, and nothing at all for a mouse.
+- **Why this one:** ours: the × is seen, the tap is what Jan asked for too, the swipe is what Android does. Google's own message has the ×
+  as a choice, for people who cannot swipe.
+- **Turned down:** ours: a tap that also closes one with an action. A tap that just misses Undo would throw the Undo away.
+- **Before:** without a × (23 December), reason not recorded.
+
 ### A message and what opens after it (26 December, live)
 
 - **What:** a menu or a window opened while a message shows lies over it. The message waits underneath and its time stands
@@ -33,6 +43,14 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   the right: the least height, always the same place.
 - **Turned down:** a soft colour behind it (seen first, but four colours are back); a line without a box (something important
   is easy to miss).
+
+### A message that cannot be sent (29 December)
+
+- **What:** the notice first. The words below it, read-only, grey, as tall as they are, with "Copy" - or without it where they go
+  along to the conversation by themselves; its button is the one coral one. "Send message" only where sending again can work.
+- **The problem:** the window closed without a word and the text was gone.
+- **Why this one:** ours: a button that is refused every time is no way on, and words nobody can send are still worth keeping.
+- **Turned down:** the form with the notice above it and "Send message" still there (two buttons, one of them in vain).
 
 ### The site's line in a conversation (`smc`, 25 December, live)
 
@@ -131,3 +149,13 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 ### Difficulty for people without a membership (23 December, live)
 
 - **What:** not shown in lists. **Why this one:** reason not recorded; we had suggested it.
+
+### What waits for review, under its field (29 December, being built)
+
+- **What:** every field of "Suggest a change" stays open; under it a small line "Waiting for review: 1500" (`.waiting-value`),
+  one's own with "Take it back" behind the sentence. A long value stops after two lines with "Show more" (`.cut-text`, the
+  same as a comment on a collection's puzzle).
+- **The problem:** the field was locked, so a player who knew better could not say so and had to wait for weeks.
+- **Why this one:** a player asked for it and Jan wants it: the moderator decides between two values, not the first one who came.
+- **Turned down:** the name of who suggested it (nobody should feel corrected by a person); the photo itself (nobody
+  approved it yet); a link to a list of what waits (the value stands there already).

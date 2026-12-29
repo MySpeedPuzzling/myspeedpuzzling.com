@@ -2,7 +2,7 @@
 
 Jan's pick, 2026-12-27: "The page slides aside". The ☰ on the left of a tab's first page pushes the page to the right and
 shows the menu that lies under it; a tap on the page, a push back or system Back closes it. This is the website's half: the
-page of the menu, its ☰ and the switch. Off for everybody until the apps with it are out (`feature_flags.md`
+page of the menu, its ☰ and the switch. For everybody whose app has it, from 1.4.0 (`feature_flags.md`
 "SIDE_MENU_IOS, SIDE_MENU_ANDROID"). Every other app keeps the ☰ and the sheet or drawer it has (`native-chrome.md`).
 
 ## What the app and the website agree on
@@ -28,14 +28,22 @@ use up an announcement shown once and hold one more live connection. `NativeSide
 It turns dark with the site ([dark-mode.md](../dark-mode.md)): the same dark sheet in its head and the same word to the shell about the
 chosen look, both only while the look is open for the person. Its ground is `$menu-ground` (`_side-menu.scss`): `#f3f5f9`, in the dark `#0b1020`.
 
+**Large letters:** it measures them by itself (`_letter_size.html.twig`, native-chrome.md "Large letters: one place that knows them"). The
+languages then stand two in a row or one under another, at least 44 / 48 px high, the lines lose their arrow and their glyphs stay
+as large as our icons. Looked at from 256 to 329 px, 115 to 200 %, in six languages.
+
 ## What is in it
+
+`native/_side_menu_lines.html.twig`: the website's menu on a phone has the same inside
+([phone-bar.md](../../design-system/phone-bar.md) "The menu"), so a change here is a change there. What only one of them has hangs on `web`.
 
 More · for a guest the way in · for moderators "Waiting for a moderator" with the number of everything that waits · Events,
 Leaderboards, Marketplace, Stopwatch · Help · Take part · language · what the stores ask for (a guest reads how to delete an account, a player can do it) · the version.
 
-- **Help and Take part** come from `SiteMenuGroup`, the same lines as the computer's More: a new page is added there once.
+- **Help and Take part** come from `SiteMenuGroup`, the same lines as the computer's More and the website's menu on a phone: a new page is added there once.
   Instagram and GitHub close Help (Jan 2026-12-28, over putting them on "Help and support"); they open outside the app.
-- **Appearance** has a card of its own above "Language", with the choice before the arrow, while the dark look is open for the
+- **Appearance** has a card of its own above "Language", with the choice before the arrow - under the word where both do not fit beside
+  each other, never cut or gone -, while the dark look is open for the
   person ([dark-mode.md](../dark-mode.md) "The page").
 - What is the player's own is on Me, what belongs to a tab is on that tab.
 - The four big ones stand two by two; one below the other once a word does not fit or the letters are at 125 % or more

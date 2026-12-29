@@ -17,7 +17,7 @@ use SpeedPuzzling\Web\Entity\UnlistedOwnership;
 use SpeedPuzzling\Web\Entity\UnlistedPairing;
 use SpeedPuzzling\Web\Entity\UnlistedResult;
 use SpeedPuzzling\Web\Entity\WishListItem;
-use SpeedPuzzling\Web\Events\PuzzleAddedToCollection;
+use SpeedPuzzling\Web\Events\PuzzlesAddedToCollection;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotRevealedYet;
 use SpeedPuzzling\Web\Message\CompensateXpForDeletedSolve;
 use SpeedPuzzling\Web\Message\RecalculateBadgesForPlayer;
@@ -459,13 +459,13 @@ readonly final class UnlistedPairer
         // As ImportRowAdder: the event's first reaction removes a wish list item behind Undo's back, so it is taken off
         // and the player's setting is honoured here, where it is written down
         foreach ($item->popEvents() as $event) {
-            if ($event instanceof PuzzleAddedToCollection === false) {
+            if ($event instanceof PuzzlesAddedToCollection === false) {
                 $item->recordThat($event);
             }
         }
 
         $this->collectionItemRepository->save($item);
-        $arrived = $this->awaitedPuzzles->gotten($playerId, $puzzle->id->toString());
+        $arrived = $this->awaitedPuzzles->gotten($playerId, [$puzzle->id->toString()]);
         $made = $arrived === [] ? null : ['awaitedItemsGotten' => $arrived];
         $wish = $this->wishListItemRepository->findByPlayerIdAndPuzzleIdWithRemoveFlag($playerId, $puzzle->id->toString());
 

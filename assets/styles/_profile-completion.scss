@@ -24,6 +24,11 @@
     }
 }
 
+// A long name is cut, it never makes the field wider than the screen
+.country-field {
+    min-width: 0;
+}
+
 // The chosen country reads as the field's value, not as a chip (_tom-select.scss gives every item one)
 .ts-wrapper.profile-country .ts-control {
     flex-wrap: nowrap;
@@ -34,6 +39,40 @@
         min-width: 0;
         padding: 0;
         background: none;
+
+        // The cursor takes what the name leaves, it never cuts the name
+        ~ input {
+            width: 0;
+            min-width: 4px;
+        }
+    }
+
+    // Nothing chosen: the words are a hint as in every other country field, not a value. The cursor stands before them
+    .item[data-value=""] {
+        // With large letters the words are cut, they never make the page wider
+        flex: 1 1 auto;
+        width: 0;
+        color: $input-placeholder-color;
+        pointer-events: none;
+
+        ~ input {
+            margin: 0 !important;
+        }
+    }
+}
+
+.ts-wrapper.profile-country.input-active .ts-control .item[data-value=""] {
+    position: absolute;
+    width: calc(100% - 3rem);
+}
+
+// While something is typed only that stands in the field. With the input empty the name is back, before Backspace could
+// take the country away unseen
+.ts-wrapper.profile-country--searching .ts-control .item {
+    display: none;
+
+    ~ input {
+        margin: 0 !important;
     }
 }
 

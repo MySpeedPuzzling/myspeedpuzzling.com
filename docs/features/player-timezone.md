@@ -85,6 +85,10 @@ is not behind a proxy that tells the country, an external lookup would send the 
 GeoIP database is upkeep for a guess the zone already gives; a VPN would mislead it too. An expat's zone names the
 country they live in - they correct it once.
 
+With nothing chosen the field says "Choose your country" in grey. The hint, or the chosen country, steps aside while
+something is typed and is back once the input is empty. "Choose your country" is still an entry of the list, the one that
+clears the country, so what the form sends does not depend on it (`ProfileCountryScriptTest`).
+
 ## "Add your time zone" notice
 
 A tip on the player's **own** profile (`_notice.html.twig`), with a button to its field (`edit_profile#timezone`). Closed
@@ -120,6 +124,8 @@ Any fault in the script leaves the server's day. Nothing is written to the profi
   that reached it as running.
 - Days saved before stay as they are.
 - The stopwatch saves through the same form.
+- **Another program (API v1)** that sends no day gets today in the stored zone too (`SolveDate::dayOf()`, no zone: UTC - there is
+  no device to ask), and the answer names it. A result with an event stays without a day: it may be of long ago.
 
 Tests: `DatePickerScriptTest` (calendar and touch, five zones, clock change, wrong clock, a fault), `SolveDateTest`,
 `PuzzleAddControllerTest`, `ActivityCalendarStreakCalculatorTest`.

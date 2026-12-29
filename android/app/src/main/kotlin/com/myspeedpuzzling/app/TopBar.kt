@@ -52,11 +52,13 @@ class NavDrawerCapability(
  */
 object ProfileTabAvatar {
     private var shown: String? = null
+    private var again: (() -> Unit)? = null
 
     fun apply(context: Context, bottomNav: BottomNavigationView, profileIndex: Int, signedIn: Boolean, avatarUrl: String?, initials: String?) {
         val key = if (signedIn) "${avatarUrl.orEmpty()}|${initials.orEmpty()}" else "guest"
         if (key == shown) return
         shown = key
+        again = { apply(context, bottomNav, profileIndex, signedIn, avatarUrl, initials) }
 
         if (profileIndex !in 0 until bottomNav.menu.size) return
         val item = bottomNav.menu[profileIndex]
@@ -78,7 +80,15 @@ object ProfileTabAvatar {
         Avatars.load(context, url) { drawable -> drawable?.let { show(it) } }
     }
 
+    /** The ring in the colours of now, or a guest's icon (TabBarStyle.repaint has just put the tab's own icon back) */
+    fun repaint() {
+        shown ?: return
+        shown = null
+        again?.invoke()
+    }
+
     fun forget() {
         shown = null
+        again = null
     }
 }

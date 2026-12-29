@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tab_home">Inicio</string>
-    <string name="tab_puzzles">Puzles</string>
+    <string name="tab_puzzles">Puzzles</string>
     <string name="tab_add">Añadir</string>
     <string name="tab_community">Comunidad</string>
     <string name="tab_profile">Yo</string>
@@ -69,4 +69,5 @@
     <string name="msp_loading_slow">Está tardando más de lo habitual</string>
     <string name="msp_reason_mail_subject">Una página de la app MySpeedPuzzling no se carga</string>
     <string name="msp_reason_mail_intro">Hola, una página de la app MySpeedPuzzling no se carga. Los detalles están abajo.</string>
+    <string name="side_menu_close">Cerrar el menú</string>
 </resources>

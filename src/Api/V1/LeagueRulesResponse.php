@@ -49,6 +49,9 @@ final class LeagueRulesResponse
         public null|string $sideTables = null,
         #[Context(normalizationContext: ['skip_null_values' => true])]
         public null|LeagueRuleChoiceResponse $everybody = null,
+        // `whole_round`: the place in the whole round brings the points, not the one in the division - left out when not set
+        #[Context(normalizationContext: ['skip_null_values' => true])]
+        public null|string $pointsFrom = null,
     ) {
         $this->tieBreaks = $tieBreaks;
         $this->awards = $awards;

@@ -67,6 +67,7 @@ final class RoundRegistrationControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-round-row="' . self::ROUND . '"]', '5 spots left');
         self::assertSame(0, $this->people(), 'Opening the page registers nobody');
         self::assertCount(1, $crawler->filter('.rr-tick[checked]'), 'The only round there is comes ticked');
+        self::assertSelectorNotExists('[data-controller~="leave-question"]', 'A first choice asks nothing on the way out');
 
         // Nothing ticked: refused, told why
         $this->send($browser, $crawler, []);
@@ -82,6 +83,7 @@ final class RoundRegistrationControllerTest extends WebTestCase
         $crawler = $browser->request('GET', self::CHOOSE);
         self::assertSelectorExists('[data-round-row="' . self::ROUND . '"] input[type="checkbox"][checked]');
         self::assertSelectorNotExists('[name="release_paid"]');
+        self::assertStringContainsString('"adds":"Not saved yet: %rounds%"', (string) $crawler->filter('[data-controller="leave-question"]:not([data-leave-question-refused-value]) form')->attr('data-round-choice-texts-value'));
 
         // Paid after the page was opened: asked about, whatever the old page says yes to
         $database = self::getContainer()->get(Connection::class);
@@ -91,6 +93,7 @@ final class RoundRegistrationControllerTest extends WebTestCase
         $crawler = $this->send($browser, $crawler, ['had' => [self::ROUND], 'release_paid' => '1']);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorExists('[name="release_paid"]');
+        self::assertSelectorExists('[data-leave-question-refused-value="true"] form [name="rounds[]"]', 'Not saved: leaving asks');
 
         // The card names it too, whatever else of theirs is still to be paid
         $database->executeStatement("INSERT INTO competition_round (id, competition_id, name, category, starts_at, minutes_limit) SELECT gen_uuid_v7(), competition_id, 'Second', category, starts_at, minutes_limit FROM competition_round WHERE id = ?", [self::ROUND]);
@@ -396,6 +399,8 @@ final class RoundRegistrationControllerTest extends WebTestCase
         $browser->request('GET', $settings);
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-partly-paid]');
+        // Beside "Registration closes": who has a season would close it by mistake
+        self::assertSelectorTextContains('[data-closes-later-rounds]', 'later rounds');
 
         $bus->dispatch(new ManageRoundRegistration(CompetitionFixture::COMPETITION_WJPC_2024, $participantId, RoundRegistrationAction::MarkPaid, $rounds[0]));
         $browser->request('GET', $settings);

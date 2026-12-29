@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetLeagueNightFacts;
+use SpeedPuzzling\Web\Query\RoundAwardsNight;
 use SpeedPuzzling\Web\Query\RoundPuzzlesVisibleNow;
 use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueNight;
@@ -109,6 +110,7 @@ readonly final class LeagueNights
                 waitsForHosts: isset($waitForHosts[$roundId]),
                 withoutPuzzle: $works ? $fact['without_puzzle'] : 0,
                 noShowStandings: $works ? $fact['no_show_standings'] : '',
+                awardsNight: $works ? RoundAwardsNight::stillAhead($fact['awards_night'], $fact['timezone'], $now) : null,
             );
         }
 

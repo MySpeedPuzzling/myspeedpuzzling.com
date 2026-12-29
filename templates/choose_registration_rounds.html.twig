@@ -36,10 +36,16 @@
             <p class="small text-muted mb-3">{{ 'competition_registration.card.no_payment_processing'|trans }}</p>
         {% endif %}
 
+        {# The first choice is a form that starts empty: it asks nothing (docs/design-system/windows.md "Leaving with something not saved") #}
+        {% import '_leave_question.html.twig' as leave_question %}
+        <div{% if registration.isRegistered %} {{ leave_question.guard(true) }}{% endif %}>
         <form method="post" action="{{ path('choose_registration_rounds', {competitionId: competition.id}) }}"
               data-controller="round-choice"
               data-action="change->round-choice#update"
-              {{ include('_registration_rounds_controller.html.twig', {paid_ahead: registration.isPaidAhead and registration.playerSelfJoined and not choice.hasRoundsOver}, with_context: false) }}>
+              {{ include('_registration_rounds_controller.html.twig', {
+                  paid_ahead: registration.isPaidAhead and registration.playerSelfJoined and not choice.hasRoundsOver,
+                  adds: registration.isRegistered ? 'round_registration.page.not_saved'|trans : null,
+              }, with_context: false) }}>
             <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
             {% if not_on_list %}<input type="hidden" name="not_on_list" value="1">{% endif %}
 
@@ -61,5 +67,7 @@
                 <button type="submit" class="btn btn-primary" data-round-choice-target="submit">{{ (registration.isRegistered ? 'round_registration.page.save' : 'competition_registration.card.register')|trans }}</button>
             </div>
         </form>
+        {% if registration.isRegistered %}{{ leave_question.window() }}{% endif %}
+        </div>
     </div>
 {% endblock %}

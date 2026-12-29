@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\OrganizationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\Drafts\UnpublishBlockers;
+use SpeedPuzzling\Web\Services\EventRoundsSpan;
 use SpeedPuzzling\Web\Value\EventTypes;
 use SpeedPuzzling\Web\Value\OrganizationItemKind;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -51,6 +52,7 @@ final class UpdateCompetitionController extends AbstractController
         private readonly UnpublishBlockers $unpublishBlockers,
         private readonly OrganizationRepository $organizationRepository,
         private readonly PlayerRepository $playerRepository,
+        private readonly EventRoundsSpan $eventRoundsSpan,
         #[Autowire(env: 'INTERNAL_API_REVIEWER_PLAYER_ID')]
         private readonly string $reviewerPlayerId,
     ) {
@@ -66,7 +68,7 @@ final class UpdateCompetitionController extends AbstractController
         $competition = $this->competitionRepository->get($competitionId);
         $input = InternalApiInput::fromRequest($request, [...CompetitionInput::FIELDS, 'organizationId', 'draft']);
 
-        $data = CompetitionFormData::fromCompetition($competition);
+        $data = CompetitionFormData::fromCompetition($competition, $this->eventRoundsSpan->daysOf($competition));
         // An edition belongs to a recurring series - its dates are optional, like the series' own
         $data->isRecurring = $competition->series !== null;
 
@@ -86,7 +88,7 @@ final class UpdateCompetitionController extends AbstractController
         $draft = $input->bool('draft');
         $changesDraft = $draft !== null && $draft !== $competition->isDraft;
 
-        // Only the fields sent are checked: a record stored before a rule existed (a span over 30 days, say) does not
+        // Only the fields sent are checked: a record stored before a rule existed (a span no round explains, say) does not
         // block a change of its organization or draft state - but a change of its fields validates the whole record
         $editsFields = array_any(CompetitionInput::FIELDS, static fn (string $field): bool => $input->has($field));
 

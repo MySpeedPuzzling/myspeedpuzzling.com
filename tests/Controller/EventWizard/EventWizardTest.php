@@ -269,8 +269,11 @@ final class EventWizardTest extends WebTestCase
         self::assertSame('#event_wizard_basics_form_timezone', $hint->attr('data-start-time-hint-zone-select-value'));
         self::assertSame('#event_wizard_basics_form_locationCountryCode', $hint->attr('data-start-time-hint-country-select-value'));
         self::assertSame('Europe/Prague', $hint->attr('data-start-time-hint-fallback-zone-value'));
-        $countryZones = json_decode((string) $hint->attr('data-start-time-hint-country-zones-value'), true, flags: JSON_THROW_ON_ERROR);
-        self::assertIsArray($countryZones);
+        // An object, never a list: the field's values are 0, 1, 2…, and Stimulus refuses a list for `countryZones: Object` -
+        // so decoded without `true`, which would take both
+        $countryZones = json_decode((string) $hint->attr('data-start-time-hint-country-zones-value'), flags: JSON_THROW_ON_ERROR);
+        self::assertInstanceOf(\stdClass::class, $countryZones);
+        $countryZones = get_object_vars($countryZones);
         self::assertSame('Europe/Prague', $countryZones[$this->countryValue('cz')] ?? null);
         self::assertSame('America/New_York', $countryZones[$this->countryValue('us')] ?? null);
         self::assertSame('Europe/Berlin', $countryZones[$this->countryValue('de')] ?? null);
@@ -313,6 +316,26 @@ final class EventWizardTest extends WebTestCase
         self::assertResponseRedirects('/en/new-event/' . $competitionId . '/puzzle', 303);
         self::assertSame('America/Los_Angeles', $this->dbString('SELECT timezone FROM competition_round WHERE competition_id = :id', ['id' => $competitionId]));
         self::assertStringStartsWith('2027-06-15 17:00', $this->dbString('SELECT starts_at FROM competition_round WHERE competition_id = :id', ['id' => $competitionId]));
+    }
+
+    public function testACountryChangedToOneWithOneClockMovesTheStartToItsZone(): void
+    {
+        $this->browser = $this->newClient();
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+
+        // Chicago is not the US default: the zone was chosen for the US, it does not stay for an event in Britain
+        $competitionId = $this->startDraft(['locationCountryCode' => $this->countryValue('us'), 'location' => 'Library, Chicago', 'timezone' => 'America/Chicago']);
+        self::assertNotNull($competitionId);
+        $britain = $this->countryValue('gb');
+
+        $form = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/basics')->filter('form[name="event_wizard_basics_form"]')->form();
+        $form['event_wizard_basics_form[locationCountryCode]'] = $britain;
+        $this->browser->submit($form);
+        self::assertResponseRedirects('/en/new-event/' . $competitionId . '/puzzle', 303);
+
+        self::assertSame('Europe/London', $this->dbString('SELECT timezone FROM competition_round WHERE competition_id = :id', ['id' => $competitionId]));
+        // 10:00 in London in June (UTC+1), as the note under the start time says it
+        self::assertStringStartsWith('2027-06-15 09:00', $this->dbString('SELECT starts_at FROM competition_round WHERE competition_id = :id', ['id' => $competitionId]));
     }
 
     public function testACountryChangedOnThePageAsksTheTimeZoneBack(): void

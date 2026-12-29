@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { disposeBootstrapInstance } from '../left_page_release.js';
 import * as bootstrap from 'bootstrap';
-import { SETTLED_MS, BUSY_MS, somebodyIsBusy } from '../quiet_page.js';
+import { SETTLED_MS, BUSY_MS, hasToWaitItsTurn } from '../quiet_page.js';
 
 /**
  * The marker of an announcement modal this page may show (docs/features/announcement-modals.md). A player gets each modal
@@ -45,7 +45,7 @@ export default class extends Controller {
     }
 
     whenQuiet(callback) {
-        if (somebodyIsBusy()) {
+        if (hasToWaitItsTurn()) {
             this.timer = window.setTimeout(() => this.whenQuiet(callback), BUSY_MS);
 
             return;

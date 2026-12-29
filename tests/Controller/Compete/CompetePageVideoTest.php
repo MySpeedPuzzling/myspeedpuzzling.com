@@ -37,6 +37,7 @@ final class CompetePageVideoTest extends WebTestCase
         'compete-banner--studio',
         'videoAudioTap',
         'compete-voice',
+        'data-hear-',
         'compete-second-offer',
         'compete-camera-seen',
         'compete-others-watch',
@@ -91,9 +92,9 @@ final class CompetePageVideoTest extends WebTestCase
             self::assertCount(1, $crawler->filter(sprintf('[data-compete-video="%s"]', $part)), $part);
         }
 
-        // Everything starts hidden - the page shows what the round's state and the room say. The host speaking: a pill on
-        // the camera preview, a line on the second screen; the studio: its bar and its stage
-        foreach (['othersWatch' => 1, 'videoInvite' => 1, 'videoInviteElsewhere' => 1, 'videoAudioTap' => 1, 'videoSpeaking' => 2, 'videoStudio' => 2, 'videoStudioBack' => 1, 'videoStudioLost' => 1, 'videoStrip' => 1, 'videoWatchLink' => 1] as $part => $count) {
+        // Everything starts hidden - the page shows what the round's state and the room say. The hosts' row: in the
+        // lobby, the countdown, the run and after Done; a line on the second screen; the studio: its bar and its stage
+        foreach (['othersWatch' => 1, 'videoInvite' => 1, 'videoInviteElsewhere' => 1, 'videoAudioTap' => 1, 'videoSpeaking' => 1, 'hostsVoice' => 5, 'hostsSilenced' => 4, 'hostsTap' => 4, 'hostsHear' => 4, 'hostsNote' => 4, 'videoStudio' => 2, 'videoStudioBack' => 1, 'videoStudioLost' => 1, 'videoStrip' => 1, 'videoWatchLink' => 1] as $part => $count) {
             $elements = $crawler->filter(sprintf('[data-compete-show="%s"]', $part));
             self::assertCount($count, $elements, $part);
             $elements->each(static function (Crawler $element) use ($part): void {
@@ -101,7 +102,14 @@ final class CompetePageVideoTest extends WebTestCase
             });
         }
 
-        self::assertCount(1, $crawler->filter('.compete-camera [data-compete-show="videoSpeaking"]'), 'on the camera preview - nothing moves');
+        // While puzzling one row between the puzzle and the clock, whatever it says (tests/compete-layout.mjs measures it)
+        self::assertCount(1, $crawler->filter('[data-compete-screen="running"] > .compete-puzzle + .compete-hosts + .compete-clock'));
+        self::assertSame('Can\'t hear?', $crawler->filter('[data-compete-screen="running"] [data-hear-open]')->attr('aria-label'));
+        self::assertSame(['compete#silenceHosts', 'compete#hearHosts', 'compete#wakeUp', 'compete#hearHosts'], $crawler->filter('[data-compete-screen="running"] > .compete-hosts [data-action]')->extract(['data-action']));
+
+        // "Can't hear?" in every row and on the second screen opens the one help
+        self::assertCount(5, $crawler->filter('[data-hear-open]'));
+        self::assertCount(1, $crawler->filter('dialog[data-hear-help]:not([open])'));
 
         // "On air", Mute and Leave stand above the camera, the screens and every panel - on a phone nobody scrolls for them
         self::assertCount(1, $crawler->filter('.compete-studio-bar [data-compete-field="videoStudioTitle"]'));
@@ -155,7 +163,12 @@ final class CompetePageVideoTest extends WebTestCase
             '/<div class="compete-banner compete-banner--studio-lost".*?<\/div>/s',
             '/<p class="compete-banner compete-banner--studio-elsewhere".*?<\/p>/s',
             '/<button type="button" class="compete-banner compete-banner--wake" data-compete-show="videoAudioTap".*?<\/button>/s',
-            '/<p class="compete-voice[^"]*".*?<\/p>/s',
+            // The countdown keeps the puzzle's row above the hosts', so that one stands still at GO
+            '/data-compete-screen="countdown"[^>]*>\K\s*<div class="compete-puzzle .*?\n<\/div>/s',
+            // The hosts' row with "Can't hear?", and its help
+            '/<div class="compete-hosts compete-hosts--.*?\n<\/div>/s',
+            '/<div class="compete-sheet-backdrop" data-hear-backdrop hidden><\/div>/',
+            '/<dialog class="compete-hear".*?<\/dialog>/s',
             '/<div class="compete-second-offer".*?<\/div>/s',
             // Get ready: who can see the puzzle camera (venue.md §7)
             '/<p class="compete-camera-seen[^"]*".*?<\/p>/s',

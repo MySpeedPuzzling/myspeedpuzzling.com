@@ -70,6 +70,12 @@
     }, with_context = false) }}
 {% endmacro %}
 
+{# "Top 12.4%" for 87.6: a player's own share, in the same words and digits under the profile's tabs and on Statistics.
+   The very first of thousands is "Top 0.1%", never "Top 0.0%" #}
+{% macro own_share(percentile) -%}
+    {{ 'puzzle_intelligence.skill.percentile_label'|trans({'%percent%': (max(0.1, 100 - percentile) / 100)|format_percent_number({min_fraction_digit: 1, max_fraction_digit: 1})}) }}
+{%- endmacro %}
+
 {# Percentile progress bar with custom skill color #}
 {% macro percentile_bar(percentile, tier_name) %}
     <div class="progress" style="height: 8px;">

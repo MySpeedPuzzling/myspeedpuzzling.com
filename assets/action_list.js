@@ -12,9 +12,13 @@
  * - The focus moves into the list and comes back to the button.
  * - A long list where one thing is chosen opens with that line in sight; opened by a key it starts at its first line, which has the focus.
  */
+import { afterClosing } from './after_closing.js';
 import { ignoreSecondClick } from './question.js';
+import { giveFocus } from './give_focus.js';
+import { fillRowMenu } from './row_menu.js';
 
 const PHONE = '(max-width: 575.98px)';
+const LINK_BUTTON = 'a[role="button"][data-bs-toggle="dropdown"]';
 const LINE = 'a, button, input, select, textarea, label';
 // As long as the list takes to go down (_action-list.scss)
 export const CLOSING_MS = 200;
@@ -30,6 +34,19 @@ export function installActionLists(Dropdown) {
     bootstrapDropdown = Dropdown;
     const phone = window.matchMedia(PHONE);
 
+    // Before it opens: Bootstrap measures it and the arrows walk over its lines
+    document.addEventListener('show.bs.dropdown', (event) => {
+        const menu = event.target.parentElement?.querySelector(':scope > .action-list');
+
+        if (menu && !fillRowMenu(menu)) {
+            event.preventDefault();
+
+            // Its button is a link there: the puzzle's page has every one of these lines
+            if (event.target.href) {
+                window.location.assign(event.target.href);
+            }
+        }
+    });
     document.addEventListener('shown.bs.dropdown', (event) => {
         const menu = event.target.parentElement?.querySelector(':scope > .action-list');
 
@@ -42,6 +59,18 @@ export function installActionLists(Dropdown) {
     document.addEventListener('hidden.bs.dropdown', (event) => open?.toggle === event.target && open.left());
     window.addEventListener('pointerdown', () => { byKey = false; }, true);
     window.addEventListener('keydown', () => { byKey = true; }, true);
+    // A ⋯ that is a link where there is no JavaScript is a button here: Space presses it, a finger held on it opens no menu for links
+    document.addEventListener('keydown', (event) => {
+        if (event.key === ' ' && event.target.matches?.(LINK_BUTTON)) {
+            event.preventDefault();
+            event.target.click();
+        }
+    });
+    document.addEventListener('contextmenu', (event) => {
+        if (event.pointerType === 'touch' && event.target.closest?.(LINK_BUTTON)) {
+            event.preventDefault();
+        }
+    });
     phone.addEventListener('change', () => open?.hide());
     // The copy Turbo keeps for Back has no open list in it
     document.addEventListener('turbo:before-cache', () => {
@@ -65,7 +94,7 @@ class ActionList {
         }
 
         menu.tabIndex = -1;
-        ((byKey && lines(menu)[0]) || menu).focus({ preventScroll: true });
+        giveFocus((byKey && lines(menu)[0]) || menu);
 
         // The pages of online events stay as they are until March 2027 (docs/TODO.md)
         if (!byKey && !document.body.classList.contains('links-as-before')) {
@@ -153,7 +182,7 @@ class ActionList {
 
     left() {
         if (this.hadFocus) {
-            this.toggle.focus({ preventScroll: true });
+            giveFocus(this.toggle);
         }
 
         if (this.shade === null) {
@@ -164,11 +193,11 @@ class ActionList {
 
         this.menu.setAttribute('data-closing', '');
         this.shade.setAttribute('data-closing', '');
-        this.closing = setTimeout(() => this.end(), CLOSING_MS);
+        this.stopClosing = afterClosing(() => this.end(), CLOSING_MS);
     }
 
     end() {
-        clearTimeout(this.closing);
+        this.stopClosing?.();
         this.listeners.abort();
         this.head?.remove();
         this.shade?.remove();

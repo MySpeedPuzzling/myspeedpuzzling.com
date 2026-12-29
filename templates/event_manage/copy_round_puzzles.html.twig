@@ -1,0 +1,115 @@
+{% extends 'event_manage/_layout.html.twig' %}
+
+{#
+    "Copy these puzzles to other nights" (CopyRoundPuzzlesController, docs/features/leagues/puzzle-plan.md "One night's
+    puzzles on others"): what goes along, then the league's nights still to come - what each has now and what would happen
+    to it. Variables: competition, round (the entity), puzzles (its rows in order), seen_here, secret (why they cannot be
+    copied yet, null), nights (list<PuzzleCopyNight>), titles (by round id), ticked (round ids), has_already, leagues (their names in a
+    sentence), error.
+#}
+
+{% set competition_id = competition.id %}
+{% set active = 'rounds' %}
+{% set key = 'event_manage.copy_puzzles.' %}
+{% set back = path('manage_round_puzzles', {roundId: round.id}) %}
+{% set crumbs = [
+    {label: 'competition.rounds'|trans, url: path('manage_competition_rounds', {competitionId: competition.id})},
+    {label: round.name, url: path('edit_competition_round', {roundId: round.id})},
+    {label: 'competition.puzzles'|trans, url: back},
+] %}
+{% set page_title = (key ~ 'title')|trans %}
+{% set solved = {'%solved%': 'event_manage.round_form.solved'|trans} %}
+
+{% block event_content %}
+    {% set empty = nights|filter(night => night.effect.value == 'fills') %}
+    {{ include('event_manage/_round_head.html.twig', {competition: competition, round_id: round.id.toString, current: null}, with_context: false) }}
+    {{ include('organizer/_section_head.html.twig', {title: page_title, help: secret or nights is empty ? null : (key ~ 'intro')|trans(solved)}, with_context: false) }}
+
+    {# Refused - also when no night is left to choose #}
+    {% if error and not secret %}{{ include('organizer/_notice.html.twig', {tone: 'error', title: (key ~ 'refused')|trans, text: error, attr: 'data-copy-puzzles-error data-organizer-refused'}, with_context: false) }}{% endif %}
+    {% if secret %}
+        {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: (key ~ 'secret_title')|trans, text: secret, attr: 'data-copy-puzzles-secret', back: back, words: (key ~ 'back')|trans} only %}
+            {% block actions %}<a href="{{ back }}" class="btn btn-outline-secondary web-back">{{ words }}</a>{% endblock %}
+        {% endembed %}
+    {% elseif nights is empty %}
+        {% embed 'organizer/_empty.html.twig' with {icon: 'cal', title: (key ~ 'none_title')|trans, text: (key ~ 'none')|trans, attr: 'data-copy-puzzles-none', back: back, words: (key ~ 'back')|trans} only %}
+            {% block actions %}<a href="{{ back }}" class="btn btn-outline-secondary web-back">{{ words }}</a>{% endblock %}
+        {% endembed %}
+    {% else %}
+        <div class="mng-card mng-card--list">
+            <ul class="mng-list">
+                <li class="mng-row" data-copy-puzzles-what>
+                    <div class="mng-row-main">
+                        <div class="mng-row-title">{{ puzzles|map(row => row.puzzle.name)|join(', ') }}</div>
+                        <ul class="mng-facts mng-facts--small">
+                            <li>{{ 'event_manage.round.puzzles'|trans({'%count%': puzzles|length}) }}</li>
+                            <li>{{ include('competition_toolkit/_round_format_summary.html.twig', {puzzle_format: round.puzzleFormat.value, puzzles_to_solve: round.puzzlesToSolve, puzzles_count: puzzles|length}, with_context: false)|trim }}</li>
+                        </ul>
+                        {% if round.keepsPicturesUnboxed %}<p class="mng-row-sub" data-copy-puzzles-unboxed>{{ (key ~ 'unboxed')|trans }}</p>{% endif %}
+                    </div>
+                </li>
+            </ul>
+        </div>
+
+        <form method="post" action="{{ path('copy_round_puzzles', {roundId: round.id}) }}"
+            data-controller="checked-count"
+            data-action="change->checked-count#update"
+            data-checked-count-boxes-value='input[name="nights[]"]'
+            data-checked-count-all-boxes-value="[data-copy-empty]"
+            data-checked-count-message-value="{{ browser_translation(key ~ 'submit')|json_encode }}"
+            data-copy-puzzles-form>
+            <input type="hidden" name="_token" value="{{ csrf_token('copy-round-puzzles-' ~ round.id) }}">
+            <input type="hidden" name="seen_here" value="{{ seen_here }}">
+            {% embed 'organizer/_section_head.html.twig' with {title: (key ~ 'which')|trans, help: (key ~ 'which_help')|trans({'%league%': leagues}), more_empty: empty|filter(night => not night.tickedAtFirst) is not empty, key: key} only %}
+                {# Only the empty nights: replacing somebody's choice is ticked by hand, night by night #}
+                {% block actions %}{% if more_empty %}<button type="button" class="btn btn-outline-secondary" hidden data-checked-count-target="all" data-action="checked-count#toggleAll" data-tick="{{ (key ~ 'tick_all')|trans }}" data-untick="{{ (key ~ 'untick_all')|trans }}"></button>{% endif %}{% endblock %}
+            {% endembed %}
+            <div class="mng-card mng-card--list">
+                <ul class="mng-list">
+                    {% for night in nights %}
+                        <li class="mng-row mng-copy-night" data-copy-night="{{ night.roundId }}" data-copy-effect="{{ night.effect.value }}">
+                            {% embed 'form/_choice.html.twig' with {
+                                id: 'night-' ~ night.roundId,
+                                name: 'nights[]',
+                                value: night.roundId,
+                                checked: night.roundId in ticked,
+                                input_attributes: {('data-copy-' ~ (night.effect.value == 'fills' ? 'empty' : night.effect.value)): ''},
+                                class: 'mng-row-tick',
+                                words: titles[night.roundId],
+                                night: night,
+                                key: key,
+                                solved: solved,
+                            } only %}
+                                {% block more %}
+                                    {% set count = {'%count%': night.puzzles.puzzleIds|length} %}
+                                    {% for line in night.lines %}<span class="mng-row-sub">{{ line }}</span>{% endfor %}
+                                    {% if night.effect.value == 'replaces' %}
+                                        <span class="mng-row-sub mng-copy-would">{{ (key ~ 'would_replace')|trans(count) }}</span>
+                                        <strong class="mng-row-sub mng-row-sub--warn fw-semibold mng-copy-will">{{ (key ~ 'will_replace')|trans(count) }}</strong>
+                                    {% elseif night.effect.value == 'rearranges' %}
+                                        <span class="mng-row-sub mng-copy-would">{{ (key ~ 'would_rearrange')|trans(solved) }}</span>
+                                        <span class="mng-row-sub mng-copy-will">{{ (key ~ 'will_rearrange')|trans(solved) }}</span>
+                                    {% else %}
+                                        <span class="mng-row-sub">{{ (key ~ 'empty')|trans }}</span>
+                                    {% endif %}
+                                {% endblock %}
+                            {% endembed %}
+                            <input type="hidden" name="seen[{{ night.roundId }}]" value="{{ night.puzzles.signature }}">
+                        </li>
+                    {% endfor %}
+                </ul>
+                {% if has_already > 0 %}<div class="mng-table-note" data-copy-puzzles-already>{{ (key ~ 'already')|trans({'%count%': has_already}) }}</div>{% endif %}
+            </div>
+            {% set replaced = nights|filter(night => night.effect.value == 'replaces') %}
+            {% if replaced is not empty %}
+                {% set replaced_ticked = replaced|filter(night => night.roundId in ticked)|length %}
+                <p class="mt-3 mb-0"{{ replaced_ticked == 0 ? ' hidden' }} data-checked-count-target="note" data-boxes="[data-copy-replaces]" data-message="{{ browser_translation(key ~ 'replaced')|json_encode }}" data-copy-puzzles-replaced>{{ (key ~ 'replaced')|trans({'%count%': replaced_ticked}) }}</p>
+            {% endif %}
+            {{ include('form/_end.html.twig', {
+                main: (key ~ 'submit')|trans({'%count%': ticked|length}),
+                main_attributes: {'data-checked-count-target': 'label'},
+                cancel: {href: back},
+            }, with_context: false) }}
+        </form>
+    {% endif %}
+{% endblock %}

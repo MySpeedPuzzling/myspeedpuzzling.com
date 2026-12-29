@@ -36,6 +36,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** the times are what differs, so they are what is seen; the feed stays calm, and there is nothing to open.
 - **Use something else when:** the session has two puzzles or more: then the covers and "Show all" tell more.
 
+### The place on one's own finish, the brand on a big moment (28 December, decided by the coordinator)
+
+- **What:** one's own row in the feed says its place ("#90 of 2,000 on this puzzle", from three people on), a pair's or team's
+  too, except on a row with several times of one puzzle ("×3"), which has no facts. A big moment names the puzzle's brand behind its facts.
+- **Why:** both were lost when the rows and the big card were made. Jan, 28 December: useful details are not removed. The place
+  is what one looks for on one's own result, and the big card has the room for the brand.
+- **Turned down:** the place on everybody's row and the brand on the rows: the rows stay quiet, a tap says both.
+- **Never twice:** no brand behind the facts when one of them has named it ("Ravensburger #50").
+
 ### "Nothing new since your last visit" stays green (`hnew`, 25 December, live)
 
 - **Why this one:** Jan had made it green so that people notice it, and it does that.
@@ -72,7 +81,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   line); one list in the order of time (the bar with Wow and Great would go); the ranking first (slower puzzlers see their place
   before anything else).
 
-### The puzzle's card (27 December, opened by a tap on somebody else's puzzle and in the lists of results: waits for Jan)
+### The puzzle's card (27 December, opened by a tap on somebody else's puzzle, in the lists of results and on Home: waits for Jan)
 
 - **What:** the puzzle in one small card, like the player's: which puzzle, what it is to me, three numbers of everybody's, four
   round buttons, and "Add a time" and "Open the puzzle" always in the same corner.
@@ -90,6 +99,17 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Two fixed heights, one line or two:** ours. The list knows which one, so nothing moves when the card fills.
 - **The tap:** Jan's wish, one card for every list, with the link's own page a Ctrl-click away. One's own library stays as it is: there
   the puzzle is known and its page is what one wants. Name, facts and picture stand on the card at once, taken from the row.
+- **Which lists, and what a tap there opens** (28 December, the designer's yes to the table in `docs/features/puzzle-card.md` "Where it
+  opens"): the puzzle opens the card, a time still opens the result and a person their card, so each word opens what it names. In a
+  window the link leads to the page: a card over a card has no clear way back. The pale ground is for the rows of a list, not for
+  Compare, Statistics, photos, XP and karma, where one name of several was tapped. Turned down: the card in "Your questions and tips",
+  whose rows are about the question.
+- **On Home a puzzle's picture and name always open the card** (28 December): the same picture must not lead to two things on two cards. So
+  a busy player's covers open it too. They opened the best result, but a cover shows a puzzle and no time, and with "×3" nobody
+  could know which result comes. The results are in the list under them.
+- **An offer in the feed stays an offer, picture and name too:** the designer's and the coordinator's choice, 28 December, the one
+  exception. The card is about something to buy, everything on it leads there, and a guest would lose the way: their card has no
+  button to the offers. Turned down: the puzzle's card for picture and name, the same everywhere but one tap further from the offer.
 - **The picture opens big:** Jan's wish. It is the viewer the results' photos have, and a small sign on the picture says so.
 - **360 px wide on a computer** (it was 340), the player's card too: the designer's rule, 28 December. At 340 a team said "with An… +2".
 - **Large letters:** the picture stands above the name. Beside it words broke in the middle ("Ravensbur-ger").
@@ -113,6 +133,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The problem:** a tap opened the window, but nothing showed it, so few people would find the explanation.
 - **Why this one:** ours. It is the sign "Details" under it has, the card gets no taller and there are no new words.
 - **Turned down:** no sign, as before: calm, but few people will find the explanation.
+
+### The next goal, why a repeat earns less, one's own PPM (28 December, decided by the coordinator)
+
+- **What:** "2:42 from the top 50" stands on the closed line "All my times", "3 XP, repeat" in the line of facts, and one's own
+  unfinished attempt says its PPM on phones too.
+- **Why:** the redesign had put the first inside a fold, the second into a title that no phone can show, the third away below
+  768 px. Jan, 28 December: useful details are not removed, and they don't depend on the device.
+- **The goal on one quiet line under the title:** ours. Beside the title it broke in the middle, on a computer too.
+- **Two words for the repeat:** ours. The percent stays in the title and on the page about XP, one tap away.
 
 ### What the puzzle page asks for (`himp`, 26 December, live)
 
@@ -169,6 +198,34 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   flame for popular (Jan: nobody would know what it means).
 - **Use something else when:** people choose by the picture alone, as in a photo wall.
 
+### A puzzle found by the name of its box (28 December, decided by the coordinator and the designer)
+
+- **What:** a quiet line in the row with the box sign and the box's name, and the box's own card once above the puzzles. In a
+  collection a box stays one card while all of its puzzles pass the filters.
+- **The problem:** a search for a box listed puzzles with other names and no reason. A brand chosen in a collection turned a
+  whole box into single puzzles, although every one of them had the brand.
+- **Why this one:** the line is a fact, so it stays when the puzzle's own name has the word too, and the rows of one box look
+  alike. The card is the one people know from their collection. One card says "all of these", so it stands only while that is true.
+- **Turned down:** the boxes counted in "Total found" (it counts puzzles); every box above the puzzles (they waited below:
+  a phone shows one, a computer one row of three, the others on a tap).
+
+### A box's names in other languages (28 December, ours)
+
+- **What:** the same as on a puzzle: the name in the reader's language small under the main one, all names under "Also known as"
+  at the end of the box's page. A row found by another name of the box says which one.
+- **The problem:** the same box is sold under a different name in each country, and the search knew only one of them.
+- **Why this one:** people know it from the puzzle's page, and moderators fill in the same editor.
+- **Turned down:** the other names under the title (a list of up to twenty names above the puzzles); a field of its own for
+  each language (most boxes would have it empty).
+
+### The hardest and easiest puzzles (28 December, decided by the coordinator)
+
+- **What:** one line above the list says what its two numbers are: "usual solo time" and "times solved solo", with the icons of the
+  rows. The usual time is to the second here, everywhere else in lists it is rounded.
+- **Why:** in this list people compare puzzles that stand next to each other, "37 min" twice tells them nothing. The words were
+  in a title only, which a phone cannot show.
+- **Turned down:** the words in every row, as before the redesign: up to a hundred times the same two words.
+
 ### Solved 122 times (`cnt`, 23 December, live)
 
 - **What:** a puzzle piece with a tick, as a plain line.
@@ -188,6 +245,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The problem:** a solid block with white words, hard to read on yellow.
 - **Why this one:** ours. The same as in lists and filters, so it is learned once, and the quietest.
 - **Turned down:** a pale round label in the level's colour: tight in German on a small phone.
+- **Beside the likely time the word always stands** (28 December): in a narrow row only its sign was left. A detail does not depend on
+  the device (Jan), so where both do not fit the level takes a second line. Most rows keep one.
 
 ### Relax solves below the times (`smc`, 25 December, live)
 
@@ -241,6 +300,24 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the time first (great on a profile, but in Recent activity you first want to know who and which puzzle); a
   short row (place, event and applause are gone); two columns of cards on a computer (the times jump from left to right).
 
+### Share, PPM and the best time in every row (28 December, decided by the coordinator and the designer)
+- **Problem:** the share, PPM and a repeated puzzle's place had gone from the rows step by step, while the list could still be sorted by
+  them. On phones applause and comments stood beside the facts in some rows and on a line of their own in others.
+- **Now:** every row that has these numbers shows them on every device. On phones PPM ends the first line of labels, applause and comments
+  stand at the bottom right in every row.
+- **Why:** a detail does not depend on the device (Jan, 28 December), applause and comments have one place and do not jump (Jan,
+  27 December), and nobody can check an order by a number that is not there.
+- **Turned down:** the share and PPM on phones only while the list is sorted by them (hidden by device). PPM on the line with the brand in every
+  row: at 360 px most brands were cut.
+
+### The bar of "top 14.7 %" is back (28 December, Jan)
+- **Problem:** the short bar beside the share had been left out as a repeat of the words, and a player missed it.
+- **Now:** it lies under the words in the lists of results, in "Your best" and in the line "My row", on every device. In the Place column
+  every bar is as wide as the column. Coral is the viewer's own place, grey somebody else's.
+- **Why:** a bar is read faster than a number down a list, above all sorted by "Best / Lowest top % first".
+- **Turned down:** the bar beside the words (rows on phones grew by a line, and "schnellste Zeit" with a bar does not fit the column). A
+  bar in the result window too: the line with the dot right under it says the same.
+
 ### The results of one player on a puzzle (`resw`, 24 December, live)
 
 - **What:** the time and the place large, then the progress, then the attempts with one difference each.
@@ -289,6 +366,31 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What:** one chart with a switch Rating / Place, as on the player card.
 - **Why this one:** ours. It works the same in both places and there is less to scroll. **Lost:** seeing both at once on a
   computer.
+
+### What all charts have in common (28 December, live)
+
+- **What:** colours as names (#1946), room at the edges and a real minus (#1979), the page's letters (#1970), a word on which way is
+  up (#1980). Jan said yes to all of them on 28 December. How it works: [charts.md](../charts.md).
+- **The problem:** four small things made the charts look like somebody else's: greys that stayed light in the dark look, points cut in half
+  at the edge, a hyphen for a minus beside charts with the real sign, words in Helvetica on a page in Rubik. And repeats that take longer
+  than the first attempt ran out of the chart, under "-7% faster".
+- **Why this one:** ours. Everything is done once in the shared script or class, so the next chart has it without asking.
+- **Turned down:** no cut at all at the edges (the browser then smooths every line a little differently, and all charts change);
+  the name Rubik before the letters are there (Chart.js remembers how wide a word is and keeps the wrong width); a longer axis for
+  everybody (the chart of nearly all players would change for the sake of a few).
+- **Use something else when:** a line begins before the span the chart shows. Then it is cut at the axis (`clip: 0`).
+
+### Faster is a minus, on the left; one coral for "You" (`chdir`, `chyou`, `curve`, 28 December, live)
+
+- **What:** wherever times are compared, faster has a minus and stands on the left of a horizontal axis (#2002, #2026). In a chart
+  over time better still climbs, so there the minus stands above the zero line. "You" is one coral in all
+  charts, the darker one of Insights. Repeats that take longer: "Your first attempts are hard to beat, even for you."
+- **The problem:** Compare had faster on the left with a minus, Insights on the right with a plus. "You" had three reds.
+- **Why this one:** Jan: "it makes sense because as well puzzle charts shows faster on the left (less time), minus for faster everywhere if
+  we are talking about terms of time because less time = faster = minus". The coral: reason not recorded; the darker one can be seen as a
+  thin line on white (3.9 to 1, the brand's coral has 2.8).
+- **Turned down:** leaving each page its own way, and three reds as they were.
+- **Use something else when:** the number is no time: rating, points and places keep plus = better.
 
 ### MSP Rating going down is red (`smc`, 25 December, live)
 
@@ -386,6 +488,9 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   can be read. The drawing cut it with "…"; that is left for names longer still.
 - **"Lv 12" stands on the edge of the picture on every page:** ours. The drawing had the ring alone, and nobody had decided to take the
   number away. It takes no room, and shown on the profile alone it would come and go with every tab.
+- **A photo opens large on a tap, "Lv 12" leads to the levels** (28 December): the big picture had gone with "About you" and visitors had
+  nowhere to look at a face. What one taps on a photo is the photo, so the level's link moved to its own sign (ours). It is smaller than
+  our 44 x 44, for the tabs begin right under it. Turned down: a sign for "opens" on the picture, it has the flag and the level already.
 - **The row itself stays on a phone, no second bar:** ours. The bar showed the same picture, name and tabs again, a little smaller,
   a moment after they had gone: that looked like a jump. The row takes 109 px of the screen, the bar took 97. On a computer the bar
   stays, it is one line of 58 px.
@@ -398,18 +503,41 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 ### Under the profile's tabs the tier is big (`pline`, 27 December, live)
 
 - **What:** the skill tier with its sign on a pale square, the biggest thing under the tabs; place on the MSP Rating ladder and karma stand
-  small beside it. No boxes. Under the tier what it stands for: "Among the top 15%".
+  small beside it. No boxes. Under the tier the player's own share: "Top 12.4%".
 - **The problem:** three coloured pills side by side, all equally loud, in a row that needed two lines in German and without a membership.
 - **Why this one:** Jan's pick, he gave no reason. Ours for it: the tier is what people recognise themselves by, a place and a number only
   say something once you know the ladder.
-- **"Among the top 15%", not "Top 15%":** ours. It is the limit of the tier. The player's own share is on Statistics as "Top 12.4%", and the
-  same words would make two different numbers of it. Under the middle no share is said, it would be no praise.
+- **The own share, "Top 12.4%", not the tier's limit** (Jan, 28 December): for a day the line said "Among the top 15%", what the tier
+  stands for, and the own number stood only at the bottom of Statistics. Players missed it: one looks for one's own number, and a limit
+  that is true for everybody in the tier does not answer that. It is the number of the card on Statistics, digit by digit, so the two
+  never disagree.
+- **In every tier, below the middle too, always in the same words** (Jan, 28 December): turned down was ours, to say no share there because
+  it is no praise. Players there look for their number as well, and near the middle the line would come and go from day to day.
+- **A tap on the tier goes to that card**, not to the page that explains tiers: whoever taps their own number wants the exact number and
+  the way to the next tier. The card's "?" still leads to the explanation.
 - **Without a tier or a membership** "No tier yet" or the lock is the big one: Jan saw it drawn. The lock never stands alone, and a guest
   has none: a page does not open with nothing but what one cannot see (ours).
 - **The first three of the ladder wear its medal** (ours): the sign was there already.
 - **French, Spanish and Czech never say only "level" here:** ours. Tier and XP level had the same word there, and now they stand one under
   the other: "Niv. 50" and below it "Niveau, for members". The line says the name the tier has everywhere ("nivel de habilidad", "úroveň
   dovedností"), and its short form where that does not fit at 320: "Compétence" in French, and "Habilidad: aún no", "Dovednost: zatím ne".
+
+### The line under the profile's tabs is a card one can tap (`pmore2` a, 28 December)
+
+- **What:** tier, place and karma in one white card with thin lines between them and a small arrow in each. The tier and the place open
+  their details over the page, karma its page. On one's own profile a thin bar right under the tier shows the way to the next one.
+- **The problem:** it was "not too obvious it is a link" (Jan), and a tap on the tier or the place left the profile for one number.
+- **Why this one:** Jan's pick out of three, after asking whether it fits on small phones, with large numbers and in every language. A
+  card with an arrow is what looks tappable everywhere else on the site.
+- **The bar right under the tier:** it belongs to the tier, and there it costs no row of its own. Turned down with it: the bar in a row
+  under all three with "Next: Legend" in words (higher, and with two rows it stood under place and karma), and three cards beside each
+  other (a long name needed two rows sooner).
+- **The bar ends at the next tier's sign** (ours): without it people take it for the share that stands above it.
+- **Only on one's own profile** (ours): it is an invitation to the player. On somebody else's it would read like a mark; their way to the
+  next tier is in the details, in grey.
+- **Two rows instead of cutting** (ours): where a long name, a large number or a narrow phone does not fit, place and karma go under the
+  tier together. Nothing is shortened. In letters of 200 % the tier's sign makes room for its name, which says the same.
+- **The place's card has no name, picture and buttons here** (ours): they are on the page behind it.
 
 ### Solo, pair, team first on Results (`rsw`, 27 December, part of the profile's redesign)
 
@@ -451,7 +579,10 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The place alone is a line, not a card:** ours. A card with the heading "Personal info" for two words is a box around nothing.
 - **Turned down:** a logbook with months and days (the results start below the first screen, the Calendar is that page); three puzzles
   to remember and a story so far (nice for the few with years of results, empty for the most).
-- **Lost:** nothing but the place: the average time, the tier and the rating card are on Statistics; the medals beyond three are behind their row.
+- **Lost:** nothing but the place: the average time, the tier and the rating card are on Statistics; the medals beyond three are behind their row. "11 of 16" and the points were lost
+  too and nobody had noticed; since 28 December they stand under the word "Achievements". Not at the right edge:
+  beside three medals a phone has no room for them. The points are there on every device: a detail does not depend on the device (Jan),
+  so in a narrow row they take a line of their own and are never cut or left out.
 
 ### Your profile: hidden results and empty fields (`hidr`, 25 December, live)
 
@@ -573,6 +704,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   the same day). Once in each part of the page is enough, and the card is the place to act. An event's own page did not change.
 - **Why this one:** ours; reason not recorded. **Lost:** on a long event you go to the round, or tap its name, to see its date.
 
+### An online event's Overview, for its host (`onover`, 28 December, being built)
+
+- **What:** two cards under the tabs. The control room, with the time of the next round big; and the join link with how many
+  joined, Copy, Share and the QR code, open on a computer and one tap away on a phone.
+- **The problem:** hosts did not find the two things they need on the day. The control room was a button in a round's row, the join
+  link a line in "Get ready", which folds once the first round has begun.
+- **Why this one:** reason not recorded; Jan picked the drawing with the big time and the QR code. Both lines left their old places:
+  each thing is said once (14).
+- **What waits goes first:** when results wait to be published and no round of the day is left to play, "To do now" stands above
+  the cards (ours). The main action must not stand third on a phone.
+- **On a draft** the control room's button is white: finishing and publishing come first (ours).
+
 ### The buttons at the top of an event (27 December, a tidying up, no pick)
 
 - **What:** the ways to take part come first, Share and ⋯ stand together at the end of a series, an edition and an event. On a phone
@@ -604,3 +747,23 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   says so. The card of the sizes leads down to it.
 - **Turned down:** the chart inside the card of the sizes (it has filters of its own, and two periods in one card confuse); a covered
   chart for people without a membership (the page has one lock already; it names both in its list).
+
+### A big collection: the page holds a part, the list comes as data (29 December, being built)
+
+- **What:** what a page holds must not grow with the collection nor with the scrolling. The first rows stay in the page. The whole
+  list comes once as small data (names, codes, pieces, brand, what is solved…) for the search, the filters and the orders; the rows
+  themselves come when they are needed, and those far away are let go. First in one's own collection, then in the other lists.
+- **The problem:** every row was in the page. With thousands of puzzles a phone was slow after every tap, and rows moved under the
+  finger while pictures and rows were laid out.
+- **Why this one:** the search answers at once as before, also for a puzzle that is not on the screen, and the place in the list,
+  the ticks and Back keep working, because the page knows the whole list. The data is an answer of its own and not in the page: the
+  page is as quick for a big collection as for a small one, and only somebody who scrolls or searches waits for the rest.
+- **Turned down:** (a) every row in the page as a light shape that is filled in when it comes near (the page still grows with the
+  collection); (c) pages from the server, a search and a filter each a new request (every letter would wait for the server, and
+  "Select all" and Back would have to be built twice). It stays the way of the lists the server already divides into pages.
+- **Lost:** the browser's own "Find in page" sees only the rows in the page; the list's search takes its place.
+- **From 300 puzzles on**, for its owner first: a smaller page is quick as it is, prints whole and needs no second request.
+- **A remembered order waits for the list** (an empty place, then grey shapes) instead of being told to the server by a cookie: a
+  guest's page is kept in a shared cache and must not hang on one, and rows in the wrong order that jump are worse than a moment's wait.
+- **A page that is out of date says so and is not loaded again by itself:** somebody may be ticking rows, and a script that is older
+  than the site would load for ever.

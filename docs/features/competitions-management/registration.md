@@ -300,12 +300,14 @@ could end one asks through it; the card's "Cancel registration" says that it is 
   only round there is comes ticked. The bar at the bottom says what the button will do ("1 place · 2 waitlists", "You give up:
   Evening 2") and holds the question about a paid round (`release_paid`); when registration closes stands above, at the entry fee. Under
   360px its button goes below the words, over the whole width. The form sends `rounds[]` (ticked) and `had[]` (what
-  the page showed as theirs); the difference is the add and the give-back list. What is said of a round ("You have a spot",
+  the page showed as theirs); the difference is the add and the give-back list. Once registered, the bar
+  says "Not saved yet:" before that, and leaving after a changed tick asks "Leave without saving?" (`_leave_question.html.twig`);
+  ticks set by an e-mail's link are no change. What is said of a round ("You have a spot",
   "Waitlist #2", "Full - waitlist") and "3 ticked" are the site's labels (`_label.html.twig`). Under the bar while it sticks
   the page's colour covers the gap to the edge (`.rr-bar-ground`, right before every `.rr-bar`). The message afterwards says where they stand
   ("Saved. You have a spot in 3 rounds and wait for 2."). Works without JavaScript (every month open to a click, no places).
 - **The event's card**: "24 rounds to choose from" + "Choose your rounds"; once registered, "Your rounds" with each state,
-  "To pay: …" above the payment instructions, past rounds folded into "5 earlier rounds", "Change rounds". Somebody without a
+  "To pay: …" above the payment instructions, past rounds folded into "5 earlier rounds", "Add or change rounds" ("Change rounds" while there is none to add: `RoundChoice::canAdd()`). Somebody without a
   round (registered before the switch) reads "You are in no round yet. Choose the ones you want to play."
 - **`registrations_by_round`** (organiser, linked from the settings, the sheet's Tools and Participants): places taken, paid and
   waiting per round; one round = its waitlist in order with "Give a spot" (asks first when the round is full, when the event is
@@ -316,7 +318,7 @@ could end one asks through it; the card's "Cancel registration" says that it is 
 - **Participants sheet**: each person's `registration.rounds`; the round select has "Waiting for …"; with a round selected the
   registration column, its filters, its summary ("Opening night: 4 / 4 spots · 3 waiting · 2 paid") and its actions are of that
   round, and a person's number in its queue stands in the round's own cell. Without one only "Mark paid" for all rounds and "Take
-  back "paid"" of all of them are offered; the person's editor says how many payments no round uses and takes back only those.
+  back "paid"" of all of them are offered, and the menu and the question before several people say that it counts for every round; the person's editor says how many payments no round uses and takes back only those.
 - Which rounds somebody asked for is never public: the public lists show the entries only, and a wait is not an entry.
 
 ## Without an account: "Allow registration without an account"
@@ -333,7 +335,7 @@ asked or kept (no IP address either).
    says: the place counts only once the link in the e-mail is confirmed, the link lasts 24 hours, the name is on the event's
    list of participants, the e-mail is seen by the organisers only. Everything to correct (name, e-mail, rounds, division) is
    said **at once** (`GuestRegistrationChecks::mistakes()`), before the bot check is used up: a summary on top that takes the
-   focus, with a link to each field. The fields are the site's (`templates/form/`), as is the end of the form without rounds. Where people choose rounds, the bar of "Change rounds" stands under them: what is asked for
+   focus, with a link to each field. The fields are the site's (`templates/form/`), as is the end of the form without rounds. Where people choose rounds, the bar of "Your rounds" stands under them: what is asked for
    and "Send me the link", in sight along the whole list, never over the name and the address. The bot check, "You are not
    registered yet…" and the privacy line stay above it; a button asleep for four seconds gets a link to the check.
 2. `RequestGuestRegistration` writes a `guest_registration` row - **outside `competition_participant`**, so an unconfirmed
@@ -384,7 +386,13 @@ to `guest_registration.email`** - what the organiser types in the sheet never re
 - The form answers the same for a new, a waiting and a registered address, with one e-mail each time - and without one the same
   again: over the limits below, or after a complaint. A refusal there would tell that somebody asked for the address before. The same address **and
   name** registered at this event already gets "You are registered already" with their own link instead of a second row; another
-  name on the same address is another person of the family.
+  name on the same address is another person of the family. Rounds they ticked that are not theirs yet are named in that e-mail as not added, and its button opens the
+  registration with "Add or change rounds" open and those rounds ticked (`?ticked=<id>.<id>#change-rounds`). **Nothing is added
+  before they press Save there**: whoever knows the name and the address can cause such a mail, never a change. A round that is
+  not on offer any more, theirs already, or asked for after the registration closed is not ticked; a registration the organiser
+  manages or an account took over gets the plain mail. The division is asked on that page again. The bar there says "Not saved yet:"
+  before what the button will do (`round_registration.page.not_saved`), so ticks that came with the link are not taken for a registration.
+- The form says to everybody, whatever the address has: "Registered here before? Add or change rounds by the button in our e-mail…".
 - "Send it again" on "Check your e-mail" says the same whether a mail went or not ("If another e-mail can go to this address today…").
 - The e-mail before the confirmation never repeats the typed name (a stranger's address must not become a way to deliver
   somebody's text): only the event, the rounds, and "if this was not you, ignore it - we delete it within a day".
@@ -497,7 +505,9 @@ that language (an edition's own page). Main's conventions (`email_document`, pre
 `X-Transport: transactional`). Everything the organiser typed is escaped (`competitionName|e` before the translation's
 markup, fee and instructions autoescaped / `nl2br`), payment instructions are labelled as the organiser's with the
 "does not process payments" line. Where people choose rounds one e-mail lists all rounds of a submission with their state
-(`competition_registration_rounds*.html.twig`), and one is sent per place given or payment marked. Texts: `competition_registration.*` in `emails.*.yml`.
+(`competition_registration_rounds*.html.twig`), and one is sent per place given or payment marked. A round added to a
+registration is said as an addition ("Your other rounds did not change"), never as everything they have
+(`RoundChoicePlan::$keepsOthers`). Texts: `competition_registration.*` in `emails.*.yml`.
 
 ## Edge cases
 

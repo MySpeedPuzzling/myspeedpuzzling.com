@@ -48,6 +48,10 @@
 	<string>$(MSP_LINK_HOST)</string>
 	<key>MSPStoreBilling</key>
 	<string>$(MSP_STORE_BILLING)</string>
+	<key>MSPSideMenu</key>
+	<string>$(MSP_SIDE_MENU)</string>
+	<key>MSPDarkLook</key>
+	<string>$(MSP_DARK_LOOK)</string>
 	<!-- Crash reports (CrashReporting.swift): set for Release, empty in Debug -->
 	<key>MSPSentryDSN</key>
 	<string>$(MSP_SENTRY_DSN)</string>
@@ -100,9 +104,10 @@
 		<key>UIImageRespectsSafeAreaInsets</key>
 		<false/>
 	</dict>
-	<!-- The site is light only: light native bars on a dark-mode phone too (no dark bars around a light page) -->
+	<!-- Light without the dark look: light native bars on a dark phone too, as the pages. With it (MSP_DARK_LOOK) the start
+	     picture follows the phone, and once the app runs Appearance.swift decides -->
 	<key>UIUserInterfaceStyle</key>
-	<string>Light</string>
+	<string>$(MSP_INTERFACE_STYLE)</string>
 	<!-- All four: App Store validation (2026 SDK) refused a portrait-only list (84a54e098). The app is portrait only
 	     all the same (Jan 2026-12-04): AppDelegate's supportedInterfaceOrientationsFor answers .portrait (AppOrientation),
 	     which replaces this list once the app runs - native-chrome.md "Portrait only" -->

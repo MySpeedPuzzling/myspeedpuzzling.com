@@ -8,7 +8,7 @@
     organisers), can_manage.
 #}
 
-{% block title %}{{ 'league_ranking.meta.title'|trans({'%name%': head.name, '%home%': head.home.name}) }}{% endblock %}
+{% block title %}{{ head.name == head.home.name ? head.name : 'league_ranking.meta.title'|trans({'%name%': head.name, '%home%': head.home.name}) }}{% endblock %}
 
 {% block meta_description %}
     {%- if head.description -%}

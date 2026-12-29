@@ -235,7 +235,7 @@
 .seating-toast-region {
     position: fixed;
     left: 50%;
-    bottom: 1rem;
+    bottom: calc(1rem + var(--page-bar));
     transform: translateX(-50%);
     z-index: 1080;
     width: max-content;

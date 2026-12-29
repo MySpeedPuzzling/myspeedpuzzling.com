@@ -16,6 +16,7 @@ const page = (title) => `<!DOCTYPE html><html><head><title>${title}</title></hea
     <form id="delete" action="/delete" method="post" data-turbo-confirm="Delete “What?” from the list? Its photos go with it." ${RED}><button>x</button></form>
     <form id="onbutton" action="/discard" method="post"><button name="a" value="b" data-turbo-confirm="Discard it?" data-native-confirm-button="Discard">x</button></form>
     <form id="plain" action="/plain" method="post" data-turbo-confirm="Organiser?"><button>x</button></form>
+    <form id="apart" action="/apart" method="post" data-turbo-confirm="Delete the result?" ${RED}></form><p id="outside"><button form="apart">x</button></p>
     <p id="live"><button data-turbo-confirm="Delete Row A?" ${RED}>x</button></p>
     <form id="off" action="/off" method="post" data-turbo="false" data-turbo-confirm="Leave?" data-native-confirm-button="Leave"><button>x</button></form>
     <dialog id="question"><div>
@@ -39,6 +40,7 @@ for (const key of ['addEventListener', 'removeEventListener', 'dispatchEvent', '
 window.scrollTo = globalThis.scrollTo = () => {};
 globalThis.window = window;
 globalThis.document = window.document;
+window.Range.prototype.getClientRects = () => [{ left: 40, right: 90, top: 10, bottom: 30, width: 50, height: 20 }];
 window.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
 window.HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); this.dispatchEvent(new window.Event('close')); };
 
@@ -131,6 +133,17 @@ const scenarios = {
         assert.deepEqual([part('title').textContent, part('text').hidden, part('yes').textContent, part('yes').className], ['Discard it?', true, 'Discard', 'btn btn-primary']);
         assert.deepEqual([browser.asked, server.got], [[], []]);
     },
+    async 'the other button says "Keep it" where the place asks for it, and Cancel again at the next question'() {
+        await open();
+        $('#delete').setAttribute('data-question-no-words', 'Keep it');
+        await send('delete');
+        assert.equal(part('no').textContent, 'Keep it');
+        press(part('no'));
+        await clock.advance(DOUBLE_CLICK_MS);
+        assert.deepEqual([isOpen(), sent()], [false, []]);
+        await send('onbutton');
+        assert.equal(part('no').textContent, 'Cancel');
+    },
     async 'a place that names no verb keeps the browser\'s box'() {
         await open();
         await send('plain');
@@ -155,6 +168,24 @@ const scenarios = {
         assert.equal(escape.defaultPrevented, true, 'a browser closes at the second Escape otherwise');
         await clock.advance(1000);
         assert.deepEqual([sent(), document.title, isOpen()], [['/delete'], 'Done', false]);
+    },
+    async 'while it is sent a ring turns in the verb, on an online event\'s page in its middle as before'() {
+        const ring = () => part('yes').querySelector('.btn-ring');
+        for (const before of [false, true]) {
+            await open();
+            document.body.classList.toggle('links-as-before', before);
+            server.takes = 5000;
+            await send('delete');
+            press(part('yes'));
+            await clock.advance(390);
+            assert.equal(ring(), null);
+            await clock.advance(20);
+            assert.deepEqual([ring() !== null, part('yes').classList.contains('is-only-ring'), part('yes').textContent], [true, before, 'Delete']);
+            $('#question').close();
+            assert.deepEqual([ring(), part('yes').classList.contains('is-only-ring')], [null, false]);
+        }
+        document.body.classList.remove('links-as-before');
+        assert.deepEqual(clock.errors, []);
     },
     async 'the button\'s own name and value go with it'() {
         await open();
@@ -348,6 +379,45 @@ const scenarios = {
         assert.equal(await ask('Delete it? Gone.', { yes: 'Delete' }), true);
         await send('off');
         assert.deepEqual([browser.asked, sent(), isOpen()], [['Delete it? Gone.', 'Leave?'], ['/off'], false]);
+    },
+    // Android: the page stands still while the box is open, so the verb has to be with the app before confirm()
+    async 'an app that takes the verb has it before its box opens'() {
+        await open();
+        window.isNativeApp = true;
+        document.documentElement.dataset.bridgeComponents = 'question-button';
+        const order = [];
+        window.HotwireNative = { web: { send: ({ component, event, data }) => order.push([component, event, data.question, data.button]) } };
+        const confirm = window.confirm;
+        window.confirm = (question) => { order.push(['box', question]); return true; };
+
+        try {
+            installQuestion({ config: { forms: {} } });
+            await clock.advance(0);
+            // Turbo asks by itself: a stand-in for its confirm(), as late as a browser sends the form after the tap
+            const button = $('#onbutton button');
+            button.addEventListener('click', (event) => { event.preventDefault(); setTimeout(() => window.confirm('Discard it?'), 0); });
+            press(button);
+            await clock.advance(1);
+            const outside = $('#outside button');
+            outside.addEventListener('click', (event) => event.preventDefault());
+            press(outside);
+            await clock.advance(1);
+            await ask('Reset it?', { yes: 'Reset' });
+            await ask('Sure?');
+            assert.deepEqual(order, [
+                ['question-button', 'asks', 'Discard it?', 'Discard'],
+                ['box', 'Discard it?'],
+                // A button that stands outside its form, as on the page to edit a result
+                ['question-button', 'asks', 'Delete the result?', 'Delete'],
+                ['question-button', 'asks', 'Reset it?', 'Reset'],
+                ['box', 'Reset it?'],
+                ['box', 'Sure?'],
+            ]);
+        } finally {
+            window.confirm = confirm;
+            delete window.HotwireNative;
+            delete document.documentElement.dataset.bridgeComponents;
+        }
     },
 };
 

@@ -17,7 +17,9 @@ admins see the karma surfaces; the review queues and admin pages show it always.
 | A moderator decision: change request approve/reject, merge request approve/reject, puzzle approval | decider | `puzzle_moderation_decision`, `source = 'admin_ui'` |
 | A moderator's direct edit (`puzzle_edited`) | editor | same |
 | A moderator's decision in the time verification queue (since 2026-12-15): needs verification, looks fine, unmark, keep marked; "a hard puzzle" (slow threshold) once per moderator and puzzle; an import decided by its card = 1 per moderator | decider | `suspicious_time_decision` |
-| A moderator deciding their own proposal or puzzle | - | **1 in total**: the proposal when it counts (approved), else the decision |
+| A suggested box with several puzzles that a moderator confirmed (since 2026-12-28) | the **first** person who suggested it | `puzzle_box_suggestion.status = 'one_box'` + its earliest voice, dated `decided_at` |
+| A moderator's answer about a box: confirmed, edited, split, "separate boxes" (since 2026-12-28) | decider | `puzzle_moderation_decision` `box_*`, `boxes_separate` |
+| A moderator deciding their own proposal, puzzle or box | - | **1 in total**: the proposal when it counts (approved), else the decision |
 
 Nothing for: pending, rejected or **outdated** requests (outdated = something else did it, nobody accepted it), brands
 (added, approved, merged), events, the application's own closings (`source = automatic`, no decider), internal-API
@@ -31,6 +33,29 @@ are the implementation's. An import card logs a row per result (up to 200 a pres
 `snapshot.import_card` and count once per moderator and import, both directions and every press together. Nothing for a moderator's own
 time, for what the app or SQL did (no decider) and for the internal API (`snapshot.via_internal_api`). Both keys exist
 since 2026-12-15: earlier decisions count one by one, an admin's five included, though some came through the API (the log cannot tell).
+
+### Boxes
+
+`KarmaKind::BoxSuggestion` (group Fixes) and `KarmaKind::BoxDecision` (group Moderation), Jan 2026-12-28: work on a box earns
+like the same work on a puzzle, backwards too - everything is read from the suggestions and the decision log.
+
+- **Only a person's suggestion counts** (voices `player` and `duplicate_report`): nothing for what the nightly job found, for a
+  card made of puzzles left out of another box, and for an answer other than "one box". Several people suggested it: the
+  first one.
+- **No limit on edits**, like direct edits of a puzzle. An edit saved without a change writes no row, so it earns nothing.
+- **One press = 1, though it can write two rows.** The picture sent with a box is saved right after it as a `box_edited` of
+  its own (only `image` differs from `details.before`, the same person's row of the same box at most 30 seconds before); a
+  duplicate report closed by the answer is a `merge_request_rejected` within 10 seconds that shares a puzzle with it. The
+  rows carry no mark for it, so it is recognised by that.
+- **Suggested and decided by the same person = 1**, like every own proposal. The suggestion belongs to the answer's row, never to
+  the picture's, which may carry the same second (until 2026-12-29 such a box counted twice).
+- **A box undone** (`box_deleted`): undoing earns nothing. The suggester loses the point whoever undid it; the moderator
+  who undid it loses all they earned on that box themselves (also for a split, when either of its two boxes goes); what
+  another moderator decided about it stays - it was their work.
+- A suggestion is tied to its box by the decision written in the same transaction. Confirmed onto a box that was there
+  already without changing it, there is none: the suggester keeps the point even when that box is undone later.
+- Approving a new puzzle and adding it to its box in one press are two answers, so both count.
+- The history names the box (or the puzzles in separate boxes) and links none - it is about several.
 
 **The image pipeline's proposals earn no proposer karma** (`puzzle_change_request.source = 'image_pipeline'`, orchestrator
 2026-10-18 on the rule "1 karma per a person's accepted contribution"): a machine's proposal filed in the reviewer
@@ -72,6 +97,8 @@ Traps it handles:
 - **JIT.** Correlated `EXISTS` against the CTE and a recursive merge chain pushed the estimated cost over
   `jit_above_cost`: Postgres spent 610 ms compiling a 70 ms query. The self-decision checks are anti-joins and the
   chain is `puzzle_redirect` - keep it that way.
+- **Boxes** are joined through their puzzle ids unnested (an equality to hash on); comparing the id lists pair by pair made
+  the statement of a moderator with hundreds of box decisions 10x slower. The log's JSON is cast once per row (`OFFSET 0`).
 
 Readers:
 - `Query\GetPlayerKarma` - `breakdown()` (counts per kind, = paging total) and `items()` (newest first, undated last).
@@ -89,7 +116,8 @@ Readers:
   `ApprovePuzzleMergeRequestHandler` (reporter, moderator, the adders of every merged puzzle), `ApprovePuzzleHandler`
   (adder, moderator), `EditPuzzleHandler` (editor, adder), `LinkEanToPuzzleHandler` (scanner, adder),
   `TrustSolvingTimeHandler`, `MarkSolvingTimeSuspiciousHandler`, `KeepSolvingTimeSuspiciousHandler`,
-  `SetPuzzleSlowThresholdHandler` (moderator). Guarded by `KarmaWiringTest`.
+  `SetPuzzleSlowThresholdHandler` (moderator), `PuzzleBoxDecisionLog` (the moderator, for every answer about a box),
+  `ConfirmPuzzleBoxSuggestionHandler` and `DeletePuzzleBoxHandler` (whoever suggested it). Guarded by `KarmaWiringTest`, boxes by `PuzzleBoxKarmaTest`.
 - `myspeedpuzzling:recalculate-karma [--player=UUID]` - backfill and daily safety net; dispatches `RecalculateKarma(null)`
   with a `sync` transport stamp, so it runs in the command's process. Dev copy (41k puzzles, 2,952 holders): **137 ms**
   for the first fill, 74 ms for a re-run that changes nothing; a scoped run ~6 ms.
@@ -128,7 +156,7 @@ pages (moderation context, not public).
 
 `tests/Services/Karma/KarmaDerivationTest.php` (every rule: outdated, EAN, earliest copy both ways, decisions and edits,
 nobody's decisions, self-review = 1, scanned EAN + backfill row, admins earn it like everybody, kudos display, idempotence, history order),
-`tests/MessageHandler/KarmaWiringTest.php`, `tests/Controller/KarmaPagesTest.php` (gate, owner, list privacy, filters,
+`tests/Services/Karma/PuzzleBoxKarmaTest.php` (boxes, through the handlers), `tests/MessageHandler/KarmaWiringTest.php`, `tests/Controller/KarmaPagesTest.php` (gate, owner, list privacy, filters,
 statement budgets, queues).
 
 ## Not in v1

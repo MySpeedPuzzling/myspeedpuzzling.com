@@ -348,6 +348,19 @@ too tall and ended under the keyboard (list 59-541, 345-362 px visible), "Add as
 `keep()`. In the iOS app the words over a picker ("Artist") also stay in view when it goes to the top (`labelAbove()`),
 unless the list would be left with less than 160 px.
 
+**A picker at the end of a short page (2026-12-28, a player's report about the add form's Collection).** In Collection mode the
+page ends soon after the field, so `fit()` could not scroll it to the top: the list stayed under the keyboard, "Add as a new
+collection" with it. In the iOS app such a page now gets the composers' spacer (`ensureRoom()`), only as long as the list is open.
+Once it closes, the spacer shrinks to what holds the page where it is - a choice moves nothing - and the rest goes with the next
+scroll up. When the keyboard goes, the page glides to its own end (a jump with "Reduce Motion"); the composers' page does the same
+now. A page that is left does not glide, and a glide that runs already is stopped on `turbo:visit`: Turbo's jump to the top fell into it
+and the next page slid up its last 37 px (iPhone, iOS 27.2). Never in a copy for Back, not in a sheet, not on Android (its WebView shrinks with the keyboard). When the page cannot be measured it scrolls
+as far as it goes, as before. Measured in desktop Chrome with the app's user agent and a played keyboard at 402x700 (362 px seen)
+and 375x603 (290): Collection was under the keyboard and ends above it now; event, pair, brand and "Move to" need no spacer. Walked in the app on an iPhone (393 pt wide, iOS 27.2): the list ended at
+417 of 343 px before, at 192 now; a choice, a comment, an answer, saving and leaving with the keyboard up move nothing else. On an iPhone SE
+(iOS 26.1): 272 of 265 before, 191 now. There the brand list ended under the keyboard too (344 of 265): 111 px were left beside its help
+line, and `fit()` left a list its own height below 120. On iOS it now takes what is left from 64 px (two rows) on. Tests: `NativeKeyboardKeepScriptTest` (`end-of-page`).
+
 **A tap into a field whose list is open (2026-12-25).** It was noted here as "right after picking a brand, a tap on the
 puzzle field often brings no keyboard" - it is no fault of iOS: once a brand is chosen the form opens the puzzle list by
 itself, caret in the field and keyboard up, and Tom Select closes an open list when its field is tapped, the keyboard goes
@@ -493,3 +506,14 @@ its place after it.
   finger drags a short window with the keyboard up.
 
 Test: `WindowKeyboardScriptTest`.
+
+## 2026-12-29: the list in "Move to…" ended behind the buttons
+
+Seen in the iPhone app: with the keyboard up one and a half lines of the list, the rest behind the window's buttons. `fit()` measured
+the free room down to the end of the window (`.modal`), and since the buttons stay in a foot of their own, the fields end earlier. It
+now measures against `.modal-body` where only that scrolls, and no longer keeps the web header's height free above a field in a
+window. The buttons step aside while somebody types (`docs/design-system/windows.md` "A list over the keyboard"). Website only, every
+installed app gets it.
+
+Walked in headless Chrome with the apps' user agents and a page (Android) or a visual viewport (iPhone) as low as the keyboard leaves
+it: 390, 320, a phone on its side. Not walked: the simulator, the emulator, a real phone.

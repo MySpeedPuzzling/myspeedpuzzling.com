@@ -6,7 +6,7 @@
  * - **What it holds**: the other parts' own elements, lent while the panel is mounted (a comment marker keeps each one's
  *   place; given back on unmount or when the screen no longer has it) - never a copy, so whoever draws them goes on as
  *   ever: "While I puzzle" (settings_panel.js - the switches stay round_settings.js's), "Add my result to my profile"
- *   (profile_panel.js), "Make my time-lapse" (timelapse_panel.js), how to set up and who sees the camera (Get ready's
+ *   (profile_panel.js), "Make my time-lapse" (the lobby's; Get ready asks - ready_todos.js), how to set up and who sees the camera (Get ready's
  *   `[data-compete-options-item]`), the practice (the lobby's; Get ready's stays a quiet link beside "More options"), and
  *   the second device (`.compete-devices`, compete_controller.js paints it wherever it stands).
  * - **It decides nothing by device**: a device that only films gets no switches because the settings panel draws none
@@ -20,6 +20,7 @@
  * No DOM at import; the clock is injected (tests/online-round-screens-harness.mjs).
  */
 
+import { PageQuiet } from './page_quiet.js';
 import { register } from './panels.js';
 
 export const SCREENS = Object.freeze(['checklist', 'waiting']);
@@ -27,7 +28,8 @@ export const SCREENS = Object.freeze(['checklist', 'waiting']);
 export const LENT = Object.freeze([
     ['settings', '[data-compete-panel="settings"]', SCREENS],
     ['profile', '[data-compete-panel="profile"]', SCREENS],
-    ['timelapse', '[data-compete-panel="timelapse"]', SCREENS],
+    // Get ready asks for it as one of its to-dos (ready_todos.js); the lobby's switch changes the answer
+    ['timelapse', '[data-compete-panel="timelapse"]', ['waiting']],
     ['items', '[data-compete-screen="checklist"] [data-compete-options-item]', ['checklist']],
     ['practice', '[data-compete-screen="waiting"] > .compete-practice-entry', ['waiting']],
     ['devices', '.compete-devices', SCREENS],
@@ -226,51 +228,8 @@ export function createOptionsPanel({ now = () => Date.now() } = {}) {
         parts.dialog.dispatchEvent?.(new (element.ownerDocument.defaultView?.Event ?? Event)('toggle'));
     };
 
-    // The page behind an open sheet is `inert` (a non-modal dialog lets Tab reach it): every element beside the sheet's
-    // path up to <body>, but its backdrop (a tap there closes it) and what stands above the sheet - a host's message
-    // (its OK) and the page's own short notices stay live, also when they come while it is open. Only what this sheet
-    // made inert is let go again
-    const ABOVE_THE_SHEET = '[role="alertdialog"], .compete-banner--notice';
-    // Where such a thing is drawn, maybe only after the sheet opened: never inert as a whole, only its other children
-    const DRAWS_ABOVE_THE_SHEET = '[data-compete-panel="messages"], .compete-banners';
-    let madeInert = [];
-
-    const quiet = (node) => {
-        if (node === parts.backdrop || node.inert || node.matches?.(ABOVE_THE_SHEET)) {
-            return;
-        }
-
-        if (node.matches?.(DRAWS_ABOVE_THE_SHEET) || node.querySelector?.(`${ABOVE_THE_SHEET}, ${DRAWS_ABOVE_THE_SHEET}`)) {
-            [...node.children].forEach(quiet);
-
-            return;
-        }
-
-        node.inert = true;
-        madeInert.push(node);
-    };
-
-    const quietPage = (on) => {
-        for (const node of madeInert) {
-            node.inert = false;
-        }
-
-        madeInert = [];
-
-        if (!on || parts === null) {
-            return;
-        }
-
-        const body = element.ownerDocument.body;
-
-        for (let node = parts.dialog; node !== null && node !== body && node.parentElement !== null; node = node.parentElement) {
-            for (const sibling of node.parentElement.children) {
-                if (sibling !== node && !sibling.contains(parts.dialog)) {
-                    quiet(sibling);
-                }
-            }
-        }
-    };
+    // The page behind the open sheet (page_quiet.js)
+    const pageQuiet = new PageQuiet();
 
     const openSheet = () => {
         if (parts === null || isOpen()) {
@@ -289,7 +248,7 @@ export function createOptionsPanel({ now = () => Date.now() } = {}) {
         toggled();
         hold(true);
         listenForEscape(true);
-        quietPage(true);
+        pageQuiet.on(parts.dialog, parts.backdrop);
 
         try {
             parts.title.focus({ preventScroll: true });
@@ -324,7 +283,7 @@ export function createOptionsPanel({ now = () => Date.now() } = {}) {
         parts.openButton.setAttribute('aria-expanded', 'false');
         hold(false);
         listenForEscape(false);
-        quietPage(false);
+        pageQuiet.off();
         stopDragListening();
 
         if (element?.contains(element.ownerDocument.activeElement) || element?.ownerDocument.activeElement === element.ownerDocument.body) {
@@ -429,7 +388,7 @@ export function createOptionsPanel({ now = () => Date.now() } = {}) {
             closeSheet();
             // A drag still in progress, a page still inert - whatever closing left
             stopDragListening();
-            quietPage(false);
+            pageQuiet.off();
             giveBackAll();
             listenForEscape(false);
             element?.replaceChildren();

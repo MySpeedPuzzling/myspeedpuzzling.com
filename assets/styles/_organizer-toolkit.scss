@@ -929,23 +929,8 @@
     font-weight: 600;
 }
 
-// Only the rounds ticked under 1 are asked where they go: both lists have the rounds in the same order
-@for $i from 1 through 40 {
-    .mng-form:has(.mng-step-sources > :nth-child(#{$i}) > input:not(:checked)) .mng-step-maps > :nth-child(#{$i}) {
-        display: none;
-    }
-}
-
-// "Of each round or of all together" is the same with one round ticked: shown from two ticked rounds on
-.mng-form:has(.mng-step-sources) .mng-step-scope {
-    display: none;
-}
-
-@for $i from 1 through 39 {
-    .mng-form:has(.mng-step-sources > :nth-child(#{$i}) > input:checked):has(.mng-step-sources > :nth-child(n + #{$i + 1}) > input:checked) .mng-step-scope {
-        display: grid;
-    }
-}
+// Which rounds are asked where they go, and "of each round or of all together": advancement_step_form.html.twig, one rule a
+// round it has. Here they were 80 rules for every page (HasRulesGuardTest)
 
 .mng-step-map {
     display: grid;

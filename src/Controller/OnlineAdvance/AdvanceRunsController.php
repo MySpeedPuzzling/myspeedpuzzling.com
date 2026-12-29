@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceHostActions;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceHosts;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRunRelease;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceWindow;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueNameMatcher;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
@@ -71,6 +72,7 @@ final class AdvanceRunsController extends AbstractController
             'lists' => $this->advanceHosts->lists($roundId),
             'requests' => $this->requests($round),
             'has_ended' => $clock->hasEnded(),
+            'window' => AdvanceWindow::of($onlineRound, $now),
             'may_release_by_hand' => AdvanceRunRelease::mayReleaseByHand($round, $now),
             // Put off without a new date: the pictures go, counted from the planned end
             'deleted_from' => AdvanceRunRelease::plannedEnd($round)->modify(sprintf('+%d days', GetAdvanceMediaPastRetention::NEVER_RAN_DAYS)),

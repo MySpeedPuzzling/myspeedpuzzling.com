@@ -17,7 +17,7 @@ import {
     CAMERA_NONE,
     CAMERA_REQUIRED,
     cameraModeOf,
-    othersMayWatch,
+    cameraWatchers,
     cameraWanted,
     CHECK_CODES,
     checklistRows,
@@ -98,7 +98,7 @@ import {
     waitsFor,
 } from '../assets/online/compete_flow.js';
 import { countsForConnection, createCompeteApi, isDeadLink, readCompeteAnswer } from '../assets/online/compete_api.js';
-import { AudioSessionHold, BACK_BY_ITSELF_MS, CAMERA_RECHECK_MS, LOUD_AFTER_MS, LOUD_BEFORE_MS, PuzzlerAway } from '../assets/online/puzzler_away.js';
+import { AudioSessionHold, BACK_BY_ITSELF_MS, CAMERA_RECHECK_MS, AFTER_MICROPHONE_MS, LOUD_AFTER_MS, LOUD_BEFORE_MS, PuzzlerAway } from '../assets/online/puzzler_away.js';
 import { COUNTDOWN_BEEPS_MS } from '../assets/online/beeps.js';
 import { adoptRoundClock, CHECK_AFTER_MS, deriveView, needsStateFetch, nextStateCheckAt, PUZZLE_MESSAGE, SETTINGS_MESSAGE } from '../assets/online/round_state.js';
 import { paintPuzzleCard, puzzleCard, puzzleCardLines } from '../assets/online/round_puzzle.js';
@@ -1726,15 +1726,17 @@ Object.assign(scenarios, {
         assert.equal(cameraModeOf(null), CAMERA_REQUIRED);
     },
 
-    async 'get ready: "people who have finished can watch your camera" only with live video, seeing each other and the camera'() {
+    async 'get ready says who can watch the camera: what is true for the round shown, never more'() {
         const settings = (values) => state({ round: { settings: { video: true, seeEachOther: true, ...values } } });
-        assert.equal(othersMayWatch(settings({})), true, 'no camera key = a camera round');
-        assert.equal(othersMayWatch(settings({ camera: 'required', autoConfirm: true })), true);
-        assert.equal(othersMayWatch(settings({ seeEachOther: false })), false);
-        assert.equal(othersMayWatch(settings({ video: false })), false);
-        assert.equal(othersMayWatch(settings({ camera: 'none' })), false, 'the simple timer films nothing');
-        assert.equal(othersMayWatch({ round: null }), false);
-        assert.equal(othersMayWatch(null), false);
+        assert.equal(cameraWatchers(settings({})), 'not_puzzling', 'no camera key = a camera round');
+        assert.equal(cameraWatchers(settings({ camera: 'required', autoConfirm: true })), 'not_puzzling');
+        assert.equal(cameraWatchers(settings({ callsWhilePuzzling: true })), 'always');
+        assert.equal(cameraWatchers(settings({ seeEachOther: false })), 'hosts');
+        assert.equal(cameraWatchers(settings({ seeEachOther: false, callsWhilePuzzling: true })), 'hosts');
+        assert.equal(cameraWatchers(settings({ video: false })), null);
+        assert.equal(cameraWatchers(settings({ camera: 'none' })), null, 'the simple timer films nothing');
+        assert.equal(cameraWatchers({ round: null }), null);
+        assert.equal(cameraWatchers(null), null);
     },
 
     async 'the simple timer: ready needs the synced clock only, the camera round still needs both'() {
@@ -1900,7 +1902,7 @@ Object.assign(scenarios, {
 });
 
 // ---- the page in the background (puzzler_away.js): a host with what the module reads, the clock by hand
-function awayPage({ phone = true, nativeApp = false, camera = 'live', wanted = true, session = { type: 'auto' } } = {}) {
+function awayPage({ phone = true, nativeApp = false, camera = 'live', wanted = true, session = { type: 'auto' }, hold = {} } = {}) {
     let now = 0;
     const timers = new Map();
     let next = 1;
@@ -1936,15 +1938,17 @@ function awayPage({ phone = true, nativeApp = false, camera = 'live', wanted = t
         ensureCamera: (options) => page.opens.push(options),
         requestRender: () => { page.renders += 1; },
     };
-    page.session = new AudioSessionHold({ audioSession: session });
+    const setTimer = (task, ms) => { timers.set(next, { task, at: now + ms }); return next++; };
+    const clearTimer = (id) => timers.delete(id);
+    page.session = new AudioSessionHold({ audioSession: session }, { setTimer, clearTimer, ...hold });
     page.away = new PuzzlerAway({
         host: page.host,
         isHidden: () => page.hidden,
         nativeApp: () => nativeApp,
         isPhone: () => phone,
         now: () => now,
-        setTimer: (task, ms) => { timers.set(next, { task, at: now + ms }); return next++; },
-        clearTimer: (id) => timers.delete(id),
+        setTimer,
+        clearTimer,
         session: page.session,
     });
     page.audioSession = session;
@@ -2207,6 +2211,88 @@ Object.assign(scenarios, {
         const refusing = new AudioSessionHold({ audioSession: { get type() { return 'auto'; }, set type(value) { throw new TypeError(value); } } });
         refusing.loudNow(true);
         refusing.release();
+    },
+
+    'a microphone closed: playback for a moment, then the default - whichever microphone it was, only after the last one'() {
+        const page = awayPage();
+        const { session, audioSession } = page;
+        session.microphoneOpen(true);
+        session.microphoneOpen(true, 'test');
+        session.microphoneOpen(false);
+        assert.equal(audioSession.type, 'auto', 'the other one still captures');
+        session.microphoneOpen(false, 'test');
+        assert.equal(audioSession.type, 'playback', 'out of the call\'s volume');
+        page.pass(AFTER_MICROPHONE_MS - 1);
+        assert.equal(audioSession.type, 'playback');
+        page.pass(1);
+        assert.equal(audioSession.type, 'auto', 'silent mode and the music as before');
+
+        // Told again and again (every frame): nothing starts over
+        session.microphoneOpen(false);
+        assert.equal(audioSession.type, 'auto');
+
+        // Opened again within the moment: WebKit refuses a microphone on `playback`, so it goes at once
+        session.microphoneOpen(true);
+        session.microphoneOpen(false);
+        assert.equal(audioSession.type, 'playback');
+        session.microphoneOpen(true);
+        assert.equal(audioSession.type, 'auto');
+        page.pass(AFTER_MICROPHONE_MS);
+        assert.equal(audioSession.type, 'auto', 'no timer left behind');
+
+        // Closed while the alarm sounds: the alarm has the type set already
+        page.away.alarm();
+        assert.equal(audioSession.type, 'play-and-record');
+        session.microphoneOpen(false);
+        assert.equal(audioSession.type, 'playback');
+        page.pass(5_000);
+        assert.equal(audioSession.type, 'auto');
+    },
+
+    'a microphone closed by hiding the page on a phone: never playback in the background, the moment comes on return'() {
+        const page = awayPage();
+        page.session.microphoneOpen(true);
+        page.host.videoPage.pageAway = (hidden) => { if (hidden) { page.session.microphoneOpen(false); } };
+        page.hide();
+        assert.equal(page.audioSession.type, 'auto');
+        page.pass(60_000);
+        assert.equal(page.audioSession.type, 'auto');
+        page.show(0);
+        assert.equal(page.audioSession.type, 'playback');
+        page.pass(AFTER_MICROPHONE_MS);
+        assert.equal(page.audioSession.type, 'auto');
+    },
+
+    'a talking host: silent mode is followed, or - decided so - played through, never in the background and with a microphone as play-and-record'() {
+        const quiet = awayPage({ hold: { hostVoiceIsLoud: false } });
+        quiet.session.hostTalks(true);
+        assert.equal(quiet.audioSession.type, 'auto');
+
+        const loud = awayPage({ hold: { hostVoiceIsLoud: true } });
+        const { session, audioSession } = loud;
+        session.hostTalks(true);
+        assert.equal(audioSession.type, 'playback');
+        session.microphoneOpen(true);
+        assert.equal(audioSession.type, 'play-and-record', 'a microphone opens while the host talks');
+        session.microphoneOpen(false);
+        assert.equal(audioSession.type, 'playback');
+        // The alarm's window ends while the host goes on
+        loud.away.alarm();
+        loud.pass(5_000);
+        assert.equal(audioSession.type, 'playback');
+        loud.hide();
+        assert.equal(audioSession.type, 'auto', 'the page is hidden: its voices are paused');
+        loud.show(1_000);
+        assert.equal(audioSession.type, 'playback');
+        session.hostTalks(false);
+        assert.equal(audioSession.type, 'auto', 'the music may come back');
+        // A computer's hidden tab plays on
+        const computer = awayPage({ phone: false, hold: { hostVoiceIsLoud: true } });
+        computer.session.hostTalks(true);
+        computer.hide();
+        assert.equal(computer.audioSession.type, 'playback');
+        computer.away.close();
+        assert.equal(computer.audioSession.type, 'auto');
     },
 });
 

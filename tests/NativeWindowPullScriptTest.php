@@ -74,6 +74,25 @@ final class NativeWindowPullScriptTest extends TestCase
         }
     }
 
+    public function testTheSwipeBackFromTheLeftEdgeReachesTheApp(): void
+    {
+        $long = sprintf(self::WINDOW, 4000);
+        $back = [[7, 1], [40, 3], [250, 9]];
+
+        [$head, $dimmed, $middle, $down] = $this->facts([
+            ['html' => $long, 'touch' => '#head', 'moves' => $back, 'from' => 5],
+            ['html' => $long, 'touch' => '#window', 'moves' => $back, 'from' => 5],
+            ['html' => $long, 'touch' => '#head', 'moves' => $back],
+            ['html' => $long, 'touch' => '#head', 'moves' => self::DOWN, 'from' => 5],
+        ]);
+
+        self::assertSame([false, false, false], $head['moves'], 'It closes the window: held, it stayed open');
+        self::assertSame([false, false, false], $dimmed['moves']);
+        self::assertSame([], $head['clicked']);
+        self::assertSame([true, true, true], $middle['moves'], 'Not from the edge');
+        self::assertSame([true, true, true], $down['moves'], 'A pull from the edge still never takes the sheet of the app');
+    }
+
     public function testAFingerThatSlipsALittleStillTapsOnceAndOnlyWhatItBeganOn(): void
     {
         $long = sprintf(self::WINDOW, 4000);

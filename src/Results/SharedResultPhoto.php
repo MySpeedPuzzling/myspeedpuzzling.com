@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Results;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\DatePrecision;
+use SpeedPuzzling\Web\Value\PuzzleCardLines;
 
 /**
  * One photo of the photo grids (docs/features/result-photos.md "As built: phase 3"): a result shown to others,
@@ -39,6 +40,11 @@ readonly final class SharedResultPhoto
         // Only a player's own lists, and only for the people in the result: the player hid it from their profile
         // (docs/features/result-photos.md "Hide from my profile") - marked; everybody else never gets one
         public bool $hiddenFromProfile = false,
+        // What a caption's link says of the puzzle's card (docs/features/puzzle-card.md); an event's list has no captions of puzzles
+        public null|int $piecesCount = null,
+        public null|string $brandName = null,
+        // The viewer's own times on the puzzle, never the player's of the photo
+        public null|PuzzleCardLines $cardLines = null,
     ) {
     }
 

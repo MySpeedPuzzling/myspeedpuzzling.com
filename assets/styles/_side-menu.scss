@@ -1,9 +1,27 @@
-// The apps' menu that lies under the page (native/side_menu.html.twig, docs/features/mobile-apps/side-menu.md) and the lines
-// it shares with the moderators' page (native/_menu_line.html.twig). Only the apps open them. The menu is 256 to 340 px
+// The apps' menu that lies under the page (native/side_menu.html.twig, docs/features/mobile-apps/side-menu.md), the website's on a
+// phone with the same inside (_phone-menu.scss), and the lines both share with the moderators' page (native/_menu_line.html.twig). The menu is 256 to 340 px
 // wide; its letters follow the phone's size.
 
 // The ground under the page's cards, the same the app paints before the page is there. The dark look has its own
 $menu-ground: $back !default;
+
+// The same where the page beside it is dimmed more (`is-lifted`: the website's menu; the apps once they paint the same ground): in the
+// dark one step lighter, so the menu and the page are told apart. A pressed card has a name of its own: $fill on that ground is the
+// colour of the card
+$menu-ground-lifted: $menu-ground !default;
+$menu-card-lifted: $card !default;
+$menu-card-lifted-pressed: $fill !default;
+
+// The line of the page one is on: bolder by one step, and as wide as before, so no word goes to another line for it. Japanese letters
+// are as wide in every weight
+@mixin line-of-this-page($weight) {
+    font-weight: $weight;
+    letter-spacing: -.015em;
+
+    .lang-ja & {
+        letter-spacing: normal;
+    }
+}
 
 // One card with a line between its rows. A row grows with its words, none is cut
 .menu-lines {
@@ -38,6 +56,13 @@ $menu-ground: $back !default;
     -webkit-user-select: none;
     user-select: none;
 
+    // No arrow at its end then, every pixel is the words'
+    .has-large-letters & {
+        flex-wrap: wrap;
+        gap: .25rem;
+        padding-right: .5rem;
+    }
+
     &:active {
         background: $fill;
         color: $ink;
@@ -45,6 +70,18 @@ $menu-ground: $back !default;
 
     &:focus-visible {
         @include focus-ring($inside: true);
+    }
+
+    // The page one is on, on the website: marked as the lit place of its bar, and a little bolder
+    &[aria-current] {
+        background: $primary-tint;
+        color: $primary-ink;
+        @include line-of-this-page($font-weight-medium);
+
+        > .own-icon,
+        > .bi:first-child {
+            color: $icon-on;
+        }
     }
 
     > .own-icon,
@@ -58,8 +95,9 @@ $menu-ground: $back !default;
         text-align: center;
     }
 
+    // A glyph is a letter and would grow with them, unlike ours beside it: the room is the words'
     > .bi:first-child:not(.own-icon) {
-        font-size: 1.25rem;
+        font-size: calc(1.25rem / var(--letters, 1));
     }
 
     // The width in rem: a phone's larger letters leave the room to the words
@@ -75,6 +113,13 @@ $menu-ground: $back !default;
         flex: none;
         height: auto;
         min-height: 1.25rem;
+        margin-left: auto;
+
+        .has-large-letters & {
+            // As wide as it is high: one figure stays in a circle
+            min-width: calc(.75rem * var(--letters, 1) + .5rem);
+            padding-block: .25rem;
+        }
     }
 
     > .bi-chevron-right,
@@ -101,33 +146,34 @@ $menu-ground: $back !default;
     margin-top: 1.25rem;
 }
 
-// How it is set now, quietly before the arrow. It has only the room the words leave: a word that does not fit goes to a
-// second line nobody sees, so it is there whole or not at all
-.menu-line-value {
+// The words and how it is set now, quietly before the arrow. Where both do not fit beside each other it stands under the words:
+// never cut, never gone (narrow phones, large letters)
+.menu-line-set {
     display: flex;
-    flex: 1 1 0;
+    flex: 1;
     flex-wrap: wrap;
-    justify-content: flex-end;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: .5rem;
     min-width: 0;
-    height: 1.3em;
-    overflow: hidden;
-    color: $text-soft;
-    font-size: .875rem;
-    white-space: nowrap;
 
-    &::before {
-        content: "";
-        width: 0;
-        height: 1.3em;
+    // The room of the words, as in the lines without a value
+    .has-large-letters & {
+        flex: 1 1 calc(4.9rem * var(--letters, 1));
     }
 
-    .has-large-letters & {
-        display: none;
+    > .menu-line-words {
+        flex: 0 1 auto;
     }
 }
 
-.menu-line-words:has(+ .menu-line-value) {
-    flex: 0 1 auto;
+.menu-line-value {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    hyphenate-limit-chars: 11 4 3;
+    color: $text-soft;
+    font-size: .875rem;
 }
 
 .menu-line-words {
@@ -137,6 +183,16 @@ $menu-ground: $back !default;
     overflow-wrap: anywhere;
     hyphens: auto;
     hyphenate-limit-chars: 12 4 3;
+
+    // The narrowest phone with the largest letters: "commentaire" is wider than its line there
+    .has-icons-above & {
+        hyphenate-limit-chars: 11 4 3;
+    }
+
+    // "moderator" whole: the number beside it goes under it first
+    .has-large-letters .menu-line > & {
+        flex: 1 1 calc(4.9rem * var(--letters, 1));
+    }
 }
 
 .menu-lines-page {
@@ -186,6 +242,12 @@ $menu-ground: $back !default;
         font-size: 1rem;
         font-weight: $font-weight-semibold;
         line-height: 1.35;
+    }
+
+    // The Japanese "Create account" is longer than the menu is wide then
+    [data-letters] & > .btn {
+        min-width: 0;
+        white-space: normal;
     }
 }
 
@@ -244,10 +306,20 @@ $menu-ground: $back !default;
         @include focus-ring;
     }
 
+    &[aria-current] {
+        background: $primary-tint;
+        color: $primary-ink;
+        @include line-of-this-page($font-weight-semibold);
+    }
+
     > .own-icon {
         flex: none;
         margin: 0;
         color: $text;
+
+        [aria-current] > & {
+            color: $icon-on;
+        }
 
         > svg {
             display: block;
@@ -272,12 +344,17 @@ $menu-ground: $back !default;
 
 .side-menu-languages {
     display: grid;
-    // Three beside each other, fewer once the letters are large
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(5em, calc((100% - .5rem) / 3))), 1fr));
+    // Three beside each other, fewer once the letters are large (_letter_size.html.twig): Android's `em` does not grow with them
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(calc(4.375rem * var(--letters, 1)), calc((100% - .5rem) / 3))), 1fr));
     gap: .375rem .25rem;
+    margin: 0;
+    padding: 0;
     font-size: .875rem;
+    list-style: none;
 
-    > button {
+    // Buttons in the apps, links on the website
+    > button,
+    > li > a {
         min-height: 2.75rem;
         padding: .25rem;
         border: 1px solid transparent;
@@ -286,6 +363,7 @@ $menu-ground: $back !default;
         color: $text;
         font-size: inherit;
         font-weight: $font-weight-medium;
+        text-decoration: none;
 
         &:active {
             background: $track;
@@ -301,6 +379,12 @@ $menu-ground: $back !default;
             background: $card;
             color: $ink;
         }
+    }
+
+    > li > a {
+        display: flex;
+        align-items: center;
+        justify-content: center;
     }
 }
 
@@ -318,6 +402,17 @@ $menu-ground: $back !default;
         font-size: .8125rem;
         text-decoration: none;
 
+        // "Datenschutzerklärung" is wider than the menu then, and two links of two lines each stay two. Not `any-large-letters`:
+        // the menu is narrower than 320 px, where that mixin sees large letters in a browser
+        [data-letters] & {
+            display: block;
+            align-content: center;
+            max-width: 100%;
+            padding-block: .25rem;
+            overflow-wrap: anywhere;
+            hyphens: auto;
+        }
+
         &:active {
             color: $ink;
         }
@@ -332,6 +427,22 @@ $menu-ground: $back !default;
     margin: .5rem .25rem 0;
     color: $text-soft;
     font-size: .8125rem;
+}
+
+.side-menu-page.is-lifted,
+.side-menu.is-lifted {
+    background: $menu-ground-lifted;
+
+    .menu-lines,
+    .side-menu-guest,
+    .side-menu-shortcut:not([aria-current]),
+    .side-menu-languages [aria-current] {
+        background: $menu-card-lifted;
+    }
+
+    .side-menu-shortcut:active {
+        background: $menu-card-lifted-pressed;
+    }
 }
 
 // Material: 48 px for a finger

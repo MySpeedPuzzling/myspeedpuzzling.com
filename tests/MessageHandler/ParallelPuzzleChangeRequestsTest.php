@@ -8,16 +8,19 @@ use Doctrine\ORM\EntityManagerInterface;
 use League\Flysystem\Filesystem;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\FormData\PuzzleRecordFormData;
 use SpeedPuzzling\Web\Message\ApprovePuzzleChangeRequest;
 use SpeedPuzzling\Web\Message\SubmitPuzzleChangeRequest;
 use SpeedPuzzling\Web\Query\GetPuzzleChangeRequests;
 use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
+use SpeedPuzzling\Web\Results\PuzzleChangeRequestOutcome;
 use SpeedPuzzling\Web\Results\PuzzleChangeRequestOverview;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\MergeDecisionSource;
 use SpeedPuzzling\Web\Value\PuzzleImageChoice;
@@ -25,6 +28,7 @@ use SpeedPuzzling\Web\Value\PuzzleProposalField;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
@@ -159,16 +163,115 @@ final class ParallelPuzzleChangeRequestsTest extends KernelTestCase
         self::assertSame([], $review->changedSinceProposed());
     }
 
+    /**
+     * The codes add up like the names: approving adds what the proposal adds and removes what it removes - a code the
+     * puzzle got while it waited (another proposal, a scan, an edit, a merge) stays.
+     */
+    #[DataProvider('approvalPaths')]
+    public function testACodeThatCameWhileTheProposalWaitedStays(string $path): void
+    {
+        $this->setCodes('4005556147090', 'RB-1');
+        $changeRequestId = $this->proposeCodes('4005556147090, ' . self::NEW_EAN, 'RB-1, RB-2');
+        $this->setCodes('4005556147090, 4005556202027', 'RB-1, RB-NEWER');
+
+        $review = $this->overview($changeRequestId);
+        self::assertSame([], $review->changedSinceProposed(), 'Nothing newer is replaced - no warning');
+
+        $path === 'review' ? $this->approveThroughReview($changeRequestId) : $this->approveThroughApi($changeRequestId);
+
+        $puzzle = $this->puzzleRepository->get(self::PUZZLE);
+        self::assertSame('4005556147090, 4005556202027, ' . self::NEW_EAN, $puzzle->eans()->toStored());
+        self::assertSame('RB-1, RB-NEWER, RB-2', $puzzle->brandCodes()->toStored());
+
+        // Both changes went in as proposed - not "Approved in part"
+        $approved = $this->overview($changeRequestId);
+        $outcome = PuzzleChangeRequestOutcome::of($approved, self::getContainer()->get(GetPuzzleChangeRequests::class)->approvalDecision($approved)['details'] ?? null);
+        self::assertSame([2, 0, 0], [$outcome->appliedCount(), $outcome->alteredCount(), $outcome->notAppliedCount()]);
+    }
+
+    #[DataProvider('approvalPaths')]
+    public function testACorrectedCodeGoesANewerOneStays(string $path): void
+    {
+        $this->setCodes('4005556147090', 'RB-1');
+        $changeRequestId = $this->proposeCodes(self::NEW_EAN, 'RB-1');
+        $this->setCodes('4005556147090, 4005556202027', 'RB-1');
+
+        // It takes a code away and the list is another one than the player saw - the moderator looks twice
+        self::assertSame(['EAN'], $this->overview($changeRequestId)->changedSinceProposed());
+
+        $path === 'review' ? $this->approveThroughReview($changeRequestId) : $this->approveThroughApi($changeRequestId);
+
+        self::assertSame('4005556202027, ' . self::NEW_EAN, $this->puzzleRepository->get(self::PUZZLE)->eans()->toStored());
+    }
+
+    #[DataProvider('approvalPaths')]
+    public function testAProposalMovedByAMergeKeepsTheCodesOfThePuzzleThatStayed(string $path): void
+    {
+        $this->setCodes('4005556147090', 'RB-1');
+        $changeRequestId = $this->proposeCodes('4005556147090, ' . self::NEW_EAN, 'RB-1');
+
+        $survivor = $this->puzzleRepository->get(PuzzleFixture::PUZZLE_1000_04);
+        $survivor->updateProductIdentifiers(EanList::fromStored('4005556202027, 4005556147090'), $survivor->brandCodes());
+        self::getContainer()->get(PuzzleChangeRequestRepository::class)->get($changeRequestId)->puzzleMergedInto($survivor);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $path === 'review'
+            ? $this->approveThroughReview($changeRequestId, PuzzleFixture::PUZZLE_1000_04)
+            : $this->approveThroughApi($changeRequestId, PuzzleFixture::PUZZLE_1000_04);
+
+        self::assertSame(
+            '4005556202027, 4005556147090, ' . self::NEW_EAN,
+            $this->puzzleRepository->get(PuzzleFixture::PUZZLE_1000_04)->eans()->toStored(),
+        );
+    }
+
+    public function testCodesThePuzzleHasMeanwhileInAnotherOrderLeaveNothingToApply(): void
+    {
+        $this->setCodes('4005556147090', 'RB-1');
+        $changeRequestId = $this->proposeCodes('4005556147090, ' . self::NEW_EAN, 'RB-1');
+        $request = self::getContainer()->get(PuzzleChangeRequestRepository::class)->get($changeRequestId);
+        self::assertFalse($request->nothingLeftToApply());
+
+        $this->setCodes(self::NEW_EAN . ', 4005556202027, 4005556147090', 'RB-1');
+        self::assertTrue(self::getContainer()->get(PuzzleChangeRequestRepository::class)->get($changeRequestId)->nothingLeftToApply());
+    }
+
+    public function testCodesThatNoLongerFitTogetherAreRefusedNothingIsSaved(): void
+    {
+        $this->setCodes(null, null);
+        $changeRequestId = $this->proposeCodes(null, str_repeat('A', 130));
+        $this->setCodes(null, str_repeat('B', 130));
+
+        try {
+            $this->approveThroughApi($changeRequestId);
+            self::fail('Two lists of 130 characters do not fit into one column of 255');
+        } catch (InvalidPuzzleValues | HandlerFailedException $exception) {
+            self::assertInstanceOf(InvalidPuzzleValues::class, $exception instanceof HandlerFailedException ? $exception->getPrevious() : $exception);
+        }
+
+        $this->entityManagerClear();
+        self::assertSame(str_repeat('B', 130), $this->puzzleRepository->get(self::PUZZLE)->identificationNumber);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function approvalPaths(): iterable
+    {
+        yield 'the moderator\'s review' => ['review'];
+        yield 'the internal API' => ['api'];
+    }
+
     public function testAFieldChangedSinceTheProposalIsPointedOut(): void
     {
         // Two proposals of the same field - filed before the lock existed (the handler alone does not check it)
-        $firstId = $this->propose('ean');
-        $secondId = $this->propose('ean', ean: '4005555006299');
+        $firstId = $this->propose('pieces');
+        $secondId = $this->propose('pieces', pieces: 750);
 
         $this->approveThroughApi($firstId);
 
         $review = $this->overview($secondId);
-        self::assertSame(['EAN'], $review->changedSinceProposed());
+        self::assertSame(['Pieces'], $review->changedSinceProposed());
         self::assertSame(PuzzleReportStatus::Pending, $review->status);
     }
 
@@ -191,7 +294,7 @@ final class ParallelPuzzleChangeRequestsTest extends KernelTestCase
         self::assertSame([PuzzleProposalField::PiecesCount], $pieces->proposedChanges()->changedFields());
     }
 
-    private function propose(string $field, string $ean = self::NEW_EAN): string
+    private function propose(string $field, string $ean = self::NEW_EAN, int $pieces = 1500): string
     {
         $puzzle = $this->puzzleRepository->get(self::PUZZLE);
         $changeRequestId = Uuid::uuid7()->toString();
@@ -213,7 +316,7 @@ final class ParallelPuzzleChangeRequestsTest extends KernelTestCase
             reporterId: PlayerFixture::PLAYER_REGULAR,
             proposedName: $field === 'name' ? 'Puzzle 9 - corrected' : $puzzle->name,
             proposedBrand: $field === 'brand' ? ManufacturerFixture::MANUFACTURER_TREFL : $puzzle->manufacturer?->id->toString(),
-            proposedPiecesCount: $field === 'pieces' ? 1500 : $puzzle->piecesCount,
+            proposedPiecesCount: $field === 'pieces' ? $pieces : $puzzle->piecesCount,
             proposedEans: $field === 'ean' ? EanList::fromStored($ean) : $puzzle->eans(),
             proposedBrandCodes: $puzzle->brandCodes(),
             proposedPhoto: $photo,
@@ -228,17 +331,44 @@ final class ParallelPuzzleChangeRequestsTest extends KernelTestCase
         return $changeRequestId;
     }
 
+    private function setCodes(null|string $eans, null|string $brandCodes): void
+    {
+        $this->puzzleRepository->get(self::PUZZLE)->updateProductIdentifiers(EanList::fromStored($eans), BrandCodeList::fromStored($brandCodes));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+    }
+
+    private function proposeCodes(null|string $eans, null|string $brandCodes): string
+    {
+        $puzzle = $this->puzzleRepository->get(self::PUZZLE);
+        $changeRequestId = Uuid::uuid7()->toString();
+        $this->messageBus->dispatch(new SubmitPuzzleChangeRequest(
+            changeRequestId: $changeRequestId,
+            puzzleId: self::PUZZLE,
+            reporterId: PlayerFixture::PLAYER_REGULAR,
+            proposedName: $puzzle->name,
+            proposedBrand: $puzzle->manufacturer?->id->toString(),
+            proposedPiecesCount: $puzzle->piecesCount,
+            proposedEans: EanList::fromStored($eans),
+            proposedBrandCodes: BrandCodeList::fromStored($brandCodes),
+            proposedPhoto: null,
+            originalAlternativeNames: $puzzle->alternativeNames(),
+            originalNameLanguage: $puzzle->nameLanguage,
+        ));
+
+        return $changeRequestId;
+    }
+
     /**
      * What the admin review posts when the moderator approves without editing anything
      */
-    private function approveThroughReview(string $changeRequestId): void
+    private function approveThroughReview(string $changeRequestId, string $puzzleId = self::PUZZLE): void
     {
         $review = $this->overview($changeRequestId);
         $data = PuzzleRecordFormData::fromChangeRequest($review);
 
         $this->messageBus->dispatch(new ApprovePuzzleChangeRequest(
             changeRequestId: $changeRequestId,
-            puzzleId: self::PUZZLE,
+            puzzleId: $puzzleId,
             reviewerId: PlayerFixture::PLAYER_ADMIN,
             reviewed: $data->toValues(),
             reviewedFrom: $review->puzzleAlternativeNames,
@@ -248,11 +378,11 @@ final class ParallelPuzzleChangeRequestsTest extends KernelTestCase
     /**
      * Every field selected - the strictest caller: only the fields the proposal changes may move
      */
-    private function approveThroughApi(string $changeRequestId): void
+    private function approveThroughApi(string $changeRequestId, string $puzzleId = self::PUZZLE): void
     {
         $this->messageBus->dispatch(new ApprovePuzzleChangeRequest(
             changeRequestId: $changeRequestId,
-            puzzleId: self::PUZZLE,
+            puzzleId: $puzzleId,
             reviewerId: PlayerFixture::PLAYER_ADMIN,
             selectedFields: self::EVERY_FIELD,
             decisionSource: MergeDecisionSource::InternalApi,

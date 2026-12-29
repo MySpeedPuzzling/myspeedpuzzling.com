@@ -51,12 +51,12 @@ morphing it. The skill map strips, the profile bars and the pace bars are plain 
 | 4 | Form | `form` | yes - the criteria limit free players to 3 / 6 months | any period |
 | 5 | Strengths and weak spots | `skillMap` | takeaway with the top strength + weak spot by name; lock: "N clear findings" | every row with its range; tap = drill-down (`toggleDrill`, the row's `drillDown` + one `GetInsightsPuzzles::byIds()` for puzzles the first response did not hydrate) |
 | 6 | Expected vs. actual | `expectedVsActual`, `predictionAccuracy` | lock: "N puzzles went better than expected" | scatter, better / slower lists that say why (words with dots between them), "your margin", the hit rate of the likely window and of the 80 % range (calibrated predictions, model ≥ 3, from 10 each; a hit is judged against the window as shown - 3c's `PredictionWindow::rounded()`, so it agrees with the recap) |
-| 7 | You against the median solver | `histogram` | the histogram + takeaway; lock: "N outliers found" | + the outliers both ways |
+| 7 | You against the median solver | `histogram` | the histogram (faster on the left, with a minus: less time) + takeaway; lock: "N outliers found" | + the outliers both ways |
 | 8 | Close calls | `closeCalls` | yes (places only, nobody named) | yes |
 | 9-10 | Rating opportunities + forecast | lazy frame `insights_rating` (`RatingOpportunities` + `RatingForecast` from one `RatingModel`) | one lock each: "N moves found, worth up to +X points" / "N entries leave your rating within 2 months" | moves (most points / per hour), portfolio strips, pending puzzles, the path onto the ladder (near the ladder only), forecast chart + milestones |
 | 10b | Try next from your shelf | lazy frame `insights_shelf` (`ShelfPicks`) | lock: "N unsolved puzzles on your shelf" | up to 12 picks: stream 6c's estimate line (the likely range, tier chip, the shared sheet), share of solvers beaten |
 | 11 | Re-solve radar | lazy frame `insights_resolve` (`ResolveRadar`) | lock: "N old puzzles you would likely beat now" | scatter + best candidates + Puzzle Picker link |
-| 12 | Learning curve | `learningCurve` | lock: "your learning curve across N repeated puzzles" | chart you vs all solvers + puzzles improved most |
+| 12 | Learning curve | `learningCurve` | lock: "your learning curve across N repeated puzzles" | chart you vs all solvers + puzzles improved most. Repeats that took longer than the first attempt: the axis goes on above "1st" with "↑ longer · ↓ faster" under the chart, and the sentence says what is true and kind ("Your first attempts are hard to beat, even for you."), never "-3% faster" |
 | 13 | Pairs & teams | lazy frame `insights_pairs` (`PairsTeamsSynergy` + `LineUpSynergies`); "Find someone or set up a team" = `insights_line_up_people` (its frames load when opened) | takeaway with the count of results together; lock: "N pairs and teams analysed" | the latest pairs and teams first; behind the switch "Compare with your solo paces" (off by default, README "As built (step 7)"): "How you do together" (the pair/team model's synergy per pair/team + what your paces predict - pair-team-predictions README "As built (step 6)"), pairs and teams apart, together vs. alone, best results together |
 | 14 | Habits | `habits` | results per weekday (counts only); lock with the long-break count | + pace in the weekday tooltip, pace after a break, by the time you logged (with a time zone) |
 | 15 | Improvement curve + rating over time | lazy frame `insights_improvement` (`ImprovementCurve` + `RatingOverTime`) | lock: "N big jumps in your pace over M first tries" | pace curve (+ typical newcomer at 500), biggest jumps, plateau, other piece counts, MSP rating day by day |
@@ -202,9 +202,11 @@ and a cache hit = the key only). Measured 2026-10-19 in the test env (one-off co
   `GetPersonalEstimates` since 6c). The controller resolves them for the picks with `ResolvePersonalEstimates`
   (members only, null for a guest); the line is a button above the row's link, never inside it.
 - **Every list of puzzles is the shared compact row** (`insights/_result_row.html.twig` hands over to
-  `puzzle/_row_compact.html.twig`, `docs/features/puzzle-search-filters.md` "A puzzle in a list"). Pieces and brand come first where a list shows them
-  (Close calls and Re-solve from 576 px only); the rating moves and the jumps of the improvement curve do not show them, both
-  cards are about one size already. `.ins-row` is left for rows without a puzzle (people, piece counts, an empty list).
+  `puzzle/_row_compact.html.twig`, `docs/features/puzzle-search-filters.md` "A puzzle in a list"). Pieces and brand come first
+  where a list shows them, and like the date of a result they stand on every screen (a phone's line wraps); the rating moves and
+  the jumps of the improvement curve do not show them, both cards are about one size already. `.ins-row` is left for rows without
+  a puzzle (people, piece counts, an empty list). The place and the own best time under a close call are the line of `facts`, always
+  their own. The four numbers over a list (Close calls, the rating) stand under each other with large letters.
 - `InsightsFrameRequest::context()` applies the page's rules: signed in (404 otherwise), the
   signed-in player's own id only (the URL carries no player), membership with trials counted
   (`PlayerProfile::$activeMembership`), `time_predictions_opted_out`, the time zone for the criteria, and the page's
@@ -260,8 +262,14 @@ shown only as the likely window (`RatingMove::window()` / `ResolveCandidate::win
 
 ## Phone layout notes
 
-- The strips' axis (`.ins-saxis`, skill map) shows from md up only: in a phone's narrow strip column its labels were
-  cut off (6a), and every row's tag says faster or slower in words. The pairs section has no strips since step 6 of the
+- Faster is less time: a minus, and on the left of every strip and bar (Jan, 2026-12-28). The strips' axis (`.ins-saxis`,
+  skill map) has its words at both ends from md up; on a phone, and above both pace lists, the short line "← faster ·
+  slower →" (`.ins-dir`) is centred on the zero line. The pill of a row says it without a sign ("6 % faster · Strength",
+  "2 % faster · About usual"; "0 % · About usual" where it rounds to nothing; no percent only while nothing is sure yet). A phone
+  has no column for it nor for the number of results: a grey line under the name says both, "4 % faster · 18 results", and the
+  pill keeps the verdict. No fact of the page depends on the width of the screen (`InsightsComponentTest`). In the form chart
+  getting better still climbs, so the minus stands above the zero line.
+  The pairs section has no strips since step 6 of the
   pair/team predictions: "How you do together" is text rows (`.ins-row--together`) whose verdict wraps under the percent.
 - The questions are one line, "Questions this page answers 15" (`insights/_questions.html.twig`, the shared `_fold.html.twig`;
   Jan's pick, 2026-12-25). Closed at first on every width, it stays open when a filter changes and after a tap on a question.

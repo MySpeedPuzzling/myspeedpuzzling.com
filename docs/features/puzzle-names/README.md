@@ -356,7 +356,9 @@ Taken by the delivering agent where the plan left room (2026-10-04 onwards).
 - **Phase 1b - approval queue duplicates** compare barcodes through the search keys (leading zeros aside; junk in the
   EAN column no longer matches junk) and every name against every name; the statement got faster (28-48 → ~19 ms).
 - **Phase 1b - library lists** select `search_names` + `search_codes` in place of `ean` + `identification_number`
-  (nothing else read those two there); lend/borrow lists have no filter and render no `data-search`.
+  (nothing else read those two there); lend/borrow lists have no filter and render no `data-search`. Since 2026-12-29 the
+  brand is a line of the key too, here and in the statistics' own search. A brand and a name typed together ("trefl lake")
+  are looked for only when no row holds the typed text as it is (`brandAndRest`, `PlayerSolvedPuzzles::searchMatcher()`).
 - **Phase 1b - the wishlist list query** reads the two key columns and is ~4 % slower on the heaviest wishlist
   (655 items, 9.7 → 10.1 ms, same plan); accepted - folding the names per item in PHP would cost far more.
 - **Phase 4 - filing in waves, high confidence only:** the research (2026-10-05, production read-only) found 407
@@ -477,10 +479,9 @@ Taken by the delivering agent where the plan left room (2026-10-04 onwards).
 - **Language pickers keep the language readable while focused (2026-12-15):** Tom Select's search input has a 7rem
   minimum, which cut "Italian" to "I." on a phone. In `.language-select` it is only a caret until something is typed; then
   the typed text takes the line (`:placeholder-shown`, so the picker's placeholder is blank and never removed).
-- **Phase 3 review - one proposal per field, names aside** (one proposal at a time until 2026-11-23): a pending change
-  request locks the fields it changes for other proposals, a pending merge request every field ("Suggest a change",
-  the internal API's 409, "Report duplicate" while anything is locked); the names (main title, its language, other
-  names) never lock, so several names proposals may wait at once next to full ones (`GetPendingPuzzleProposals::locks()`,
+- **Phase 3 review - names never hold anybody up**: a pending change request holds the fields it changes for the internal
+  API only (409 - there a pending merge request holds every field too), players suggest any field at any time; the names
+  (main title, its language, other names) hold nobody, so several names proposals may wait at once next to full ones (`GetPendingPuzzleProposals::locks()`,
   docs/features/puzzle-approvals.md "Several proposals at once"; the puzzle page's "pending" badge still shows every
   one). A "Suggest a change" opened before another proposal was filed still files names.
 - **Phase 4 - no free-text note on filings:** neither change requests nor merge requests have a reporter comment, so

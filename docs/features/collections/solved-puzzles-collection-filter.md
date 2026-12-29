@@ -34,9 +34,11 @@ puzzles it holds; "Not in any collection" only while there is such a puzzle.
   the owner's Results pay one statement more (`PlayerProfileQueryBudgetTest`), nobody else any.
 - The filter itself runs in memory over the already loaded results (`applyFilters()`), like the other free filters;
   it is a pill like the others (docs/design-system/filters.md), goes with "Clear all" and pages back to the first rows when
-  it changes. Unlike them it is not in the page's address: it is private, so Back on the web shows the list without it.
+  it changes. Unlike them it is not in the page's address: it is private. Back brings it again all the same, on the web and
+  in the apps, with a list made anew: a puzzle just put into a collection is gone from "Not in any collection"
+  (`KeptRows::$collection`, docs/design-system/filters.md "Back brings them again"). A fresh visit starts without it.
 - Tests: `PlayerSolvedPuzzlesCollectionFilterTest` (each value, "none", a visitor, an owner without membership),
-  `CollectionOrderOnPagesTest` ("Solved puzzles"), `CollectionItemReadersAreClassifiedTest` (finished items on purpose).
+  `KeptRowsTest` (Back, for the owner alone), `CollectionOrderOnPagesTest` ("Solved puzzles"), `CollectionItemReadersAreClassifiedTest` (finished items on purpose).
 - Membership benefits: the "Your own collections" text says the solved puzzles filter by them.
 
 ## Also in this change: the Library's "Easiest / Hardest first"

@@ -1,0 +1,406 @@
+{
+  "_": [
+    "What lending, returning and selling many puzzles at once leaves behind, one block per case of ManyLoansAndListingsTest.",
+    "Written down in December 2026 by running that test on the code before 'one save and one event for all of them', which went puzzle by puzzle and saved after each - not by the code it tests.",
+    "Everybody and every puzzle in it is invented. No ids and no real time: names stand for the rows, the clock is TestClock's. What a case leaves empty is not listed, and the test expects it to be empty.",
+    "A line that has to change on purpose is changed here by hand, never by saving what the new code says."
+  ],
+  "lent to Boris": {
+    "loans": [
+      "Attic of Olga at Boris 2026-10-14 12:00:00 Until May",
+      "Bakery of Olga at Boris 2026-10-14 12:00:00 Until May",
+      "Canal of Olga at Boris 2026-10-14 12:00:00 Until May",
+      "Dunes of Olga at Boris 2026-10-14 12:00:00 Until May"
+    ],
+    "transfers": [
+      "Attic initial_lend from - to Boris owner Olga 2026-10-14 12:00:00 loan open",
+      "Bakery initial_lend from - to Boris owner Olga 2026-10-14 12:00:00 loan open",
+      "Canal initial_lend from - to Boris owner Olga 2026-10-14 12:00:00 loan open",
+      "Dunes initial_lend from - to Boris owner Olga 2026-10-14 12:00:00 loan open"
+    ],
+    "borrow asks": [
+      "Boris asked Olga for Attic lent 2026-10-14 12:00:00",
+      "Boris asked Olga for Canal lent 2026-10-14 12:00:00",
+      "Boris asked Tina for Attic waiting",
+      "Tina asked Olga for Attic waiting"
+    ],
+    "wishes": [
+      "Boris wishes Bakery",
+      "Olga wishes Canal"
+    ],
+    "notifications": [
+      "Boris PuzzleLentToYou Attic from - 2026-10-14 12:00:00 unread",
+      "Boris PuzzleLentToYou Bakery from - 2026-10-14 12:00:00 unread",
+      "Boris PuzzleLentToYou Canal from - 2026-10-14 12:00:00 unread",
+      "Boris PuzzleLentToYou Dunes from - 2026-10-14 12:00:00 unread"
+    ]
+  },
+  "lent to Grandma": {
+    "loans": [
+      "Attic of Olga at Grandma 2026-10-14 12:00:00 Until May",
+      "Bakery of Olga at Grandma 2026-10-14 12:00:00 Until May",
+      "Canal of Olga at Grandma 2026-10-14 12:00:00 Until May",
+      "Dunes of Olga at Grandma 2026-10-14 12:00:00 Until May"
+    ],
+    "transfers": [
+      "Attic initial_lend from - to Grandma owner Olga 2026-10-14 12:00:00 loan open",
+      "Bakery initial_lend from - to Grandma owner Olga 2026-10-14 12:00:00 loan open",
+      "Canal initial_lend from - to Grandma owner Olga 2026-10-14 12:00:00 loan open",
+      "Dunes initial_lend from - to Grandma owner Olga 2026-10-14 12:00:00 loan open"
+    ],
+    "borrow asks": [
+      "Boris asked Olga for Attic waiting",
+      "Boris asked Olga for Canal waiting",
+      "Boris asked Tina for Attic waiting",
+      "Tina asked Olga for Attic waiting"
+    ],
+    "wishes": [
+      "Boris wishes Attic",
+      "Boris wishes Bakery",
+      "Olga wishes Canal"
+    ]
+  },
+  "passed on": {
+    "loans": [
+      "Attic of Olga at Boris 2026-09-01 10:00:00",
+      "Bakery of Olga at Boris 2026-09-01 10:00:00"
+    ],
+    "transfers": [
+      "Attic pass from Tina to Boris owner Olga 2026-10-14 12:00:00 loan open",
+      "Bakery pass from Grandma to Boris owner Olga 2026-10-14 12:00:00 loan open"
+    ],
+    "borrow asks": [
+      "Boris asked Olga for Attic lent 2026-10-14 12:00:00"
+    ],
+    "notifications": [
+      "Boris PuzzlePassedToYou Attic from - 2026-10-14 12:00:00 unread",
+      "Boris PuzzlePassedToYou Bakery from - 2026-10-14 12:00:00 unread",
+      "Tina PuzzlePassedFromYou Attic from - 2026-10-14 12:00:00 unread"
+    ]
+  },
+  "borrowed from Olga": {
+    "loans": [
+      "Attic of Olga at Boris 2026-10-14 12:00:00 Until May",
+      "Bakery of Olga at Boris 2026-10-14 12:00:00 Until May",
+      "Canal of Olga at Boris 2026-10-14 12:00:00 Until May"
+    ],
+    "transfers": [
+      "Attic initial_lend from - to Boris owner Olga 2026-10-14 12:00:00 loan open",
+      "Bakery initial_lend from - to Boris owner Olga 2026-10-14 12:00:00 loan open",
+      "Canal initial_lend from - to Boris owner Olga 2026-10-14 12:00:00 loan open"
+    ],
+    "borrow asks": [
+      "Boris asked Olga for Attic lent 2026-10-14 12:00:00",
+      "Boris asked Olga for Canal lent 2026-10-14 12:00:00"
+    ],
+    "wishes": [
+      "Boris wishes Bakery"
+    ],
+    "notifications": [
+      "Olga PuzzleBorrowedFromYou Attic from - 2026-10-14 12:00:00 unread",
+      "Olga PuzzleBorrowedFromYou Bakery from - 2026-10-14 12:00:00 unread",
+      "Olga PuzzleBorrowedFromYou Canal from - 2026-10-14 12:00:00 unread"
+    ]
+  },
+  "borrowed from Grandma": {
+    "loans": [
+      "Attic of Grandma at Boris 2026-10-14 12:00:00 Until May",
+      "Bakery of Grandma at Boris 2026-10-14 12:00:00 Until May",
+      "Canal of Grandma at Boris 2026-10-14 12:00:00 Until May"
+    ],
+    "transfers": [
+      "Attic initial_lend from - to Boris owner Grandma 2026-10-14 12:00:00 loan open",
+      "Bakery initial_lend from - to Boris owner Grandma 2026-10-14 12:00:00 loan open",
+      "Canal initial_lend from - to Boris owner Grandma 2026-10-14 12:00:00 loan open"
+    ],
+    "borrow asks": [
+      "Boris asked Olga for Attic waiting",
+      "Boris asked Olga for Canal waiting"
+    ],
+    "wishes": [
+      "Boris wishes Bakery"
+    ]
+  },
+  "borrowed from the one before": {
+    "loans": [
+      "Dunes of Olga at Boris 2026-09-01 10:00:00",
+      "Elms of Grandma at Boris 2026-09-01 10:00:00"
+    ],
+    "transfers": [
+      "Dunes pass from Tina to Boris owner Olga 2026-10-14 12:00:00 loan open",
+      "Elms pass from Klara to Boris owner Grandma 2026-10-14 12:00:00 loan open"
+    ],
+    "borrow asks": [
+      "Boris asked Olga for Attic waiting",
+      "Boris asked Olga for Canal waiting"
+    ],
+    "wishes": [
+      "Boris wishes Attic",
+      "Boris wishes Bakery"
+    ],
+    "notifications": [
+      "Klara PuzzlePassedFromYou Elms from - 2026-10-14 12:00:00 unread",
+      "Olga YourPuzzleWasPassed Dunes from - 2026-10-14 12:00:00 unread",
+      "Tina PuzzlePassedFromYou Dunes from - 2026-10-14 12:00:00 unread"
+    ]
+  },
+  "lent by the club": {
+    "loans": [
+      "Attic of the club at Boris 2026-10-14 12:00:00",
+      "Bakery of the club at Boris 2026-09-01 10:00:00",
+      "Canal of the club at Boris 2026-10-14 12:00:00"
+    ],
+    "transfers": [
+      "Attic initial_lend from - to Boris owner the club 2026-10-14 12:00:00 loan open",
+      "Bakery pass from Tina to Boris owner the club 2026-10-14 12:00:00 loan open",
+      "Canal initial_lend from - to Boris owner the club 2026-10-14 12:00:00 loan open"
+    ],
+    "borrow asks": [
+      "Boris asked Olga for Attic waiting",
+      "Boris asked the club for Attic lent 2026-10-14 12:00:00",
+      "Boris asked the club for Bakery lent 2026-10-14 12:00:00"
+    ],
+    "at home": [
+      "Attic Shelf 1",
+      "Bakery Shelf 1",
+      "Canal Shelf 1"
+    ]
+  },
+  "handed on": {
+    "loans": [
+      "Attic of Olga at Tina 2026-09-01 10:00:00",
+      "Bakery of Olga at Boris 2026-09-01 10:00:00",
+      "Canal of Olga at Grandma 2026-09-01 10:00:00",
+      "Elms of the club at Tina 2026-09-01 10:00:00"
+    ],
+    "transfers": [
+      "Attic pass from Boris to Tina owner Olga 2026-10-14 12:00:00 loan open",
+      "Bakery pass from Tina to Boris owner Olga 2026-10-14 12:00:00 loan open",
+      "Canal pass from Boris to Grandma owner Olga 2026-10-14 12:00:00 loan open",
+      "Dunes return from Boris to Olga owner Olga 2026-10-14 12:00:00 loan over",
+      "Elms pass from Boris to Tina owner the club 2026-10-14 12:00:00 loan open"
+    ],
+    "borrow asks": [
+      "Tina asked Olga for Attic lent 2026-10-14 12:00:00"
+    ],
+    "wishes": [
+      "Tina wishes Attic"
+    ],
+    "notifications": [
+      "Boris PuzzlePassedToYou Bakery from - 2026-10-14 12:00:00 unread",
+      "Olga PuzzleReturnedToYou Dunes from - 2026-10-14 12:00:00 unread",
+      "Olga YourPuzzleWasPassed Attic from - 2026-10-14 12:00:00 unread",
+      "Olga YourPuzzleWasPassed Canal from - 2026-10-14 12:00:00 unread",
+      "Tina PuzzlePassedFromYou Bakery from - 2026-10-14 12:00:00 unread",
+      "Tina PuzzlePassedToYou Attic from - 2026-10-14 12:00:00 unread"
+    ]
+  },
+  "returned": {
+    "transfers": [
+      "Attic return from Boris to Olga owner Olga 2026-10-14 12:00:00 loan over",
+      "Bakery return from Grandma to Olga owner Olga 2026-10-14 12:00:00 loan over",
+      "Canal return from Tina to Olga owner Olga 2026-10-14 12:00:00 loan over",
+      "Dunes return from Olga to Tina owner Tina 2026-10-14 12:00:00 loan over",
+      "Elms return from Olga to - owner the club 2026-10-14 12:00:00 loan over"
+    ],
+    "notifications": [
+      "Boris PuzzleTakenBack Attic from - 2026-10-14 12:00:00 unread",
+      "Tina PuzzleReturnedToYou Dunes from - 2026-10-14 12:00:00 unread",
+      "Tina PuzzleTakenBack Canal from - 2026-10-14 12:00:00 unread"
+    ]
+  },
+  "reserved": {
+    "listings": [
+      "Olga sells Attic reserved for somebody 2026-10-14 12:00:00",
+      "Olga sells Bakery reserved for somebody 2026-10-14 12:00:00",
+      "Olga sells Canal reserved for somebody 2026-10-14 12:00:00",
+      "Olga sells Dunes reserved for Tina 2026-10-14 12:00:00"
+    ],
+    "chats": [
+      "Boris with Olga about Attic 2026-10-14 12:00:00 listing_reserved for nobody named 2026-10-14 12:00:00",
+      "Boris with Olga about Bakery 2026-10-14 12:00:00 listing_reserved for nobody named 2026-10-14 12:00:00",
+      "Klara with Olga about Bakery 2026-10-14 12:00:00 listing_reserved for nobody named 2026-10-14 12:00:00",
+      "Tina with Olga about Attic 2026-10-14 12:00:00 listing_reserved for nobody named 2026-10-14 12:00:00",
+      "Tina with Olga about Dunes 2026-10-01 10:00:00"
+    ],
+    "live": [
+      "/conversations/Boris: {\"type\":\"list_changed\"}",
+      "/conversations/Klara: {\"type\":\"list_changed\"}",
+      "/conversations/Olga: {\"type\":\"list_changed\"}",
+      "/conversations/Tina: {\"type\":\"list_changed\"}",
+      "/messages/Boris about Attic/user/Boris: This puzzle was reserved. Attic · €10",
+      "/messages/Boris about Attic/user/Olga: This puzzle was reserved. Attic · €10",
+      "/messages/Boris about Bakery/user/Boris: This puzzle was reserved. Bakery · €10",
+      "/messages/Boris about Bakery/user/Olga: This puzzle was reserved. Bakery · €10",
+      "/messages/Klara about Bakery/user/Klara: This puzzle was reserved. Bakery · €10",
+      "/messages/Klara about Bakery/user/Olga: This puzzle was reserved. Bakery · €10",
+      "/messages/Tina about Attic/user/Olga: This puzzle was reserved. Attic · €10",
+      "/messages/Tina about Attic/user/Tina: This puzzle was reserved. Attic · €10",
+      "/unread-count/Boris: 2",
+      "/unread-count/Klara: 0",
+      "/unread-count/Olga: 4",
+      "/unread-count/Tina: 1"
+    ]
+  },
+  "unreserved": {
+    "listings": [
+      "Olga sells Attic",
+      "Olga sells Bakery",
+      "Olga sells Canal",
+      "Olga sells Dunes"
+    ],
+    "chats": [
+      "Boris with Olga about Attic 2026-10-14 12:00:00 listing_reservation_removed for nobody named 2026-10-14 12:00:00",
+      "Boris with Olga about Bakery 2026-10-01 10:00:00",
+      "Klara with Olga about Bakery 2026-10-01 10:00:00",
+      "Tina with Olga about Attic 2026-10-14 12:00:00 listing_reservation_removed for nobody named 2026-10-14 12:00:00",
+      "Tina with Olga about Dunes 2026-10-14 12:00:00 listing_reservation_removed for nobody named 2026-10-14 12:00:00"
+    ],
+    "live": [
+      "/conversations/Boris: {\"type\":\"list_changed\"}",
+      "/conversations/Olga: {\"type\":\"list_changed\"}",
+      "/conversations/Tina: {\"type\":\"list_changed\"}",
+      "/messages/Boris about Attic/user/Boris: This puzzle is no longer reserved and is available again. Attic · €10",
+      "/messages/Boris about Attic/user/Olga: This puzzle is no longer reserved and is available again. Attic · €10",
+      "/messages/Tina about Attic/user/Olga: This puzzle is no longer reserved and is available again. Attic · €10",
+      "/messages/Tina about Attic/user/Tina: This puzzle is no longer reserved and is available again. Attic · €10",
+      "/messages/Tina about Dunes/user/Olga: This puzzle is no longer reserved and is available again. Dunes · €10",
+      "/messages/Tina about Dunes/user/Tina: This puzzle is no longer reserved and is available again. Dunes · €10",
+      "/unread-count/Boris: 1",
+      "/unread-count/Olga: 3",
+      "/unread-count/Tina: 1"
+    ]
+  },
+  "sold": {
+    "wishes": [
+      "Olga wishes Bakery"
+    ],
+    "listings": [
+      "Tina sells Elms"
+    ],
+    "sales": [
+      "Olga sold Attic sell 10 EUR like_new 2026-10-14 12:00:00 to nobody named",
+      "Olga sold Bakery sell 10 EUR like_new 2026-10-14 12:00:00 to nobody named",
+      "Olga sold Canal sell 10 EUR like_new 2026-10-14 12:00:00 to nobody named",
+      "Olga sold Dunes sell 10 EUR like_new 2026-10-14 12:00:00 to nobody named"
+    ],
+    "asks": [
+      "Boris asked Olga for Attic unavailable 2026-10-14 12:00:00 listing gone",
+      "Boris asked Olga for Bakery unavailable 2026-10-14 12:00:00 listing gone",
+      "Klara asked Olga for Attic unavailable 2026-10-14 12:00:00 listing gone",
+      "Olga asked Tina for Elms waiting",
+      "Tina asked Olga for Attic unavailable 2026-10-14 12:00:00 listing gone",
+      "Tina asked Olga for Dunes sold 2026-10-14 12:00:00 listing gone"
+    ],
+    "offers": [
+      "Canal offered listing gone"
+    ],
+    "at home": [
+      "Bakery Shelf 2 Three of them"
+    ],
+    "owned once": [
+      "Attic 1 From the attic [\"__system_collection__\", \"Shelf\"] 2026-09-01 10:00:00 2026-10-14 12:00:00 sold by a sale shared.jpg main.jpg shelf.jpg",
+      "Bakery 1 Three of them [\"Shelf\"] 2026-09-01 10:00:00 2026-10-14 12:00:00 sold by a sale",
+      "Dunes 1 One piece missing [\"__system_collection__\"] 2026-09-01 10:00:00 2026-10-14 12:00:00 sold by a sale"
+    ],
+    "chats": [
+      "Boris with Olga about Attic 2026-10-14 12:00:00 listing gone listing_sold for nobody named 2026-10-14 12:00:00",
+      "Boris with Olga about Bakery 2026-10-14 12:00:00 listing gone listing_sold for nobody named 2026-10-14 12:00:00",
+      "Klara with Olga about Bakery 2026-10-14 12:00:00 listing gone listing_sold for nobody named 2026-10-14 12:00:00",
+      "Tina with Olga about Attic 2026-10-14 12:00:00 listing gone listing_sold for nobody named 2026-10-14 12:00:00",
+      "Tina with Olga about Dunes 2026-10-14 12:00:00 listing gone listing_sold for nobody named 2026-10-14 12:00:00"
+    ],
+    "notifications": [
+      "Boris ListingRequestUnavailable from Olga 2026-10-14 12:00:00 unread Boris",
+      "Tina ListingRequestUnavailable from Olga 2026-10-14 12:00:00 unread Tina"
+    ],
+    "photos to delete": [
+      "listing-photos/attic-1.jpg",
+      "listing-photos/attic-2.jpg",
+      "listing-photos/dunes.jpg"
+    ],
+    "live": [
+      "/conversations/Boris: {\"type\":\"list_changed\"}",
+      "/conversations/Klara: {\"type\":\"list_changed\"}",
+      "/conversations/Olga: {\"type\":\"list_changed\"}",
+      "/conversations/Tina: {\"type\":\"list_changed\"}",
+      "/messages/Boris about Attic/user/Boris: This puzzle was sold/swapped to someone else. Attic · 1000&nbsp;pieces",
+      "/messages/Boris about Attic/user/Olga: This puzzle was sold/swapped to someone else. Attic · 1000&nbsp;pieces",
+      "/messages/Boris about Bakery/user/Boris: This puzzle was sold/swapped to someone else. Bakery · 1000&nbsp;pieces",
+      "/messages/Boris about Bakery/user/Olga: This puzzle was sold/swapped to someone else. Bakery · 1000&nbsp;pieces",
+      "/messages/Klara about Bakery/user/Klara: This puzzle was sold/swapped to someone else. Bakery · 1000&nbsp;pieces",
+      "/messages/Klara about Bakery/user/Olga: This puzzle was sold/swapped to someone else. Bakery · 1000&nbsp;pieces",
+      "/messages/Tina about Attic/user/Olga: This puzzle was sold/swapped to someone else. Attic · 1000&nbsp;pieces",
+      "/messages/Tina about Attic/user/Tina: This puzzle was sold/swapped to someone else. Attic · 1000&nbsp;pieces",
+      "/messages/Tina about Dunes/user/Olga: This puzzle was sold/swapped to someone else. Dunes · 1000&nbsp;pieces",
+      "/messages/Tina about Dunes/user/Tina: This puzzle was sold/swapped to someone else. Dunes · 1000&nbsp;pieces",
+      "/unread-count/Boris: 2",
+      "/unread-count/Klara: 0",
+      "/unread-count/Olga: 4",
+      "/unread-count/Tina: 1"
+    ]
+  },
+  "off the list": {
+    "wishes": [
+      "Olga wishes Attic",
+      "Olga wishes Bakery",
+      "Olga wishes Canal"
+    ],
+    "listings": [
+      "Tina sells Elms"
+    ],
+    "asks": [
+      "Boris asked Olga for Attic unavailable 2026-10-14 12:00:00 listing gone",
+      "Boris asked Olga for Bakery unavailable 2026-10-14 12:00:00 listing gone",
+      "Klara asked Olga for Attic unavailable 2026-10-14 12:00:00 listing gone",
+      "Olga asked Tina for Elms waiting",
+      "Tina asked Olga for Attic unavailable 2026-10-14 12:00:00 listing gone",
+      "Tina asked Olga for Dunes unavailable 2026-10-14 12:00:00 listing gone"
+    ],
+    "offers": [
+      "Canal offered listing gone"
+    ],
+    "at home": [
+      "Attic Shelf 1 From the attic shared.jpg shelf.jpg",
+      "Attic main 1 shared.jpg main.jpg",
+      "Bakery Shelf 3 Three of them",
+      "Dunes main 1 One piece missing"
+    ],
+    "chats": [
+      "Boris with Olga about Attic 2026-10-14 12:00:00 listing gone listing_removed for nobody named 2026-10-14 12:00:00",
+      "Boris with Olga about Bakery 2026-10-14 12:00:00 listing gone listing_removed for nobody named 2026-10-14 12:00:00",
+      "Klara with Olga about Bakery 2026-10-14 12:00:00 listing gone listing_removed for nobody named 2026-10-14 12:00:00",
+      "Tina with Olga about Attic 2026-10-14 12:00:00 listing gone listing_removed for nobody named 2026-10-14 12:00:00",
+      "Tina with Olga about Dunes 2026-10-14 12:00:00 listing gone listing_removed for nobody named 2026-10-14 12:00:00"
+    ],
+    "notifications": [
+      "Boris ListingRequestUnavailable from Olga 2026-10-14 12:00:00 unread Boris",
+      "Tina ListingRequestUnavailable from Olga 2026-10-14 12:00:00 unread Tina"
+    ],
+    "photos to delete": [
+      "listing-photos/attic-1.jpg",
+      "listing-photos/attic-2.jpg",
+      "listing-photos/dunes.jpg"
+    ],
+    "live": [
+      "/conversations/Boris: {\"type\":\"list_changed\"}",
+      "/conversations/Klara: {\"type\":\"list_changed\"}",
+      "/conversations/Olga: {\"type\":\"list_changed\"}",
+      "/conversations/Tina: {\"type\":\"list_changed\"}",
+      "/messages/Boris about Attic/user/Boris: This listing has been removed by the seller. Attic · 1000&nbsp;pieces",
+      "/messages/Boris about Attic/user/Olga: This listing has been removed by the seller. Attic · 1000&nbsp;pieces",
+      "/messages/Boris about Bakery/user/Boris: This listing has been removed by the seller. Bakery · 1000&nbsp;pieces",
+      "/messages/Boris about Bakery/user/Olga: This listing has been removed by the seller. Bakery · 1000&nbsp;pieces",
+      "/messages/Klara about Bakery/user/Klara: This listing has been removed by the seller. Bakery · 1000&nbsp;pieces",
+      "/messages/Klara about Bakery/user/Olga: This listing has been removed by the seller. Bakery · 1000&nbsp;pieces",
+      "/messages/Tina about Attic/user/Olga: This listing has been removed by the seller. Attic · 1000&nbsp;pieces",
+      "/messages/Tina about Attic/user/Tina: This listing has been removed by the seller. Attic · 1000&nbsp;pieces",
+      "/messages/Tina about Dunes/user/Olga: This listing has been removed by the seller. Dunes · 1000&nbsp;pieces",
+      "/messages/Tina about Dunes/user/Tina: This listing has been removed by the seller. Dunes · 1000&nbsp;pieces",
+      "/unread-count/Boris: 2",
+      "/unread-count/Klara: 0",
+      "/unread-count/Olga: 4",
+      "/unread-count/Tina: 1"
+    ]
+  }
+}

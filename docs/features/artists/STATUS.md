@@ -73,9 +73,9 @@ The living record of what is built (design of record: [README.md](README.md)).
 ## P2 as built
 
 - **Migration** `Version20261201013417`: `puzzle_change_request.proposed_artists` + `original_artists` (jsonb, null).
-- **Field** `PuzzleProposalField::Artists` (`artists`, label `puzzle_report.form.artists`), locks while pending;
+- **Field** `PuzzleProposalField::Artists` (`artists`, label `puzzle_report.form.artists`), holds the internal API while pending;
   `PuzzleProposalChanges` (two required parameters - every producer passes them), `GetPendingPuzzleProposals`
-  (`locks()` waiting value = the names joined, `forPuzzle()` summary "Artists").
+  (`locks()` waiting value = the names, `forPuzzle()` summary "Artists").
 - **Entity** `PuzzleChangeRequest::$proposedArtists` / `$originalArtists` (+ `proposedArtists()`, `originalArtists()`,
   `artistMergedInto()`), `hasProposedChanges()`, `nothingLeftToApply()`.
 - **Values / services**: `ChangeRequestArtists` (`keys()`, `equals()`, `sameAs()`, `withArtistMergedInto()`, `sql()`),

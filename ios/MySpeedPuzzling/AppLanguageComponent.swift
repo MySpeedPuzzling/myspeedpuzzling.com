@@ -12,7 +12,9 @@ final class AppLanguageComponent: BridgeComponent {
         guard message.event == "connect", let data: LanguageData = message.data() else { return }
 
         Task { @MainActor in
-            guard TabStartOver.reportCounts(self.delegate?.destination as? UIViewController) else { return }
+            // The menu's page is no tab, but the language is chosen there
+            let page = self.delegate?.destination as? UIViewController
+            guard page is SideMenuViewController || TabStartOver.reportCounts(page) else { return }
             if AppLanguage.accept(data.language) { Self.changed?() }
             if let chosen = AppLanguage.chosen(), WidgetLanguage.save(chosen) {
                 WidgetCenter.shared.reloadAllTimelines()

@@ -15,8 +15,9 @@
             <row>
                 <columns>
                     {# The event's name is typed by its organiser - escaped before it goes into the translation's markup #}
-                    {{ 'competition_registration.rounds.chosen'|trans({'%competitionName%': competitionName|e})|raw }}
+                    {{ ('competition_registration.rounds.' ~ (keepsOthers ? 'added' : 'chosen'))|trans({'%competitionName%': competitionName|e})|raw }}
                     {{ include('emails/_competition_registration_rounds.html.twig') }}
+                    {% if keepsOthers %}<p>{{ 'competition_registration.rounds.others_stay'|trans }}</p>{% endif %}
                     {% if rounds|filter(round => round.waitlistPosition) is not empty %}<p>{{ 'competition_registration.waitlisted.next'|trans }}</p>{% endif %}
                     {% if withPayment %}{{ include('emails/_competition_registration_payment.html.twig') }}{% endif %}
 

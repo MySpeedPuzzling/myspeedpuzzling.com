@@ -27,15 +27,16 @@ readonly final class GetLeagueNightFacts
     /**
      * @param list<string> $alsoRoundIds nights to describe that are not in the league (a refused save shows them)
      *
-     * @return array<string, array{round_id: string, round_name: string, competition_id: string, competition_name: string, public: bool, starts_at: DateTimeImmutable, timezone: string, time_known: bool, day_known: bool, published: bool, place: string, entries: int, with_result: int, event_from: null|string, event_to: null|string, category: string, published_before: bool, online: bool, draft: bool, without_puzzle: int, no_show_standings: string}> by round id
+     * @return array<string, array{round_id: string, round_name: string, competition_id: string, competition_name: string, public: bool, starts_at: DateTimeImmutable, timezone: string, time_known: bool, day_known: bool, published: bool, place: string, entries: int, with_result: int, event_from: null|string, event_to: null|string, category: string, published_before: bool, online: bool, draft: bool, without_puzzle: int, no_show_standings: string, awards_night: null|string}> by round id
      */
     public function ofLeague(string $leagueId, array $alsoRoundIds = []): array
     {
         $going = CompetitionParticipantGoing::sql('cp');
         $public = IsCompetitionPubliclyVisible::SQL_CONDITION;
         $notDraft = IsCompetitionPubliclyVisible::SQL_NOT_DRAFT;
+        $awardsNight = RoundAwardsNight::sqlDay('cr', ':leagueId');
 
-        /** @var list<array{round_id: string, round_name: string, competition_id: string, competition_name: string, public: bool, starts_at: string, timezone: null|string, competition_country: null|string, series_country: null|string, time_known: bool, day_known: bool, published: bool, place: null|string, entries: int, with_result: int, event_from: null|string, event_to: null|string, category: string, published_before: bool, online: bool, draft: bool, without_puzzle: int, no_show_standings: null|string}> $rows */
+        /** @var list<array{round_id: string, round_name: string, competition_id: string, competition_name: string, public: bool, starts_at: string, timezone: null|string, competition_country: null|string, series_country: null|string, time_known: bool, day_known: bool, published: bool, place: null|string, entries: int, with_result: int, event_from: null|string, event_to: null|string, category: string, published_before: bool, online: bool, draft: bool, without_puzzle: int, no_show_standings: null|string, awards_night: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 SELECT
     cr.id::text AS round_id,
@@ -78,7 +79,8 @@ SELECT
             AND s.missing_rule = :noShow
             AND s.published_at IS NOT NULL
             AND s.round_ids @> jsonb_build_array(cr.id::text)
-    ) AS no_show_standings
+    ) AS no_show_standings,
+    {$awardsNight} AS awards_night
 FROM competition_round cr
 INNER JOIN competition c ON c.id = cr.competition_id
 LEFT JOIN competition_series cs ON cs.id = c.series_id
@@ -141,6 +143,7 @@ SQL, [
                 'draft' => $row['draft'],
                 'without_puzzle' => $row['without_puzzle'],
                 'no_show_standings' => $row['no_show_standings'] ?? '',
+                'awards_night' => $row['awards_night'],
             ];
         }
 

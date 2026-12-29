@@ -241,15 +241,25 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('feedQa', '%env(bool:FEED_QA)%');
 
     // The dark look (docs/features/feature_flags.md "DARK_MODE"): nobody | admins | everybody, any other word = nobody
-    $parameters->set('env(DARK_MODE)', 'nobody');
+    $parameters->set('env(DARK_MODE)', 'everybody');
     $parameters->set('darkMode', '%env(string:DARK_MODE)%');
+
+    // A big collection's page with a part of its rows (docs/features/feature_flags.md "COLLECTION_WINDOW"): nobody | admins |
+    // everybody, any other word = nobody
+    $parameters->set('env(COLLECTION_WINDOW)', 'admins');
+    $parameters->set('collectionWindow', '%env(string:COLLECTION_WINDOW)%');
 
     // The apps' menu that lies under the page (docs/features/feature_flags.md "SIDE_MENU_IOS, SIDE_MENU_ANDROID"), one switch per
     // phone: nobody | admins | everybody, any other word = nobody
-    $parameters->set('env(SIDE_MENU_IOS)', 'nobody');
+    $parameters->set('env(SIDE_MENU_IOS)', 'everybody');
     $parameters->set('sideMenuIos', '%env(string:SIDE_MENU_IOS)%');
-    $parameters->set('env(SIDE_MENU_ANDROID)', 'nobody');
+    $parameters->set('env(SIDE_MENU_ANDROID)', 'everybody');
     $parameters->set('sideMenuAndroid', '%env(string:SIDE_MENU_ANDROID)%');
+
+    // The website's bar with the five places on a phone (docs/features/feature_flags.md "PHONE_BAR_WEB"): nobody | admins |
+    // everybody, any other word = nobody
+    $parameters->set('env(PHONE_BAR_WEB)', 'admins');
+    $parameters->set('phoneBarWeb', '%env(string:PHONE_BAR_WEB)%');
 
     // The candidate prediction model's rows (docs/features/feature_flags.md): live and by the backfill cron only while 1.
     $parameters->set('predictionCandidateRows', '%env(bool:PREDICTION_CANDIDATE_ROWS)%');
@@ -305,8 +315,10 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$puzzledEmblemDirectory', '%kernel.project_dir%/public/img/puzzled/personality')
         ->bind('$feedQa', '%feedQa%')
         ->bind('$darkMode', '%darkMode%')
+        ->bind('$collectionWindowAudience', '%collectionWindow%')
         ->bind('$sideMenuIos', '%sideMenuIos%')
         ->bind('$sideMenuAndroid', '%sideMenuAndroid%')
+        ->bind('$phoneBarWeb', '%phoneBarWeb%')
         ->bind('$resultReviewEmailsPerRun', '%result_review_emails_per_run%')
         ->bind('$resultReviewEmailsPerDay', '%result_review_emails_per_day%')
         ->bind('$resultReviewEmailSpacingSeconds', '%result_review_email_spacing_seconds%')

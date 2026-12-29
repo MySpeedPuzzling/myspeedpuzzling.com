@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Entity\PuzzleChangeRequest;
 use SpeedPuzzling\Web\Message\ApprovePuzzleMergeRequest;
 use SpeedPuzzling\Web\Message\CloseOutdatedPuzzleRequests;
 use SpeedPuzzling\Web\Message\SubmitPuzzleChangeRequest;
+use SpeedPuzzling\Web\Message\WithdrawPuzzleChangeRequest;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
@@ -26,6 +27,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleReportFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\ArtistChoices;
+use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
 use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 use SpeedPuzzling\Web\Value\PuzzleRecordVersion;
@@ -110,6 +112,81 @@ final class PuzzleChangeRequestControllerTest extends WebTestCase
         self::assertSelectorCount(2, '[data-puzzle-record-target="field"][data-proposed]');
         self::assertSelectorExists('[data-label="Names"][data-proposed*="Updated Puzzle Name"][data-current*="Puzzle 1"]');
         self::assertSelectorTextContains('[data-label="Names"] [data-role="proposed-value"]', 'Main title changed');
+    }
+
+    public function testWhatAnotherRequestProposesForTheSameFieldStandsBesideTheProposal(): void
+    {
+        $browser = $this->signedInAdmin();
+        // The fixture's request changes the main title and the EAN; so does this one, and the pieces
+        $other = $this->proposeForPuzzle1(PlayerFixture::PLAYER_WITH_STRIPE, 'Another <b>name</b>', '4005555011897', 750);
+        $url = '/admin/puzzle-change-requests/' . PuzzleReportFixture::CHANGE_REQUEST_PENDING;
+
+        $crawler = $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        $besideNames = $crawler->filter('[data-label="Names"] [data-role="other-proposal"]');
+        self::assertStringContainsString('Another player suggests', $besideNames->text());
+        self::assertStringContainsString('Main title: Another <b>name</b>', $besideNames->text());
+        self::assertSame('/admin/puzzle-change-requests/' . $other, $besideNames->filter('a')->attr('href'));
+
+        // Both codes read the same way, so they compare
+        self::assertStringContainsString('+ 4005555011897', $crawler->filter('[data-label="EAN"] [data-role="other-proposal"]')->text());
+        self::assertStringContainsString('+ 1234567890123', $crawler->filter('[data-label="EAN"] [data-role="proposed-value"]')->text());
+        // The pieces are the other one's alone - nothing to compare here
+        self::assertCount(2, $crawler->filter('[data-role="other-proposal"]'));
+
+        // The other way round too
+        $crawler = $browser->request('GET', '/admin/puzzle-change-requests/' . $other);
+        self::assertCount(2, $crawler->filter('[data-role="other-proposal"]'));
+        self::assertStringContainsString('+ 1234567890123', $crawler->filter('[data-label="EAN"] [data-role="other-proposal"]')->text());
+    }
+
+    public function testARequestAnotherOneWentInBeforeIsRejectedWithAThankYouReady(): void
+    {
+        $browser = $this->signedInAdmin();
+        $url = '/admin/puzzle-change-requests/' . PuzzleReportFixture::CHANGE_REQUEST_PENDING;
+        self::assertSame('', $browser->request('GET', $url)->filter('textarea[name="rejection_reason"]')->text());
+
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE puzzle SET name = 'Another name' WHERE id = :id", ['id' => PuzzleFixture::PUZZLE_500_01]);
+
+        self::assertSame(
+            'Thank you - another suggestion for this went in.',
+            $browser->request('GET', $url)->filter('textarea[name="rejection_reason"]')->text(),
+        );
+    }
+
+    public function testARequestThePlayerTookBackSaysSo(): void
+    {
+        $browser = $this->signedInAdmin();
+        $changeRequestId = $this->proposeForPuzzle1(PlayerFixture::PLAYER_WITH_STRIPE, 'Another name', '4005555011897', 750);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new WithdrawPuzzleChangeRequest($changeRequestId, PuzzleFixture::PUZZLE_500_01, PlayerFixture::PLAYER_WITH_STRIPE));
+
+        $browser->request('GET', '/admin/puzzle-change-requests/' . $changeRequestId);
+        self::assertSelectorTextContains('body', 'Closed without a review: the player took it back.');
+        self::assertSelectorNotExists('form[data-controller~="puzzle-record"]');
+
+        $browser->request('GET', '/admin/puzzles/' . PuzzleFixture::PUZZLE_500_01 . '/history');
+        self::assertSelectorTextContains('body', 'Change request taken back');
+    }
+
+    private function proposeForPuzzle1(string $playerId, string $name, string $ean, int $piecesCount): string
+    {
+        $puzzle = $this->puzzle(PuzzleFixture::PUZZLE_500_01);
+        $changeRequestId = Uuid::uuid7()->toString();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new SubmitPuzzleChangeRequest(
+            changeRequestId: $changeRequestId,
+            puzzleId: PuzzleFixture::PUZZLE_500_01,
+            reporterId: $playerId,
+            proposedName: $name,
+            proposedBrand: $puzzle->manufacturer?->id->toString(),
+            proposedPiecesCount: $piecesCount,
+            proposedEans: $puzzle->eans()->union(EanList::fromStored($ean)),
+            proposedBrandCodes: $puzzle->brandCodes(),
+            proposedPhoto: null,
+            originalAlternativeNames: $puzzle->alternativeNames(),
+            originalNameLanguage: $puzzle->nameLanguage,
+        ));
+
+        return $changeRequestId;
     }
 
     public function testApprovingSavesTheReviewersValuesForEveryField(): void

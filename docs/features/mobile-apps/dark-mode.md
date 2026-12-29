@@ -179,6 +179,41 @@ Open points:
   would stay light. The website's pull request brings it with both bundled copies. Not in it yet, decided later: the analytics
   studio, start and stop of the organisers' round stopwatch, `competitor_pages_live_results`
 
+## As built on the iPhone
+
+In every build from 1.4.0; `MSP_DARK_LOOK = NO` builds without it (`ios/Config/*.xcconfig`; `UIUserInterfaceStyle` follows from it: `Light` without the
+flag, `Automatic` with it). Without it the app does not name `appearance` and stays light everywhere, on a dark phone too. Walked on
+the simulators with iOS 26.1 and 27.2 (`DarkLookWalkTests`): launch, the first tap on every tab, a sheet, the menu, the phone changing under
+the open app, a choice on the page Appearance and a new start after it. No light frame. Not below iOS 26 or on a real phone yet.
+
+- **The website decides.** Both names are in the app from 1.4.0 on, but a page only turns dark with the site's switch `DARK_MODE` (open for everybody since 1.4.0 came out). Closed,
+  every page is silent and the app stays light, on a dark phone too. The start picture is the one exception: an iPhone draws
+  it in the look of the phone, dark on a dark phone, before our code runs.
+- **Which look:** `Look.swift` holds the rules above without any UIKit, tested on their own. `Appearance.swift` keeps one
+  `PageLook` for each screen with a page and puts the look on that screen (`overrideUserInterfaceStyle`: the page, its web view, the
+  ground around it).
+- **A screen hears about a new choice from the moment it exists** (`PageLook.init`), not from `viewDidLoad`: a tab loaded in the
+  background has no view before it is shown, and missed a choice made meanwhile.
+- **The bars, alerts, menus and the keyboard** follow the window, and the window wears the look of the page in front of the tab in front.
+  A sheet's stack gets the look of its own page, because it would otherwise take the window's.
+- **The wait** before a silent page counts as light is 1.5 s after it has rendered (`PageLook.wait`), a guess until it is measured in
+  our own shell.
+- **The ground a page is awaited on** is the palette's page colour instead of the system's white or black (`paintGround`).
+- **The web view is clear only until its page is there** (`pageCoversGround`), and its scroll view never gets a colour of ours: with one,
+  a grey page such as Settings had white strips above and below, under the glass bars.
+- **Pictures drawn in code** from the palette are drawn once for each look (`LookPicture`), registered with their scale: without it
+  they come back three times as big and always light.
+- **The tab bar's icons** are one image for each look, exchanged through the tab's `UITabBarItem` when the bars change
+  (`refreshImages`): the glass bar shows an image that holds both looks always in its light one.
+- **Never load a screen's view early** (`paintGround`): a sheet's page gets its web view before it is presented, and `viewDidLoad`
+  decides whether it is a sheet and gets the close button.
+- **The marker and the plate of the tab bar get plain colours**, set anew when the bars change (`TabBarContrast.wear`). With a colour that
+  follows the look by itself the glass laid the system's grey over the marker: #684E67 instead of #472A3B, on 27.2 always, on
+  26.1 from the launch to the first tap; in the light the same.
+- **The logo** has a second picture, `public/img/speedpuzzling-logo-dark.svg`: the same drawing over one pale edge `#dfe5f2`. The bar, the
+  start picture and the moving loading logo come from it (`tools/store-assets/icon/build_dark_logo.py`). In the bar the picture keeps
+  its outer size, so nothing moves when the look changes; the start picture's drawing is as large as the light one.
+
 ## What the trial showed
 
 Two throwaway apps with one web view and a page that reports `prefers-color-scheme`, 2026-12-27: iOS 26.1 and 27.2 (simulators), Android 16
@@ -199,6 +234,49 @@ with WebView 133 (emulator), each on a light and on a dark phone. Not tried: our
   one web view can be light while the activity is dark.
 - **Android:** `UiModeManager.setApplicationNightMode` (12+) changes the app's configuration, not the page, as long as the theme stays light.
   That is the way to tell the start picture in advance; the picture itself was not looked at.
+
+## As built on Android
+
+In every build from 1.4.0; `-Pmsp.darkLook=false` builds without it. Without it the app does not name `appearance` and stays light, on a dark phone too. Walked on
+an emulator with Android 16: launch, all tabs, sheets, search, menu, a question, the phone changing under the open app, a choice on the page Appearance and a new start right after it; no light frame
+in a recording of the cold start and the first tap on every tab. Not on an older Android or a real phone yet.
+
+- **The website decides.** Both names are in the app from 1.4.0 on, but a page only turns dark with the site's switch `DARK_MODE` (open for everybody since 1.4.0 came out). Closed,
+  every page is silent and the app stays light, on a dark phone too. The start picture is the one exception: the
+  phone draws it before our code runs. Android 12+ is told to draw it light (`AppLook.start`), except at the very first start; older ones
+  follow the phone.
+- **Which look:** `Look.kt` holds the rules above, tested on their own; the same cases as the iPhone's. `AppLook.kt` keeps one `PageLook`
+  for each screen with a page, and the whole app wears the look of the page in front of the tab in front.
+- **How it is worn:** the activity is never made anew, so the dark values (`MspDarkLook`) are laid over its theme, and what is already on
+  the screen is painted again: the signs of the system bars, the tab bar, the top bar, the menu. A screen, sheet, dialog or menu made
+  later takes the theme as it is then. Colours are read from the activity's theme (`Palette.host`): Material wraps some views
+  in a copy of the theme that stays as it was.
+  What Material and Hotwire draw black by themselves is coloured by us in the dark: ← and ✕ (`AppLook.paintWayOut`), a word in the top
+  bar such as "Sign in" (`Palette.barWords`).
+- **Android's own windows** - a page's date, date with time and choice list - and our long-press menu do not know Material's or our
+  names; they take Android's (`android:textColorPrimary`, `android:colorBackgroundFloating`, `android:alertDialogTheme`…), so `MspDarkLook`
+  sets those too. The "Inverse" ones stay: they are the words on coral, always white. The windows of a date and of a time are laid over with
+  themes of Android's own, so each has its line (`android:datePickerDialogTheme`, `android:timePickerDialogTheme`), and the clock's face
+  is a fixed light grey in Android's light style (`android:timePickerStyle`): in 1.4.0 its numbers were light on light. `PaletteTest` lists every
+  window of Android's a page can open, with its words and its ground. A new kind of window: look at it in both looks once, then add its line there.
+- **The same windows in the light look** (1.4.1): `MspTheme` names their themes too. Without them the chosen line of a list had
+  Android's green dot, and the buttons "Clear", "Cancel", "Set" were written in the brand coral, 2.8:1 on white. Now the dot is the
+  brand coral as in the dark, the buttons are `mspCoralWords` (5.1:1). The chosen day's circle, the head of the window and the clock's hand
+  stay brand coral with white on them. Android has one colour for the circle and for today's number, so today stays brand coral too.
+- **The choice is the phone's, not the page's** (`Look.newest`): a page heard before the newest choice, in another tab or below in a
+  stack, goes by the newest. The site keeps it in a cookie, which Android writes to the disk only now and then, so the app asks for it
+  at once (`AppLook.remember`): without that, an app closed within seconds of the choice started with the old one.
+- **While a question is open** (`confirm()`), the page stands still: when the phone changes then, the bars turn at once and the page
+  after the answer.
+- **The page** is told by `webView.dispatchConfigurationChanged` after the theme changed (`AppLook.tell`).
+- **The wait** before a silent page counts as light is 1.5 s after it has rendered (`PageLook.WAIT_MS`), a guess until it is measured in
+  our own shell.
+- **The logo** has a second picture, `public/img/speedpuzzling-logo-dark.svg`: the same drawing over one pale edge `#dfe5f2`
+  (`tools/store-assets/icon/build_dark_logo.py`). The bar and the loading logo pick theirs by the app's look (`bar_logo_dark`,
+  `loading_sweep_dark`).
+- **The start picture** is drawn before our code runs. Its dark ground and logo lie in `src/darkLook/res` with the `-night` ending and are
+  only in a build with the flag. Android 12+ is told the choice in advance (`setApplicationNightMode`), older ones follow the phone.
+- **An empty page** (EmptyPage) counts the dark ground as empty too, but not black: that is a video before its first picture.
 
 ## Checklist for 1.4.0
 

@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\CollectionOverviewWithCount;
 use SpeedPuzzling\Web\Services\CollectionAccess;
+use SpeedPuzzling\Web\Services\SecretPuzzlesOnLists;
 use SpeedPuzzling\Web\Value\CollectionColor;
 use SpeedPuzzling\Web\Value\CollectionIcon;
 use SpeedPuzzling\Web\Value\CollectionOrder;
@@ -20,15 +21,17 @@ readonly final class GetPlayerCollectionsWithCounts
     public function __construct(
         private Connection $database,
         private CollectionAccess $collectionAccess,
+        private SecretPuzzlesOnLists $secretPuzzlesOnLists,
     ) {
     }
 
     public function countSystemCollection(string $playerId): int
     {
+        $shown = $this->secretPuzzlesOnLists->sqlInCollections('collection_item', $playerId);
         $systemCountQuery = <<<SQL
 SELECT COUNT(*) as item_count
 FROM collection_item
-WHERE player_id = :playerId AND collection_id IS NULL
+WHERE player_id = :playerId AND collection_id IS NULL{$shown}
 SQL;
 
         $systemCountResult = $this->database
@@ -91,6 +94,7 @@ SQL;
     {
         // The number on the card is what the collection's page lists - never the finished ones (OpenCollectionItem)
         $open = OpenCollectionItem::condition('ci');
+        $shown = $this->secretPuzzlesOnLists->sqlInCollections('ci', $playerId);
 
         $order = CollectionOrder::sql('c', 'owner');
         $beforeMain = CollectionOrder::sqlBeforeMain('c', 'owner');
@@ -115,7 +119,7 @@ LEFT JOIN organization o ON o.id = c.organization_id
 LEFT JOIN (
     SELECT ci.collection_id, COUNT(*) as item_count
     FROM collection_item ci
-    WHERE ci.player_id = :playerId AND {$open}
+    WHERE ci.player_id = :playerId AND {$open}{$shown}
     GROUP BY ci.collection_id
 ) ci_counts ON c.id = ci_counts.collection_id
 WHERE c.player_id = :playerId {$visibilityCondition}

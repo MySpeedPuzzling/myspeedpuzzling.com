@@ -48,3 +48,13 @@
     color: $text-soft;
     font-size: .8125rem;
 }
+
+.status-line--small {
+    color: $text-soft;
+    font-size: .8125rem;
+
+    .status-line-note {
+        display: inline;
+        font-size: inherit;
+    }
+}

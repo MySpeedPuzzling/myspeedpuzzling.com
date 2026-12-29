@@ -1,0 +1,4 @@
+{# Some rows of a collection on their own (Controller\CollectionListRowsController), with the lines behind their ⋯ #}
+{% set menus = puzzle_row_menus() %}
+{{ include('collections/_rows.html.twig') }}
+{{ include('puzzle/_row_menus.html.twig', {menus: menus}, with_context = false) }}

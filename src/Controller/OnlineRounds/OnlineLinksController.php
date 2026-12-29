@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
 use SpeedPuzzling\Web\Results\OnlineLinkRow;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinLinks;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineLinkUrl;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimingRounds;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoor;
@@ -35,9 +36,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * The personal links of an online event (docs/features/online-competitions/README.md §5.4, contract §5 `online_links`):
  * its rounds with where each stands and the one thing to do there (OnlineTimingRounds), and one row per participant who
  * is going - name, linked profile, the link with a copy button, its QR code (the QR sheet of just that card), "New link"
- * (online_link_regenerate) - plus the CSV and the printable QR sheet of everybody. No QR is drawn here: the page stays
- * light for hundreds of participants (one statement for the rows, URLs built in PHP). **A reader only** - opening it
- * never gives a link: people get theirs when online timing is turned on and when the organiser adds them (participants
+ * (online_link_regenerate) - plus the CSV and the printable QR sheet of everybody. The join link's card is the Overview's
+ * (OnlineJoinLinks, one QR code); no personal link's QR is drawn: the page stays light for hundreds of participants (one
+ * statement for the rows, URLs built in PHP). **A reader only** - opening it never gives a link: people get theirs when online timing is turned on and when the organiser adds them (participants
  * sheet, import - OnlinePersonalLinks); anybody going still without one (e.g. a new person typed in at the results desk)
  * is counted, with "Create the missing links" (online_links_generate, POST) next to it. The partners of a join-link
  * pair/team compete on their captain's link and lack nothing. Organisers (ONLINE_ROUNDS_MANAGE). The links are secrets:
@@ -58,6 +59,7 @@ final class OnlineLinksController extends AbstractController
         private readonly OnlineAdvancePermissionRepository $advancePermissionRepository,
         private readonly CompetitionParticipantRoundRepository $participantRoundRepository,
         private readonly VenueDoor $venueDoor,
+        private readonly OnlineJoinLinks $onlineJoinLinks,
         private readonly OnlineStageSettingsRepository $stageSettingsRepository,
     ) {
     }
@@ -104,11 +106,14 @@ final class OnlineLinksController extends AbstractController
         $response = $this->render('online_rounds/links.html.twig', [
             'venue' => $venue,
             'competition' => $competition,
-            // The event's join link is turned on and off in the settings of any of its online rounds
+            // Its card's "Online timing settings": which rounds the join link offers and until when
             'join_link_round' => $onlineRoundIds[0] ?? null,
-            'joined_count' => $usesOnlineTiming && $competition->onlineJoinToken !== null ? $this->countOnlineJoiners->of($competitionId) : 0,
-            // The venue's door rules the join link too (`online_rounds.join_link.<note>`)
-            'join_link_door_note' => $venue !== null && $competition->onlineJoinToken !== null ? $this->venueDoor->joinLinkNote($competition) : null,
+            'join_link' => $usesOnlineTiming ? $this->onlineJoinLinks->of(
+                $competition->onlineJoinToken,
+                joined: $competition->onlineJoinToken !== null ? $this->countOnlineJoiners->of($competitionId) : 0,
+                // The venue's door rules the join link too (`online_rounds.join_link.<note>`)
+                doorNote: $venue !== null && $competition->onlineJoinToken !== null ? $this->venueDoor->joinLinkNote($competition) : null,
+            ) : null,
             'event_is_online' => $isOnline,
             'rounds' => $isOnline ? $this->onlineTimingRounds->of($competition, $onlineRoundIds) : [],
             'uses_online_timing' => $usesOnlineTiming,

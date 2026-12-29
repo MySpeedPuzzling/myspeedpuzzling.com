@@ -16,7 +16,7 @@
     --compete-finish-bg: #d63c42;
     --compete-finish-shadow: rgba(214, 60, 66, 0.35);
     --compete-go: #0f7a55;
-    --compete-ok: #0f7a55;
+    --compete-ok: var(--compete-go);
     --compete-ok-bg: #e3f6ee;
     --compete-warn: #8a5300;
     --compete-warn-bg: #fff4e5;
@@ -26,6 +26,8 @@
     --compete-info-bg: #eaf3ff;
     --compete-focus: #4e54c8;
     --compete-preview: #4e54c8;
+    --compete-pill: #11151d;
+    --compete-on-pill: #fff;
 
     display: flex;
     flex-direction: column;
@@ -121,11 +123,12 @@ html:has(.compete) body {
         --compete-text: #eef1f6;
         --compete-muted: #b4bccb;
         --compete-border: #2f3849;
+        --compete-pill: var(--compete-border);
         --compete-accent: #ff7a7b;
         --compete-finish-bg: #c9353b;
         --compete-finish-shadow: rgba(0, 0, 0, 0.5);
         --compete-go: #4ade9b;
-        --compete-ok: #4ade9b;
+        --compete-ok: var(--compete-go);
         --compete-ok-bg: #12301f;
         --compete-warn: #ffc06b;
         --compete-warn-bg: #33250f;
@@ -134,7 +137,6 @@ html:has(.compete) body {
         --compete-info: #8cc4ff;
         --compete-info-bg: #13253d;
         --compete-focus: #a5a9ff;
-        --compete-preview: #4e54c8;
         // The fields' ring and red edge (components/_field.scss) on a dark ground
         --field-ink: var(--compete-text);
         --field-error: var(--compete-bad);
@@ -264,7 +266,9 @@ html:has(.compete) body {
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    padding: 0.5rem 1rem;
+    // A phone on its side: the bar's colour goes to both edges, its words stay clear of the notch
+    margin-inline: calc(-1 * env(safe-area-inset-left)) calc(-1 * env(safe-area-inset-right));
+    padding: 0.5rem calc(1rem + env(safe-area-inset-right)) 0.5rem calc(1rem + env(safe-area-inset-left));
     border-bottom: 1px solid var(--compete-border);
     background: var(--compete-surface);
     font-size: 0.875rem;
@@ -330,8 +334,26 @@ html:has(.compete) body {
     white-space: nowrap;
 }
 
-.compete-status-item:empty {
+.compete-status-item:empty,
+.compete-status-item[hidden],
+.compete-status-pending__short {
     display: none;
+}
+
+// Seen by nobody, read by a screen reader
+@media (max-width: 30rem) {
+    .compete-status-pending__short {
+        display: inline;
+    }
+
+    .compete-status-pending__words {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
 }
 
 .compete:not([data-camera='live']) .compete-status-camera,
@@ -366,13 +388,128 @@ html:has(.compete) body {
     color: var(--compete-warn);
 }
 
+// From the countdown on the head keeps the height of its fullest form (the name, the status, the video): "3 photos to send" or
+// "Video on" coming and going never moves Finished. A banner takes no height either: it hangs over the head, so Finished neither moves nor leaves the first
+// screen when one comes ("Tap here once" after a reload in the middle of a run) and the clock and the hosts' row stay free.
+// One at a time - what needs a tap first, then the connection
+.compete:is([data-screen='countdown'], [data-screen='running']) {
+    --compete-head: 4.15rem;
+
+    position: relative;
+
+    .compete-banners {
+        position: absolute;
+        z-index: 6;
+        top: env(safe-area-inset-top);
+        right: 0;
+        left: 0;
+    }
+
+    .compete-bar {
+        height: var(--compete-head);
+    }
+
+    .compete-bar-side {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+
+        > .compete-bar-person,
+        > .compete-status {
+            grid-column: 1 / -1;
+            justify-self: end;
+        }
+    }
+
+    .compete-status {
+        flex-wrap: nowrap;
+    }
+
+    .compete-status-item:not(.compete-status-pending) {
+        flex: none;
+    }
+
+    // The status in one line (the photos to send are cut first), the video's under it with its "Try again"
+    .compete-video-status {
+        grid-column: 2;
+    }
+
+    .compete-video-retry {
+        grid-column: 3;
+        margin-inline-start: 0.25rem;
+        line-height: 1.3;
+    }
+
+    // As high as the head: nothing of it looks out from under a banner
+    .compete-banner {
+        align-content: center;
+        min-height: var(--compete-head);
+    }
+
+    .compete-banners:has(> .compete-banner--wake:not([hidden])) > .compete-banner:not(.compete-banner--wake),
+    .compete-banners:has(> .compete-banner--camera:not([hidden])) > .compete-banner--offline,
+    .compete-banners > .compete-banner--offline:not([hidden]) ~ .compete-banner--offline {
+        display: none;
+    }
+}
+
 // "Tap here once" after a reload - something to do, so it reads as a button
 .compete-banner--wake {
     padding: 0.85rem 1rem;
     background: var(--compete-warn-bg);
     color: var(--compete-warn);
     font-weight: 700;
+    text-wrap: balance;
     cursor: pointer;
+}
+
+// Over the page's head: one line, on the narrowest phones two. The long sentences are smaller there
+@media (max-width: 24rem) {
+    .compete:is([data-screen='countdown'], [data-screen='running']) .compete-banner--wake {
+        padding-inline: 0.5rem;
+        font-size: 0.9375rem;
+    }
+}
+
+@media (max-width: 61.99rem) {
+    .compete:is([data-screen='countdown'], [data-screen='running']) .compete-banner--offline {
+        padding: 0.375rem 0.75rem;
+        font-size: 0.8125rem;
+        line-height: 1.3;
+        text-wrap: balance;
+    }
+}
+
+@media (max-width: 22rem) {
+    .compete:is([data-screen='countdown'], [data-screen='running']) .compete-banner--offline {
+        padding-block: 0.25rem;
+        font-size: 0.75rem;
+    }
+}
+
+@media (orientation: landscape) and (max-height: 34rem) {
+    .compete:is([data-screen='countdown'], [data-screen='running']) {
+        --compete-head: 3.75rem;
+    }
+
+    .compete:is([data-screen='countdown'], [data-screen='running']) .compete-banner--camera {
+        padding-block: 0.5rem;
+        font-size: 1rem;
+        line-height: 1.3;
+    }
+}
+
+// Before GO it says more ("so you hear the start"): the lines closer, so it still ends with the head
+@media (max-width: 61.99rem) {
+    .compete[data-screen='countdown'] .compete-banner--wake {
+        padding-block: 0.25rem;
+        line-height: 1.3;
+    }
+}
+
+@media (max-width: 22rem) {
+    .compete[data-screen='countdown'] .compete-banner--wake {
+        font-size: 0.8125rem;
+    }
 }
 
 // Tapped: nothing is asked any more, its place stays until the finger is up (compete_flow.js TapHold)
@@ -863,20 +1000,38 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     }
 }
 
+// One open at a time (ready_todos.js): rows with a line between them, the open one's words and buttons under its label.
+// The number counts what is shown; a row that is done, and the lobby's few, go without
 .compete-todos {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
     margin: 0;
     padding: 0;
     list-style: none;
+    counter-reset: compete-todo;
+}
+
+// The lobby may have nothing here but a failed check under it: no empty gap above that
+.compete-todos:not(:has(> .compete-todo:not([hidden]))) {
+    display: none;
 }
 
 .compete-todo {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.65rem;
+    gap: 0 0.65rem;
     min-height: 2.75rem;
+    padding: 0.375rem 0;
+    counter-increment: compete-todo;
+
+    &[hidden] {
+        display: none;
+    }
+
+    &:not([hidden]) ~ &:not([hidden]) {
+        border-top: 1px solid var(--compete-border);
+    }
 
     &__mark {
         display: inline-flex;
@@ -905,17 +1060,135 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
         font-weight: 600;
     }
 
+    &:not([data-level='ok']) &__label::before {
+        content: counter(compete-todo) '. ';
+    }
+
+    &__tag {
+        color: var(--compete-muted);
+        font-size: 0.875rem;
+        font-weight: 400;
+        white-space: nowrap;
+    }
+
+    // The whole line opens the question
+    &__open {
+        display: flex;
+        flex: 1 1 0;
+        align-items: center;
+        min-width: 0;
+        min-height: 2.75rem;
+        // A name of two lines keeps its distance from the words under it
+        padding: 0.5rem 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-align: start;
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    &__label {
+        flex-basis: 0;
+    }
+
+    // Switch camera, Play again, New photo, Change
+    &__quiet {
+        flex: 0 0 auto;
+        min-height: 2.75rem;
+        padding: 0 0 0 0.25rem;
+        border: 0;
+        background: none;
+        color: var(--compete-text);
+        font: inherit;
+        font-size: 0.875rem;
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    // Under the label (the mark's width and the gap)
+    &__body {
+        flex: 0 0 100%;
+        padding: 0 0 0.625rem 2.15rem;
+        color: var(--compete-muted);
+        font-size: 0.9375rem;
+
+        p {
+            margin: 0 0 0.625rem;
+        }
+
+        .btn {
+            min-height: 2.75rem;
+            border-radius: 999px;
+        }
+    }
+
+    &__playing[hidden] {
+        display: none;
+    }
+
+    &__playing {
+        display: flex;
+        align-items: center;
+        min-height: 2.75rem;
+    }
+
+    &__wave {
+        display: inline-flex;
+        gap: 3px;
+        align-items: flex-end;
+        height: 1.125rem;
+        margin-inline-end: 0.5rem;
+
+        i {
+            width: 4px;
+            height: 100%;
+            border-radius: 2px;
+            background: var(--compete-ok);
+            transform-origin: bottom;
+            // The line stands only while the test sound plays (`hidden` before and after): nothing moves then
+            animation: compete-todo-wave 0.7s infinite alternate;
+
+            &:nth-child(2) {
+                animation-delay: 0.2s;
+            }
+
+            &:nth-child(3) {
+                animation-delay: 0.4s;
+            }
+        }
+    }
+
+    &__problem {
+        color: var(--compete-bad);
+    }
+
+    // Buttons side by side while they fit
+    &__buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    // The detection's row (_detection_check.html.twig): its words with a line under them, its button beside them
+    &__words {
+        display: flex;
+        flex: 1 1 8rem;
+        flex-direction: column;
+        min-width: 0;
+    }
+
     &__action {
         flex: 0 0 auto;
         min-height: 2.75rem;
         border-radius: 999px;
-    }
-
-    &__body {
-        display: flex;
-        flex: 1 1 auto;
-        flex-direction: column;
-        min-width: 0;
     }
 
     &__detail {
@@ -925,6 +1198,49 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
 
     &[data-level='warn']:not([data-code='loading']) &__detail {
         color: var(--compete-warn);
+    }
+}
+
+// The Android app's touch size (Material: 48 dp), 44 px everywhere else
+.platform-android {
+    .compete-cant-hear,
+    .compete-hosts__help,
+    .compete-hosts__switch,
+    .compete-hosts__cant-hear,
+    .compete-todo__open,
+    .compete-todo__quiet,
+    .compete-todo__action,
+    .compete-todo__body .btn,
+    .compete-hear .btn {
+        min-height: 3rem;
+    }
+}
+
+@keyframes compete-todo-wave {
+    from {
+        transform: scaleY(0.25);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .compete-todo__wave i {
+        animation: none;
+    }
+}
+
+// The lobby has one or two of them: no numbers
+.compete-lobby-setup .compete-todo__label::before {
+    content: none !important;
+}
+
+// What to try when nothing is heard (_hearing_help.html.twig)
+.compete-hearing-help {
+    margin: 0 0 0.75rem;
+    padding-inline-start: 1.1rem;
+    color: var(--compete-text);
+
+    li {
+        margin: 0.25rem 0;
     }
 }
 
@@ -1003,15 +1319,14 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     width: 100%;
     max-width: 34rem;
 
-    .compete-ready-sum__line,
-    .compete-todo[data-level='ok'] {
+    .compete-ready-sum__line {
         display: none;
     }
 }
 
-.compete:not([data-camera-mode='none']) .compete-lobby-setup:not([hidden]):has(.compete-todo:not([data-level='ok'])),
-.compete-lobby-setup:not([hidden]):has(.compete-check:not([data-camera-only]):is(#{$compete-fails})),
-.compete:not([data-camera-mode='none']) .compete-lobby-setup:not([hidden]):has(.compete-check[data-camera-only]:is(#{$compete-fails})) {
+.compete-lobby-setup:not([hidden]):has(.compete-todo:not([hidden])),
+.compete-lobby-setup:not([hidden]):has([data-compete-show='lobbyChecks']:not([hidden]) .compete-check:not([data-camera-only]):is(#{$compete-fails})),
+.compete:not([data-camera-mode='none']) .compete-lobby-setup:not([hidden]):has([data-compete-show='lobbyChecks']:not([hidden]) .compete-check[data-camera-only]:is(#{$compete-fails})) {
     display: block;
 }
 
@@ -1170,9 +1485,23 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     line-height: 1;
 }
 
+// "Get ready" is over at GO - its place stays
+.compete[data-go='1'] .compete-screen--countdown .compete-clock-caption {
+    visibility: hidden;
+}
+
 .compete[data-go='1'] .compete-countdown {
+    // One word in one line: of the room beside a camera, and as wide as the language needs
+    --compete-go-size: calc(34vw * var(--compete-go-words, 1));
+
     color: var(--compete-go);
-    font-size: min(34vw, 40vh);
+    font-size: min(var(--compete-go-size), 40vh);
+    white-space: nowrap;
+}
+
+// "スタート！": five full-width letters
+.compete:lang(ja) {
+    --compete-go-words: 0.48;
 }
 
 // ---- the Finished button: big, hit without looking; the moment is the touch itself
@@ -1370,34 +1699,105 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
 // The puzzle at GO: the card shared with the watch page
 @import 'round-puzzle-card';
 
-// With the row above it the running screen gives back what the row takes (~3.5rem): tighter padding and gaps - and on a
+// With a row above it (the puzzle's, the hosts') the running screen gives back what the row takes (~3.5rem): tighter padding and gaps - and on a
 // phone held upright a slightly smaller camera preview (the photos are taken from the camera, not from the preview), clock
 // and Finished button (still ≥ 7.5rem high), so Finished stays whole on a 360 x 640 screen with the camera and a banner
-.compete[data-puzzle='1'] .compete-screen--running {
+.compete:is([data-puzzle='1'], :has(.compete-hosts--running)) .compete-screen--running {
     gap: 0.5rem;
     padding-top: 0.625rem;
     padding-bottom: 1rem;
 }
 
 @media (orientation: portrait) and (max-width: 61.99rem) {
-    .compete[data-puzzle='1'][data-screen='running'] .compete-camera {
+    .compete:is([data-puzzle='1'], :has(.compete-hosts--running))[data-screen='running'] .compete-camera {
         max-height: 24vh;
     }
 
-    .compete[data-puzzle='1'] .compete-screen--running .compete-clock {
+    .compete:is([data-puzzle='1'], :has(.compete-hosts--running)) .compete-screen--running .compete-clock {
         font-size: min(14vw, 20vh);
     }
 
-    .compete[data-puzzle='1'][data-clock='short'] .compete-screen--running .compete-clock {
+    .compete:is([data-puzzle='1'], :has(.compete-hosts--running))[data-clock='short'] .compete-screen--running .compete-clock {
         font-size: min(25vw, 24vh);
     }
 
-    .compete[data-puzzle='1'] .compete-screen--running .compete-finish {
+    .compete:is([data-puzzle='1'], :has(.compete-hosts--running)) .compete-screen--running .compete-finish {
         min-height: max(7.5rem, 21vh);
         margin-top: 0.25rem;
     }
 }
 
+// A very short phone (320 x 460, 360 x 560 under the browser's own bars): Finished stays whole on the first screen
+@media (orientation: portrait) and (max-width: 61.99rem) and (max-height: 33.99rem) {
+    .compete:is([data-puzzle='1'], :has(.compete-hosts--running)) .compete-screen--running {
+        gap: 0.25rem;
+
+        .compete-finish {
+            min-height: 5.5rem;
+            margin-top: 0;
+        }
+    }
+
+    .compete:is([data-puzzle='1'], :has(.compete-hosts--running))[data-clock='short'] .compete-screen--running .compete-clock {
+        font-size: min(20vw, 24vh);
+    }
+}
+
+// With the hosts' row as well the picture gives way, never the button: what is left of the screen's height once everything
+// under the picture has its place
+@media (orientation: portrait) and (max-width: 61.99rem) {
+    .compete:is([data-screen='countdown'], [data-screen='running']):has(.compete-hosts--running) .compete-camera {
+        max-height: clamp(3.5rem, 100dvh - var(--compete-under-camera, 29rem) - env(safe-area-inset-top) - env(safe-area-inset-bottom), 24vh);
+    }
+}
+
+@media (orientation: portrait) and (max-width: 61.99rem) and (max-height: 33.99rem) {
+    .compete:is([data-screen='countdown'], [data-screen='running']) {
+        --compete-under-camera: 24rem;
+    }
+}
+
+// The countdown above it all the same: what stands over the number has the places it keeps while puzzling, the number takes
+// what is left of the first screen. Whatever follows ("Use a second device") begins under it: nothing to tap
+// stands where Finished comes at GO
+.compete:has(.compete-hosts--countdown) .compete-screen--countdown {
+    gap: 0.5rem;
+    min-height: calc(100dvh - var(--compete-head) - var(--compete-camera-height, 0px) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    padding-top: 0.625rem;
+    padding-bottom: 1rem;
+}
+
+// The camera's picture above it, as high as its rules above and below let it be (beside it on a phone held sideways and on
+// wide screens)
+@media (max-width: 61.99rem) and (min-height: 34.01rem), (orientation: portrait) and (max-width: 61.99rem) {
+    .compete[data-screen='countdown']:has(.compete-camera:not([hidden])) {
+        --compete-camera-height: min(56.25vw, 28vh);
+    }
+}
+
+@media (orientation: portrait) and (max-width: 61.99rem) {
+    .compete[data-screen='countdown']:has(.compete-camera:not([hidden])) {
+        --compete-camera-height: min(56.25vw, clamp(3.5rem, 100dvh - var(--compete-under-camera, 29rem) - env(safe-area-inset-top) - env(safe-area-inset-bottom), 24vh));
+    }
+
+    .compete[data-screen='countdown'][data-device-mode='camera']:has(.compete-camera:not([hidden])) {
+        --compete-camera-height: min(56.25vw, 45vh);
+    }
+
+    .compete:has(.compete-hosts--countdown) .compete-screen--countdown .compete-countdown {
+        font-size: min(60vw, 26vh);
+    }
+
+    .compete[data-go='1']:has(.compete-hosts--countdown) .compete-screen--countdown .compete-countdown {
+        font-size: min(var(--compete-go-size), 26vh);
+    }
+}
+
+@media (orientation: portrait) and (max-width: 61.99rem) and (max-height: 33.99rem) {
+    .compete:has(.compete-hosts--countdown) .compete-screen--countdown {
+        gap: 0.25rem;
+    }
+}
 
 // ---- landscape phones (the set-up asks for landscape): camera and screen side by side
 
@@ -1440,11 +1840,96 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     }
 
     .compete[data-go='1'] .compete-countdown {
-        font-size: min(22vw, 44vh);
+        --compete-go-size: calc(22vw * var(--compete-go-words, 1));
+
+        font-size: min(var(--compete-go-size), 44vh);
     }
 
     .compete-finish {
         min-height: max(6rem, 32vh);
+    }
+
+    // With the puzzle's row above the clock both give way: Finished stays whole on the first screen
+    .compete:is([data-puzzle='1'], :has(.compete-hosts--running)):not([data-detected='1']):not([data-finish='small']) .compete-screen--running {
+        gap: 0.25rem 0.75rem;
+        padding-top: 0.5rem;
+
+        .compete-clock {
+            font-size: min(8.5vw, 20vh);
+        }
+
+        .compete-finish {
+            min-height: max(5rem, 26vh);
+            margin-top: 0;
+        }
+
+        .compete-finish-label {
+            font-size: min(3.75rem, 12vh);
+            line-height: 1.2;
+        }
+    }
+
+    .compete:has(.compete-hosts--countdown):not([data-detected='1']):not([data-finish='small']) .compete-screen--countdown {
+        gap: 0.25rem 0.75rem;
+        padding-top: 0.5rem;
+    }
+
+    .compete:has(.compete-hosts--countdown) .compete-screen--countdown .compete-countdown {
+        font-size: min(40vw, 34vh);
+    }
+
+    .compete[data-go='1']:has(.compete-hosts--countdown) .compete-screen--countdown .compete-countdown {
+        font-size: min(var(--compete-go-size), 34vh);
+    }
+
+    // And with the hosts' row: the time left beside the clock (under it when both have no room in one line)
+    .compete .compete-screen--running:has(.compete-hosts--running) {
+        flex-flow: row wrap;
+        align-content: flex-start;
+        align-items: baseline;
+        justify-content: center;
+
+        > :not(.compete-clock, .compete-clock-caption, .compete-not-finished) {
+            flex-basis: 100%;
+        }
+    }
+
+    // Their line is as high as the clock in every state, whatever stands beside it: "Time is up" moves nothing
+    .compete:not([data-detected='1']):not([data-finish='small']) .compete-screen--running:has(.compete-hosts--running) .compete-clock-caption {
+        line-height: 1;
+        margin-block: -0.25rem;
+    }
+
+    .compete[data-clock='long']:not([data-detected='1']):not([data-finish='small']) .compete-screen--running:has(.compete-hosts--running) {
+        .compete-clock {
+            font-size: min(6vw, 20vh);
+        }
+
+        .compete-clock-caption {
+            font-size: 1rem;
+        }
+    }
+
+    // The extra time's longer line stands beside the clock too, in two short lines
+    .compete[data-extra='on']:not([data-detected='1']):not([data-finish='small']) .compete-screen--running:has(.compete-hosts--running) .compete-clock-caption {
+        flex: 1 1 0;
+        align-self: center;
+        min-width: 0;
+        font-size: 0.875rem;
+        line-height: 1.2;
+        text-align: start;
+        white-space: normal;
+    }
+
+    // The narrowest: still two lines beside a long clock
+    @media (max-width: 40rem) {
+        .compete[data-clock='long'][data-extra='on']:not([data-detected='1']):not([data-finish='small']) .compete-screen--running:has(.compete-hosts--running) {
+            column-gap: 0.5rem;
+
+            .compete-clock-caption {
+                font-size: 0.75rem;
+            }
+        }
     }
 }
 
@@ -1466,6 +1951,10 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     .compete-screens {
         flex: 1;
         min-width: 0;
+    }
+
+    .compete[data-go='1'] .compete-countdown {
+        --compete-go-size: calc(19vw * var(--compete-go-words, 1));
     }
 
     .compete-clock {
@@ -1493,22 +1982,247 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     color: var(--compete-warn);
 }
 
-// "Try again" next to "can't reach the server" - small, in the bar, never in the way of the round's buttons
+// "Try again" next to "can't reach the server" - small, in the bar, never in the way of the round's buttons. A thumb hits it
+// anywhere in the head above it
 .compete-video-retry {
+    position: relative;
     padding: 0 0.25rem;
     font-size: 0.75rem;
     color: var(--compete-warn);
     vertical-align: baseline;
+
+    &::after {
+        content: '';
+        position: absolute;
+        inset: -1.75rem -0.5rem -0.125rem;
+    }
 }
 
-// The host speaking: a pill on the camera preview, so nothing moves under a finger reaching for Finished
+// The hosts' voices in one row (_hosts_row.html.twig, hosts_voice.js): who talks, "?" and "Sound off", or the one thing to
+// say instead - every state has one height. While puzzling the row keeps its place also when it is empty: neither the clock
+// nor Finished moves when a host begins, stops or loses the connection
+.compete-hosts {
+    --compete-hosts-height: 3rem;
+
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 34rem;
+
+    &--running,
+    &--countdown {
+        min-height: var(--compete-hosts-height);
+    }
+
+    // After Done it stands between the screen and the panels, and only there
+    &--after {
+        display: none;
+        margin: 0 auto;
+        padding: 0 1rem;
+    }
+
+    [hidden] {
+        display: none;
+    }
+
+    &__pill {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        width: 100%;
+        height: var(--compete-hosts-height);
+        padding: 0 0.375rem 0 1rem;
+        border: 0;
+        border-radius: 999px;
+        background: var(--compete-pill);
+        color: var(--compete-on-pill);
+        font-size: 0.9375rem;
+        font-weight: 600;
+        text-align: start;
+
+        &--button {
+            gap: 0.5rem;
+            justify-content: center;
+            width: auto;
+            max-width: 100%;
+            padding: 0 1.25rem;
+        }
+    }
+
+    &__line {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: 0.5rem;
+        min-width: 0;
+        margin: 0;
+    }
+
+    // Two short lines on a small phone rather than a cut one
+    &__words {
+        display: -webkit-box;
+        min-width: 0;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+        line-height: 1.2;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+
+    &__dot {
+        flex: none;
+        width: 0.625rem;
+        height: 0.625rem;
+        border-radius: 50%;
+        background: #ff5a61;
+    }
+
+    &__help {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 3rem;
+        height: 100%;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--compete-on-pill);
+        font-size: 0.9375rem;
+        font-weight: 700;
+
+        // Drawn smaller than it is hit
+        > span {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.75rem;
+            height: 1.75rem;
+            border: 1.5px solid currentColor;
+            border-radius: 50%;
+            line-height: 1;
+        }
+    }
+
+    &__switch {
+        flex: none;
+        height: 100%;
+        padding: 0 0.625rem;
+        border: 0;
+        background: none;
+        color: var(--compete-on-pill);
+        font: inherit;
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+        white-space: nowrap;
+    }
+
+    &__cant-hear {
+        min-height: 2.75rem;
+        padding: 0 1rem;
+        border: 0;
+        background: none;
+        color: var(--compete-text);
+        font: inherit;
+        font-size: 0.9375rem;
+        font-weight: 500;
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    // Nothing to tap: an outlined line, two short rows in the same height
+    &__note {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        width: 100%;
+        height: var(--compete-hosts-height);
+        padding: 0 1rem;
+        border: 1px solid var(--compete-border);
+        border-radius: 999px;
+        background: var(--compete-surface);
+        color: var(--compete-text);
+        font-size: 0.8125rem;
+        line-height: 1.25;
+        text-align: start;
+
+        .compete-hosts__words {
+            display: block;
+            margin: 0;
+        }
+
+        strong,
+        span {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+
+    button:focus-visible {
+        outline: 3px solid var(--compete-focus);
+        outline-offset: -3px;
+    }
+}
+
+.compete:is([data-screen='finished'], [data-screen='timeup'], [data-screen='after']):not([data-hosts='none']) .compete-hosts--after {
+    display: flex;
+}
+
+@media (max-width: 22rem) {
+    .compete-hosts__pill:not(.compete-hosts__pill--button) {
+        padding-inline: 0.75rem 0.25rem;
+    }
+
+    .compete-hosts__switch {
+        padding-inline: 0.375rem;
+    }
+}
+
+// Nobody live, nobody to ask about: the words take the place of "?" (`Can't hear?`)
+.compete[data-hosts='not_live'] :is(.compete-hosts__help, .compete-hosts__cant-hear) {
+    display: none;
+}
+
+// A red dot while somebody talks, a speaker while nobody does
+.compete[data-hosts='talking'] .compete-hosts__speaker,
+.compete:not([data-hosts='talking']) .compete-hosts__dot {
+    display: none;
+}
+
+// "No connection" stands in the row then
+.compete:is([data-screen='countdown'], [data-screen='running'])[data-hosts='offline'] .compete-banner--offline[data-compete-show='offline'] {
+    display: none;
+}
+
+// "Can't hear?" of the second screen, beside "… is speaking" (hear_help.js)
+.compete-cant-hear {
+    display: none;
+    align-items: center;
+    min-height: 2.75rem;
+    margin-inline-start: auto;
+    padding: 0 0.875rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--compete-surface);
+    color: var(--compete-text);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    pointer-events: auto;
+}
+
+.compete[data-cant-hear='1'] .compete-cant-hear {
+    display: inline-flex;
+}
+
 .compete-voice {
-    position: absolute;
-    top: 0.5rem;
-    left: 50%;
-    z-index: 2;
     display: inline-flex;
     align-items: center;
+    min-width: 0;
     margin: 0;
     padding: 0.3rem 0.8rem;
     border-radius: 999px;
@@ -1516,7 +2230,6 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     color: #fff;
     font-size: 0.875rem;
     font-weight: 600;
-    transform: translateX(-50%);
     pointer-events: none;
 
     &[hidden] {
@@ -1528,17 +2241,143 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     }
 }
 
-// The host's stage on screen names who speaks under their tile: no pill over the person's OWN camera then - it read as if
-// their camera showed the host (2026-12-21). Only the look; without the stage the pill is as before
-.compete:has(.compete-live-stage:not([hidden]) .compete-live-stage__caption:not([hidden])) .compete-camera > .compete-voice {
-    display: none;
-}
-
 // On the second screen (no camera preview): a line under the host
 .compete-voice--line {
-    position: static;
     margin-top: 0.5rem;
-    transform: none;
+}
+
+.compete-hearing-help {
+    list-style: disc;
+
+    &__short {
+        display: none;
+    }
+}
+
+// "Can't hear the hosts?" (hear_help.js): a sheet from the bottom, a panel in the middle on a computer. While puzzling
+// at the top instead - over the picture, never over Finished
+.compete-hear {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 1070;
+    width: 100%;
+    max-width: none;
+    max-height: 88vh;
+    margin: 0;
+    padding: 1.25rem 1rem calc(1.25rem + env(safe-area-inset-bottom));
+    overflow: hidden;
+    border: 0;
+    border-radius: 1rem 1rem 0 0;
+    background: var(--compete-surface);
+    box-shadow: 0 -8px 30px rgba(17, 24, 39, 0.25);
+    color: var(--compete-text);
+
+    // Only the tips scroll: the question and the buttons under them stay in view
+    &[open] {
+        display: flex;
+        flex-direction: column;
+    }
+
+    &__text {
+        flex: 0 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    > :not(.compete-hear__text) {
+        flex: none;
+    }
+
+    &__title {
+        margin: 0 0 0.5rem;
+        color: var(--compete-text);
+        font-size: 1.25rem;
+
+        &:focus {
+            outline: none;
+        }
+    }
+
+    &__question {
+        margin: 0 0 0.5rem;
+    }
+
+    .compete-todo__buttons[hidden] {
+        display: none;
+    }
+
+    .btn {
+        min-height: 2.75rem;
+        border-radius: 999px;
+    }
+
+    &[data-place='top'] {
+        inset: 0 auto auto 0;
+        // --compete-hear-room: the room left of Finished where it stands beside the picture (hear_help.js)
+        max-width: min(26rem, var(--compete-hear-room, 100vw));
+        padding-top: calc(1rem + env(safe-area-inset-top));
+        padding-bottom: 1rem;
+        border-radius: 0 0 1rem 1rem;
+        box-shadow: 0 8px 30px rgba(17, 24, 39, 0.3);
+
+        // A few words a line and the buttons in one row: the clock under it stays in sight too
+        .compete-hearing-help {
+            margin-bottom: 0.625rem;
+            list-style: decimal;
+        }
+
+        .compete-hearing-help__long {
+            display: none;
+        }
+
+        .compete-hearing-help__short {
+            display: inline;
+        }
+
+        // Both in one row, a long label in two lines
+        > .compete-todo__buttons {
+            flex-wrap: nowrap;
+        }
+
+        .btn {
+            min-width: min-content;
+            padding-inline: 0.75rem;
+            border-radius: 1.375rem;
+            white-space: normal;
+        }
+    }
+}
+
+// A small phone on its side: its buttons stay in sight without scrolling
+@media (orientation: landscape) and (max-height: 24rem) {
+    .compete-hear[data-place='top'] {
+        padding-top: calc(0.625rem + env(safe-area-inset-top));
+        padding-bottom: 0.625rem;
+
+        .compete-hear__title {
+            margin-bottom: 0.25rem;
+            font-size: 0.9375rem;
+        }
+
+        .compete-hearing-help,
+        .btn {
+            font-size: 0.875rem;
+        }
+
+        .btn {
+            padding-inline: 0.625rem;
+        }
+    }
+}
+
+@media (min-width: 62rem) {
+    .compete-hear[data-place='sheet'] {
+        inset: 8vh auto auto 50%;
+        width: min(30rem, calc(100% - 4rem));
+        border-radius: 1rem;
+        transform: translateX(-50%);
+    }
 }
 
 // The invitation to the studio
@@ -2082,8 +2921,8 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     max-height: 62vh;
 }
 
-// Finished has to fit under the picture
-.compete[data-device-mode='camera'][data-screen='running'] .compete-camera {
+// Finished has to fit under the picture; the hosts' row stands still at GO
+.compete[data-device-mode='camera']:is([data-screen='countdown'], [data-screen='running']) .compete-camera {
     max-height: 45vh;
 }
 
@@ -2264,6 +3103,13 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
         overflow-y: auto;
     }
 
+    // The full list has the room: a long name wraps, as on the results page
+    &.is-full &__name {
+        overflow: visible;
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+
     &.is-off &__line {
         margin-bottom: 0;
     }
@@ -2296,8 +3142,8 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
         font-variant-numeric: tabular-nums;
     }
 
-    // The name keeps one line (an ellipsis when long); its tags ("You", "just now…", "Extra time") wrap onto the next
-    // line rather than being cut - a tag is never hidden behind another
+    // In the box of fixed height the name keeps one line (an ellipsis when long); its tags ("You", "just now…",
+    // "Extra time") wrap onto the next line rather than being cut - a tag is never hidden behind another
     &__who {
         display: flex;
         flex-wrap: wrap;
@@ -3521,7 +4367,7 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     box-shadow: none;
 }
 
-.compete[data-screen='waiting']:not([data-device-mode='camera']):not(:has(.compete-lobby-setup:not([hidden]) .compete-todo:not([data-level='ok']))) {
+.compete[data-screen='waiting']:not([data-device-mode='camera']):not(:has(.compete-lobby-setup:not([hidden]) .compete-todo:is([data-compete-todo='camera'], [data-compete-todo='emptyMat']):not([hidden]):not([data-level='ok']))) {
     .compete-stage {
         position: relative;
     }
@@ -3547,15 +4393,11 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
         height: 2rem;
         font-size: 1rem;
     }
-
-    .compete-voice {
-        display: none;
-    }
 }
 
 // A to-do still open (a round without the step): the big picture is the top - with its frame, as on Get ready - and only
 // a stage on air stands above it, never the calm card
-.compete[data-screen='waiting']:has(.compete-lobby-setup:not([hidden]) .compete-todo:not([data-level='ok'])) {
+.compete[data-screen='waiting']:has(.compete-lobby-setup:not([hidden]) .compete-todo:is([data-compete-todo='camera'], [data-compete-todo='emptyMat']):not([hidden]):not([data-level='ok'])) {
     .compete-lobby-top__placeholder {
         display: none;
     }
@@ -3602,7 +4444,7 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
         box-shadow: 0 1px 2px rgba(43, 52, 69, 0.06), 0 4px 14px rgba(43, 52, 69, 0.08);
     }
 
-    .compete[data-screen='waiting']:not([data-device-mode='camera']):not(:has(.compete-lobby-setup:not([hidden]) .compete-todo:not([data-level='ok']))) .compete-camera {
+    .compete[data-screen='waiting']:not([data-device-mode='camera']):not(:has(.compete-lobby-setup:not([hidden]) .compete-todo:is([data-compete-todo='camera'], [data-compete-todo='emptyMat']):not([hidden]):not([data-level='ok']))) .compete-camera {
         top: 2rem;
         right: calc(44% + 0.75rem);
         width: 22%;
@@ -3610,7 +4452,7 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     }
 
     // A to-do still open: the picture keeps its own column under the stage
-    .compete[data-screen='waiting']:has(.compete-lobby-setup:not([hidden]) .compete-todo:not([data-level='ok'])) .compete-lobby-top {
+    .compete[data-screen='waiting']:has(.compete-lobby-setup:not([hidden]) .compete-todo:is([data-compete-todo='camera'], [data-compete-todo='emptyMat']):not([hidden]):not([data-level='ok'])) .compete-lobby-top {
         flex-basis: 100%;
         padding-right: 1.25rem;
     }
@@ -4398,5 +5240,21 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
 
 // Solved in advance: the panel's own words stand where "You are not entered" would (advance_panel.js)
 .compete[data-solved-in-advance='1'] [data-compete-screen='not_entered'] {
+    display: none;
+}
+
+// The round is over and may still be solved offline: its card is what counts, nobody is thanked for a round they have not
+// solved or offered to keep its result. What the page says of this very phone's taps and pictures stays
+.compete[data-still-to-solve='1'] .compete-screen--after {
+    > .compete-title,
+    > [data-compete-show='afterVerifying'],
+    > .compete-sign-in {
+        display: none;
+    }
+}
+
+// The hosts' row only while a voice is heard, so there is always a way to silence it - and to take that back while a host is
+// live
+.compete[data-still-to-solve='1']:not([data-hosts='talking']):not([data-hosts='silenced'][data-hosts-live='1']) .compete-main > .compete-hosts--after {
     display: none;
 }

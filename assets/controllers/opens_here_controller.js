@@ -4,7 +4,7 @@ import { Controller } from '@hotwired/stimulus';
 
 /**
  * The field a long form opens at: what brought the person here asked for this one thing (puzzle/_improvement_hint.html.twig).
- * On the field's box. In a window once it stands: before that there is nothing to scroll, and it takes the focus itself.
+ * On the field's box - or on the answer at the top of a form that came back. In a window once it stands: before that there is nothing to scroll, and it takes the focus itself.
  */
 export default class extends Controller {
     connect() {

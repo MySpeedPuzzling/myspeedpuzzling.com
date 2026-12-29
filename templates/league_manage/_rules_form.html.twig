@@ -9,8 +9,9 @@
     family's choice - _edit_row.html.twig's `note`, optional: which weeks "count" counts), points_lists (strategy key =>
     {list, later}: a scoring mode with points by place - its list gets the points editor, league_points_controller.js).
 
-    Points per division (moving-divisions.md Part 2, from 2 divisions): "Same points for every division / Each division
-    has its own" (`scoring.perDivision`) over the strategies; inside each strategy's fields the league's
+    Points per division (moving-divisions.md Parts 2 and 7, from 2 divisions): "Same points for every division / Each
+    division has its own / By the place in the whole round" (`scoring.perDivision`; points_change = {stored: the saved answer,
+    played: a night is over}, optional - says that another answer counts everything again) over the strategies; inside each strategy's fields the league's
     (`data-division-scoring="same"`) and every division's (`data-division-scoring="own"`) - CSS :has() shows the ones that
     apply, without :has() all show and the switch decides what is saved.
 #}
@@ -29,7 +30,8 @@
     [data-rule-item]:not(:has(input[name$="[on]"]:checked)) [data-rule-item-params] { display: none; }
     [data-rule-family]:has([data-division-scoring-switch] input[value="own"]:checked) [data-division-scoring="same"] { display: none; }
     [data-rule-family]:not(:has([data-division-scoring-switch] input[value="own"]:checked)) [data-division-scoring="own"] { display: none; }
-    [data-rule-family]:has([data-rule-no-params] > .mng-option-label input:checked) [data-division-scoring-switch] { display: none; }
+    [data-division-scoring-switch]:has([data-stored] input:checked) [data-points-recalculated] { display: none; }
+    [data-rule-family]:has([data-rule-no-params] > .mng-option-label input:checked) :is([data-division-scoring-switch], [data-division-scoring-next]) { display: none; }
 </style>
 
 {# The form's own radio or tick without the theme's label - the card is its label #}
@@ -37,7 +39,7 @@
     <input type="{{ type }}" class="form-check-input{{ field.vars.valid ? '' : ' is-invalid' }}" id="{{ field.vars.id }}" name="{{ field.vars.full_name }}" value="{{ field.vars.value }}"{{ field.vars.checked ? ' checked' }}{{ field.vars.disabled ? ' disabled' }}>
 {%- endmacro %}
 
-{% macro single(rules, family, now, note, points_lists, season_word) %}
+{% macro single(rules, family, now, note, points_lists, season_word, points_change) %}
     {% set family_form = rules[family] %}
     {% embed 'organizer/_edit_row.html.twig' with {
         id: 'rule-' ~ family,
@@ -49,6 +51,7 @@
         note: note,
         points_lists: points_lists,
         season_word: season_word,
+        points_change: points_change|default(null),
     } only %}
         {% block panel %}
             {% import 'league_manage/_rules_form.html.twig' as rules_form %}
@@ -66,7 +69,32 @@
                 <p class="mng-panel-help">{{ ('league_manage.rules.family_help.' ~ family)|league_trans }}</p>
                 {{ form_errors(family_form.key) }}
                 {% if family_form.perDivision is defined %}
-                    <div class="mng-division-scoring" data-division-scoring-switch>{{ form_row(family_form.perDivision, {field_mark: 'none'}) }}</div>
+                    <fieldset class="mng-division-scoring" data-division-scoring-switch>
+                        <legend class="mng-division-params-title">{{ family_form.perDivision.vars.label|trans }}</legend>
+                        <div class="mng-options mng-options--list">
+                            {% for choice in family_form.perDivision %}
+                                {% set answer = choice.vars.value %}
+                                <div class="mng-option" data-division-points="{{ answer }}"{{ points_change is not null and points_change.stored == answer ? ' data-stored' }}>
+                                    <label class="mng-option-label">
+                                        {{ rules_form.tick(choice, 'radio') }}{% do choice.setRendered %}
+                                        <span>
+                                            <span class="mng-option-title">{{ choice.vars.label|trans }}</span>
+                                            <span class="mng-option-text">{{ ('league_manage.rules.division_scoring.' ~ answer ~ '_help')|trans }}</span>
+                                            {% if answer == constant('SpeedPuzzling\\Web\\FormType\\LeagueRulesFormType::WHOLE_ROUND') %}<span class="mng-option-text mt-1">{{ 'league_manage.rules.division_scoring.whole_example'|trans }}</span>{% endif %}
+                                        </span>
+                                    </label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                        {{ form_errors(family_form.perDivision) }}
+                        {% do family_form.perDivision.setRendered %}
+                        {# A league that is running: another answer than the saved one counts everything again - said before the save #}
+                        {% if points_change is not null and points_change.played %}
+                            <div class="mt-2" data-points-recalculated>{{ include('organizer/_notice.html.twig', {tone: 'attention', title: 'league_manage.rules.division_scoring.recalculated'|trans}, with_context: false) }}</div>
+                        {% endif %}
+                    </fieldset>
+                    {# Two lists of answers under each other: the second one says its question, too #}
+                    <p class="mng-division-params-title mt-3" aria-hidden="true" data-division-scoring-next>{{ title }}</p>
                 {% endif %}
                 <div class="mng-options mng-options--list">
                     {% for choice in family_form.key %}
@@ -201,7 +229,7 @@
                 {% endblock %}
             {% endembed %}
         {% endif %}
-        {% for family in single_families|filter(family => family not in rare) %}{{ _self.single(rules, family, now, notes[family] ?? null, points_lists|default({}), season_word) }}{% endfor %}
+        {% for family in single_families|filter(family => family not in rare) %}{{ _self.single(rules, family, now, notes[family] ?? null, points_lists|default({}), season_word, points_change|default(null)) }}{% endfor %}
     </ul>
     {% embed '_fold.html.twig' with {fold: {
         title: 'league_manage.rules.more'|trans,

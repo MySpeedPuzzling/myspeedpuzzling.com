@@ -125,6 +125,7 @@ enum PushCategory: string
 
             NotificationType::PuzzleChangeRequestApproved,
             NotificationType::PuzzleChangeRequestRejected,
+            NotificationType::PuzzleChangeRequestAlreadyApplied,
             NotificationType::PuzzleMergeRequestApproved,
             NotificationType::PuzzleMergeRequestRejected,
             NotificationType::ModeratorRoleGranted,

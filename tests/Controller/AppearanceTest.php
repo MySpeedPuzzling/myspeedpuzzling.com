@@ -30,13 +30,23 @@ final class AppearanceTest extends WebTestCase
 
     private const string APP = 'MySpeedPuzzling iOS/1.4.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [appearance button search top-bar]';
 
+    /** An app that can do both, as from 1.4.0, and one that is in the stores and can do neither */
+    private const string NEW_APP = 'MySpeedPuzzling iOS/1.4.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [appearance button search side-menu top-bar]';
+
+    private const string APP_BEFORE = 'MySpeedPuzzling iOS/1.3.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [button search top-bar]';
+
+    private const array SWITCHES = ['DARK_MODE'];
+
     private const string FOLLOWS_THE_DEVICE = '(prefers-color-scheme: dark)';
 
-    private null|string $previousEnv = null;
+    /** @var array<string, null|string> */
+    private array $previousEnv = [];
 
     protected function setUp(): void
     {
-        $this->previousEnv = is_string($_ENV['DARK_MODE'] ?? null) ? $_ENV['DARK_MODE'] : null;
+        foreach (self::SWITCHES as $switch) {
+            $this->previousEnv[$switch] = is_string($_ENV[$switch] ?? null) ? $_ENV[$switch] : null;
+        }
     }
 
     protected function tearDown(): void
@@ -44,16 +54,19 @@ final class AppearanceTest extends WebTestCase
         $this->restoreFeatureFlagEnv();
         parent::tearDown();
 
-        if ($this->previousEnv === null) {
-            unset($_ENV['DARK_MODE'], $_SERVER['DARK_MODE']);
-        } else {
-            $_ENV['DARK_MODE'] = $_SERVER['DARK_MODE'] = $this->previousEnv;
+        foreach ($this->previousEnv as $switch => $setting) {
+            if ($setting === null) {
+                unset($_ENV[$switch], $_SERVER[$switch]);
+            } else {
+                $_ENV[$switch] = $_SERVER[$switch] = $setting;
+            }
         }
     }
 
     public function testClosedAPageCarriesNothingWhateverWasChosen(): void
     {
-        $browser = self::createClient();
+        $browser = $this->browser('nobody');
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $browser->getCookieJar()->set(new Cookie('msp_look', 'dark'));
 
         foreach (['', self::APP] as $userAgent) {
@@ -66,10 +79,48 @@ final class AppearanceTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    /**
+     * Whoever has no part in it gets the very page they get while everything is closed: everybody but the admins as long as it
+     * is theirs alone, and an app from before 1.4.0 always - it cannot paint its bars dark
+     *
+     * @param list<string> $userAgents
+     */
+    #[TestWith(['admins', null, ['', self::NEW_APP]])]
+    #[TestWith(['admins', PlayerFixture::PLAYER_REGULAR, ['', self::NEW_APP]])]
+    #[TestWith(['admins', PlayerFixture::PLAYER_ADMIN, [self::APP_BEFORE]])]
+    #[TestWith(['everybody', null, [self::APP_BEFORE]])]
+    #[TestWith(['everybody', PlayerFixture::PLAYER_REGULAR, [self::APP_BEFORE]])]
+    public function testWhoeverHasNoPartInItGetsThePageOfBefore(string $setting, null|string $playerId, array $userAgents): void
+    {
+        $pages = ['/', '/en/faq', '/en/puzzle', '/en/puzzlers', '/en/settings', '/en/appearance', '/_error/404', '/native/en/menu', '/native/en/side-menu', '/native/en/you'];
+        $answers = ['nobody' => [], $setting => []];
+
+        foreach (['nobody', $setting] as $switch) {
+            self::ensureKernelShutdown();
+            $browser = $this->browser($switch, self::SWITCHES);
+
+            if ($playerId !== null) {
+                TestingLogin::asPlayer($browser, $playerId);
+            }
+
+            foreach ($userAgents as $userAgent) {
+                foreach ($pages as $page) {
+                    $browser->request('GET', $page, server: ['HTTP_USER_AGENT' => $userAgent]);
+                    $answer = $browser->getResponse();
+                    // Only the second it was drawn in may differ. An address that is closed answers here with the page for developers
+                    $html = $answer->getStatusCode() === 404 && $page !== '/_error/404' ? '' : preg_replace('~(name="msp-rendered-at" content=")\d+~', '$1', (string) $answer->getContent());
+                    $answers[$switch][$page . ' ' . $userAgent] = [$answer->getStatusCode(), $answer->headers->get('Cache-Control'), $answer->headers->get('Vary'), $html];
+                }
+            }
+        }
+
+        self::assertSame($answers['nobody'], $answers[$setting]);
+    }
+
     #[TestWith(['nobody', false])]
     #[TestWith(['admins', false])]
-    #[TestWith(['everybody', true])]
-    public function testThePrivacyPolicyNamesTheCookieOnceEverybodyCanChoose(string $darkMode, bool $isNamed): void
+    #[TestWith([null, true])]
+    public function testThePrivacyPolicyNamesTheCookieOnceEverybodyCanChoose(null|string $darkMode, bool $isNamed): void
     {
         $this->overrideFeatureFlagEnv('LEGAL_TEXTS_V2', true);
         $browser = $this->browser($darkMode);
@@ -152,9 +203,11 @@ final class AppearanceTest extends WebTestCase
         }
     }
 
-    public function testThePagesOfOnlineEventsAndTheAdminStayLight(): void
+    #[TestWith(['admins'])]
+    #[TestWith([null])]
+    public function testThePagesOfOnlineEventsAndTheAdminStayLight(null|string $darkMode): void
     {
-        $browser = $this->browser('everybody');
+        $browser = $this->browser($darkMode);
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $browser->getCookieJar()->set(new Cookie('msp_look', 'dark'));
 
@@ -198,12 +251,16 @@ final class AppearanceTest extends WebTestCase
         self::assertSame('', $browser->getCrawler()->filter('[data-controller="native-appearance"]')->attr('data-native-appearance-page-value'));
     }
 
-    #[TestWith([null, null])]
-    #[TestWith([PlayerFixture::PLAYER_REGULAR, null])]
-    #[TestWith([PlayerFixture::PLAYER_ADMIN, self::FOLLOWS_THE_DEVICE])]
-    public function testFirstOnlyAdminsGetIt(null|string $playerId, null|string $media): void
+    /**
+     * As the switch stands in config/services.php: everybody has it, a guest from the first page on
+     */
+    #[TestWith([null, null, self::FOLLOWS_THE_DEVICE])]
+    #[TestWith([null, PlayerFixture::PLAYER_REGULAR, self::FOLLOWS_THE_DEVICE])]
+    #[TestWith(['admins', PlayerFixture::PLAYER_REGULAR, null])]
+    #[TestWith(['admins', PlayerFixture::PLAYER_ADMIN, self::FOLLOWS_THE_DEVICE])]
+    public function testForWhomAPageTurns(null|string $setting, null|string $playerId, null|string $media): void
     {
-        $browser = $this->browser('admins');
+        $browser = $this->browser($setting);
 
         if ($playerId !== null) {
             TestingLogin::asPlayer($browser, $playerId);
@@ -258,9 +315,9 @@ final class AppearanceTest extends WebTestCase
     #[TestWith(['admins', null, false])]
     #[TestWith(['admins', PlayerFixture::PLAYER_REGULAR, false])]
     #[TestWith(['admins', PlayerFixture::PLAYER_ADMIN, true])]
-    #[TestWith(['everybody', PlayerFixture::PLAYER_REGULAR, true])]
-    #[TestWith(['everybody', null, true])]
-    public function testThePageAppearanceAndTheWaysToItAreForWhoeverMayChoose(string $darkMode, null|string $playerId, bool $isOffered): void
+    #[TestWith([null, PlayerFixture::PLAYER_REGULAR, true])]
+    #[TestWith([null, null, true])]
+    public function testThePageAppearanceAndTheWaysToItAreForWhoeverMayChoose(null|string $darkMode, null|string $playerId, bool $isOffered): void
     {
         $browser = $this->browser($darkMode);
 
@@ -350,9 +407,20 @@ final class AppearanceTest extends WebTestCase
         }
     }
 
-    private function browser(string $darkMode): KernelBrowser
+    /**
+     * @param null|string $setting null = as config/services.php has it, so a test says what is live today
+     * @param list<string> $switches
+     */
+    private function browser(null|string $setting, array $switches = ['DARK_MODE']): KernelBrowser
     {
-        $_ENV['DARK_MODE'] = $_SERVER['DARK_MODE'] = $darkMode;
+        foreach ($switches as $switch) {
+            if ($setting === null) {
+                unset($_ENV[$switch], $_SERVER[$switch]);
+            } else {
+                $_ENV[$switch] = $_SERVER[$switch] = $setting;
+            }
+        }
+
         $browser = self::createClient();
         // The stand-in for the build's sheets lives as long as this kernel
         $browser->disableReboot();
@@ -384,7 +452,9 @@ final class AppearanceTest extends WebTestCase
         $sheets = $crawler->filter('link[rel="stylesheet"]')->extract(['href', 'media', 'data-turbo-track']);
         $dark = array_search('/build/dark.test.css', array_column($sheets, 0), true);
 
-        self::assertSame($media === null ? [] : [$media], $crawler->filter('head style[media]')->extract(['media']), $says);
+        // Every dark style turns at the same moment: the page's own and, for whom it is there, the phone bar's
+        $darkStyles = $crawler->filter('head style[media]')->each(static fn (Crawler $style): string => (string) $style->attr('media'));
+        self::assertSame($media === null ? [] : [$media], array_values(array_unique($darkStyles)), $says);
         self::assertSame($media === null ? ['#fe696a'] : ['#0f1526', '#fe696a'], $crawler->filter('meta[name="theme-color"]')->extract(['content']), $says);
         self::assertSame(match ($media) {
             null => [],

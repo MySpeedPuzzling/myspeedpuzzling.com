@@ -99,7 +99,7 @@
                         </li>
                     {% endfor %}
                 </ul>
-                <a href="{{ path('data_import_not_added', {importId: import.importId, batch: batch.id}) }}" class="btn btn-outline-primary w-100 text-wrap d-flex align-items-center justify-content-center" style="min-height: 44px;" data-testid="import-batch-not-added-link">
+                <a href="{{ path('data_import_not_added', {importId: import.importId, batch: batch.id}) }}" class="btn btn-outline-primary w-100 lone-button text-wrap d-flex align-items-center justify-content-center" style="min-height: 44px;" data-testid="import-batch-not-added-link">
                     <i class="bi bi-list-ul me-1" aria-hidden="true"></i>{{ 'data_import.batch.see_not_added'|trans }}
                 </a>
             {% endblock %}{% endembed %}
@@ -108,7 +108,7 @@
 
         {# ---- The way on. With a question waiting its card carries the screen's primary - this one is then quiet ---- #}
         {% if batch.results > 0 %}
-            <a href="{{ path('player_results', {playerId: logged_user.profile.playerId}) }}" class="btn {{ has_question ? 'btn-outline-primary' : 'btn-primary btn-lg' }} w-100 text-wrap d-flex align-items-center justify-content-center mb-3" style="min-height: {{ has_question ? 48 : 52 }}px;" data-testid="import-batch-profile">
+            <a href="{{ path('player_results', {playerId: logged_user.profile.playerId}) }}" class="btn {{ has_question ? 'btn-outline-primary' : 'btn-primary btn-lg' }} w-100 lone-button text-wrap d-flex align-items-center justify-content-center mb-3" style="min-height: {{ has_question ? 48 : 52 }}px;" data-testid="import-batch-profile">
                 {{ own_icon('time', 'line', 'bi me-2') }}{{ 'data_import.batch.see_results'|trans }}
             </a>
         {% endif %}
@@ -185,10 +185,10 @@
             {% embed '_fold.html.twig' with {fold: {title: 'data_import.after.done.undo_this'|trans, wide: true, test_id: 'import-batch-undo'}} %}{% block body %}
                 {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.undo'|trans, more: 'data_import.explain.undo_more'|trans, testid: 'import-explain-undo'}, with_context = false) }}
                 <div class="d-flex flex-column gap-2">
-                    <a href="{{ path('data_import_undo', {importId: import.importId, batch: batch.id}) }}" class="btn btn-outline-primary text-wrap d-flex align-items-center justify-content-center" style="min-height: 44px;" data-testid="import-undo-batch" rel="nofollow">
+                    <a href="{{ path('data_import_undo', {importId: import.importId, batch: batch.id}) }}" class="btn btn-outline-primary lone-button text-wrap d-flex align-items-center justify-content-center" style="min-height: 44px;" data-testid="import-undo-batch" rel="nofollow">
                         <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>{{ 'data_import.undo.batch'|trans }}
                     </a>
-                    <a href="{{ path('data_import_undo', {importId: import.importId}) }}" class="btn btn-delete text-wrap d-flex align-items-center justify-content-center" style="min-height: 44px;" data-testid="import-undo-import" rel="nofollow">
+                    <a href="{{ path('data_import_undo', {importId: import.importId}) }}" class="btn btn-delete lone-button text-wrap d-flex align-items-center justify-content-center" style="min-height: 44px;" data-testid="import-undo-import" rel="nofollow">
                         <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>{{ 'data_import.undo.import'|trans }}
                     </a>
                 </div>

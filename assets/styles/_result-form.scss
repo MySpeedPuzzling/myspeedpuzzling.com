@@ -27,6 +27,7 @@
     padding: 0;
     border: 0;
     border-radius: 0;
+    background: none;
     box-shadow: none;
   }
 }
@@ -231,5 +232,43 @@
 
   .own-icon {
     color: $primary;
+  }
+}
+
+// The stars of an own field (my_fields/_inputs.html.twig), their own gold
+$own-stars-ground: #fff4d6 !default;
+$own-stars-hover: #fffaeb !default;
+$own-stars-edge: #e0a100 !default;
+$own-stars-word: #7a5200 !default;
+
+.my-fields-rating {
+  .my-fields-star {
+    min-width: 44px;
+    min-height: 44px;
+    --#{$prefix}btn-active-bg: #{$own-stars-ground};
+    --#{$prefix}btn-active-border-color: #{$own-stars-edge};
+    --#{$prefix}btn-active-color: #{$own-stars-word};
+    --#{$prefix}btn-hover-bg: #{$own-stars-hover};
+    --#{$prefix}btn-hover-border-color: #{$own-stars-edge};
+    --#{$prefix}btn-hover-color: #{$own-stars-word};
+  }
+
+  // The chosen star: said here, not left to the theme's rule for a checked button
+  .my-fields-star-input:checked + .my-fields-star {
+    border-color: $own-stars-edge;
+    background-color: $own-stars-ground;
+    color: $own-stars-word;
+  }
+
+  // The stars before it - a rule of its own: a browser without :has() drops it and keeps the one above
+  .my-fields-star:has(~ .my-fields-star-input:checked) {
+    border-color: $own-stars-edge;
+    background-color: $own-stars-ground;
+    color: $own-stars-word;
+  }
+
+  .my-fields-star-input:focus-visible + .my-fields-star {
+    outline: 2px solid $own-stars-word;
+    outline-offset: 2px;
   }
 }

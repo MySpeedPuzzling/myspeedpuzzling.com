@@ -167,8 +167,7 @@ final class OnlineRoundsTextsTest extends KernelTestCase
         $used = self::quotedKeys(__DIR__ . '/../assets/online/console_video.js', '/^video_[a-z_]+$/');
 
         // Built from a value: a tile's video (console_grid.js tileVideoState() - never `in_studio` any more: a guest of the
-        // stage stays in the hall), the connection (console_room.js RoomLink), a microphone that failed (console_talk.js
-        // MIC_ERRORS), the tile's stage state (console_invites.js stageTileView()), a refused act the server gave no words
+        // stage stays in the hall), the connection (console_room.js RoomLink), the tile's stage state (console_invites.js stageTileView()), a refused act the server gave no words
         // for (console_room.js stageRefusal())
         foreach (['connecting', 'not_joined', 'no_camera', 'paused', 'loading', 'playing'] as $state) {
             $used[] = 'video_tile_' . $state;
@@ -178,11 +177,12 @@ final class OnlineRoundsTextsTest extends KernelTestCase
             $used[] = 'video_connection_' . $state;
         }
 
-        foreach (['mic_denied', 'mic_missing', 'mic_failed', 'not_connected'] as $error) {
-            $used[] = 'video_talk_error_' . $error;
+        // The live sign (console_video.js renderLive()): the server's word, and the button's word for it
+        foreach (['off', 'live', 'muted', 'away', 'open_off', 'open_live', 'open_muted', 'open_away'] as $sign) {
+            $used[] = 'video_live_' . $sign;
         }
 
-        foreach (['asked', 'on_stage', 'on_stage_hidden'] as $status) {
+        foreach (['asked', 'asked_late', 'on_stage', 'on_stage_hidden'] as $status) {
             $used[] = 'video_stage_' . $status;
         }
 
@@ -196,7 +196,7 @@ final class OnlineRoundsTextsTest extends KernelTestCase
         self::assertSame('Bring to the stage', $texts['video_stage_bring'] ?? null);
         self::assertSame('On the stage: %count%', $texts['video_stage_link_on_stage'] ?? null);
         self::assertGreaterThan(50, count(array_unique($used)));
-        self::assertTexts($texts, ['limit', 'count_entered', 'tile_uploads_pending', 'tile_reported_left', 'tile_reported_placed']);
+        self::assertTexts($texts, ['limit', 'count_entered', 'tile_uploads_pending', 'tile_reported_left', 'tile_reported_placed', 'video_hearing_waiting', 'video_hearing_silenced']);
 
         // Without live video: none of them
         self::assertSame([], array_values(array_filter(array_keys($this->render('online_rounds/control_texts.html.twig')), static fn (string $key): bool => str_starts_with($key, 'video_'))));

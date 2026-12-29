@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ ('undo_email_change.dead_link.' ~ outcome ~ '.title')|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block footer_newsletter %}{% endblock %}
+
+{% block content %}
+    {{ include('_one_thing.html.twig', {
+        glyph: 'bi bi-exclamation-triangle',
+        tone: 'warn',
+        title: ('undo_email_change.dead_link.' ~ outcome ~ '.title')|trans,
+        text: ('undo_email_change.dead_link.' ~ outcome ~ '.text')|trans,
+        note: 'undo_email_change.help'|trans,
+        button: {url: path('contact'), label: 'undo_email_change.write'|trans},
+        test_id: 'undo-email-change-dead',
+    }, with_context = false) }}
+{% endblock %}

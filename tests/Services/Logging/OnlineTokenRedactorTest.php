@@ -305,6 +305,7 @@ final class OnlineTokenRedactorTest extends TestCase
 
         self::assertSame('https://myspeedpuzzling.com/delete-account/[redacted]', $redactor->redact('https://myspeedpuzzling.com/delete-account/' . $token));
         self::assertSame('POST /password-reset/[redacted]', $redactor->redact('POST /password-reset/' . $token));
+        self::assertSame('POST /undo-email-change/[redacted]', $redactor->redact('POST /undo-email-change/' . $token));
         self::assertSame('{"url":"\/delete-account\/[redacted]"}', $redactor->redact('{"url":"\/delete-account\/' . $token . '"}'));
         self::assertSame('/en/login?return=%2Fdelete-account%2F[redacted]', $redactor->redact('/en/login?return=%2Fdelete-account%2F' . $token));
         // Not a token: the page after a reset request, a shorter value
@@ -377,7 +378,7 @@ final class OnlineTokenRedactorTest extends TestCase
     {
         $token = str_repeat('cd34', 16);
 
-        foreach (['confirm_account_deletion' => '/delete-account/', 'password_reset' => '/password-reset/'] as $route => $path) {
+        foreach (['confirm_account_deletion' => '/delete-account/', 'password_reset' => '/password-reset/', 'undo_email_change' => '/undo-email-change/'] as $route => $path) {
             $requestStack = new RequestStack();
             $request = Request::create($path . $token, 'POST');
             $request->attributes->set('_route', $route);

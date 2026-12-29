@@ -6,6 +6,9 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use League\Bundle\OAuth2ServerBundle\Model\AccessToken;
+use League\Bundle\OAuth2ServerBundle\Model\Client;
+use League\Bundle\OAuth2ServerBundle\Model\RefreshToken;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\AccountDeletionRequest;
@@ -29,6 +32,7 @@ use SpeedPuzzling\Web\Message\UndoEmailChange;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
 use SpeedPuzzling\Web\Results\EmailChangeUndone;
 use SpeedPuzzling\Web\Services\ValidatePasswordResetToken;
+use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\EmailSuppressionSource;
 use SpeedPuzzling\Web\Value\OauthProvider;
@@ -96,21 +100,23 @@ final class UndoEmailChangeHandlerTest extends KernelTestCase
     }
 
     /**
-     * @return iterable<string, array{EmailSuppressionSource, int}>
+     * @return iterable<string, array{EmailSuppressionSource, null|string, int}>
      */
     public static function suppressions(): iterable
     {
-        yield 'no such mailbox' => [EmailSuppressionSource::HardBounce, 0];
-        yield 'no such domain' => [EmailSuppressionSource::DomainNotFound, 0];
-        yield 'blocked by hand' => [EmailSuppressionSource::Manual, 0];
-        yield 'a full inbox may have room again' => [EmailSuppressionSource::MailboxFull, 1];
+        yield 'no such mailbox' => [EmailSuppressionSource::HardBounce, 'smtp; 550 5.1.1 user unknown', 0];
+        yield 'no such domain' => [EmailSuppressionSource::DomainNotFound, null, 0];
+        yield 'blocked by hand' => [EmailSuppressionSource::Manual, null, 0];
+        yield 'a full inbox may have room again' => [EmailSuppressionSource::MailboxFull, null, 1];
+        yield 'our mail was refused, not the address' => [EmailSuppressionSource::HardBounce, 'smtp; 550 5.7.1 blocked', 1];
+        yield 'nobody said why' => [EmailSuppressionSource::HardBounce, null, 1];
     }
 
     #[DataProvider('suppressions')]
-    public function testAnAddressThatDoesNotWorkIsNotTold(EmailSuppressionSource $source, int $notices): void
+    public function testOnlyAnAddressThatCannotWorkIsNotTold(EmailSuppressionSource $source, null|string $answer, int $notices): void
     {
         $userId = $this->account('gone@example.com');
-        $this->entityManager->persist(new EmailSuppression(Uuid::uuid7(), 'gone@example.com', TestClock::now(), 'General', null, null, $source));
+        $this->entityManager->persist(new EmailSuppression(Uuid::uuid7(), 'gone@example.com', TestClock::now(), 'General', $answer, null, $source));
         $this->entityManager->flush();
 
         $this->change($userId, 'works@example.com');
@@ -231,11 +237,31 @@ final class UndoEmailChangeHandlerTest extends KernelTestCase
         $this->undo($this->onlyNotice());
 
         $connection = $this->entityManager->getConnection();
-        self::assertSame(['google', 'microsoft'], $connection->fetchFirstColumn('SELECT provider FROM oauth_identity i JOIN user_account a ON a.id = i.user_account_id WHERE a.user_id = :user ORDER BY provider', ['user' => $userId]));
-        self::assertSame(2, $this->events($userId, 'oauth_identity_unlinked'));
+        self::assertSame(['google'], $connection->fetchFirstColumn('SELECT provider FROM oauth_identity i JOIN user_account a ON a.id = i.user_account_id WHERE a.user_id = :user ORDER BY provider', ['user' => $userId]));
+        self::assertSame(3, $this->events($userId, 'oauth_identity_unlinked'), 'The address a provider names proves nothing');
         self::assertSame(0, $connection->fetchOne('SELECT COUNT(*) FROM admin_two_factor f JOIN user_account a ON a.id = f.user_account_id WHERE a.user_id = :user', ['user' => $userId]));
         self::assertSame(['old'], $connection->fetchFirstColumn('SELECT t.name FROM personal_access_token t JOIN player p ON p.id = t.player_id WHERE p.user_id = :user AND t.revoked_at IS NULL', ['user' => $userId]));
         self::assertSame(['old'], $connection->fetchFirstColumn('SELECT c.client_identifier FROM oauth2_user_consent c JOIN player p ON p.id = c.player_id WHERE p.user_id = :user', ['user' => $userId]));
+    }
+
+    /**
+     * A token somebody got under a permission from long ago looks like any other and would renew itself
+     */
+    public function testEveryConnectedAppIsSignedOut(): void
+    {
+        $userId = $this->account('owner@example.com');
+        $this->apiAccess($userId, OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID, TestClock::now()->modify('-1 year'));
+        $owners = $this->appTokens($userId);
+        $others = $this->appTokens($this->account('somebody.else@example.com'));
+
+        $this->change($userId, 'taken.over@example.com');
+        self::assertSame([false, false], $this->areRevoked($owners));
+
+        $this->undo($this->onlyNotice());
+
+        self::assertSame([true, true], $this->areRevoked($owners));
+        self::assertSame([false, false], $this->areRevoked($others));
+        self::assertSame(1, $this->entityManager->getConnection()->fetchOne('SELECT COUNT(*) FROM oauth2_user_consent c JOIN player p ON p.id = c.player_id WHERE p.user_id = :user', ['user' => $userId]), 'Connecting the app again takes one tap');
     }
 
     public function testTwoFactorFromBeforeStays(): void
@@ -427,7 +453,7 @@ final class UndoEmailChangeHandlerTest extends KernelTestCase
     }
 
     /**
-     * @param 'old'|'new' $name
+     * @param 'old'|'new'|OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID $name
      */
     private function apiAccess(string $userId, string $name, DateTimeImmutable $at): void
     {
@@ -436,6 +462,38 @@ final class UndoEmailChangeHandlerTest extends KernelTestCase
         $this->entityManager->persist(new PersonalAccessToken(Uuid::uuid7(), $player, $name, hash('sha256', $userId . $name), 'msp_pat_', $at, $at));
         $this->entityManager->persist(new OAuth2UserConsent(Uuid::uuid7(), $player, $name, ['profile:read'], $at));
         $this->entityManager->flush();
+    }
+
+    /**
+     * @return array{string, string} the access token and the refresh token of an app
+     */
+    private function appTokens(string $userId): array
+    {
+        $player = $this->entityManager->getRepository(Player::class)->findOneBy(['userId' => $userId]);
+        $client = $this->entityManager->find(Client::class, OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID);
+        assert($player !== null && $client !== null);
+
+        $access = new AccessToken(bin2hex(random_bytes(40)), TestClock::now()->modify('+1 hour'), $client, $player->id->toString(), []);
+        $refresh = new RefreshToken(bin2hex(random_bytes(40)), TestClock::now()->modify('+1 month'), $access);
+        $this->entityManager->persist($access);
+        $this->entityManager->persist($refresh);
+        $this->entityManager->flush();
+
+        return [$access->getIdentifier(), $refresh->getIdentifier()];
+    }
+
+    /**
+     * @param array{string, string} $tokens
+     * @return array{mixed, mixed}
+     */
+    private function areRevoked(array $tokens): array
+    {
+        $connection = $this->entityManager->getConnection();
+
+        return [
+            $connection->fetchOne('SELECT revoked FROM oauth2_access_token WHERE identifier = ?', [$tokens[0]]),
+            $connection->fetchOne('SELECT revoked FROM oauth2_refresh_token WHERE identifier = ?', [$tokens[1]]),
+        ];
     }
 
     private function waitingLinks(string $userId, string $suffix): void

@@ -1245,6 +1245,20 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             ]];
         }
 
+        foreach (['email_changed', 'email_changed_back'] as $key) {
+            foreach (['previousEmail', 'newEmail'] as $field) {
+                yield "$key - $field" => ['emails/email_changed.html.twig', [$field => 'x' . self::PAYLOAD . '@example.com'] + [
+                    'key' => $key,
+                    'previousEmail' => 'old@example.com',
+                    'newEmail' => 'new@example.com',
+                    'changedAt' => '01.10.2026 10:00 UTC',
+                    'undoableUntil' => '08.10.2026 10:00 UTC',
+                    'undoUrl' => $key === 'email_changed' ? 'https://example.com/undo' : null,
+                    'contactUrl' => 'https://example.com/contact',
+                ]];
+            }
+        }
+
         yield 'account deletion' => ['emails/account_deletion.html.twig', [
             'confirmUrl' => 'https://example.com/confirm',
             'exportUrl' => 'https://example.com/export',

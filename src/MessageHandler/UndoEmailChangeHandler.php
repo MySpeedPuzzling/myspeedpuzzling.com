@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use DateTimeImmutable;
+use League\Bundle\OAuth2ServerBundle\Service\CredentialsRevokerInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
@@ -31,6 +32,7 @@ use SpeedPuzzling\Web\Repository\ResetPasswordRequestRepository;
 use SpeedPuzzling\Web\Repository\TwoFactorRepository;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
 use SpeedPuzzling\Web\Results\EmailChangeUndone;
+use SpeedPuzzling\Web\Security\OAuth2User;
 use SpeedPuzzling\Web\Services\AuthAuditRecorder;
 use SpeedPuzzling\Web\Services\Push\PushDeviceRevocation;
 use SpeedPuzzling\Web\Services\ValidateEmailChangeUndoToken;
@@ -60,6 +62,7 @@ final readonly class UndoEmailChangeHandler
         private TwoFactorRepository $twoFactorRepository,
         private PersonalAccessTokenRepository $personalAccessTokenRepository,
         private OAuth2UserConsentRepository $oauth2UserConsentRepository,
+        private CredentialsRevokerInterface $credentialsRevoker,
         private PushDeviceRevocation $pushDeviceRevocation,
         private UserPasswordHasherInterface $passwordHasher,
         private AuthAuditRecorder $authAuditRecorder,
@@ -146,10 +149,9 @@ final readonly class UndoEmailChangeHandler
         $left = 0;
 
         foreach ($this->oauthIdentityRepository->findAllForUserAccount($userAccount) as $identity) {
-            // The provider itself gave this very address: it is the owner's own
-            $isOwners = $identity->emailAtLink !== null && UserAccount::canonicalizeEmail($identity->emailAtLink) === $change->previousEmail;
-
-            if ($identity->linkedAt < $since || $isOwners) {
+            // Its e-mail address proves nothing (emailAtLink may be one the provider never checked). The owner's own Google or
+            // Apple connects again by itself at the next sign-in, the address is confirmed.
+            if ($identity->linkedAt < $since) {
                 $left++;
 
                 continue;
@@ -174,11 +176,17 @@ final readonly class UndoEmailChangeHandler
             ));
         }
 
-        $playerId = $this->playerRepository->findByUserId($userAccount->userId)?->id->toString();
+        $player = $this->playerRepository->findByUserId($userAccount->userId);
 
-        if ($playerId === null) {
+        if ($player === null) {
             return $left;
         }
+
+        $playerId = $player->id->toString();
+
+        // Connected apps are signed out like the devices, the older ones too: a token got since then under an older
+        // permission looks like any other and renews itself for as long as it is used. The permission stays.
+        $this->credentialsRevoker->revokeCredentialsForUser(new OAuth2User($player));
 
         foreach ($this->personalAccessTokenRepository->findActiveOfPlayer($playerId) as $token) {
             if ($token->createdAt >= $since) {

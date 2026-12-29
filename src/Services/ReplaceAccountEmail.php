@@ -18,8 +18,8 @@ use SpeedPuzzling\Web\Repository\LoginLinkRequestRepository;
 use SpeedPuzzling\Web\Repository\ResetPasswordRequestRepository;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
 use SpeedPuzzling\Web\Value\AuthAuditEventType;
+use SpeedPuzzling\Web\Value\EmailBounceReason;
 use SpeedPuzzling\Web\Value\EmailChangeUndoToken;
-use SpeedPuzzling\Web\Value\EmailSuppressionSource;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
@@ -117,14 +117,18 @@ readonly final class ReplaceAccountEmail
     }
 
     /**
-     * Its server said nobody is there: a notice would only bounce once more. A full inbox may have room again
+     * Its server said nobody is there, or the team blocked it: a notice would only bounce once more. Any other refusal (a
+     * full inbox, a spam filter) proves nothing about the address, and its owner is told.
      */
     private function isDead(string $email): bool
     {
-        return in_array(
-            $this->emailSuppressionRepository->findByEmail($email)?->source,
-            [EmailSuppressionSource::HardBounce, EmailSuppressionSource::DomainNotFound, EmailSuppressionSource::Manual],
-            true,
-        );
+        $suppression = $this->emailSuppressionRepository->findByEmail($email);
+
+        if ($suppression === null) {
+            return false;
+        }
+
+        return $suppression->blocksAllMail()
+            || EmailBounceReason::ofSuppression($suppression->source, $suppression->bounceSubType, $suppression->diagnosticCode)?->provesTheAddressWrong() === true;
     }
 }

@@ -13824,7 +13824,7 @@ email_undeliverable:
 undo_email_change:
     title: "Put your old address back?"
     text: "The address of your account was changed from %old% to %new% (%date%)."
-    note: "We then sign out every device, and you get back in with your old address. Sign-in methods and connected apps added around the change are removed."
+    note: "We then sign out every device and connected app, and you get back in with your old address. Sign-in methods and connected apps added around the change are removed."
     button: "Put my address back"
     keep: "It was me, keep the new address"
     done_password: "%email% is your address again and every device is signed out. Now choose a new password."

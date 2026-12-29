@@ -21,8 +21,8 @@ Apple … only there is not even a password to ask for since the same day (`../e
 |---|---|
 | was confirmed | gets the notice |
 | was never confirmed | nothing: it may be a typo and belong to a stranger, who would get a way into the account |
-| does not work (hard bounce, no such domain, blocked by hand) | nothing: it would only bounce once more |
-| has a full inbox | gets it, there may be room again |
+| cannot work: its server said nobody is there, no such domain, blocked by hand | nothing: it would only bounce once more |
+| refused our mail for another reason (spam filter, full inbox, no reason given) | gets it: that says nothing about the address (`EmailBounceReason::provesTheAddressWrong()`) |
 
 So the most common reason for a change today, a first address that came back, sends nothing.
 
@@ -39,8 +39,12 @@ Somebody else was in the account, so putting the address back is not enough:
   without a password stays so, unless no way to sign in is left;
 - links and codes that wait in either mailbox end: new password, sign-in, account deletion. (The sign-in codes and the
   deletion links also end with the change itself, like the password links always did.)
-- what was added since one day before the change goes: connected sign-ins (not one whose own address is the old address),
-  two-factor sign-in, API tokens, connected apps. Older ones stay;
+- **every connected app is signed out** (OAuth2 access and refresh tokens), the older ones too: a token somebody got under a
+  permission from long ago looks like any other and renews itself for as long as it is used. The permission stays, so
+  connecting such an app again takes one tap;
+- what was added since one day before the change goes: connected sign-ins, two-factor sign-in, API tokens, permissions of
+  apps. Older ones stay. A connected sign-in goes also when it names the old address: `oauth_identity.email_at_link` may be
+  one the provider never checked. The owner's own Google or Apple connects again by itself at the next sign-in;
 - the audit log gets `email_change_undone`, both events are on "Recent activity", and **a warning reaches Sentry**: it is
   rare and somebody should look;
 - the address that lost gets a notice too when it was confirmed, without a link: "write to us".
@@ -61,10 +65,16 @@ Somebody else was in the account, so putting the address back is not enough:
 
 ## The other side of it
 
-For 7 days whoever holds the **old mailbox** can take the account back: also somebody else who can read it (a former
-employer, an ex-partner). That is why links for a new password die with a change. The undo is the opposite trade, chosen
-on purpose: it needs an address that was confirmed, it is loud (the new address is told, Sentry too), it ends after 7 days,
-and two-factor sign-in from before the change still stands in the way.
+**For 7 days whoever can read the old mailbox can take the account**, also somebody who is not its owner (a former employer,
+an ex-partner), and also after the owner changed the address to get away from exactly them. With a password they choose a new
+one at once. An account without a password signs nobody in by itself, but it has the old address again, so an e-mailed sign-in
+code opens it. That is why links for a new password die with a change. The undo is the opposite trade, chosen on purpose: it
+needs an address that was confirmed, it is loud (the new address is told, Sentry too), it ends after 7 days, and two-factor
+sign-in from before the change still stands in the way.
+
+Two things live a moment longer than the undo, each used once and only by whoever began it before: the hand-off of a social
+sign-in to the apps (2 minutes, `NativeAuthHandoffStore`) and a page the apps open in the system browser (1 minute,
+`NativeBrowserTicketStore`). The Android widget's token ends with the remember-me cookies (same signature).
 
 Rows of undos long over go with the next change of any account (`removeOverBefore()`), and with the account.
 

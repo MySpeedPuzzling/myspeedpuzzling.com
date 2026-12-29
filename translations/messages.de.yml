@@ -13580,7 +13580,7 @@ email_undeliverable:
 undo_email_change:
     title: "Alte Adresse wiederherstellen?"
     text: "Die Adresse deines Kontos wurde von %old% auf %new% geändert (%date%)."
-    note: "Wir melden dann alle Geräte ab, und du kommst mit deiner alten Adresse wieder hinein. Anmeldemethoden und verbundene Apps, die rund um die Änderung dazukamen, werden entfernt."
+    note: "Wir melden dann alle Geräte und verbundenen Apps ab, und du kommst mit deiner alten Adresse wieder hinein. Anmeldemethoden und verbundene Apps, die rund um die Änderung dazukamen, werden entfernt."
     button: "Meine Adresse wiederherstellen"
     keep: "Das war ich, neue Adresse behalten"
     done_password: "%email% ist wieder deine Adresse, und alle Geräte sind abgemeldet. Wähle jetzt ein neues Passwort."

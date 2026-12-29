@@ -13575,7 +13575,7 @@ email_undeliverable:
 undo_email_change:
     title: "Rétablir votre ancienne adresse ?"
     text: "L'adresse de votre compte a été changée de %old% en %new% (%date%)."
-    note: "Nous déconnectons alors tous les appareils et vous revenez dans votre compte avec votre ancienne adresse. Les méthodes de connexion et les applications associées ajoutées autour de ce changement sont retirées."
+    note: "Nous déconnectons alors tous les appareils et toutes les applications associées, et vous revenez dans votre compte avec votre ancienne adresse. Les méthodes de connexion et les applications associées ajoutées autour de ce changement sont retirées."
     button: "Rétablir mon adresse"
     keep: "C'était moi, garder la nouvelle"
     done_password: "%email% est de nouveau votre adresse et tous les appareils sont déconnectés. Choisissez maintenant un nouveau mot de passe."

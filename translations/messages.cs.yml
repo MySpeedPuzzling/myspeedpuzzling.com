@@ -13579,7 +13579,7 @@ email_undeliverable:
 undo_email_change:
     title: "Vrátit původní adresu?"
     text: "E-mailová adresa tvého účtu se změnila z %old% na %new% (%date%)."
-    note: "Všechna zařízení pak odhlásíme a do účtu se dostaneš znovu přes původní adresu. Způsoby přihlášení a propojené aplikace přidané kolem té změny odebereme."
+    note: "Všechna zařízení i propojené aplikace pak odhlásíme a do účtu se dostaneš znovu přes původní adresu. Způsoby přihlášení a propojené aplikace přidané kolem té změny odebereme."
     button: "Vrátit moji adresu"
     keep: "Změna je ode mě, nechat novou adresu"
     done_password: "Tvoje adresa je zase %email% a všechna zařízení jsou odhlášená. Teď si zvol nové heslo."

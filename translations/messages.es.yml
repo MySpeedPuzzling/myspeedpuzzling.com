@@ -13580,7 +13580,7 @@ email_undeliverable:
 undo_email_change:
     title: "¿Recuperar tu dirección anterior?"
     text: "La dirección de tu cuenta se cambió de %old% a %new% (%date%)."
-    note: "Cerraremos la sesión en todos los dispositivos y volverás a entrar con tu dirección anterior. Quitaremos los métodos de inicio de sesión y las aplicaciones conectadas que se añadieron en torno al cambio."
+    note: "Cerraremos la sesión en todos los dispositivos y aplicaciones conectadas, y volverás a entrar con tu dirección anterior. Quitaremos los métodos de inicio de sesión y las aplicaciones conectadas que se añadieron en torno al cambio."
     button: "Recuperar mi dirección"
     keep: "He sido yo, mantener la nueva"
     done_password: "%email% vuelve a ser tu dirección y se ha cerrado la sesión en todos los dispositivos. Ahora elige una contraseña nueva."

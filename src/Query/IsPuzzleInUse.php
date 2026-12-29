@@ -36,6 +36,8 @@ readonly final class IsPuzzleInUse
         'event_collection_entry' => 'puzzle_id',
         // Its place in a box with several puzzles (docs/features/multi-box/README.md)
         'puzzle_box_item' => 'puzzle_id',
+        // Its box picture (docs/features/puzzle-pictures.md) - a moderator worked on it
+        'puzzle_picture' => 'puzzle_id',
     ];
 
     public function __construct(

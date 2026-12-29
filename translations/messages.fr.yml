@@ -1481,6 +1481,10 @@ competition_referees:
     "no": "Non, des puzzles différents"
 
 "puzzle_detail":
+  "main_picture": "Image"
+  "box_picture": "Boîte"
+  "box_picture_open": "Boîte, ouvrir en grand"
+  "box_picture_alt": "Boîte de %puzzle%"
   "details": "Détails"
   "no_barcode_on_box": "Pas de code-barres sur la boîte"
   "more_actions": "Plus d’actions"
@@ -4486,6 +4490,7 @@ competition_referees:
     "restore_nothing": "Cette ligne de l'historique n'a remplacé aucune image – il n'y a rien à restaurer."
     "restore_already_current": "Le puzzle a déjà cette image."
     "restore_picture_hidden": "L'image du puzzle est masquée pour l'instant – restaurez-la après la révélation."
+    "used_as_box_picture": "Le puzzle a maintenant cette image comme image de la boîte."
   "puzzle_edit":
     "saved": "Puzzle enregistré."
   "puzzle_approval":

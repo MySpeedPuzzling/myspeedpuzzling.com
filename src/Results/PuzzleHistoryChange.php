@@ -23,6 +23,8 @@ readonly final class PuzzleHistoryChange
         'eanAbsent' => 'No barcode on the box',
         'identificationNumber' => 'Brand code',
         'image' => 'Image',
+        // Recorded since 2026-12-29, only by a save that changed it (PuzzleRecordUpdater::update())
+        'boxImage' => 'Box picture',
         // Recorded since 2026-12 as `artistIds` + `artistNames` (PuzzleRecordUpdater::snapshot(), merge audits) - older
         // snapshots leave them out
         'artists' => 'Artists',
@@ -85,7 +87,7 @@ readonly final class PuzzleHistoryChange
             $afterValue = self::value($field, $after);
 
             if ($beforeValue !== $afterValue) {
-                $changes[] = new self($label, $beforeValue, $afterValue, image: $field === 'image');
+                $changes[] = new self($label, $beforeValue, $afterValue, image: $field === 'image' || $field === 'boxImage');
             }
         }
 

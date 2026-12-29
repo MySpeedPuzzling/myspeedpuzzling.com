@@ -1492,6 +1492,10 @@ competition_referees:
     "no": "Ne, různá puzzle"
 
 "puzzle_detail":
+  "main_picture": "Obrázek"
+  "box_picture": "Krabice"
+  "box_picture_open": "Krabice, otevřít ve velkém"
+  "box_picture_alt": "Krabice puzzle %puzzle%"
   "details": "Podrobnosti"
   "no_barcode_on_box": "Krabice nemá čárový kód"
   "more_actions": "Další akce"
@@ -4497,6 +4501,7 @@ recap_progress:
     "restore_nothing": "Tento řádek historie nenahradil žádný obrázek – není co obnovit."
     "restore_already_current": "Puzzle už tento obrázek má."
     "restore_picture_hidden": "Obrázek puzzle je zatím skrytý – obnov ho až po odhalení."
+    "used_as_box_picture": "Puzzle má teď tento obrázek jako obrázek krabice."
   "puzzle_merge_request":
     "approved": "Žádost o sloučení byla schválena. Puzzle byla sloučena."
     "rejected": "Žádost o sloučení byla zamítnuta."

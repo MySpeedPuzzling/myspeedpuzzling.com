@@ -46,6 +46,7 @@ readonly final class GetPuzzleSummary
         $roundPuzzleHidden = RoundPuzzleReveal::sqlHidden('crp', 'cr');
         $seriesKeepsSecret = GetTags::sqlKeepsPuzzleSecret('cs.tag_id', 'tp_puzzle.id');
         $roundsLimit = PuzzleSummary::USED_AT_ROUNDS_LIMIT;
+        $boxPicture = GetPuzzlePictures::sqlBoxPicture('p');
 
         $query = <<<SQL
 WITH used_round AS (
@@ -137,7 +138,8 @@ SELECT
     (
         SELECT COALESCE(json_agg(used_tag ORDER BY used_tag.is_series, used_tag.date_from NULLS LAST, used_tag.name), '[]'::json)
         FROM used_tag
-    ) AS used_at_tags
+    ) AS used_at_tags,
+    {$boxPicture} AS box_picture
 FROM puzzle p
 LEFT JOIN puzzle_statistics ps ON ps.puzzle_id = p.id
 WHERE p.id = :puzzleId
@@ -159,6 +161,7 @@ SQL;
          *     used_at_rounds: string,
          *     used_at_rounds_count: int|string,
          *     used_at_tags: string,
+         *     box_picture: null|string,
          * } $row
          */
         $row = $this->database
@@ -214,6 +217,7 @@ SQL;
                 ...array_map(PuzzleUsedAtLine::ofTag(...), $tags),
             ],
             usedAtMore: max(0, (int) $row['used_at_rounds_count'] - count($rounds)),
+            boxPicture: GetPuzzlePictures::fromJson($row['box_picture']),
         );
     }
 

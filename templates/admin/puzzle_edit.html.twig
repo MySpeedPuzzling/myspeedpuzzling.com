@@ -94,6 +94,9 @@
                     proposed_image: null,
                     kept_photo: kept_photos.puzzlePhoto ?? null,
                 }) }}
+                {% if form.boxPhoto is defined %}
+                    {{ include('admin/_puzzle_record_box_picture.html.twig', {kept_photo: kept_photos.boxPhoto ?? null}) }}
+                {% endif %}
                 {{ include('admin/_puzzle_record_note.html.twig') }}
 
                 <div class="pt-3 mt-2 border-top">

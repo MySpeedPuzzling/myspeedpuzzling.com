@@ -39,7 +39,7 @@
     's-brand-wrong': {title: 'Only this puzzle has the wrong brand', where: 'New puzzles', keywords: 'manufacturer move'},
     's-brand-real': {title: 'A genuinely new brand', where: 'New puzzles', keywords: 'manufacturer approve'},
     's-own-mistake': {title: 'You notice a mistake on a puzzle yourself', where: 'Edit and history', keywords: 'fix edit direct'},
-    's-restore-picture': {title: 'A good picture was replaced by mistake', where: 'Edit and history', keywords: 'image restore undo photo'},
+    's-restore-picture': {title: 'A good picture was replaced by mistake', where: 'Edit and history', keywords: 'image restore undo photo box picture beside'},
     's-save-refused': {title: '“This puzzle was changed while you were editing it”', where: 'Edit and history', keywords: 'stale reload refused conflict'},
     's-artist-typo': {title: 'An artist\'s name is misspelled', where: 'Artists', keywords: 'rename spelling'},
     's-artist-twice': {title: 'The same artist exists twice', where: 'Artists', keywords: 'merge duplicate'},
@@ -449,6 +449,7 @@
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-restore-picture'].title, id: 's-restore-picture'}} %}
                             {% block body %}
                                 <p><strong>Do:</strong> Open <em>History</em>, find the earlier picture, press <em>Restore this picture</em>.</p>
+                                <p>Was it a photo of the whole box? Press <em>Use as the box picture</em>: the puzzle keeps its main picture and shows the box beside it. A new photo of the box goes to <em>Edit puzzle</em> → <em>Box picture</em>.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-save-refused'].title, id: 's-save-refused'}} %}

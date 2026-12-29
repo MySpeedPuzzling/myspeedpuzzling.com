@@ -2014,7 +2014,7 @@ It wraps the adapter, not `navigator.proposeVisit`, because a redirect on an ord
 - **Not on the iPhone**: Hotwire iOS 1.3.1 carries the text too, but reads it (a cold boot shows it with `loadHTMLString`, and
   `redirected` decides whether a sheet closes), so the same script would break something there.
 - An app version does not matter: the repair is in the page.
-- **The app does it too, from the version after 1.4.0 on**, so it does not hang on a script of the website: `AnswerStaysInPage.kt`
+- **The app does it too, from 1.4.1 on**, so it does not hang on a script of the website: `AnswerStaysInPage.kt`
   puts `assets/js/answer_stays_in_page.js` into Hotwire's own `turbo.js` when Hotwire runs that in a page
   (`MspWebView.evaluateJavascript`), between the adapter and its registration. It changes the adapter's class, so the website's
   wrapper lies around it and takes the text first; alone it gives the page back the same way, without the care for messages.

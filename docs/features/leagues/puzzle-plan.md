@@ -96,8 +96,11 @@ A planned puzzle must be among its round's puzzles, and the round "pick 1", to b
 lack one are counted on top with "Add the puzzles to the nights" (`AddLeaguePlanPuzzlesToNights`, never silently): the
 whole set is added to what the night holds, the round becomes "each team solves 1", in the plan's letter order - through
 the existing `SetCompetitionRoundPuzzles`, `EditCompetitionRound`, `ArrangeRoundPuzzles`; all nights or none. Only nights
-the organiser may edit; never one with results or one where a team picks more than one. A secret puzzle is refused: adding
-it to another night would need a reveal of its own.
+the organiser may edit; never one with results or one where a team picks more than one. A secret puzzle is refused - hidden
+on the whole site, or by another night of the event, its series or its league on its own pages only
+(`GetPuzzlesKeptByRelatedRounds`): adding it to another night would need a reveal of its own, and that one could come
+first. The page says which night keeps it and until when, the puzzle by its letter; who may not edit that night's event reads
+only that one of the puzzles is still secret elsewhere (`SecretPuzzleKeptMessage`).
 
 ## On the night
 

@@ -9478,6 +9478,11 @@ puzzle_names:
   "held_elsewhere": "Otro puzzle de esta ronda sigue en secreto hasta su revelación (%time%): aparecerá aquí, y se podrán registrar tiempos, después."
   "held_elsewhere_manual": "Otro puzzle de esta ronda sigue en secreto hasta que el organizador lo revele: aparecerá aquí, y se podrán registrar tiempos, después."
   "not_revealed_yet_title": "Aún no revelado"
+  "kept_by_night":
+    "until": "«%puzzle%» aún es secreto en la noche «%night%». Se revela: %time%. Revélalo allí primero o espera hasta entonces. No se ha cambiado nada."
+    "reveal": "«%puzzle%» aún es secreto en la noche «%night%» hasta que se revele allí. Revélalo allí primero y vuelve a intentarlo. No se ha cambiado nada."
+    "results": "«%puzzle%» aún es secreto en la noche «%night%» hasta que se publiquen los resultados de esa noche. Publícalos primero y vuelve a intentarlo. No se ha cambiado nada."
+    "not_yours": "Uno de los puzzles aún es secreto en una noche que no gestionas. Pide a sus organizadores que lo revelen primero, o vuelve a intentarlo cuando se revele. No se ha cambiado nada."
 api_usage:
     title: "Uso de la API"
     description: "Todas las solicitudes que tus tokens de acceso personal y aplicaciones conectadas hacen a la API de MySpeedPuzzling, y todas las solicitudes de las aplicaciones que registraste. Se actualiza cada 5 minutos, días en UTC."

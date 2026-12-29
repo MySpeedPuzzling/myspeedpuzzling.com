@@ -688,6 +688,28 @@ final class RoundsInternalApiTest extends WebTestCase
         self::assertNull($revealed[0]['stillHiddenElsewhereUntil']);
     }
 
+    public function testAPuzzleSecretOnTheEventPageOnlyIsNotPutOpenlyOnAnotherRoundOfTheEvent(): void
+    {
+        $browser = self::createClient();
+        $start = TestClock::now()->modify('+30 days')->setTime(10, 0)->getTimestamp();
+        $secretRoundId = self::string($this->createRound($browser, ['name' => 'Public Secret Round', 'startsAt' => self::iso($start)])['roundId']);
+        $this->addSecretly($secretRoundId, PuzzleFixture::PUZZLE_500_03);
+        $roundId = self::string($this->createRound($browser, ['name' => 'Open Round', 'startsAt' => self::iso($start + 86400)])['roundId']);
+
+        $refused = self::callInternalApi($browser, 'PUT', '/internal-api/rounds/' . $roundId . '/puzzles', ['puzzleIds' => [PuzzleFixture::PUZZLE_500_03]]);
+
+        self::assertResponseStatusCodeSame(409);
+        self::assertStringContainsString('"Public Secret Round" (' . $secretRoundId . ')', self::string($refused['error']));
+        self::assertStringContainsString('Reveal it there first, or wait until then.', self::string($refused['error']));
+        self::assertSame(0, $this->connection()->fetchOne('SELECT COUNT(*) FROM competition_round_puzzle WHERE round_id = :id', ['id' => $roundId]));
+
+        // Nor on a round made with it: then there is no round either
+        $refused = self::callInternalApi($browser, 'POST', '/internal-api/competitions/' . CompetitionFixture::COMPETITION_WJPC_2024 . '/rounds', ['name' => 'Never Made', 'startsAt' => self::iso($start + 86400), 'minutesLimit' => 60, 'puzzleIds' => [PuzzleFixture::PUZZLE_500_03]]);
+        self::assertResponseStatusCodeSame(409);
+        self::assertStringContainsString('The round was not created', self::string($refused['error']));
+        self::assertSame(0, $this->connection()->fetchOne("SELECT COUNT(*) FROM competition_round WHERE name = 'Never Made'"));
+    }
+
     public function testALongerRevealDelayNeedsNoYes(): void
     {
         $browser = self::createClient();

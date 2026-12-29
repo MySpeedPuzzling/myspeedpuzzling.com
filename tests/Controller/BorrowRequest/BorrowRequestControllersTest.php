@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\BorrowRequest\BorrowRequestEmailsUnsubscribeUrl;
 use SpeedPuzzling\Web\Tests\BorrowSeeding;
 use SpeedPuzzling\Web\Tests\OneThingPageAssertions;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -199,6 +200,27 @@ final class BorrowRequestControllersTest extends WebTestCase
         self::assertStringNotContainsString('Answer for each puzzle', $page->text());
         self::assertCount(1, $page->filter('.form-end button[name="chat"]'));
         self::assertStringNotContainsString('Send answers', $page->text());
+    }
+
+    /**
+     * One state, two sides: the word of the asker told the lender the opposite.
+     */
+    public function testAPuzzleHandedOverIsLentToItsOwnerAndBorrowedToTheAsker(): void
+    {
+        $this->browser->getContainer()->get(MessageBusInterface::class)->dispatch(new AskToBorrowPuzzles(Uuid::uuid7()->toString(), $this->asker, [$this->owner => [$this->lighthouse]]));
+        $requestId = $this->connection()->fetchOne('SELECT id FROM borrow_request WHERE asker_id = :asker', ['asker' => $this->asker]);
+        self::assertIsString($requestId);
+        $this->connection()->executeStatement("UPDATE borrow_request_item SET status = 'lent', closed_at = " . TestClock::SQL_NOW . ' WHERE request_id = :id', ['id' => $requestId]);
+
+        foreach ([[$this->owner, '?tab=received', 'Lent'], [$this->asker, '', 'Borrowed']] as [$reader, $tab, $word]) {
+            TestingLogin::asPlayer($this->browser, $reader);
+
+            foreach (['/en/borrow-requests/' . $requestId, '/en/borrow-requests' . $tab] as $page) {
+                $label = $this->browser->request('GET', $page)->filter('main .card .label-pill');
+                self::assertResponseIsSuccessful();
+                self::assertSame([$word], $label->each(static fn (Crawler $pill): string => $pill->text()), $page);
+            }
+        }
     }
 
     public function testTheSignedLinkUnsubscribesOnlyOnPost(): void

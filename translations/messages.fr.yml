@@ -15035,6 +15035,7 @@ borrow_request:
         withdrawn: "Retirée"
         expired: "Expirée"
         lent: "Emprunté"
+        lent_lender: "Prêté"
     list:
         title: "Demandes d'emprunt"
         intro: "Demandez aux personnes que vous suivez de vous prêter des puzzles de votre liste de souhaits, et répondez quand on vous le demande."

@@ -15031,6 +15031,7 @@ borrow_request:
         withdrawn: "取り下げ"
         expired: "期限切れ"
         lent: "借りた"
+        lent_lender: "貸した"
     list:
         title: "貸し借りのお願い"
         intro: "フォロー中の人に、ウィッシュリストのパズルを貸してほしいとお願いしましょう。お願いされたら返事をしましょう。"

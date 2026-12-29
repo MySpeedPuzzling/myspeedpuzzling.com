@@ -55,7 +55,7 @@
                                 }, with_context = false) }}
                                 {% if not asks %}
                                     <div class="d-flex flex-wrap align-items-center gap-2 btn-hit-row">
-                                        {{ include('borrow_requests/_status_badge.html.twig', {status: item.status}) }}
+                                        {{ include('borrow_requests/_status_badge.html.twig', {status: item.status, lender: true}) }}
                                         {% if item.clubsAnswer is not null %}
                                             {{ include('borrow_requests/_answered_by.html.twig', {answer: item.clubsAnswer}, with_context = false) }}
                                         {% endif %}
@@ -129,7 +129,7 @@
                                 asked: true,
                             }, with_context = false) }}
                             <div class="d-flex flex-wrap align-items-center gap-2 btn-hit-row">
-                                {{ include('borrow_requests/_status_badge.html.twig', {status: item.status}) }}
+                                {{ include('borrow_requests/_status_badge.html.twig', {status: item.status, lender: false}) }}
                                 {% if item.status.value == 'yes' and not club %}
                                     {% if has_membership %}
                                         <a class="btn btn-sm btn-outline-primary btn-hit" data-turbo-frame="modal-frame"

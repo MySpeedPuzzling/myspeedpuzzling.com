@@ -348,12 +348,14 @@ final class OrganizationCollectionLendTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-testid="borrow-request-lend"]'));
         self::assertStringNotContainsString('A yes opens a chat', $crawler->text());
         self::assertCount(1, $crawler->filter('[data-testid="borrow-request-answered-by"]'));
+        self::assertSame('Lent', $crawler->filter('main .card .label-pill')->text());
 
         // The asker reads neither, and somebody else's request fills nothing in
         TestingLogin::asPlayer($browser, $asker);
         $crawler = $browser->request('GET', $page);
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-testid="borrow-request-answered-by"], [data-testid="borrow-request-lend"]'));
+        self::assertSame('Borrowed', $crawler->filter('main .card .label-pill')->text());
         TestingLogin::asPlayer($browser, self::TEAM);
         self::assertCount(0, $browser->request('GET', self::LEND_URL . '?request=' . Uuid::uuid7()->toString())->filter('option[selected][value="#PLAYER1"]'));
     }

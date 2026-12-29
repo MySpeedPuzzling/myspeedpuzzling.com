@@ -36,7 +36,7 @@
                             {% for item in request_overview.items %}
                                 <span class="d-inline-flex align-items-center gap-1 fs-sm me-2">
                                     {{ item.puzzleName }}
-                                    {{ include('borrow_requests/_status_badge.html.twig', {status: item.status}) }}
+                                    {{ include('borrow_requests/_status_badge.html.twig', {status: item.status, lender: tab == 'received'}) }}
                                 </span>
                             {% endfor %}
                         </div>

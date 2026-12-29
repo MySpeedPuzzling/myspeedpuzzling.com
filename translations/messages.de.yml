@@ -15040,6 +15040,7 @@ borrow_request:
         withdrawn: "Zurückgezogen"
         expired: "Abgelaufen"
         lent: "Ausgeliehen"
+        lent_lender: "Verliehen"
     list:
         title: "Ausleihanfragen"
         intro: "Frage die Leute, denen du folgst, ob sie dir Puzzles von deiner Wunschliste leihen - und antworte, wenn jemand dich fragt."

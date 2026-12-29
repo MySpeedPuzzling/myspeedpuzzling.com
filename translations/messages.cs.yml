@@ -15039,6 +15039,7 @@ borrow_request:
         withdrawn: "Stažená"
         expired: "Vypršela"
         lent: "Půjčené"
+        lent_lender: "Půjčeno"
     list:
         title: "Žádosti o půjčení"
         intro: "Požádej lidi, které sleduješ, o půjčení puzzlí z tvého seznamu přání - a odpověz, když někdo požádá tebe."

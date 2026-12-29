@@ -15040,6 +15040,7 @@ borrow_request:
         withdrawn: "Retirada"
         expired: "Caducada"
         lent: "Prestado"
+        lent_lender: "Prestado"
     list:
         title: "Solicitudes de préstamo"
         intro: "Pide a la gente que sigues que te preste puzzles de tu lista de deseos, y responde cuando te lo pidan a ti."

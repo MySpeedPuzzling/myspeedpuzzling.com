@@ -85,7 +85,8 @@ blocks left out. It is a notice only; nothing stops the sale.
    (`myspeedpuzzling:expire-borrow-requests`, daily; the asker is told - `BorrowRequestExpired`).
 
 **Statuses** (`BorrowRequestItemStatus`): waiting, yes, not_owned, declined, withdrawn, expired, lent. Open = waiting
-or yes.
+or yes. A puzzle handed over reads "Lent" to whoever was asked - a player or an organization's team - and "Borrowed" to
+the asker (`_status_badge.html.twig`, 2026-12-30): one word for both told the lender the opposite, German most of all.
 
 **Pages**: the wishlist and the owner's Wishlist collections (chips, notice, "Ask to borrow" as the first button while a favorite could lend something: it ticks the suggested plan, and a line under the head says for how many puzzles and that the fewest people are asked, `wishlist/_ask_to_borrow_line.html.twig`; "My borrow requests" is behind ⋯ then, and Edit too when the list is public; sheet), `borrow_requests` (`/en/borrow-requests`, Asked by me / Asked of me),
 `borrow_request_detail`. Who asks is named to the owner even when private (asking was consent); a private owner the

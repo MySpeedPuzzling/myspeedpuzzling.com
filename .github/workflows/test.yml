@@ -59,7 +59,7 @@ jobs:
     name: tests (${{ matrix.shard }}/4)
     needs: test-history
     runs-on: ubuntu-latest
-    container: ghcr.io/myspeedpuzzling/web-base-php85:new-extension-installer
+    container: ghcr.io/myspeedpuzzling/web-base-php85:libheif-1.23.7
     strategy:
       fail-fast: false
       matrix:
@@ -221,7 +221,7 @@ jobs:
 
   phpstan:
       runs-on: ubuntu-latest
-      container: ghcr.io/myspeedpuzzling/web-base-php85:new-extension-installer
+      container: ghcr.io/myspeedpuzzling/web-base-php85:libheif-1.23.7
       steps:
         -   uses: actions/checkout@v7
         -   uses: actions/cache@v6
@@ -256,7 +256,7 @@ jobs:
       runs-on: ubuntu-latest
       # The app image, like every other gate: the same PHP build everywhere and no extra
       # setup action. Pulling it takes ~11s since the base image went zstd and slim.
-      container: ghcr.io/myspeedpuzzling/web-base-php85:new-extension-installer
+      container: ghcr.io/myspeedpuzzling/web-base-php85:libheif-1.23.7
       continue-on-error: true
       steps:
         -   uses: actions/checkout@v7
@@ -287,7 +287,7 @@ jobs:
 
   migrations-up-to-date:
       runs-on: ubuntu-latest
-      container: ghcr.io/myspeedpuzzling/web-base-php85:new-extension-installer
+      container: ghcr.io/myspeedpuzzling/web-base-php85:libheif-1.23.7
       services:
           postgres:
               image: ghcr.io/myspeedpuzzling/postgres-pgvector:18.7-pgvector1.0.0@sha256:8bb3cada7a4ec4358e72522af757c91d6958378b9073830f9e5f81453369983d

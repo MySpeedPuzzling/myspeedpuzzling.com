@@ -15,7 +15,14 @@ use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetWishListItems;
+use SpeedPuzzling\Web\Query\GetEventOffers;
+use SpeedPuzzling\Web\Query\GetEventsWithSellersGoing;
+use SpeedPuzzling\Web\Query\GetMarketplaceListings;
+use SpeedPuzzling\Web\Query\GetPlayerCard;
+use SpeedPuzzling\Web\Query\GetPuzzleCard;
+use SpeedPuzzling\Web\Query\GetPuzzleIdsForSitemap;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -228,6 +235,88 @@ final class SecretPuzzleListsCanaryTest extends WebTestCase
         self::assertStringNotContainsString(self::WORDS[self::WHOLE][1], (string) $browser->getResponse()->getContent());
     }
 
+    public function testAnOfferOfAHiddenPuzzleIsItsSellersAlone(): void
+    {
+        $browser = self::createClient();
+        $this->seedLists();
+
+        foreach (['a guest' => null, 'another player' => self::VISITOR, 'the seller' => self::OWNER] as $who => $viewer) {
+            $this->signIn($browser, $viewer);
+            $this->assertRows($this->page($browser, '/en/marketplace?sort=newest'), $viewer === self::OWNER, false, "the marketplace for {$who}");
+        }
+
+        // The page of one offer, where a buyer writes to the seller
+        $this->signIn($browser, self::VISITOR);
+        $this->page($browser, '/en/messages/new/offer/' . $this->offerOf(self::OPEN));
+        $browser->request('GET', '/en/messages/new/offer/' . $this->offerOf(self::WHOLE));
+        self::assertResponseStatusCodeSame(404);
+        self::assertStringNotContainsString(self::WORDS[self::WHOLE][0], (string) $browser->getResponse()->getContent());
+    }
+
+    public function testNoNumberOfOffersCountsAHiddenPuzzle(): void
+    {
+        self::createClient();
+        $this->seedLists();
+        $container = self::getContainer();
+        $database = $this->database();
+        $database->executeStatement("UPDATE player SET sell_swap_list_settings = '{\"currency\": \"EUR\"}' WHERE id = :id", ['id' => self::OWNER]);
+        $offers = $container->get(GetSellSwapListItems::class);
+        $card = $container->get(GetPuzzleCard::class);
+        $market = $container->get(GetMarketplaceListings::class);
+
+        // Nobody is signed in here: a guest
+        foreach ([self::OPEN => 1, self::WHOLE => 0] as $puzzle => $expected) {
+            self::assertSame($expected, $offers->countByPuzzleId($puzzle));
+            self::assertSame($expected, $offers->offersOfPuzzle($puzzle)?->count);
+            self::assertCount($expected, $offers->marketplaceOffersByPuzzleId($puzzle));
+            self::assertSame($expected, $card->byId($puzzle)->offersCount);
+            self::assertSame($expected, $market->count(puzzleId: $puzzle));
+            self::assertCount($expected, $market->search(puzzleId: $puzzle));
+        }
+
+        self::assertSame($offers->countByPlayerId(self::OWNER), $container->get(GetPlayerCard::class)->byPlayerId(self::OWNER, false)->forSaleCount);
+        self::assertSame($market->count(), array_sum(array_column($market->getManufacturersWithActiveListings(), 'listing_count')));
+
+        $sitemap = $container->get(GetPuzzleIdsForSitemap::class)->withMarketplaceOffers();
+        self::assertContains(self::OPEN, $sitemap);
+        self::assertNotContains(self::WHOLE, $sitemap);
+    }
+
+    public function testAnEventsNumbersOfOffersLeaveItOut(): void
+    {
+        self::createClient();
+        $this->seedLists();
+        $container = self::getContainer();
+        $database = $this->database();
+        $database->executeStatement('DELETE FROM sell_swap_list_item WHERE puzzle_id NOT IN (:open, :whole)', ['open' => self::OPEN, 'whole' => self::WHOLE]);
+        $event = CompetitionFixture::COMPETITION_WJPC_2024;
+        $database->executeStatement(
+            'UPDATE competition SET is_online = false, date_from = ' . TestClock::SQL_NOW . " + INTERVAL '30 days', date_to = " . TestClock::SQL_NOW . " + INTERVAL '31 days' WHERE id = :id",
+            ['id' => $event],
+        );
+        $database->executeStatement('DELETE FROM competition_participant WHERE player_id = :player', ['player' => self::OWNER]);
+        $database->executeStatement(
+            "INSERT INTO competition_participant (id, name, competition_id, player_id, connected_at) VALUES (:id, 'Seller', :event, :player, " . TestClock::SQL_NOW . ')',
+            ['id' => Uuid::uuid7()->toString(), 'event' => $event, 'player' => self::OWNER],
+        );
+
+        self::assertSame(1, $container->get(GetEventOffers::class)->summary($event, null)->askCount);
+
+        $asked = [];
+        foreach ($container->get(GetEventsWithSellersGoing::class)->load() as $choice) {
+            $asked[$choice->event->competitionId] = $choice->askCount;
+        }
+        self::assertSame(1, $asked[$event] ?? null);
+    }
+
+    private function offerOf(string $puzzle): string
+    {
+        $id = $this->database()->fetchOne('SELECT id FROM sell_swap_list_item WHERE puzzle_id = :puzzle', ['puzzle' => $puzzle]);
+        self::assertIsString($id);
+
+        return $id;
+    }
+
     private function assertRows(string $content, bool $wholeIsShown, bool $withCodes, string $where): void
     {
         foreach (self::WORDS as $puzzle => [$name, $ean, $code]) {
@@ -303,7 +392,7 @@ final class SecretPuzzleListsCanaryTest extends WebTestCase
             }
 
             $database->insert('wish_list_item', ['id' => Uuid::uuid7()->toString(), 'player_id' => self::OWNER, 'puzzle_id' => $puzzle, 'added_at' => '2026-01-01 12:00:00']);
-            $database->insert('sell_swap_list_item', ['id' => Uuid::uuid7()->toString(), 'player_id' => self::OWNER, 'puzzle_id' => $puzzle, 'added_at' => '2026-01-01 12:00:00', 'listing_type' => 'swap', 'condition' => 'like_new']);
+            $database->insert('sell_swap_list_item', ['id' => Uuid::uuid7()->toString(), 'player_id' => self::OWNER, 'puzzle_id' => $puzzle, 'added_at' => '2098-01-01 12:00:00', 'listing_type' => 'both', 'condition' => 'like_new', 'price' => 17, 'published_on_marketplace' => 1]);
             $database->insert('lent_puzzle', ['id' => Uuid::uuid7()->toString(), 'owner_player_id' => self::OWNER, 'current_holder_name' => 'Somebody', 'puzzle_id' => $puzzle, 'lent_at' => '2026-01-01 12:00:00']);
             $database->insert('lent_puzzle', ['id' => Uuid::uuid7()->toString(), 'owner_name' => 'Somebody', 'current_holder_player_id' => self::OWNER, 'puzzle_id' => $puzzle, 'lent_at' => '2026-01-01 12:00:00']);
         }

@@ -38,7 +38,16 @@ final readonly class LoungeDay
         public null|OnlineLounge $lounge,
         public array $eventRounds = [],
         public array $extraMinutes = [],
+        public LoungeOpens $opens = LoungeOpens::FirstStart,
     ) {
+    }
+
+    /**
+     * The same day by another choice of the event (ChangeLoungeOpensHandler: before it is stored)
+     */
+    public function opening(LoungeOpens $opens): self
+    {
+        return new self($this->scope, $this->competitionId, $this->rounds, $this->opensAt, $this->lastEndsAt, $this->lounge, $this->eventRounds, $this->extraMinutes, $opens);
     }
 
     /**
@@ -125,6 +134,8 @@ final readonly class LoungeDay
             $this->lounge === null ? null : [$this->lounge->chat->value, $this->lounge->handsForced, $this->lounge->closedAt !== null, $this->lounge->keptOpen],
             // Only with extra time (extra-time.md) - every other day keeps its hash
             ...($this->extraMinutes === [] ? [] : [$this->extraMinutes]),
+            // Only where an event chose another rule - the same
+            ...($this->opens === LoungeOpens::FirstStart ? [] : [$this->opens->value]),
         ], JSON_THROW_ON_ERROR)), 0, 16);
     }
 
@@ -133,9 +144,44 @@ final readonly class LoungeDay
         return $this->lastEndsAt->modify($this->lounge?->keptOpen === true ? self::KEPT_OPEN_UNTIL : self::CLOSES_AFTER);
     }
 
+    /**
+     * From the first round that really started - a late start keeps it closed past the planned one, a start taken back (Reset)
+     * closes it again. Whom an open lounge lets in: LoungeAccess.
+     */
     public function isOpenAt(DateTimeImmutable $now): bool
     {
-        return $this->lounge?->closedAt === null && $now >= $this->opensAt && $now < $this->closesAt();
+        return $this->lounge?->closedAt === null && $this->opens !== LoungeOpens::Nobody && $this->hasStartedAt($now) && $now < $this->closesAt();
+    }
+
+    public function hasStartedAt(DateTimeImmutable $now): bool
+    {
+        return array_any($this->rounds, static fn (CompetitionRound $round): bool => RoundStopwatchStatus::hasStarted($round->stopwatchStatus, $round->stopwatchStartedAt, $now));
+    }
+
+    /**
+     * Why it is not open, for its hosts - null: it is. `nobody` = the event has none, `host` = one of them closed it,
+     * `not_started` = no round of the day has started yet, `over` = the day's end.
+     *
+     * @return null|'nobody'|'host'|'not_started'|'over'
+     */
+    public function closedBecause(DateTimeImmutable $now): null|string
+    {
+        return match (true) {
+            $this->isOpenAt($now) => null,
+            $this->opens === LoungeOpens::Nobody => 'nobody',
+            $this->lounge?->closedAt !== null => 'host',
+            $this->hasStartedAt($now) === false => 'not_started',
+            default => 'over',
+        };
+    }
+
+    /**
+     * The hours of the day - from its first start, planned while nothing started ($opensAt), until its end: whether or not
+     * anybody is let into the lounge
+     */
+    public function isUnderWayAt(DateTimeImmutable $now): bool
+    {
+        return $now >= $this->opensAt && $now < $this->closesAt();
     }
 
     /**

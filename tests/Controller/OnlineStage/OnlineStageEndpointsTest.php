@@ -282,8 +282,8 @@ final class OnlineStageEndpointsTest extends WebTestCase
     {
         $browser = self::createClient();
         $this->roundInAnHour($browser);
-        // The round started half an hour ago, its clock does not run: the lounge is open, nobody is still solving
-        $this->connection($browser)->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        // The round is over: the lounge is open, nobody is still solving
+        $this->connection($browser)->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 11:30:00', stopwatch_stopped_at = '2026-10-14 11:40:00' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $lounge = function () use ($browser): mixed {
             $browser->request('GET', self::BASE . '/state');

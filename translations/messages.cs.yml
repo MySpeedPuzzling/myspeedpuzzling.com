@@ -25531,6 +25531,10 @@ online_moderation:
         chat_closed: "Zavřít chat"
         close: "Zavřít salonek"
         reopen: "Znovu otevřít salonek"
+        not_started: "Salonek se otevře, až první kolo dne opravdu odstartuje, ne v plánovaný čas."
+        for_finished: "Pak pustí dovnitř každého, kdo má hotovo."
+        nobody: "Tahle akce nemá salonek."
+        change_opens: "Změnit, kdy se otevře"
     chat:
         title: "Chat"
         write: "Napsat všem v salonku"
@@ -26334,6 +26338,19 @@ online_stage:
         is_off: "Vypnuto"
         turn_on: "Zapnout"
         turn_off: "Vypnout"
+        lounge:
+            title: "Salonek se otevře"
+            line: "Lidé se tam potkají hlasem, na kameře a v chatu."
+            finished:
+                title: "Každému, kdo má hotovo"
+                text: "I těm, komu vypršel čas. Minutu před jejich dalším startem se jim zase zavře."
+            first_start:
+                title: "Se startem prvního kola"
+                text: "Všem, kdo ten den soutěží, i mezi jejich koly."
+            nobody:
+                title: "Bez salonku"
+                text: "Scéna funguje jako obvykle."
+            saved: "Uloženo. Během akce ho pořád můžeš zavřít ručně."
         spectators:
             title: "Pustit diváky"
             "on": "Na scénu se můžou dívat i lidé bez osobního odkazu."

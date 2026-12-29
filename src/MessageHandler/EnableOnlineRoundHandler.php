@@ -54,6 +54,7 @@ readonly final class EnableOnlineRoundHandler
         $now = $this->clock->now();
 
         if ($this->onlineRoundRepository->ofRound($round->id->toString()) === null) {
+            $this->onlineRoundSetUp->presetEvent($competition, $this->onlineRoundRepository->withOnlineTimingAmong([$competitionId]) !== []);
             $this->onlineRoundSetUp->turnOn(
                 round: $round,
                 hasVenue: $this->onlineRoundSetUp->hasVenue($competition->organization ?? $competition->series?->organization),

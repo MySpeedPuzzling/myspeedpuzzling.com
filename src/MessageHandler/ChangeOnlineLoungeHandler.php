@@ -12,13 +12,9 @@ use SpeedPuzzling\Web\Message\ChangeOnlineLounge;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\LiveVideoVoiceRepository;
 use SpeedPuzzling\Web\Repository\OnlineLoungeRepository;
-use SpeedPuzzling\Web\Repository\OnlineStageRepository;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeLog;
-use SpeedPuzzling\Web\Services\Stage\StageDays;
-use SpeedPuzzling\Web\Services\Stage\StageGuests;
-use SpeedPuzzling\Web\Services\Stage\StageSpotlight;
-use SpeedPuzzling\Web\Value\LoungeDay;
+use SpeedPuzzling\Web\Services\Stage\StageGuestsStanding;
 use SpeedPuzzling\Web\Value\OnlineLoungeChat;
 use SpeedPuzzling\Web\Value\OnlineModerationActionType;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -39,8 +35,7 @@ readonly final class ChangeOnlineLoungeHandler
         private LoungeDays $loungeDays,
         private LoungeLog $loungeLog,
         private ClockInterface $clock,
-        private OnlineStageRepository $onlineStageRepository,
-        private StageGuests $stageGuests,
+        private StageGuestsStanding $stageGuestsStanding,
     ) {
     }
 
@@ -90,7 +85,7 @@ readonly final class ChangeOnlineLoungeHandler
         if ($muteAll) {
             // The Stage is its own room (2026-12-24): who stands on it keeps the voice their Join opened - a host's Mute of
             // that one person or "Thank you" ends them, never the lounge's switch for everybody
-            $standing = $this->standingGuests($day);
+            $standing = $this->stageGuestsStanding->of($day);
 
             foreach ($this->liveVideoVoiceRepository->allOf($day->scope) as $voice) {
                 if ($voice->participant !== null && in_array(strtolower($voice->participant->id->toString()), $standing, true)) {
@@ -102,19 +97,5 @@ readonly final class ChangeOnlineLoungeHandler
         }
 
         $this->loungeLog->record($competition, $day->scope, $message->change, $message->hostPlayerId);
-    }
-
-    /**
-     * The participants standing on the day's Stage now (StageGuests) - read before any voice goes, no statement while
-     * nobody was asked to it
-     *
-     * @return list<string> lower-case participant ids
-     */
-    private function standingGuests(LoungeDay $day): array
-    {
-        $stage = $this->onlineStageRepository->ofDay($day->competitionId, StageDays::dateOf($day));
-        $asked = $stage === null ? [] : StageSpotlight::participantsOf($stage->spotlight());
-
-        return $asked === [] ? [] : $this->stageGuests->shownAmong($day, $asked);
     }
 }

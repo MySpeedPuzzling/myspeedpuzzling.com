@@ -25531,6 +25531,10 @@ online_moderation:
         chat_closed: "Chat schließen"
         close: "Lounge schließen"
         reopen: "Lounge wieder öffnen"
+        not_started: "Die Lounge öffnet, wenn die erste Runde des Tages startet, nicht zur geplanten Zeit."
+        for_finished: "Dann kommen alle hinein, die fertig sind."
+        nobody: "Diese Veranstaltung hat keine Lounge."
+        change_opens: "Ändern, wann sie öffnet"
     chat:
         title: "Chat"
         write: "An alle in der Lounge schreiben"
@@ -26334,6 +26338,19 @@ online_stage:
         is_off: "Aus"
         turn_on: "Einschalten"
         turn_off: "Ausschalten"
+        lounge:
+            title: "Die Lounge öffnet"
+            line: "Dort trifft man sich mit Stimme, Kamera und Chat."
+            finished:
+                title: "Für alle, die fertig sind"
+                text: "Auch wenn die Zeit abgelaufen ist. Eine Minute vor dem nächsten Start schließt sie für sie wieder."
+            first_start:
+                title: "Wenn die erste Runde startet"
+                text: "Für alle, die an dem Tag teilnehmen, auch zwischen ihren Runden."
+            nobody:
+                title: "Keine Lounge"
+                text: "Die Bühne funktioniert wie gewohnt."
+            saved: "Gespeichert. Während der Veranstaltung kannst du sie weiterhin von Hand schließen."
         spectators:
             title: "Zuschauer zulassen"
             "on": "Auch Menschen ohne persönlichen Link dürfen die Bühne sehen."

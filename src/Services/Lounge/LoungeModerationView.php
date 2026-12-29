@@ -71,6 +71,8 @@ final readonly class LoungeModerationView
             'day' => $day,
             'round' => $round,
             'venue' => $venue,
+            // What a host reads beside "Close the lounge" while nobody gets in (LoungeDay::closedBecause())
+            'closedBecause' => $day->closedBecause($this->clock->now()),
             // Cameras a host stopped (F2) - Allow camera
             'stoppedCameras' => $stoppedCameras,
             // The Cameras section only where a camera can be (a round of the day with video), or one is there anyway
@@ -151,7 +153,7 @@ final readonly class LoungeModerationView
         $now = $this->clock->now();
 
         foreach ($days as $day) {
-            if ($day->isOpenAt($now)) {
+            if ($day->isUnderWayAt($now)) {
                 return $day;
             }
         }

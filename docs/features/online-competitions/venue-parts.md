@@ -1733,7 +1733,7 @@ Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §1
   from the lounge day's `opensAt` up to (not including) `closesAt()`. `StageGuestRules` lets Ask and Join through a
   closed Lounge inside that window (still refused: `taken_out`, `still_solving`, the day over). The Lounge's own
   switches leave the stage alone: Mute everyone and Close the Lounge skip the voices of guests standing on the Stage
-  (`ChangeOnlineLoungeHandler::standingGuests()`). A single Mute (`StopLiveVideoVoice`) and Thank you still take them
+  (`StageGuestsStanding`). A single Mute (`StopLiveVideoVoice`) and Thank you still take them
   off.
 - **`voices`** (beside `stage` in `GET /api/compete/{token}/stage`, also in the hosts' state): the hall ids of
   everybody on the Stage now, the hosts' video ids and the spotlight's guests, `[]` off air. A host the viewer blocked
@@ -2206,8 +2206,9 @@ Design of record: `stage-and-broadcast.md` §4.2 (handoff notes). Built in three
 
 Everybody whose run is over: own standing Done, time-up, or the round ended; people of the event who are not in the
 running round; hosts. Somebody **still solving cannot get in or write there**, the server refuses (`still_solving`). An
-undo takes the person back to the round: microphone closed, table left. It opens with the first round's start and closes
-2 hours after the last round (the host can close it sooner or keep it, at the latest when the venue's window ends).
+undo takes the person back to the round: microphone closed, table left. It opens with the first round's real start - for
+whom, the event chooses ("As built: when it opens") - and closes 2 hours after the last round (the host can close it
+sooner or keep it, at the latest when the venue's window ends).
 
 ### The puzzler's lounge
 
@@ -2330,11 +2331,46 @@ pages with the chat open.
 **Built last:** tables (F3), applause, "Knock first", the log's page. **Never:** voices with the limit, chat, report, take
 out.
 
+### As built: when it opens (2026-12-29, branch `online-lounge-opens`)
+
+"The lounge opens" on the card "Stage and spectators" of the Online timing page (`_lounge_opens_row.html.twig`,
+`OnlineLoungeOpensController` → `ChangeLoungeOpens` under the event's `StageLock`), one choice per event
+(`Value\LoungeOpens`, `competition.online_lounge_opens`; migration `Version20261228194003`, generated):
+
+| Choice | Who gets in |
+|---|---|
+| `finished` "For whoever has finished" | whoever is done in a round of the day that has started; the others are answered `closed`, so their page shows no lounge yet |
+| `first_start` "When the first round starts" | everybody of the event who is not solving - the rule from before the choice |
+| `nobody` "No lounge" | nobody; the Stage has its hours all the same |
+
+- **Nothing chosen (null) = `first_start`**: events from before keep their rule. An event whose online timing is turned on
+  for the first time gets `finished` (`OnlineRoundSetUp::presetEvent()`: the round's switch, "for all rounds", the set-up
+  of an evening). A duplicate takes the choice along.
+- **A round starts by its clock, never by its plan** - for every choice: a late start keeps the lounge closed past the
+  planned time, "Start in 10 minutes" opens it at GO, a Reset closes it again (`LoungeDay::isOpenAt()` /
+  `hasStartedAt()`; `LoungeAccess::nextChangeAt()` tells the open pages the moment). `LoungeDay::isUnderWayAt()` = the
+  day's hours by the plan, for what does not depend on the lounge (`StageGuests::isWithinWindow()`).
+- **Done** (`LoungeAccess::notFinishedAmong()`) = a row on the board of a running round, or the round is over for
+  everybody with its extra time (whatever they reported; a round without a limit: when a host stops it), or solved in
+  advance once that round has started. One done round is enough, so it stays theirs between two rounds; a minute before
+  their next start they count as solving, as ever. Somebody in no round of the day never finishes one. A Done taken back
+  closes it again.
+- **Changed during the evening** the handler closes the microphones of whom the new choice leaves out - not those of
+  guests on the Stage (`StageGuestsStanding`); cameras and seats at tables go by the rule of reading. "Close the lounge"
+  in the moderation stays what it was, for any choice.
+- **A host cannot open it before the first real start.** The moderation page says so beside its switches ("The lounge
+  opens when the first round of the day starts, not at the planned time.", or "This event has no lounge.", both with the
+  way to the choice; `LoungeDay::closedBecause()`). "Close the lounge" is there ahead of the start too, "Reopen" only after
+  a host closed it or the day is over.
+- **With `nobody` or before the first real start nobody can be brought to the Stage from the control room** (its button
+  reads `lounge.open`, as after "Close the lounge"); the Stage's own rules would let them.
+- Tests: `LoungeOpensTest`, `StageGuestHandlersTest`, `OnlineLinksControllerTest`, `DuplicatedEventDecisionsTest`.
+
 ### As built: F1 - voices, chat and moderation (2026-12-18, branch `venue-lounge-voices`)
 
 - **The lounge's day** = the hall's scope `hall:{competitionId}:{Y-m-d}` (`LiveVideoScope::hall()`); `LoungeDays` groups
-  the event's online rounds by it, `Value\LoungeDay` says when it is open: from the first round's start (its clock's
-  start when it ran) until 2 h after the last round's end (`CLOSES_AFTER`); a host's Reopen keeps it until 6 h after
+  the event's online rounds by it, `Value\LoungeDay` says when it is open: from the first round's real start (its
+  clock, never the plan: "As built: when it opens") until 2 h after the last round's end (`CLOSES_AFTER`); a host's Reopen keeps it until 6 h after
   (`KEPT_OPEN_UNTIL`), Close shuts it. `online_lounge` (one row per day, made on the first switch): chat open / slow /
   closed, hands forced, closed at, kept open. Its writes are serialized by `LoungeLock::key($scope)` (also
   `AllowLiveVideoVoice` / `StopLiveVideoVoice` now).

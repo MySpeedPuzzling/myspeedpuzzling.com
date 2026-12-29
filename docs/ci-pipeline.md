@@ -195,9 +195,9 @@ runs.
 ## Base image
 
 `ghcr.io/myspeedpuzzling/web-base-php85:main` (repo `MySpeedPuzzling/Docker`,
-rebuilt daily) is the job container of the gates, the dev `web` service and the
+rebuilt daily, Debian 13 since Docker#10, 2026-12-29) is the job container of the gates, the dev `web` service and the
 `FROM` of the production image. Since 2026-10-04 it ships no cmake or -dev
-headers (libheif is built in a separate stage, Docker#2), no wkhtmltopdf,
+headers (Docker#2), no wkhtmltopdf,
 inkscape or librsvg2-bin (Docker#3), and its layers are **zstd**-compressed:
 amd64 640 → 348 MB, cold pull on a runner 24-33 s → 11 s. Pulling needs
 Docker >= 23 (runners 28, lily 29).
@@ -213,7 +213,9 @@ A change to the base image is validated the way myspeedpuzzling.com#235 and
 the branch), run the app CI inside it, and compare every image generator and the
 upload pipeline pixel by pixel against the current image (temporary
 `ImageParityDumpTest` + `base-image-check.yml`, recoverable from those PRs; the
-newest version, for PostgreSQL 18 and with a tiled 48 MP HEIC, is in #2152).
+newest version, with a tiled 48 MP HEIC, a tolerance for close pictures and the
+time-lapse test with ffmpeg, is in #2173). It does not cover the Puzzled, profile,
+story and collage cards: capture those from their tests on both images.
 
 The PHP extensions come from `mlocati/install-php-extensions`, pinned by digest;
 Dependabot proposes new versions in the Docker repo (Docker#6 and #7,
@@ -224,11 +226,22 @@ the new one installs from Packagist too. The app has nothing to change for it:
 the Xdebug ini keeps the name the Dockerfile removes. The extensions themselves
 have no pinned version.
 
-libheif, which decodes the HEIC and AVIF photos people upload, is compiled from
-a pinned version and commit: 1.23.7 since Docker#8 (2026-12-29; 1.20.2 before it
-had published security holes, one critical). Nothing reminds of a new version, so
-look at its security advisories now and then:
-<https://github.com/strukturag/libheif/security/advisories>.
+libheif, which decodes the HEIC and AVIF photos people upload, is Debian's own
+package since Debian 13 (Docker#10), so its security fixes come with the daily
+rebuild; before, we compiled it. Its codecs are separate `libheif-plugin-*`
+packages, and the build fails when HEIC or AVIF cannot be read and written.
+
+ImageMagick is version 7 since Debian 13. Its policy (`imagemagick-policy.xml` in
+the Docker repo) allows **only** JPEG, PNG, GIF, WebP, HEIC, AVIF and its own plain
+colours and gradients, and no external programs: most of its security holes are in
+decoders of formats nobody sends us. A new format in the app (SVG, TIFF, PDF, …)
+must be added there first.
+
+What else changed with Debian 13 (#2172, #2174): ICU 76 writes English dates with a
+weekday and no year without the comma ("Sun 4 Oct") and German months in digits
+without the zero ("3/2021"); ffmpeg is 7.1; a HEIC keeps its wide colour profile
+(before, colours were stored duller) and an AVIF upload stays an AVIF (before, it was
+saved as HEIC data in a `.avif` file).
 
 The daily rebuild runs without the build cache (Docker#9), so Debian's fixes
 arrive within a day; before, it changed nothing until FrankenPHP published a new
@@ -241,7 +254,10 @@ ghcr.io/myspeedpuzzling/web-base-php85@<previous digest>`, then push to main
 before Docker#3 `sha256:3ebd588bef8eb04f1c483351623ec67267f739d31f231c7d9e7850d64134f511`,
 before Docker#6 `sha256:43c58a5cd816b0a8154f26183d993f07bf7448a024ff85fdc1ef1088f82b03fc`,
 before Docker#8 `sha256:99187cf9931c90b38204682597b7d148de9fa88ddbac52a31039c44df22aca1d`
-(that one has the old libheif with the security holes - only for an emergency).
+(that one has the old libheif with the security holes - only for an emergency),
+before Docker#10 (the last one on Debian 12)
+`sha256:beebce0c84113240107c4e6cdcfb88fefe132fa1597b9470dff7dbc382199566` - going
+back to it also needs #2174 reverted, its tests expect the dates of Debian 13.
 
 ## Carried build assets
 

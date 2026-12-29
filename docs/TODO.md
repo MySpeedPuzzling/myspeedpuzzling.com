@@ -6,10 +6,10 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Web base image (`docs/ci-pipeline.md` "Base image", 2026-12-29)
 
-- [ ] Move from Debian 12 to Debian 13 soon: libheif with security updates from Debian instead of our own build, ImageMagick 7
-  (compare every generated image and upload) - the plan is in #2157, separately from PHP 8.6 (#479)
-- [ ] Until then look at libheif's security advisories now and then, nothing reports a new version:
-  <https://github.com/strukturag/libheif/security/advisories>
+- [ ] Hardening: Dependabot alerts of this repository are off, and no gate looks for known holes in PHP and JavaScript packages
+- [ ] Hardening: the web containers run as root with Docker's default capabilities - a user of their own, `cap_drop`
+- [ ] Hardening: npm, git and other build tools are in the production image (most findings with a fix are in npm's packages)
+- [ ] Hardening: a Content Security Policy (none on the home page)
 
 ## Online rounds without the box picture (`docs/features/online-competitions/venue-parts.md` §7 "A round without the box picture", 2026-12-29)
 

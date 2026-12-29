@@ -377,6 +377,38 @@ Left the camera with the existing checks, right "While I puzzle - you can change
 - "I am ready, go to the lobby" is today's "I'm ready". The lobby is today's waiting screen plus "96 of 150 people are
   ready" (from `board`), the hosts' last message, the stage (part E) and "Change my settings".
 
+#### As built: four short things, one open at a time (2026-12-29)
+
+Get ready of a camera round is a list of short things (`assets/online/ready_todos.js`, rows `_todo_row.html.twig`). A line
+with an answer folds and the next one opens; a tapped line opens itself. **None of them holds "I'm ready" back.**
+
+| Line | Answers | Kept |
+|---|---|---|
+| Camera | works by itself (frame, switch camera) | - |
+| "Can you hear us?" | a test sound, then "I hear it" / "I hear nothing" (what to try on this device, "Try again") | `progress.heard` on the device: true, false, null = not asked |
+| Photo of the empty mat, optional | "Take the photo" | as before |
+| "A time-lapse of your puzzle?" | "Yes, make one" / "No thanks", nothing chosen in advance | yes: server; no: on the device, by participant (`timelapse_consent.js`) |
+
+- Which lines a screen has: `todoPlan()`. A round that notices raised hands has its hands test as the fourth thing and asks
+  for the time-lapse in the lobby. Without the "I'm ready" step all of them stand in the lobby. A simple timer asks only for
+  the sound, in the lobby. No live video, no question about the sound. The lobby asks for the sound again whoever did not say
+  "I hear it".
+- **The test sound takes the way of the hosts' voices** (`sound_check.js`, the page's voice context). The beeps play through an
+  iPhone's silent mode, the voices do not: a beep as the test would say "I hear it" to somebody who will hear no host. No
+  website can read silent mode or the volume, the person's answer is the only proof.
+- **"Can't hear?"** (`hear_help.js`, `_speaking.html.twig`) stands beside "… is speaking" and 10 s after the last word, over the
+  picture, so nothing moves. It opens the same help with the same test and the same two answers. A sheet from the bottom;
+  **while puzzling it stands at the top and ends above Finished** (beside it on a phone held sideways), in short words so that
+  the clock stays in sight too, and the page under it stays alive.
+- **Who can watch the camera** stands above the list and says only what is true for the round shown (`compete_flow.js`
+  `cameraWatchers()`, texts `compete.checklist.watched_*`): the hosts; with "Participants see each other" also the others,
+  before the start (the strip) and once they have finished (the wall). A third sentence, "also while they puzzle", is only
+  for a round whose state says `settings.callsWhilePuzzling` - no round does yet. The change that brings that setting must
+  ask again whoever agreed before it was on (before the start, never in the middle of a run: the photos are the evidence).
+- The tip names the charger and Do Not Disturb.
+- The hosts' pages (control room, Stage) keep their screen on (`hosts_awake.js`).
+- Tests: `OnlineReadyTodosScriptTest` + `online-ready-todos-harness.mjs`.
+
 ### Practice
 
 Today's practice screen, made into four steps with dots. A yellow bar stays on top: "Nothing is saved. Round 1 starts in
@@ -4242,8 +4274,8 @@ online series. Reached from the series' ⋯ menu, its Dates page ("More"), the O
 **What is proposed for an organisation with a venue**: camera + automatic results + live video (while the server has it)
 + "Participants see each other" ticked - **on by default since Jan's decision of 2026-12-20** (the lounge's puzzle wall);
 the organiser can untick it, and existing rounds are not changed. Every puzzler of such a round reads on Get ready,
-above "I'm ready", "People who have finished can watch your camera." (`compete.checklist.others_watch`, shown by
-`compete_flow.js` `othersMayWatch()` from the state of the round shown: live video, see each other, camera round - never
+above "I'm ready", who can watch their camera (`compete.checklist.watched_*`,
+`compete_flow.js` `cameraWatchers()` from the state of the round shown: live video, see each other, camera round - never
 a new line during the round). On this page
 (`OnlineRoundSettingsFormData::proposed()`) and in the wizard's Extras, behind its switch (off as for everybody:
 creation-wizard.md "Extras"). "With a venue" = the organisation has one, open or

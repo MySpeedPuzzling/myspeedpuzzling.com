@@ -40,6 +40,8 @@ final class PageLook {
     private(set) var page: Look.Page = .loading
     private var heard = false
     private var generation = 0
+    /// The look changed while the screen was in no window: its web view still holds the page as it was painted before
+    private var turnedUnseen = false
 
     init(_ screen: UIViewController) {
         self.screen = screen
@@ -94,8 +96,34 @@ final class PageLook {
 
     func wear() {
         guard Environment.darkLookEnabled, let screen else { return }
-        if screen.overrideUserInterfaceStyle != look.style { screen.overrideUserInterfaceStyle = look.style }
+        if screen.overrideUserInterfaceStyle != look.style {
+            screen.overrideUserInterfaceStyle = look.style
+            // Hotwire keeps a picture of a page further down the stack and shows it on Back until the page is there again. It
+            // cannot turn: without it the screen waits on the ground of the new look
+            (screen as? Visitable)?.visitableView.clearScreenshot()
+            turnedUnseen = screen.viewIfLoaded?.window == nil
+        }
         Appearance.shared.barsFollow()
+    }
+
+    /// A tab that comes to the front after the look changed: its web view shows the old picture for a moment, until WebKit has
+    /// painted the page anew. The ground of the new look covers it that long
+    func coverOldPicture() {
+        guard turnedUnseen else { return }
+        turnedUnseen = false
+        // No web view: this screen is further down a stack, and its page is loaded again anyway
+        guard let view = (screen as? Visitable)?.visitableView, let webView = view.webView else { return }
+        let cover = UIView(frame: view.bounds)
+        cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        cover.backgroundColor = Palette.page
+        cover.isUserInteractionEnabled = false
+        view.addSubview(cover)
+        webView.callAsyncJavaScript(
+            "await new Promise(painted => requestAnimationFrame(() => requestAnimationFrame(painted)))",
+            in: nil, in: .defaultClient
+        ) { [weak cover] _ in cover?.removeFromSuperview() }
+        // A page that never answers is still a page
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak cover] in cover?.removeFromSuperview() }
     }
 }
 
@@ -128,6 +156,12 @@ final class Appearance {
             // The system turns the scene for its two pictures of the app while it goes to the background
             guard UIApplication.shared.applicationState != .background else { return }
             self?.everybodyFollows()
+        }
+        // A phone that turned while the app was away: that change was passed over above, and none comes for it later
+        for name in [UIScene.willEnterForegroundNotification, UIScene.didActivateNotification] {
+            NotificationCenter.default.addObserver(forName: name, object: window.windowScene, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.everybodyFollows() }
+            }
         }
         barsFollow()
     }

@@ -263,6 +263,17 @@ $rpe-tick-edge:                #5b6478; // the tick's disc stays white
 $stopwatch-stop:               $danger-ink;
 $code-color:                   $text;
 
+// The level round a player's picture: the arc 4.5 : 1 on page and card, the tab 3 : 1 under white words. Magenta's tab cannot be darker.
+// A black belt on a dark page: a black tab with an edge (below) and a pale arc, bluer than the silver of a medal
+$xp-level-bands: (
+    1: (ring: #5ea524, track: .45, ink: #478316),
+    2: (ring: #0e9cb8, track: .45, ink: #0b7f98),
+    3: (ring: #b07cf5, track: .45, ink: #8a50e0),
+    4: (ring: #ec5aa9, track: .45, ink: #c53083),
+    5: (ring: #d3dbfa, track: .32, ink: #080b15),
+);
+$xp-level-gold-track:          .42;
+
 // Levels and achievements: a ground under white words, how rare a medal is, the bands of the tiers (ground, words)
 $xp-ground:                    #4e54c8;
 $medal-rare:                   $info-tint;
@@ -370,6 +381,15 @@ mark { color: $ink; }
 
 // A field without a look of its own: the browser's grey for its hint is meant for a white field
 :where(.records-chip-input)::placeholder { color: $text-soft; }
+
+// The black tab of levels 40-49 is seen by its edge, which the other tabs do not have
+.xp-level-band-5 .xp-level-tab { box-shadow: inset 0 0 0 1px var(--xp-level-ring); }
+
+// The level's round medal is white in every look, so its ring keeps the colours for white
+@each $band, $colours in $xp-level-on-white {
+    .lpr-emblem-art.xp-level-band-#{$band} { @include xp-level-ring(map-get($colours, ring), map-get($colours, track)); }
+}
+.lpr-emblem-art.xp-level-band-6 { @include xp-level-ring($xp-gold-deep, $xp-level-gold-track-on-white, $xp-gold); }
 
 // A sheet of its own that comes after this one (live_refresh.scss): the countdown over a list
 .live-refresh-status:not(#dark) {

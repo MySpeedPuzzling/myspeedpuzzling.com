@@ -15,6 +15,7 @@ $link-hover-color: darken($primary, 10%);
 $headings-color: $gray-800;
 $progress-track: #e3e8ef;
 $primary-on-dark: mix($primary, $white, 50%);
+$kbd-color: var(--#{$prefix}body-bg);
 @import 'mixins';
 @import 'utilities';
 

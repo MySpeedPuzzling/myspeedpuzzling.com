@@ -846,6 +846,7 @@ $code-font-size:                      .875em !default;
 $pre-color:                           word-darken($text, 5%) !default;
 $pre-bg:                              $fill-old !default;
 $kbd-bg:                              $toast-old !default;
+$kbd-color:                           $white !default;
 
 $pre-line-numbers-border-width:       $border-width !default;
 $pre-line-numbers-border-color:       word-darken($border-color, 3%) !default;

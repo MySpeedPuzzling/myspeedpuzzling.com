@@ -19,6 +19,7 @@ $switch-piece:      $white !default;      // the chosen piece of a switch
 $logo-ground:       $white !default;      // under somebody's logo
 $fill:              $gray-200 !default;   // a grey tile, a chip, a row under the mouse
 $fill-old:          $gray-100 !default;
+$fill-solid:        $gray-200 !default;   // the same where nothing may show through: a round button on the corner of a photo
 $off:               $gray-200 !default;   // locked or switched off
 $track:             $gray-300 !default;   // the empty part of a bar, a shape while loading
 $track-old:         $gray-400 !default;

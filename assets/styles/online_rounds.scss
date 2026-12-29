@@ -1996,6 +1996,11 @@ $online-danger: #b92740;
     overflow-wrap: anywhere;
 }
 
+// The stage on a host's page is dark in both looks: its ground, what stands on it, the ring of a voice
+$stage-ground: #1b2130;
+$stage-raised: #2a3142;
+$stage-voice: #4fd18b;
+
 // At most 18rem high (324 px with the theme's 18 px): the scenes, Mute and Off air stay on the first screen (1440 × 900)
 // once the camera runs. A 16:9 picture keeps its shape (576 × 324, centred); a taller scene (Results, Live) scrolls inside
 .online-stage-preview-box {
@@ -2008,7 +2013,7 @@ $online-danger: #b92740;
     width: 100%;
     max-height: 18rem;
     border-radius: 0.75rem;
-    background: #1b2130;
+    background: $stage-ground;
     color: #eef1f6;
     overflow: hidden auto;
 }
@@ -2141,7 +2146,7 @@ $online-danger: #b92740;
 
 // The guests everybody hears and nobody sees (stage_heard.js), as the phones name them: on the box's own dark ground
 .online-stage-preview-box:has(> .online-stage__heard:not([hidden])) {
-    background: #1b2130;
+    background: $stage-ground;
 }
 
 .online-stage__heard {
@@ -2166,8 +2171,8 @@ $online-danger: #b92740;
     border: 2px solid transparent;
     // Round ends on one line, still a calm shape on two
     border-radius: 1.25rem;
-    background: #2a3142;
-    color: #fff;
+    background: $stage-raised;
+    color: $white;
     font-size: 0.8125rem;
     font-weight: 600;
 
@@ -2184,7 +2189,7 @@ $online-danger: #b92740;
 }
 
 .online-stage__heard-person.is-speaking {
-    border-color: #4fd18b;
+    border-color: $stage-voice;
 }
 
 // The whole name, on a second line where it needs one; "…" only after that
@@ -2206,7 +2211,7 @@ $online-danger: #b92740;
     min-width: 0;
     border-radius: 0.375rem;
     overflow: hidden;
-    background: #2a3142;
+    background: $stage-raised;
 }
 
 .online-stage-preview-host::after {
@@ -2219,7 +2224,7 @@ $online-danger: #b92740;
 }
 
 .online-stage-preview-host.is-speaking::after {
-    border-color: #4fd18b;
+    border-color: $stage-voice;
 }
 
 .online-stage-preview-host-name {

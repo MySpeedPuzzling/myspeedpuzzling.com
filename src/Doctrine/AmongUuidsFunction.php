@@ -21,11 +21,14 @@ final class AmongUuidsFunction extends FunctionNode
     private null|Node $ids = null;
 
     /**
-     * @param array<string> $uuids valid ones only
+     * What is no plain UUID stays out: it matches nothing. Uuid::isValid() also takes "{…}" and "urn:uuid:…", which would break
+     * the array.
+     *
+     * @param array<string> $uuids
      */
     public static function listOf(array $uuids): string
     {
-        return '{' . implode(',', $uuids) . '}';
+        return '{' . implode(',', array_filter($uuids, static fn (string $uuid): bool => preg_match('/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iD', $uuid) === 1)) . '}';
     }
 
     public function parse(Parser $parser): void

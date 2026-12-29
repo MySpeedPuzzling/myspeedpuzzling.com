@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Repository;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Doctrine\AmongUuidsFunction;
 use SpeedPuzzling\Web\Entity\ListingRequest;
 use SpeedPuzzling\Web\Entity\ListingRequestItem;
 use SpeedPuzzling\Web\Entity\ListingRequestOffer;
@@ -93,26 +94,50 @@ readonly final class ListingRequestRepository
     }
 
     /**
-     * Every ask of this listing, open or closed - when the listing is sold or leaves the list, the open ones close and
-     * all of them let go of it.
+     * Every item that asks for one of these listings, whatever its state, with its request and its buyer - in one statement.
      *
-     * @return list<ListingRequestItem>
+     * @param array<SellSwapListItem> $listings
+     * @return list<ListingRequestItem> the oldest first
      */
-    public function itemsForListing(SellSwapListItem $listing): array
+    public function itemsForListings(array $listings): array
     {
+        if ($listings === []) {
+            return [];
+        }
+
         /** @var list<ListingRequestItem> */
-        return $this->entityManager->getRepository(ListingRequestItem::class)->findBy(['listing' => $listing], ['id' => 'ASC']);
+        return $this->entityManager->createQueryBuilder()
+            ->select('item', 'request', 'buyer')
+            ->from(ListingRequestItem::class, 'item')
+            ->join('item.request', 'request')
+            ->join('item.buyer', 'buyer')
+            ->where('AMONG_UUIDS(IDENTITY(item.listing), :listingIds) = true')
+            ->setParameter('listingIds', self::idsOf($listings))
+            ->orderBy('item.id', 'ASC')
+            ->getQuery()
+            ->getResult();
     }
 
     /**
-     * Every offer of this listing (the buyer's own) - they let go of it when it leaves the list.
+     * Every offer of one of these listings in somebody's request.
      *
+     * @param array<SellSwapListItem> $listings
      * @return list<ListingRequestOffer>
      */
-    public function offersForListing(SellSwapListItem $listing): array
+    public function offersForListings(array $listings): array
     {
+        if ($listings === []) {
+            return [];
+        }
+
         /** @var list<ListingRequestOffer> */
-        return $this->entityManager->getRepository(ListingRequestOffer::class)->findBy(['listing' => $listing]);
+        return $this->entityManager->createQueryBuilder()
+            ->select('offer')
+            ->from(ListingRequestOffer::class, 'offer')
+            ->where('AMONG_UUIDS(IDENTITY(offer.listing), :listingIds) = true')
+            ->setParameter('listingIds', self::idsOf($listings))
+            ->getQuery()
+            ->getResult();
     }
 
     /**
@@ -151,5 +176,13 @@ readonly final class ListingRequestRepository
             ->setParameter('waiting', ListingRequestItemStatus::Waiting)
             ->getQuery()
             ->getResult();
+    }
+
+    /**
+     * @param array<SellSwapListItem> $listings
+     */
+    private static function idsOf(array $listings): string
+    {
+        return AmongUuidsFunction::listOf(array_map(static fn (SellSwapListItem $listing): string => $listing->id->toString(), $listings));
     }
 }

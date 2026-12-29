@@ -112,7 +112,7 @@ readonly final class AnswerListingRequestHandler
                 $item->answer($answer, $now, reservedByRequest: $reserve);
 
                 if ($reserve) {
-                    $this->listingReservation->reserve($listing, $buyer->id);
+                    $this->listingReservation->reserve([$listing], $buyer->id);
                 }
 
                 $changed++;

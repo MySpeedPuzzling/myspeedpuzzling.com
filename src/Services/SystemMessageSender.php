@@ -32,7 +32,21 @@ readonly final class SystemMessageSender
         SystemMessageType $type,
         null|UuidInterface $targetPlayerId = null,
     ): void {
-        $conversations = $this->conversationRepository->findAllByListItem($sellSwapListItem);
+        $this->sendAboutListings([$sellSwapListItem], $type, $targetPlayerId);
+    }
+
+    /**
+     * The same line in every conversation about any of the listings - written in one save, each reader's badge and list told
+     * once, after it.
+     *
+     * @param array<SellSwapListItem> $sellSwapListItems
+     */
+    public function sendAboutListings(
+        array $sellSwapListItems,
+        SystemMessageType $type,
+        null|UuidInterface $targetPlayerId = null,
+    ): void {
+        $conversations = $this->conversationRepository->findAllByListItems($sellSwapListItems);
 
         $now = $this->clock->now();
         $affectedPlayerIds = [];

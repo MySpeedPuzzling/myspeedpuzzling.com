@@ -30,7 +30,7 @@ batch with a puzzle already in the target.
 **All ids travel in one field** (`puzzles`, comma separated, `templates/puzzle_selection/_ids.html.twig`). A field per puzzle
 (`puzzleIds[]`, until 2026-12-29) was cut by PHP itself: it reads 1,000 fields of a form (`max_input_vars`) and drops the
 rest without a word, so of a longer selection only 999 puzzles were moved. One request changes at most
-`PuzzleSelection::MAX_PUZZLES` = 5,000, an action that works puzzle by puzzle at most `MAX_ONE_BY_ONE` = 500 ("How long it
+`PuzzleSelection::MAX_PUZZLES` = 5,000, Lend and Return `MAX_LOANS` = 2,000, the sell/swap list `MAX_LISTINGS` = 500 ("How long it
 takes"); more is refused before anything is read or written
 (`TooManyPuzzlesSelected`, `TooManyPuzzlesSelectedSubscriber`: the window says that nothing was changed), never cut.
 A page opened before the change still sends the old fields: up to 900 of them are read, more are refused the same way.
@@ -43,15 +43,16 @@ Guard: `WholeSelectionArrivesTest`, whose bodies go through PHP's own reading - 
 | Move, Remove, Set a field, take off the wishlist or the unsolved list | 5,000 | 1-4 s |
 | Shelf labels | 5,000 | 4 s |
 | Copy, Add to collection | 5,000 | 2 s |
-| Lend, Sold | 250 | 6-8 s |
-| the same | 500 | 23-30 s |
-| Reserve, Unreserve, take off the sell/swap list, Return | 250 / 500 | 2-4 s / 9-11 s |
+| Lend | 500 / 2,000 / 5,000 | 1 s / 2.6 s / 3-7 s |
+| Return | 500 / 2,000 / 5,000 | 1 s / 1.8 s / 3-5 s |
+| Sold | 500 / 1,600 / 5,000 | 1.5 s / 3.5 s / 7 s |
+| Reserve, Unreserve, take off the sell/swap list | 500 / 1,600 / 5,000 | 1 s / 1.5 s / 2.4 s |
 
-The slow ones change one puzzle after the other, and each sends an event of its own: the event's handler ends with a flush,
-and every flush looks at all rows loaded so far, so twice the puzzles take four times as long (profiled: nine tenths of the time
-of 500 copies went there, the statements were 6 %). Hence the lower limit. It is 500 and not less because copying a few hundred at once has always worked; the time on the
-server is not measured. It goes up once these actions load and write everything in one go.
-`PuzzleListSelectionAction::maxPuzzles()` says which action has which.
+Until 2026-12-29 the last four changed one puzzle after the other, and each sent events of its own: a message on the bus ends with
+a flush, and every flush looks at all rows loaded so far, so twice the puzzles took four times as long (lending 500 to a player:
+46 s, 2,501 flushes). `PuzzleListSelectionAction::maxPuzzles()` says which action has which limit: what stays under about three
+seconds. The sell/swap list stays at 500 for another reason: every chat about a listing is told live (two calls to the hub per
+chat) while the save is still open, and a hub that does not answer would hold the locked rows.
 
 **One save, one event** (Copy, Add to collection, Move from a list into an own collection, 2026-12-29): `PuzzlesAddedToCollection` is a `MergedDomainEvent` - each
 item still records its own, and `DomainEventsSubscriber` sends what one flush recorded for the same player as one event with all
@@ -61,6 +62,16 @@ place that puts a player's puzzles into a collection, for one and for many. The 
 (`AMONG_UUIDS` in DQL, `= ANY(CAST(… AS uuid[]))`), not as a parameter each. Switching off the flush of nested handlers for
 the whole site was turned down: every other handler relies on it.
 Guard: `ManyPuzzlesIntoACollectionTest` (many at once = the same one by one, into every type of collection; the number of saves).
+
+**The same for loans and listings** (2026-12-29): `PuzzlesLending` ("Lend to …" and "Borrow from …") and `LoansReturning` are the one
+place each, for one and for many; `LendingTransfersCompleted` and `PuzzlesBorrowed` always carry a list. For listings
+`SystemMessageSender::sendAboutListings()`, `ListingRequestCloser`, `ListingReservation` and `SoldCopyLeavesHome::afterSales()` take
+all of them, each looking things up with one statement. Who is told what did not change: a notification per puzzle for whoever
+borrowed or held it, one line in every chat, one "no longer available" per request. Only the unread badge and the chat list are
+told once per reader at the end instead of once per listing. Many notifications of one kind for one player in one save are one
+push job (`NotificationCreated`, a `MergedDomainEvent`; `docs/features/mobile-apps/push-notifications.md` "Bursts").
+Guard: `ManyLoansAndListingsTest` against `tests/fixtures/many-loans-and-listings.json`, written down from the code that went puzzle
+by puzzle; it also counts the saves and compares the pushes.
 
 ## How it works
 
@@ -147,7 +158,7 @@ Jan's calls: all four lists, the fuller set of actions, members only (owner of t
 | Lend/borrow (both tabs) | **Return** (confirm; owner and holder alike, `ReturnLentPuzzles`) | refresh |
 
 Every action keeps the collection rules: one request, one message, stale ids skipped and counted, one toast.
-Sell/swap messages run the single handlers per listing, so buyers in a conversation get the same system messages.
+Sell/swap messages share the single handlers' steps, so buyers in a conversation get the same system messages.
 
 How it works:
 - `Value\PuzzleSelection` reads the ids (`FIELD`, the two limits, CSRF id `collection_selection`, shared with
@@ -171,10 +182,10 @@ How it works:
   batch messages `AddPuzzlesToCollection`, `LendPuzzlesToPlayer`, `ReturnLentPuzzles` reject a whole batch on one
   ineligible puzzle, so the controllers filter first (`MultiscanEligibility`, `SecretPuzzleAccess::pendingRevealAmong()`
   for secret puzzles, borrowed puzzles left out of Lend).
-- **Gotcha: `SystemMessageSender::sendToAllConversations()` flushes.** A batch that deletes listings must tell every
+- **Gotcha: `SystemMessageSender::sendAboutListings()` flushes.** A batch that deletes listings must tell every
   conversation first and delete afterwards - a flush meeting a conversation whose listing was deleted earlier in the
   batch fails ("A new entity was found through the relationship Conversation#sellSwapListItem").
-  `MarkPuzzleAsSoldOrSwappedHandler` is split into `recordSale()` + `removeEverywhere()` for that.
+  `MarkPuzzleAsSoldOrSwappedHandler` is split into `recordSales()` + `removeEverywhere()` for that.
 - Answer: `PuzzleListSelectionResponder` - streams for wishlist remove and sell/swap sold/remove (cards, count, empty
   state, toast), the page loaded again (`<turbo-stream action="refresh">` + flash) for the rest, a redirect to the
   list page without the modal frame.

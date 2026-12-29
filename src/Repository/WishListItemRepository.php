@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Repository;
 
-use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
@@ -69,9 +68,9 @@ readonly final class WishListItemRepository
             ->from(WishListItem::class, 'item')
             ->join('item.puzzle', 'puzzle')
             ->where('item.player = :player')
-            ->andWhere('puzzle.id IN (:puzzleIds)')
+            ->andWhere('AMONG_UUIDS(IDENTITY(item.puzzle), :puzzleIds) = true')
             ->setParameter('player', $player->id->toString())
-            ->setParameter('puzzleIds', $puzzleIds, ArrayParameterType::STRING)
+            ->setParameter('puzzleIds', AmongUuidsFunction::listOf($puzzleIds))
             ->getQuery()
             ->getResult();
 

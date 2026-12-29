@@ -105,8 +105,8 @@ final class PuzzleBoxChangeReviewTest extends WebTestCase
         self::assertNull($tile(self::B)->attr('data-proposed'));
         self::assertNotNull($tile(self::C)->filter('input[name="puzzles[]"]')->attr('checked'));
         self::assertSame(['Added', 'null', '{"label":"Day 3","whole":false}'], [$tile(self::C)->attr('data-proposed-words'), $tile(self::C)->attr('data-current'), $tile(self::C)->attr('data-proposed')]);
-        self::assertStringContainsString('7 puzzles inside', $page->filter('[data-role="other-pending-proposals"]')->text());
-        self::assertCount(0, $page->filter('[data-role="box-was-split"]'));
+        self::assertStringContainsString('7 puzzles inside', $page->filter('[data-testid="other-pending-proposals"]')->text());
+        self::assertCount(0, $page->filter('[data-testid="box-was-split"]'));
     }
 
     /**
@@ -215,7 +215,7 @@ final class PuzzleBoxChangeReviewTest extends WebTestCase
         $refused = $this->save($this->asModerator($this->url($id)), ['puzzles_count' => '2', 'eans' => '4005556174904']);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('Nothing of the suggestion goes in. Decline it and say why.', $refused->filter('.alert-danger')->text());
+        self::assertStringContainsString('Nothing of the suggestion goes in. Decline it and say why.', $refused->filter('[data-testid="box-change-error"]')->text());
         self::assertSame('2', $refused->filter('#box-count')->attr('value'), 'what was typed stays');
         self::assertSame('4005556174904', $refused->filter('#box-eans')->attr('value'));
         self::assertSame('pending', $this->statusOf($id));
@@ -238,7 +238,7 @@ final class PuzzleBoxChangeReviewTest extends WebTestCase
         self::assertStringContainsString('The box says <b>4</b> puzzles', $row->text());
         self::assertSame('Your suggestion for a box was declined - Happy Days', $this->pushBody());
         $declined = $this->asModerator($this->url($id));
-        self::assertStringContainsString('The box says <b>4</b> puzzles', $declined->filter('[data-role="reason"]')->text());
+        self::assertStringContainsString('The box says <b>4</b> puzzles', $declined->filter('[data-testid="reason"]')->text());
         self::assertStringStartsWith('Reviewed by ' . PlayerFixture::PLAYER_WITH_FAVORITES_NAME . ' • ', $declined->filter('[data-role="reviewed"]')->text());
 
         // A second moderator had it open
@@ -296,7 +296,7 @@ final class PuzzleBoxChangeReviewTest extends WebTestCase
         $this->database->executeStatement("UPDATE puzzle_box_change_request SET submitted_at = submitted_at - INTERVAL '1 day'");
         $this->messageBus->dispatch(new SplitPuzzleBox($boxId, Uuid::uuid7(), PlayerFixture::PLAYER_ADMIN, 'Rainy Days', [self::C, self::D]));
 
-        self::assertStringContainsString('The suggestion is about the part that kept this page.', $this->asModerator($this->url($id))->filter('[data-role="box-was-split"]')->text());
+        self::assertStringContainsString('The suggestion is about the part that kept this page.', $this->asModerator($this->url($id))->filter('[data-testid="box-was-split"]')->text());
     }
 
     /**
@@ -320,7 +320,7 @@ final class PuzzleBoxChangeReviewTest extends WebTestCase
         $row = $this->bellRow();
         self::assertStringContainsString('this box is not listed any more', $row->text());
         self::assertCount(0, $row->filter('a'), 'there is no page to open');
-        self::assertStringContainsString('the box was undone', $this->asModerator($this->url($id))->filter('[data-role="outdated"]')->text());
+        self::assertStringContainsString('the box was undone', $this->asModerator($this->url($id))->filter('[data-testid="outdated"]')->text());
 
         $own = $this->suggest($this->box(), puzzlesCount: 5, playerId: self::MODERATOR);
         $this->save($this->asModerator($this->url($own)));

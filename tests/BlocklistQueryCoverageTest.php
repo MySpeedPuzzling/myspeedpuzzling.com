@@ -137,6 +137,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetPreviouslyOwnedPuzzles' => 'The owner\'s own "Previously owned" list (My data, no player id in the address): the buyer is the counterparty of a sale they recorded themselves - their own history, as the sold/swapped history shows it.',
         'GetPrivateProfileViewers' => 'The owner\'s own allow list and its notification fan-out - the owner named every player on it.',
         'GetPuzzleApprovals' => self::ADMIN,
+        'GetPuzzleBoxChanges' => 'The moderators\' list of suggested changes of boxes: who sent each - moderation tooling sees everyone by design. What a player\'s page asks it for are ids, never a person.',
         'GetPuzzleChangeRequests' => self::ADMIN,
         'GetPuzzleHistory' => self::ADMIN,
         'GetPuzzlePictures' => self::ADMIN, // who added a picture: boxPictureForModerators() only, what the puzzle page reads names nobody

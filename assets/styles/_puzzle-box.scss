@@ -691,8 +691,11 @@
     grid-area: span 2 / span 2;
     place-items: center;
     height: 3.6875rem;
-    color: $quiet;
     font-size: 1.25rem;
+
+    > .bi {
+      color: $quiet;
+    }
   }
 }
 

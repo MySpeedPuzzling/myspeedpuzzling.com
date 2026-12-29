@@ -855,8 +855,8 @@ opening it; old rows nothing); the attendance and Online timing pages carry one 
 untouched): accounts only = a guest is asked to sign in (`OnlineJoinRefusal::AccountRequired`, a state page with "Sign in
 with MySpeedPuzzling" back to the link), only my list = nobody joins by it (`ListOnly`, also a signed-in player);
 Balanced and Most convenient = as ever. `JoinOnlineRoundHandler` decides (`VenueDoor::joinLinkRefusal()`, the event's
-own door first) before it writes anything; the join page only spares the form. The join-link row on Online timing and
-the card in the round's settings say why (`online_rounds.join_link.door_list` / `door_account`). Who joined before keeps
+own door first) before it writes anything; the join page only spares the form. The join-link card (Overview, Online
+timing) and the one in the round's settings say why (`online_rounds.join_link.door_list` / `door_account`). Who joined before keeps
 their "You're in".
 
 **Invariants, every preset.** `OnlineVenueDoorTest`'s data provider: a typed name never opens a place linked to an

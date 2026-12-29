@@ -13,6 +13,8 @@
     Variables: item (OrganizedEvent), return_url, return_title, delete_return (optional: where Delete returns - the
     parent of a detail page, which answers 404 once deleted; else return_url), unpublish_blockers (list<UnpublishBlocker>),
     deletion (EventDeletionFacts of an event or a date), beside_manage (its row has the "Manage" button - not offered twice),
+    control_round (EventRound, optional: the round whose control room an online event's menu leads to, OnlineRoundToRun - given by
+    the menu opened for one event, not by the rows of "Manage events": it costs statements an event),
     list_class.
 #}
 {%- set back = {return: return_url, return_title: return_title} -%}
@@ -93,6 +95,9 @@
         {#- Online timing of an online event (docs/features/online-competitions/): its rounds and personal links - for whom
             the feature is on (ONLINE_ROUNDS_MANAGE; no statement - the permissions above answer it) -#}
         {%- if item.isOnline and is_granted('ONLINE_ROUNDS_MANAGE', item.id) -%}
+            {%- if control_round|default(null) -%}
+                {%- set links = links|merge([{icon: 'bi-broadcast-pin', label: 'online_rounds.control.title', url: path('online_control_room', {roundId: control_round.round.id}|merge(back)), attr: 'data-turbo="false" data-online-control-link'}]) -%}
+            {%- endif -%}
             {%- set links = links|merge([{icon: 'time', label: 'online_rounds.links.title', url: path('online_links', own)}]) -%}
             {#- Who arrived through the organisation's online venue (venue.md §3) - only where there is one -#}
             {%- if item.hasOnlineVenue -%}

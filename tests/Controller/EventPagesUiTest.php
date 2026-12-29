@@ -435,7 +435,8 @@ final class EventPagesUiTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $start = $crawler->filter('li#round-' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . ' [data-organiser-round-links] [data-round-tool="start-timer"]');
         self::assertCount(1, $start);
-        self::assertSame('/en/manage-round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO, $start->attr('href'));
+        self::assertSame('Start timer', $start->text());
+        self::assertSame('/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/control', $start->attr('href'));
 
         // An in-person event's rounds have no online clock to start
         $crawler = $browser->request('GET', self::HILLTOP_URL);

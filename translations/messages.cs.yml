@@ -12308,7 +12308,7 @@ compete:
         wake_tap: "Klepni sem jednou - uslyšíš start a obrazovka zůstane zapnutá"
         wake_tap_running: "Klepni sem jednou - uslyšíš konec času a obrazovka zůstane zapnutá"
         keep_open: "Měj tuto stránku až do konce otevřenou a na očích."
-        organiser_start: "Tuhle akci spravuješ: kolo pro všechny spustíš na jeho stránce Stopky kola, pak se sem vrať."
+        organiser_start: "Tuhle akci spravuješ: kolo pro všechny spustíš ve Velíně, pak se sem vrať."
     puzzle:
         secret: "Tajné puzzle"
         reveal_go: "Odhalí se při startu"
@@ -19429,6 +19429,7 @@ event_wizard_evening:
     add_round: "Přidat kolo"
     secret: "Každé puzzle zůstane tajné, dokud nespustíš stopky jeho kola."
     defaults: "Každé kolo dostane online časomíru s automatickými výsledky a odkaz pro připojení. Vše můžeš později změnit na stránce „%online_timing%“."
+    defaults_list: "Každé kolo dostane online časomíru s automatickými výsledky. Vše můžeš později změnit na stránce „%online_timing%“."
     like_last: "Online časomíra se nastaví stejně jako na akci %event% a odkaz pro připojení je zapnutý. Vše můžeš později změnit na stránce „%online_timing%“."
     like_last_list: "Online časomíra se nastaví stejně jako na akci %event%. Vše můžeš později změnit na stránce „%online_timing%“."
     more: "Další možnosti"

@@ -51,7 +51,7 @@
                 <a href="{{ path('online_round_settings', own) }}" class="{{ is_main ? 'btn btn-primary' : 'btn btn-outline-secondary' }}" data-online-round-settings-link aria-label="{{ 'online_rounds.links.rounds.set_up'|trans }}: {{ round.name }}">{{ 'online_rounds.links.rounds.set_up'|trans }}</a>
             {% elseif phase in ['to_come', 'due'] %}
                 <a href="{{ path('online_round_settings', own) }}" class="mng-quiet" data-online-round-settings-link>{{ 'online_rounds.links.rounds.settings'|trans }}<span class="visually-hidden">: {{ round.name }}</span></a>
-                <a href="{{ online_start_url(round.id, back) }}" class="{{ phase == 'due' ? weight : 'btn btn-outline-secondary' }}" data-online-round-start-timer aria-label="{{ 'online_rounds.start_timer'|trans }}: {{ round.name }}">{{ 'online_rounds.start_timer'|trans }}</a>
+                <a href="{{ online_start_url(round.id, back) }}" class="{{ phase == 'due' ? weight : 'btn btn-outline-secondary' }}" data-turbo="false" data-online-round-start-timer aria-label="{{ 'online_rounds.start_timer'|trans }}: {{ round.name }}">{{ 'online_rounds.start_timer'|trans }}</a>
             {% elseif phase in ['counting_down', 'running'] %}
                 {% if item.toConfirm > 0 %}<a href="{{ path('online_review', own) }}" class="mng-quiet" data-online-round-review>{{ 'online_rounds.review.title'|trans }} · {{ item.toConfirm }}<span class="visually-hidden">: {{ round.name }}</span></a>{% endif %}
                 <a href="{{ path('online_control_room', own) }}" class="{{ weight }}" data-online-round-control aria-label="{{ 'online_rounds.control.title'|trans }}: {{ round.name }}">{{ 'online_rounds.control.title'|trans }}</a>

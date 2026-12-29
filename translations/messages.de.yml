@@ -12309,7 +12309,7 @@ compete:
         wake_tap: "Tippe einmal hier – damit du den Start hörst und der Bildschirm an bleibt"
         wake_tap_running: "Tippe einmal hier – damit du hörst, wenn die Zeit abgelaufen ist, und der Bildschirm an bleibt"
         keep_open: "Lass diese Seite bis zum Ende geöffnet und im Vordergrund."
-        organiser_start: "Du verwaltest diese Veranstaltung: Starte die Runde für alle auf ihrer Seite „Runden-Stoppuhr“ und kehre dann hierher zurück."
+        organiser_start: "Du verwaltest diese Veranstaltung: Starte die Runde für alle im Kontrollraum und komm dann hierher zurück."
     puzzle:
         secret: "Geheimes Puzzle"
         reveal_go: "Wird beim Start enthüllt"
@@ -19430,6 +19430,7 @@ event_wizard_evening:
     add_round: "Runde hinzufügen"
     secret: "Jedes Puzzle bleibt geheim, bis du die Stoppuhr seiner Runde startest."
     defaults: "Jede Runde bekommt Online-Zeitmessung mit automatischen Ergebnissen und den Beitrittslink. Alles lässt sich später auf der Seite „%online_timing%“ ändern."
+    defaults_list: "Jede Runde bekommt Online-Zeitmessung mit automatischen Ergebnissen. Alles lässt sich später auf der Seite „%online_timing%“ ändern."
     like_last: "Die Online-Zeitmessung wird wie bei %event% eingestellt, der Beitrittslink ist an. Alles lässt sich später auf der Seite „%online_timing%“ ändern."
     like_last_list: "Die Online-Zeitmessung wird wie bei %event% eingestellt. Alles lässt sich später auf der Seite „%online_timing%“ ändern."
     more: "Weitere Optionen"

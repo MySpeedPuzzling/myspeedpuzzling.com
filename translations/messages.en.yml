@@ -12553,7 +12553,7 @@ compete:
         wake_tap: "Tap here once - so you hear the start and the screen stays on"
         wake_tap_running: "Tap here once - so you hear time's up and the screen stays on"
         keep_open: "Keep this page open and in front of you until the end."
-        organiser_start: "You manage this event: start the round for everybody on its Round Stopwatch page, then come back here."
+        organiser_start: "You manage this event: start the round for everybody in the Control room, then come back here."
     puzzle:
         secret: "Secret puzzle"
         reveal_go: "Revealed at GO"
@@ -19685,6 +19685,7 @@ event_wizard_evening:
     add_round: "Add a round"
     secret: "Each puzzle stays secret until you start its round's stopwatch."
     defaults: "Every round gets online timing with automatic results and the join link. You can change all of it later on the \"%online_timing%\" page."
+    defaults_list: "Every round gets online timing with automatic results. You can change all of it later on the \"%online_timing%\" page."
     like_last: "Online timing is set as at %event%, and the join link is on. You can change all of it later on the \"%online_timing%\" page."
     like_last_list: "Online timing is set as at %event%. You can change all of it later on the \"%online_timing%\" page."
     more: "More options"

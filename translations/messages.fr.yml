@@ -12304,7 +12304,7 @@ compete:
         wake_tap: "Touchez ici une fois – pour entendre le départ et garder l'écran allumé"
         wake_tap_running: "Touchez ici une fois – pour entendre la fin du temps et garder l'écran allumé"
         keep_open: "Gardez cette page ouverte et au premier plan jusqu'à la fin."
-        organiser_start: "Vous gérez cet événement : lancez la manche pour tout le monde sur sa page « Chronomètre de manche », puis revenez ici."
+        organiser_start: "Vous gérez cet événement : lancez la manche pour tout le monde dans la Salle de contrôle, puis revenez ici."
     puzzle:
         secret: "Puzzle secret"
         reveal_go: "Révélé au départ"
@@ -19426,6 +19426,7 @@ event_wizard_evening:
     add_round: "Ajouter une manche"
     secret: "Chaque puzzle reste secret jusqu'à ce que vous lanciez le chronomètre de sa manche."
     defaults: "Chaque manche a le chronométrage en ligne avec résultats automatiques et le lien pour rejoindre. Vous pouvez tout changer plus tard sur la page « %online_timing% »."
+    defaults_list: "Chaque manche a le chronométrage en ligne avec résultats automatiques. Vous pouvez tout changer plus tard sur la page « %online_timing% »."
     like_last: "Le chronométrage en ligne est réglé comme pour %event% et le lien pour rejoindre est activé. Vous pouvez tout changer plus tard sur la page « %online_timing% »."
     like_last_list: "Le chronométrage en ligne est réglé comme pour %event%. Vous pouvez tout changer plus tard sur la page « %online_timing% »."
     more: "Plus d'options"

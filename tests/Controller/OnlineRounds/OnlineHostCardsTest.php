@@ -126,8 +126,30 @@ final class OnlineHostCardsTest extends WebTestCase
     {
         $crawler = $browser->request('GET', '/en/manage-event/' . self::EVENT);
         self::assertResponseIsSuccessful();
+        $this->assertTheSameRoundEverywhere($browser, $crawler);
 
         return $crawler;
+    }
+
+    /**
+     * "Control room" on More and in the event's ⋯ menu leads where the Overview's card does (OnlineRoundToRun)
+     */
+    private function assertTheSameRoundEverywhere(KernelBrowser $browser, Crawler $overview): void
+    {
+        $path = static fn (Crawler $link): null|string => $link->count() === 0 ? null : (string) parse_url((string) $link->attr('href'), PHP_URL_PATH);
+        $card = $path($overview->filter('[data-host-open]'));
+
+        $more = $browser->request('GET', '/en/manage-event/' . self::EVENT . '/more');
+        self::assertResponseIsSuccessful();
+        self::assertSame($card, $path($more->filter('[data-online-control-link]')), 'More');
+
+        if ($card !== null) {
+            self::assertStringContainsString(' · ' . $overview->filter('[data-host-when]')->text(), $more->filter('.mng-setting:has([data-online-control-link]) .mng-setting-value')->text());
+        }
+
+        $menu = $browser->request('GET', '/en/event-actions/competition/' . self::EVENT, server: ['HTTP_TURBO_FRAME' => 'event-manage-menu']);
+        self::assertResponseIsSuccessful();
+        self::assertSame($card, $path($menu->filter('[data-online-control-link]')), 'the ⋯ menu');
     }
 
     /**

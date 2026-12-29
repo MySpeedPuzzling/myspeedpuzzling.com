@@ -12309,7 +12309,7 @@ compete:
         wake_tap: "Toca aquí una vez: así oirás la salida y la pantalla no se apagará"
         wake_tap_running: "Toca aquí una vez: así oirás el final del tiempo y la pantalla no se apagará"
         keep_open: "Mantén esta página abierta y delante de ti hasta el final."
-        organiser_start: "Gestionas este evento: inicia la ronda para todos en su página «Cronómetro de ronda» y luego vuelve aquí."
+        organiser_start: "Gestionas este evento: inicia la ronda para todos en la Sala de control y luego vuelve aquí."
     puzzle:
         secret: "Puzzle secreto"
         reveal_go: "Se revela al inicio"
@@ -19433,6 +19433,7 @@ event_wizard_evening:
     add_round: "Añadir una ronda"
     secret: "Cada puzzle sigue en secreto hasta que inicies el cronómetro de su ronda."
     defaults: "Cada ronda tiene cronometraje en línea con resultados automáticos y el enlace para unirse. Puedes cambiarlo todo después en la página «%online_timing%»."
+    defaults_list: "Cada ronda tiene cronometraje en línea con resultados automáticos. Puedes cambiarlo todo después en la página «%online_timing%»."
     like_last: "El cronometraje en línea queda configurado como en %event% y el enlace para unirse está activado. Puedes cambiarlo todo después en la página «%online_timing%»."
     like_last_list: "El cronometraje en línea queda configurado como en %event%. Puedes cambiarlo todo después en la página «%online_timing%»."
     more: "Más opciones"

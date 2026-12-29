@@ -10,10 +10,8 @@ use SpeedPuzzling\Web\Results\EventRound;
 use SpeedPuzzling\Web\Results\EventSetupFacts;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueNightsNow;
 use SpeedPuzzling\Web\Results\OnlineHostCards;
-use SpeedPuzzling\Web\Services\NameTagQrCode;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoor;
 use SpeedPuzzling\Web\Value\League\LeagueNightState;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * What a host of an online event looks for first (OnlineHostCards): the control room and the join link, always at the top
@@ -27,9 +25,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 readonly final class OnlineEventHostCards
 {
     public function __construct(
-        private OnlineRoundTools $onlineRoundTools,
-        private UrlGeneratorInterface $urlGenerator,
-        private NameTagQrCode $qrCode,
+        private OnlineRoundToRun $onlineRoundToRun,
+        private OnlineJoinLinks $onlineJoinLinks,
         private CompetitionRepository $competitionRepository,
         private VenueDoor $venueDoor,
     ) {
@@ -47,16 +44,12 @@ readonly final class OnlineEventHostCards
             return null;
         }
 
-        $online = array_values(array_filter($rounds, fn (EventRound $round): bool => $this->onlineRoundTools->forRound($round->round->id) !== null));
-        $round = self::roundToRun($online, $now->main, $over === false || $now->main !== null);
+        $online = $this->onlineRoundToRun->withOnlineTiming($rounds);
+        $round = $this->onlineRoundToRun->among($rounds, $now, $over);
 
         if ($round === null) {
             return null;
         }
-
-        $joinUrl = $setup->onlineJoinToken !== null
-            ? $this->urlGenerator->generate('online_join_link', ['token' => $setup->onlineJoinToken], UrlGeneratorInterface::ABSOLUTE_URL)
-            : null;
 
         // Before its day the next step of a draft is what is left to get ready, then publishing
         $controlRoomIsMain = $wizardGoesOn === false && ($now->main !== null
@@ -71,53 +64,14 @@ readonly final class OnlineEventHostCards
                 && $other->day == $round->day)),
             controlRoomIsMain: $controlRoomIsMain,
             // What waits is the page's solid button then, and it must not stand third
-            workFirst: $wizardGoesOn === false && $controlRoomIsMain === false && $now->main !== null && self::toPlayToday($now->main) === false,
-            joinUrl: $joinUrl,
-            joinQr: $joinUrl !== null ? $this->qrCode->svg($joinUrl) : null,
-            joined: $setup->onlineJoiners,
-            joinDoorNote: $joinUrl !== null && $setup->hasOnlineVenue
-                ? $this->venueDoor->joinLinkNote($this->competitionRepository->get($competition->id))
-                : null,
+            workFirst: $wizardGoesOn === false && $controlRoomIsMain === false && $now->main !== null && OnlineRoundToRun::toPlayToday($now->main) === false,
+            joinLink: $this->onlineJoinLinks->of(
+                $setup->onlineJoinToken,
+                joined: $setup->onlineJoiners,
+                doorNote: $setup->onlineJoinToken !== null && $setup->hasOnlineVenue
+                    ? $this->venueDoor->joinLinkNote($this->competitionRepository->get($competition->id))
+                    : null,
+            ),
         );
-    }
-
-    /**
-     * Today's round still to be played, else today's whose results wait to be published, else the next one to come, else
-     * the one that waits longest (its row has no button of its own then), else today's published one, else ($withPlayed)
-     * the last one played
-     *
-     * @param list<EventRound> $rounds by start
-     */
-    private static function roundToRun(array $rounds, null|EventRound $main, bool $withPlayed): null|EventRound
-    {
-        $todayToPublish = $toCome = $todayPublished = $played = null;
-
-        foreach ($rounds as $round) {
-            if ($round->today === false) {
-                if ($round->toCome) {
-                    $toCome ??= $round;
-                } else {
-                    $played = $round;
-                }
-            } elseif (self::toPlayToday($round)) {
-                return $round;
-            } elseif ($round->state === LeagueNightState::Entered) {
-                $todayToPublish ??= $round;
-            } else {
-                $todayPublished = $round;
-            }
-        }
-
-        $waiting = in_array($main, $rounds, true) ? $main : null;
-
-        return $todayToPublish ?? $toCome ?? $waiting ?? $todayPublished ?? ($withPlayed ? $played : null);
-    }
-
-    /**
-     * Today's, still to come or running, or its results are not all in
-     */
-    private static function toPlayToday(EventRound $round): bool
-    {
-        return $round->today && !in_array($round->state, [LeagueNightState::Entered, LeagueNightState::Incomplete, LeagueNightState::Published], true);
     }
 }

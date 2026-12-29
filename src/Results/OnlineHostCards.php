@@ -20,13 +20,7 @@ readonly final class OnlineHostCards
         public bool $controlRoomIsMain,
         // Results wait and no round of today is still to come or running: "To do now" stands above the cards
         public bool $workFirst,
-        // Null = the join link is off
-        public null|string $joinUrl,
-        // Its QR code as an <svg>
-        public null|string $joinQr,
-        public int $joined,
-        // What the venue's door makes of the link (VenueDoor::joinLinkNote())
-        public null|string $joinDoorNote,
+        public OnlineJoinLink $joinLink,
     ) {
     }
 

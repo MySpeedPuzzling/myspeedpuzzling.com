@@ -38,6 +38,9 @@ export default class extends Controller {
     checkboxTargetConnected(checkbox) {
         if (this.selected?.has(checkbox.value) && this.isLetGo(checkbox)) {
             this.show(checkbox, true);
+        } else if (this.selected !== undefined && this.list?.fetchesRows) {
+            // Fetched, or back as it was when it left: ticked or not since
+            this.show(checkbox, this.selected.has(checkbox.value));
         }
     }
 

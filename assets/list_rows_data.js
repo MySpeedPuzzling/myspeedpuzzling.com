@@ -2,7 +2,7 @@
  * Unpacks a list's data (Services\CollectionListData): a row's data has the names and the values of its card's data attributes,
  * so whatever reads a card's `dataset` (list_rows.js) reads this as well. What the card does not say is missing here too.
  *
- * null = an answer of another version, or none at all: the page asks for itself anew.
+ * null = an answer of another version, or none at all: the page says that it is out of date (far_rows.js), it never loads itself again.
  */
 const VERSION = 1;
 

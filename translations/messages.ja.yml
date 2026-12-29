@@ -3853,6 +3853,9 @@ badges:
     "people_placeholder": "名前または#コードで検索"
     "preview_name": "新しいコレクション"
   "items_count": "%count%個のパズル"
+  "out_of_date":
+    "text": "このページは最新ではありません。"
+    "load": "もう一度読み込む"
   "membership_required":
     "help_text": "パズルを複数のコレクションに整理したいですか？"
     "only_main": "ほかのコレクションへの追加にはメンバーシップが必要です。入力した内容はそのまま残っています。もう一度保存すると、パズルは「%collection%」に追加されます。"

@@ -4,7 +4,14 @@
 
 {% block title %}{{ collection.name }}{% if organization|default(null) is not null %} - {{ organization.name }}{% elseif logged_user.profile is null or logged_user.profile.playerId != collection.playerId %} - {{ profile_head_name(player) }}{% endif %}{% endblock %}
 
+{# A part of the list (?part=2, the plain link of a page without its script) is no page of its own for a search engine: the canonical
+   address is the collection's, without it (base.html.twig builds it from the route) #}
+{% block robots %}{% if app.request.query.has('part') %}<meta name="robots" content="noindex, follow">{% else %}{{ parent() }}{% endif %}{% endblock %}
+
 {% block content %}
+{% set total = listed_ids|length %}
+{# Nothing that means the whole list works on a part of it: no filters, no ticks, no box as one card #}
+{% if part > 1 %}{% set can_tick = false %}{% set full_boxes = [] %}{% endif %}
 {% set organization = organization|default(null) %}
 {% if organization is null %}
     <twig:PlayerHeader player="{{ player }}" tab="library" />
@@ -16,6 +23,11 @@
    favorites could lend to (free as well, docs/features/wishlist-availability.md) - all from Services\ResolveCollectionRows #}
 <div data-controller="collection-filter{{ can_tick ? ' collection-selection' }}"
      data-collection-filter-sort-key-value="collection-sort:{{ collection.collectionId ?? ('main:' ~ collection.playerId) }}"
+     {% if fetches_rows %}
+     {% set list_address = collection.collectionId is null ? {route: 'main_collection_list_', of: {playerId: player.playerId}} : {route: 'collection_list_', of: {collectionId: collection.collectionId}} %}
+     data-collection-filter-data-url-value="{{ path(list_address.route ~ 'data', list_address.of) }}"
+     data-collection-filter-rows-url-value="{{ path(list_address.route ~ 'rows', list_address.of|merge({display: display_mode.value})|merge(event_collection_id|default(null) ? {event_collection: event_collection_id} : {})) }}"
+     {% endif %}
      {% if can_tick %}
      data-collection-selection-count-text-value="{{ browser_translation('collection_selection.selected_count')|json_encode }}"
      data-action="click->collection-selection#cardClick keydown.esc@document->collection-selection#escape turbo:submit-end@document->collection-selection#submitted"
@@ -57,7 +69,7 @@
         {% set fact %}<span data-testid="collection-type-name">{{ ('collections.type.' ~ collection.type.value ~ (collection.type.value == 'owned' and not own_collection_page ? '.name_other' : '.name'))|trans }}</span>{% endset %}
         {% set facts = facts|merge([fact]) %}
     {% endif %}
-    {% set fact %}<span id="collection-count">{{ 'collections.items_count'|trans({'%count%': items|length}) }}</span>{% endset %}
+    {% set fact %}<span id="collection-count">{{ 'collections.items_count'|trans({'%count%': total}) }}</span>{% endset %}
     {% set facts = facts|merge([fact]) %}
     {% if own_collection_page %}
         {% set fact %}{{ include('collections/_who_sees_it.html.twig', {visibility: collection.visibility.value, edit_path: edit_path}, with_context = false) }}{% endset %}
@@ -147,14 +159,14 @@
         {{ include('wishlist/_offers_notice.html.twig', {offers_text: 'wishlist_availability.banner.marketplace_list'}) }}
     {% endif %}
 
-    {% if items|length > 3 %}
+    {% if total > 3 and part == 1 %}
         {{ include('collections/_filters.html.twig') }}
     {% endif %}
 
     {# What the owner does with the list, and how the rows look: the viewer's own times next to every puzzle #}
     {% if items is not empty and logged_user.profile is not null %}
         <div class="collection-links-row d-flex flex-wrap align-items-center mb-2">
-            {% if items|length > 3 and own_collection_page %}
+            {% if total > 3 and own_collection_page %}
                 {{ include('collections/_list_links.html.twig') }}
             {% endif %}
             {% if logged_user.profile is not null %}
@@ -172,10 +184,33 @@
     {% if items is empty %}
         {{ include('collections/_empty_state.html.twig', {own_collection: own_collection_page, at_home: collection.countsAsOwned, all_done: own_collection_page and has_done_items|default(false) ? collection.type : null}) }}
     {% else %}
-        <div class="row puzzle-rows mb-3{{ items|length > constant('SpeedPuzzling\\Web\\Value\\ShowAll::ROWS_IN_THE_PAGE') ? ' rows-in-steps' }}">
+        {% if fetches_rows %}
+        {# A full load: these rows are not the first ones of a remembered order or of an address with a filter, and nobody sees
+           them before the script knows (far_rows.js shows the list again). It never came: they are there after three seconds #}
+        <script>
+            if (document.readyState === 'loading') {
+                ((list) => {
+                    let order = null;
+                    try { order = localStorage.getItem(list.closest('[data-collection-filter-sort-key-value]').dataset.collectionFilterSortKeyValue); } catch {}
+                    if (order || location.search) {
+                        list.style.visibility = 'hidden';
+                        setTimeout(() => { list.style.visibility = ''; }, 3000);
+                    }
+                })(document.currentScript.parentElement);
+            }
+        </script>
+        {% endif %}
+        <div class="row puzzle-rows mb-3{{ not fetches_rows and items|length > constant('SpeedPuzzling\\Web\\Value\\ShowAll::ROWS_IN_THE_PAGE') ? ' rows-in-steps' }}" data-collection-filter-target="rows">
             {{ include('collections/_rows.html.twig') }}
         </div>
-        {{ include('_rows_in_steps.html.twig', {total: items|length}, with_context = false) }}
+        {% if part > 1 %}
+            {% set route = app.request.attributes.get('_route') %}
+            {% set of = app.request.attributes.get('_route_params') %}
+            {{ include('_page_numbers.html.twig', {page: part, pages: parts, previous: path(route, part == 2 ? of : of|merge({part: part - 1})), next: part < parts ? path(route, of|merge({part: part + 1})) : null, nofollow: true}, with_context = false) }}
+        {% else %}
+            {% if fetches_rows %}{{ include('collections/_far_rows.html.twig', {again_url: own_path}, with_context = false) }}{% endif %}
+            {{ include('_rows_in_steps.html.twig', {total: total, more_url: fetches_rows ? own_path ~ '?part=2' : null}, with_context = false) }}
+        {% endif %}
 
         {% if can_tick %}
             {{ include('collections/_selection_bar.html.twig') }}
@@ -193,7 +228,7 @@
 
     {# To do and Ordered: what is finished, for the owner alone - the component asks who is looking #}
     {% if own_collection_page %}
-        <twig:Collections:DoneSection :collectionId="collection.collectionId" :openCount="items|length" />
+        <twig:Collections:DoneSection :collectionId="collection.collectionId" :openCount="total" />
     {% endif %}
 </div>
     {# A tap on somebody else's puzzle opens its card (docs/features/puzzle-card.md "The tap") #}

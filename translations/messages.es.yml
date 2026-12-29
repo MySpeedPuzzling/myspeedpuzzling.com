@@ -3866,6 +3866,9 @@ badges:
     "people_placeholder": "Busca por nombre o #código"
     "preview_name": "Nueva colección"
   "items_count": "%count% puzzle|%count% puzzles"
+  "out_of_date":
+    "text": "Esta página ya no está al día."
+    "load": "Cargarla de nuevo"
   "membership_required":
     "help_text": "¿Quieres organizar puzzles en múltiples colecciones?"
     "only_main": "Añadir a otras colecciones requiere una membresía. Lo que rellenaste sigue aquí: guarda otra vez y el puzzle irá a «%collection%»."

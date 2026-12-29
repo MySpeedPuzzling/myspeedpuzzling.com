@@ -5,6 +5,7 @@
    box: PuzzleBoxView, solved_statuses: null|UserPuzzleStatuses (the viewer's own), lent: null|int, how many are lent out (the owner and a team only), selectable #}
 <div class="col-12 col-lg-6 collection-box"
      data-collection-filter-target="box"
+     data-box-id="{{ box.boxId }}"
      data-name="{{ box.name|search_fold }}"
      data-search="{{ box.searchNames }}"
      data-box-puzzles="{{ box.puzzleIds|json_encode }}">

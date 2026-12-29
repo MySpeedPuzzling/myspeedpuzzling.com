@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Results\CollectionItemOverview;
 use SpeedPuzzling\Web\Results\PuzzleBoxView;
 use SpeedPuzzling\Web\Services\OpenCollection;
 use SpeedPuzzling\Web\Services\ResolveCollectionRows;
+use SpeedPuzzling\Web\Value\CollectionDisplayMode;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -36,8 +37,9 @@ final class CollectionListRowsController extends AbstractController
     #[Route(path: '/{_locale}/main-collection-list/{playerId}/rows', name: 'main_collection_list_rows', methods: ['GET'])]
     public function __invoke(Request $request, null|string $collectionId = null, null|string $playerId = null): Response
     {
-        // The viewer's own view of the list: never kept by a browser or anything between
-        $neverKept = ['Cache-Control' => 'private, no-store'];
+        // The viewer's own view of the list: never kept by a browser or anything between. Its address stands in the page, and no
+        // search engine keeps it either
+        $neverKept = ['Cache-Control' => 'private, no-store', 'X-Robots-Tag' => 'noindex, nofollow'];
         $opened = $this->openCollection->forAnswer($collectionId, $playerId);
 
         if ($opened === null) {
@@ -51,6 +53,10 @@ final class CollectionListRowsController extends AbstractController
             return new Response('', Response::HTTP_BAD_REQUEST, $neverKept);
         }
 
+        // What "Display" said when the page was drawn: rows that come later fit those that are there, also when it was changed
+        // since in another window. The rows as they are now for a word nobody knows
+        $display = CollectionDisplayMode::tryFrom($request->query->getString('display'))?->effective();
+
         $listId = $opened->collection->collectionId;
         $ownerId = $opened->owner->playerId;
         $byPuzzle = array_column($this->getCollectionItems->byCollectionAndPlayer($listId, $ownerId, $ids), null, 'puzzleId');
@@ -58,7 +64,7 @@ final class CollectionListRowsController extends AbstractController
         $facts = $this->resolveCollectionRows->facts($opened, $this->getCollectionItems->puzzleIdsOf($listId, $ownerId));
 
         return $this->render('collections/_rows_answer.html.twig', [
-            ...$this->resolveCollectionRows->templateParameters($opened, $facts, $items, ResolveCollectionRows::eventCollectionOf($request)),
+            ...$this->resolveCollectionRows->templateParameters($opened, $facts, $items, ResolveCollectionRows::eventCollectionOf($request), $display),
             'asked_boxes' => array_values(array_filter($facts->fullBoxes, static fn (PuzzleBoxView $box): bool => in_array($box->boxId, $boxIds, true))),
         ], new Response(headers: $neverKept));
     }

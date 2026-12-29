@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Results\OpenedCollection;
 use SpeedPuzzling\Web\Services\BorrowRequest\ResolveBorrowableFromOwner;
 use SpeedPuzzling\Web\Services\EventCollection\EventCollectionAccess;
 use SpeedPuzzling\Web\Services\Insights\ResolveListEstimates;
+use SpeedPuzzling\Web\Value\CollectionDisplayMode;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -96,15 +97,16 @@ readonly final class ResolveCollectionRows
 
     /**
      * @param array<CollectionItemOverview> $items The rows to draw
+     * @param null|CollectionDisplayMode $displayMode What the page they join was drawn with, null = the viewer's choice of now
      * @return array<string, mixed>
      */
-    public function templateParameters(OpenedCollection $opened, CollectionRowFacts $facts, array $items, null|string $eventCollectionId): array
+    public function templateParameters(OpenedCollection $opened, CollectionRowFacts $facts, array $items, null|string $eventCollectionId, null|CollectionDisplayMode $displayMode = null): array
     {
         $collection = $opened->collection;
         $owner = $opened->owner;
         $viewer = $opened->viewer;
         $puzzleIds = array_column($items, 'puzzleId');
-        $display = $this->resolveCollectionDisplay->forViewer($viewer, $puzzleIds);
+        $display = $this->resolveCollectionDisplay->forViewer($viewer, $puzzleIds, $displayMode);
 
         $canAdd = $facts->isOwn === false && $collection->collectionId !== null
             && $this->collectionAccess->canAdd($owner->playerId, $collection->collectionId, $collection->visibility, $collection->organizationId);

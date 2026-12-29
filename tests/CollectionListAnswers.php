@@ -47,7 +47,7 @@ final class CollectionListAnswers
     }
 
     /**
-     * The viewer's own view: not in a browser's memory and not in a cache between - a refusal neither
+     * The viewer's own view: not in a browser's memory, not in a cache between and not in a search engine - a refusal neither
      */
     public static function assertNeverKept(KernelBrowser $browser): void
     {
@@ -56,6 +56,9 @@ final class CollectionListAnswers
         foreach (['no-store' => true, 'private' => true, 'public' => false, 's-maxage' => false] as $directive => $isThere) {
             Assert::assertSame($isThere, $headers->hasCacheControlDirective($directive), (string) $headers->get('Cache-Control'));
         }
+
+        // Their addresses stand in the page
+        Assert::assertSame('noindex, nofollow', $headers->get('X-Robots-Tag'));
     }
 
     public static function address(string $pageUrl): string

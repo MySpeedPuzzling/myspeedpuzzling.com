@@ -158,6 +158,40 @@ export const inOrder = (rows, boxes, sort) => {
     return arranged.sort(compare).flatMap((one) => one.rows.map(({ row }) => row));
 };
 
+/**
+ * The lines a person sees, of what inOrder() put in order: a box that stands together is one, with its puzzles in it - to be seen
+ * only when it is open. Hidden rows are in none.
+ *
+ * ordered: [{ id, hidden }, or a box { puzzles, open }], together: Set of boxes; answers [{ cards: [a row or a box, …], puzzles }]
+ */
+export const linesOf = (ordered, together) => {
+    const lines = [];
+    const inBox = new Map();
+
+    ordered.forEach((one) => {
+        if (one.puzzles !== undefined) {
+            if (together.has(one)) {
+                const line = { cards: [one], puzzles: 0 };
+                lines.push(line);
+                one.puzzles.forEach((id) => inBox.set(id, { line, box: one }));
+            }
+
+            return;
+        }
+
+        const place = inBox.get(one.id);
+
+        if (place !== undefined) {
+            place.line.puzzles++;
+            if (place.box.open) place.line.cards.push(one);
+        } else if (!one.hidden) {
+            lines.push({ cards: [one], puzzles: 1 });
+        }
+    });
+
+    return lines;
+};
+
 /** What the filters can offer: brands with their numbers, artists with name and number, the piece counts */
 export const choicesOf = (rows) => {
     const manufacturers = new Map();

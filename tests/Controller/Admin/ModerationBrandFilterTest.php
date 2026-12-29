@@ -188,7 +188,9 @@ final class ModerationBrandFilterTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/admin/puzzle-change-requests/pictures?tag=all&brand=' . self::RAVENSBURGER);
         self::assertCount(1, $crawler->filter('[data-testid="picture-proposal"]'));
-        $browser->submit($crawler->filter('form[action$="/picture-decision"]')->first()->form());
+        // Its answers are off (it proposes more than a picture) - sent anyway, refused, and back to the same brand
+        $form = $crawler->filter('form.picture-answers button[value="keep"]')->form();
+        $browser->request('POST', $form->getUri(), ['decision' => 'keep'] + $form->getPhpValues());
         self::assertResponseRedirects('/admin/puzzle-change-requests/pictures?tag=all&brand=' . self::RAVENSBURGER);
     }
 

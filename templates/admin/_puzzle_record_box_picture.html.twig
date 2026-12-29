@@ -17,7 +17,7 @@
      data-image-editor-cancel-value="{{ 'forms.cancel'|trans }}"
      data-image-editor-apply-value="{{ 'image_editor.apply'|trans }}"
      data-image-editor-edit-value="{{ 'forms.edit'|trans }}">
-    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-1">
         <span class="form-label fw-semibold mb-0">Box picture</span>
         <span class="badge d-none" data-role="badge"></span>
     </div>
@@ -44,7 +44,7 @@
                     <div class="small text-muted mt-2">Added by {{ macros.player(box_picture.addedById, box_picture.addedByName, box_picture.addedByCode) }}, {{ box_picture.addedAt|ago }}</div>
                     <div class="d-flex flex-wrap gap-3 mt-1">
                         {% for choice in form.boxPicture %}
-                            {{ form_widget(choice, {attr: {'data-action': 'change->puzzle-record#imageChosen'}}) }}
+                            {{ form_widget(choice, {attr: {'data-action': 'change->puzzle-record#imageChosen click->puzzle-record#imageChosen'}}) }}
                         {% endfor %}
                     </div>
                 {% else %}

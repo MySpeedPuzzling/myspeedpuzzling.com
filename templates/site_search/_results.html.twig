@@ -8,7 +8,7 @@
     tree: a listbox holds options and groups only) - arrow keys move through them, a tap stores the text as a recent
     search. "No matches" holds no option: the panel then drops the listbox role (site_search_controller.js).
 #}
-{% set q = results.query %}
+{% set q = results.searchedQuery %}
 {% if results.isEmpty %}
     <div class="ss-none">
         <div class="ss-none-icon" aria-hidden="true"><i class="ci-search"></i></div>

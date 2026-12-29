@@ -30,11 +30,13 @@ readonly final class SearchWords
 
     private const int LIFETIME_SECONDS = 86400;
 
-    /** One build at a time, and one try a minute when it fails */
+    /** One build at a time, and one try a minute when it fails - told once an hour (each warning is a Sentry event) */
     private const int BUILDING_SECONDS = 60;
+    private const int FAILURE_TOLD_SECONDS = 3600;
 
     private const string KEY = 'search_words_v1_' . SearchText::VERSION;
     private const string KEY_BUILDING = 'search_words_building';
+    private const string KEY_FAILURE_TOLD = 'search_words_failure_told';
 
     public function __construct(
         #[Autowire(service: 'search_words_cache')]
@@ -59,7 +61,6 @@ readonly final class SearchWords
         $snapshot = $snapshot instanceof SearchWordsSnapshot ? $snapshot : null;
 
         if ($snapshot === null || $snapshot->builtAt <= $this->clock->now()->sub(new DateInterval('PT' . self::FRESH_SECONDS . 'S'))) {
-            // A failed build is AfterResponse's warning: without a list no search is repaired, and nobody would notice
             $this->afterResponse->defer($this->build(...));
         }
 
@@ -79,8 +80,29 @@ readonly final class SearchWords
 
         $this->cache->save($building->set(true)->expiresAfter(self::BUILDING_SECONDS));
 
-        $snapshot = new SearchWordsSnapshot($this->getSearchWords->all(), $this->clock->now());
+        try {
+            $snapshot = new SearchWordsSnapshot($this->getSearchWords->all(), $this->clock->now());
+        } catch (Throwable $exception) {
+            $this->tellFailure($exception);
+
+            return;
+        }
 
         $this->cache->save($this->cache->getItem(self::KEY)->set($snapshot)->expiresAfter(self::LIFETIME_SECONDS));
+    }
+
+    /**
+     * Without a list no search is repaired, and nobody would notice
+     */
+    private function tellFailure(Throwable $exception): void
+    {
+        $told = $this->cache->getItem(self::KEY_FAILURE_TOLD);
+
+        if ($told->isHit()) {
+            return;
+        }
+
+        $this->cache->save($told->set(true)->expiresAfter(self::FAILURE_TOLD_SECONDS));
+        $this->logger->warning('The search word list could not be built', ['exception' => $exception]);
     }
 }

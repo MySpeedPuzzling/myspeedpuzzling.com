@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Services;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
 use Psr\Log\NullLogger;
 use SpeedPuzzling\Web\Query\GetSearchWords;
 use SpeedPuzzling\Web\Services\AfterResponse;
@@ -16,6 +17,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\ErrorHandler\BufferingLogger;
 
 final class SearchWordsTest extends KernelTestCase
 {
@@ -79,6 +81,27 @@ final class SearchWordsTest extends KernelTestCase
         $clock->sleep(1);
         self::assertSame('quokkas', $request(), 'Old: used once more, and built after the response');
         self::assertSame('wombatly', $request());
+    }
+
+    public function testAFailedBuildIsToldOnceAnHour(): void
+    {
+        $clock = new MockClock(TestClock::now());
+        $afterResponse = new AfterResponse(new NullLogger());
+        $logger = new BufferingLogger();
+        // Nothing listens there
+        $getSearchWords = new GetSearchWords(DriverManager::getConnection(['driver' => 'pdo_pgsql', 'host' => '127.0.0.1', 'port' => 1]), $clock);
+        $searchWords = new SearchWords(new ArrayAdapter(clock: $clock), $getSearchWords, $afterResponse, $clock, $logger);
+
+        $warnings = [];
+
+        foreach ([0, 61, SearchWords::FRESH_SECONDS, 3600] as $seconds) {
+            $clock->sleep($seconds);
+            self::assertNull($searchWords->list());
+            $afterResponse->run();
+            $warnings[] = count($logger->cleanLogs());
+        }
+
+        self::assertSame([1, 0, 0, 1], $warnings);
     }
 
     private function rename(string $puzzleId, string $names, null|string $loose = null, string $set = 'approved = approved'): void

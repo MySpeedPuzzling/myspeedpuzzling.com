@@ -303,6 +303,9 @@
             more: ps_member and not ps_code ? ps_add : null,
         }, with_context = false) }}
     {% else %}
+        {% if this.correctedQuery is not null %}
+            <div id="puzzle-search-repair">{{ include('_search_repair_line.html.twig', {typed: this.search, corrected: this.correctedQuery}, with_context = false) }}</div>
+        {% endif %}
         {# The boxes named like the typed words, each once above its puzzles; "Total found" counts puzzles #}
         {% if this.boxes is not empty %}
             {% set ps_boxes = this.boxes|length %}
@@ -313,7 +316,7 @@
                     <div class="row puzzle-rows">
                         {% for box in this.boxes %}
                             <div class="col-12 {{ ps_boxes > 2 ? 'col-lg-4' : 'col-lg-6' }} collection-box"{% if not loop.first %} data-show-rest-target="row"{% endif %}>
-                                {{- include('puzzle/_box_card.html.twig', {box: box, solved_statuses: ps_solved, query: this.search}, with_context = false) -}}
+                                {{- include('puzzle/_box_card.html.twig', {box: box, solved_statuses: ps_solved, query: this.searchedText}, with_context = false) -}}
                             </div>
                         {% endfor %}
                     </div>
@@ -331,7 +334,7 @@
             <div class="row {{ ps_popular is not null ? 'popular-rows popular-rows-' ~ ps_platform : 'puzzle-rows' }}" data-skip-morph data-puzzle-load-more-target="grid">
                 {{ include('puzzle/_search_result_items.html.twig', {
                     'puzzles': this.puzzles,
-                    'search': this.search,
+                    'search': this.searchedText,
                     'found_in_box': this.foundInBox,
                     'puzzle_statuses': this.puzzleStatuses,
                     'my_times': this.myTimes,

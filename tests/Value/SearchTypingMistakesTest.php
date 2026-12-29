@@ -23,7 +23,7 @@ final class SearchTypingMistakesTest extends TestCase
         'eiffel' => 30, 'tower' => 90, 'neuschwanstein' => 60, 'venice' => 80, 'new' => 200, 'york' => 90, 'london' => 90,
         'elephant' => 40, 'library' => 30, 'garden' => 150, 'wasgij' => 100, 'jan' => 200, 'haasteren' => 180, 'puzzle' => 90,
         'weihnachten' => 20, 'cat' => 300, 'cats' => 200, 'dogs' => 90, 'zebra' => 9, 'penguin' => 20, 'sunset' => 90,
-        'tractor' => 9, 'bear' => 90, 'zachary' => 5, 'brass' => 2, 'lonely' => 1, 'katze' => 20, 'hund' => 20,
+        'tractor' => 9, 'bear' => 90, 'zachary' => 5, 'martinet' => 3, 'petersens' => 2, 'ravensburg' => 6, 'poterie' => 4, 'eifel' => 1, 'brass' => 2, 'lonely' => 1, 'katze' => 20, 'hund' => 20,
     ];
 
     public function testTypingMistakesAreRepaired(): void
@@ -61,8 +61,10 @@ final class SearchTypingMistakesTest extends TestCase
         $examples = [
             // Listed words, also in a combination nobody has
             'harry potter', 'cats dogs zebra penguin', 'sunset tractor lighthouse', 'hund katze',
-            // Still being typed, and any other part of a word ("hary" is in zachary; "laude monet" the search finds itself)
-            'harry pott', 'ravensb', 'butterfl', 'jan van haast', 'hary potter', 'laude monet',
+            // Still being typed, and any other part of a word alone
+            'harry pott', 'ravensb', 'butterfl', 'jan van haast', 'hary',
+            // Surnames near a word of a few puzzles
+            'petersen', 'martinez',
             // Piece counts, barcodes, catalogue numbers, a player's code
             'cat 1000', '4005556000000', 'rb500x', '12 002 000', '#pandaa',
             // Short words and other scripts
@@ -74,7 +76,7 @@ final class SearchTypingMistakesTest extends TestCase
             // Another first letter is another word
             'red bandas', 'pearr tree', 'silly gear',
             // More than two unknown words, more than eight words
-            'hary poter chrismas tere pumkin', 'a b c d e f g h pandaa',
+            'red pandaa chrismas pumkin', 'a b c d e f g h pandaa',
         ];
 
         foreach ($examples as $typed) {
@@ -96,6 +98,36 @@ final class SearchTypingMistakesTest extends TestCase
 
         // A word of a single puzzle is never put in
         self::assertNull(self::best('red lonley', $words));
+    }
+
+    public function testAKnownWordBesideOthersMayBeATypingMistakeToo(): void
+    {
+        $words = SearchWordList::fromCounts(self::PUZZLES);
+
+        // Only a part of listed words (zachary), the start of one (poterie), a word of a single puzzle (Eifel)
+        self::assertSame('harry potter', self::best('hary potter', $words));
+        self::assertContains('harry potter', array_map(static fn (SearchRepair $repair): string => $repair->text, SearchTypingMistakes::repairs('harry poter', $words)));
+        self::assertSame('eiffel tower', self::best('eifel tower', $words));
+
+        // It may be right as it is: "pott" is kept beside the repaired word
+        self::assertSame(['harry pott'], array_map(static fn (SearchRepair $repair): string => $repair->text, SearchTypingMistakes::repairs('hary pott', $words)));
+        // Never beside an unknown word, and one mistake only
+        self::assertSame([], SearchTypingMistakes::repairs('hary zzzzz', $words));
+        self::assertSame([], SearchTypingMistakes::repairs('red castorl', $words));
+    }
+
+    public function testTheRepairThatIsShown(): void
+    {
+        // The other words decide: the text that finds the most, of those with the fewest mistakes
+        $repairs = [new SearchRepair('harry poster', 1, 90), new SearchRepair('harry potter', 1, 40), new SearchRepair('harry pottery', 2, 99)];
+        self::assertSame(1, SearchTypingMistakes::best($repairs, [1, 40, 99]));
+        self::assertSame(2, SearchTypingMistakes::best($repairs, [0, 0, 1]));
+        self::assertNull(SearchTypingMistakes::best($repairs, [0, 0, 0]));
+
+        // A word alone: the word of the most puzzles, although every "Ravensburger" holds "ravensburg"
+        $repairs = SearchTypingMistakes::repairs('ravensburgr', SearchWordList::fromCounts(self::PUZZLES));
+        self::assertSame(['ravensburger', 'ravensburg'], array_map(static fn (SearchRepair $repair): string => $repair->text, $repairs));
+        self::assertSame(0, SearchTypingMistakes::best($repairs, [5000, 5006]));
     }
 
     public function testSeveralNearWordsAreSeveralRepairsBestFirst(): void

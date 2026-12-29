@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\PuzzleBoxView;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Services\PopularPuzzles;
+use SpeedPuzzling\Web\Services\PuzzleSearchFallback;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\PlainNumber;
 use SpeedPuzzling\Web\Value\PopularWindow;
@@ -49,6 +50,7 @@ final class PuzzleSearchItemsController extends AbstractController
         readonly private TranslatorInterface $translator,
         readonly private PopularPuzzles $popularPuzzles,
         readonly private GetPuzzleBoxes $getPuzzleBoxes,
+        readonly private PuzzleSearchFallback $puzzleSearchFallback,
     ) {
     }
 
@@ -101,12 +103,29 @@ final class PuzzleSearchItemsController extends AbstractController
             startingView: $startingView,
         );
 
+        // A list of the typed words in another order goes on in that order; a repaired text comes here repaired
+        $fallback = $totalCount === 0 && $criteria->hasSearchTerm()
+            ? $this->puzzleSearchFallback->find((string) $criteria->search, fn (array $texts, bool $inAnyOrder): array => $this->searchPuzzle->countEach(
+                $texts,
+                $inAnyOrder,
+                $criteria->brandId,
+                $piecesFilter,
+                $criteria->tagId,
+                $criteria->difficultyTiers,
+                $criteria->list,
+                $playerProfile?->playerId,
+                $criteria->artistId,
+            ))
+            : null;
+        $search = $fallback->text ?? $criteria->search;
+        $totalCount = $fallback->puzzlesCount ?? $totalCount;
+
         $offset = min($offset, $totalCount);
         $limit = $this->pageSize($request, $totalCount);
 
         $puzzles = $this->searchPuzzle->byUserInput(
             $criteria->brandId,
-            $criteria->search,
+            $search,
             $piecesFilter,
             $criteria->tagId,
             $criteria->sortBy,
@@ -117,6 +136,7 @@ final class PuzzleSearchItemsController extends AbstractController
             listPlayerId: $playerProfile?->playerId,
             artistId: $criteria->artistId,
             startingView: $startingView,
+            inAnyOrder: $fallback->inAnyOrder ?? false,
         );
 
         $puzzleIds = array_map(static fn (PuzzleOverview $puzzle): string => $puzzle->puzzleId, $puzzles);
@@ -128,8 +148,8 @@ final class PuzzleSearchItemsController extends AbstractController
 
         $html = $this->renderView('puzzle/_search_result_items.html.twig', [
             'puzzles' => $puzzles,
-            'search' => $criteria->search,
-            'found_in_box' => PuzzleBoxView::byPuzzle($this->getPuzzleBoxes->named((string) $criteria->search, $puzzleIds)),
+            'search' => $search,
+            'found_in_box' => PuzzleBoxView::byPuzzle($this->getPuzzleBoxes->named((string) $search, $puzzleIds)),
             'puzzle_statuses' => $this->getUserPuzzleStatuses->byPlayerId($playerProfile?->playerId),
             'my_times' => $myTimes,
             'tags' => $this->getTags->allGroupedPerPuzzle($puzzleIds),

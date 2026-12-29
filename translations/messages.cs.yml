@@ -27063,6 +27063,10 @@ puzzle_card:
     fastest_team: "Nejrychlejší tým"
     open_picture: "Otevřít obrázek puzzle %name% v plné velikosti"
 
+# A typed text found nothing, a typing mistake in it was repaired (_search_repair_line.html.twig)
+search_repair:
+    line: "Pro „%typed%“ jsme nic nenašli. Tady je, co jsme našli pro „%corrected%“."
+
 # A list with nothing in it (templates/_nothing_here.html.twig)
 nothing_here:
     solved:

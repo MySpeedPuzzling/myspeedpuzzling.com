@@ -76,6 +76,17 @@ readonly final class SearchWordList
         return false;
     }
 
+    public function startsAWord(string $text): bool
+    {
+        foreach ($this->puzzlesByWord as $length => $words) {
+            if ($length >= strlen($text) && str_contains("\n" . implode("\n", array_keys($words)), "\n" . $text)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * The listed words at most $maxEdits typing mistakes away (editDistance()), nearest first, then the most puzzles.
      *

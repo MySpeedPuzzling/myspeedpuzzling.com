@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 /// The numbers of the menu's movement (docs/features/mobile-apps/native-chrome.md "The menu under the card"): from
-/// progress 0 = closed to 1 = open to where the card, the menu and the dimming are, and what a finger means. Pure, tested
+/// progress 0 = closed to 1 = open to where the card and the menu are, and what a finger means. Pure, tested
 /// without a screen (SideMenuMotionTests); SideMenu moves the views.
 struct SideMenuMotion: Equatable {
     /// How far the card goes, and how wide the menu is: a strip of the page always stays to tap
@@ -15,7 +15,6 @@ struct SideMenuMotion: Equatable {
     func cardOffset(_ progress: CGFloat) -> CGFloat { progress * width }
     /// The menu comes along slower than the card, from under it
     func menuOffset(_ progress: CGFloat) -> CGFloat { (progress - 1) * width * 0.24 }
-    func dimming(_ progress: CGFloat) -> CGFloat { progress * 0.3 }
 
     func progress(cardOffset: CGFloat) -> CGFloat {
         guard width > 0 else { return 0 }

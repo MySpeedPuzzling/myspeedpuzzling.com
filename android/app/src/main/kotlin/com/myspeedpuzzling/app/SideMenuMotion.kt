@@ -6,7 +6,7 @@ import kotlin.math.abs
 
 /**
  * The numbers of the menu's movement (docs/features/mobile-apps/native-chrome.md "The menu under the card"): from progress
- * 0 = closed to 1 = open to where the card, the menu and the dimming are, and what a finger means. Pure, JVM-tested
+ * 0 = closed to 1 = open to where the card and the menu are, and what a finger means. Pure, JVM-tested
  * (SideMenuMotionTest); SideMenu moves the views. Mirrors ios/MySpeedPuzzling/SideMenuMotion.swift.
  */
 data class SideMenuMotion(
@@ -17,7 +17,6 @@ data class SideMenuMotion(
 
     /** The menu comes along slower than the card, from under it */
     fun menuOffset(progress: Float): Float = (progress - 1f) * width * 0.24f
-    fun dimming(progress: Float): Float = progress * 0.3f
 
     /** The card stays under the finger, and goes no further than its two ends */
     fun progress(start: Float, dragged: Float): Float =

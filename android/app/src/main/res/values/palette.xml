@@ -9,6 +9,7 @@
     <attr name="mspPage" format="color" />
     <attr name="mspMenuGround" format="color" />
     <attr name="mspDimming" format="color" />
+    <attr name="mspCardEdge" format="color" />
     <attr name="mspInk" format="color" />
     <attr name="mspQuiet" format="color" />
     <attr name="mspLine" format="color" />
@@ -32,8 +33,10 @@
         <item name="mspPage">#FFFFFF</item>
         <!-- $gray-200: under the card, where the menu lies (SideMenu) -->
         <item name="mspMenuGround">#F3F5F9</item>
-        <!-- Laid over the page while the menu is open -->
-        <item name="mspDimming">#2B3445</item>
+        <!-- Laid over the page while the menu is open: 45 % of the ink, in the dark half black (Jan's pick, 2026-12-28) -->
+        <item name="mspDimming">#732B3445</item>
+        <!-- The fine line along the card's round side, only in the dark: black on dark blue has no edge of its own ($edge of the site) -->
+        <item name="mspCardEdge">#00000000</item>
         <!-- $gray-900 -->
         <item name="mspInk">#2B3445</item>
         <!-- The site's secondary text grey -->
@@ -67,8 +70,9 @@
     <!-- The dark values, laid over the app's theme by AppLook.kt while the page in front is dark -->
     <style name="MspPaletteDark" parent="">
         <item name="mspPage">#0F1526</item>
-        <item name="mspMenuGround">#0B1020</item>
-        <item name="mspDimming">#000000</item>
+        <item name="mspMenuGround">#1C243A</item>
+        <item name="mspDimming">#80000000</item>
+        <item name="mspCardEdge">#4A5676</item>
         <item name="mspInk">#EEF1F8</item>
         <item name="mspQuiet">#8F9AB3</item>
         <item name="mspLine">#2D3650</item>

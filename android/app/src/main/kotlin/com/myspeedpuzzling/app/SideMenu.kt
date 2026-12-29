@@ -5,7 +5,12 @@ import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.ColorFilter
 import android.graphics.Outline
+import android.graphics.Paint
+import android.graphics.PixelFormat
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
@@ -57,6 +62,7 @@ class SideMenu(private val activity: MainActivity, private val root: FrameLayout
     private val handler = Handler(Looper.getMainLooper())
     private val layer = SideMenuLayer(root.context)
     private val dimming = View(root.context)
+    private val edge = CardEdge(CORNERS_DP * density, density)
     private val drag = Drag()
 
     private var progress = 0f
@@ -97,6 +103,8 @@ class SideMenu(private val activity: MainActivity, private val root: FrameLayout
             setColor(Palette.color(root.context, R.attr.mspDimming))
             cornerRadius = CORNERS_DP * density
         }
+        edge.setColour(Palette.color(root.context, R.attr.mspCardEdge))
+        dimming.foreground = edge
         dimming.visibility = View.GONE
         dimming.setOnClickListener { close() }
         dimming.setOnTouchListener { view, event -> drag.onStripTouch(view, event) }
@@ -122,6 +130,7 @@ class SideMenu(private val activity: MainActivity, private val root: FrameLayout
         layer.setBackgroundColor(Palette.color(activity, R.attr.mspMenuGround))
         if (isAside) root.background = Palette.color(activity, R.attr.mspMenuGround).toDrawable()
         (dimming.background as? GradientDrawable)?.setColor(Palette.color(activity, R.attr.mspDimming))
+        edge.setColour(Palette.color(activity, R.attr.mspCardEdge))
         host?.takeIf { it.isReady() }?.navigator?.session?.webView?.let { activity.appLook?.tell(it) }
     }
 
@@ -296,7 +305,8 @@ class SideMenu(private val activity: MainActivity, private val root: FrameLayout
         val motion = motion
         card.translationX = motion.cardOffset(progress)
         dimming.translationX = card.translationX
-        dimming.alpha = motion.dimming(progress)
+        // How dark it gets is the colour's own (palette.xml)
+        dimming.alpha = progress
         layer.translationX = motion.menuOffset(progress)
         layer.alpha = progress
     }
@@ -426,6 +436,38 @@ class SideMenu(private val activity: MainActivity, private val root: FrameLayout
             navigatorHostId = R.id.side_menu_navigator_host
         )
     }
+}
+
+/**
+ * The fine line along the card's left side and its two round corners. The other sides lie on the screen's rim, where a line
+ * would only be seen as a stripe
+ */
+private class CardEdge(private val corners: Float, private val width: Float) : Drawable() {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = width
+    }
+
+    fun setColour(colour: Int) {
+        paint.color = colour
+        invalidateSelf()
+    }
+
+    override fun draw(canvas: Canvas) {
+        val half = width / 2
+        val left = bounds.left.toFloat()
+        canvas.save()
+        canvas.clipRect(left, bounds.top.toFloat(), left + corners, bounds.bottom.toFloat())
+        canvas.drawRoundRect(left + half, bounds.top + half, bounds.right - half, bounds.bottom - half, corners - half, corners - half, paint)
+        canvas.restore()
+    }
+
+    override fun setAlpha(alpha: Int) = Unit
+
+    override fun setColorFilter(filter: ColorFilter?) = Unit
+
+    @Deprecated("Asked by old Android versions only")
+    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 }
 
 /** The place of the menu under the card: hands the finger that closes to the card, whatever the page would do with it */

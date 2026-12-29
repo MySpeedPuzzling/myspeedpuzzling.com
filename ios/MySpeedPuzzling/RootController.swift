@@ -19,7 +19,7 @@ final class RootController: UIViewController {
     /// VoiceOver's two-finger scrub; true when it closed something
     var onAccessibilityEscape: () -> Bool = { false }
 
-    private static let corners: CGFloat = 44
+    static let corners: CGFloat = 44
 
     init(content: UIViewController) {
         self.content = content
@@ -83,7 +83,7 @@ final class RootController: UIViewController {
         clip.layer.cornerCurve = .continuous
         clip.layer.cornerRadius = aside ? Self.corners : 0
         clip.clipsToBounds = aside
-        card.layer.shadowColor = Palette.dimming.cgColor
+        card.layer.shadowColor = Palette.cardShadow.resolvedColor(with: view.traitCollection).cgColor
         card.layer.shadowOffset = .zero
         card.layer.shadowRadius = 17
         card.layer.shadowOpacity = aside ? 0.2 : 0

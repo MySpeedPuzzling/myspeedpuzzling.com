@@ -26,6 +26,11 @@ final class SameBoxScriptTest extends TestCase
         self::assertSame(['Send', 'Send', 'Send'], $this->steps('', 'Send'), 'nothing waits, or a moderator');
     }
 
+    public function testTheFieldIsEmptyOnceTheLastFoundPuzzleMovedUp(): void
+    {
+        self::assertSame(['Lake', '', 'Harbour'], ScriptHarnessProcess::run(self::HARNESS, ['found' => ['first', 'second']]), 'never what is typed meanwhile');
+    }
+
     private function steps(string $button, string $words): mixed
     {
         return ScriptHarnessProcess::run(self::HARNESS, ['button' => $button, 'words' => $words]);

@@ -1,6 +1,7 @@
 // Runs the real same_box_controller.js (with the real @hotwired/stimulus) in jsdom for tests/SameBoxScriptTest.php: what the
 // button of the "Same box" tab says before a tick, with one, and after it is taken back. Input: the button's attributes. With
-// `html` instead: which tiles are seen before and after "Show all", and where the focus went.
+// `html` instead: which tiles are seen before and after "Show all", and where the focus went. With `found`: what the search
+// field says after each found puzzle is ticked, and with another word typed meanwhile.
 
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
@@ -28,7 +29,27 @@ const { default: SameBox } = await import('../assets/controllers/same_box_contro
 Application.start(document.documentElement).register('same-box', SameBox);
 const settled = () => new Promise((resolve) => { setTimeout(resolve, 0); });
 
-await serve(async ({ button, words, html }) => {
+await serve(async ({ button, words, html, found }) => {
+    if (found) {
+        const tiles = (ids) => ids.map((id) => `<li data-puzzle-id="${id}"><input type="checkbox" data-action="same-box#ticked"></li>`).join('');
+        let answer = tiles(found);
+        globalThis.fetch = async () => ({ ok: true, text: async () => answer });
+        document.body.innerHTML = `<form data-controller="same-box" data-same-box-url-value="http://localhost/search">
+            <input data-same-box-target="query" data-action="search->same-box#searchNow"><ul data-same-box-target="list"></ul><ul data-same-box-target="results"></ul></form>`;
+        await settled();
+        const field = document.querySelector('[data-same-box-target=query]');
+        const search = async (word) => { field.value = word; field.dispatchEvent(new Event('search', { bubbles: true })); await settled(); };
+        const tickNext = () => { document.querySelector('[data-same-box-target=results] input').click(); return field.value; };
+        await search('Lake');
+        const said = found.map(tickNext);
+        answer = tiles(['one-more']);
+        await search('Lake');
+        field.value = 'Harbour';
+        said.push(tickNext());
+
+        return said;
+    }
+
     if (html) {
         document.body.innerHTML = html;
         await settled();

@@ -4,7 +4,8 @@ import { Controller } from '@hotwired/stimulus';
 
 /**
  * Picks the puzzles of one box (docs/features/multi-box/README.md): what is typed or scanned is looked up, a tile ticked
- * among the results moves up to the picked ones, and the next search replaces only the rest.
+ * among the results moves up to the picked ones, and the next search replaces only the rest. After the last one the field is
+ * empty again: the word with nothing under it would read as "nothing found".
  */
 export default class extends Controller {
     static targets = ['list', 'results', 'query', 'tile', 'submit'];
@@ -61,6 +62,7 @@ export default class extends Controller {
             const html = await response.text();
 
             if (!request.signal.aborted) {
+                this.searched = query;
                 this.show(html);
             }
         } catch {
@@ -89,6 +91,11 @@ export default class extends Controller {
         if (event.target.checked && this.resultsTarget.contains(tile)) {
             this.listTarget.append(tile);
             event.target.focus({ preventScroll: true });
+
+            // Not what is being typed now, its own results are on their way
+            if (this.resultsTarget.childElementCount === 0 && this.queryTarget.value.trim() === this.searched) {
+                this.queryTarget.value = '';
+            }
         }
 
         this.refresh();

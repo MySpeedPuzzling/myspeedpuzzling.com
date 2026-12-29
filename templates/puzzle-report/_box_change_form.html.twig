@@ -9,7 +9,7 @@
     <div class="mb-3" role="status">{{ include('_notice.html.twig', {kind: taken_back ? 'done' : 'info', inside: true, text: (taken_back ? 'puzzle_report.waiting.taken_back' : 'puzzle_report.waiting.decided_meanwhile')|trans}, with_context = false) }}</div>
 {% endif %}
 {% if not waiting.hasRoom %}
-    {{ include('_notice.html.twig', {kind: 'waiting', inside: true, text: 'puzzle_box.suggest.too_many'|trans({'%count%': waiting.own|length}), testid: 'box-change-no-room'}, with_context = false) }}
+    {{ include('_notice.html.twig', {kind: 'waiting', icon: 'wait', inside: true, text: 'puzzle_box.suggest.too_many'|trans({'%count%': waiting.own|length}), testid: 'box-change-no-room'}, with_context = false) }}
     <ul class="box-change-own">
         {% for own in waiting.own %}
             <li>

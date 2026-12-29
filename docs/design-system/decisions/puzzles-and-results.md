@@ -747,3 +747,23 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   says so. The card of the sizes leads down to it.
 - **Turned down:** the chart inside the card of the sizes (it has filters of its own, and two periods in one card confuse); a covered
   chart for people without a membership (the page has one lock already; it names both in its list).
+
+### A big collection: the page holds a part, the list comes as data (29 December, being built)
+
+- **What:** what a page holds must not grow with the collection nor with the scrolling. The first rows stay in the page. The whole
+  list comes once as small data (names, codes, pieces, brand, what is solved…) for the search, the filters and the orders; the rows
+  themselves come when they are needed, and those far away are let go. First in one's own collection, then in the other lists.
+- **The problem:** every row was in the page. With thousands of puzzles a phone was slow after every tap, and rows moved under the
+  finger while pictures and rows were laid out.
+- **Why this one:** the search answers at once as before, also for a puzzle that is not on the screen, and the place in the list,
+  the ticks and Back keep working, because the page knows the whole list. The data is an answer of its own and not in the page: the
+  page is as quick for a big collection as for a small one, and only somebody who scrolls or searches waits for the rest.
+- **Turned down:** (a) every row in the page as a light shape that is filled in when it comes near (the page still grows with the
+  collection); (c) pages from the server, a search and a filter each a new request (every letter would wait for the server, and
+  "Select all" and Back would have to be built twice). It stays the way of the lists the server already divides into pages.
+- **Lost:** the browser's own "Find in page" sees only the rows in the page; the list's search takes its place.
+- **From 300 puzzles on**, for its owner first: a smaller page is quick as it is, prints whole and needs no second request.
+- **A remembered order waits for the list** (an empty place, then grey shapes) instead of being told to the server by a cookie: a
+  guest's page is kept in a shared cache and must not hang on one, and rows in the wrong order that jump are worse than a moment's wait.
+- **A page that is out of date says so and is not loaded again by itself:** somebody may be ticking rows, and a script that is older
+  than the site would load for ever.

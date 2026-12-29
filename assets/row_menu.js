@@ -61,6 +61,48 @@ export function fillRowMenu(menu) {
     return true;
 }
 
+/**
+ * Rows fetched later (far_rows.js) bring the different lines of their own lists, numbered from 0: each goes into the page's own
+ * lines once, however many rows come, and the rows get the page's numbers.
+ *
+ * @param {DocumentFragment} answer
+ * @param {HTMLElement} page Where the lines go when the page had none
+ */
+export function takeMenuLines(answer, page) {
+    const theirs = answer.querySelector('#row-menu-lines');
+
+    if (theirs === null) {
+        return;
+    }
+
+    theirs.remove();
+    let kept = document.getElementById('row-menu-lines');
+
+    if (kept === null) {
+        kept = theirs.cloneNode(false);
+        page.append(kept);
+    }
+
+    const numbers = new Map([...kept.content.children].map((line, number) => [sameLine(line), number]));
+    const pages = [...theirs.content.children].map((line) => {
+        const said = sameLine(line);
+
+        if (!numbers.has(said)) {
+            numbers.set(said, kept.content.children.length);
+            kept.content.append(document.importNode(line, true));
+        }
+
+        return numbers.get(said);
+    });
+
+    answer.querySelectorAll('[data-lines]').forEach((menu) => {
+        menu.dataset.lines = menu.dataset.lines.replace(/\d+/g, (number) => String(pages[number]));
+    });
+}
+
+// A form's token is written in another way every time, and is the same
+const sameLine = (line) => line.outerHTML.replace(/(name="_token" value=")[^"]*/g, '$1');
+
 function fill(lines, values, shortName) {
     const walker = document.createTreeWalker(lines, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
 

@@ -324,6 +324,8 @@ final class OnlineControlRoomControllerTest extends WebTestCase
             'camera' => ['ok' => true, 'w' => 1920, 'h' => 1080, 'fps' => 30],
             'clock' => ['offsetMs' => -12.5, 'rttMs' => 38],
             'outbox' => ['events' => 0, 'media' => 2],
+            // Whether the page plays the hosts: this one does not say
+            'hosts' => null,
             'startReported' => true,
             'startedAtMs' => $startMs,
             'detector' => null,

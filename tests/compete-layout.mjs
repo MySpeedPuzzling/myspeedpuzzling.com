@@ -103,13 +103,20 @@ const inPage = async (run, ...args) => {
 
 // ---- the page in a state of the solve - what the controller paints (compete_controller.js, compete_video_page.js)
 
-async function paint({ screen = 'running', camera = true, puzzle = true, picture = true, clock = '12:34', limit = 60, hosts = 'none', banner = null, name = 'Ida', digit = '3', stillToSolve = false }) {
+async function paint({ screen = 'running', camera = true, puzzle = true, picture = true, clock = '12:34', limit = 60, hosts = 'none', banner = null, name = 'Ida', digit = '3', stillToSolve = false, hostsLive = true }) {
     const { clockText, shortClock } = await import('/assets/online/compete_flow.js');
     const { chooseTranslation } = await import('/assets/translation_choice.js');
     const root = document.querySelector('.compete');
     const texts = JSON.parse(root.dataset.competeTextsValue);
     const show = (part, on) => root.querySelectorAll(`[data-compete-show="${part}"]`).forEach((node) => { node.hidden = !on; });
-    const field = (part, text) => root.querySelectorAll(`[data-compete-field="${part}"]`).forEach((node) => { node.textContent = text; });
+    const field = (part, text) => {
+        // A text the rendered page does not have (var/compete-layout older than the template) would measure an empty row
+        if (typeof text !== 'string') {
+            throw new Error(`no text for ${part} - render the pages again (CompetePageLayoutTest)`);
+        }
+
+        root.querySelectorAll(`[data-compete-field="${part}"]`).forEach((node) => { node.textContent = text; });
+    };
     const fill = (text, params) => Object.entries(params).reduce((done, [key, value]) => done.replace(`%${key}%`, value), text);
 
     // The clock's form follows the round's limit, never the time: 12:34 up to an hour, 00:12:34 in a longer round
@@ -119,7 +126,7 @@ async function paint({ screen = 'running', camera = true, puzzle = true, picture
 
     Object.assign(root.dataset, {
         screen, camera: camera ? 'live' : 'off', cameraMode: camera ? 'required' : 'none', puzzle: puzzle ? '1' : '0',
-        go: screen === 'countdown' && digit === '0' ? '1' : '0', stillToSolve: stillToSolve ? '1' : '0',
+        go: screen === 'countdown' && digit === '0' ? '1' : '0', stillToSolve: stillToSolve ? '1' : '0', hostsLive: hostsLive ? '1' : '0',
         clock: shortClock(limitMs) ? 'short' : 'long', extra: extra ? 'on' : 'off', connection: hosts === 'offline' || banner === 'offline' ? 'offline' : 'online', hosts,
     });
     root.querySelectorAll('[data-compete-screen]').forEach((node) => { node.hidden = node.dataset.competeScreen !== screen; });
@@ -157,12 +164,12 @@ async function paint({ screen = 'running', camera = true, puzzle = true, picture
     message.hidden = screen !== 'countdown';
     message.innerHTML = '<button type="button" class="btn btn-primary">OK</button>';
 
-    show('hostsVoice', hosts === 'talking' || hosts === 'quiet');
+    show('hostsVoice', ['talking', 'quiet', 'not_live'].includes(hosts));
     show('hostsSilenced', hosts === 'silenced');
     show('hostsTap', hosts === 'tap');
     show('hostsHear', hosts === 'hear');
     show('hostsNote', hosts === 'lost' || hosts === 'offline');
-    field('hostsLine', hosts === 'talking' ? fill(texts.video_hosts_talking_name, { name }) : texts.video_hosts_quiet);
+    field('hostsLine', hosts === 'talking' ? fill(texts.video_hosts_talking_name, { name }) : texts[`video_hosts_${hosts === 'not_live' ? 'not_live' : 'quiet'}`]);
     field('hostsNoteTitle', hosts === 'lost' ? fill(texts.video_hosts_lost_name, { name }) : texts.video_hosts_offline);
     field('hostsNoteText', hosts === 'lost' ? texts.video_hosts_lost_solving : texts.video_hosts_offline_help);
 }
@@ -210,6 +217,7 @@ function measure() {
         retryHit,
         number: rect(`${running} .compete-countdown`),
         caption: rect(`${running} .compete-clock-caption`),
+        wordsShown: getComputedStyle(document.querySelector(`${running} .compete-clock-caption`)).visibility === 'visible',
         after: rect('.compete-hosts--after'),
         finish: rect(`${running} .compete-finish`),
         clock: rect(`${running} .compete-clock`),
@@ -267,7 +275,7 @@ async function help(step) {
 const SIZES = [[320, 460], [320, 640], [360, 560], [360, 640], [390, 664], [390, 844], [667, 331], [568, 320], [844, 390], [1280, 800]];
 // The phone's own edges in the app: the bar with the time, the line at the bottom, the notch at the side
 const INSETS = { '390x844': { top: 47, bottom: 34 }, '844x390': { bottom: 21, left: 47, right: 47 } };
-const HOSTS = ['none', 'talking', 'quiet', 'silenced', 'tap', 'lost', 'offline'];
+const HOSTS = ['none', 'talking', 'quiet', 'not_live', 'silenced', 'tap', 'lost', 'offline'];
 // [time, the round's limit in minutes]: a short round and its extra time, a longer round before and after its first hour
 const CLOCKS = [['12:34', 60], ['59:59', 60], ['59:59', 80], ['1:00:00', 80], ['1:02:34', 80], ['1:02:34', 55], ['1:32:34', 80]];
 const LOCALES = (process.env.LAYOUT_LOCALES ?? 'en,de,fr,es,cs,ja').split(',');
@@ -440,6 +448,10 @@ try {
                             start.push(`${state}: the number from ${px(at.number.top)}, its words to ${px(at.caption.bottom)} of ${at.height}`);
                         }
 
+                        if (at.wordsShown !== (digit !== '0')) {
+                            start.push(`${state}: the words under the number ${at.wordsShown ? 'still stand' : 'are missing'}`);
+                        }
+
                         if (at.banners > at.row.top + 0.5) {
                             start.push(`${state}: the banner ends at ${px(at.banners)}, the row begins at ${px(at.row.top)}`);
                         }
@@ -457,15 +469,16 @@ try {
                 check(`${where}: the hosts' row stands still at GO`, start);
 
                 // After the round without a host heard ("This round is over"), or with the round still to solve offline: no row, not
-                // even an empty one - but while a voice is heard it is there to silence it
+                // even an empty one - but while a voice is heard it is there to silence it, and while a host is live to take
+                // "Sound off" back
                 const over = [];
 
-                for (const [hosts, stillToSolve] of [['none', false], ['none', true], ['quiet', true], ['silenced', true], ['talking', true]]) {
-                    await inPage('(input) => window.paint(input)', { screen: 'after', camera, puzzle, hosts, stillToSolve });
+                for (const [hosts, stillToSolve, hostsLive] of [['none', false, false], ['none', true, false], ['quiet', true, true], ['not_live', true, false], ['silenced', true, false], ['silenced', true, true], ['talking', true, true]]) {
+                    await inPage('(input) => window.paint(input)', { screen: 'after', camera, puzzle, hosts, stillToSolve, hostsLive });
                     const { after } = await inPage('() => window.measure()');
 
-                    if (hosts === 'talking' ? after === null : after !== null) {
-                        over.push(`${hosts}${stillToSolve ? ', still to solve' : ''}: the row takes ${px(after?.height ?? 0)} px`);
+                    if (hosts === 'talking' || (hosts === 'silenced' && hostsLive) ? after === null : after !== null) {
+                        over.push(`${hosts}${stillToSolve ? ', still to solve' : ''}${hostsLive ? ', a host live' : ''}: the row takes ${px(after?.height ?? 0)} px`);
                     }
                 }
 

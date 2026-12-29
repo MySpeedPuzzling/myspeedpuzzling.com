@@ -32,6 +32,66 @@ everything is shown nothing stands there. In code: `_show_more.html.twig`, howev
   in the same line, on a phone under the arrows.
 - Real links with the page's filters. The first page has its plain address, never `?page=1`.
 
+## What a collection's page can fetch
+
+Two answers for a page that holds only some of a collection's rows (next part). They are made so that a row, a search and a filter say the same as on a page with every row:
+
+- **The list as data** (`collection_list_data`, `main_collection_list_data`): what the search, the filters and the orders read of
+  every puzzle, a column per value, brands and artists once - about 55 bytes per puzzle on the way. `Services\CollectionListData`
+  packs it, `assets/list_rows_data.js` unpacks it into objects with the names and values of a card's `dataset`, which is what
+  `list_rows.js` decides on. A comment, and who has a puzzle, are not in it.
+- **Rows by their puzzles** (`collection_list_rows`, `main_collection_list_rows`, `?ids=` and `?boxes=`, at most 100 at once): the
+  very rows of the page (`collections/_rows.html.twig` draws both) with the lines behind their ⋯. What is no longer on the list is
+  left out.
+- **Who may ask:** whoever may open the page - `Services\OpenCollection` is the one gate of all three. Anybody else gets an empty
+  404, whatever the reason. Both answers are `private, no-store`, a refusal too.
+- **What a row says that hangs on the whole list** (its box is complete, it can be ticked, "solved by the owner" is told at all) is
+  decided on the whole list also when only some rows are asked for (`Services\ResolveCollectionRows::facts()`).
+- A new data attribute that a filter or an order reads goes into the card **and** into `CollectionListData`: `CollectionListAnswersTest`
+  compares the two for every kind of viewer and fails when one is missing. A canary that opens a collection asks both answers too
+  (`tests/CollectionListAnswers.php`).
+
+## A collection with a part of its rows in the page
+
+One's own collection from 300 puzzles on, behind `COLLECTION_WINDOW` ([feature_flags.md](../features/feature_flags.md)). The page comes
+with 50 rows; `far_rows.js` gets the list as data and brings rows when they are to be seen. The search, the filters, the ticks and the
+words above the list are the same code as on a page with every row (`collection_filter_controller.js`): it reads the rows of
+`far_rows.js` instead of the cards. Rows that are not to be seen (another filter, a closed box) leave the page, marked `data-let-go`.
+
+- **Before the data is there** the first rows can be used. No number is said and never "nothing found": nobody knows the list yet.
+  A remembered order, or a filter in the address, is not shown wrong first: the rows' room stays empty, the grey shapes come after a
+  second as everywhere (`_loading.html.twig`). The order is remembered in the browser as before, no cookie.
+  On a full load a line in the page hides the first rows until the script knows (three seconds at most, should it never come).
+- **A search, a filter, an order:** the old rows stay until all of the new ones are there, after a second the grey shapes take their
+  room. Something asked for later drops the answer before it. Rows that were in the page a moment ago come back without a question.
+- **"Show all"** brings the rows as somebody comes nearer to the end, one screen ahead.
+- **When something does not come:**
+  - no connection, or the server fails: "This did not load. Try again" under the rows that are there; what was typed or chosen stays;
+  - the collection is closed or not theirs any more, or somebody signed out: "This page is out of date. Load it again";
+  - the site is newer than the page (`CollectionListData::VERSION`): the same words. Never by itself: an old script kept by a phone
+    would load for ever.
+
+  In all three the search and the filters work on the rows that are there, no number is said, and "Show 50 more" is a plain link.
+- **Without the script** that link opens the next part of the list (`?part=2`, arrows as in "Page numbers"): rows only, no filters, no
+  ticks. Any address with `part` is `noindex`, its canonical address is the collection's.
+- **A change** (moved, lent, taken off, Undo) is read from the page or, for a row that is not in it, from the stream itself. An answer
+  that was on its way meanwhile is asked for once more.
+- **An answer that says only how a puzzle looks** (its mark, its switches, its ⋯ menu: `targets=".puzzle-…-<puzzle id>"`) does not say
+  "lent" or "solved": a row that was put aside is thrown away and fetched anew, and the list is asked for once more in the background.
+  Rows, ticks and open boxes stay; when it does not come nothing is said and the next change tries again.
+- **Undo** exists for one row ("Remove from …"). Its card comes back at its place; without the card (a search was typed before the
+  answer came) the page is loaded again. Moving ticked puzzles has no Undo; lending them or marking them as solved loads the page again.
+- **"Display"** is part of the rows' address: rows that come later are drawn like those that are there, also when it was changed in
+  another window since.
+- **Back** has the page as high as it was before its rows are there, then as many rows as were open, and the row that stood at the
+  upper edge stands there again. The row, not the pixel: rows above it still grow after they came (the "More" of a long comment),
+  which Safari does not make up for. Whoever scrolls or types meanwhile is left where they are. The place is kept at every way out
+  (`turbo:visit`, `popstate`, `pagehide`) under the list's own address: with the browser's Back the address is the next page's by then.
+- **The grey shapes stand where somebody looks** (`.ls-far`): the room they wait in can be many screens high.
+- **The lines behind ⋯** of every answer go into the page's `row-menu-lines` once each (`takeMenuLines()`).
+
+Tests: `CollectionWindowTest` (who gets it, what the page says), `FarRowsScriptTest` (the script).
+
 ## The place in a list
 
 - **Back** brings the rows that were opened, the filters and the old place, on the web and in the apps (`data-kept-rows`, `Value\KeptRows`, `kept_rows.js`; the rule is in

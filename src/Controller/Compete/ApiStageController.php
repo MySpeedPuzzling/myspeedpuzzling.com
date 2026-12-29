@@ -36,6 +36,9 @@ use Symfony\Component\Routing\Attribute\Route;
  * 2026-12-25) - every other link reads `stage: null` with `live` and `voices`: whoever has a link of the test run hears its
  * hosts, as they will on the day (decided 2026-12-29).
  *
+ * `changesAtMs` beside `live` where there is no stage: when to ask again - the last host on the Stage counts as gone then, with
+ * nobody left to signal it (OnlineStageView::hostsGoneAtMs()). Never another moment of the stage; the stage carries its own.
+ *
  * `voices` (venue-parts.md §3 "As built: A - Stage"): the hall ids of the hosts on the Stage and of the guests standing
  * whom this viewer may see - the only stage voices any page plays (host_voices.js) - minus the guests who turned their
  * own microphone off: their hall ids are `muted` (StageMutedGuests - the tiles say "Muted"), and `me.muted` tells the
@@ -115,7 +118,7 @@ final class ApiStageController extends AbstractController
             $guestStands = array_filter($shared['spotlight'] ?? [], static fn (array $ref): bool => $ref['kind'] === StageSourceKind::Participant->value) !== [];
             $stage = $guestStands ? $this->viewersStage($access, $day) : $shared;
 
-            return $this->api->json(['stage' => null, 'refused' => $refused, 'live' => ($stage['live'] ?? false) === true, 'voices' => $this->voicesOf($day, $stage, $this->mutedOf($day, $stage))]);
+            return $this->api->json(['stage' => null, 'refused' => $refused, 'live' => ($stage['live'] ?? false) === true, 'voices' => $this->voicesOf($day, $stage, $this->mutedOf($day, $stage)), 'changesAtMs' => $this->onlineStageView->hostsGoneAtMs($day)]);
         }
 
         $player = $access->participant->player?->id->toString();
@@ -139,7 +142,7 @@ final class ApiStageController extends AbstractController
         // The picture of a draft's stage: its team's links only (no statement for a published event). Everybody else with a
         // link: the voices and nothing else - nobody can ask them onto it either (StageGuestRules)
         if ($this->stageDraftTeam->mayHaveStage($access->competition, $access->participant) === false) {
-            return $this->api->json(['stage' => null, 'live' => $live, 'voices' => $voices]);
+            return $this->api->json(['stage' => null, 'live' => $live, 'voices' => $voices, 'changesAtMs' => $this->onlineStageView->hostsGoneAtMs($day)]);
         }
 
         // A host asked this person to the stage (§3 "People on the stage"): the invitation's id from the cache (one read,

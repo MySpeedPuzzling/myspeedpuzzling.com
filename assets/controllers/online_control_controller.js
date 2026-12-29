@@ -51,7 +51,7 @@ const REST_MS = 1000;
  *   counts and the filters (review_control.js). A photo changes only when there is another one - every answer signs its
  *   URL again, so the URL itself always differs.
  * - With live video (the `video` value, only when a media server is configured and the round's video is on) the grid
- *   becomes the moderators' console - the puzzle cameras, a spotlight, paging, push-to-talk, the studio's invitations
+ *   becomes the moderators' console - the puzzle cameras, a spotlight, paging, the live sign, the studio's invitations
  *   (../online/console_video.js, its own chunk, loaded only then): it orders and pages the tiles (arrange()), decorates
  *   and updates each tile (updateTile()) and follows every drawing (afterGrid()). Without it nothing here changes.
  * - With live video the console also shows the round's puzzle as its puzzlers see it (../online/host_puzzle.js over the
@@ -176,6 +176,8 @@ export default class extends Controller {
 
         this.onVisibility = () => {
             if (document.visibilityState === 'visible') {
+                // A hidden tab is drawn rarely (browsers slow its timers down): right before it is seen, not a tick later
+                this.render();
                 this.clock.check();
                 this.poll();
                 this.puzzle?.resume();
@@ -202,6 +204,8 @@ export default class extends Controller {
                     grid: this.gridTarget,
                     config: this.videoValue,
                     t: (key, params) => this.t(key, params),
+                    tc: (key, count, params) => this.tc(key, count, params),
+                    participants: () => this.state?.participants ?? [],
                     serverNow: () => this.clock.serverNow(),
                     render: () => this.renderGrid(),
                     roundView: () => this.view(),
@@ -296,13 +300,21 @@ export default class extends Controller {
 
         if (!this.closed) {
             this.pollTimer = window.setTimeout(() => {
-                if (document.visibilityState === 'visible') {
+                if (document.visibilityState === 'visible' || this.readsWhileHidden()) {
                     this.poll();
                 } else {
                     this.scheduleNextPoll(POLL_MS);
                 }
             }, ms);
         }
+    }
+
+    /**
+     * The hosts' Stage behind the control room, on a page the push does not reach: nobody would tell it of a start, and the
+     * host coming back would find "Not started" over a running round. Everywhere else a hidden page reads nothing
+     */
+    readsWhileHidden() {
+        return this.onStage && !this.events.isLive();
     }
 
     /**
@@ -881,11 +893,6 @@ export default class extends Controller {
                 element.hidden = !element.dataset.onlineControlWhen.split(' ').includes(phase);
             }
 
-            // Once ended the next step ("Publish results" / "Review") is the one solid button: "Hold to talk" (live
-            // video) turns outline, the same button
-            const hold = this.element.querySelector('[data-online-console="hold"]');
-            hold?.classList.toggle('btn-danger', phase !== 'ended');
-            hold?.classList.toggle('btn-outline-danger', phase === 'ended');
             revealDrawn = true;
         }
 

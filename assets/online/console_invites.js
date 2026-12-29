@@ -180,6 +180,15 @@ export function hiddenStudioPollDelay(invites, serverNowMs, present = false) {
     return present || hasOpenInvite(invites, serverNowMs) ? HIDDEN_BEAT_MS : null;
 }
 
+// Asked this long ago without an answer: "Mei has not answered yet" - the host stops waiting for them
+export const LATE_AFTER_MS = 30_000;
+// How long an invitation lives (StudioInvite::EXPIRES_AFTER_SECONDS)
+export const INVITE_LIVES_MS = 120_000;
+
+export function invitedLongAgo(expiresAtMs, serverNowMs) {
+    return Number.isFinite(expiresAtMs) && Number.isFinite(serverNowMs) && expiresAtMs - serverNowMs <= INVITE_LIVES_MS - LATE_AFTER_MS;
+}
+
 // ---------------------------------------------------------------- the day's stage (control room, "Bring to the stage")
 //
 // The control room's camera tiles bring a finisher to the participants' stage (design/stage-and-broadcast.md §10 A3):
@@ -188,10 +197,12 @@ export function hiddenStudioPollDelay(invites, serverNowMs, present = false) {
 // history: whoever is not in it is neither. So a newer snapshot replaces the older one whole (stageSnapshot()), and one
 // older than what is shown is dropped (newerStage()) - a slow poll never takes back the answer of a click.
 
-// Polling the stage's state from the control room: often while somebody is asked (their answer turns the tile), less while
+// Polling the stage's state from the control room: often while somebody is asked (their answer turns the tile); as the Stage
+// page itself while this host is live - muted on another device or in another browser nothing else tells this page; less while
 // somebody stands on the stage (only their leaving changes it - an interview takes minutes), rarely otherwise (the state
 // is the stage page's whole read - slides, board, wall)
 export const STAGE_OPEN_POLL_MS = 3000;
+export const STAGE_LIVE_POLL_MS = 5000;
 export const STAGE_STANDING_POLL_MS = 8000;
 export const STAGE_IDLE_POLL_MS = 15000;
 
@@ -202,7 +213,7 @@ const SCENES_WITH_PEOPLE = ['host', 'presentation', 'results', 'live'];
  * The stage as the control room needs it, from an `online_stage_state` answer (also a refused act's 409, which carries
  * the state) - null for anything else
  *
- * @returns {null|{serverNowMs: number, live: boolean, shown: boolean, max: number, open: boolean, guests: Map<string, {inviteId: string, participantId: string, onStage: boolean, expiresAtMs: (number|null)}>}}
+ * @returns {null|{serverNowMs: number, live: boolean, sign: (string|null), shown: boolean, max: number, open: boolean, guests: Map<string, {inviteId: string, participantId: string, onStage: boolean, expiresAtMs: (number|null)}>}}
  */
 export function stageSnapshot(data) {
     if (data === null || typeof data !== 'object' || !Array.isArray(data.guests) || !Number.isFinite(data.serverNowMs)) {
@@ -221,6 +232,10 @@ export function stageSnapshot(data) {
     return {
         serverNowMs: data.serverNowMs,
         live: data.live === true,
+        // What this host is now (StageHostView `me.sign`): off, live, muted, away
+        sign: typeof data.me?.sign === 'string' ? data.me.sign : null,
+        // Nobody gets their picture - only when the server says so
+        cameraOff: data.me?.camera === false,
         // The phones show the stage's people now: a scene that has them (the preview's, as every page draws it)
         shown: SCENES_WITH_PEOPLE.includes(data.stage?.scene),
         max: Number.isInteger(data.maxGuests) && data.maxGuests > 0 ? data.maxGuests : 4,
@@ -251,17 +266,17 @@ export function stageIsBusy(stage, serverNowMs) {
 }
 
 export function stagePollDelay(stage, serverNowMs) {
-    if (!stageIsBusy(stage, serverNowMs)) {
-        return STAGE_IDLE_POLL_MS;
+    const guests = [...(stage?.guests?.values() ?? [])];
+
+    if (guests.some((guest) => !guest.onStage && guest.expiresAtMs !== null && guest.expiresAtMs > serverNowMs)) {
+        return STAGE_OPEN_POLL_MS;
     }
 
-    for (const guest of stage.guests.values()) {
-        if (!guest.onStage && guest.expiresAtMs !== null && guest.expiresAtMs > serverNowMs) {
-            return STAGE_OPEN_POLL_MS;
-        }
+    if (['live', 'muted', 'away'].includes(stage?.sign)) {
+        return STAGE_LIVE_POLL_MS;
     }
 
-    return STAGE_STANDING_POLL_MS;
+    return stageIsBusy(stage, serverNowMs) ? STAGE_STANDING_POLL_MS : STAGE_IDLE_POLL_MS;
 }
 
 /**
@@ -285,7 +300,7 @@ export function stageFree(finished, roundView) {
 
 /**
  * What a participant's tile offers about the stage - honest to what the stage's rules let:
- * - status: `asked` (waiting for their answer, remainingMs left), `on_stage` (standing on it and shown), `on_stage_hidden`
+ * - status: `asked` (waiting for their answer, remainingMs left; `late`: for LATE_AFTER_MS already), `on_stage` (standing on it and shown), `on_stage_hidden`
  *   (standing on it, but the stage shows nobody now - off air, a break), else null;
  * - canBring: somebody not solving now (`free`: stageFree()) while the lounge is open (the stage's people are the
  *   lounge's: closed before the day's first start, after a host's "Close the lounge", 2 h after the last end - the server
@@ -298,7 +313,7 @@ export function stageFree(finished, roundView) {
  */
 export function stageTileView(stage, participantId, free, serverNowMs, cameraReady = null) {
     if (stage === null || stage === undefined) {
-        return { status: null, remainingMs: null, canBring: false, full: false, noCamera: false, canWithdraw: false, canThank: false, unknown: true };
+        return { status: null, remainingMs: null, late: false, canBring: false, full: false, noCamera: false, canWithdraw: false, canThank: false, unknown: true };
     }
 
     const guest = typeof participantId === 'string' ? stage.guests.get(participantId.toLowerCase()) ?? null : null;
@@ -317,6 +332,7 @@ export function stageTileView(stage, participantId, free, serverNowMs, cameraRea
     return {
         status: onStage ? (stage.shown ? 'on_stage' : 'on_stage_hidden') : (asked ? 'asked' : null),
         remainingMs: asked ? Math.max(0, guest.expiresAtMs - serverNowMs) : null,
+        late: asked && invitedLongAgo(guest.expiresAtMs, serverNowMs),
         canBring,
         full: canBring && taken >= stage.max,
         noCamera: canBring && cameraReady === false,
@@ -327,7 +343,8 @@ export function stageTileView(stage, participantId, free, serverNowMs, cameraRea
 }
 
 /**
- * The top bar's Stage link: live (the hosts are on air) and how many stand on it / wait for their answer
+ * The top bar's Stage link: live (the hosts are on air; not while this host's own page loads again - the sign below says
+ * "Not live" then, and one page never says both), muted (this host stands on it muted: the head says what the sign says) and how many stand on it / wait for their answer
  */
 export function stageLinkView(stage, serverNowMs) {
     let onStage = 0;
@@ -341,7 +358,7 @@ export function stageLinkView(stage, serverNowMs) {
         }
     }
 
-    return { known: stage !== null && stage !== undefined, live: stage?.live === true, onStage, asked };
+    return { known: stage !== null && stage !== undefined, live: stage?.live === true && stage.sign !== 'away', muted: stage?.live === true && stage.sign === 'muted', onStage, asked };
 }
 
 /**

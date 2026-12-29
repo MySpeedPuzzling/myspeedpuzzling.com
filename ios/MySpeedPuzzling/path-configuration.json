@@ -793,6 +793,63 @@
         },
         {
             "patterns": [
+                "^/kolekce/[^/?]+\\?(?:.*&)?added=1(?:&.*)?$",
+                "^/en/collection/[^/?]+\\?(?:.*&)?added=1(?:&.*)?$",
+                "^/es/coleccion/[^/?]+\\?(?:.*&)?added=1(?:&.*)?$",
+                "^/ja/コレクション/[^/?]+\\?(?:.*&)?added=1(?:&.*)?$",
+                "^/ja/%E3%82%B3%E3%83%AC%E3%82%AF%E3%82%B7%E3%83%A7%E3%83%B3/[^/?]+\\?(?:.*&)?added=1(?:&.*)?$",
+                "^/fr/collection/[^/?]+\\?(?:.*&)?added=1(?:&.*)?$",
+                "^/de/sammlung/[^/?]+\\?(?:.*&)?added=1(?:&.*)?$",
+                "^/profil-hrace/[^/?]+\\?(?:.*&)?added=1(?:&.*)?$",
+                "^/en/player-profile/[^/?]+\\?(?:.*&)?added=1(?:&.*)?$",
+                "^/es/perfil-jugador/[^/?]+\\?(?:.*&)?added=1(?:&.*)?$",
+                "^/ja/プレイヤー-プロフィール/[^/?]+\\?(?:.*&)?added=1(?:&.*)?$",
+                "^/ja/%E3%83%97%E3%83%AC%E3%82%A4%E3%83%A4%E3%83%BC-%E3%83%97%E3%83%AD%E3%83%95%E3%82%A3%E3%83%BC%E3%83%AB/[^/?]+\\?(?:.*&)?added=1(?:&.*)?$",
+                "^/fr/profil-joueur/[^/?]+\\?(?:.*&)?added=1(?:&.*)?$",
+                "^/de/spieler-profil/[^/?]+\\?(?:.*&)?added=1(?:&.*)?$",
+                "^/puzzle-kolekce/[^/?]+\\?(?:.*&)?added=1(?:&.*)?$",
+                "^/en/puzzle-collection/[^/?]+\\?(?:.*&)?added=1(?:&.*)?$",
+                "^/es/coleccion-puzzle/[^/?]+\\?(?:.*&)?added=1(?:&.*)?$",
+                "^/ja/パズルコレクション/[^/?]+\\?(?:.*&)?added=1(?:&.*)?$",
+                "^/ja/%E3%83%91%E3%82%BA%E3%83%AB%E3%82%B3%E3%83%AC%E3%82%AF%E3%82%B7%E3%83%A7%E3%83%B3/[^/?]+\\?(?:.*&)?added=1(?:&.*)?$",
+                "^/fr/collection-puzzle/[^/?]+\\?(?:.*&)?added=1(?:&.*)?$",
+                "^/de/puzzle-sammlung/[^/?]+\\?(?:.*&)?added=1(?:&.*)?$"
+            ],
+            "properties": {
+                "form_result": true,
+                "query_string_presentation": "replace"
+            }
+        },
+        {
+            "patterns": [
+                "^/kolekce/[^/?]+$",
+                "^/en/collection/[^/?]+$",
+                "^/es/coleccion/[^/?]+$",
+                "^/ja/コレクション/[^/?]+$",
+                "^/ja/%E3%82%B3%E3%83%AC%E3%82%AF%E3%82%B7%E3%83%A7%E3%83%B3/[^/?]+$",
+                "^/fr/collection/[^/?]+$",
+                "^/de/sammlung/[^/?]+$",
+                "^/profil-hrace/[^/?]+$",
+                "^/en/player-profile/[^/?]+$",
+                "^/es/perfil-jugador/[^/?]+$",
+                "^/ja/プレイヤー-プロフィール/[^/?]+$",
+                "^/ja/%E3%83%97%E3%83%AC%E3%82%A4%E3%83%A4%E3%83%BC-%E3%83%97%E3%83%AD%E3%83%95%E3%82%A3%E3%83%BC%E3%83%AB/[^/?]+$",
+                "^/fr/profil-joueur/[^/?]+$",
+                "^/de/spieler-profil/[^/?]+$",
+                "^/puzzle-kolekce/[^/?]+$",
+                "^/en/puzzle-collection/[^/?]+$",
+                "^/es/coleccion-puzzle/[^/?]+$",
+                "^/ja/パズルコレクション/[^/?]+$",
+                "^/ja/%E3%83%91%E3%82%BA%E3%83%AB%E3%82%B3%E3%83%AC%E3%82%AF%E3%82%B7%E3%83%A7%E3%83%B3/[^/?]+$",
+                "^/fr/collection-puzzle/[^/?]+$",
+                "^/de/puzzle-sammlung/[^/?]+$"
+            ],
+            "properties": {
+                "query_string_presentation": "replace"
+            }
+        },
+        {
+            "patterns": [
                 "^/pridat-puzzle/?$",
                 "^/en/puzzle-add/?$",
                 "^/es/agregar-puzzle/?$",

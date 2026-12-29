@@ -44,6 +44,14 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** a soft colour behind it (seen first, but four colours are back); a line without a box (something important
   is easy to miss).
 
+### A message that cannot be sent (29 December)
+
+- **What:** the notice first. The words below it, read-only, grey, as tall as they are, with "Copy" - or without it where they go
+  along to the conversation by themselves; its button is the one coral one. "Send message" only where sending again can work.
+- **The problem:** the window closed without a word and the text was gone.
+- **Why this one:** ours: a button that is refused every time is no way on, and words nobody can send are still worth keeping.
+- **Turned down:** the form with the notice above it and "Send message" still there (two buttons, one of them in vain).
+
 ### The site's line in a conversation (`smc`, 25 December, live)
 
 - **What:** a white card with the puzzle, its buttons right below.

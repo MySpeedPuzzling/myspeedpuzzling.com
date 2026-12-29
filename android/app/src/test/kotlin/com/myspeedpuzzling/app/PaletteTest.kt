@@ -53,17 +53,91 @@ class PaletteTest {
     @Test
     fun theDarkLookIsInThisBuild() = org.junit.Assert.assertTrue(BuildConfig.DARK_LOOK)
 
-    /** Android draws a page's date, time and choice list and our long-press menu with its own names: one left light is
-     *  black words on dark blue (seen 2026-12-28), one ground left light is a white window */
+    /**
+     * Android draws a page's date, time and choice list and our long-press menu with its own names: one left light is black
+     * words on dark blue (seen 2026-12-28), one ground left light is a white window or, with the words turned, white on white
+     * (the clock's face in 1.4.0). Every window of Android's a page can open is in this list, with the words and the ground
+     * it takes: a new one is looked at in both looks and gets its line.
+     */
     @Test
-    fun theDarkLookAlsoTurnsTheNamesAndroidsOwnWindowsTake() {
+    fun everyWindowOfAndroidsIsReadableInTheDark() {
+        val overlay = "android:alertDialogTheme"
+        val windows = mapOf(
+            "a date" to Window("android:datePickerDialogTheme", ground = "android:colorBackground"),
+            "a time, its clock and its keyboard way" to Window("android:timePickerDialogTheme", ground = "android:colorBackground"),
+            "the clock's face" to Window("android:timePickerStyle", ground = "android:numbersBackgroundColor"),
+            "a date with time, a month, a week, a colour" to Window(overlay, ground = "android:colorBackgroundFloating"),
+            "a choice list, one or several" to Window(overlay, ground = "android:colorBackgroundFloating", words = "android:textColorAlertDialogListItem"),
+            "our long-press menu" to Window(null, ground = "android:colorBackgroundFloating"),
+        )
+        val look = items("MspDarkLook")
+        for ((name, window) in windows) {
+            val own = window.theme?.let { theme(look, it) } ?: look
+            val ground = colour(own.getValue(window.ground), dark())
+            for (words in setOf(window.words, "android:textColorSecondary")) {
+                assertReadable("$name: $words", colour(own[words] ?: look.getValue(words), dark()), ground)
+            }
+        }
+        assertEquals("the four windows stand on one ground", 1, windows.filterKeys { it != "the clock's face" }.values
+            .map { (it.theme?.let { theme -> theme(look, theme) } ?: look).getValue(it.ground) }.toSet().size)
+        assertTrue("words on coral stay white", look.keys.none { it.endsWith("Inverse") })
+    }
+
+    /**
+     * The same windows in the light look. The words of the buttons ("Clear", "Cancel", "Set") take the darker coral: the brand
+     * coral is 2.8:1 on white. It stays for the chosen dot, a date's and a time's head, circle and hand, and with the circle
+     * for today's number: Android has one colour for both
+     */
+    @Test
+    fun theButtonsOfAndroidsWindowsAreReadableInTheLight() {
+        val look = items("MspTheme")
+        val list = theme(look, "android:alertDialogTheme")
+        val white = colour(list.getValue("android:colorBackgroundFloating"), light())
+        for (words in listOf("android:textColorPrimary", "android:textColorSecondary", "android:textColorAlertDialogListItem")) {
+            assertReadable("a choice list: $words", colour(list.getValue(words), light()), white)
+        }
+        for ((window, ground) in mapOf(
+            "android:alertDialogTheme" to "android:colorBackgroundFloating",
+            "android:datePickerDialogTheme" to "android:colorBackground",
+            "android:timePickerDialogTheme" to "android:colorBackground",
+        )) {
+            val own = theme(look, window)
+            assertEquals("$window: what is chosen", "?attr/mspCoral", own["android:colorAccent"])
+            val button = theme(own, "android:buttonBarButtonStyle")
+            assertReadable("$window: its buttons", colour(button.getValue("android:textColor"), light()), colour(own.getValue(ground), light()))
+        }
+    }
+
+    /** What one of Android's windows takes: its own theme or style (named in the look), the ground and the words */
+    private class Window(val theme: String?, val ground: String, val words: String = "android:textColorPrimary")
+
+    private fun theme(look: Map<String, String>, name: String) = items(look.getValue(name).removePrefix("@style/"))
+
+    private fun assertReadable(what: String, words: String, ground: String) {
+        val ratio = contrast(words, ground)
+        assertTrue("$what on its ground is %.1f to 1".format(ratio), ratio >= 4.5)
+    }
+
+    /** A style's own items: name to value */
+    private fun items(style: String): Map<String, String> {
         val themes = File("src/main/res/values/themes.xml").readText()
-        fun items(style: String) = Regex("""<style name="${Regex.escape(style)}".*?</style>""", RegexOption.DOT_MATCHES_ALL).find(themes)!!.value
-            .let { Regex("""<item name="([\w:]+)"""").findAll(it).map { item -> item.groupValues[1] }.toSet() }
-        val words = setOf("android:colorBackgroundFloating", "android:textColorPrimary", "android:textColorSecondary", "android:textColorAlertDialogListItem")
-        assertEquals(emptySet<String>(), words + "android:textColorHint" + "android:alertDialogTheme" - items("MspDarkLook"))
-        assertEquals(emptySet<String>(), words - items("MspDarkLook.AndroidDialog"))
-        assertTrue("words on coral stay white", items("MspDarkLook").none { it.endsWith("Inverse") })
+        val body = Regex("""<style name="${Regex.escape(style)}".*?</style>""", RegexOption.DOT_MATCHES_ALL).find(themes)!!.value
+        return Regex("""<item name="([\w:]+)"[^>]*>([^<]*)<""").findAll(body).associate { it.groupValues[1] to it.groupValues[2] }
+    }
+
+    /** One of our names, or a list of colours by state: its last line is the ordinary one */
+    private fun colour(value: String, palette: Map<String, String>): String = when {
+        value.startsWith("?attr/") -> palette.getValue(value.removePrefix("?attr/"))
+        else -> colour(Regex("""android:color="([^"]+)"""").findAll(File("src/main/res/color/${value.removePrefix("@color/")}.xml").readText()).last().groupValues[1], palette)
+    }
+
+    private fun contrast(one: String, other: String): Double {
+        fun light(colour: String) = listOf(0.2126, 0.7152, 0.0722).zip(colour.chunked(2)).sumOf { (weight, part) ->
+            val share = part.toInt(16) / 255.0
+            weight * if (share <= 0.04045) share / 12.92 else Math.pow((share + 0.055) / 1.055, 2.4)
+        }
+        val (dim, bright) = listOf(light(one), light(other)).sorted()
+        return (bright + 0.05) / (dim + 0.05)
     }
 
     /** Black is a mask the code tints; the launcher's shortcuts and the widgets have their own colours */

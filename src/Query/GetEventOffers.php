@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Results\CompetitionEvent;
 use SpeedPuzzling\Web\Results\EventOffersSeller;
 use SpeedPuzzling\Web\Results\EventOffersSummary;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
+use SpeedPuzzling\Web\Services\SecretPuzzlesOnLists;
 
 /**
  * The marketplace card of an event page (docs/features/marketplace/11-events.md, "E2"): what the sellers going to the
@@ -33,6 +34,7 @@ readonly final class GetEventOffers
         private Connection $database,
         private ClockInterface $clock,
         private HiddenPlayers $hiddenPlayers,
+        private SecretPuzzlesOnLists $secretPuzzlesOnLists,
     ) {
     }
 
@@ -83,6 +85,7 @@ readonly final class GetEventOffers
         // feeding a hash join (measured on a production clone: ~8 of 10.9 ms on a WJPC-sized event)
         $hidden = $this->hiddenPlayers->sqlExclude('event_seller.player_id');
         $faces = self::SELLER_FACES;
+        $shown = $this->secretPuzzlesOnLists->sqlOffer('offer_item');
 
         // The viewer's line only for a signed-in viewer - a guest's statement does not even mention it
         $viewerColumns = $viewerPlayerId === null
@@ -114,7 +117,7 @@ WITH event_offer AS (
                 AND offer_event.competition_id = :competitionId
         ) AS bringing
     FROM sell_swap_list_item offer_item
-    WHERE offer_item.published_on_marketplace = true
+    WHERE offer_item.published_on_marketplace = true{$shown}
         AND {$going}
 ),
 event_seller AS (

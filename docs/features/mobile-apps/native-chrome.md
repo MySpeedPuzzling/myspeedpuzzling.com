@@ -70,6 +70,7 @@ landing - "Open RC issues #8, #9, #11"), `pull_to_refresh_enabled`, Android
 (`true`: the add flow, WP13), iOS `animated` (`false` on the sign-out landing - "QA fixes" below), iOS
 `view_controller` (`search`: the native search screen) and Android `fallback_uri` (`hotwire://fragment/web` for a shell
 without `hotwire://fragment/search`) - [site-search.md](../site-search.md). `link_menu` (`false`: a link to this URL gets no long-press menu - "Link menu" below).
+`query_string_presentation` (`replace`, read by Hotwire itself: the address is compared by its path only - "Back after a form that leads on" below).
 
 ### Endpoints
 
@@ -249,7 +250,7 @@ minimum version compares `app.version` only; the minimum build compares the buil
   2026-12-04: "Menu sheet" below.
 - The Community page's scope sheet is the second half-height native modal: `/native/{locale}/community/scope`
   (`players_scope`, `NativePathConfiguration::SCOPE_SHEET_ROUTES`, exact path; iOS `modal_style: medium`, Android a
-  modal that system Back closes). Opened by the iOS header's pull-down button and the Android "More" chip
+  modal that system Back closes). Opened by the button beside the page's title
   (home-feed/phase-1-community.md "Per platform").
 - The Profile tab's icon is the player's picture (`ProfileTabAvatar`, iOS `TopBar.swift` / Android `TopBar.kt`): the
   initial until it loads, the person icon for a guest; it comes with `auth-state` (`avatar`, `initials`) and never
@@ -629,10 +630,10 @@ asks too, with the page's own window - one question everywhere, no texts in the 
   visit waits until the question is closed (`question_gone.js`, about a third of a second). Not in it: the grey behind the
   iPhone's bars, which clears a moment later, may still be in the picture.
 - A second tap on Me still goes to the menu (above) - no question there.
-- **The host on air** (2026-12-22, web only): the stage page and the control room with its call open hold Back the same way
-  while the host is seen or heard ("You're on air." - `on_air_guard.js`, venue-parts.md §3 "As built: the host stays on
+- **The host on air** (2026-12-22, web only): the stage page holds Back the same way
+  while the host is seen or heard ("You are live." - `on_air_guard.js`, venue-parts.md §3 "As built: the host stays on
   air"). A visit the shell starts itself (a tab, a push tap) is not asked; the stage keeps the host for 25 s and offers
-  "Go back on air".
+  "Go live again".
 - Tests: `LeaveGuardTests` / `LeaveGuardTest` (one table), `HeldBackTest`, `SettingsPagesScriptTest` (the page's side),
   `LeaveGuardWalkTests` (a walk with real touches, skipped on CI).
 
@@ -1532,7 +1533,7 @@ pull to refresh (at the top anyway), Try again and an Android activity recreatio
 keeps its own scroll position (not walked again). Walked on the API 36 emulator: before - the re-tapped form at Save;
 after - at the top. Not walked on iOS. The web is untouched.
 
-**The recap after Save opening mid-page (iOS) - open** (docs/TODO.md). On main, iOS 26.1 simulator, saves from the
+**The recap after Save opening mid-page (iOS)** - repaired 2026-12-29, "A new page starts at its top". What was seen before: on main, iOS 26.1 simulator, saves from the
 Add tab (the recap pushed over the root form): both saves without a probe opened mid-page. The one save with a probe in
 the shell (`visitableDidRender` logging the scroll view's offset and `window.scrollY` through `evaluateJavaScript`)
 landed at the top: it rendered with the form's offset (509 px, both agree) and was at 0 by 0.3 s - what moved it was not
@@ -1544,8 +1545,7 @@ was not run. Next: several saves per side of the bisect, then the offset after t
 script-driven saves** - 5 of 5 saves from the Add tab's root form (the form filled and scrolled to Save by script, 950 px,
 Save clicked by script - no finger, no keyboard) opened the recap at the top (`scrollY` 0 read two and four seconds after
 the push through the WebKit inspector, no shell probe; screenshots at the top), iOS 26.1 simulator, Back between the
-saves. The original sighting was touch-driven, so the item stays open in docs/TODO.md (touch saves, 27.2, a phone);
-nothing changed.
+saves. The original sighting was touch-driven.
 
 **Android: Messages without its count on tabs restarted by a sign-in** - after sign-out and sign-in from another
 tab's top bar, Home showed the Messages icon without its count (each page's `#native-nav-badge-messages` had it; a
@@ -1806,6 +1806,41 @@ it, though, so it stayed plain white until the list came or failed. `LoadingStat
 state, the logo after 0.8 s, when a screen appears that never had a page and nothing loads on it yet. Walk:
 `NoEndlessLoadingTests.testAFilterOnThePage`.
 
+## A new page starts at its top (iPhone app, web part only, 2026-12-29)
+
+A result saved from the end of the form came up 300 to 500 px too low, now and then (open since 2026-12-04, "QA fixes").
+
+- **What happens** (iOS 27.2, the app's scroll view and the page logged side by side): Turbo scrolls the new page to its top,
+  and 16 to 84 ms after it was put in place the page hears of a scroll to where the old one stood - or, where the new page is
+  shorter, to its end. No script asked for it and no finger. The page takes it for a finger's scroll and asks the app for that place.
+- **What is known:** the app moves its scroll view while the pages change - the room of the tab bar goes away for some 30 ms, and
+  a page that got shorter pulls it up - and iOS tells the page. **What is not:** which of these words comes too late, and why
+  only now and then. It was seen only after a
+  save, never after an ordinary link; Safari was not looked at.
+- **Repair, server only** (every installed build gets it with the deploy): `assets/native_new_page_at_top.js`, installed from
+  `app.js`; outside the iPhone app it does not start. For half a second after the new page came, a scroll to exactly the old page's place is
+  undone in its own event, before a frame is drawn: in the app's log its scroll view goes to the top and nowhere else.
+- **Never a scroll somebody wanted.** A script that moves the page (`scrollTo`, `scrollBy`, `scrollIntoView`, `scrollTop`, a
+  `focus()` that scrolls, any glide), a finger, a wheel or a key end the watch at once: a result opened at its comments stays
+  there. The browser's own calls are watched only for that half second and given back in every case (a new visit, a call that
+  fails, the app in the background); whoever put a call over them meanwhile keeps it. VoiceOver's scroll with three fingers sends
+  the page no event: only the half second and the exact place keep it.
+- **One script does not end it:** a form that leads to a place on the page (`anchor_after_form.js`, `goWatched()`) moves the page
+  there, and the late word is undone to that place instead of the top. Its second visit, the way back, is a restore visit and not watched.
+- **At most two in one visit:** one was seen each time; the app moves its scroll view for two reasons, so a second is undone too.
+- **Left alone:** Back, a refresh in place, an address with a `#`, a page opened from the top of another, and the online events'
+  pages (`links-as-before`).
+- **Tried and dropped:** keeping the old page's height until the new one stands at its top. It takes away one of the two reasons
+  only, and room at the end of a page must never be left behind. A timer that scrolls again is seen as a jump.
+- **When it can go:** once iOS no longer tells a page an old place after the page's own scroll, or the app and Hotwire no longer
+  move the scroll view while the pages change (`insetUnderGlassTabBar()` in ModalClose.swift is one of the two). To check, take the call
+  out of `app.js` and save at least 20 results with a finger from the end of the form, on the oldest and the newest iOS: without
+  the repair 7 of 19 came up too low.
+- Test: `NativeNewPageAtTopScriptTest` (jsdom, with the recorded cases event by event).
+- **Tried** on the iOS 27.2 simulator, app 1.4.0, taps from the end of the form: without it 7 of 19 results too low (286 to 504 px),
+  with it 0 of 11, in 7 of them the late word came and was undone. Ten links from far down at the top, with and without; a result opened
+  at its comments and a conversation at its newest message, five times each; Back in its place 20 of 20. Not tried: a phone, an older iOS, VoiceOver.
+
 ## Android tab preload (no blip step 5, 2026-12-05)
 
 Android had `lazyLoadTabs = true` and no preload, so every tab's first tap was a cold page load (white, the logo after
@@ -1984,6 +2019,41 @@ leads to it without them: for a visit back the same path is enough. On the serve
 Pin: `NativePageCacheScriptTest::testAMessageAfterAFormReachesThePageThatComesBack` and `…ReachesASearchedList`, on the real Turbo.
 Not covered: a form with `data-turbo="false"` (the app loads its answer itself).
 
+## Back after a form that leads on (2026-12-29)
+
+A form that leads back to the page under it is no problem: both libraries go back by themselves. A form that leads to **another**
+page laid that page over itself, and Back showed the form again, empty, as if nothing had been saved. Three repairs, all from the
+server, so every installed version has them after its next start. The website leads where it always did.
+
+- **"Don't show this result yet" and "Puzzle to collection"** (`PuzzleAddController`, `NativePathConfiguration::AFTER_FORM`): in the apps
+  these saves lead to the profile and to the collection with `?added=1`. Only that address is a `form_result`, so it takes the form's
+  place (over the Add tab's root form it is pushed, as after a result). Not the pages themselves: opening a collection from the library
+  would then replace the library. Not `replace` on the form: it is also the Add tab's first page, and Android goes blank there. The
+  profile is named directly, "my profile" would lose the mark on its way. **Nothing on the server reads the mark**: loading the page
+  again does nothing, and neither the canonical address nor a shared link carries it.
+- **`query_string_presentation: replace`** (Hotwire's own property) stands on the marked address *and* on the plain one of the same
+  pages (`FORM_LEADS_TO_ROUTES`). Both libraries compare addresses by the property of the one that is asked for, and then by the path
+  only. On the marked address: "Add puzzle" on a collection's page, saved into the same collection, still goes back to it. On the plain
+  one: a form on the marked page (show the hidden result now, edit the collection) leads to the plain address and stays on the page, it
+  does not lay the same page over itself. The price: a plain link to a collection that lies directly below with a search goes back to
+  it as it was left. An address with another query is a page of its own, as before.
+- **Which apps read it:** every version of ours, 1.0.0 included: they were all built with Hotwire iOS 1.3.1 (`URL+Compare.swift`, from
+  1.2.1 on) and Hotwire Android 1.4.1 (`NavigatorRule.locationsAreSame`). `form_result` needs our own add flow (WP13). An app that
+  starts without a connection has the rules it was built with, and one that was running during the deploy those of its start. There the
+  marked page lies over the form as before - also when the form was opened from that collection, where the app used to go back by itself.
+- **A save never shows the old page**: a sent form empties the kept copies, so the page an app goes back to is loaded again. "As it was
+  left" is its address, not its picture.
+- **"Finish your profile"**: Save and "Later" lead to `/recede_historical_location`, back to the page the form was opened from. It
+  led to Home, a second one over the first. The empty answer in between does not use up the message
+  (`NativeHistoricalLocationController`), the page that is loaded then says it. After signing up the page before is the one with the
+  choices, so there Home comes, in place of the form (`?from=welcome`, `data-turbo-action="replace"`).
+- **The first message to somebody**: its address leads to the conversation from then on, so Back opened the same conversation
+  again. In the apps the conversation takes the form's place (`data-turbo-action="replace"`), from a player's page and from an offer.
+- **Known price**: "Add puzzle" on a marked page takes that page's place, so leaving a half-filled form goes one page further back. On
+  Android for every add form, on the iPhone for the blank one only (the own profile without a result).
+- Pins: `PageAfterFormTest` (its table has every address of the three pages in six languages with all its properties);
+  `NativePageCacheScriptTest` (message and fresh page after the marked address); `NativeContractTest` keeps the property. Left: `docs/TODO.md` "Back after a form that leads on".
+
 ## The answer stays in the page (Android, 2026-12-29)
 
 A player with more than 1,500 puzzles in one collection got "isn't responding" each time a puzzle was added to it, then the
@@ -2013,9 +2083,18 @@ It wraps the adapter, not `navigator.proposeVisit`, because a redirect on an ord
 - One web view per tab on Android, its sheets included (`Navigator` makes the only `Session`); the ☰ menu has its own.
 - **Not on the iPhone**: Hotwire iOS 1.3.1 carries the text too, but reads it (a cold boot shows it with `loadHTMLString`, and
   `redirected` decides whether a sheet closes), so the same script would break something there.
-- An app version does not matter: the repair is in the page, nothing in `android/` changed.
+- An app version does not matter: the repair is in the page.
+- **The app does it too, from 1.4.1 on**, so it does not hang on a script of the website: `AnswerStaysInPage.kt`
+  puts `assets/js/answer_stays_in_page.js` into Hotwire's own `turbo.js` when Hotwire runs that in a page
+  (`MspWebView.evaluateJavascript`), between the adapter and its registration. It changes the adapter's class, so the website's
+  wrapper lies around it and takes the text first; alone it gives the page back the same way, without the care for messages.
+- **Before an update to Hotwire 1.5.0** (2026-12-22, read, not used yet): it does not cure this, the text still goes through the
+  app, and it now uses it there: a form that leads to the screen before shows the answer instead of loading the page again (its
+  #242). With the text taken off, the page is loaded again and the message said by our script, as today: to be walked then. The
+  JVM test `AnswerStaysInPageTest` reads the packed library and fails when the lines we rely on are gone.
 - Pins: `NativePageCacheScriptTest::testThePageAFormLeadsToDoesNotGoThroughTheApp`, `…testWithoutTheKeptPageTheVisitLoadsIt`
-  `…testTheMessageWaitsForItsPageInAnyWebView`
+  `…testTheMessageWaitsForItsPageInAnyWebView`,
+  `…testTheAppKeepsThePageWithoutTheWebsitesScript`, `…testTheAppsScriptTakesNothingFromTheWebsites`
   and `…testAMessageReachesThePageAndroidGoesBackTo`.
 - Not cured by it: how long a very long page takes to draw. Lists have to stay bounded on the server.
 

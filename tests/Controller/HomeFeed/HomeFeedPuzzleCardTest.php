@@ -106,6 +106,61 @@ final class HomeFeedPuzzleCardTest extends WebTestCase
         self::assertCount(0, $market->filter('.hf-card-listing [data-opens-puzzle-card]'));
     }
 
+    /**
+     * The sign in the place of a picture opens the card as a picture does - also while the picture waits for its reveal, for the
+     * name beside it is no secret then. A secret puzzle has no row, so no sign either, and a private partner stays without an id.
+     */
+    public function testTheSignInThePlaceOfAPictureOpensTheCardAndTellsNothingHidden(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_QA', true);
+        $browser = self::createClient();
+        $container = self::getContainer();
+        $database = $container->get(Connection::class);
+        /** @var list<string> $puzzles */
+        $puzzles = $database->fetchFirstColumn('SELECT id FROM puzzle p WHERE hide_until IS NULL AND NOT EXISTS (SELECT 1 FROM puzzle_solving_time t WHERE t.puzzle_id = p.id) ORDER BY id LIMIT 4');
+        [$without, $waiting, $secret, $pair] = $puzzles;
+        $database->executeStatement("UPDATE puzzle SET image = 'puzzles/not-yet-' || id || '.jpg' WHERE id IN (:waiting, :secret)", ['waiting' => $waiting, 'secret' => $secret]);
+        $database->executeStatement('UPDATE puzzle SET image = NULL WHERE id IN (:without, :pair)', ['without' => $without, 'pair' => $pair]);
+
+        self::insertFeedTime($container, PlayerFixture::PLAYER_ADMIN, $without, 90000, 700);
+        self::insertFeedTime($container, PlayerFixture::PLAYER_WITH_FAVORITES, $waiting, 91000, 500);
+        self::insertFeedTime($container, PlayerFixture::PLAYER_REGULAR, $secret, 92000, 300);
+        self::insertFeedTime($container, PlayerFixture::PLAYER_ADMIN, $pair, 93000, 100, [PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_PRIVATE]);
+        self::backfillHomeFeed($container);
+
+        $later = TestClock::SQL_NOW . " + INTERVAL '1 day'";
+        $database->executeStatement("UPDATE puzzle SET hide_image_until = {$later} WHERE id = :id", ['id' => $waiting]);
+
+        // Blocks nobody and is not on the private partner's allow list
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $rowOf = static fn (Crawler $page, string $puzzle): Crawler => $page->filter('#hf-list > article.hf-card-row')->reduce(
+            static fn (Crawler $card): bool => str_contains($card->html(), $puzzle),
+        );
+        self::assertCount(1, $rowOf($browser->request('GET', '/en/hub'), $secret), 'Not yet a secret: it has its row');
+
+        $database->executeStatement("UPDATE puzzle SET approved = true, hide_until = {$later} WHERE id = :id", ['id' => $secret]);
+        $page = $browser->request('GET', '/en/hub');
+        self::assertResponseIsSuccessful();
+
+        foreach (['no picture' => $without, 'a picture that waits' => $waiting, 'with a private partner' => $pair] as $case => $puzzle) {
+            $row = $rowOf($page, $puzzle);
+            self::assertCount(1, $row, $case);
+            $sign = $row->filter('a:has(.hf-line-no-picture)');
+            $name = $row->filter('a.hf-puzzle-name');
+            self::assertCount(1, $sign, $case);
+            self::assertSame($name->attr('href'), $sign->attr('href'), $case);
+            self::assertNotNull($sign->attr('data-opens-puzzle-card'), $case);
+            self::assertSame($name->attr('data-opens-puzzle-card'), $sign->attr('data-opens-puzzle-card'), $case);
+            // The name beside it is the one link for the keyboard and a screen reader, as beside a picture
+            self::assertSame(['-1', 'true'], [$sign->attr('tabindex'), $sign->attr('aria-hidden')], $case);
+        }
+
+        $html = (string) $browser->getResponse()->getContent();
+        self::assertStringNotContainsString('not-yet-', $html, 'A picture shows before its day');
+        self::assertStringNotContainsString($secret, $html, 'A secret puzzle has a row or a link');
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, $html, 'The private partner\'s id is in the page');
+    }
+
     private function puzzleName(string $puzzleId): string
     {
         $name = self::getContainer()->get(Connection::class)->fetchOne('SELECT name FROM puzzle WHERE id = :id', ['id' => $puzzleId]);

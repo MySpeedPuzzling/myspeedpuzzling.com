@@ -58,12 +58,14 @@
     {%- set puzzle_id = merge ? n.mergeRequestPuzzleId : n.changeRequestPuzzleId -%}
     {#- Nobody judged it: the puzzle has it already (OutdatedPuzzleRequests) -#}
     {%- set already_applied = type == 'PuzzleChangeRequestAlreadyApplied' -%}
-    {%- set who = {name: null, icon: merge ? 'bi-files' : 'edit'}|merge(already_applied ? {} : {tone: approved ? 'good' : 'bad'}) -%}
+    {#- Another suggestion went in: calm words in place of "rejected", and of the moderator's ready English reason -#}
+    {%- set lost = n.lostToAnotherSuggestion -%}
+    {%- set who = {name: null, icon: merge ? 'bi-files' : 'edit'}|merge(already_applied or lost ? {} : {tone: approved ? 'good' : 'bad'}) -%}
     {%- set text -%}
-        {{ ('notifications.puzzle_report.' ~ (merge ? 'merge_' : 'change_') ~ (already_applied ? 'already_applied' : (approved ? 'approved' : 'rejected')))|trans }}
+        {{ ('notifications.puzzle_report.' ~ (merge ? 'merge_' : 'change_') ~ (already_applied ? 'already_applied' : (lost ? 'lost_to_another' : (approved ? 'approved' : 'rejected'))))|trans }}
         <span class="ntf-about">{{ m.go(path('puzzle_detail', {puzzleId: puzzle_id}), merge ? n.mergeRequestPuzzleName : n.changeRequestPuzzleName) }}</span>
     {%- endset -%}
-    {%- set quote = approved ? null : (merge ? n.mergeRequestRejectionReason : n.changeRequestRejectionReason) -%}
+    {%- set quote = approved or lost ? null : (merge ? n.mergeRequestRejectionReason : n.changeRequestRejectionReason) -%}
     {%- set image = merge ? n.mergeRequestPuzzleImage : n.changeRequestPuzzleImage -%}
 {%- elseif n.isRatingNotification -%}
     {%- set who = target_who|merge({icon: 'bi-star'}) -%}

@@ -344,6 +344,60 @@ final class OnlineStageEndpointsTest extends WebTestCase
     }
 
     /**
+     * The control room's live sign (venue-parts.md §3 "As built: one live sign") from what the host's Stage page last said, and how many of
+     * the round wait for a tap before they hear the hosts - a number, never who
+     */
+    public function testTheStateSaysWhatTheHostIsNowAndHowManyMayNotHear(): void
+    {
+        $browser = self::createClient();
+        $this->roundInAnHour($browser);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $state = function () use ($browser): array {
+            $browser->request('GET', self::BASE . '/state');
+            $answer = $this->json($browser);
+
+            return [is_array($answer['me'] ?? null) ? $answer['me']['sign'] ?? null : null, $answer['mayNotHear'] ?? null];
+        };
+        $seen = function () use ($browser): mixed {
+            $me = $this->json($browser)['me'] ?? null;
+
+            return is_array($me) ? $me['camera'] ?? null : null;
+        };
+        $beat = fn (bool $camera, bool $microphone, null|bool $muted, string $act = 'beat') => $this->post($browser, ['act' => $act, 'day' => self::DAY, 'camera' => $camera, 'microphone' => $microphone, 'screen' => false] + ($muted === null ? [] : ['muted' => $muted]));
+
+        [$sign, $waiting] = $state();
+        self::assertSame('off', $sign);
+        self::assertSame(0, $waiting);
+        $beat(true, true, false);
+        self::assertSame('off', $state()[0], 'camera and microphone on, but not on the Stage');
+        $this->post($browser, ['act' => 'join', 'day' => self::DAY, 'version' => 0]);
+        self::assertSame('live', $state()[0]);
+        self::assertTrue($seen());
+        $beat(false, true, false);
+        self::assertSame('live', $state()[0], 'a tablet behind the control room: heard');
+        self::assertFalse($seen(), 'and not seen');
+        $beat(true, true, true);
+        self::assertSame('muted', $state()[0]);
+        $beat(true, true, null);
+        self::assertSame('live', $state()[0], 'a page of the release before does not say it');
+        $beat(true, false, false);
+        self::assertSame('muted', $state()[0], 'a camera alone: nobody hears them');
+
+        $nowMs = TestClock::timestamp() * 1000;
+        $presence = self::getContainer()->get(InMemoryOnlinePresence::class);
+        foreach (['waiting', 'silenced', 'on'] as $hosts) {
+            $presence->beat(OnlineRoundsFixture::ROUND_ONLINE_SOLO, Uuid::uuid7()->toString(), ['hosts' => $hosts], $nowMs);
+        }
+        $presence->beat(OnlineRoundsFixture::ROUND_ONLINE_SOLO, Uuid::uuid7()->toString(), ['hosts' => 'waiting'], $nowMs - 600_000);
+        self::assertSame(1, $state()[1], 'only a page here now that waits for a tap');
+
+        $beat(true, true, null, 'away');
+        self::assertSame('away', $state()[0], 'their page is loading again');
+        $beat(false, false, null, 'left');
+        self::assertSame('off', $state()[0]);
+    }
+
+    /**
      * Whom the hosts' pages may play (assets/online/lounge_sound.js) is the lounge's own list - open, muted, closed
      */
     public function testTheStateSaysWhoMayBeHeardInTheLounge(): void

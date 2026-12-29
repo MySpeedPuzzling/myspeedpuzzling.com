@@ -155,7 +155,9 @@ async function run(input) {
             const target = input.wanders ? new URL('/en/hub', location) : location;
             // `asksWithSearch`: iOS asks for the list with the search it was left with
             const asked = (visitOptions) => (visitOptions.action === 'restore' && input.asksWithSearch ? new URL(input.asksWithSearch, target) : target);
-            const start = (visitOptions, after) => setTimeout(() => Turbo.navigator.startVisit(asked(visitOptions), `r${++restoration}`, visitOptions), after);
+            const start = (visitOptions, after) => setTimeout(() => (input.appKeepsAnswer
+                ? shell.visitLocationWithOptionsAndRestorationIdentifier(String(asked(visitOptions)), JSON.stringify(visitOptions), `r${++restoration}`)
+                : Turbo.navigator.startVisit(asked(visitOptions), `r${++restoration}`, visitOptions)), after);
             // iOS begins with the answer, for a screen that never appears, and `iosPopsAfter` ms later goes back without it
             if (goesBack && input.iosPopsAfter !== undefined) {
                 start(options, 0);
@@ -208,7 +210,32 @@ async function run(input) {
             return false;
         },
     };
-    if (!input.registersLater) {
+    // `appKeepsAnswer`: the Android app puts its own lines into Hotwire's script, which registers once the page has loaded. The
+    // parts of Hotwire's class they change, as in Hotwire 1.4.1 (AnswerStaysInPageTest.kt compares them with the library)
+    let shell = adapter;
+    if (input.appKeepsAnswer) {
+        class TurboNative {
+            visitLocationWithOptionsAndRestorationIdentifier(location, optionsJSON, restorationIdentifier) {
+                const options = JSON.parse(optionsJSON);
+                Turbo.navigator.startVisit(location, restorationIdentifier, options);
+            }
+        }
+        Object.assign(TurboNative.prototype, adapter, {
+            visitProposedToLocation(location, options) {
+                if (Turbo.navigator.location?.href !== location.href) {
+                    adapter.visitProposedToLocation.call(this, location, options);
+                    return;
+                }
+                // The page's own address: the app is only told
+                out.sentLength = JSON.stringify(options).length;
+                this.visitLocationWithOptionsAndRestorationIdentifier(location, JSON.stringify(options), Turbo.navigator.restorationIdentifier);
+            },
+        });
+        shell = new TurboNative();
+        w.turboNative = shell;
+        globalThis.Turbo = Turbo;
+        (0, eval)(readFileSync(new URL('../android/app/src/main/assets/js/answer_stays_in_page.js', import.meta.url), 'utf8'));
+    } else if (!input.registersLater) {
         Turbo.registerAdapter(adapter);
     }
 
@@ -226,9 +253,9 @@ async function run(input) {
     if (input.keptAnswer) {
         (await import('../assets/native_kept_answer.js')).installNativeKeptAnswer(Turbo, w);
     }
-    if (input.registersLater) {
-        Turbo.registerAdapter(adapter);
-        Turbo.registerAdapter(adapter);
+    if (input.registersLater || input.appKeepsAnswer) {
+        Turbo.registerAdapter(shell);
+        Turbo.registerAdapter(shell);
     }
 
     const settle = (ms = 120) => clock.advance(ms);
@@ -286,7 +313,7 @@ async function run(input) {
             out.address = `${w.location.pathname}${w.location.search}`;
             out.messages = messages();
             out.requested = [...requests];
-            out.heldAfterwards = adapter.currentVisit?.response?.responseHTML;
+            out.heldAfterwards = shell.currentVisit?.response?.responseHTML;
             // The app opens the same page once more, by itself
             if (input.opensAgain) {
                 await settle(input.neverStarts ?? 2000);

@@ -193,6 +193,61 @@ final class NativePageCacheScriptTest extends TestCase
     }
 
     /**
+     * android/app/src/main/assets/js/answer_stays_in_page.js: from Android 1.4.1 on the app itself never sends the page through
+     * its main thread, whatever the website's script does
+     */
+    public function testTheAppKeepsThePageWithoutTheWebsitesScript(): void
+    {
+        // A website without the script of its own, as before December 2026
+        $app = [...self::SAVED, 'throughTheApp' => true, 'handedMessage' => true, 'appKeepsAnswer' => true];
+
+        $kept = $this->harness($app);
+        self::assertLessThan(100, $kept['sentLength']);
+        self::assertSame(['answer', ['Paid', 'Saved'], [], ['/en/save'], ''], [$kept['text'], $kept['messages'], $kept['messagesLater'], $kept['requested'], $kept['heldAfterwards']]);
+
+        // The form leads to its own page: Hotwire loads it at once and only tells the app
+        $itself = $this->harness([...$app, 'leadsTo' => '/en/edit']);
+        self::assertLessThan(100, $itself['sentLength']);
+        self::assertSame(['answer', ['Paid', 'Saved'], ['/en/save']], [$itself['text'], $itself['messages'], $itself['requested']]);
+
+        $loadedAgain = [
+            'too long' => ['answerLength' => 6_000_000],
+            'too late' => ['startsAfter' => 11000],
+            'back to the screen before' => ['goesBackTo' => '/en/faq'],
+        ];
+
+        foreach ($loadedAgain as $why => $case) {
+            $asked = $this->harness([...$app, ...$case]);
+            self::assertLessThan(100, $asked['sentLength'], $why);
+            self::assertSame(['/en/faq fetched', ['/en/save', '/en/faq']], [$asked['text'], $asked['requested']], $why);
+        }
+
+        self::assertSame(['Paid', 'Saved'], $this->harness([...$app, 'goesBackTo' => '/en/faq'])['messages']);
+
+        $elsewhere = $this->harness([...$app, 'wanders' => true]);
+        self::assertSame(['/en/hub fetched', []], [$elsewhere['text'], $elsewhere['messages']]);
+
+        $again = $this->harness([...$app, 'opensAgain' => true]);
+        self::assertSame(['answer', '/en/faq fetched', []], [$again['text'], $again['textAgain'], $again['messagesAgain']]);
+
+        $restarted = $this->harness(['scenario' => 'forward-revisit', 'cacheControl' => 'no-preview', 'module' => true, 'throughTheApp' => true, 'appKeepsAnswer' => true]);
+        self::assertSame(['/en/faq'], $this->paths($restarted, 'requests'));
+    }
+
+    /** Together the website's script does its work as without the app's: it lies around it and takes the page first */
+    public function testTheAppsScriptTakesNothingFromTheWebsites(): void
+    {
+        foreach ([[], ['goesBackTo' => '/en/faq'], ['first' => '/en/hub', 'startsAfter' => 500], ['startsAfter' => 11000], ['answerLength' => 6_000_000], ['saidElsewhere' => true], ['anotherViewer' => 'p2']] as $case) {
+            $website = $this->harness([...self::ANDROID, 'registersLater' => true, ...$case]);
+            $both = $this->harness([...self::ANDROID, 'appKeepsAnswer' => true, ...$case]);
+
+            foreach (['sentLength', 'text', 'messages', 'messagesLater', 'requested', 'heldAfterwards'] as $same) {
+                self::assertSame($website[$same] ?? null, $both[$same] ?? null, $same . ' ' . json_encode($case, JSON_THROW_ON_ERROR));
+            }
+        }
+    }
+
+    /**
      * The app shows another screen first (the one under a sheet, a page from a notification), or opens the page in another
      * tab than the form's, a web view of its own: the text is gone, its message is said on that page, there and once
      */
@@ -243,6 +298,11 @@ final class NativePageCacheScriptTest extends TestCase
         // The list was searched
         $list = $this->harness([...self::ANDROID, 'leadsTo' => '/en/list', 'goesBackTo' => '/en/list', 'searched' => true, 'address' => true]);
         self::assertSame(['/en/list?search=x', ['Paid', 'Saved'], []], [$list['address'], $list['messages'], $list['messagesLater']]);
+
+        // The form led to the collection with the mark (NativePathConfiguration::AFTER_FORM), the app goes back to it without -
+        // loaded again, never the copy from before the save
+        $marked = $this->harness([...self::ANDROID, 'leadsTo' => '/en/list?added=1', 'goesBackTo' => '/en/list', 'asksWithSearch' => '/en/list']);
+        self::assertSame(['/en/list fetched', '/en/list', ['Paid', 'Saved'], []], [$marked['text'], $marked['address'], $marked['messages'], $marked['messagesLater']]);
     }
 
     /**
@@ -282,6 +342,10 @@ final class NativePageCacheScriptTest extends TestCase
             $back = $this->harness([...$ios, 'asksWithSearch' => $asked]);
             self::assertSame([$asked, $messages], [$back['address'], $back['messages']]);
         }
+
+        // The form led to it with the mark of the apps (NativePathConfiguration::AFTER_FORM)
+        $marked = $this->harness([...$ios, 'leadsTo' => '/en/list?added=1', 'asksWithSearch' => '/en/list']);
+        self::assertSame(['/en/list fetched', '/en/list', ['Saved'], []], [$marked['text'], $marked['address'], $marked['messages'], $marked['messagesLater']]);
 
         $app = (string) file_get_contents(__DIR__ . '/../../../assets/app.js');
         self::assertGreaterThan(strpos($app, 'installNativeBackAddress(Turbo'), strpos($app, 'installNativeHandedMessage(Turbo'));

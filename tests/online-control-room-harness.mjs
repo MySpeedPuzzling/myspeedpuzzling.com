@@ -518,31 +518,10 @@ if (pages.stopwatch) {
     results.stopwatch = steps;
 }
 
-// ---------------------------------------------------------------- after End: one solid button (live video's "Hold to talk")
-
-const holdLook = (page) => {
-    const hold = page.window.document.querySelector('[data-online-console="hold"]');
-
-    return { solid: hold.classList.contains('btn-danger'), outline: hold.classList.contains('btn-outline-danger'), screen: page.room.dataset.screen };
-};
-
-if (pages.talk) {
-    const page = await open(pages.talk);
-    const steps = {};
-    page.controller.received(clock(page, 'running', Date.now() - 60_000));
-    await settle();
-    steps.running = holdLook(page);
-    page.controller.received(clock(page, 'stopped', Date.now() - 60_000, Date.now() - 1000));
-    await settle();
-    steps.ended = holdLook(page);
-    page.stop();
-    results.talk = steps;
-}
-
 // ---------------------------------------------------------------- the puzzle card reads on the stream's first open too
 
-if (pages.talk) {
-    const page = await open(pages.talk);
+if (pages.withVideo) {
+    const page = await open(pages.withVideo);
     const events = page.controller.events;
     let signals = 0;
     const signal = page.controller.puzzle?.signal;
@@ -564,12 +543,6 @@ if (pages.talk) {
 
     await settle();
     results.firstOpen = { card: page.controller.puzzle !== null && page.controller.puzzle !== undefined, stream: Boolean(stream), before, afterFirstOpen: signals };
-    page.stop();
-}
-
-if (pages.ended) {
-    const page = await open(pages.ended);
-    results.ended = holdLook(page);
     page.stop();
 }
 
@@ -744,6 +717,46 @@ if (pages.stage) {
     steps.reads = page.controller.secretPuzzles !== null && doc.querySelector('[data-secret-puzzle]') === null;
     page.stop();
     results.stageSecret = steps;
+}
+
+// The Stage behind another tab: a start pushed meanwhile stands right in the very task the tab is seen again (a hidden tab
+// is drawn rarely); a page the push does not reach goes on reading, any other hidden page reads nothing
+if (pages.stage) {
+    const steps = {};
+
+    for (const [name, html, pushed] of [['pushed', pages.stage, true], ['unpushed', pages.stage, false], ['controlRoom', pages.reveal, false]]) {
+        const page = await open(html);
+        const { controller, window } = page;
+        const doc = window.document;
+        const start = (Math.floor(Date.now() / 1000) - 60) * 1000;
+        let now = start - 5000;
+        let shown = 'visible';
+        let reads = 0;
+        const waits = [];
+        controller.clock.serverNow = () => now;
+        controller.events.isLive = () => pushed;
+        controller.poll = async () => { reads += 1; return 'ok'; };
+        window.clearInterval(controller.renderTimer);
+        window.setTimeout = (task, ms) => { waits.push([task, ms]); return waits.length; };
+        Object.defineProperty(doc, 'visibilityState', { configurable: true, get: () => shown });
+        const turn = (state) => {
+            shown = state;
+            doc.dispatchEvent(new window.Event('visibilitychange'));
+        };
+        const clockNow = () => doc.querySelector('[data-online-control-target="clock"]').textContent;
+        turn('hidden');
+        controller.scheduleNextPoll(2500);
+        waits.at(-1)[0]();
+        const hiddenReads = reads;
+        controller.received(clock(page, 'running', start));
+        now = start + 95_000;
+        const before = clockNow();
+        turn('visible');
+        steps[name] = [hiddenReads, before === clockNow(), clockNow()];
+        page.stop();
+    }
+
+    results.stageHidden = steps;
 }
 
 results.errors = errors;

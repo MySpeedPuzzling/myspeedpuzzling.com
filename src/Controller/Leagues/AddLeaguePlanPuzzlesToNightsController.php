@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Exceptions\SecretPuzzlesWouldBeRevealed;
 use SpeedPuzzling\Web\Message\AddLeaguePlanPuzzlesToNights;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Services\Leagues\PuzzlePlan\LeaguePuzzlePlanPages;
+use SpeedPuzzling\Web\Services\SecretPuzzleKeptMessage;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,6 +34,7 @@ final class AddLeaguePlanPuzzlesToNightsController extends AbstractController
         private readonly LeaguePuzzlePlanPages $pages,
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
         private readonly TranslatorInterface $translator,
+        private readonly SecretPuzzleKeptMessage $secretPuzzleKeptMessage,
     ) {
     }
 
@@ -63,7 +65,14 @@ final class AddLeaguePlanPuzzlesToNightsController extends AbstractController
         if ($nights !== []) {
             try {
                 $this->messageBus->dispatch(new AddLeaguePlanPuzzlesToNights($plan->leagueId, $nights, $this->pages->viewerId()));
-            } catch (PuzzleIsStillSecret | PuzzleHiddenByHand | SecretPuzzlesWouldBeRevealed) {
+            } catch (PuzzleIsStillSecret $secret) {
+                $shown = $this->pages->plan($leagueId);
+
+                // A secret puzzle is its letter here, for everybody (LeaguePuzzlePlanPuzzle)
+                return $this->pages->page($shown, $secret->keptBy !== null
+                    ? $this->secretPuzzleKeptMessage->forViewer($secret->keptBy, $this->pages->viewerId(), $shown->labelOf($secret->puzzleId) ?? '?')
+                    : $this->translator->trans('league_manage.puzzle_plan.error.secret'));
+            } catch (PuzzleHiddenByHand | SecretPuzzlesWouldBeRevealed) {
                 return $this->pages->page($this->pages->plan($leagueId), $this->translator->trans('league_manage.puzzle_plan.error.secret'));
             } catch (RoundPuzzleFormatRefused $refused) {
                 return $this->pages->page($this->pages->plan($leagueId), $this->translator->trans($refused->translationKey(), $refused->translationParameters()));

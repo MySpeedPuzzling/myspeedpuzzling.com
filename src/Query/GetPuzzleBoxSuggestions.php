@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Query;
 
 use DateTimeImmutable;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\PuzzleBoxCard;
+use SpeedPuzzling\Web\Results\PuzzleBoxEvidence;
 use SpeedPuzzling\Web\Results\WaitingPuzzleBox;
 use SpeedPuzzling\Web\Value\MergeRequestPuzzles;
 use SpeedPuzzling\Web\Value\PuzzleBoxSuggestionSource;
 use SpeedPuzzling\Web\Value\PuzzleBoxSuggestionStatus;
+use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 
 /**
@@ -158,20 +161,56 @@ SQL, [...$parameters, 'now' => $this->now()]);
 
         $reported = array_map(static fn (array $row): array => self::puzzleIds($row['puzzle_ids']), $rows);
         $current = $this->getCurrentPuzzleIds->of(array_merge([], ...$reported));
+        $puzzleIds = array_map(static fn (array $ids): array => MergeRequestPuzzles::resolve($ids, $current)->currentIds(), $reported);
+        $sources = array_map(static fn (array $row): array => array_map(PuzzleBoxSuggestionSource::from(...), $row['sources'] === null ? [] : explode(',', $row['sources'])), $rows);
+        $evidence = $this->evidenceOf(array_merge([], ...$puzzleIds));
         $cards = [];
 
         foreach ($rows as $index => $row) {
+            $ofItsPuzzles = array_values(array_intersect_key($evidence, array_flip($puzzleIds[$index])));
             $cards[] = new PuzzleBoxCard(
                 id: $row['id'],
                 status: PuzzleBoxSuggestionStatus::from($row['status']),
                 suggestedAt: new DateTimeImmutable($row['suggested_at']),
-                puzzleIds: MergeRequestPuzzles::resolve($reported[$index], $current)->currentIds(),
-                sources: array_map(PuzzleBoxSuggestionSource::from(...), $row['sources'] === null ? [] : explode(',', $row['sources'])),
+                puzzleIds: $puzzleIds[$index],
+                sources: array_values(array_filter($sources[$index], static fn (PuzzleBoxSuggestionSource $source): bool => PuzzleBoxEvidence::supports($source, $ofItsPuzzles))),
                 players: (int) $row['players'],
             );
         }
 
         return $cards;
+    }
+
+    /**
+     * What the puzzles say now, the photo only while the puzzle still has the picture that was read.
+     *
+     * @param list<string> $puzzleIds
+     * @return array<string, PuzzleBoxEvidence> By puzzle id
+     */
+    private function evidenceOf(array $puzzleIds): array
+    {
+        if ($puzzleIds === []) {
+            return [];
+        }
+
+        $fingerprint = PuzzleImageFingerprint::sql('puzzle.image');
+        /** @var list<array{id: string, eans: string, name_says: bool, photo_says: bool}> $rows */
+        $rows = $this->database->fetchAllAssociative(<<<SQL
+SELECT puzzle.id, COALESCE(puzzle.ean, '') AS eans, puzzle.name ~* :nameSaysSo AS name_says, EXISTS (
+    SELECT 1 FROM puzzle_image_analysis analysis
+    WHERE analysis.puzzle_id = puzzle.id AND analysis.analyzer = 'box_text' AND analysis.image_fingerprint = {$fingerprint}
+        AND jsonb_typeof(analysis.result -> 'multiPack') = 'object'
+) AS photo_says
+FROM puzzle
+WHERE puzzle.id IN (:puzzleIds)
+SQL, ['nameSaysSo' => GetPuzzleBoxCandidates::NAME_SAYS_SO, 'puzzleIds' => $puzzleIds], ['puzzleIds' => ArrayParameterType::STRING]);
+        $evidence = [];
+
+        foreach ($rows as $row) {
+            $evidence[$row['id']] = new PuzzleBoxEvidence($row['eans'], $row['name_says'], $row['photo_says']);
+        }
+
+        return $evidence;
     }
 
     private function now(): string

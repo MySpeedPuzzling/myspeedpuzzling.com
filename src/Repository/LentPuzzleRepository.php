@@ -102,18 +102,23 @@ readonly final class LentPuzzleRepository
      */
     public function findByOwnerAndPuzzles(Player $owner, array $puzzleIds): array
     {
-        return $this->findOfPuzzles('lentPuzzle.ownerPlayer = :owner', $owner->id->toString(), $puzzleIds);
+        return $this->findOfPuzzles('lentPuzzle.ownerPlayer = :owner', ['owner' => $owner->id->toString()], $puzzleIds);
     }
 
     /**
-     * The same of an owner without an account, by the name typed in.
+     * The same of an owner without an account, only what this player holds: a typed name is a note of whoever wrote it, two
+     * players with a "Mum" each have two people in mind.
      *
      * @param list<string> $puzzleIds
      * @return array<string, LentPuzzle>
      */
-    public function findByOwnerNameAndPuzzles(string $ownerName, array $puzzleIds): array
+    public function findByOwnerNameHeldBy(Player $holder, string $ownerName, array $puzzleIds): array
     {
-        return $this->findOfPuzzles('lentPuzzle.ownerName = :owner', $ownerName, $puzzleIds);
+        return $this->findOfPuzzles(
+            'lentPuzzle.ownerName = :owner AND lentPuzzle.currentHolderPlayer = :heldBy',
+            ['owner' => $ownerName, 'heldBy' => $holder->id->toString()],
+            $puzzleIds,
+        );
     }
 
     /**
@@ -178,22 +183,26 @@ readonly final class LentPuzzleRepository
     }
 
     /**
+     * @param array<string, string> $parameters of the condition
      * @param list<string> $puzzleIds
      * @return array<string, LentPuzzle>
      */
-    private function findOfPuzzles(string $whose, string $owner, array $puzzleIds): array
+    private function findOfPuzzles(string $whose, array $parameters, array $puzzleIds): array
     {
-        /** @var list<LentPuzzle> $loans */
-        $loans = $this->entityManager->createQueryBuilder()
+        $query = $this->entityManager->createQueryBuilder()
             ->select('lentPuzzle', 'holder')
             ->from(LentPuzzle::class, 'lentPuzzle')
             ->leftJoin('lentPuzzle.currentHolderPlayer', 'holder')
             ->where($whose)
             ->andWhere('AMONG_UUIDS(IDENTITY(lentPuzzle.puzzle), :puzzleIds) = true')
-            ->setParameter('owner', $owner)
-            ->setParameter('puzzleIds', AmongUuidsFunction::listOf($puzzleIds))
-            ->getQuery()
-            ->getResult();
+            ->setParameter('puzzleIds', AmongUuidsFunction::listOf($puzzleIds));
+
+        foreach ($parameters as $name => $value) {
+            $query->setParameter($name, $value);
+        }
+
+        /** @var list<LentPuzzle> $loans */
+        $loans = $query->getQuery()->getResult();
 
         $byPuzzle = [];
 

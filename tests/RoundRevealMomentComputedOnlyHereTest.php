@@ -33,6 +33,7 @@ final class RoundRevealMomentComputedOnlyHereTest extends TestCase
         'src/Value/RoundDay.php' => 'The latest start of a round whose day is not known yet (its week\'s last day) - RoundPuzzleReveal adds the delay to it; no reveal moment of its own.',
         'src/Services/EventDetail/RoundsTimelineBuilder.php' => 'The rounds timeline: a round is over once its time limit has run (past/live/next) - no reveal moment; the round puzzles come from GetEditionRounds, revealed by RoundPuzzleReveal.',
         'src/Query/GetBadges.php' => 'The achievements earned with a time: badge rows stamped within minutes after the time was saved - no round, no reveal moment.',
+        'src/Value/PageAnchor.php' => 'A form that leads to a place on a page: the place is kept for the next page for a minute - no round, no reveal moment.',
         'src/Value/RecapProgress.php' => 'Whether a recap is opened right after the time was saved (the level-up celebration) - no round, no reveal moment.',
         'src/Services/Sandbox/SandboxPeople.php' => 'Sandbox only: made-up players\' sign-up moments - no round, no reveal moment.',
         'src/Query/GetStoreSubscriptionsToReconcile.php' => 'In-app store billing reconcile: a store notification still unprocessed after 10 minutes counts as stuck - no round, no reveal moment.',

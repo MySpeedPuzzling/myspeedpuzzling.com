@@ -379,20 +379,7 @@
             </div>
         </div>
 
-        <div class="row puzzle-rows">
-            {% for widths in [[62, 48, 38], [48, 34, 38], [70, 56, 30], [55, 41, 38], [66, 48, 34], [44, 38, 38], [58, 52, 30], [50, 36, 38]] %}
-                <div class="col-12 col-lg-6">
-                    <div class="puzzle-row puzzle-list-item">
-                        <span class="puzzle-row-picture"><i class="ls-block" style="width: 84px; height: 62px;"></i></span>
-                        <div class="puzzle-row-body">
-                            <span class="puzzle-row-name"><i class="ls-bar" style="width: {{ widths[0] }}%;"></i></span>
-                            <span class="puzzle-row-meta"><i class="ls-bar" style="width: {{ widths[1] }}%;"></i></span>
-                            <span class="puzzle-row-facts"><i class="ls-bar" style="width: {{ widths[2] }}%;"></i></span>
-                        </div>
-                    </div>
-                </div>
-            {% endfor %}
-        </div>
+        {{ include('puzzle/_rows_waiting.html.twig', with_context = false) }}
     </div>
     {% endset %}
     <div class="ls-on ls-long" data-controller="loading-place" data-loading-place-live-value="true" aria-busy="true">

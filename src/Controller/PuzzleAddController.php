@@ -49,6 +49,7 @@ use SpeedPuzzling\Web\Query\IsSeriesPubliclyVisible;
 use SpeedPuzzling\Web\Query\SearchPuzzle;
 use SpeedPuzzling\Web\Repository\HiddenResultRepository;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
+use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\PuzzleChoicesBuilder;
 use SpeedPuzzling\Web\Services\CoPuzzlerPicker;
 use SpeedPuzzling\Web\Services\UnfinishedResults\UnfinishedResultForm;
@@ -60,6 +61,7 @@ use SpeedPuzzling\Web\Services\HiddenResults\AddFormHiddenUntil;
 use SpeedPuzzling\Web\Services\PuzzlersGrouping;
 use SpeedPuzzling\Web\Services\FirstTry\FirstTryFormCheck;
 use SpeedPuzzling\Web\Services\MistypedYearNormalizer;
+use SpeedPuzzling\Web\Services\Native\NativePathConfiguration;
 use SpeedPuzzling\Web\Results\ResultPhotosOutcome;
 use SpeedPuzzling\Web\Services\PhotoStash\EmptyPhotoParts;
 use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
@@ -133,6 +135,7 @@ final class PuzzleAddController extends AbstractController
         readonly private SearchPuzzle $searchPuzzle,
         readonly private PuzzleChoicesBuilder $puzzleChoicesBuilder,
         readonly private AddFormSetAside $addFormSetAside,
+        readonly private PlatformDetector $platformDetector,
     ) {
     }
 
@@ -191,7 +194,7 @@ final class PuzzleAddController extends AbstractController
             if ($hiddenBefore !== null && $hiddenBefore->isTrackedBy($userProfile->playerId)) {
                 $this->addFlash('info', $this->translator->trans('hidden_results.flash.already_saved'));
 
-                return $this->redirectToRoute('my_profile', ['_fragment' => 'hidden-results']);
+                return $this->toHiddenResults($userProfile->playerId);
             }
         }
 
@@ -806,7 +809,7 @@ final class PuzzleAddController extends AbstractController
                     $this->addFormArtists->saveSubmitted($request, $addedPuzzleId);
                     $this->addFormSameBox->saveSubmitted($request, $addedPuzzleId, EanList::fromInputs($data->puzzleEans)->codes());
 
-                    return $this->answerHiddenResend($refusal, $mode);
+                    return $this->answerHiddenResend($refusal, $userProfile->playerId, $mode);
                 }
 
                 if ($refusal instanceof SolvingTimeAlreadySaved) {
@@ -1042,7 +1045,7 @@ final class PuzzleAddController extends AbstractController
     /**
      * The hidden save sent again: its row is on the profile, or - shown meanwhile - its result.
      */
-    private function answerHiddenResend(HiddenResultAlreadySaved $resend, PuzzleAddMode $mode): Response
+    private function answerHiddenResend(HiddenResultAlreadySaved $resend, string $playerId, PuzzleAddMode $mode): Response
     {
         if ($resend->alreadyReleased) {
             $this->addFlash('info', $this->translator->trans('flashes.result_already_saved'));
@@ -1056,7 +1059,28 @@ final class PuzzleAddController extends AbstractController
 
         $this->addFlash('info', $this->translator->trans('hidden_results.flash.already_saved'));
 
-        return $this->redirectToRoute('my_profile', ['_fragment' => 'hidden-results']);
+        return $this->toHiddenResults($playerId);
+    }
+
+    /**
+     * The player's profile with its hidden results. In the apps not through "my profile": the mark would be lost on the way
+     */
+    private function toHiddenResults(string $playerId): Response
+    {
+        return $this->platformDetector->isNativeApp()
+            ? $this->redirectToRoute('player_profile', ['playerId' => $playerId, ...$this->inTheAppsMark(), '_fragment' => 'hidden-results'])
+            : $this->redirectToRoute('my_profile', ['_fragment' => 'hidden-results']);
+    }
+
+    /**
+     * The page takes the place of the sent form in the apps, so Back does not show the form again. By this mark the app
+     * knows it (NativePathConfiguration::FORM_LEADS_TO_ROUTES); nothing on the server reads it
+     *
+     * @return array<string, string>
+     */
+    private function inTheAppsMark(): array
+    {
+        return $this->platformDetector->isNativeApp() ? NativePathConfiguration::AFTER_FORM : [];
     }
 
     /**
@@ -1143,7 +1167,7 @@ final class PuzzleAddController extends AbstractController
             $this->addFlash('warning', $this->translator->trans('hidden_results.flash.photos_not_saved', ['%count%' => $photos->notSaved]));
         }
 
-        return $this->redirectToRoute('my_profile', ['_fragment' => 'hidden-results']);
+        return $this->toHiddenResults($playerId);
     }
 
     /**
@@ -1334,10 +1358,10 @@ final class PuzzleAddController extends AbstractController
 
         // Redirect to the specific collection
         if ($targetCollectionId === null) {
-            return $this->redirectToRoute('system_collection_detail', ['playerId' => $playerId]);
+            return $this->redirectToRoute('system_collection_detail', ['playerId' => $playerId, ...$this->inTheAppsMark()]);
         }
 
-        return $this->redirectToRoute('collection_detail', ['collectionId' => $targetCollectionId]);
+        return $this->redirectToRoute('collection_detail', ['collectionId' => $targetCollectionId, ...$this->inTheAppsMark()]);
     }
 
     /**

@@ -422,6 +422,9 @@ final class SharedCollectionCanaryTest extends WebTestCase
 
         self::assertStringContainsString(self::MAIN_SENTINEL, $this->page($browser, self::MAIN_URL), 'No canary: the chosen player does not see the shared main collection.');
         $this->assertNeverShared($browser);
+        // What the pages fetch
+        self::assertStringContainsString(self::CUSTOM_SENTINEL, CollectionListAnswers::everything($browser, self::CUSTOM_URL, [self::CUSTOM_SENTINEL]));
+        self::assertStringContainsString(self::MAIN_SENTINEL, CollectionListAnswers::everything($browser, self::MAIN_URL, [self::MAIN_SENTINEL]));
 
         $library = $this->page($browser, self::LIBRARY_URL);
         self::assertStringContainsString(self::SHARED_COLLECTION_NAME, $library);
@@ -455,6 +458,8 @@ final class SharedCollectionCanaryTest extends WebTestCase
         $browser->request('GET', self::MAIN_URL);
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringNotContainsString(self::MAIN_SENTINEL, $content, 'A shared main collection was shown to somebody not chosen.');
+        self::assertSame('', CollectionListAnswers::everything($browser, self::CUSTOM_URL, [self::CUSTOM_SENTINEL]));
+        self::assertSame('', CollectionListAnswers::everything($browser, self::MAIN_URL, [self::MAIN_SENTINEL]));
 
         $browser->request('GET', self::LIBRARY_URL);
         $content = (string) $browser->getResponse()->getContent();

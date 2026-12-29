@@ -31,4 +31,14 @@ final class PuzzleSecrecy
             . "SELECT 1 FROM competition_round_puzzle secrecy_crp"
             . " WHERE secrecy_crp.puzzle_id = {$puzzleAlias}.id AND secrecy_crp.hides_everywhere)))";
     }
+
+    /**
+     * A puzzle's codes on a list (`$column` = ean, search_codes, identification_number): null while the puzzle or its picture is
+     * hidden, for everybody and whoever hid it - they give the box away just the same (PuzzleOverview does it on the puzzle's
+     * page). Bind :now as 'Y-m-d H:i:s'.
+     */
+    public static function sqlCodes(string $puzzleAlias, string $column): string
+    {
+        return 'CASE WHEN ' . PuzzleArtists::sqlHidden($puzzleAlias) . " THEN NULL ELSE {$puzzleAlias}.{$column} END AS {$column}";
+    }
 }

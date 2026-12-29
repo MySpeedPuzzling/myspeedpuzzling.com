@@ -154,3 +154,28 @@ export function keyboardOverlap(layoutHeight, visualHeight) {
 
     return overlap >= KEYBOARD_UP ? overlap : 0;
 }
+
+/**
+ * How high a list may be so that it ends inside a row and not at its edge: with half of the next one looking out, everybody sees
+ * that it goes on. Only as much lower as that takes, the first row stays whole, and a list that fits is left alone.
+ *
+ * @param {number} room  as high as it may be at most
+ * @param {{top: number, bottom: number, last: boolean}[]} rows  from the list's own top; `last` = "Add as a new …", whose words
+ *     are seen even when its end is not
+ */
+export function listEnd(room, rows) {
+    const at = rows.findIndex((row) => row.bottom > room);
+
+    if (at < 1 || (at === rows.length - 1 && rows[at].last)) {
+        return room;
+    }
+
+    const seen = (room - rows[at].top) / (rows[at].bottom - rows[at].top);
+    const middle = (row) => Math.floor((row.top + row.bottom) / 2);
+
+    if (seen > 0.75) {
+        return middle(rows[at]);
+    }
+
+    return seen < 0.2 && at > 1 ? middle(rows[at - 1]) : room;
+}

@@ -1,12 +1,12 @@
 {#
-    The title and the one-line help above a card: `title`, `help`, `level` (2), `id`; embed it to fill `actions`, or
+    The title and the one-line help above a card: `title`, `help` (`help_attr` its data attribute), `level` (2), `id`; embed it to fill `actions`, or
     `more` for further lines under the title.
 #}
 {% set level = level|default(2) %}
 <div class="mng-section-head">
     <div>
         <h{{ level }} class="mng-section-title"{% if id|default %} id="{{ id }}"{% endif %}>{{ title }}</h{{ level }}>
-        {% if help|default %}<p class="mng-section-help">{{ help }}</p>{% endif %}
+        {% if help|default %}<p class="mng-section-help"{% if help_attr|default %} {{ help_attr }}{% endif %}>{{ help }}</p>{% endif %}
         {% block more %}{% endblock %}
     </div>
     {% set actions_html %}{% block actions %}{% endblock %}{% endset %}

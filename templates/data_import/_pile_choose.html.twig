@@ -55,7 +55,7 @@
             <input type="hidden" name="pile" value="choose">
             <input type="hidden" name="choice" value="unlisted">
             <input type="hidden" name="revision" value="{{ live.revision }}">
-            <button type="submit" name="action" value="all_in_pile" class="btn btn-outline-primary w-100 text-wrap" style="min-height: 44px;" data-testid="import-pile-keep-rest-button"{% if overview.searching > 0 or live.working %} disabled{% endif %}>
+            <button type="submit" name="action" value="all_in_pile" class="btn btn-outline-primary w-100 lone-button text-wrap" style="min-height: 44px;" data-testid="import-pile-keep-rest-button"{% if overview.searching > 0 or live.working %} disabled{% endif %}>
                 {{ own_icon('unlisted', 'line', 'bi me-1') }}{{ 'data_import.puzzles.bulk.choose.keep_rest_button'|trans }}
             </button>
         </form>

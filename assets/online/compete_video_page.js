@@ -122,6 +122,8 @@ export class CompeteVideoPage {
         // server says the hosts are live (stage(), stageAir())
         this.hosts = new HostsVoice({ storage, now: () => Date.now() });
         this.hostsLive = false;
+        // on | silenced | waiting | null - what the heartbeat says (hosts_voice.js sound())
+        this.hostsSound = null;
         this.hostsListeners = new Set();
         this.talking = talkingCamera ?? new TalkingCamera({ onChange: () => this.requestRender() });
         this.talkingUnheldSinceMs = null;
@@ -447,6 +449,11 @@ export class CompeteVideoPage {
             this.hostsLive = live === true;
             this.requestRender();
         }
+    }
+
+    /** Whether this device hears the hosts, as of the last frame - for the heartbeat */
+    hearing() {
+        return this.hostsSound;
     }
 
     /** What the solving page does about the Stage's voices: 'hear' | 'ask' | 'none' (hosts_voice.js wish()) */
@@ -982,23 +989,30 @@ export class CompeteVideoPage {
     paintHosts(input, hall, snapshot, status, wakeTapShown) {
         const { field, shown, data, t } = this.paint;
         const connected = snapshot.hall === 'connected';
-        const row = this.hosts.view({
+        const facts = {
             screen: input.practice ? '' : input.screen,
             may: this.mayHearHosts(input, hall),
             byTap: talkingHall(input.state),
+            blocked: snapshot.audioBlocked === true,
+        };
+        this.hostsSound = this.hosts.sound(facts);
+        const row = this.hosts.view({
+            ...facts,
             live: this.hostsLive,
             talking: connected ? (snapshot.talking ?? []) : [],
             calling: connected && snapshot.calling === true,
+            listed: connected ? (snapshot.listed ?? null) : null,
             lost: connected ? (snapshot.hostLost ?? null) : null,
             present: connected && snapshot.hostHere === true,
             offline: input.online === false || ['retrying', 'unreachable'].includes(status),
-            blocked: snapshot.audioBlocked === true,
             tapAsked: wakeTapShown,
         });
         const solving = SOLVING.includes(input.screen);
 
         data('hosts', row.state);
-        shown('hostsVoice', row.state === 'talking' || row.state === 'quiet');
+        // Silenced with a host live: the row must stay, it has the only "Sound on" (compete.scss, a round still to solve)
+        data('hostsLive', this.hostsLive || (connected && snapshot.calling === true) ? '1' : '0');
+        shown('hostsVoice', ['talking', 'quiet', 'not_live'].includes(row.state));
         shown('hostsSilenced', row.state === 'silenced');
         shown('hostsTap', row.state === 'tap');
         shown('hostsHear', row.state === 'hear');
@@ -1009,6 +1023,8 @@ export class CompeteVideoPage {
             field('hostsLine', row.name === '' ? t('video_hosts_talking') : t('video_hosts_talking_name', { name: row.name }));
         } else if (row.state === 'quiet') {
             field('hostsLine', t('video_hosts_quiet'));
+        } else if (row.state === 'not_live') {
+            field('hostsLine', t('video_hosts_not_live'));
         } else if (row.state === 'offline') {
             field('hostsNoteTitle', t('video_hosts_offline'));
             field('hostsNoteText', t('video_hosts_offline_help'));

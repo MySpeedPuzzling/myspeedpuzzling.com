@@ -8,11 +8,13 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetArtists;
 use SpeedPuzzling\Web\Query\GetOrganizations;
 use SpeedPuzzling\Web\Query\GetOwnCopiesOfPuzzles;
+use SpeedPuzzling\Web\Query\GetPuzzleBoxes;
 use SpeedPuzzling\Web\Query\SearchBrands;
 use SpeedPuzzling\Web\Query\SearchEvents;
 use SpeedPuzzling\Web\Query\SearchPlayers;
 use SpeedPuzzling\Web\Query\SearchPuzzle;
 use SpeedPuzzling\Web\Results\CompetitionReference;
+use SpeedPuzzling\Web\Results\PuzzleBoxView;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Results\SiteSearch\SiteSearchEvent;
 use SpeedPuzzling\Web\Results\SiteSearch\SiteSearchOrganizer;
@@ -30,7 +32,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 /**
  * The site search (docs/features/site-search.md): the web overlay, the search page and the apps' native search screen
  * all ask this one service. Every group reads through the read side's rules:
- * - puzzles: SearchPuzzle (PuzzleTextSearch - hidden puzzles stay hidden);
+ * - puzzles: SearchPuzzle (PuzzleTextSearch - hidden puzzles stay hidden); the boxes named like the text above them
+ *   (GetPuzzleBoxes::named() - never by, nor with, a puzzle that is hidden);
  * - players: SearchPlayers::fulltext() - blocked players never (HiddenPlayers), a private player only by the exact code
  *   and then masked (PrivateProfileAccess);
  * - organizers: the organizations directory's own rows (IsOrganizationPubliclyVisible) - the events page's text rule;
@@ -50,6 +53,8 @@ readonly final class SiteSearch
     public const int BRANDS_LIMIT = 3;
     public const int EVENTS_LIMIT = 5;
     public const int ARTISTS_LIMIT = 3;
+    /** Boxes found by their name, above the puzzles - the puzzles' chip shows up to TYPE_LIMIT of them */
+    public const int BOXES_LIMIT = 3;
     /** A chosen filter chip shows up to this many of its type (puzzles then "Show all N puzzles") */
     public const int TYPE_LIMIT = 30;
 
@@ -75,6 +80,7 @@ readonly final class SiteSearch
         private SiteSearchFolds $folds,
         private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private GetOwnCopiesOfPuzzles $getOwnCopiesOfPuzzles,
+        private GetPuzzleBoxes $getPuzzleBoxes,
     ) {
     }
 
@@ -119,6 +125,9 @@ readonly final class SiteSearch
                 : $this->searchPuzzle->countByUserInput(brandId: null, search: $query, pieces: PiecesRange::any(), tag: null);
         }
 
+        // The name of a box finds its puzzles too (PuzzleTextSearch::boxTest()): without a puzzle there is no box to ask for
+        $boxes = $puzzles === [] ? [] : array_slice($this->getPuzzleBoxes->named($query), 0, $limit(SiteSearchResults::PUZZLES, self::BOXES_LIMIT));
+
         // "#PLAYER2" is how a code is shown - the code itself has no "#"
         $playerQuery = ltrim($query, '#');
         [$players, $playersCount] = $playerQuery === ''
@@ -141,9 +150,10 @@ readonly final class SiteSearch
 
         // The order is decided by the rows the mixed view shows - choosing a chip never reorders the chips
         $shownPuzzles = array_slice($puzzles, 0, self::PUZZLES_LIMIT);
+        $shownBoxes = array_slice($boxes, 0, self::BOXES_LIMIT);
         $shownPlayers = array_slice($players, 0, self::PLAYERS_LIMIT);
         $tiers = [
-            SiteSearchResults::PUZZLES => $this->bestTier($query, $textQuery, array_merge(...array_map(self::puzzleNames(...), $shownPuzzles))),
+            SiteSearchResults::PUZZLES => $this->bestTier($query, $textQuery, array_merge(...array_map(self::puzzleNames(...), $shownPuzzles), ...array_map(self::boxNames(...), $shownBoxes))),
             SiteSearchResults::PLAYERS => max(
                 $this->bestTier($query, $textQuery, array_map(static fn ($player): null|string => $player->playerName, $shownPlayers)),
                 $this->bestTier($playerQuery, $textQuery, array_map(static fn ($player): string => $player->playerCode, $shownPlayers)),
@@ -198,6 +208,7 @@ readonly final class SiteSearch
             counts: $counts,
             type: $type,
             ownCopies: $ownCopies,
+            boxes: $boxes,
         );
     }
 
@@ -256,6 +267,14 @@ readonly final class SiteSearch
     private static function puzzleNames(PuzzleOverview $puzzle): array
     {
         return [$puzzle->puzzleName, ...array_map(static fn ($name): string => $name->name, $puzzle->puzzleAlternativeNames->all())];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function boxNames(PuzzleBoxView $box): array
+    {
+        return [$box->name, ...array_map(static fn ($name): string => $name->name, $box->alternativeNames->all())];
     }
 
     /**

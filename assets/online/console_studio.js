@@ -115,3 +115,12 @@ export function inviteOfGuest(invites, participantId, serverNowMs) {
 
     return status === 'joined' || status === 'invited' ? invite : null;
 }
+
+/**
+ * How long somebody has been on air: "0:07", "1:05", "12:40"
+ */
+export function formatOnAir(ms) {
+    const seconds = Number.isFinite(ms) && ms > 0 ? Math.floor(ms / 1000) : 0;
+
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}

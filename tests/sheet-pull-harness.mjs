@@ -93,8 +93,8 @@ const click = async (element) => {
 };
 
 /** A finger: `path` = [dx, dy, ms] from where it started. Says how far the sheet was at the end and whether the page may scroll.
- * `liftsAt`: where it lifts, its last place without it; `lifts`: which finger (0 is the one that pulls) */
-function finger(element, sheet, path, { up = true, touches = 1, rests = 0, liftsAt = path.at(-1)?.[1] ?? 0, lifts = 0 } = {}) {
+ * `from`: how far from the left edge; `liftsAt`: where it lifts, its last place without it; `lifts`: which finger (0 is the one that pulls) */
+function finger(element, sheet, path, { up = true, touches = 1, from = 100, rests = 0, liftsAt = path.at(-1)?.[1] ?? 0, lifts = 0 } = {}) {
     let time = 1000;
     let kept = false;
     const say = (type, x, y) => {
@@ -105,13 +105,13 @@ function finger(element, sheet, path, { up = true, touches = 1, rests = 0, lifts
         element.dispatchEvent(event);
         kept ||= event.defaultPrevented;
     };
-    say('touchstart', 100, 100);
-    path.forEach(([dx, dy, ms]) => { time += ms; say('touchmove', 100 + dx, 100 + dy); });
+    say('touchstart', from, 100);
+    path.forEach(([dx, dy, ms]) => { time += ms; say('touchmove', from + dx, 100 + dy); });
     const moved = sheet.style.transform;
 
     if (up) {
         time += rests;
-        say('touchend', 100, 100 + liftsAt);
+        say('touchend', from, 100 + liftsAt);
     }
 
     return { moved, kept };
@@ -258,6 +258,33 @@ const scenarios = {
         facts['#note, scrolled'] = moves('#note');
         facts['two fingers'] = moves('#text', { touches: 2 });
         await shut('look');
+
+        return facts;
+    },
+
+    // The iPhone's swipe back over the handle: [the page keeps the finger, closed]
+    async swipeBack() {
+        const root = document.documentElement;
+        const BACK = [[7, 1, 16], [40, 3, 16], [250, 9, 150]];
+        const facts = {};
+        const tries = async (name, from, path) => {
+            await open('look');
+            facts[name] = [finger($('#look .sheet-handle'), sheetOf('look'), path, { from }).kept, !isOpen('look')];
+            await shut('look');
+        };
+
+        await tries('a browser', 5, BACK);
+        root.className = 'native-app platform-android';
+        await tries('Android', 5, BACK);
+        root.className = 'native-app';
+        await tries('the iPhone app', 5, BACK);
+        await tries('not from the edge', 100, BACK);
+        await tries('a pull from the edge', 5, SLOW(120));
+        await tries('a pull from the edge, sideways first', 5, [[4, 1, 16], [6, 4, 16], [6, 60, 100], [8, 160, 200]]);
+        document.body.classList.add('links-as-before');
+        await tries('a page of an online event', 5, BACK);
+        document.body.classList.remove('links-as-before');
+        root.className = '';
 
         return facts;
     },

@@ -13,6 +13,13 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   a phone and called "Stopwatch". Why round and not the gently rounded ones: reason not recorded.
 - **Turned down:** gently rounded corners; a second button on pale coral (warmer, louder).
 
+### A button that stands alone on a wide screen (29 December, being built)
+
+- **What:** from 576 px it is at most 28rem wide, on a computer too. In the middle where the page's text stands in the middle, else
+  where the text begins.
+- **The problem:** the phone's button over the whole width became a bar of 700 px on a tablet and 1,040 px on a computer.
+- **Why 28rem:** the buttons of the two-step sign-in pages have it already, and it grows with the letters.
+
 ### A button while it works (`sending`, 28 December, being built)
 
 - **What:** after .4 s a ring turns in the pressed button, in the place of its icon or left of the words. The words stay, a second press
@@ -250,6 +257,14 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   two filters); an open bar (it grows with every new filter).
 - **Use something else when:** it sorts. The order is never a filter and stands on its own at the end.
 
+### The country on Community (`andland`, 28 December, being built)
+
+- **What:** in the Android app one button with the country beside the title, as on the iPhone and on the website. It opens the
+  same list from the bottom, World and your own country first. Back closes the list.
+- **The problem:** Android had a row of its own for it (World, your country, More) above week and month.
+- **Why this one:** ours: the same place on Android, iPhone and the website, and one row less before the first names.
+- **Turned down:** the row as it was. Your own country is two taps away instead of one, that is the price.
+
 ### The sheet on a phone (`fsheet`, 23 December, live)
 
 - **What:** short choices open, long ones as a line. **Why this one:** ours; Jan took it as a try. What is used most is one
@@ -313,6 +328,9 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** a bar that stays (covers a part of every screen, little room with the keyboard up); side by side on a
   phone (German gets tight, and Cancel is as easy to hit as Save); full width on a computer (a very long bar).
 - **Use something else when:** the form is in a window: there the buttons do stay in view.
+- **From 576 px on a page too (29 December, being built):** a small tablet held upright and a phone on its side had the phone's
+  long bars, one below the other. They get the computer's row; three buttons fit in it in German. A window keeps 768 px, its width
+  is not the screen's.
 
 ### The event wizard's bar (`wbar`, 26 December, live)
 
@@ -351,6 +369,22 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours. On a phone the time starts on the first screen, and you read how to add a new brand at the moment you
   look for one.
 - **Lost:** before you tap the field, nothing says that you may type a new brand.
+
+### The town in the list of people (29 December, being built)
+
+- **What:** who looks for a player to add reads the name, the code and, where the profile shows one, the town. The chosen person keeps
+  name and code only. A private player has no town there. An online event's pages stay without it.
+- **The problem:** two people of one name could be told apart only by a code nobody knows by heart.
+- **Why the town:** the organiser knows where their helpers live, and the profile shows it to everybody anyway.
+- **On a narrow phone the town goes under the name:** cut to "Maple F…" it says nothing. So there is no dot before it.
+
+### "Wait for the awards night" is said once (29 December, being built)
+
+- **What:** one quiet line above the last week's nights: publish their results only at the awards night. While it stands, "Check and
+  publish" on them is white.
+- **The problem:** an organiser who published the last week as usual gave the winners away before the evening they were invited to.
+- **Turned down:** the line in every row: on a phone it took more room than the night itself. The coral button beside it: it said
+  "do it" where the line said "wait".
 
 ### A picker without the cursor, and after a refused save (26 December, live; being built: online events, after 28 February)
 
@@ -483,6 +517,32 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   coral button was: a window with only the × would be a dead end.
 - **Turned down:** the grey shapes of any window (another height, so it jumped when the content came); the keyboard at once (half
   of the screen gone before anybody wants to type); a list that lies over the buttons.
+
+### A list over the keyboard (29 December)
+
+- **What:** in "Move to…" and every other list of collections what exists comes first and "Add as a new collection" last. While somebody
+  types and the keyboard leaves little room, the buttons of the window step aside. [windows.md](../windows.md#a-list-over-the-keyboard)
+- **The problem:** with the keyboard open one and a half lines of the list were seen. After "Mini" only "Add as a new collection:
+  Mini" stood there, the existing "Mini shelf" lay hidden behind the buttons, and a tap made a second collection.
+- **Why this one:** ours, the rule of the brand and puzzle lists. While you type there is nothing to press yet: the buttons need the
+  chosen collection. The filters do the same.
+- **Turned down:** a lower title or field (still under two lines on a small phone); a list over the buttons (it hides what it lies
+  on, and a tap beside a line presses them); hiding the title too, except on a phone on its side: it says what is being moved.
+- **Rows of 44px on touch** in every list with "Add as a new …", also Brand in the add form: they were 32px, and the card lay on
+  the lower 5px of the only match.
+- **Lost:** Cancel is one tap further away while the keyboard is up; the × is there. The higher rows cost about a line and a half. In
+  the lowest windows "Add as a new …" is no longer always in view.
+
+### The same list with a mouse (29 December)
+
+- **What:** on a computer a list with "Add as a new …" is as high as the room under it, up to 24rem: about four puzzles
+  above the card. Without room it keeps the 200 px it had. Phones and the apps did not change.
+- **The problem:** since the card stays in view, the 200 px showed one puzzle and a half above it, beside an empty half of the window.
+- **Why this one:** ours. The height is chosen before the list is seen and stays while somebody types, so nothing jumps. The
+  list ends in the middle of a row, never at its edge, so that everybody sees that it goes on. The
+  pictures of puzzles have their room before they are loaded: square and tall ones made the rows higher under the mouse. They
+  are a little smaller for it.
+- **Turned down:** one higher number for every list: it would reach below a low window.
 
 ### The computer's top bar with two menus, More and Me (`menu`, 27 December)
 
@@ -636,6 +696,17 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   word before the arrow in the menu is there whole or not at all, because a cut word says nothing. No link at the foot of a page
   that never turns, where the choice would seem broken.
 
+### Back after a saved form, in the apps (29 December)
+
+- **What:** a page a form leads to takes the form's place. Back goes to where the form was opened. "Finish your profile" goes back
+  there by itself, for Save and for "Later"; after signing up it leads to Home.
+- **The problem:** a hidden result, a puzzle put into a collection, the profile and the first message left the form under the next page.
+  Back showed it empty, as if nothing had been saved, or opened the same conversation again.
+- **Why this one:** ours: an ordinary result does the same already, and a sent form is no place to go back to. Going one page back from
+  the profile leaves no second Home over the first. Home after signing up: ours too, reason not recorded.
+- **Turned down:** a second Home over the form: two more Backs to get to where one was. The same on the website: a browser's
+  Back loads the form again everywhere, and people know it.
+
 ### Leave without saving? (`askl`, 28 December)
 
 - **What:** the question of Edit profile for four more forms over something already saved: a result (a hidden one too), an offer, the
@@ -649,3 +720,17 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **"Fix time" of a hidden result does not ask** (ours): it holds hardly more than a time, which is quickly typed again.
 - **Turned down:** the phones' own box in the apps, because Edit profile already asks with the page's window there; a question at a
   second tap on the same tab or a push message, which needs new apps.
+
+### Copy these puzzles to other nights (29 December)
+
+- **What:** a page of its own behind a white outlined button below a league night's puzzles: what goes along, then the nights
+  still to come with what each has now, then one button that says the number, "Copy to 3 nights".
+- **The problem:** two places that play the same boxes meant typing every puzzle again for each night.
+- **Why this one:** only empty nights of the same week are ticked at first; a night that stands in another week of any league
+  both are in is not (in doubt not ticked). Replacing somebody's own choice is a decision, made
+  night by night, so "Tick all empty nights" never touches such a night. With nothing ticked the button is off and says why:
+  "Tick a night first".
+- **Orange once:** only the row of a ticked night whose puzzles go. The line above the button says it again with the number, in
+  normal text, because after a long list it is the last thing read before saving.
+- **Turned down:** a window (a season's list is too long for one on a phone); undoing it (replaced puzzles, labels and secrets
+  would all have to be kept for it), so the page says before the button that it can't be undone in one step.

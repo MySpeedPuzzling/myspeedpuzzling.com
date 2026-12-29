@@ -174,6 +174,8 @@ a photo there is none either: the photo is the player's, not the box.
 - **The whole offer stays an offer**, the one exception: the card is about something to buy, everything on it leads there, and a guest
   has no button to the offers on the puzzle's card.
 - A person's name opens their card, ⋯ has "Open the puzzle", the page in one tap.
+- A row without a picture has a puzzle sign in its place, and the sign opens the card too (also while the picture waits for its reveal:
+  the name is no secret then, and the card shows no picture either). A secret puzzle has no row.
 - The name in a sentence is a link without a line (`name-link`, `docs/design-system/links.md`).
 - **The viewer's lines** come with the statement that knows "You: 41:12" (`GetFeedViewerSets`, `FeedPage::$cardLines`): not one more on
   Home. Measured: under 10 ms for the heaviest accounts. The rows of a group of four and more come in a request of their own, which

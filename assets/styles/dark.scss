@@ -16,6 +16,7 @@ $switch-piece:      #3a4563;
 $logo-ground:       #e6eaf2;
 $fill:              rgba(#d6e2ff, .07); // see-through: the same step on the page, on a card and in a window
 $fill-old:          $fill;
+$fill-solid:        $raised;
 $off:               #232b43;
 $track:             #3a4563;
 $track-old:         $track;
@@ -131,7 +132,7 @@ $menu-ground:                  #0b1020; // the apps' menu under the page: the sh
 $menu-ground-lifted:           $card; // where the page beside it is dimmed more
 $menu-card-lifted:             $raised;
 $menu-card-lifted-pressed:     mix(#d6e2ff, $raised, 7%);
-$phone-menu-dim:               rgba(#000, .5); // the website's menu on a phone: the page behind it, its edge
+$phone-menu-dim:               rgba(#000, .5); // the website's menu on a phone, its edge below. Picked by Jan, on purpose not $window-dim
 $phone-menu-edge:              $edge;
 $phone-bar-ground:             #151c2e; // the website's bar and header on a phone, between the page and a card
 $phone-bar-lit-line:           #c4626b;
@@ -350,13 +351,14 @@ $ins-ref-soft:                 $active-player-ground;
     // The round sign of "pull to refresh" in the installed website (pwa_lifecycle_controller.js writes its own styles)
     --ptr-ground: #{$raised};
     --ptr-sign: #{$ink};
+    --ptr-edge: #{$edge};
 }
 
 // Bootstrap's classes that are one colour with two jobs, in the templates
 .bg-white,
 .bg-light,
 .bg-body { background-color: $card !important; }
-.text-dark,
+.text-dark:where(:not(.bg-warning, .bg-info, .bg-success)), // a dark word on orange, light blue and light green stays dark
 .link-dark,
 .link-dark:hover,
 .link-dark:focus { color: $ink !important; }

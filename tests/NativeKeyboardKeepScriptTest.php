@@ -329,17 +329,38 @@ final class NativeKeyboardKeepScriptTest extends TestCase
     }
 
     /**
+     * Rows of 44px under 5px of room: a low window's list ends in the middle of one, so that it is seen to go on
+     */
+    public function testAListInALowWindowEndsInsideARow(): void
+    {
+        $lists = [
+            'three whole rows' => [['room' => 137, 'rows' => 9, 'card' => true], 115],
+            'nearly three' => [['room' => 134, 'rows' => 9, 'card' => true], 115],
+            'two whole rows on its side' => [['room' => 93, 'rows' => 9, 'card' => true], 71],
+            'half a row looks out already' => [['room' => 118, 'rows' => 9, 'card' => false], 118],
+            'one row and a little' => [['room' => 52, 'rows' => 9, 'card' => false], 52],
+            'one match and most of the card' => [['room' => 93, 'rows' => 1, 'card' => true], 93],
+            'all of it fits' => [['room' => 200, 'rows' => 2, 'card' => true], 200],
+        ];
+
+        $facts = $this->scenario('list-end', lists: array_column($lists, 0));
+
+        self::assertSame(array_column($lists, 1), $facts['ends']);
+    }
+
+    /**
      * @param null|array{int, int} $size the window's height, and what is seen of it above the keyboard
+     * @param list<array{room: int, rows: int, card: bool}> $lists
      * @return array<string, mixed>
      */
-    private function scenario(string $scenario, bool $keep = true, null|array $size = null, int $help = 0): array
+    private function scenario(string $scenario, bool $keep = true, null|array $size = null, int $help = 0, array $lists = []): array
     {
         $node = new ExecutableFinder()->find('node');
 
         self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
 
         $process = new Process([$node, __DIR__ . '/native-keyboard-keep-harness.mjs']);
-        $process->setInput(json_encode(['scenario' => $scenario, 'keep' => $keep, 'size' => $size, 'help' => $help], JSON_THROW_ON_ERROR));
+        $process->setInput(json_encode(['scenario' => $scenario, 'keep' => $keep, 'size' => $size, 'help' => $help, 'lists' => $lists], JSON_THROW_ON_ERROR));
         $process->setTimeout(90);
         $process->mustRun();
 

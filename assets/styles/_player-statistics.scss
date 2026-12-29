@@ -225,8 +225,11 @@ $pstats-soft: $primary-tint;
 
 // --- Cards --------------------------------------------------------------------------------------------------------
 
+// Two cards beside each other from a small tablet held upright (744px) on. Half of it is as wide as a phone
+$pstats-columns-from: 720px;
+
 .pstats-columns {
-    @include media-breakpoint-up(lg) {
+    @media (min-width: $pstats-columns-from) {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         align-items: start;
@@ -289,7 +292,7 @@ $pstats-soft: $primary-tint;
     }
 }
 
-// --- Sizes: a list on a phone, a table from md up -------------------------------------------------------------------
+// --- Sizes: a list on a phone and in half of a tablet, a table on a computer ------------------------------------------
 
 .pstats-size {
     display: grid;
@@ -311,7 +314,7 @@ $pstats-soft: $primary-tint;
         border-top: 1px solid $pstats-line;
     }
 
-    @include media-breakpoint-up(md) {
+    @include media-breakpoint-up(lg) {
         // Fixed floors, not the content's width: every row lines up with the head, and a time like 01:05:10 fits. The sizes are
         // as wide as the longest of them (.pstats-size__room), the bar gives way
         grid-template-columns: max-content minmax(3.5rem, 1.6fr) 2.75rem minmax(4rem, 1fr) minmax(4rem, 1fr) 3.5rem;
@@ -330,7 +333,7 @@ $pstats-soft: $primary-tint;
 .pstats-size--head {
     display: none;
 
-    @include media-breakpoint-up(md) {
+    @include media-breakpoint-up(lg) {
         display: grid;
         padding-top: 0;
         border-top: 0;
@@ -349,7 +352,7 @@ $pstats-soft: $primary-tint;
     font-weight: $font-weight-medium;
     white-space: nowrap;
 
-    @include media-breakpoint-up(md) {
+    @include media-breakpoint-up(lg) {
         grid-area: auto;
     }
 }
@@ -357,7 +360,7 @@ $pstats-soft: $primary-tint;
 // Every row is a grid of its own: each one, the head too, holds the longest size unseen, so the first column is as wide in all
 // of them - "13200 pièces" needs more than "13200 pcs". In the letters of the rows, its digits the widest there are
 .pstats-size__room {
-    @include media-breakpoint-up(md) {
+    @include media-breakpoint-up(lg) {
         min-width: 4.25rem;
 
         &::after {
@@ -380,7 +383,7 @@ $pstats-soft: $primary-tint;
     align-items: center;
     gap: .5rem;
 
-    @include media-breakpoint-up(md) {
+    @include media-breakpoint-up(lg) {
         grid-area: auto;
     }
 }
@@ -414,7 +417,7 @@ $pstats-soft: $primary-tint;
 
 // On a phone fastest and average sit on the second line, under the bar. The averages stand under each other: the first fact
 // keeps the room of the longest one ("Bestzeit 01:16:28"). A longer one pushes the average on, and an average without room
-// beside it goes under it - in any language, at any width. From md up both are cells of the table
+// beside it goes under it - in any language, at any width. From lg up both are cells of the table
 .pstats-size__times {
     grid-area: times;
     display: flex;
@@ -422,7 +425,7 @@ $pstats-soft: $primary-tint;
     align-items: baseline;
     column-gap: .75rem;
 
-    @include media-breakpoint-up(md) {
+    @include media-breakpoint-up(lg) {
         display: contents;
     }
 }
@@ -433,7 +436,7 @@ $pstats-soft: $primary-tint;
     font-size: .8125rem;
     font-variant-numeric: tabular-nums;
 
-    @include media-breakpoint-up(md) {
+    @include media-breakpoint-up(lg) {
         color: $pstats-ink-2;
         font-size: .875rem;
         text-align: right;
@@ -441,14 +444,14 @@ $pstats-soft: $primary-tint;
 }
 
 .pstats-size__best {
-    @include media-breakpoint-down(md) {
+    @include media-breakpoint-down(lg) {
         min-width: 6.75rem;
     }
 }
 
 // The average and "1 relax" are a line of facts on a phone, plain text in the table
 .pstats-size__average > .facts-line {
-    @include media-breakpoint-up(md) {
+    @include media-breakpoint-up(lg) {
         &,
         > :not(.pstats-size__phone-note) {
             display: contents;
@@ -457,13 +460,13 @@ $pstats-soft: $primary-tint;
 }
 
 .pstats-size__phone-label {
-    @include media-breakpoint-up(md) {
+    @include media-breakpoint-up(lg) {
         display: none;
     }
 }
 
 .pstats-size__phone-note {
-    @include media-breakpoint-up(md) {
+    @include media-breakpoint-up(lg) {
         display: none;
     }
 }
@@ -476,7 +479,7 @@ $pstats-soft: $primary-tint;
 .pstats-size__wide-only {
     display: none;
 
-    @include media-breakpoint-up(md) {
+    @include media-breakpoint-up(lg) {
         display: inline;
         color: $pstats-muted;
     }
@@ -485,7 +488,18 @@ $pstats-soft: $primary-tint;
 .pstats-size__wide {
     display: none;
 
-    @include media-breakpoint-up(md) {
+    // In the list of a tablet the pieces have a line under the times; the relax ones stand beside the average there
+    &.pstats-size__total {
+        @media (min-width: $pstats-columns-from) and (max-width: 991.98px) {
+            display: block;
+            grid-column: 2;
+            color: $pstats-muted;
+            font-size: .8125rem;
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    @include media-breakpoint-up(lg) {
         display: block;
         color: $pstats-muted;
         font-variant-numeric: tabular-nums;

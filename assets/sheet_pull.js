@@ -25,6 +25,9 @@ export const SLIDE_MS = 180;
 // Wider than this a window is no sheet (_sheet.scss)
 export const PHONE = '(max-width: 575.98px)';
 
+// As near to the left edge (px) the iPhone's swipe back starts
+const BACK_EDGE = 30;
+
 const GRIP = '.sheet-handle, [data-sheet-grip]';
 // Moved by a finger itself; `data-sheet-still` for whatever this cannot see
 const DRAGGED = 'input[type="range"], canvas, [draggable="true"], [data-sheet-still]';
@@ -52,6 +55,21 @@ export function isFlick(way, lifted, at = way[way.length - 1]?.[0]) {
     // The last step always: a page that hangs hears of the finger too seldom
     return way.slice(0, last).some(([y, time], step) => (step === last - 1 || time >= lifted - FLICK_MS)
         && lifted > time && (at - y) / (lifted - time) > FLICK_VELOCITY);
+}
+
+/**
+ * Whether the finger does the iPhone app's swipe back: from the left edge, more to the side than up or down. A finger that is
+ * held never reaches the app, and what lies open stays open (docs/design-system/windows.md "The sheet in the apps"). Never on
+ * Android: its Back asks no page. On the pages of online events Back does not close every layer yet, so it stays held there.
+ *
+ * @param {{x: number, y: number}} start where it touched the screen
+ * @param {Touch} touch where it is
+ */
+export function isSwipeBack(start, { clientX, clientY }, win = window) {
+    const app = win.document.documentElement.classList;
+
+    return start.x < BACK_EDGE && clientX - start.x > Math.abs(clientY - start.y)
+        && app.contains('native-app') && !app.contains('platform-android') && !isPageAsBefore(win.document);
 }
 
 /** Whether the finger that starts here belongs to something inside the sheet */
@@ -234,7 +252,7 @@ export class SheetPull {
                 drag.way.push([y, event.timeStamp]);
 
                 // The content under it is not at its top: it would start to scroll and not let go any more
-                if (drag.grip && event.cancelable) {
+                if (drag.grip && event.cancelable && !isSwipeBack({ x: drag.startX, y: drag.startY }, event.touches[0], this.win)) {
                     event.preventDefault();
                 }
 

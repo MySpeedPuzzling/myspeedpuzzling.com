@@ -25,7 +25,7 @@
      data-difficulty-tier="{{ insight is not null and insight.difficultyTier is not null ? insight.difficultyTier.value : 0 }}"
      data-difficulty-score="{{ insight is not null and insight.difficultyScore is not null ? insight.difficultyScore|number_format(4, '.', '') : '' }}"
      {% endif %}
-     data-search="{{ item.searchNames ~ item.searchCodes ~ (insight is not null ? insight.artists.searchLines : '') }}"
+     data-search="{{ item.searchNames ~ item.searchCodes ~ (item.manufacturerName is null ? '' : item.manufacturerName|search_fold ~ "\n") ~ (insight is not null ? insight.artists.searchLines : '') }}"
      {# The artist filter's values (collection_filter_controller.js) - a secret puzzle's are masked; absent on streams #}
      {% if insight is not null %}
      data-artists="{{ insight.artists.idsAndNames|json_encode }}"

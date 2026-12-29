@@ -6,7 +6,7 @@ import { HostPublisher } from '../online/host_publisher.js';
 import { drawLoungeSound, LoungeSound, soundWanted, storeChoice, storedChoice } from '../online/lounge_sound.js';
 import { LIVE_PUZZLES_COMPUTER, stageLayout } from '../online/stage_layout.js';
 import { callView } from '../online/stage_call.js';
-import { keepFresh, nextStep, patchChildren, patchMain, patchSlideList, shareScreen, slidePicture } from '../online/stage_host_draw.js';
+import { keepFresh, patchChildren, patchMain, patchSlideList, shareScreen, slidePicture } from '../online/stage_host_draw.js';
 import { drawStageResults, stageResults } from '../online/stage_results.js';
 import { STRIP_LAYER } from '../online/compete_video.js';
 import { deviceStorage } from '../online/round_settings.js';
@@ -27,7 +27,11 @@ import { CallDevicesUi } from '../online/call_devices_ui.js';
 import { hostPerson } from '../online/host_voices.js';
 import { VoiceActivity } from '../online/voice_activity.js';
 import { othersOnAir, startLine, startWord } from '../online/stage_start.js';
-import { goLiveAct, offAirAct, renderLivePreview, renderScenes, sceneAct, suggestedSceneAct, wallRefs } from '../online/stage_scenes_host.js';
+import { ASKING_SAYS_MS, OwnVoice, signLine, SpaceTalk, stageSign } from '../online/live_sign.js';
+import { focusUntilHeld, StageTab } from '../online/stage_tab.js';
+import { invitedLongAgo } from '../online/console_invites.js';
+import { chooseTranslation } from '../translation_choice.js';
+import { renderLivePreview, wallRefs } from '../online/stage_scenes_host.js';
 import { joinPublicRoom } from '../online/stage_public_room.js';
 
 /**
@@ -39,12 +43,15 @@ import { joinPublicRoom } from '../online/stage_public_room.js';
  * - **Preview** = stageLayout() (the pure layout of every compete page), drawn with this page's own room: the hosts'
  *   cameras and screens of the hall, the host's own camera from its track. Live: the puzzle cameras of the state's `wall`
  *   (LoungeWall, video ids from `people`) at the small layer, as a computer shows them, let go when they leave the grid.
- * - **The suggested scene** (`suggested`: Host before the start, Live while a round runs, Results after) is one solid
- *   button above the scenes while another scene is on - a tap, never switched by itself.
+ * - **The one live sign** (venue-parts.md §3 "As built: one live sign", live_sign.js): "Not live" / "Live" / "Live, but
+ *   muted" / "No connection" from what this page sends, never from the server's list alone, with the one coral button it
+ *   asks for (Go live, Unmute), "Say something" until the first sound, how many may not hear the host (a number, never
+ *   who: this page is shared on a screen), "Hold Space to talk" while muted, "Still live?" after a silent minute. The
+ *   control room's tap brings this tab to the front with that button focused (stage_tab.js).
  * - **The host's own camera, microphone and screen** (host_publisher.js, the studio's too) in the day's hall
- *   (RoomLink, `online_video_token` of the day's first round, room `hall`) - RealtimeKit only. "Off air" (the stage's
- *   `live` false) mutes this page's microphone at once; every compete page stops playing the stage's hosts too
- *   (host_voices.js). A host who is not on the stage ("Join" not pressed, left it) is muted the same way. A beat every BEAT_MS says this host is here, with camera / screen - a host who goes falls back on the
+ *   (RoomLink, `online_video_token` of the day's first round, room `hall`) - RealtimeKit only. The microphone of a
+ *   host who is not on the stage (not live, "Hide me") is muted at once, whatever this page published; every compete
+ *   page stops playing them too (host_voices.js). A beat every BEAT_MS says this host is here, with camera / screen - a host who goes falls back on the
  *   pages within a beat (StagePresence, StageOnAir).
  * - **What the host hears** (lounge_sound.js, venue-parts.md §4 "Hosts hear the lounge"): the other hosts, and the lounge's
  *   open microphones - by itself once the host started their camera and microphone here, with the switch "Lounge sound".
@@ -57,13 +64,13 @@ import { joinPublicRoom } from '../online/stage_public_room.js';
  *   the start", Remove.
  * - **The host stays on air** (venue-parts.md §3 "As built: the host stays on air"):
  *   - the call bar (Meet's): Mute (Cmd/Ctrl+D), Camera (Cmd/Ctrl+E), Share, Hide me / Show me (off the stage and back,
- *     the same devices - the competition runs on), Leave (red, last: the session ends; asks only while the others see
+ *     the same devices - the competition runs on), Stop live (red, last: the session ends; asks only while the others see
  *     or hear the host). Muting and the camera never leave the room: the publication is muted (the SDK's disable…);
  *   - while on air (camera or microphone published) no click takes the host off without asking (OnAirGuard): the
- *     page's own links open in a new tab on the web, the rest asks "You're on air…" in the page's own window;
+ *     page's own links open in a new tab on the web, the rest asks "You are live." in the page's own window;
  *   - a page that goes without an asked Leave (a reload, a deploy, the app's page gone) says `away`, not `left`: the
  *     server keeps the host for StagePresence::AWAY_GRACE_MS. The tab remembers what was on (stage_memory.js), so
- *     the page opens with one big "Go back on air" - the microphone muted as it was, never open by surprise;
+ *     the page opens with one big "Go live again" - the microphone muted as it was, never open by surprise;
  *   - the connection's real quality (connection_quality.js) stands calm beside the bar - weak = said, with a hint.
  */
 
@@ -72,6 +79,14 @@ const POLL_MS = 5000;
 const READ_FAILS_AFTER_MS = 2 * POLL_MS;
 const BEAT_MS = 10_000;
 const DEVICE_KEY = 'msp:stage:device';
+// How this host went live last time in this browser: with the camera (nothing kept) or 'off'
+const CAMERA_KEY = 'msp:stage:camera';
+// The event day on which this tab's microphone brought a first sound (live_sign.js OwnVoice)
+const HEARD_KEY = 'msp:stage:heard';
+// Another voice of the stage this recently: somebody talks, the host need not
+const OTHERS_TALK_MS = 60_000;
+// A held Space tells the server once it stays, not with every press
+const BEAT_AFTER_HOLD_MS = 400;
 
 /**
  * This page's own id for the stage's presence (StagePresence): one per browser tab, kept across a reload - a host's
@@ -94,6 +109,22 @@ function pageDevice() {
     }
 }
 
+function heardOn() {
+    try {
+        return window.sessionStorage.getItem(HEARD_KEY);
+    } catch (e) {
+        return null;
+    }
+}
+
+function rememberHeard(day) {
+    try {
+        window.sessionStorage.setItem(HEARD_KEY, day);
+    } catch (e) {
+        // No storage: the hint may come once more after a reload
+    }
+}
+
 /** The Stage's "Back to the call": shown while a slide is on (layout presentation) */
 export function slideOffShown(state) {
     return state?.stage?.layout === 'presentation' && state.stage.slide !== null && state.stage.slide !== undefined;
@@ -107,8 +138,14 @@ export function shareShown(canShare, sharing, state) {
     return canShare && (state?.screenShare !== false || sharing);
 }
 
+function write(element, text) {
+    if (element.textContent !== text) {
+        element.textContent = text;
+    }
+}
+
 export default class extends Controller {
-    static targets = ['liveBadge', 'connection', 'preview', 'previewLine', 'suggest', 'goLive', 'offAir', 'slideOff', 'publicLine', 'back', 'next', 'selfVideo', 'start', 'startLine', 'bar', 'mute', 'camera', 'micDevices', 'cameraDevices', 'barHint', 'barNotice', 'share', 'hide', 'leave', 'quality', 'leftBox', 'leaveDialog', 'shareNote', 'noShare', 'screenTaken', 'room', 'error', 'upload', 'uploading', 'slides', 'slidesEmpty', 'slidesError', 'loungeSwitch', 'loungeLine', 'loungeTap', 'loungeSpeaking', 'guests', 'guestsEmpty', 'counts', 'echoHint'];
+    static targets = ['sign', 'signWord', 'signLine', 'hearing', 'hearingCount', 'unmute', 'chooseMic', 'holdSpace', 'still', 'connection', 'previewBox', 'preview', 'previewLine', 'slideOff', 'publicLine', 'back', 'next', 'selfBox', 'selfVideo', 'start', 'startOther', 'startLine', 'bar', 'mute', 'camera', 'micDevices', 'cameraDevices', 'barHint', 'barNotice', 'share', 'hide', 'leave', 'quality', 'leaveDialog', 'shareNote', 'noShare', 'screenTaken', 'room', 'error', 'upload', 'uploading', 'slides', 'slidesEmpty', 'slidesError', 'loungeSwitch', 'loungeLine', 'loungeTap', 'loungeSpeaking', 'guests', 'guestsEmpty', 'counts', 'echoHint'];
 
     static values = {
         urls: Object,
@@ -137,6 +174,18 @@ export default class extends Controller {
         this.voiceActivity = null;
         this.lastBeat = null;
         this.device = pageDevice();
+        // The live sign (live_sign.js): in the video now, and ever since this page opened
+        this.inRoom = false;
+        this.wasInRoom = false;
+        this.signNow = 'off';
+        // From the tap on "Go live" until the sign says so, and what the video's connection says meanwhile
+        this.goingLive = false;
+        this.starting = false;
+        this.linkStatus = null;
+        this.voice = new OwnVoice({ heard: heardOn() === this.dayValue });
+        this.othersTalkedAt = null;
+        // Space held: the microphone open though muted
+        this.spaceOpen = false;
         this.publisher = new HostPublisher({
             media: navigator.mediaDevices ?? null,
             session: () => this.session,
@@ -179,6 +228,11 @@ export default class extends Controller {
                 this.beat();
                 this.render();
             },
+            // A tablet: the platform took the camera of the hidden page (or gave it back), the microphone goes on
+            onCamera: () => {
+                this.beat({ hiding: document.visibilityState === 'hidden' });
+                this.render();
+            },
             onNeedsTap: (error) => {
                 if (error !== null) {
                     this.showError(`error_${error}`);
@@ -187,7 +241,14 @@ export default class extends Controller {
                 this.render();
             },
         });
-        this.onVisibility = () => (document.visibilityState === 'hidden' ? this.awayWatch.check() : this.awayWatch.shown());
+        this.onVisibility = () => {
+            if (document.visibilityState === 'hidden') {
+                this.space.release();
+                this.awayWatch.check();
+            } else {
+                this.awayWatch.shown();
+            }
+        };
         document.addEventListener('visibilitychange', this.onVisibility);
         this.people = new PeopleDirectory({ load: () => readPeople(this.urlsValue.people) });
         this.puzzle = createHostPuzzle(this.element);
@@ -220,6 +281,7 @@ export default class extends Controller {
         this.onShow = (event) => {
             if (event.persisted) {
                 this.wentAway = false;
+                this.stageTab?.here();
 
                 // Restored after a Leave's visit: still here, so the guard holds again (and the page beats)
                 if (this.guard?.leaving === true) {
@@ -253,8 +315,29 @@ export default class extends Controller {
             // The page's own links: a new tab on the web while on air
             newTabLinks: '[data-on-air-new-tab] a[href]',
         });
-        this.onKey = (event) => this.shortcut(event);
+        this.space = new SpaceTalk({
+            canTalk: () => this.signNow === 'muted' && this.publisher.published('microphone'),
+            hold: (open) => this.holdOpen(open),
+            keep: () => {
+                this.spaceOpen = false;
+                this.setMuted(false);
+            },
+        });
+        this.onKey = (event) => {
+            this.shortcut(event);
+            this.space.down(event);
+        };
+        this.onKeyUp = (event) => this.space.up(event);
+        this.onBlur = () => this.space.release();
         document.addEventListener('keydown', this.onKey);
+        document.addEventListener('keyup', this.onKeyUp);
+        window.addEventListener('blur', this.onBlur);
+
+        if (this.videoValue) {
+            this.stageTab = new StageTab({ day: this.dayValue, onShow: () => this.broughtUp() });
+            this.signTimer = window.setInterval(() => this.renderSign(), 1000);
+        }
+
         // Room under the page's end for the fixed bar, its real height (bar_room.js)
         this.offs.push(keepRoomForBar(this.hasBarTarget ? this.barTarget : null));
 
@@ -276,8 +359,8 @@ export default class extends Controller {
                 },
                 muted: () => this.micShouldBeMuted(),
                 // Only the host's own mute, where they would be heard otherwise - never "press ⌘D" off air
-                hintable: () => this.selfMuted === true && this.state?.live === true && this.state?.me?.onAir === true && !this.hidden && !this.publisher.paused,
-                keyLabel: () => shortcutLabel('D'),
+                hintable: () => this.selfMuted === true && !this.spaceOpen && this.state?.live === true && this.state?.me?.onAir === true && !this.hidden && !this.publisher.paused,
+                onLevel: (level) => this.heardLevel(level),
                 phone: isMobileDevice(),
                 storage: deviceStorage(),
             });
@@ -299,6 +382,11 @@ export default class extends Controller {
         window.removeEventListener('pagehide', this.onLeave);
         window.removeEventListener('pageshow', this.onShow);
         document.removeEventListener('keydown', this.onKey);
+        document.removeEventListener('keyup', this.onKeyUp);
+        window.removeEventListener('blur', this.onBlur);
+        window.clearInterval(this.signTimer);
+        window.clearTimeout(this.holdBeat);
+        this.stageTab?.close();
         document.removeEventListener('visibilitychange', this.onVisibility);
         navigator.mediaDevices?.removeEventListener?.('devicechange', this.onDevicesChanged);
         this.awayWatch.stop();
@@ -317,6 +405,13 @@ export default class extends Controller {
         const text = this.textsValue[key];
 
         return typeof text === 'string' ? text : key;
+    }
+
+    /** A text with a number in it: `{message, locale}` (_texts.html.twig) */
+    tc(key, count) {
+        const text = this.textsValue[key];
+
+        return chooseTranslation(text?.message ?? key, count, text?.locale ?? 'en').replaceAll('%count%', String(count));
     }
 
     // ---------------------------------------------------------------- the server
@@ -360,6 +455,8 @@ export default class extends Controller {
             }
 
             this.showError(null, of);
+            // The control room's sign reads the server's word: now, not with its next poll
+            this.stageTab?.changed(this.signNow);
 
             return true;
         } catch (e) {
@@ -409,7 +506,8 @@ export default class extends Controller {
         };
     }
 
-    beat() {
+    /** `hiding`: sent the way a leaving page sends - the browser may put a hidden page to sleep */
+    beat({ hiding = false } = {}) {
         // Asked to leave, the page on its way: the interval's next beat would put the host back on the stage after `left`
         if (!this.videoValue || this.state === null || this.guard?.leaving === true) {
             return;
@@ -417,7 +515,7 @@ export default class extends Controller {
 
         const { camera, microphone, screen } = this.sent();
 
-        // A page back after a reload says nothing before "Go back on air": the host's grace is not ended by it
+        // A page back after a reload says nothing before "Go live again": the host's grace is not ended by it
         if (!camera && !screen && !microphone && this.lastBeat === null) {
             return;
         }
@@ -426,7 +524,27 @@ export default class extends Controller {
         // Beating = alive: a page brought back (bfcache, a failed Leave) tells its next going again
         this.wentAway = false;
 
-        return this.post({ act: 'beat', camera, microphone, screen, device: this.device });
+        // `muted`: the control room's sign says it (StageHostView `me.sign`)
+        const report = { act: 'beat', camera, microphone, screen, muted: this.isMuted() };
+
+        if (hiding) {
+            this.sendAsPageGoes(report);
+
+            return;
+        }
+
+        const told = this.post({ ...report, device: this.device });
+
+        // The report that makes the stage live (the server derives `live` from it, a join alone does not): its answer is a
+        // bare "ok" and the microphone stays closed until the page has read it - read now, not with the next poll (a page
+        // the push does not reach)
+        return this.hidden || (this.state.live === true && this.state.me?.onAir === true) ? told : told.then(async (ok) => {
+            if (ok) {
+                await this.read();
+            }
+
+            return ok;
+        });
     }
 
     /** The host asked to go ("Leave", the Leave of the page's question): off the stage at once */
@@ -471,6 +589,7 @@ export default class extends Controller {
         }
 
         this.wentAway = true;
+        this.stageTab?.gone();
 
         if (this.guard?.leaving === true) {
             return;
@@ -512,6 +631,7 @@ export default class extends Controller {
             title: this.t(bar ? 'leave_title' : 'guard_title'),
             body: this.t(bar ? 'leave_body' : 'guard_body'),
             danger: bar,
+            yes: this.t(bar ? 'leave' : 'guard_leave'),
         });
     }
 
@@ -532,7 +652,7 @@ export default class extends Controller {
         }
     }
 
-    /** "Leave" on the bar: the video session ends at once - asked first only while the others see or hear the host */
+    /** "Stop live" on the bar: the video session ends at once - asked first only while the others see or hear the host */
     async leaveStage() {
         if (this.shownToOthers() && !(await this.askLeave('bar'))) {
             return;
@@ -543,6 +663,10 @@ export default class extends Controller {
         this.left();
         this.leftStage = true;
         this.hidden = false;
+        this.spaceOpen = false;
+        this.selfMuted = false;
+        this.inRoom = false;
+        this.wasInRoom = false;
         this.awayWatch.stop();
         this.link?.close();
         this.link = null;
@@ -558,8 +682,8 @@ export default class extends Controller {
         }
     }
 
-    /** "Rejoin" after a Leave: the hall again, camera and microphone with this tap, on the stage */
-    async rejoin() {
+    /** "Go live" after "Stop live": the hall again, camera and microphone with this tap, on the stage */
+    async rejoin(camera) {
         if (typeof this.state?.tokenUrl !== 'string') {
             return;
         }
@@ -570,7 +694,7 @@ export default class extends Controller {
         this.guard.rearm();
         this.link = undefined;
         this.joinHall(this.state.tokenUrl);
-        await this.startMedia({ camera: true, join: true });
+        await this.startMedia({ camera, join: true });
     }
 
     /** Hide me / Show me: off the stage and back - the competition and the host's devices go on */
@@ -595,13 +719,19 @@ export default class extends Controller {
 
     /** A join / leave made on a state another host had just changed is refused once - asked again on the new one */
     async actOnce(act) {
-        if (!(await this.act(act)) && this.state !== null) {
+        const done = await this.act(act);
+
+        if (!done && this.state !== null) {
             const listed = this.state.me?.onAir === true;
 
             if ((act === 'join' && !listed) || (act === 'leave' && listed)) {
-                await this.act(act);
+                return this.act(act);
             }
+
+            return true;
         }
+
+        return done;
     }
 
     // ---------------------------------------------------------------- the hall
@@ -622,10 +752,22 @@ export default class extends Controller {
             onLost: () => this.lost(),
             onStatus: (status) => {
                 this.sound?.setLink(status);
-                this.connectionTarget.textContent = this.t(status) === status ? '' : this.t(status);
+                this.linkStatus = status;
+                this.renderLink();
             },
         });
         this.link.connect();
+    }
+
+    /**
+     * Beside the sign, only what is not yet or no longer so: a good connection needs no words - but in the video is not
+     * live yet: "Connecting…" stays until the sign says "Live", never a moment with no word of what is going on
+     */
+    renderLink() {
+        // While the browser asks the host for the camera nothing connects: the sign says what is waited for
+        const asking = Number.isFinite(this.askingAt) && Date.now() - this.askingAt >= ASKING_SAYS_MS;
+        const status = (this.linkStatus === null || this.linkStatus === 'connected') && this.goingLive && !asking ? 'connecting' : this.linkStatus;
+        write(this.connectionTarget, status === null || status === 'connected' || this.t(status) === status ? '' : this.t(status));
     }
 
     async joined(session) {
@@ -645,6 +787,8 @@ export default class extends Controller {
         }
 
         await this.publisher.publish();
+        this.inRoom = this.session === session;
+        this.wasInRoom ||= this.inRoom;
         this.syncMicrophone();
         // Published again after a drop: the other pages hear of it now, not with the next beat
         this.beat();
@@ -657,6 +801,8 @@ export default class extends Controller {
         this.previewTiles.clear();
         this.offs.splice(0).forEach((off) => off());
         this.publisher.lost();
+        this.space.release();
+        this.inRoom = false;
         this.session = null;
         this.list = [];
         this.render();
@@ -683,10 +829,82 @@ export default class extends Controller {
     }
 
     /**
-     * The big button: "Start camera and microphone", or "Go back on air" after a reload (stage_memory.js comeBack():
-     * the camera as it was, the microphone muted as it was - unknown = muted)
+     * "Go live" - with the camera, or without it as this host chose last time in this browser -, or "Go live again" after a
+     * reload (stage_memory.js comeBack(): the camera as it was, the microphone muted as it was - unknown = muted)
      */
     async start() {
+        await this.goLive(this.wantsCamera());
+    }
+
+    /** The quiet button beside it: "Without camera", or "With camera" for who chose without */
+    async startOther() {
+        const camera = !this.wantsCamera();
+
+        if (await this.goLive(camera)) {
+            try {
+                if (camera) {
+                    deviceStorage()?.removeItem(CAMERA_KEY);
+                } else {
+                    deviceStorage()?.setItem(CAMERA_KEY, 'off');
+                }
+            } catch (e) {
+                // Asked anew next time
+            }
+
+            this.render();
+        }
+    }
+
+    wantsCamera() {
+        try {
+            return deviceStorage()?.getItem(CAMERA_KEY) !== 'off';
+        } catch (e) {
+            return true;
+        }
+    }
+
+    /**
+     * One tap, one start: on a slow connection the page may not have its first answer yet - the tap is seen at once
+     * ("Connecting…", no button left to press), and a second one starts nothing beside it
+     *
+     * @returns {Promise<boolean>} whether the microphone (and the camera) started
+     */
+    async goLive(camera) {
+        if (this.starting) {
+            return false;
+        }
+
+        // This tap is the one the browser waits for before it plays the other hosts: no "Tap to hear" beside a live host
+        this.sound?.startAudio();
+        this.starting = true;
+        this.goingLive = true;
+        this.renderStarting();
+
+        try {
+            return await this.startLive(camera);
+        } finally {
+            this.starting = false;
+            this.renderStarting();
+        }
+    }
+
+    renderStarting() {
+        this.startTarget.disabled = this.starting;
+        this.startOtherTarget.disabled = this.starting;
+
+        if (!this.starting && !this.isOnAir()) {
+            this.goingLive = false;
+        }
+
+        this.renderLink();
+    }
+
+    async startLive(camera) {
+        // Tapped before the page's first answer: that one is waited for, never a second tap
+        if (this.state === null) {
+            await this.read();
+        }
+
         this.guard.rearm();
 
         // Back from a long while away (or a refused try): this tap takes camera and microphone again
@@ -695,7 +913,13 @@ export default class extends Controller {
             await this.awayWatch.tap();
             this.render();
 
-            return;
+            return true;
+        }
+
+        if (this.leftStage) {
+            await this.rejoin(camera);
+
+            return this.isOnAir();
         }
 
         const back = this.comeBackNow();
@@ -705,20 +929,17 @@ export default class extends Controller {
             this.hidden = back.hidden;
             await this.startMedia({ camera: back.camera, join: false });
 
-            return;
+            return this.isOnAir();
         }
 
-        // Nobody on the stage yet: this host goes on it; another host on it: "Join as co-host" - beside them (venue-parts.md
-        // §3 "As built: two hosts"). Hiding stays one tap on the bar
-        await this.startMedia({ camera: true, join: true });
+        // Nobody on the stage yet: this host goes on it; another host on it: beside them (venue-parts.md §3 "As built: two
+        // hosts"). Hiding stays one tap on the bar
+        await this.startMedia({ camera, join: true });
+
+        return this.isOnAir();
     }
 
-    /** Another host is on the stage and this one is not (yet): Start is "Join as co-host" / "Join the hosts" (stage_start.js) */
-    joinsAsCoHost() {
-        return othersOnAir(this.state) > 0;
-    }
-
-    /** What "Go back on air" brings back now - null: nothing to come back to, or the host has their camera already */
+    /** What "Go live again" brings back now - null: nothing to come back to, or the host has their camera already */
     comeBackNow() {
         if (this.isOnAir() || this.leftStage || this.state === null) {
             return null;
@@ -736,21 +957,33 @@ export default class extends Controller {
         }
 
         await this.publisher.hold(this.hidden);
-        const started = await this.publisher.start({ muted: this.micShouldBeMuted(), camera });
+        // The browser may ask the host now: the sign says so once it takes longer than a known device needs
+        this.askingAt = Date.now();
+        const asking = setTimeout(() => this.renderSign(), ASKING_SAYS_MS);
+        let started;
+
+        try {
+            started = await this.publisher.start({ muted: this.micShouldBeMuted(), camera });
+        } finally {
+            clearTimeout(asking);
+            this.askingAt = null;
+        }
 
         if (!started.ok) {
             this.showError(`error_${started.error}`);
         } else {
             this.showError(null);
             this.memory = null;
+            this.goingLive = !this.hidden;
             this.syncMicrophone();
             this.joinedWithSound();
             // Names are there once the microphone is allowed: the speaker's for the echo hint
             this.readOutputLabel();
             this.beat();
-            // The first camera: on the stage at once when nobody is on it; "Rejoin": back on it
-            if (join && this.state?.me?.onAir !== true) {
-                await this.actOnce('join');
+            // Joining the stage is going live
+            if (join && this.state?.me?.onAir !== true && !(await this.actOnce('join'))) {
+                // Refused: the page says why, nothing is on its way any more
+                this.goingLive = false;
             }
         }
 
@@ -788,17 +1021,38 @@ export default class extends Controller {
     }
 
     micShouldBeMuted() {
-        return this.selfMuted === true || this.hidden === true || this.state?.live !== true || this.state?.me?.onAir !== true;
+        return this.isMuted() || this.hidden === true || this.state?.live !== true || this.state?.me?.onAir !== true;
     }
 
     syncMicrophone() {
         this.publisher.setMuted(this.micShouldBeMuted());
     }
 
+    /** The host's own mute - not while they hold Space */
+    isMuted() {
+        return this.selfMuted === true && !this.spaceOpen;
+    }
+
     toggleMute() {
-        this.selfMuted = !(this.selfMuted === true);
+        this.sound?.startAudio();
+        this.setMuted(!(this.selfMuted === true));
+    }
+
+    setMuted(muted) {
+        this.selfMuted = muted;
         this.syncMicrophone();
         this.render();
+        // The control room hears of it now, not with the next beat
+        this.beat();
+    }
+
+    /** Space held: the microphone open until it goes up */
+    holdOpen(open) {
+        this.spaceOpen = open;
+        this.syncMicrophone();
+        this.render();
+        window.clearTimeout(this.holdBeat);
+        this.holdBeat = window.setTimeout(() => this.beat(), BEAT_AFTER_HOLD_MS);
     }
 
     async toggleCamera() {
@@ -855,23 +1109,6 @@ export default class extends Controller {
     }
 
     // ---------------------------------------------------------------- the stage's buttons
-
-    // The Broadcast's scenes, Go live and Off air: stage_scenes_host.js (the Stage has none of them)
-    scene(event) {
-        sceneAct(this, event);
-    }
-
-    suggestedScene(event) {
-        suggestedSceneAct(this, event);
-    }
-
-    goLive() {
-        goLiveAct(this);
-    }
-
-    offAir() {
-        offAirAct(this);
-    }
 
     /** The Stage's way back from a slide to the call */
     slideOff() {
@@ -973,11 +1210,6 @@ export default class extends Controller {
             return;
         }
 
-        // A guest alone on the stage is on air too (StageOnAir::forStage()): "Hosts on air" only while a host is in the call -
-        // the preview's `cameras` (a host listed whose page went away is not)
-        const hostsInCall = (state.stage?.cameras ?? []).length > 0;
-        this.liveBadgeTarget.textContent = this.t(state.live ? (hostsInCall ? 'on_air_badge' : 'people_on_air_badge') : 'off_air_badge');
-        this.liveBadgeTarget.classList.toggle('is-live', state.live === true);
         // Back / Next step through the slides - nothing to step through without one
         const hasSlides = (state.slides ?? []).length > 0;
         this.backTarget.hidden = !hasSlides;
@@ -988,22 +1220,7 @@ export default class extends Controller {
             this.slideOffTarget.hidden = !slideOffShown(state);
         }
 
-        const suggesting = renderScenes(this, state);
-
-        // One solid button: the next step - the own camera and microphone, then Go live, then the suggested scene. The
-        // Stage has no Go live (joining is going on air): its next step after the camera is none
         const started = this.isOnAir();
-        const step = nextStep({
-            cameraStarted: !this.videoValue || !this.hasStartTarget || started || this.leftStage,
-            live: state.live === true || !this.hasGoLiveTarget,
-            suggesting,
-        });
-        const solid = { start: this.hasStartTarget ? this.startTarget : null, goLive: this.hasGoLiveTarget ? this.goLiveTarget : null, suggest: this.hasSuggestTarget ? this.suggestTarget : null };
-
-        for (const [name, button] of Object.entries(solid)) {
-            button?.classList.toggle('btn-primary', name === step);
-            button?.classList.toggle('btn-outline-primary', name !== step);
-        }
 
         if (this.videoValue && this.hasStartTarget) {
             this.renderBar(state, started);
@@ -1030,7 +1247,8 @@ export default class extends Controller {
         }
 
         const guests = Array.isArray(this.state?.guests) ? this.state.guests : [];
-        const key = JSON.stringify(guests.map((guest) => [guest.inviteId, guest.onStage, guest.muted === true, guest.name]));
+        const late = (guest) => invitedLongAgo(guest.expiresAtMs, this.state?.serverNowMs);
+        const key = JSON.stringify(guests.map((guest) => [guest.inviteId, guest.onStage, guest.muted === true, guest.name, late(guest)]));
 
         if (key === this.guestsKey) {
             return;
@@ -1047,7 +1265,7 @@ export default class extends Controller {
             const status = document.createElement('span');
             status.className = 'small text-body-secondary';
             // Their own microphone off: still on the stage, nobody hears them (StageGuests)
-            status.textContent = this.t(guest.onStage ? (guest.muted === true ? 'guest_on_stage_muted' : 'guest_on_stage') : 'guest_waiting');
+            status.textContent = this.t(guest.onStage ? (guest.muted === true ? 'guest_on_stage_muted' : 'guest_on_stage') : (late(guest) ? 'guest_late' : 'guest_waiting'));
             const thank = document.createElement('button');
             thank.type = 'button';
             thank.className = 'btn btn-sm btn-outline-secondary ms-auto';
@@ -1060,34 +1278,34 @@ export default class extends Controller {
     }
 
     /**
-     * The host's own part: the big Start / "Go back on air", the call bar once started, "You left the stage · Rejoin"
-     * after Leave. Every button keeps its place and size whatever its state (no jump when toggling)
+     * The host's own part: "Go live" / "Go live again" with the line under it, the call bar once started. Every button keeps its place and size whatever its state (no jump when toggling)
      */
     renderBar(state, started) {
         // Away for long (or refused): the same one button, inside whose tap camera and microphone come back
         const tapBack = this.awayWatch.needsTap;
         const back = tapBack ? { known: true, muted: this.selfMuted === true } : this.comeBackNow();
-        this.startTarget.hidden = (started && !tapBack) || this.leftStage;
+        this.startTarget.hidden = started && !tapBack;
         const others = othersOnAir(state);
-        this.startTarget.textContent = this.t(startWord({ back, others }));
-        this.startTarget.classList.toggle('btn-lg', back !== null);
+        this.startTarget.textContent = this.t(startWord({ back }));
+        const camera = this.wantsCamera();
+        this.startOtherTarget.hidden = this.startTarget.hidden || back !== null;
+        this.startOtherTarget.textContent = this.t(camera ? 'without_camera' : 'with_camera');
 
         const listed = state.me?.onAir === true && !this.hidden;
-        const micOff = this.selfMuted === true;
+        const micOff = this.isMuted();
         const cameraOff = !this.publisher.cameraIsOn();
-        // Before "Go back on air": what comes back; on air with the camera off: what the others see instead
-        const line = startLine({ back, tapBack, started, away: this.awayWatch.away, cameraOff, leftStage: this.leftStage, others });
+        // Before "Go live again": what comes back; on air with the camera off: what the others see instead
+        const line = startLine({ back, tapBack, started, away: this.awayWatch.away, cameraOff, withoutCamera: !camera, leftStage: this.leftStage, others });
         this.startLineTarget.hidden = line === null;
         this.startLineTarget.textContent = line === null ? '' : this.t(line);
-        this.leftBoxTarget.hidden = !this.leftStage;
         this.barTarget.hidden = !started;
-        // The Stage: "Everyone … sees and hears you once you join" only until the host is in
+        // "Everyone … sees and hears you once you are live" only until the host is
         if (this.hasPublicLineTarget) {
-            this.publicLineTarget.hidden = started;
+            this.publicLineTarget.hidden = started || back !== null;
         }
         this.drawBarButton(this.muteTarget, { off: micOff, label: micOff ? 'unmute' : 'mute', tip: micOff ? 'tip_unmute' : 'tip_mute', key: 'D' });
         this.drawBarButton(this.cameraTarget, { off: cameraOff, label: cameraOff ? 'camera_on' : 'camera_off', tip: cameraOff ? 'tip_camera_on' : 'tip_camera_off', key: 'E' });
-        // Hide me / Show me; before the host was ever on the stage it is "Join the stage"
+        // Hide me / Show me; before the host was ever on the stage it is "Go live"
         this.drawBarButton(this.hideTarget, { off: !listed, label: listed ? 'hide' : (this.hidden ? 'show' : 'join'), tip: listed ? 'tip_hide' : (this.hidden ? 'tip_show' : 'tip_join') });
         this.drawBarButton(this.leaveTarget, { off: false, label: 'leave', tip: 'tip_leave' });
 
@@ -1110,18 +1328,163 @@ export default class extends Controller {
             this.selfVideoTarget.srcObject = track === null ? null : new MediaStream([track]);
         }
 
-        this.selfVideoTarget.hidden = track === null;
+        this.selfBoxTarget.hidden = track === null;
         // The host's own preview as in a mirror (Meet, FaceTime) - never a back camera, and never what the others see
         // (the stage preview and every watcher get the camera as it is)
         this.selfVideoTarget.classList.toggle('is-mirrored', track !== null && facingOfTrack(track) !== 'environment');
+        this.renderSign();
         this.renderQuality();
         this.devices?.refresh();
         this.renderEcho(started);
 
         // Every change of the host's own buttons: a reload brings it back (stage_memory.js)
         // (not while away: the platform's hold on the camera is no choice of the host)
-        if (started && !this.awayWatch.away) {
-            remember(undefined, { day: this.dayValue, camera: this.publisher.cameraIsOn(), muted: micOff, hidden: this.hidden }, Date.now());
+        if (started && !this.awayWatch.away && !this.awayWatch.cameraGone) {
+            remember(undefined, { day: this.dayValue, camera: this.publisher.cameraIsOn(), muted: this.selfMuted === true, hidden: this.hidden }, Date.now());
+        }
+    }
+
+    // ---------------------------------------------------------------- the live sign (live_sign.js)
+
+    signOfPage() {
+        return stageSign({
+            started: this.isOnAir(),
+            listed: this.state?.me?.onAir === true && this.state?.live === true,
+            hidden: this.hidden,
+            away: this.awayWatch.away || this.awayWatch.needsTap,
+            connected: this.inRoom && this.quality !== 'lost',
+            wasConnected: this.wasInRoom,
+            microphone: this.publisher.published('microphone'),
+            muted: this.isMuted(),
+        });
+    }
+
+    /** Drawn with every change and once a second: "Nobody hears you" and "Still live?" come by the clock alone */
+    renderSign() {
+        if (!this.hasSignTarget || this.state === null) {
+            return;
+        }
+
+        const now = Date.now();
+        const sign = this.signOfPage();
+
+        if (sign !== this.signNow) {
+            if (this.signNow === 'off') {
+                this.voice.start();
+            }
+
+            this.signNow = sign;
+        }
+
+        // Live, or not on the way there any more (hidden, stopped, the devices gone, away)
+        if (sign !== 'off' || (!this.isOnAir() && !this.starting) || this.hidden || this.awayWatch.away || this.awayWatch.needsTap) {
+            this.goingLive = false;
+        }
+
+        this.renderLink();
+        const held = this.spaceOpen && sign === 'live';
+        const mayNotHear = Number.isInteger(this.state.mayNotHear) ? this.state.mayNotHear : 0;
+        const line = held ? null : signLine({ sign, askingForMs: Number.isFinite(this.askingAt) ? now - this.askingAt : 0, voice: this.voice.state(), mayNotHear });
+        this.keepWidth(held);
+        this.signTarget.dataset.sign = sign;
+        write(this.signWordTarget, this.t(`sign_${sign}`));
+        write(this.signLineTarget, line === null || line === 'may_not_hear' ? '' : this.t(`sign_${line}`));
+
+        if (this.hasHearingTarget) {
+            this.hearingTarget.hidden = line !== 'may_not_hear';
+
+            if (line === 'may_not_hear') {
+                write(this.hearingCountTarget, this.tc('sign_may_not_hear', mayNotHear));
+            }
+        }
+
+        // The same menu as the bar's ▾ beside Mute
+        this.chooseMicTarget.hidden = line !== 'nothing_heard' || this.barTarget.hidden;
+        // The key's button stays where it is, without its colour while the key is down
+        this.unmuteTarget.hidden = sign !== 'muted' && !held;
+        this.unmuteTarget.classList.toggle('btn-primary', !held);
+        this.unmuteTarget.classList.toggle('btn-outline-secondary', held);
+
+        if (this.hasHoldSpaceTarget) {
+            // Held: the hint is followed, so its place says what the key does now
+            this.holdSpaceTarget.hidden = this.unmuteTarget.hidden;
+            write(this.holdSpaceTarget, this.t(held ? 'sign_while_you_hold' : 'sign_hold_space'));
+        }
+
+        const gone = sign === 'lost' || (this.isOnAir() && this.awayWatch.away);
+        this.selfBoxTarget.classList.toggle('is-gone', gone);
+        this.previewBoxTarget.classList.toggle('is-gone', gone);
+
+        if (this.hasStillTarget) {
+            if (this.previewTarget.querySelector('.is-speaking') !== null) {
+                this.othersTalkedAt = now;
+            }
+
+            const othersTalk = this.othersTalkedAt !== null && now - this.othersTalkedAt < OTHERS_TALK_MS;
+            const asks = sign === 'live' && !held && !othersTalk && this.voice.asks();
+
+            if (this.stillTarget.hidden === asks) {
+                this.stillTarget.hidden = !asks;
+            }
+        }
+    }
+
+    /** While Space is held "Live" takes the place "Live, but muted" had: the button beside it must not jump with every press */
+    keepWidth(held) {
+        const say = this.signWordTarget.parentElement;
+
+        if (!held) {
+            say.style.minWidth = '';
+        } else if (say.style.minWidth === '') {
+            say.style.minWidth = `${say.getBoundingClientRect().width}px`;
+        }
+    }
+
+    /** Every level the microphone's meter really measured (call_devices_ui.js) */
+    heardLevel(level) {
+        if (this.signNow !== 'live') {
+            this.voice.rest();
+
+            return;
+        }
+
+        const before = this.voice.state();
+        const heardBefore = this.voice.heard;
+        this.voice.feed(level);
+
+        if (this.voice.heard && !heardBefore) {
+            rememberHeard(this.dayValue);
+        }
+
+        if (this.voice.state() !== before) {
+            this.renderSign();
+        }
+    }
+
+    /** "Choose a microphone" in the hint "We can't hear you yet": opens the call bar's own menu */
+    chooseMicrophone() {
+        this.micDevicesTarget.click();
+    }
+
+    /** "Stay live": not asked again for ten minutes */
+    stayLive() {
+        this.voice.stay();
+        this.renderSign();
+    }
+
+    /** The control room's "Go live" / "Unmute" brought this tab to the front: its button has the focus, a key is enough */
+    broughtUp() {
+        const button = [this.unmuteTarget, this.startTarget].find((one) => !one.hidden && one.closest('[hidden]') === null);
+
+        if (button === undefined) {
+            return;
+        }
+
+        focusUntilHeld(button);
+
+        if (button === this.unmuteTarget) {
+            this.space.arm(button);
+            button.addEventListener('blur', () => this.space.disarm(), { once: true });
         }
     }
 
@@ -1254,7 +1617,7 @@ export default class extends Controller {
         // A guest on the Stage: the call as the phones draw it - every tile inside the box, named (stage_call.js, §12.3)
         const layout = callView(drawn) ?? drawn;
         this.previewLineTarget.textContent = !layout.show
-            ? this.t(state.live || !this.hasGoLiveTarget ? 'preview_empty' : 'preview_off_air')
+            ? this.t('preview_empty')
             : (state.stage?.fallback === true ? this.t('fallback') : (layout.line !== null ? this.t('video_down')
                 // Several rounds a day: the preview names the one it shows, a phone shows the one of its own link
                 : ((state.stage?.scene === 'results' || isLive) && typeof state.results?.round === 'string' ? this.t('results_own_round') : '')));

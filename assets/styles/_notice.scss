@@ -328,9 +328,10 @@
     }
 }
 
-// The first thing in a window, right under its head
+// The first thing in a window, right under its head, and in the card of a first message that was refused
 .modal-body > .notice.is-inside:first-child,
-.modal-body > :first-child > .notice.is-inside:first-child {
+.modal-body > :first-child > .notice.is-inside:first-child,
+.first-message > :first-child > .notice.is-inside:first-child {
     margin-top: 0;
 }
 

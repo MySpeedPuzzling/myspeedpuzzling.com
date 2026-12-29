@@ -71,11 +71,9 @@ export default class extends Controller {
             } : {}),
         });
 
-        // Quick-add's brand like the add form's: real matches first, "Add as a new brand" last. The same for a person: a
-        // name typed above the real player of that name was the easy tap that lent to nobody we know
-        if (brand || person) {
-            realMatchesFirst(this.tomSelect);
-        }
+        // Quick-add's brand like the add form's: real matches first, "Add as a new brand" last. The same for a person (a
+        // name typed above the real player of that name was the easy tap that lent to nobody we know) and a collection
+        realMatchesFirst(this.tomSelect);
 
         // Tom Select updates the underlying select silently; the on(change) model modifier needs a real event
         this.tomSelect.on('change', () => {

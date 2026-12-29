@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Message\DeleteObsoletePuzzleImage;
+use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 use SpeedPuzzling\Web\Value\PuzzleHideMode;
@@ -47,6 +48,7 @@ readonly final class SecretPuzzleHides
         private PuzzleImageNamer $puzzleImageNamer,
         private MessageBusInterface $messageBus,
         private LoggerInterface $logger,
+        private PuzzleChangeRequestRepository $puzzleChangeRequestRepository,
     ) {
     }
 
@@ -165,7 +167,8 @@ readonly final class SecretPuzzleHides
      * A puzzle that became secret on the whole site keeps no guessable picture name (brand-name-pieces-id): with "hide
      * image only" its name and id are public, so the old name would show the box. The object is copied to a random
      * name now; the old one is deleted only after the commit (DeleteObsoletePuzzleImage) - a rollback never leaves the
-     * puzzle pointing at a deleted file. Old thumbnails may live on in the image caches (docs: purge them).
+     * puzzle pointing at a deleted file. The change requests that name the old one follow to the new name with it, or
+     * they would keep the old file (GetStoredFileReferences). Old thumbnails may live on in the image caches (docs: purge them).
      *
      * @return null|array{from: string, to: string}
      */
@@ -202,6 +205,11 @@ readonly final class SecretPuzzleHides
         }
 
         $puzzle->moveImageTo($newPath);
+
+        foreach ($this->puzzleChangeRequestRepository->findNamingImage($oldPath) as $changeRequest) {
+            $changeRequest->puzzleImageMoved($oldPath, $newPath);
+        }
+
         $this->messageBus->dispatch(
             new DeleteObsoletePuzzleImage($puzzle->id->toString(), $oldPath),
             [new DispatchAfterCurrentBusStamp()],

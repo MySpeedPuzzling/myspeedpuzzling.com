@@ -61,6 +61,7 @@ final class FoldGuardTest extends TestCase
         'membership/_benefits.html.twig' => [1, self::ROW],
         'my_data/_columns.html.twig' => [1, self::MENU],
         'onboarding/finish_profile.html.twig' => [1, self::FORM],
+        'online_stage/page.html.twig' => [1, 'part of the live sign: the number of people who may not hear the host opens beside it'],
         'organizer/_delete.html.twig' => [1, self::FORM],
         'organizer/_edit_summary.html.twig' => [1, self::FORM],
         'organizer/_menu.html.twig' => [1, self::MENU],

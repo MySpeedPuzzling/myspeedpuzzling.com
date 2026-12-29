@@ -384,8 +384,8 @@ crumbs lead up to the event's Online timing, "Back to …" shows only with `?ret
   time format and zone name and "146 of 150 phones reporting back have the start" and who not yet, while it runs
   "Review · 4" (outline; finished and not confirmed) and "End now" apart (red outline, asks in the page), once ended
   **Publish results** (solid, to the Results desk; "Results desk" once published) with Review an outline while no finish
-  waits for a review, else **Review · N** (solid) - `endedLeadsTo()`; with live video "Hold to talk" turns outline then
-  (red outline, the same button - only the next step is solid, demo rehearsal 2026-12-21). "Reveal <puzzle> at GO" is the
+  waits for a review, else **Review · N** (solid) - `endedLeadsTo()`; with live video the way to
+  the Stage ("Go live") is an outline always (venue-parts.md §3 "As built: one live sign"). "Reveal <puzzle> at GO" is the
   start row's first part, directly left of Start in 10 s (amber "Test run" while unticked; away while a start is
   scheduled, back unticked and usable after a cancel). Quiet ways under it: Messages (jumps to the box,
   which stands below the people), Stopwatch screen, Personal links

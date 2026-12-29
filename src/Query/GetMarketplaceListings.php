@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Results\MarketplaceListingsCount;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Services\PuzzleTextSearch;
+use SpeedPuzzling\Web\Services\SecretPuzzlesOnLists;
 use SpeedPuzzling\Web\Value\ListingType;
 use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Value\PuzzleCondition;
@@ -132,6 +133,7 @@ JOIN player pl ON ssli.player_id = pl.id';
         private Connection $database,
         private ClockInterface $clock,
         private HiddenPlayers $hiddenPlayers,
+        private SecretPuzzlesOnLists $secretPuzzlesOnLists,
         private PrivateProfileAccess $privateProfileAccess,
         private GetMarketplaceEvents $getMarketplaceEvents,
     ) {
@@ -438,6 +440,8 @@ SQL;
      */
     public function getManufacturersWithActiveListings(): array
     {
+        $shown = $this->secretPuzzlesOnLists->sqlOffer('ssli');
+
         $query = <<<SQL
 SELECT
     m.id AS manufacturer_id,
@@ -446,7 +450,7 @@ SELECT
 FROM sell_swap_list_item ssli
 JOIN puzzle p ON ssli.puzzle_id = p.id
 JOIN manufacturer m ON p.manufacturer_id = m.id
-WHERE ssli.published_on_marketplace = true
+WHERE ssli.published_on_marketplace = true{$shown}
 GROUP BY m.id, m.name
 HAVING COUNT(*) > 0
 ORDER BY listing_count DESC, m.name ASC
@@ -519,7 +523,7 @@ SQL;
     ): array {
         [$difficultyJoin, $difficultyCondition, $ratedTiers] = self::difficultyFilter($difficultyTiers);
 
-        $conditions = $this->hiddenPlayers->sqlExclude('pl.id') . $difficultyCondition;
+        $conditions = $this->hiddenPlayers->sqlExclude('pl.id') . $this->secretPuzzlesOnLists->sqlOffer('ssli') . $difficultyCondition;
         $params = [];
         $types = [];
 

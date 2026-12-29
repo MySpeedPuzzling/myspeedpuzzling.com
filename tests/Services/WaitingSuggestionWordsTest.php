@@ -40,16 +40,27 @@ final class WaitingSuggestionWordsTest extends KernelTestCase
         yield 'one for one' => ['19432-A instead of 19432', $code, ['19432-A'], ['19432']];
         yield 'one for one, a barcode' => ['4005555011897 instead of 4005556147090', PuzzleProposalField::Ean, ['4005555011897'], ['4005556147090']];
         yield 'only comes' => ['19432-A', $code, ['19432-A'], []];
-        yield 'only goes' => ['without 19432', $code, [], ['19432']];
-        yield 'two come, one goes' => ['19432-A, 19432-B, without 19432', $code, ['19432-A', '19432-B'], ['19432']];
-        yield 'one comes, two go' => ['19432-A, without 19432, without 19433', $code, ['19432-A'], ['19432', '19433']];
+        yield 'only goes' => ['remove 19432', $code, [], ['19432']];
+        yield 'two come, one goes' => ['19432-A, 19432-B, remove 19432', $code, ['19432-A', '19432-B'], ['19432']];
+        yield 'one comes, two go' => ['19432-A, remove 19432, remove 19433', $code, ['19432-A'], ['19432', '19433']];
         // A Polish name does not replace the German one
-        yield 'names' => ['Zima (Polish), without Winter (German)', PuzzleProposalField::AlternativeNames, [new PuzzleName('Zima', 'pl')], [new PuzzleName('Winter', 'de')]];
+        yield 'names' => ['Zima (Polish), remove Winter (German)', PuzzleProposalField::AlternativeNames, [new PuzzleName('Zima', 'pl')], [new PuzzleName('Winter', 'de')]];
         yield 'the title' => ['Winter Harbour (main title)', PuzzleProposalField::Name, ['Winter Harbour'], []];
-        yield 'its language' => ['language of the main title: German', PuzzleProposalField::NameLanguage, ['de'], []];
+        yield 'its language' => ['German (language of the main title)', PuzzleProposalField::NameLanguage, ['de'], []];
 
-        foreach (['cs' => 'B místo A', 'de' => 'B statt A', 'es' => 'B en lugar de A', 'fr' => 'B au lieu de A', 'ja' => 'Aの代わりにB'] as $locale => $words) {
-            yield 'one for one, ' . $locale => [$words, $code, ['B'], ['A'], $locale];
+        // One comes and one goes, one only goes, and several at once: what goes is told from what comes in every language
+        foreach (
+            [
+            'cs' => ['B místo A', 'odebrat A', 'B, C, odebrat A'],
+            'de' => ['B statt A', 'Entfernen von A', 'B, C, Entfernen von A'],
+            'es' => ['B en lugar de A', 'quitar A', 'B, C, quitar A'],
+            'fr' => ['B au lieu de A', 'supprimer A', 'B, C, supprimer A'],
+            'ja' => ['Aの代わりにB', 'A（削除）', 'B, C, A（削除）'],
+            ] as $locale => [$changed, $removed, $several]
+        ) {
+            yield 'one for one, ' . $locale => [$changed, $code, ['B'], ['A'], $locale];
+            yield 'only goes, ' . $locale => [$removed, $code, [], ['A'], $locale];
+            yield 'several, ' . $locale => [$several, $code, ['B', 'C'], ['A'], $locale];
         }
     }
 }

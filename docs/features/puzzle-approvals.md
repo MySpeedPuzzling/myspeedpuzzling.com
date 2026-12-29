@@ -138,7 +138,8 @@ proposable field is a new case there + a line in `PuzzleProposalChanges`).
 - **Every field of "Suggest a change" stays open.** Under it stands what waits (`GetPendingPuzzleProposals::locks()` →
   `PendingProposalLocks::$waiting` → `WaitingSuggestionWords`, `puzzle-report/_waiting_values.html.twig`): "Waiting for
   review: 1500", never who; of codes and names only what comes and what goes, in words, never a minus: "19432-A instead of
-  19432" when one code goes and one comes, else what comes and then "without 19432" for each that goes; a photo only as "a new photo" - nobody approved it yet. Two lines at most until "Show more".
+  19432" when one code goes and one comes, else what comes and then "remove 19432" for each that goes; a photo only as
+  "a new photo" - nobody approved it yet. Two lines at most until "Show more".
 - **The same value is not filed twice** (`PuzzleProposalChanges::alreadyWaiting()`, in the handler under the puzzle's
   lock): codes and names count as the same when each of them comes or goes in some waiting request, a photo never is.
   Nothing else suggested: `SuggestionWaitsAlready`, the form comes back (422) with what was typed and a thank-you. Partly:
@@ -154,7 +155,9 @@ proposable field is a new case there + a line in `PuzzleProposalChanges`).
   phone (`OtherProposal::besides()`, `admin/_other_proposal.html.twig`; "The same player also suggests" when it is one
   person): codes as "+ code" / "- code" in both, so they compare; pictures small beside each other, a tap opens them big.
   A card of the picture queue says when another picture waits for the puzzle. When one went in, the next one's rejection
-  has "Thank you - another suggestion for this went in." ready.
+  has "Thank you - another suggestion for this went in." ready (`RejectPuzzleChangeRequest::ANOTHER_WENT_IN`). With exactly that
+  reason the bell and the push say "Another suggestion was used this time. Thank you!", grey, not "rejected"
+  (`PlayerNotification::lostToAnotherSuggestion()`); a reason the moderator changed stays a rejection with that reason.
 - **The internal API keeps one at a time per field** (`PendingProposalLocks::heldForAutomationAmong()`): `409
   pending_proposal` with the refused `fields`, never for the names - an automated caller comes again.
 - **A duplicate report and a suggestion never wait for each other** (since 2026-12; a player could not add a name because
@@ -479,7 +482,12 @@ record writer); the history comes back with a flash.
 kept a copy (`originalArchivePath`, image pipeline approvals), else from the old object itself, to a **new file name**
 (`PuzzleImageStorage::useCopyOf()` - never a name written before: the image caches key on it, and the new fingerprint
 makes the image analyses run again). Nothing is deleted: the object it was copied from, the replaced picture and the
-archive copy all stay. Saved through `PuzzleRecordUpdater` as a moderator's direct edit (`PuzzleImageChoice::Restored`,
+archive copy all stay. **So a clean-up of the storage never deletes a replaced puzzle picture:** the general one
+(`DeleteUnreferencedStoredFiles`) also asks `GetStoredFileReferences::neededByHistoryAmong()` - the decision log, the
+merge snapshots, the archive. The one exception is the guessable old name of a puzzle that became secret
+(`DeleteObsoletePuzzleImage`): it goes although a log names it, and that line can then not be restored.
+
+Saved through `PuzzleRecordUpdater` as a moderator's direct edit (`PuzzleImageChoice::Restored`,
 every other field as the puzzle has it now; only an admin for a secret puzzle), logged as `puzzle_edited` with
 `details.image = restored`, `restoredFromDecisionId` and `restoredFrom` (the stored object copied) - the history shows
 it as **"Picture restored"** (`PuzzleHistoryEntryKind::ImageRestored`), itself restorable, and it counts as a direct

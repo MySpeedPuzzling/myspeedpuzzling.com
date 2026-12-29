@@ -420,7 +420,16 @@ default - most people never heard them and nobody knew why.
   talking" / "Nobody is talking", "?" (= "Can't hear?"; in the lobby the words, under the row) and "Sound off". One state at a
   time, one height: 48 px between the puzzle's row and the clock, kept free also while it is empty. It appears once a host
   was live in this round and then stays. Who talks is the voice's level, not the open microphone; "Nobody is talking" comes
-  after 10 s without a word (`QUIET_AFTER_MS`), so the words do not blink with every breath.
+  after 10 s without a word (`QUIET_AFTER_MS`), so the words do not blink with every breath - and it is a live host who is
+  silent: once nobody is live the row says **"No host is live right now"** at once (after "Ida lost the connection", when that is
+  how they went; without "?" - there is nobody to hear), and a host who left the Stage is never "talking" for ten more seconds.
+- **A host whose page dies** goes off the Stage 30 s after its last sign (`StagePresence::GONE_AFTER_MS`; 25 s after a reload), only
+  that one of several. Nobody is left to signal it, so the answer names the moment (`changesAtMs`) and the pages read again
+  then. Somebody solving and a draft's link outside its team get the last host's end alone (`OnlineStageView::hostsGoneAtMs()`),
+  never another moment of the stage they do not have (`DraftCanaryTest`, `ApiStageControllerTest`).
+- **Whether a page hears the hosts** goes with its heartbeat (`hosts`: `on`, `silenced`, `waiting` for a tap; `HostsVoice.sound()`)
+  - telemetry in the presence, never stored. A silenced page reads nothing of the Stage, so the heartbeat is the one thing that
+  can say it.
 - **"Sound off"** is one tap, for this round, on this device, also after a reload (`msp:compete:hosts-silenced` = the round's
   id); the next round begins with the sound. It silences the hosts, their guests and calls from the control room. The beeps,
   GO, the time's-up alarm and messages stay, and the row says so. **Whether a voice is received and how loud it plays are two
@@ -452,7 +461,7 @@ default - most people never heard them and nobody knew why.
   "Secret puzzle"), and does not move at GO: under the number it stood where Finished appears, so a late tap on "Sound off" would
   have been a finish. The number takes what is left of the first screen, so "Use a second device" begins under it (a host's message lies over the top of the page, above Finished). The puzzle's row is as high with a picture as without one, so its name at GO moves nothing. The same check compares
   every button's place in the countdown with Finished's. After the round the row is there only once
-  a host was live; with the round still to solve offline only while a voice is heard.
+  a host was live; with the round still to solve offline only while a voice is heard, or silenced while a host is live (its "Sound on").
 - Tests: `online-host-voices-harness.mjs` (who hears whom), `online-lounge-panel-harness.mjs` (the reads),
   `online-compete-video-harness.mjs` ("the row …"), `online-compete-page-harness.mjs` (the one tap on the real controller),
   `ApiStageControllerTest`, `BlocklistCanaryTest`, `DraftCanaryTest`.
@@ -1375,7 +1384,70 @@ the live results.
   canaries (`OnlineStageScene::live()`; `testAPuzzleCameraNeverCrossesABlockEitherWay`: the stage's wall, the lounge's
   wall and the strip, both directions).
 
+### As built: one live sign (2026-12-29)
+
+Decided 2026-12-29 (`onlive` a). Before, a host had two microphones: "Hold to talk" with a call bar in the control room and the
+Stage's own. Hosts believed they were live and were not, or were muted and did not know it.
+
+- **One way to talk: the Stage.** The control room has no microphone, no "Hold to talk" and no call bar any more; its page still
+  joins the hall for the cameras (`call: true` = an id of its own beside the Stage page's, nothing is published). A control
+  room opened before the deploy keeps working for one release: the puzzlers' pages still play a call.
+- **One sign in both places** (`live_sign.js`, `.live-sign`): "Not live" (a ring), "Live" (the red dot), "Live, but muted"
+  (a crossed microphone), "No connection". Never "off air" - the studio and the Broadcast keep their words.
+  - **The Stage says what this page sends** (`stageSign()`), never what the server's list says: after a reload the server keeps the
+    host for its grace, and nobody hears them. The page then says "Not live" with "Go live again".
+  - **The control room says the server's word** (`me.sign`: `off`, `live`, `muted`, `away`; `StageHostView`, from the beat's
+    `muted`), empty until the first answer. The top bar's link says the same: "Stage · Live", or "Stage · Muted" (not red) while this host stands there muted; only
+    another host live = "Live". A Stage page of the release before does not send `muted`: plain "Live". A host with two Stage
+    windows: one open microphone is enough for "Live"; a window that was closed does not count while the other one is there.
+- **Beside the sign the one coral button of the Stage**: "Go live", or "Unmute" while live and muted. "Join the stage", "Join as
+  co-host" and "Join the hosts" are all "Go live"; with one other host there the line "Another host is on the stage - you join
+  them there, side by side" stays under it. "Without camera" is small beside it and is remembered in this browser
+  (`msp:stage:camera`) - then the coral button starts without the camera and "With camera" is the small one.
+- **From the tap to "Live" the page says "Connecting to the video…"** (`goingLive`, `renderLink()`), and one tap is one start
+  (`starting`): the button is off from the tap on, also before the page has its first answer - a second tap asked for the camera
+  and joined twice. The microphone opens once the page has read that the stage is live, and the server says so only after the
+  page's first report: that report is followed by a read at once, not by the next poll (up to 5 s for a page the push does not
+  reach).
+- **What the line beside it says** (`signLine()`): "Tap Allow if you are asked" while the browser still waits for the host's answer (1.5 s
+  after "Go live"); "Say something" until the microphone brought a first sound, after 8 s of measured
+  silence "We can't hear you yet. Is the right microphone chosen?" with "Choose a microphone" (the bar's own menu) - a quiet hint, no
+  warning colour: a host may wait for their turn. It goes with the first sound and never comes again in this tab that day; muted "Nobody hears you"; else "6 may not hear you" = pages
+  whose sound waits for a tap (the heartbeat's `hosts: waiting`, `StageHearing`). **On the Stage only the number**, because hosts
+  share that page on a screen; the names stand in the control room, there also who turned the sound off themselves.
+  The number stands beside "Live"; opened, it takes the lines under the button (in the control room under the button's help line).
+- **Hold Space to talk** (`SpaceTalk`, computers): live and muted, the microphone is open while the key is down, also when the
+  window loses the focus in between it closes. A repeat counts once, the page does not scroll. Typing, menus, dialogs and any
+  control reached with the keyboard keep their Space. While it is held the hint beside the button says "Everybody hears you while you
+  hold Space", the button keeps its place and loses its colour. A device without a keyboard (`(hover: none)`) and the apps never read of
+  Space. Exception: "Unmute" focused by the control room's tap - a tap of Space
+  (< 0.3 s) opens for good, a longer hold only while it lasts.
+- **The tap on "Go live", "Mute" or "Unmute" also lets the browser play the other hosts** (`startAudio()` inside the tap): a host who is
+  live hears their co-host without looking for "Tap to hear", which stays for a page that only watches.
+- **A phone held sideways** (up to 420 px high): the Stage's sign with its button is a strip right above the call bar, else the page's
+  head and the clock fill the screen before it. An error ("The browser did not allow …") stands right above it; the bubble "You're muted"
+  is left out there.
+- **"Still live?"** after a minute of an open microphone without a word, with nobody else of the Stage talking: "Mute" /
+  "Stay live" (not asked again for 10 minutes). It never mutes by itself.
+- **One Stage tab** (`stage_tab.js`): the control room's button opens the Stage in a tab with a name and from then on only
+  brings that tab to the front - **never a new address in it**, a live Stage that loads again takes its host off. Found by the
+  handle, else by its name with an empty address; a tab that answers on the browser's channel but cannot be reached is
+  said in words ("The Stage is open in another tab"). Live on another device: "Open the Stage here", no "Unmute" that would unmute
+  nothing. The apps have no tabs: the button opens the Stage in place.
+- **The connection lost**: the host's own picture is dimmed with "Nobody sees you now". **An invitation** unanswered for 30 s of
+  its two minutes says "Has not answered yet". **"Write to everybody"** says how many get it ("Goes to all 20, with a sound"). In
+  the apps a refused microphone names the way in the device's settings.
+- **Privacy**: who plays the hosts' voices is shown to the organisers while the event runs, lives only in the presence and is
+  said in the privacy policy ("Data about the round").
+- **Left out on purpose**: "I hear nothing" (the answer in "Get ready") could tell the hosts too. It needs new data and a sentence
+  in the privacy policy, so it is a decision of its own.
+- Tests: `OnlineLiveSignScriptTest` (the rendered Stage page with its real script: reload, mute, Space, the tab, the control room's
+  sign), `OnlineStageEndpointsTest`, `StagePresenceTest`, `OnlineControlRoomVideoTest`.
+
 ### As built: the host stays on air (2026-12-22)
+
+(The words and the control room's microphone changed on 2026-12-29: "one live sign" above. "Leave" is "Stop live", "Go back on
+air" is "Go live again"; what is said here of the control room's call and its bar is gone.)
 
 Jan: "once I approve the video as host, navigating between pages or clicking for the controls should never stop the
 video" - Google Meet / Zoom reliability; and "a clear control to turn off camera and mute sound, go off air (the
@@ -1456,9 +1528,9 @@ camera and microphone" below), the co-host layout after them ("two hosts" below)
   one big "Go back on air" (a camera needs a tap) that brings back exactly that; without a memory but still listed on air
   (another tab, the app's page process gone) the same button with the microphone **muted** - never open by surprise.
 - **A phone hiding the page** (`host_away.js`; the iOS background research of 2026-12-22): iOS mutes a hidden page's camera
-  (black frames) but Safari keeps sending its microphone; Android releases the camera. Away when hidden **and** the
-  platform stopped the camera (track `muted` / `ended`; on a phone - `mobile_device.js`: `userAgentData.mobile`, else an
-  iPhone / Android phone user agent; never an iPad or a touch laptop - also a host with the camera off): the
+  (black frames) but Safari keeps sending its microphone; Android releases the camera. Away when a **phone**
+  (`mobile_device.js`: `userAgentData.mobile`, else an iPhone / Android phone user agent; never an iPad or a touch laptop)
+  hides the page **and** the platform stopped the camera (track `muted` / `ended`), or the host has the camera off: the
   microphone is **stopped** (the orange dot goes, the phone may let the page sleep), the camera's publication held, and a
   keepalive beat says nothing is on - the stage falls back at once (another host, or "We'll be right back"). A computer
   behind another tab stays on air, as in Meet. Back within `AUTO_BACK_MS` (50 s, under the iPhone's one-minute re-prompt):
@@ -1468,6 +1540,12 @@ camera and microphone" below), the co-host layout after them ("two hosts" below)
   together take one microphone), and what the devices give after the page went is stopped. The control room's call: a phone hiding the page turns
   "Keep talking" off (push-to-talk already lets go on hidden/blur); `beeps.js` / the lounge's analysers resume WebKit's
   `interrupted` like `suspended`.
+- **A tablet hiding the page keeps its microphone** (2026-12-29): the host stands on the Stage and looks at the control room to
+  press GO, and an iPad takes the camera of the hidden page. Only the camera counts as off (`letCameraGo()`, `cameraGone`), the
+  same as for a host whose camera was off before; the beat says it at once. The Stage's sign stays "Live", the control
+  room's too, with "Your camera is off - everybody sees your initials." beside it (`me.camera`; also for a host who went
+  live without the camera). In front again the camera comes back after 2 s, taken anew if the platform still holds it. After
+  50 s only what the platform gave back by itself: else the camera is off and the Camera button opens it, never "Go live again".
 - **The connection, for real** (`connection_quality.js` in `realtimekit_session.js`, replacing the constant `good`):
   RealtimeKit's own `mediaScoreUpdate` (under 5 = poor), `poorConnection`, the socket and the sending transport (down =
   "Reconnecting…"); poor at once, good again only after 10 s without a poor score, asked again by a timer. A small line
@@ -1553,11 +1631,11 @@ call bar (`_call_bar.html.twig`, `control_video.html.twig`) have it, the same mo
   choice stays, so the device is used again once it is back at the next start.
 - **The level on Mic** (`mic_meter.js`): a soft green ring that grows with the voice while the host is heard; it reads
   its own clone of the call's microphone (always enabled, never sent, stopped with the call's track - never a
-  microphone held open by the meter; let go at once when the page hides). **"You're muted - press ⌘D to talk"**
-  (phones: "tap the microphone") above the bar after about 1.5 s of talking into a muted microphone (pauses between
+  microphone held open by the meter; let go at once when the page hides). **"You're muted"**
+  (the way to talk stands in the sign, 2026-12-29) above the bar after about 1.5 s of talking into a muted microphone (pauses between
   words count, gone when unmuted or after 4 s of quiet) - on the stage only for the host's own mute where they would
-  be heard (on air, live, not hidden), never when the stage muted them. **The control room** (decided 2026-12-22): at
-  push-to-talk's rest (no Space held, not latched) never "You're muted" - talking to the room around you is no mistake;
+  be heard (on air, live, not hidden), never when the stage muted them. **The control room** (decided 2026-12-22, gone with its
+  microphone on 2026-12-29): at push-to-talk's rest (no Space held, not latched) never "You're muted" - talking to the room around you is no mistake;
   only **"Hold Space to talk"**, once a page, when another host on the call spoke in the last 10 s (they may be
   answering; `hintKind()`, not on a phone - the Hold button is in sight). After the host shut the latch themselves (⌘D,
   Mic, "Stop talking"; never the pocket rule's latch) Meet's hint applies until they are on air again.
@@ -1584,6 +1662,8 @@ call bar (`_call_bar.html.twig`, `control_video.html.twig`) have it, the same mo
   a phone does not report its `facingMode`; the speech threshold (0.12) was tried with a synthetic tone only.
 
 ### As built: two hosts (2026-12-22)
+
+(Since 2026-12-29 the button says "Go live" also beside other hosts, §3 "As built: one live sign".)
 
 Jan: "i will eventually want co-host so we will be 2 (usually comentator + host)". Two organisers, two computers.
 
@@ -1889,11 +1969,14 @@ Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §1
 
 ### As built: the start on the Stage (2026-12-29, branch `online-stage-start`)
 
-A host on air with one tablet does not leave the Stage page to start the round: a hidden page loses its camera, and with it
-the microphone (`host_away.js`). `online_stage/_clock.html.twig` stands over the call: the round's clock, its state, how many
+A host on air with one tablet does not leave the Stage page to start the round: a hidden page loses its camera (on a phone the
+microphone too, `host_away.js`). `online_stage/_clock.html.twig` stands over the call: the round's clock, its state, how many
 phones hold the start, "Start in 10 s" and in its place "Cancel the start", with "Reveal … at GO" and "Test start" where the
 round has puzzles waiting for it.
 
+- **Behind another tab** the clock is right the moment it is seen: drawn in the very task the tab comes to the front (browsers
+  slow a hidden tab's timers down), and a Stage the push does not reach goes on reading while hidden
+  (`readsWhileHidden()`) - it would else show "Not started" over a running round until its first answer.
 - **One start logic**: the control room's own controller (`online_control_controller.js`) without its `grid` target, the same
   routes, the same partials. "Start at", "End now", the people and the review stay in the control room.
 - **Which round** (`LoungeDay::roundToStart()`): the one running (extra time too), else the next to start, else the last.

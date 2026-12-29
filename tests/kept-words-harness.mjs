@@ -219,6 +219,24 @@ facts.otherChat = words();
 await open(chat('ada', 'chat-1'));
 facts.sameChat = words();
 
+// A first message that was refused, the two have a conversation: the words go on in that one. They cannot be sent
+// again, so they stand there without a form and read-only (_first_message_refused_body.html.twig)
+const refusedAt = (text) => `<div class="field"><textarea id="message" readonly data-controller="kept-words" data-kept-words-player-value="ada" data-kept-words-place-value="chat-1" data-kept-words-refused-at-value="first-bob">${text}</textarea></div>`;
+await fresh(chat('ada', 'first-bob'));
+type('Is it complete?');
+await open(refusedAt('Is it complete?'));
+facts.refusedForm = words();
+// As Turbo keeps the page for Back
+const leftPage = window.document.body.innerHTML;
+await open(chat('ada', 'chat-1'));
+facts.goesOnThere = words();
+send(true);
+await open(leftPage);
+await open(chat('ada', 'chat-1'));
+facts.backAfterSending = words();
+await open(chat('ada', 'first-bob'));
+facts.firstPlace = words();
+
 const draft = () => ({ words: words(), page: $('[name="feedback_form[url]"]').value, again: !$('#again').hidden });
 const pick = async () => {
     Object.defineProperty($('input[type=file]'), 'files', { value: [new File(['x'], 'shot.png', { type: 'image/png' })], configurable: true, writable: true });

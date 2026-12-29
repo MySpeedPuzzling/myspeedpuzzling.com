@@ -195,7 +195,7 @@ export default class extends Controller {
                 margin-left: -${INDICATOR_SIZE / 2}px;
                 border-radius: 50%;
                 background: var(--ptr-ground, #e9ecef);
-                box-shadow: 0 1px 6px rgba(0,0,0,.16);
+                box-shadow: 0 0 0 1px var(--ptr-edge, transparent), 0 1px 6px rgba(0,0,0,.16);
                 display: flex;
                 align-items: center;
                 justify-content: center;

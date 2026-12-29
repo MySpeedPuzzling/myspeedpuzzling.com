@@ -18,7 +18,7 @@ const moduleUrl = pathToFileURL(path.join(path.dirname(new URL(import.meta.url).
 const { installNativeWindowPull } = await import(moduleUrl);
 
 const results = JSON.parse(readFileSync(0, 'utf8')).map((scenario) => {
-    const dom = new JSDOM(`<!doctype html><html><body class="${scenario.body ?? ''}">${scenario.html}</body></html>`, { url: 'https://example.test/en/register' });
+    const dom = new JSDOM(`<!doctype html><html class="native-app"><body class="${scenario.body ?? ''}">${scenario.html}</body></html>`, { url: 'https://example.test/en/register' });
     const win = dom.window;
     const doc = win.document;
 
@@ -53,10 +53,11 @@ const results = JSON.parse(readFileSync(0, 'utf8')).map((scenario) => {
         return event.defaultPrevented;
     };
 
-    const landing = send('touchstart', 200, 300);
-    const moves = scenario.moves.map(([x, y]) => send('touchmove', 200 + x, 300 + y));
+    const from = scenario.from ?? 200;
+    const landing = send('touchstart', from, 300);
+    const moves = scenario.moves.map(([x, y]) => send('touchmove', from + x, 300 + y));
 
-    return { landing, moves, lifting: send('touchend', 200, 300), clicked };
+    return { landing, moves, lifting: send('touchend', from, 300), clicked };
 });
 
 process.stdout.write(JSON.stringify(results));

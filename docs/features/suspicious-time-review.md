@@ -442,7 +442,8 @@ reply is e-mailed whatever the notice's `via`: the player asked for it.
   - **Change the puzzle** (when `other_edition`, tracker only) → the edit form's puzzle picker;
   - **The time is correct** → an optional message (≤ 500 characters) → the queue's "Player replied" tab, once per mark;
   - **Leave it as it is** → the time stays marked, the banner stops asking.
-  Plus the moderators' answers of the last 30 days.
+  Plus the moderators' answers of the last 30 days. When only those are left, the section's heading is "Checked by a
+  moderator": nothing waits any more.
 - **E-mail**: a section of the existing "Your results" e-mail (`result_review_contact`, planner, pacing, one-click
   unsubscribe, `result_emails_enabled`). A mark is treated like an automatic removal - told **always and once**, even
   to players who ignored earlier e-mails, because we changed how their data counts.

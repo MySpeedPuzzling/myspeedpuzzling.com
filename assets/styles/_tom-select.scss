@@ -236,7 +236,7 @@
     border-radius: 5px;
     // The cross is drawn, not typed: TomSelect's "⨯" glyph sat off-centre in its box, how far depending on the font that
     // drew it (tester report 2026-12-09, Android) - the text is hidden and the icon centred
-    background: $fill url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23373f50' stroke-linecap='round' stroke-width='2' d='M4 4l8 8M12 4l-8 8'/%3e%3c/svg%3e") center / 10px no-repeat !important;
+    background: $fill escape-svg(url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='none' stroke='#{$ink-old}' stroke-linecap='round' stroke-width='2' d='M4 4l8 8M12 4l-8 8'/></svg>")) center / 10px no-repeat !important;
     font-size: 0;
     color: transparent;
     width: 22px;
@@ -507,18 +507,74 @@
     background: rgba($primary, 0.14);
     color: $ink;
 }
-// The brand and puzzle pickers (`realMatchesFirst`, class `ts-create-last`): the card is the last row and stays in view
+// Every picker that can add something new (`realMatchesFirst`, class `ts-create-last`): the card is the last row and stays in view
 // at the bottom of the list - with a few tall puzzle rows it sat below the 200 px fold and a genuinely new puzzle had to
 // be scrolled for. Opaque (the tint over the list's ground) with a skirt of that ground and a line above, so the rows scroll under it.
+// The skirt lies in the card's own margin: a list that is not longer than its box has nothing over its last row.
 .ts-create-last .ts-dropdown-content > .create.create--new {
     position: sticky;
     bottom: 0;
     z-index: 1;
+    margin-top: calc(0.5rem + 1px);
     background: linear-gradient(rgba($primary, 0.07), rgba($primary, 0.07)), $raised;
     box-shadow: 0 0 0 0.5rem $raised, 0 0 0 calc(0.5rem + 1px) $line;
 }
 .ts-create-last .ts-dropdown-content > .create.create--new.active {
     background: linear-gradient(rgba($primary, 0.14), rgba($primary, 0.14)), $raised;
+}
+// With a mouse, on the website, such a list takes the room under it (`fitToRoom()`, at most 24rem). A touch screen keeps the 200 px
+// beside its keyboard, the apps fit the list themselves; the online events' pages stay as they are until March 2027 (docs/TODO.md)
+@media (hover: hover) and (pointer: fine) {
+    :where(html:not(.native-app) body:not(.links-as-before)) .ts-create-last .ts-dropdown-content {
+        max-height: var(--ts-list-height, 200px);
+    }
+
+    // The picture of a puzzle (PuzzleChoicesBuilder, "max-width: 60px") has its room before it is here: the rows do not grow under the
+    // mouse. Tall and square ones are whole in it, and no row is higher for its picture
+    :where(html:not(.native-app) body:not(.links-as-before)) .ts-create-last .option .icon:has(> img[style*="max-width: 60px"]) {
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 60px;
+        height: 48px;
+    }
+    :where(html:not(.native-app) body:not(.links-as-before)) .ts-create-last .option .icon > img[style*="max-width: 60px"] {
+        max-height: 48px !important; // over the 60 px written in the HTML
+    }
+}
+// One match: it is never half under the card, however low the list is
+.ts-create-last .ts-dropdown-content:not(:has(.option ~ .option)) > .create.create--new {
+    position: static;
+}
+// A finger needs 44px for a row, and its words stand in the middle of them
+@media (pointer: coarse) {
+    .ts-create-last .ts-dropdown [data-selectable].option {
+        min-height: 44px;
+        align-content: center;
+    }
+}
+// A low window (the keyboard is up on a small phone or one on its side, _window.scss): the card is lower and comes after the last
+// row, or it would leave room for one
+@container low-window (max-height: 18.75rem) {
+    .ts-dropdown .create.create--new {
+        padding-block: 0.3rem;
+
+        .create__icon {
+            width: 1.5rem;
+            height: 1.5rem;
+        }
+
+        .create__text {
+            flex-flow: row wrap;
+            align-items: baseline;
+            column-gap: 0.4rem;
+        }
+    }
+
+    .ts-create-last .ts-dropdown-content > .create.create--new {
+        position: static;
+    }
 }
 // The puzzles are still on their way and Enter waits for them (`_holdEnter()` of the add form): the card can be tapped, but it
 // is not the row Enter takes

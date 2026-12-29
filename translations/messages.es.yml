@@ -338,7 +338,7 @@ sending:
   "pieces_placeholder": "- Piezas -"
   "less_than": "Menos de %count%"
   "more_than": "Más de %count%"
-  "text_search_placeholder": "Nombre del puzzle o código..."
+  "text_search_placeholder": "Nombre, marca o código..."
   "clear_search": "Borrar la búsqueda"
   "first_tries": "Primeros intentos"
   event: "Evento"
@@ -1101,6 +1101,7 @@ sending:
     "show_all": "{2}Mostrar las dos cajas|[0,Inf[Mostrar las %count% cajas"
   "page":
     "native_title": "Caja"
+    "edit": "Editar caja"
     "meta_title": "%name%: puzzles de la caja"
     "meta_description": "{1}%name%: 1 puzzle en una sola caja. Mira la imagen y los mejores tiempos.|[0,Inf[%name%: %count% puzzles en una sola caja. Mira cada imagen y los mejores tiempos."
     "pieces_each": "%count% piezas cada uno"
@@ -1496,13 +1497,11 @@ competition_referees:
   "title": "Comunidad"
 "players":
   "scope":
-    "label": "Mostrar puzzleros de"
     "world": "Todo el mundo"
     "another": "Otro país…"
     "show": "Mostrar"
     "no_country": "Ningún país coincide"
     "sheet_title": "Ver cifras de"
-    "more": "Más"
     "top": "Más puzzleros"
     "all_countries": "Todos los países"
   "search":
@@ -2018,6 +2017,7 @@ competition_referees:
     "change_approved": "Tus cambios sugeridos fueron aprobados"
     "change_rejected": "Tus cambios sugeridos fueron rechazados"
     "change_already_applied": "Tu sugerencia se cerró: este puzzle ya tiene esos datos. ¡Gracias!"
+    "change_lost_to_another": "Esta vez se usó otra sugerencia. ¡Gracias!"
     "merge_approved": "Tu reporte de duplicado fue aprobado y los puzzles fueron fusionados"
     "merge_rejected": "Tu reporte de duplicado fue rechazado"
   "conversation_request":
@@ -2839,7 +2839,7 @@ badges:
       "compare":
         "title": "Compara hasta 10 personas"
         "text": "En lugar de 2, con gráficos, más filtros (también por 2.º o 3er intento) y sugerencias de puzzleros a tu ritmo."
-        "short": "Hasta 10 personas"
+        "short": "Lado a lado, con gráficos"
       "partner_speed":
         "title": "Un compañero a tu ritmo"
         "text": "El buscador de compañeros ordena a la gente según lo cerca que está su ritmo del tuyo."
@@ -3464,7 +3464,7 @@ badges:
         [[timelapse]]<li><strong>Resolver el puzzle offline</strong>, si el organizador lo permite en una ronda: haces el puzzle antes de la ronda o en los días siguientes, con el reloj y la cámara de la página de la competición. La cámara toma una foto de la caja cerrada con un código al lado, una cada pocos segundos mientras haces el puzzle y otra del final; con las imágenes de mientras haces el puzzle hacemos un vídeo time-lapse, que puedes descargar. Antes de cada intento, la página te pide tu consentimiento; sin él no puedes resolver el puzzle offline. Hasta que termina la ronda y los organizadores lo aceptan, solo tú, los organizadores y el equipo de MySpeedPuzzling pueden ver tu puzzle, y hasta el final de la ronda tu cámara permanece apagada en la sala común y en el estudio del evento. Cuando los organizadores lo aceptan, se convierte en un resultado oficial, con la marca «Hecho offline» allí donde se muestra, así que los demás ven que no participaste en directo. Como las imágenes prueban el resultado de una ronda que aún no se ha celebrado, los días que las conservamos cuentan desde el final de esa ronda (consulta la tabla de abajo); si la ronda no llega a celebrarse, cuentan desde su final previsto y las imágenes de mientras haces el puzzle se guardan 30 días. Si haces el puzzle después de la ronda, los días cuentan desde que envías la grabación o, si no la envías, desde el final de tu tiempo. El nombre que escribes en la dirección privada del organizador se borra a los 12 meses. La nota que envías con la grabación y la respuesta del organizador se guardan hasta que elimines tu cuenta.</li>[[/timelapse]]
         <li><strong>Tu resultado y su foto en tu perfil</strong>: si participas con tu sesión iniciada, tu resultado se añade solo a tu perfil en cuanto es oficial. Puedes desactivarlo para ti en la página de la competición, y un mismo interruptor vale para el resultado y su foto. Mientras el organizador mantenga el puzzle en secreto, el resultado espera oculto en tu perfil: nadie más ve el tiempo, la foto ni el puzzle, y aparece solo cuando se revela el puzzle. Una pareja o un equipo recibe un único resultado compartido. Se añade con la cuenta de una de las personas que lo forman, junto con las demás, y solo ella decide sobre la foto. La foto es la foto a tamaño completo más nítida que toma la cámara en los primeros segundos después de terminar. La ves al terminar y puedes quitarla. Los demás la ven solo si se la muestras, como cualquier foto de tus resultados (sección 23): si «Mostrar a los demás» ya está activado para tus fotos nuevas, la ve cualquiera que pueda ver el resultado; si no, allí solo la ven tú y los demás del resultado hasta que actives el interruptor, que está junto a la foto justo al terminar. Puedes desactivarlo o quitar la foto en cualquier momento; las fotos guardadas como prueba de tu tiempo se quedan hasta que termina su plazo. Si participas como invitado, no se añade nada a ningún perfil.</li>
         <li><strong>La detección del final</strong>, si el organizador la activa, reconoce las manos levantadas en el propio teléfono: el análisis se hace solo en el teléfono, y solo se nos envía el momento que reconoció, junto con las fotos descritas arriba. Reconoce una postura, no quién eres. Nuestro propio servidor también puede revisar las fotos del final para ver si faltan piezas; el resultado solo sirve de orientación a las personas que revisan la ronda.</li>
-        <li><strong>Datos de la ronda:</strong> cuándo estuvo listo tu teléfono, los toques y otros momentos que comunica con su hora exacta (también cuando la página estaba en segundo plano o perdió la cámara o la conexión), la calidad de la conexión y de la sincronización del reloj, un identificador que la página crea para tu dispositivo, la identificación de tu navegador, el tamaño de la pantalla y los ajustes de la cámara, y lo que indicas cuando se acaba el tiempo (piezas que faltan o piezas colocadas). Estos datos se conservan con tu entrada en la competición.</li>
+        <li><strong>Datos de la ronda:</strong> cuándo estuvo listo tu teléfono, los toques y otros momentos que comunica con su hora exacta (también cuando la página estaba en segundo plano o perdió la cámara o la conexión), la calidad de la conexión y de la sincronización del reloj, un identificador que la página crea para tu dispositivo, la identificación de tu navegador, el tamaño de la pantalla y los ajustes de la cámara, y lo que indicas cuando se acaba el tiempo (piezas que faltan o piezas colocadas). Estos datos se conservan con tu entrada en la competición. Durante el evento, los organizadores también ven si tu página reproduce las voces de los anfitriones. Esto no se guarda con tu entrada en la competición y se borra en unas horas.</li>
         <li><strong>Vídeo en directo</strong>, si el organizador lo activa: desde que tocas «Todo listo», la cámara de tu puzzle se envía en directo a la sala de vídeo del evento, donde los organizadores la ven en la sala de control. <strong>Todos los que participan ese día en el evento están en la misma sala de vídeo, también los de sus otras rondas.</strong> Nuestras páginas solo les muestran la cámara de tu puzzle donde el organizador lo permite, pero el servicio de vídeo no puede impedir técnicamente que un participante la reciba, así que cuenta con que todos ellos pueden verla. Todos los participantes oyen la voz del presentador. El presentador puede invitarte al <strong>estudio</strong>, donde hablas con tu cámara y tu micrófono ante el público; solo apareces allí si tocas «Entrar», y puedes salir en cualquier momento. Los demás te ven con el nombre con el que estás inscrito en el evento, como en los resultados oficiales, con tu país y tu foto de perfil; si tocan tu nombre, también ven tu rating y tu nivel. Con un perfil privado no ven nada de tu perfil, solo ese nombre y el país que introdujeron los organizadores. Si haces privado tu perfil mientras estás conectado, los demás ven el cambio en un minuto aproximadamente, sin que tengas que volver a entrar; lo mismo vale para la sala común. Los nombres vienen de nuestros propios servidores; el vídeo en directo pasa por Cloudflare (sección 13). <strong>No damos tu nombre a Cloudflare.</strong> Recibe un número aleatorio que te representa, la imagen y el sonido mientras dura la llamada y, como en cualquier conexión, tu dirección IP. La página de vídeo también le envía estadísticas de la llamada: la calidad de la conexión y datos de tu dispositivo y navegador. Los nombres de tus cámaras, micrófonos y altavoces no se envían a Cloudflare. Borramos en Cloudflare el registro de tu número a partir de siete días después de que termine el evento, en cuanto ya no hay nadie en la sala de vídeo. Cloudflare guarda datos de las llamadas pasadas con ese número, como las horas a las que entraste y saliste: esos datos no podemos borrarlos, y Cloudflare no indica cuánto tiempo los conserva. Para las estadísticas de las llamadas indica 6 meses. Si ves el estudio en la página pública del evento, tu navegador también se conecta a Cloudflare. Cloudflare recibe entonces tu dirección IP y estadísticas de la llamada, con un número aleatorio creado para esa visita. Ese número no lo guardamos, así que no podemos relacionarlo contigo, y no lo borramos en Cloudflare. No grabamos el vídeo en directo ni hacemos que Cloudflare lo grabe; aun así, como en cualquier videollamada, otro participante podría grabar su propia pantalla.</li>
         <li><strong>Sala común</strong>, donde los participantes de un evento online pueden encontrarse mientras no están haciendo el puzzle: puedes entrar y encender tu cámara y tu micrófono, solo si quieres. Los demás de la sala común te ven y te oyen; como con la cámara del puzzle, cuenta con que todos los de la sala de vídeo del evento pueden hacerlo. La sala común tiene un chat escrito, que ven las personas de la sala y los organizadores. Los presentadores pueden silenciar a cualquiera, apagar una cámara y sacar a una persona de la sala. Si un organizador excluye a alguien para el resto del evento, guardamos con el evento quién fue, qué organizador lo hizo y cuándo; si se trataba de tu cuenta, ese registro se elimina con ella. No se graba ni la imagen ni el sonido de la sala común: va en directo por Cloudflare, como el resto del vídeo en directo. El chat lo guardamos en nuestros propios servidores, no en Cloudflare. Con un perfil privado, también en la sala común y en su chat los demás ven solo el nombre con el que estás inscrito.</li>
         <li><strong>Mensajes:</strong> los organizadores pueden escribir a todos los del evento o solo a ti, y tú puedes escribir a los organizadores, también mientras haces el puzzle. Lo que les escribes solo lo ven los organizadores y el equipo de MySpeedPuzzling, con el momento en que lo enviaste. En el chat de la sala común puedes borrar tu propio mensaje durante el evento y denunciar los de otros. De las denuncias se ocupan los organizadores; un mensaje denunciado también puede llegar a los administradores de MySpeedPuzzling, que guardan una copia de su texto con los registros de moderación (sección 18). Guardamos los mensajes en nuestros propios servidores y los borramos 30 días después de escribirse; hasta entonces guardamos también el texto de un mensaje que borres tú, para poder atender una denuncia sobre él. Si eliminas tu cuenta, borramos enseguida los mensajes que escribiste. A los 30 días borramos también el registro de lo que hicieron los organizadores en la sala común, por ejemplo a quién silenciaron o sacaron, y el de quién tuvo allí la cámara encendida.</li>
@@ -3867,6 +3867,9 @@ badges:
     "people_placeholder": "Busca por nombre o #código"
     "preview_name": "Nueva colección"
   "items_count": "%count% puzzle|%count% puzzles"
+  "out_of_date":
+    "text": "Esta página ya no está al día."
+    "load": "Cargarla de nuevo"
   "membership_required":
     "help_text": "¿Quieres organizar puzzles en múltiples colecciones?"
     "only_main": "Añadir a otras colecciones requiere una membresía. Lo que rellenaste sigue aquí: guarda otra vez y el puzzle irá a «%collection%»."
@@ -4463,9 +4466,9 @@ badges:
     "value": "Esperando revisión: %value%"
     "own_value": "Tu sugerencia está esperando revisión: %value%."
     "main_title": "%value% (título principal)"
-    "main_title_language": "idioma del título principal: %value%"
+    "main_title_language": "%value% (idioma del título principal)"
     "instead_of": "%new% en lugar de %old%"
-    "without": "sin %value%"
+    "remove": "quitar %value%"
     "new_photo": "una foto nueva"
     "ean_absent": "la caja no tiene código de barras"
     "no_artists": "ningún artista"
@@ -4576,11 +4579,21 @@ badges:
   "load_older_messages": "Cargar mensajes anteriores"
   "no_requests": "No tienes solicitudes pendientes."
   "pending_notice": "Esta solicitud de conversación está esperando aprobación."
-  "pending_request_exists": "Ya tienes una solicitud de mensaje pendiente con este usuario."
   "pending_request_notice": "Esta es una solicitud de mensaje."
   "pending_status": "Pendiente"
   "rate_pending": "Calificar"
   "rate_transaction": "Calificar transacción"
+  "refused":
+    "not_sent": "Tu mensaje no se envió."
+    "they_wrote_first": "%name% ya te escribió. Puedes responder en la conversación."
+    "they_wrote_first_sent": "%name% ya te escribió. Tu texto no se pierde: cuando aceptes la solicitud, estará ahí en el campo del mensaje."
+    "waiting_for_answer": "Tu primer mensaje para %name% sigue esperando respuesta."
+    "waiting_for_answer_sent": "Tu primer mensaje para %name% sigue esperando respuesta. Tu texto no se pierde: está ahí en el campo del mensaje."
+    "open_conversation": "Abrir la conversación"
+    "paused": "Tus mensajes están en pausa, así que ahora no puedes escribir."
+    "offer_gone": "Esta oferta ya no está."
+    "player_gone": "Este perfil no está disponible."
+    "not_reserved": "Este puzzle no está reservado para nadie, así que no hay a quién escribir."
   "read_status": "Leído"
   "report_button": "Enviar reporte"
   "report_conversation": "Reportar conversación"
@@ -9477,6 +9490,11 @@ puzzle_names:
   "held_elsewhere": "Otro puzzle de esta ronda sigue en secreto hasta su revelación (%time%): aparecerá aquí, y se podrán registrar tiempos, después."
   "held_elsewhere_manual": "Otro puzzle de esta ronda sigue en secreto hasta que el organizador lo revele: aparecerá aquí, y se podrán registrar tiempos, después."
   "not_revealed_yet_title": "Aún no revelado"
+  "kept_by_night":
+    "until": "«%puzzle%» aún es secreto en la noche «%night%». Se revela: %time%. Revélalo allí primero o espera hasta entonces. No se ha cambiado nada."
+    "reveal": "«%puzzle%» aún es secreto en la noche «%night%» hasta que se revele allí. Revélalo allí primero y vuelve a intentarlo. No se ha cambiado nada."
+    "results": "«%puzzle%» aún es secreto en la noche «%night%» hasta que se publiquen los resultados de esa noche. Publícalos primero y vuelve a intentarlo. No se ha cambiado nada."
+    "not_yours": "Uno de los puzzles aún es secreto. Vuelve a intentarlo cuando se revele. No se ha cambiado nada."
 api_usage:
     title: "Uso de la API"
     description: "Todas las solicitudes que tus tokens de acceso personal y aplicaciones conectadas hacen a la API de MySpeedPuzzling, y todas las solicitudes de las aplicaciones que registraste. Se actualiza cada 5 minutos, días en UTC."
@@ -10758,6 +10776,7 @@ participants_sheet_people:
     "reason": "Motivo: %reason%"
     "next": "Próxima: %date%"
     "editions": "%count% fecha|%count% fechas"
+    "events": "%count% evento|%count% eventos"
     "last": "Última: %date%"
     "no_dates": "Aún sin fechas"
     "online": "En línea"
@@ -12283,6 +12302,7 @@ compete:
         talking: "Un anfitrión está hablando"
         talking_name: "%name% está hablando"
         quiet: "Nadie habla"
+        not_live: "Ningún anfitrión en directo"
         offline: "Sin conexión"
         offline_help: "Sigue, «Terminado» funciona."
         lost: "El anfitrión perdió la conexión"
@@ -12502,6 +12522,7 @@ online_rounds:
             expired: "La página estuvo abierta demasiado tiempo. Inténtelo de nuevo."
             no_time: "Este mensaje no tiene un tiempo que usar - abra mejor la mesa de resultados."
             replied: "Enviado solo a esta persona."
+        send_help_count: "Llega a 1 persona, con un sonido. Se queda hasta que pulse OK. Sin nombres.|Llega a los %count%, con un sonido. Se queda hasta que pulsen OK. Sin nombres."
     start_timer: "Iniciar cronómetro"
     # Online timing for all dates of a series (docs/features/online-competitions/venue-parts.md "As built: season")
     season:
@@ -13253,20 +13274,7 @@ online_rounds:
             page: "Página %page% de %pages%"
             range: "%from%-%to% de %total%"
         talk:
-            title: "Hablar a los participantes"
-            enable: "Activar el micrófono"
-            starting: "Activando el micrófono…"
-            hold: "Mantenga pulsado para hablar"
-            latch: "Seguir hablando"
-            latch_on: "Dejar de hablar"
-            on_air: "En antena: los participantes le oyen"
-            help: "Mantenga pulsado el botón o la barra espaciadora mientras habla. Los pitidos de los móviles marcan el tiempo: una cuenta atrás de viva voz llega con retraso."
             others: "%name% está hablando a los participantes"
-            error:
-                mic_denied: "El navegador no permitió el micrófono. Permítalo junto a la barra de direcciones e inténtelo de nuevo."
-                mic_missing: "No se encontró ningún micrófono."
-                mic_failed: "No se pudo activar el micrófono: inténtelo de nuevo."
-                not_connected: "El vídeo aún no está conectado: inténtelo de nuevo en un momento."
         # "Bring to the stage" on a camera tile of the control room (design/stage-and-broadcast.md §10 A3)
         stage:
             bring: "Subir al escenario"
@@ -13275,7 +13283,7 @@ online_rounds:
             working: "Un momento…"
             asked: "Invitación al escenario: quedan %time% para responder"
             on_stage: "En el escenario"
-            on_stage_hidden: "En el escenario: ahora nadie lo ve (anfitriones fuera de antena o pausa)"
+            on_stage_hidden: "En el escenario: ahora nadie lo ve"
             full: "El escenario está lleno: primero dé las gracias a alguien."
             no_camera: "Cámara no preparada"
             error:
@@ -13284,8 +13292,10 @@ online_rounds:
                 offline: "Sin conexión: inténtelo de nuevo cuando vuelva a estar en línea."
                 failed: "No ha funcionado: inténtelo de nuevo."
             link_live: "En directo"
+            link_muted: "En silencio"
             link_on_stage: "En el escenario: %count%"
             link_asked: "Invitados: %count%"
+            asked_late: "Aún sin respuesta: quedan %time%"
         studio:
             invite: "Invitar al estudio"
             invite_again: "Invitar de nuevo"
@@ -13319,6 +13329,19 @@ online_rounds:
                 forbidden: "Ya no puede gestionar esta ronda."
                 offline: "Sin conexión: inténtelo de nuevo cuando vuelva a estar en línea."
                 failed: "No ha funcionado: inténtelo de nuevo."
+        live:
+            help: "Abre el escenario en una pestaña nueva. Empiece allí el directo y todos le oirán."
+            help_app: "Abre el escenario. Empiece allí el directo y todos le oirán."
+            help_muted: "Le lleva al escenario. Pulse allí el espacio y hable."
+            help_muted_tap: "Le lleva al escenario."
+            to_stage: "Al escenario"
+            open_here: "Abrir el escenario aquí"
+            away: "Su página del escenario se está recargando"
+            elsewhere: "En otro dispositivo o en otro navegador"
+            other_tab: "El escenario está abierto en otra pestaña. Vaya a esa pestaña."
+            silenced: "1 ha quitado el sonido|%count% han quitado el sonido"
+            waiting_names: "Su página espera un toque: %names%"
+            silenced_names: "Han quitado el sonido: %names%"
     studio:
         title: "Emisión pública"
         intro: "Hable en antena con quienes terminen: todos los que siguen la ronda en directo ven y oyen esta emisión. Invite al estudio a quienes terminen desde la sala de control: aparecen aquí en cuanto entran."
@@ -20915,6 +20938,7 @@ league_manage:
             team: "1 de %total% equipos tiene resultado.|%count% de %total% equipos tienen resultado."
         publish_missing: "Los demás aparecerán en la lista en cuanto se introduzca su tiempo."
         publish_draft: "El evento es un borrador: sus páginas de resultados siguen ocultas. Se avisará a los jugadores de los resultados publicados cuando los organizadores del evento lo publiquen."
+        awards_hint: "Noche de premios el %date%. Para que los ganadores sean una sorpresa, publica los resultados de la última semana solo entonces."
         publish_no_puzzle:
             solo: "1 persona no tiene puzzle elegido.|%count% personas no tienen puzzle elegido."
             duo: "1 pareja no tiene puzzle elegido.|%count% parejas no tienen puzzle elegido."
@@ -22880,7 +22904,6 @@ home_feed:
         puzzles: "{1}%n% puzzle|[0,Inf[%n% puzzles"
         puzzlers: "{1}de %m% puzzlero|[0,Inf[de %m% puzzleros"
     card:
-        no_picture: "Sin imagen"
         milestone: "%n% puzzles terminados"
         open_result: "Abrir el resultado: %puzzle%"
         puzzle_group: "%count% puzzlers terminaron %puzzle%"
@@ -24532,13 +24555,13 @@ event_manage:
         format:
             total:
                 title: "Un resultado para la ronda"
-                text: "Un solo tiempo al final, haya los puzzles que haya."
+                text: "Todos resuelven todos los puzzles y el tiempo se para una sola vez, tras el último. Con un solo puzzle, es simplemente su tiempo."
             all:
                 title: "{0}Resolver todos los puzzles|{1}Resolver el puzzle|]1,Inf[Resolver los %count% puzzles"
                 text: "Se registran el tiempo de cada puzzle y el orden en que se resolvió."
             pick:
                 title: "Elegir algunos"
-                text: "Cada uno elige cuáles y en qué orden."
+                text: "Cada uno elige cuáles. También para una rotación: seis puzzles en la sala y cada equipo resuelve uno."
         looks: "Aspecto"
         rare: "Más opciones"
         secret: "Puzzles secretos"
@@ -24549,8 +24572,37 @@ event_manage:
         start_unknown_noon: "De momento solo se sabe el día; las 12:00 son provisionales. Cambia la hora cuando la tengas."
         limit_unknown: "No se conoce el límite de tiempo. Puedes dejarlo vacío."
         outside: "Este día está fuera del evento (%dates%)."
+    copy_puzzles:
+        title: "Copiar estos puzzles a otras noches"
+        intro: "Las noches que marques reciben estos puzzles en el mismo orden, con las mismas etiquetas y el mismo ajuste «%solved%». «Sin caja» se queda como lo tiene cada noche."
+        unboxed: "Esta noche es sin caja. En las otras noches se ven las imágenes de las cajas, salvo que actives «Sin caja» allí."
+        which: "Qué noches"
+        which_help: "Próximas noches de %league%."
+        empty: "Aún sin puzzles"
+        would_replace: "Tiene 1 puzzle. Se reemplazaría.|Tiene %count% puzzles. Se reemplazarían."
+        will_replace: "Su puzzle se reemplazará.|Sus %count% puzzles se reemplazarán."
+        would_rearrange: "Ya tiene estos puzzles. Su orden, sus etiquetas y «%solved%» pasarían a ser como aquí."
+        will_rearrange: "Ya tiene estos puzzles. Su orden, sus etiquetas y «%solved%» pasarán a ser como aquí."
+        already: "1 noche más ya tiene exactamente estos puzzles.|%count% noches más ya tienen exactamente estos puzzles."
+        replaced: "1 noche ya tiene puzzles. Se reemplazarán, y no se puede deshacer en un solo paso.|%count% noches ya tienen puzzles. Se reemplazarán, y no se puede deshacer en un solo paso."
+        submit: "{0}Marca primero una noche|Copiar a 1 noche|Copiar a %count% noches"
+        tick_all: "Marcar todas las noches vacías"
+        untick_all: "Desmarcar todas"
+        done: "Copiado a 1 noche.|Copiado a %count% noches."
+        refused: "No se ha copiado nada"
+        changed: "Algo ha cambiado mientras tanto: otros puzzles, una noche que ya ha empezado o una con resultados. Así está ahora."
+        secret_title: "Aún no se pueden copiar"
+        secret_here: "«%puzzle%» aún es secreto en esta noche. Revélalo primero y luego copia los puzzles."
+        secret_elsewhere: "Uno de los puzzles aún es secreto. Vuelve a intentarlo cuando se revele."
+        secret_there: "«%puzzle%» aún es secreto en la noche %night% y se reemplazaría. Revélalo allí primero o deja fuera esa noche."
+        back: "Volver a los puzzles"
+        none_title: "No hay ninguna noche a la que copiar"
+        none: "Ninguna otra noche por venir necesita estos puzzles."
     puzzles:
         empty_title: "Todavía no hay puzzles"
+        one_result_hint: "Esta ronda tiene %count% puzzles. Tal como está configurada, todo el mundo los resuelve todos. Si cada equipo resuelve solo algunos, elige «%pick%»."
+        add_picture: "Añadir una imagen"
+        picture_after_reveal: "La imagen que envíes se revisa después de la revelación."
         empty: "Añade los puzzles de esta ronda. Puedes mantenerlos en secreto hasta que empiece."
         all: "Todos:"
         settings: "Cómo se usan en la ronda"
@@ -24633,6 +24685,7 @@ series_manage:
         goes: "{0,1}También se elimina su única fecha, con sus rondas, participantes y resultados introducidos.|]1,Inf[También se eliminan sus %count% fechas, con sus rondas, participantes y resultados introducidos."
         date: "Eliminar esta fecha"
     name: "Nombre de la serie"
+    name_help: "Aparece delante del nombre de cada fecha, así que elige uno que sirva para todas."
 
 # Settings (docs/features/settings.md)
 settings:
@@ -26033,6 +26086,8 @@ league_round:
             weeks: "Jornadas"
         list:
             weeks: "1 jornada|%count% jornadas"
+        night:
+            awards_hint: "Noche de premios el %date%. Para que los ganadores sean una sorpresa, publica los resultados de la última jornada solo entonces."
         overview:
             no_weeks: "Reparte tus noches en jornadas y la tabla empezará aquí."
             in_no_week: "1 noche de tus eventos no está en ninguna jornada|%count% noches de tus eventos no están en ninguna jornada"
@@ -26310,7 +26365,6 @@ online_stage:
     video_unavailable: "El vídeo en directo no está disponible aquí, así que el escenario solo muestra diapositivas, resultados y pausas."
     preview: "Lo que ven todos"
     preview_empty: "El escenario está vacío. Las páginas lo muestran en cuanto haya un anfitrión o un invitado."
-    preview_off_air: "Fuera del aire: nadie oye a los anfitriones. Las diapositivas, los resultados y las pausas se siguen mostrando."
     preview_muted: "Silenciado"
     results_own_round: "Cada teléfono muestra los resultados de su propia ronda."
     clock:
@@ -26329,9 +26383,6 @@ online_stage:
         of_round: "%round% - %line%"
     fallback: "La cámara de quien hablaba ya no está: se muestra la cámara de otro anfitrión."
     held: "Reservada hasta que haya empezado la primera ronda del día."
-    on_air_badge: "Anfitriones en el aire"
-    people_on_air_badge: "En el aire"
-    off_air_badge: "Anfitriones fuera del aire"
     tabs:
         label: "Escenario y emisión pública"
         stage: "Escenario"
@@ -26349,21 +26400,15 @@ online_stage:
         results: "Mostrar los resultados"
     controls:
         label: "Controles del escenario"
-        go_live: "Poner a los anfitriones al aire"
-        off_air: "Sacar a los anfitriones del aire"
         back: "Atrás"
         next: "Siguiente"
         slide_off: "Volver a la llamada"
     me:
-        start: "Subir al escenario"
-        public_line: "En cuanto se una, todos en el escenario y en la sala le verán y le oirán."
-        join_co_host: "Unirse como coanfitrión"
-        join_hosts: "Unirse a los anfitriones"
+        start: "Salir en directo"
+        public_line: "En cuanto esté en directo, todos en el escenario y en la sala le verán y le oirán."
         co_host_line: "Otro anfitrión ya está en el escenario: se une a él, uno al lado del otro."
         echo_hint: "Use auriculares para evitar el eco."
         echo_hint_dismiss: "Entendido"
-        join: "Subir al escenario"
-        leave: "Bajar del escenario"
         mute: "Silenciar"
         unmute: "Activar sonido"
         camera_off: "Apagar cámara"
@@ -26374,17 +26419,18 @@ online_stage:
         share_needs_computer: "Para compartir la pantalla hace falta un ordenador. Use diapositivas o pida a otro anfitrión que comparta."
         screen_taken: "Otro anfitrión está compartiendo una pantalla."
         share_instead: "Compartir la mía en su lugar"
-        back_on_air: "Volver a la emisión"
+        back_on_air: "Volver al directo"
         back_on_air_muted: "Su micrófono vuelve silenciado - actívelo cuando quiera."
         back_on_air_as_it_was: "Su cámara y su micrófono vuelven como los tenía."
         camera_is_off: "Su cámara está apagada - todos ven sus iniciales."
-        left_stage: "Ha salido del escenario. La competición sigue."
-        rejoin: "Volver a entrar"
+        left_stage: "La competición sigue."
+        without_camera: "Sin cámara"
+        with_camera: "Con cámara"
+        camera_stays_off: "Su cámara queda apagada. Todos ven sus iniciales."
     bar:
         label: "Su cámara y su micrófono"
         hide: "Ocultarme"
         show: "Mostrarme"
-        leave: "Salir"
         tip_mute: "Silenciar - nadie le oye"
         tip_unmute: "Activar sonido - todos le oyen"
         tip_camera_off: "Apagar la cámara - todos ven su cámara apagada"
@@ -26393,12 +26439,12 @@ online_stage:
         tip_stop_share: "Dejar de compartir su pantalla"
         tip_hide: "Ocultarse solo usted - nadie le ve ni le oye, la competición sigue"
         tip_show: "Volver al escenario con la misma cámara y el mismo micrófono"
-        tip_join: "Subir al escenario - todos le ven y le oyen"
-        tip_leave: "Salir del escenario - su vídeo termina ya, la competición sigue"
-        tip_hang_up: "Colgar - su llamada termina ya, la competición sigue"
+        tip_join: "Salir en directo - todos le ven y le oyen"
         quality_good: "Buena conexión"
         quality_poor: "Conexión débil - los demás pueden ver su imagen congelada. Cierre otras pestañas o acérquese al Wi-Fi."
         quality_lost: "Reconectando…"
+        stop: "Terminar directo"
+        tip_stop: "Terminar directo - su vídeo termina ya, la competición sigue"
     devices:
         choose_camera: "Elegir cámara"
         choose_microphone: "Elegir micrófono y altavoz"
@@ -26418,21 +26464,17 @@ online_stage:
         unplugged_microphone: "Micrófono desconectado - ahora %device%"
         unplugged_speaker: "Altavoz desconectado - ahora %device%"
         switch_failed: "Ese dispositivo no se pudo iniciar - sigue con el anterior."
-        muted_key: "Tiene el micrófono silenciado - pulse %key% para hablar"
-        muted_tap: "Tiene el micrófono silenciado - toque el micrófono para hablar"
+        muted: "Tiene el micrófono silenciado"
         camera_lost: "Sin cámara - toque la cámara para volver a intentarlo"
         microphone_lost: "Sin micrófono - elija uno con la flecha junto al micrófono"
         one_moment: "Un momento…"
-        hold_space: "Mantenga pulsada la barra espaciadora para hablar"
     guard:
-        title: "Está en emisión."
-        body: "Si sale de esta página, dejará de estar en emisión."
+        title: "Está en directo."
+        body: "Si sale de esta página, ya nadie le verá ni le oirá."
         stay: "Quedarme"
         leave: "Salir"
-        leave_title: "¿Salir?"
-        leave_body: "Dejará de estar en emisión."
-        call_title: "Su llamada está abierta."
-        call_body: "Si sale de esta página, se cerrará su llamada."
+        leave_title: "¿Terminar el directo?"
+        leave_body: "Después nadie le verá ni le oirá. La competición sigue."
     lounge:
         title: "Escuchar la sala"
         tap: "Toque para oír"
@@ -26470,12 +26512,14 @@ online_stage:
         duplicate: "El vídeo está abierto en otra pestaña"
         failed: "El vídeo no se pudo conectar"
     errors:
-        camera_denied: "El navegador no permitió la cámara o el micrófono."
+        camera_denied: "El navegador no permitió la cámara o el micrófono. Permítalos para esta página e inténtelo de nuevo."
         camera_missing: "No se encontró ninguna cámara ni micrófono."
         camera_failed: "La cámara no arrancó. Inténtelo de nuevo."
         share_failed: "No se pudo compartir la pantalla. Inténtelo de nuevo."
         not_connected: "El vídeo aún no está conectado: espere un momento."
         failed: "No ha funcionado. Inténtelo de nuevo."
+        camera_denied_ios: "El micrófono o la cámara no están permitidos. Abra Ajustes, MySpeedPuzzling, Micrófono."
+        camera_denied_android: "El micrófono o la cámara no están permitidos. Abra Ajustes, Aplicaciones, MySpeedPuzzling, Permisos."
     refusal:
         outdated: "Otro anfitrión acaba de cambiar el escenario: así se ve ahora. Inténtelo de nuevo."
         not_before_start: "Esta diapositiva está reservada hasta que haya empezado la primera ronda del día."
@@ -26556,6 +26600,26 @@ online_stage:
             stage_full: "El escenario está lleno - primero dé las gracias a alguien."
             already_invited: "Ya está invitada o en el escenario."
             other: "No ha funcionado. Inténtelo de nuevo."
+        late: "Aún no ha respondido"
+    live:
+        label: "¿Está en directo?"
+        not_live: "No está en directo"
+        live: "En directo"
+        muted: "En directo, pero en silencio"
+        lost: "Sin conexión"
+        nobody_hears: "Nadie le oye"
+        asking: "Toque «Permitir» si se lo preguntan"
+        nobody_sees: "Ahora nadie le ve"
+        say_something: "Diga algo"
+        nothing_heard: "Todavía no le oímos. ¿Está elegido el micrófono correcto?"
+        while_you_hold: "Todos le oyen mientras mantiene pulsado el espacio"
+        may_not_hear: "1 quizá no le oiga|%count% quizá no le oigan"
+        why_not_heard: "Su página espera un toque para reproducir la voz del anfitrión."
+        write_to_everybody: "Escribir a todos"
+        hold_space: "o mantenga pulsado el espacio para hablar"
+        still_title: "¿Sigue en directo?"
+        still_body: "Nadie ha hablado desde hace un minuto."
+        stay: "Seguir en directo"
 
 # Solving a round in advance (docs/features/online-competitions/venue-parts.md §7)
 online_advance:

@@ -59,6 +59,7 @@ use SpeedPuzzling\Web\Tests\OnlineBroadcast\BroadcastWatchScene;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
+use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SuspiciousTimesFixture;
 use SpeedPuzzling\Web\Message\GrantModeratorRole;
 
@@ -1737,6 +1738,10 @@ final class PrivateProfileCanaryTest extends WebTestCase
         self::assertStringContainsString(self::OWNER, $content);
         self::assertStringNotContainsString(self::OWNER_NAME, $content);
         self::assertStringNotContainsString('Jane', $content);
+        // Nor the town the list shows beside a name - the friend reads it
+        self::assertStringNotContainsString('New York', $content);
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        self::assertStringContainsString('New York', $this->get($browser, '/en/player-search-autocomplete/?query=player2'));
     }
 
     /**
@@ -2115,12 +2120,14 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, self::STRANGERS['member']);
         self::assertStringNotContainsString(PuzzleFixture::PUZZLE_3000, $this->get($browser, $collectionUrl));
+        self::assertSame('', CollectionListAnswers::everything($browser, $collectionUrl, [PuzzleFixture::PUZZLE_3000]));
         $ownLibrary = $this->get($browser, '/en/puzzle-library/' . self::STRANGERS['member']);
         self::assertStringNotContainsString('library-shared-with-you-section', $ownLibrary);
         self::assertStringNotContainsString(self::OWNER_NAME, $ownLibrary);
 
         TestingLogin::asPlayer($browser, self::FRIEND);
         self::assertStringContainsString(PuzzleFixture::PUZZLE_3000, $this->get($browser, $collectionUrl), 'No canary: the chosen friend does not see her shared collection.');
+        self::assertStringContainsString(PuzzleFixture::PUZZLE_3000, CollectionListAnswers::everything($browser, $collectionUrl, [PuzzleFixture::PUZZLE_3000]));
         $ownLibrary = $this->get($browser, '/en/puzzle-library/' . self::FRIEND);
         self::assertStringContainsString('library-shared-with-you-section', $ownLibrary);
         self::assertStringContainsString(self::OWNER_NAME, $ownLibrary);
@@ -2148,17 +2155,19 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 TestingLogin::asPlayer($browser, $viewer);
             }
 
-            $content = $this->get($browser, $url);
+            $content = $this->get($browser, $url) . CollectionListAnswers::everything($browser, $url, [PuzzleFixture::PUZZLE_1000_03]);
             // The collection itself is public - only her solves are not
             self::assertStringContainsString(PuzzleFixture::PUZZLE_1000_03, $content, 'No canary: her collection is not shown.');
             self::assertStringNotContainsString('data-owner-solved', $content, $viewer ?? 'guest');
             self::assertStringNotContainsString('collection-owner-solved', $content, $viewer ?? 'guest');
             self::assertStringNotContainsString('ownerSolvedChip', $content, $viewer ?? 'guest');
+            self::assertStringNotContainsString('"ownerSolved"', $content, $viewer ?? 'guest');
         }
 
         $browser->restart();
         TestingLogin::asPlayer($browser, self::FRIEND);
         $content = $this->get($browser, $url);
+        self::assertStringContainsString('"ownerSolved":"', CollectionListAnswers::everything($browser, $url, [PuzzleFixture::PUZZLE_1000_03]), 'No canary: nor in the data of the list.');
         self::assertMatchesRegularExpression('/data-puzzle-id="' . PuzzleFixture::PUZZLE_1000_03 . '"[^>]*data-owner-solved="1"/s', $content, 'No canary: the friend does not get her solves.');
         self::assertStringContainsString('collection-owner-solved', $content);
     }
@@ -3927,6 +3936,26 @@ final class PrivateProfileCanaryTest extends WebTestCase
             ['stranger' => $stranger, 'her' => self::OWNER],
         );
         self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, $url));
+
+        // The stranger asked about something she sells and she has not answered: the reason in the place of the form, and
+        // above the words, says no more than the form did (FirstMessageRefusalTest)
+        $connection->executeStatement(
+            'UPDATE chat_message SET sender_id = :stranger WHERE conversation_id IN (SELECT id FROM conversation WHERE initiator_id = :her AND recipient_id = :stranger)',
+            ['stranger' => $stranger, 'her' => self::OWNER],
+        );
+        $connection->executeStatement(
+            'UPDATE conversation SET initiator_id = :stranger, recipient_id = :her, sell_swap_list_item_id = :offer WHERE initiator_id = :her AND recipient_id = :stranger',
+            ['stranger' => $stranger, 'her' => self::OWNER, 'offer' => SellSwapListItemFixture::SELLSWAP_02],
+        );
+
+        foreach (['page' => [], 'window' => $window] as $where => $server) {
+            foreach (['GET', 'POST'] as $method) {
+                $browser->request($method, $url, $method === 'POST' ? ['message' => 'Hello again'] : [], server: $server);
+                $html = (string) $browser->getResponse()->getContent();
+                self::assertStringContainsString('Your first message to Hidden Puzzler #PLAYER2 is still waiting for an answer.', $html);
+                $assertMasked($html, "The $where that waits for her answer, $method");
+            }
+        }
     }
 
     /**

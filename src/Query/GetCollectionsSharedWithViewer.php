@@ -10,6 +10,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\SharedCollectionOverview;
 use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Results\AddableSharedCollection;
+use SpeedPuzzling\Web\Services\SecretPuzzlesOnLists;
 use SpeedPuzzling\Web\Value\CollectionLevel;
 use SpeedPuzzling\Web\Value\CollectionLook;
 use SpeedPuzzling\Web\Value\CountryCode;
@@ -26,6 +27,7 @@ readonly final class GetCollectionsSharedWithViewer
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
+        private SecretPuzzlesOnLists $secretPuzzlesOnLists,
     ) {
     }
 
@@ -47,6 +49,7 @@ readonly final class GetCollectionsSharedWithViewer
 
         // What the collection's page lists for them - a number with the finished ones would give those away
         $open = OpenCollectionItem::joinedCondition('ci', 'c');
+        $shown = $this->secretPuzzlesOnLists->sqlInCollections('ci');
 
         $query = <<<SQL
 SELECT
@@ -65,11 +68,11 @@ SELECT
     CASE
         WHEN cv.collection_id IS NULL THEN (
             SELECT COUNT(*) FROM collection_item ci
-            WHERE ci.player_id = cv.owner_id AND ci.collection_id IS NULL
+            WHERE ci.player_id = cv.owner_id AND ci.collection_id IS NULL{$shown}
         )
         ELSE (
             SELECT COUNT(*) FROM collection_item ci
-            WHERE ci.collection_id = cv.collection_id AND {$open}
+            WHERE ci.collection_id = cv.collection_id AND {$open}{$shown}
         )
     END AS item_count
 FROM collection_viewer cv

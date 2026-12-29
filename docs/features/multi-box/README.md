@@ -72,9 +72,12 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
   reads the answer (`PuzzleBoxAlreadyKnown`), the nightly job skips it; a new puzzle with the barcode is a new question.
 - **Nightly job** `myspeedpuzzling:detect-puzzle-boxes` (`GetPuzzleBoxCandidates`, 0.27 s on production): puzzles of one brand
   with one barcode where a name ("2 of 4", "Day 7", "4-in-1") or the text on the box photo says there are more, or where
-  every one of them has another barcode too - sold alone and in the box, as the four of "Happy Days No6" (production
+  every one of them has another barcode that none of the others has - sold alone and in the box, as the four of "Happy Days No6" (production
   2026-12-23: 21 barcodes, about a dozen boxes, nearly all Ravensburger 2 x 500). A shared barcode alone is no reason - about
   900 of those are separate boxes. It also closes cards with fewer than two puzzles left.
+- **The card says only what holds now** (`PuzzleBoxEvidence`, 2026-12-29): the source of a card is stored, but barcodes, names and
+  pictures change and cards are joined. So "Each has a barcode of its own", "The names say" and "The photo of the box says" are
+  checked against the card's puzzles as they are; who suggested it and "Left out of another box" are history and stay.
 - **The card is prepared** (`PuzzleBoxDrafter`): name, order, labels, how many are inside, which one is "all as one". When a
   puzzle of it is in a box already, the card adds the others to that box. Two or more pictures left out become a card of
   their own.
@@ -144,7 +147,7 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
   500" (`AddFormSameBox`, `ScannedBoxesForForm`). It is saved after the result and never blocks it. After saving, "More from this
   box?" opens the form with brand, pieces and barcode filled in (`?box_with=`). Switch: `BOXES_IN_ADD_FORM`.
 - A new puzzle joins its box with the approval (`NewPuzzleJoinsItsBox`, a ticked box on the review).
-- **The box page** `/en/box/{id}` (every puzzle, the player's times and progress), linked from the strip; the puzzle search
+- **The box page** `/en/box/{id}` (every puzzle, the player's times and progress; "Edit box" for moderators), linked from the strip; the puzzle search
   finds a box by its name - only what the box page shows: two or more approved puzzles without a secret.
 - A barcode of separate boxes, or of two boxes, suggests nothing from the add form: it does not say which box it is.
 - Tests: `GetScannedBarcodeMeaningTest`, `MultiscanBoxTest`, `AddFormSameBoxTest`, `AddFormBoxScriptTest`,
@@ -211,9 +214,11 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
   "Total found" counts puzzles. With other filters only a box with a puzzle that passes them (`SearchPuzzle::passingAmong()`).
 - `GetPuzzleBoxes::named()` asks exactly what the search asks (`PuzzleTextSearch::boxTest()`): from three letters on, never
   without words. So a puzzle that is secret, not approved or has a hidden picture is in no card and its row says nothing.
-- Not here: the site search and the add form's picker have rows of their own; an event's puzzles share the row, without words.
+- **The site search** (2026-12-29) has one row per box above its puzzles: the photo of the box or the box sign, its name with the found
+  words marked, "3 puzzles · 100 pieces each · Trefl" (the brand when it is one). Three boxes, up to 30 behind the "Puzzles" chip; the chip counts puzzles.
+- Not here: the add form's picker has rows of its own; an event's puzzles share the row, without words.
 - Times among 49,000 puzzles: 1 ms for 41 boxes, 1.4 ms with 2,000 boxes more, the filters 0.6 ms.
-- Tests: `Component/PuzzleSearchBoxesTest`.
+- Tests: `Component/PuzzleSearchBoxesTest`, `Controller/SiteSearch/SiteSearchBoxesTest`.
 
 ## As built: part 7, a box has names in other languages (2026-12-28)
 

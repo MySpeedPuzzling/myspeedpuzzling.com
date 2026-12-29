@@ -325,7 +325,8 @@ flips in place (every bell of the same target on the page); without, it redirect
 
 Every event and series the viewer created or maintains (and an edition they organise directly, when they do not
 organise its series): name, kind, status badge - **Rejected** with "Reason: …", **Draft**, **Waiting for approval**,
-Live, Upcoming, Past, Date not set - date/place or next edition and edition count, and its actions (the ⋯ items).
+Live, Upcoming, Past, Date not set - date/place or next edition and edition count, and its actions (the ⋯ items). The
+count says "N dates", but "N events" once an edition of the series holds more than one date itself (`editionsHoldSeveralDates`).
 Delete and Unpublish are confirmed in place. The header button shows only when the list is not empty; its count and the
 page use one rule.
 

@@ -85,6 +85,8 @@ readonly final class OrganizedEvent
         public bool $hasBegun = false,
         // An event or an edition: its organisation has an online venue ("Check-ins" in its menu)
         public bool $hasOnlineVenue = false,
+        // Series: one of its editions is played on several dates itself (a place with its weeks) - "4 events", not "4 dates"
+        public bool $editionsHoldSeveralDates = false,
     ) {
     }
 

@@ -431,6 +431,34 @@ button:where(:focus-visible:not(#{$focus-kept})) {
   }
 }
 
+// Two answers to one question on a page: on a phone one under the other over the whole width, wider beside each other, as wide as
+// their words, from where the text begins. The end of a form is something else (_field.scss)
+.two-answers {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+
+  @media (min-width: 576px) {
+    flex-flow: row wrap;
+  }
+}
+
+// A button that stands alone over the whole width of a phone, or the box around two that belong together: on a wider screen no
+// wider than a phone. It begins where the text begins; with `mx-auto` it stands in the middle, on a page whose text does
+.btn.lone-button,
+.lone-button {
+  @media (min-width: 576px) {
+    display: block;
+    width: 100%;
+    max-width: $lone-button-width;
+  }
+
+  // A window has a width of its own
+  .modal & {
+    max-width: none;
+  }
+}
+
 .btn-icon-md-until-xxl {
   @include media-breakpoint-between(md, xxl) {
     @include btn-circle;

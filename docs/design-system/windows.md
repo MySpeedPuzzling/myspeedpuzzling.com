@@ -17,7 +17,7 @@ Until 28 February 2027 the pages of online events, the results desk and the part
   a photo over the whole screen goes on in its black. A handle only where a finger can pull the window down
   ([the sheet in the apps](#the-sheet-in-the-apps)); anywhere else it promises a drag that is not there.
 - **From 576px:** a card in the middle, 16px corners, 1.5rem inside.
-- **The buttons** are always in view: in a window that can be taller than the screen they stand in the `.modal-footer` and only
+- **The buttons** are always in view, with one exception ([while somebody types into a list](#a-list-over-the-keyboard)): in a window that can be taller than the screen they stand in the `.modal-footer` and only
   the fields scroll. That is for windows; on a page the end of a form is never a bar that stays ([forms.md](forms.md#the-end-of-a-form)).
   On a phone on its side (`$window-low-screen`) only the title with × stays, the buttons come after the last line.
   A window with one list to choose from (`.window-list-room`) keeps them there too, and its list gets lower.
@@ -62,6 +62,33 @@ PLAYWRIGHT=/path/to/node_modules/playwright LOGIN=… PASSWORD=… node tests/wi
 
 It fails with the name of what moved. 6 = six times slower than this computer.
 
+## A list over the keyboard
+
+On a phone the keyboard leaves a window with a list to choose from little room. So that nobody makes a second "Mini shelf":
+
+- **What exists comes first, "Add as a new …" last,** in every picker that can add something new. A field gets it by naming the row
+  (`data-create-label` in the form type); one that builds its own Tom Select calls `realMatchesFirst()` (`assets/tom_select_create_option.js`).
+- **While somebody types into the list the buttons step aside** and come back as soon as something is chosen or the keyboard goes.
+  Only on a touch screen, only where the keyboard leaves the window at most 26rem and only while the list is open (`_window.scss`,
+  `low-window`). The exception to "the buttons are always in view", because there they hid the very rows somebody was looking for,
+  and before something is chosen there is nothing to press them for. The × stays.
+- **The field goes to the top, the list takes the rest,** down to the end of the fields and never behind the buttons
+  (`fit()` in `native_keyboard_fields_controller.js`, in the apps).
+- **A row that exists is whole:** 44px on a touch screen, its words in the middle. "Add as a new …" begins under it. Only a list
+  longer than its box goes under that card, and a single match never does (`_tom-select.scss`, `ts-create-last`).
+- **At most 18.75rem left** (the smallest phones, a phone on its side): "Add as a new …" is lower and comes after the last row instead
+  of staying in view. A small phone's window takes most of the strip above it too; on its side the title goes up with the page.
+- **What follows looks out from below:** where "Add as a new …" is not in view, such a list ends in the middle of a row, never at its
+  edge (`listEnd()` in `native_keyboard_keep.js`, in the apps). A list that fits is whole.
+- **The way out** on its side, where the × went up with the title: the keyboard goes (Back on Android), and the × and the buttons are there.
+
+At 320 px with the keyboard up two and a half lines are seen, on its side one and a half.
+
+**With a mouse** there is no keyboard to make room for: the list takes the room under its field, from 200 px to 24rem, down to the end of
+the page's window or of the fields (`fitToRoom()` in `tom_select_create_option.js`, one look when it opens and one at the first rows found). Without 200 px of room it keeps its 200.
+When there are more rows than fit, it ends in the middle of one (`endInsideRow()`); with one or two matches it is as low as they are.
+The picture of a puzzle has 60 x 48 px from the start, whole in it: no row grows when the picture arrives.
+
 ## The sheet in the apps
 
 On a phone in the apps, never on the website or a wide screen (Jan, 2026-12-27; being built: the player card and the result have
@@ -93,6 +120,8 @@ card has it by itself. `assets/sheet_pull.js`, `assets/native_sheets.js`, `_shee
   window or a card that stays it stays, and in the iPhone app for now: the strips behind its glass bars would stay dark.
 - **Back** in the apps, the one in the bar, the swipe and Android's own, closes what lies on top before it leaves the page. That
   holds for every window, list, menu and photo; a new kind goes into `assets/open_overlays.js`. Not yet on the pages of online events.
+  The iPhone's swipe also begins on the handle: a finger from the first 30px of the left edge that goes sideways is iOS's
+  (`isSwipeBack()` in `sheet_pull.js`); one that goes down still pulls the sheet.
 - **Grey shapes first**, so the tap is answered at once. Those of a result are as high as a sheet can be, those of a card as high as
   a card with one line (the MSP Rating card: with its chart); the content takes their place in one frame (`dynamic_modal_controller.js` `handleBeforeRender()`). A
   result or a card of another height goes there in one movement of 0.18s (`settleHeight()`).

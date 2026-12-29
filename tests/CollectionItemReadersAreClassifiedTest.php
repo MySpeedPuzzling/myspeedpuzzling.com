@@ -92,7 +92,7 @@ final class CollectionItemReadersAreClassifiedTest extends TestCase
     private const array PARTLY = [
         'Query/GetBorrowCandidates.php' => [1, 'The shelf of an organization: its collections of the type My puzzles, which have no finished items - asked on purpose, never the holder\'s own puzzles (organization-collections.md O2).'],
         'Query/GetCollectionItemCustomValues.php' => [5, 'Only numberTotalsOfViewer() without a picked collection means "my puzzles"; the others read the values of the items given or of one field in every collection.'],
-        'Query/GetCollectionItems.php' => [3, 'Only ownedCopies() means "at home"; the others list or count one collection.'],
+        'Query/GetCollectionItems.php' => [4, 'Only ownedCopies() means "at home"; the others list or count one collection.'],
         'Query/GetImportAddScreen.php' => [1, 'The import writes owned puzzles into the main collection: "already there" looks at that one only.'],
         'Query/GetOrganizationCollectionLoans.php' => [10, 'The shelf of an organization: its collections of the type My puzzles, which have no finished items - asked on purpose, never the holder\'s own puzzles (organization-collections.md O2).'],
         'Query/SearchPuzzle.php' => [2, 'Only "Unsolved" means "my puzzles"; the Library (main collection) and one picked collection are the collection itself.'],

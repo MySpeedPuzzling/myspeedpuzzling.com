@@ -626,7 +626,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What:** its button is white. **Why this one:** ours: it often stood under another coral button that does the same (14).
   The bar is still always there.
 
-### Light or dark (`appr`, `dsw`, 28 December, behind `DARK_MODE`)
+### Light or dark (`appr`, `dsw`, 28 December)
 
 - **What:** a small page "Appearance" for everybody: Automatic, Light, Dark, big marks one under another, saved at once. The way
   there is at the foot of every page beside the language, in the apps' menu above "Language" and in Settings. Dark comes by

@@ -244,6 +244,9 @@ $lpr-hint:                     $primary-ink;
 $karma-color:                  #86d8d2;
 $karma-tint:                   #17393c;
 $karma-gold-word:              #ffd66b;
+$own-stars-ground:             $warning-tint;
+$own-stars-hover:              rgba($veil, .07);
+$own-stars-word:               $karma-gold-word;
 $dr-bar-strong:                #86b6ef;
 $dr-bar-light:                 #2f5f9e;
 $dr-bar-single:                #5b9bf0;
@@ -343,6 +346,10 @@ $ins-ref-soft:                 $active-player-ground;
 
 :root {
     color-scheme: dark; // scrollbars, the browser's own pickers and fields
+
+    // The round sign of "pull to refresh" in the installed website (pwa_lifecycle_controller.js writes its own styles)
+    --ptr-ground: #{$raised};
+    --ptr-sign: #{$ink};
 }
 
 // Bootstrap's classes that are one colour with two jobs, in the templates
@@ -354,6 +361,12 @@ $ins-ref-soft:                 $active-player-ground;
 .link-dark:hover,
 .link-dark:focus { color: $ink !important; }
 .text-light { color: #fff !important; } // words on coral
+
+// A marked word (what could not be read in an import): the browser's own word on it is black
+mark { color: $ink; }
+
+// A field without a look of its own: the browser's grey for its hint is meant for a white field
+:where(.records-chip-input)::placeholder { color: $text-soft; }
 
 // A sheet of its own that comes after this one (live_refresh.scss): the countdown over a list
 .live-refresh-status:not(#dark) {

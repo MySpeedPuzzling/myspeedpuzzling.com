@@ -85,7 +85,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Players' reports have no number: neither in the moderators' list (`_admin_menu_items.html.twig` "Reports") nor in "Waiting for a moderator" (`AdminQueueCounts::waitingFor()`). An admin can read that nothing waits while a report does.
 
 ## The page "Appearance" (`docs/features/dark-mode.md` "The page", 2026-12-28)
-On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandbox with `admins`):
+On both phones with an app 1.4.0:
 - [ ] The word before the arrow in the apps' menu after a change and Back (the menu stays loaded behind the page)
 - [ ] The message on the first dark page: not in a tab nobody looks at, and above the tab bar
 - [ ] "Change" in the message, tapped while a sheet had been open
@@ -516,7 +516,7 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
 ## Online venue - unofficial results (`docs/features/online-competitions/venue-parts.md` §5 "As built", 2026-12-18)
 - [x] lily cron: `myspeedpuzzling:prune-unofficial-results` daily 03:58, production and sandbox (since 2026-12-19)
 - [ ] Unofficial results desk at 390 px: the table scrolls sideways, Accept/Refuse sit off-screen; stack the row on phones
-- [ ] Unofficial results pages (send page, desk section, public section): no dark-mode styles yet
+- [x] Dark look: the public section turns with the site (the shared list of times); the send page and the desk's section stay light until after 28 February 2027 (`OnlineEventPages`)
 - [ ] "Send your time" on the personal link too (compete page panel) - decided yes, build it with part B
 - [ ] Accepted unofficial results on the board's full list once the round is published (part D's `OnlineBoard`) - decided: later
 - [ ] Walk it in a browser and both apps: the send page (photo picker, 390 px), the desk's Correct form, the results page
@@ -726,7 +726,7 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
 
 ## Dark theme (tester idea, Jan 2026-12-12; in the apps from 1.4.0, Jan 2026-12-27)
 
-- [ ] A dark theme on purpose, web + both apps, following the system setting (`prefers-color-scheme`; Android "Dark theme", iOS Appearance). Some iPhone players already get an accidental one through Smart Invert / high contrast. Plan per platform: the shells' bars and the Android drawer, the site's `--cz-*` colours and white cards with shadows, charts, puzzle pictures and the e-mail PNGs. Design first, then decide whether it needs a manual switch
+- [x] A dark theme on purpose, web + both apps, following the system setting (`prefers-color-scheme`; Android "Dark theme", iOS Appearance). Some iPhone players already get an accidental one through Smart Invert / high contrast. Plan per platform: the shells' bars and the Android drawer, the site's `--cz-*` colours and white cards with shadows, charts, puzzle pictures and the e-mail PNGs. Design first, then decide whether it needs a manual switch
 - [ ] After the colours got their names by job (`docs/design-system/colours-by-job.md`): the places in `tests/colours-left-for-a-person.json`,
   and what reads a grey while the page runs (`var(--cz-gray-…)`, `var(--cz-white)` in styles and templates)
 

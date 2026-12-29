@@ -384,7 +384,7 @@ final class ContactControllerTest extends WebTestCase
         self::assertStringContainsString('a time you sent yourself is shown there as “Hidden Puzzler”', $text);
         self::assertStringContainsString('If you take part as a guest, nothing is added to a profile', $text);
         self::assertStringContainsString('While the organiser still keeps the puzzle secret, the result waits on your profile hidden', $text);
-        self::assertSame(['msp_2fa_…', 'msp_venue', 'msp_venue_wait', 'msp_unofficial', 'msp_live_player', 'msp_share_format', 'msp_compare_aside', '_ga', '_ga_*'], $crawler->filter('.terms-of-service code')->each(static fn (Crawler $code): string => $code->text()));
+        self::assertSame(['msp_2fa_…', 'msp_venue', 'msp_venue_wait', 'msp_unofficial', 'msp_live_player', 'msp_look', 'msp_share_format', 'msp_compare_aside', '_ga', '_ga_*'], $crawler->filter('.terms-of-service code')->each(static fn (Crawler $code): string => $code->text()));
         // What pages keep in the browser is not all "never sent": offline taps and results go by themselves later
         self::assertStringContainsString('We receive only what you send or use again', $text);
         self::assertStringContainsString('Stopwatch taps and results entered without a connection are sent to us once the connection is back.', $text);

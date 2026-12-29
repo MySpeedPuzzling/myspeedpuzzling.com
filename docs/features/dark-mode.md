@@ -1,7 +1,7 @@
 # The dark look
 
-What the website does (as built). The apps' own bars and screens: `docs/features/mobile-apps/dark-mode.md` (comes with their
-part). Open for admins only today: `DARK_MODE` in [feature_flags.md](feature_flags.md).
+What the website does (as built). The apps' own bars and screens: `docs/features/mobile-apps/dark-mode.md`. Open for everybody
+since app 1.4.0 came out: `DARK_MODE` in [feature_flags.md](feature_flags.md).
 
 Decided by Jan, 2026-12-27: dark blue; it follows the device by itself; the choice Automatic / Light / Dark is kept per phone
 or browser, never on the account.
@@ -20,7 +20,7 @@ wins:
    page follows without a new load.
 5. **On the web** the browser's cookie: Light → light, Dark → dark, nothing or Automatic → automatic.
 
-An error page asks about the address that was asked for, so an online event's error stays light too. While `admins`, a page
+An error page asks about the address that was asked for, so an online event's error stays light too. With `admins` a page
 not found is light for an admin as well: the site does not know yet who asks.
 
 ## What a page carries
@@ -68,7 +68,8 @@ carries the look:
 - a design of their own: `puzzled/story`, `organizer_guide`;
 - seen by nobody or only by us: `profile_link/preview` (meta tags for chat apps), `sandbox/gate`.
 
-The offline page of the service worker (`public/offline.html`) is a fixed file and light too.
+The offline page of the service worker (`public/offline.html`) is a fixed file that cannot ask the server. It follows the device
+by itself and a small script in it reads the cookie. It does not know `DARK_MODE`, so it came together with `everybody`.
 
 ## The choice
 

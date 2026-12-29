@@ -66,7 +66,9 @@ final class RememberMyFiltersTest extends WebTestCase
                 self::assertNull($page->filter('[data-remembers]')->attr('checked'), 'Off until they switch it on');
                 self::assertNotNull($page->filter('.filter-note')->attr('hidden'));
                 self::assertStringContainsString('%found% of %count%', (string) $page->filter('[data-filter-words-of]')->attr('data-filter-words-of'));
-                self::assertStringContainsString((string) $said['seen']['rows'], $page->filter('[data-nothing-because="remembered"]')->text());
+                $nothing = $page->filter('[data-nothing-because="remembered"]');
+                self::assertStringContainsString((string) $said['seen']['rows'], $nothing->text());
+                self::assertSame('["It is on from last time.","They are on from last time."]', $nothing->filter('.nothing-here-text')->attr('data-nothing-found'));
             }
         }
 

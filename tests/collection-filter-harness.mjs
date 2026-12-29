@@ -133,7 +133,7 @@ const posted = () => [...document.querySelectorAll('[data-collection-selection-t
 const rememberSwitch = (remember) => `<p hidden data-collection-filter-target="rememberedNote">Opened with your filters from last time.</p>
     <input type="checkbox" id="remember" data-remembers='${JSON.stringify(remember)}' data-collection-filter-target="remember" data-action="change->collection-filter#remember">`;
 const NOTHING = Object.entries({ filters: ['One filter', 'Two filters'], search: ['Only typed'], both: ['One and typed', 'Two and typed'], remembered: ['Hidden by one', 'Hidden by two'] })
-    .map(([why, sentences]) => `<div data-nothing-because="${why}" hidden><p data-nothing-found='${JSON.stringify(sentences)}'></p></div>`).join('');
+    .map(([why, sentences]) => `<div data-nothing-because="${why}" hidden><p data-nothing-found='${JSON.stringify(sentences)}'></p>${why === 'remembered' ? `<p data-nothing-found='${JSON.stringify([', it is on', ', they are on'])}'></p>` : ''}</div>`).join('');
 
 async function mount(cards, { sortKey = 'collection-sort:abc', selection = false, flex = true, page = null, place = false, query = '', steps = false, sortOptions = ['', 'oldest', 'name', 'pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest'], remember = null, opensLater = false } = {}) {
     window.history.replaceState(null, '', `/en/collection/1${query}`);

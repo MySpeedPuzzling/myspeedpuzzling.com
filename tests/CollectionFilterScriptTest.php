@@ -335,7 +335,7 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame([['p1', 'p2', 'p3', 'p4', 'p5'], [], true, false], $of('afterClear', 'shown', 'pills', 'isOn', 'note'));
 
         // They hide everything: that is said instead of the line
-        self::assertSame(['Hidden by two', false, '0 of 5 puzzles'], $of('allHidden', 'nothing', 'note', 'count'));
+        self::assertSame(['Hidden by two, they are on', false, '0 of 5 puzzles'], $of('allHidden', 'nothing', 'note', 'count'));
         self::assertSame('Two and typed', $facts['allHiddenAndTyped']);
 
         // Nothing here has them any more

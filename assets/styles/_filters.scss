@@ -1155,7 +1155,7 @@ html:where(:not(.native-app)) body:where(:has(.filter-sheet:is(.showing, .show:n
 .filter-note {
     display: flex;
     gap: .55rem;
-    margin: .25rem 0 0;
+    margin: -.25rem 0 0;
     color: $ink;
     font-size: .9375rem;
     line-height: 1.4;

@@ -298,6 +298,10 @@ final class NativePageCacheScriptTest extends TestCase
         // The list was searched
         $list = $this->harness([...self::ANDROID, 'leadsTo' => '/en/list', 'goesBackTo' => '/en/list', 'searched' => true, 'address' => true]);
         self::assertSame(['/en/list?search=x', ['Paid', 'Saved'], []], [$list['address'], $list['messages'], $list['messagesLater']]);
+
+        // The form led to the collection with the mark (NativePathConfiguration::AFTER_FORM), the app goes back to it without
+        $marked = $this->harness([...self::ANDROID, 'leadsTo' => '/en/list?added=1', 'goesBackTo' => '/en/list', 'asksWithSearch' => '/en/list']);
+        self::assertSame(['/en/list', ['Paid', 'Saved'], []], [$marked['address'], $marked['messages'], $marked['messagesLater']]);
     }
 
     /**
@@ -337,6 +341,10 @@ final class NativePageCacheScriptTest extends TestCase
             $back = $this->harness([...$ios, 'asksWithSearch' => $asked]);
             self::assertSame([$asked, $messages], [$back['address'], $back['messages']]);
         }
+
+        // The form led to it with the mark of the apps (NativePathConfiguration::AFTER_FORM)
+        $marked = $this->harness([...$ios, 'leadsTo' => '/en/list?added=1', 'asksWithSearch' => '/en/list']);
+        self::assertSame(['/en/list', ['Saved'], []], [$marked['address'], $marked['messages'], $marked['messagesLater']]);
 
         $app = (string) file_get_contents(__DIR__ . '/../../../assets/app.js');
         self::assertGreaterThan(strpos($app, 'installNativeBackAddress(Turbo'), strpos($app, 'installNativeHandedMessage(Turbo'));

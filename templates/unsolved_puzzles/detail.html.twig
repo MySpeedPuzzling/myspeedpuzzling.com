@@ -53,6 +53,7 @@
     {% endif %}
 
     {% set isOwnProfile = logged_user.profile is not null and logged_user.profile.playerId == collection.playerId %}
+    {% set menus = puzzle_row_menus() %}
     <div id="unsolved-list-container">
     {% if items is empty %}
         {{ include('unsolved_puzzles/_empty_state.html.twig', {own: isOwnProfile}, with_context = false) }}
@@ -67,6 +68,7 @@
                     puzzle_statuses: puzzle_statuses,
                     logged_user: logged_user,
                     isOwnProfile: isOwnProfile,
+                    menus: menus,
                 }) }}
             {% endfor %}
         </div>
@@ -75,6 +77,7 @@
         {{ include('filters/_list_nothing_found.html.twig', {rows: 'puzzles', fits: 'puzzles'}, with_context = false) }}
     {% endif %}
     </div>
+    {{ include('puzzle/_row_menus.html.twig', {menus: menus}, with_context = false) }}
 
     {% if can_select %}
         {{ include('_puzzle_selection_bar.html.twig', {actions: [

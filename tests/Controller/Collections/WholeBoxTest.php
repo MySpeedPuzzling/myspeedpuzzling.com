@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\PuzzleBoxSeeding;
+use SpeedPuzzling\Web\Tests\RowMenus;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
@@ -156,7 +157,7 @@ final class WholeBoxTest extends WebTestCase
         self::assertCount(1, $page->filter('.collection-box'));
 
         // The menu of a card says which collection is open
-        self::assertCount(1, $page->filter('#library-collection-' . self::IN_2 . ' a[href="/en/collections/' . self::IN_2 . '/add?context=collection-detail&collection_id=' . self::COLLECTION . '"]'));
+        self::assertCount(1, RowMenus::opened($page)->filter('#library-collection-' . self::IN_2 . ' a[href="/en/collections/' . self::IN_2 . '/add?context=collection-detail&collection_id=' . self::COLLECTION . '"]'));
     }
 
     public function testTheWholeBoxIsTickedOnlyWhereThisPuzzleIsAlready(): void

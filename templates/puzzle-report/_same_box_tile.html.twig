@@ -1,19 +1,21 @@
 {#
     A puzzle to tick (the whole tile is the checkbox) - the "Same box" tab, its search, the moderators' box pages.
     Parameters: puzzle (PuzzleOverview), checked, labels (the moderators' number + "all as one" fields), label, whole,
-    may_be_whole, input_name.
+    may_be_whole, input_name, suggested (it waits for a moderator: a picture with a label, nothing to tick; it is sent as `shown[]`).
 #}
 {% set labels = labels|default(false) %}
+{% set suggested = suggested|default(false) %}
 <li class="same-box-tile" data-same-box-target="tile" data-puzzle-id="{{ puzzle.puzzleId }}" data-pieces="{{ puzzle.piecesCount }}">
-    <label>
-        <input type="checkbox" class="visually-hidden" name="{{ input_name|default('puzzles[]') }}" value="{{ puzzle.puzzleId }}" {{ checked|default(false) ? 'checked' }} data-action="same-box#ticked">
+    <{{ suggested ? 'div' : 'label' }}>
+        {% if not suggested %}<input type="checkbox" class="visually-hidden" name="{{ input_name|default('puzzles[]') }}" value="{{ puzzle.puzzleId }}" {{ checked|default(false) ? 'checked' }} data-action="same-box#ticked">{% endif %}
         <span class="same-box-picture"{% if puzzle.puzzleImage is not null %} style="background-image: url('{{ puzzle.puzzleImage|puzzle_image('puzzle_small') }}')"{% endif %}>
             {% if puzzle.puzzleImage is null %}{{ include('_puzzle_icon.html.twig', {class: 'bi'}, with_context = false) }}{% endif %}
-            <i class="bi bi-check-lg same-box-tick" aria-hidden="true"></i>
+            {% if not suggested %}<i class="bi bi-check-lg same-box-tick" aria-hidden="true"></i>{% endif %}
         </span>
         <span class="same-box-name">{{ puzzle.puzzleName }}</span>
         <span class="same-box-facts">{{ puzzle.manufacturerName }} · {{ puzzle.piecesCount }}</span>
-    </label>
+        {% if suggested %}<input type="hidden" name="shown[]" value="{{ puzzle.puzzleId }}">{{ include('_label.html.twig', {kind: 'waiting', label: 'puzzle_box.same_box.suggested'|trans, class: 'mt-1'}, with_context = false) }}{% endif %}
+    </{{ suggested ? 'div' : 'label' }}>
     {% if labels %}
         <div class="same-box-fields">
             <input type="text" class="form-control form-control-sm" name="label[{{ puzzle.puzzleId }}]" value="{{ label|default('') }}" maxlength="40" placeholder="1, Day 7…" aria-label="Number or label of {{ puzzle.puzzleName }}">

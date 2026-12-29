@@ -1636,7 +1636,6 @@ html.native-app .global-search-shown .global-search-overlay {
 
 // The camera refused or not started (barcode_scanner_controller.js _showCameraProblem) - where the picture would be
 .barcode-scanner-problem {
-    background: $card;
     padding: 1rem;
     border-radius: 8px;
 }
@@ -1645,6 +1644,7 @@ html.native-app .global-search-shown .global-search-overlay {
     position: relative;
     z-index: 20;
     margin: 15px 0 0;
+    background: $card;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.4);
 }
 

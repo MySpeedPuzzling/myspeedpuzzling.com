@@ -113,10 +113,11 @@ readonly final class SaveOnlineGiveawayHandler
                 excludedParticipantIds: $excluded,
                 createdAt: $this->clock->now(),
                 createdBy: $this->playerRepository->get($message->hostPlayerId),
+                includeOffline: $message->includeOffline,
             );
             $this->giveawayRepository->save($giveaway);
         } else {
-            $giveaway->change($title, $pool, $message->repeatWinners, $excluded);
+            $giveaway->change($title, $pool, $message->repeatWinners, $excluded, $message->includeOffline);
         }
 
         foreach ($existing as $id => $prize) {

@@ -67,6 +67,10 @@ use SpeedPuzzling\Web\Value\StandingScoreStatus;
  * In team mode a table picks exactly what it always did. With divisions from the event (`divisionsFrom: event`) a cell's
  * division is the one its entry had at the event, and the `divisionTables` choice picks the rows and cells.
  *
+ * Points by the place in the whole round (moving-divisions.md Part 7, `pointsFrom: whole_round`): only step 2 differs - the
+ * field is every division's week cells together (wholeRound(): a team once), so the place, and with it the value, is the
+ * one among everybody. The reader counts a week for a division only once it counts for all of them.
+ *
  * The overall table (moving-divisions.md Part 3, rule family `overall`, from 2 divisions): every team, each of its weeks
  * with the value it got in the division it played in that week (overall()) - nothing is scored again. Its season = every
  * week of some division's season; a week is counted once it is counted for every division whose season has it. A week a
@@ -76,6 +80,7 @@ use SpeedPuzzling\Web\Value\StandingScoreStatus;
  *
  * @phpstan-type LeagueWeekValue array{status: LeagueCellStatus, value: null|int, finished: bool, cell: LeagueRoundCell, playedTwice: bool}
  * @phpstan-type LeagueScoredDivision array{countedWeeks: array<string, LeagueWeekInput>, seasonWeekIds: list<string>, values: array<string, array<string, LeagueWeekValue>>, substituteOnly: array<string, array<string, true>>, weekFields: array<string, list<StandingRoundScore>>}
+ * @phpstan-type LeagueFields array{samePuzzle: array<string, list<StandingRoundScore>>, allNamed: array<string, bool>, mixed: array<string, bool>, weekFields: array<string, list<StandingRoundScore>>}
  * @phpstan-type LeagueShownWeek array{status: LeagueCellStatus, value: null|int, finished: bool, cell: null|LeagueRoundCell, playedTwice: bool, division: null|string}
  * @phpstan-type LeagueBuiltRow array{entrant: LeagueEntrantInput, cells: array<string, LeagueWeekCell>, total: null|int, played: int, kept: int, complete: bool, ranked: bool, valued: int, times: list<int>}
  */
@@ -104,9 +109,10 @@ final readonly class LeagueCalculator
 
         // Score once: every cell's week value in its own field - the (week, division) of the result
         $scored = [];
+        $wholeRound = $rules->scoresWholeRound() && count($divisionIds) > 1 ? self::wholeRound($rules, $input, $divisionIds, $fromEvent) : null;
 
         foreach ($divisionIds as $divisionId) {
-            $scored[(string) $divisionId] = self::score($rules, $input, $divisionId, $fromEvent, $warnings);
+            $scored[(string) $divisionId] = self::score($rules, $input, $divisionId, $fromEvent, $warnings, $wholeRound);
         }
 
         if ($fromEvent) {
@@ -236,24 +242,92 @@ final readonly class LeagueCalculator
      * divisions from the event every team's cells whose division is this one.
      *
      * @param list<LeagueWarning> $warnings
+     * @param null|LeagueFields $wholeRound the fields of every division together - null = the division's own
      *
      * @return LeagueScoredDivision
      */
-    private static function score(LeagueResolvedRules $rules, LeagueInput $input, null|string $divisionId, bool $fromEvent, array &$warnings): array
+    private static function score(LeagueResolvedRules $rules, LeagueInput $input, null|string $divisionId, bool $fromEvent, array &$warnings, null|array $wholeRound): array
     {
         $mode = $rules->scoringFor($divisionId);
-        $count = $rules->count;
         $comparesInField = $mode->rule->comparesInField($mode->params);
-
-        /** @var array<string, LeagueEntrantInput> $entrants */
-        $entrants = $fromEvent
-            ? $input->entrants
-            : array_filter($input->entrants, static fn (LeagueEntrantInput $entrant): bool => self::sameId($entrant->divisionId, $divisionId));
         // M per division (S2): a counting week holding regular rounds of other divisions only is not part of this one's season
         $seasonWeekIds = array_values(array_map(
             static fn (LeagueWeekInput $week): string => $week->id,
             array_filter($input->weeks, static fn (LeagueWeekInput $week): bool => $week->countsAtAll && !($input->outsideSeasonByWeekDivision[LeagueInput::weekDivisionKey($week->id, $divisionId)] ?? false)),
         ));
+        ['countedWeeks' => $countedWeeks, 'cellsOf' => $cellsOf, 'substituteOnly' => $substituteOnly, 'weekBest' => $weekBest] = self::weekCells($rules, $input, $divisionId, $fromEvent, $warnings);
+
+        // Step 2: the fields (J15)
+        $fields = $wholeRound ?? self::fields($weekBest);
+
+        foreach (array_keys($weekBest) as $weekId) {
+            if ($comparesInField && $fields['mixed'][$weekId]) {
+                $warnings[] = new LeagueWarning(LeagueWarningKind::DifferentPuzzles, weekId: (string) $weekId);
+            }
+        }
+
+        // The week value of every team's week cell, in its own field
+        /** @var array<string, array<string, LeagueWeekValue>> $values */
+        $values = [];
+
+        foreach (array_keys($input->entrants) as $entrantId) {
+            $entrantId = (string) $entrantId;
+
+            foreach ($input->weeks as $week) {
+                $best = $weekBest[$week->id][$entrantId] ?? null;
+
+                if ($best === null) {
+                    continue;
+                }
+
+                $field = [];
+
+                if ($comparesInField) {
+                    $field = ($fields['allNamed'][$best->weekId] ?? false) && $best->puzzleId !== null
+                        ? $fields['samePuzzle'][strtolower($best->puzzleId)] ?? $fields['weekFields'][$best->weekId] ?? []
+                        : $fields['weekFields'][$best->weekId] ?? [];
+                }
+
+                $value = $mode->rule->weekValue($best->score, $field, $mode->params);
+
+                if ($value === null) {
+                    $warnings[] = new LeagueWarning(LeagueWarningKind::UnfinishedWithoutLimit, weekId: $week->id, entrantId: $entrantId, roundId: $best->roundId);
+                }
+
+                $values[$entrantId][$week->id] = [
+                    'status' => $value === null ? LeagueCellStatus::UnfinishedWithoutLimit : LeagueCellStatus::Scored,
+                    'value' => $value,
+                    'finished' => $best->score->status === StandingScoreStatus::Finished,
+                    'cell' => $best,
+                    'playedTwice' => count($cellsOf[$entrantId][$week->id] ?? []) > 1,
+                ];
+            }
+        }
+
+        return [
+            'countedWeeks' => $countedWeeks,
+            'seasonWeekIds' => $seasonWeekIds,
+            'values' => $values,
+            'substituteOnly' => $substituteOnly,
+            'weekFields' => $fields['weekFields'],
+        ];
+    }
+
+    /**
+     * Steps 0-1 of one division: the weeks that count now for it, every team's round cells of it and the best of them per
+     * counted week.
+     *
+     * @param list<LeagueWarning> $warnings
+     *
+     * @return array{countedWeeks: array<string, LeagueWeekInput>, cellsOf: array<string, array<string, non-empty-list<LeagueRoundCell>>>, substituteOnly: array<string, array<string, true>>, weekBest: array<string, array<string, LeagueRoundCell>>} `weekBest` = week id => team id => its week cell
+     */
+    private static function weekCells(LeagueResolvedRules $rules, LeagueInput $input, null|string $divisionId, bool $fromEvent, array &$warnings): array
+    {
+        $count = $rules->count;
+        /** @var array<string, LeagueEntrantInput> $entrants */
+        $entrants = $fromEvent
+            ? $input->entrants
+            : array_filter($input->entrants, static fn (LeagueEntrantInput $entrant): bool => self::sameId($entrant->divisionId, $divisionId));
         /** @var array<string, LeagueWeekInput> $countedWeeks */
         $countedWeeks = [];
 
@@ -305,77 +379,61 @@ final readonly class LeagueCalculator
             }
         }
 
-        // Step 2: the fields (J15)
-        /** @var array<string, list<StandingRoundScore>> $samePuzzle */
-        $samePuzzle = [];
-        /** @var array<string, bool> $allNamed */
-        $allNamed = [];
+        return ['countedWeeks' => $countedWeeks, 'cellsOf' => $cellsOf, 'substituteOnly' => $substituteOnly, 'weekBest' => $weekBest];
+    }
+
+    /**
+     * Step 2: what a week cell is compared with - every cell on its puzzle in any counted week, when every cell of its
+     * week names one, else the cells of its week (`mixed` = some name one and some do not).
+     *
+     * @param array<string, array<string, LeagueRoundCell>> $weekBest week id => team id => its week cell
+     *
+     * @return LeagueFields
+     */
+    private static function fields(array $weekBest): array
+    {
+        $fields = ['samePuzzle' => [], 'allNamed' => [], 'mixed' => [], 'weekFields' => []];
 
         foreach ($weekBest as $weekId => $cells) {
+            $weekId = (string) $weekId;
             $named = array_filter($cells, static fn (LeagueRoundCell $cell): bool => $cell->puzzleId !== null);
-            $allNamed[$weekId] = count($named) === count($cells);
+            $fields['allNamed'][$weekId] = count($named) === count($cells);
+            $fields['mixed'][$weekId] = $named !== [] && $fields['allNamed'][$weekId] === false;
+            $fields['weekFields'][$weekId] = array_values(array_map(static fn (LeagueRoundCell $cell): StandingRoundScore => $cell->score, $cells));
 
             foreach ($named as $cell) {
-                $samePuzzle[strtolower((string) $cell->puzzleId)][] = $cell->score;
-            }
-
-            if ($comparesInField && $named !== [] && $allNamed[$weekId] === false) {
-                $warnings[] = new LeagueWarning(LeagueWarningKind::DifferentPuzzles, weekId: (string) $weekId);
+                $fields['samePuzzle'][strtolower((string) $cell->puzzleId)][] = $cell->score;
             }
         }
 
-        /** @var array<string, list<StandingRoundScore>> $weekFields */
-        $weekFields = [];
+        return $fields;
+    }
 
-        foreach ($weekBest as $weekId => $cells) {
-            $weekFields[(string) $weekId] = array_values(array_map(static fn (LeagueRoundCell $cell): StandingRoundScore => $cell->score, $cells));
-        }
+    /**
+     * The fields of every division together (moving-divisions.md Part 7): a team once a week - with results in two
+     * divisions of one week (the organiser's slip) its better one takes the place.
+     *
+     * @param list<null|string> $divisionIds
+     *
+     * @return LeagueFields
+     */
+    private static function wholeRound(LeagueResolvedRules $rules, LeagueInput $input, array $divisionIds, bool $fromEvent): array
+    {
+        // Told when each division is scored
+        $warnings = [];
+        /** @var array<string, array<string, LeagueRoundCell>> $weekBest */
+        $weekBest = [];
 
-        // The week value of every team's week cell, in its own field
-        /** @var array<string, array<string, LeagueWeekValue>> $values */
-        $values = [];
-
-        foreach (array_keys($entrants) as $entrantId) {
-            $entrantId = (string) $entrantId;
-
-            foreach ($input->weeks as $week) {
-                $best = isset($countedWeeks[$week->id]) ? $weekBest[$week->id][$entrantId] ?? null : null;
-
-                if ($best === null) {
-                    continue;
+        foreach ($divisionIds as $divisionId) {
+            foreach (self::weekCells($rules, $input, $divisionId, $fromEvent, $warnings)['weekBest'] as $weekId => $cells) {
+                foreach ($cells as $entrantId => $cell) {
+                    $other = $weekBest[$weekId][$entrantId] ?? null;
+                    $weekBest[$weekId][$entrantId] = $other === null ? $cell : self::bestCell([$other, $cell], $rules->roundRules->order);
                 }
-
-                $field = [];
-
-                if ($comparesInField) {
-                    $field = ($allNamed[$best->weekId] ?? false) && $best->puzzleId !== null
-                        ? $samePuzzle[strtolower($best->puzzleId)]
-                        : $weekFields[$best->weekId] ?? [];
-                }
-
-                $value = $mode->rule->weekValue($best->score, $field, $mode->params);
-
-                if ($value === null) {
-                    $warnings[] = new LeagueWarning(LeagueWarningKind::UnfinishedWithoutLimit, weekId: $week->id, entrantId: $entrantId, roundId: $best->roundId);
-                }
-
-                $values[$entrantId][$week->id] = [
-                    'status' => $value === null ? LeagueCellStatus::UnfinishedWithoutLimit : LeagueCellStatus::Scored,
-                    'value' => $value,
-                    'finished' => $best->score->status === StandingScoreStatus::Finished,
-                    'cell' => $best,
-                    'playedTwice' => count($cellsOf[$entrantId][$week->id] ?? []) > 1,
-                ];
             }
         }
 
-        return [
-            'countedWeeks' => $countedWeeks,
-            'seasonWeekIds' => $seasonWeekIds,
-            'values' => $values,
-            'substituteOnly' => $substituteOnly,
-            'weekFields' => $weekFields,
-        ];
+        return self::fields($weekBest);
     }
 
     /**

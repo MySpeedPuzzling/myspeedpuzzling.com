@@ -386,7 +386,8 @@ html.native-keyboard-up .rr-bar-ground::before {
 
 // A switch inside a form that has the page's own switch (.mng-switched) - on its own, so neither hides the other's part
 .rr-choice:not(.is-open):has(.rr-choice-input:not(:checked)) .rr-choice-on,
-.rr-choice:has(.rr-choice-input:checked) .rr-choice-off {
+.rr-choice:has(.rr-choice-input:checked) .rr-choice-off,
+.mng-form:not(:has(#registration-rounds .rr-choice-input:checked)) .rr-closes-help {
     display: none;
 }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\Lounge;
 
 use SpeedPuzzling\Web\Value\LoungeDay;
+use SpeedPuzzling\Web\Value\LoungeOpens;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
@@ -16,19 +17,22 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Value\RoundClock;
+use SpeedPuzzling\Web\Value\RoundStopwatchStatus;
 
 /**
  * Who gets into the lounge (docs/features/online-competitions/venue-parts.md §4 "Who gets in") - the one rule the
  * lounge's writes and reads ask, for the holder of a personal link:
  *
- * - **the lounge is open** (LoungeDay::isOpenAt(): from the day's first round's start until 2 h after its last one, unless
- *   a host closed it or kept it open) - else `closed`;
+ * - **the lounge is open** (LoungeDay::isOpenAt(): from the first real start of a round of the day until 2 h after its last
+ *   one, unless a host closed it or kept it open, never where the event has none) - else `closed`;
  * - **not taken out for the rest of the event** (LiveVideoBan of the participant or their player) - else `taken_out`;
  * - **not still solving**: entered in the link's round while its clock runs and without a standing finish there - else
  *   `still_solving`. "A standing finish" is the live board's (OnlineBoard - OnlineFinishRule's finish that stands, an
  *   official result, the pieces at time-up): somebody whose Done is undone is solving again and taken back to the round.
  *   People of the event who are not in the running round get in, also who solved it in advance; a round that ended lets
- *   everybody in. Whoever is recording a solve in advance right now is still solving (venue-parts.md §7).
+ *   everybody in. Whoever is recording a solve in advance right now is still solving (venue-parts.md §7);
+ * - **done in a round of the day**, where the event's lounge opens for whoever has finished (LoungeOpens::Finished,
+ *   notFinishedAmong()) - else `closed`: to them it has not opened yet.
  *
  * `fresh` (a handler under the lounge's lock) reads the board past its 2 s cache.
  *
@@ -294,15 +298,15 @@ final readonly class LoungeAccess
     }
 
     /**
-     * Of these participants, whose camera the lounge shows nobody now: still solving (stillSolvingAmong()), or solving a
-     * round in advance that has not ended (AdvanceCamera)
+     * Of these participants, whose camera the lounge shows nobody now: still solving (stillSolvingAmong()), not done where it
+     * opens for whoever has finished (notFinishedAmong()), or solving a round in advance that has not ended (AdvanceCamera)
      *
      * @param list<string> $participantIds
      * @return array<string, true> by participant id (lowercase)
      */
     public function withoutCameraAmong(LoungeDay $day, array $participantIds): array
     {
-        $without = $this->stillSolvingAmong($day, $participantIds);
+        $without = $this->stillSolvingAmong($day, $participantIds) + $this->notFinishedAmong($day, $participantIds);
 
         foreach ($participantIds === [] ? [] : $this->onlinePeopleDirectory->of($day->competitionId)['people'] as $person) {
             if (in_array($person['id'], $participantIds, true) && $this->advanceCamera->staysOffFor($person) !== null) {
@@ -386,20 +390,25 @@ final readonly class LoungeAccess
 
     /**
      * The next moment (epoch ms) at which who may be in the lounge changes by the clock alone - no write and no signal
-     * marks it: the lounge opens or closes, a scheduled start comes SOLVING_BEFORE_START_MS near, a running round's time
-     * runs out, its extra time after the limit too. Null: none ahead. A start itself is none (its entrants count as solving
-     * already before it).
+     * marks it: the lounge closes, a scheduled start comes SOLVING_BEFORE_START_MS near, a running round's time runs out, its
+     * extra time after the limit too. Null: none ahead. A start itself is one only while no round of the day has started: it
+     * opens the lounge (its entrants count as solving already before it). A planned start is none: a round starts by its clock.
      */
     public function nextChangeAt(LoungeDay $day): null|int
     {
         $nowMs = RoundClock::milliseconds($this->clock->now());
-        $moments = [RoundClock::milliseconds($day->opensAt), RoundClock::milliseconds($day->closesAt())];
+        $moments = [RoundClock::milliseconds($day->closesAt())];
+        $opens = $day->hasStartedAt($this->clock->now()) === false;
 
         foreach ($day->eventRounds as $round) {
             $clock = $day->clockOf($round, $this->clock->now());
 
             if ($clock->status === RoundClock::SCHEDULED && $clock->startedAtMs !== null) {
                 $moments[] = $clock->startedAtMs - self::SOLVING_BEFORE_START_MS;
+
+                if ($opens && in_array($round, $day->rounds, true)) {
+                    $moments[] = $clock->startedAtMs;
+                }
             }
 
             if ($clock->status === RoundClock::RUNNING && $clock->endsAtMs !== null) {
@@ -460,7 +469,80 @@ final readonly class LoungeAccess
             return 'still_solving';
         }
 
-        return null;
+        return isset($this->notFinishedAmong($day, [$participant->id->toString()], $fresh)[strtolower($participant->id->toString())]) ? 'closed' : null;
+    }
+
+    /**
+     * Whom the lounge lets in neither now nor before something changes: it is not open, or they have not finished (whoever is
+     * solving is out by stillSolvingAmong())
+     *
+     * @param list<string> $participantIds
+     * @return array<string, true> by participant id (lowercase)
+     */
+    public function notLetInAmong(LoungeDay $day, array $participantIds, bool $fresh = false): array
+    {
+        return $day->isOpenAt($this->clock->now())
+            ? $this->notFinishedAmong($day, $participantIds, $fresh)
+            : array_fill_keys(array_map(strtolower(...), $participantIds), true);
+    }
+
+    /**
+     * Where the lounge opens for whoever has finished (LoungeOpens::Finished): of these participants, who has not - nobody
+     * otherwise, and nothing is read. Done = in a round of the day that has started and is theirs:
+     *
+     * - a row on its board while it runs (a finish that stands, an official result, the pieces - OnlineBoard);
+     * - the round is over for everybody, its extra time too: their time ran out, whatever they reported;
+     * - they solved it in advance (nothing before its start: nobody learns of the puzzle).
+     *
+     * One done round is enough, so it stays open for them until their next one (stillSolvingAmong()). Who is in no round of
+     * the day never finishes one. A Done taken back is no Done, a start taken back no start.
+     *
+     * @param list<string> $participantIds
+     * @return array<string, true> by participant id (lowercase)
+     */
+    public function notFinishedAmong(LoungeDay $day, array $participantIds, bool $fresh = false): array
+    {
+        if ($day->opens !== LoungeOpens::Finished || $participantIds === []) {
+            return [];
+        }
+
+        $now = $this->clock->now();
+        $notFinished = array_fill_keys(array_map(strtolower(...), $participantIds), true);
+        $over = [];
+
+        foreach ($day->rounds as $round) {
+            $roundId = strtolower($round->id->toString());
+            $clock = $day->clockOf($round, $now);
+
+            if (RoundStopwatchStatus::hasStarted($round->stopwatchStatus, $round->stopwatchStartedAt, $now) === false) {
+                continue;
+            }
+
+            // Without a time limit only a host's stop ends it (RoundClock counts no limit as none left)
+            $over[$roundId] = $round->minutesLimit === null
+                ? $round->stopwatchStatus === RoundStopwatchStatus::STOPPED
+                : $clock->status !== RoundClock::RUNNING && $clock->isInExtraTime() === false;
+
+            if ($over[$roundId] === false) {
+                foreach (($fresh ? $this->onlineBoard->fresh($roundId) : $this->onlineBoard->of($roundId))['rows'] ?? [] as $row) {
+                    $notFinished = array_diff_key($notFinished, array_flip($row['ids']));
+                }
+            }
+        }
+
+        if ($over === [] || $notFinished === []) {
+            return $notFinished;
+        }
+
+        foreach ($this->onlinePeopleDirectory->of($day->competitionId)['people'] as $person) {
+            $done = [...array_intersect($person['rounds'], array_keys($over, true, true)), ...array_intersect(self::solvedAhead($person), array_keys($over))];
+
+            if ($done !== []) {
+                unset($notFinished[$person['id']]);
+            }
+        }
+
+        return $notFinished;
     }
 
     public function isTakenOut(CompetitionParticipant $participant): bool

@@ -38,6 +38,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\FeatureRequestFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleReportFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Services\Puzzled\EnsureYearRecap;
 use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
@@ -175,7 +176,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
         $database->executeStatement('UPDATE competition_participant SET player_id = :owner WHERE id = :id', ['owner' => self::OWNER, 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]);
         $database->executeStatement('DELETE FROM user_block WHERE (blocker_id = :owner AND blocked_id = :viewer) OR (blocker_id = :viewer AND blocked_id = :owner)', ['owner' => self::OWNER, 'viewer' => PlayerFixture::PLAYER_REGULAR]);
         // The lounge is open: the round began half an hour ago, its clock not running - nobody is still solving
-        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 11:30:00', stopwatch_stopped_at = '2026-10-14 11:40:00' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         $round = self::getContainer()->get(\SpeedPuzzling\Web\Repository\CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         $scope = \SpeedPuzzling\Web\Value\LiveVideoScope::hall($round)->value;
         $database->executeStatement(
@@ -250,7 +251,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
         $database->executeStatement('UPDATE competition_participant SET player_id = :owner WHERE id = :id', ['owner' => self::OWNER, 'id' => $nora]);
         $database->executeStatement('DELETE FROM user_block WHERE (blocker_id = :owner AND blocked_id = :viewer) OR (blocker_id = :viewer AND blocked_id = :owner)', ['owner' => self::OWNER, 'viewer' => PlayerFixture::PLAYER_REGULAR]);
         $database->executeStatement("UPDATE online_round SET camera_mode = 'required', video_enabled = true WHERE round_id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
-        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 11:30:00', stopwatch_stopped_at = '2026-10-14 11:40:00' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         $round = self::getContainer()->get(\SpeedPuzzling\Web\Repository\CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         $scope = \SpeedPuzzling\Web\Value\LiveVideoScope::hall($round)->value;
         $database->executeStatement(
@@ -5188,5 +5189,43 @@ final class PrivateProfileCanaryTest extends WebTestCase
         $database->executeStatement('UPDATE player SET is_private = false WHERE id = :id', ['id' => self::OWNER]);
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         self::assertStringContainsString('Top 12.4%', $this->get($browser, $url, ['HTTP_TURBO_FRAME' => 'player-card']), 'No canary: a public player has no card.');
+    }
+
+    /**
+     * What waits for a moderator on a puzzle: its page, its window and the "Suggest a change" window while a duplicate
+     * report waits. Who suggested it follows their profile's setting - only moderators see everybody.
+     */
+    public function testTheWaitingListNamesHerToTheFriendHerselfAndModeratorsOnly(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        foreach (['puzzle_change_request' => PuzzleReportFixture::CHANGE_REQUEST_PENDING, 'puzzle_merge_request' => PuzzleReportFixture::MERGE_REQUEST_PENDING] as $table => $id) {
+            $database->executeStatement("UPDATE {$table} SET reporter_id = :owner WHERE id = :id", ['owner' => self::OWNER, 'id' => $id]);
+        }
+        $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+        self::assertIsString($code);
+
+        $list = '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01 . '/pending-proposals';
+        $window = ['HTTP_TURBO_FRAME' => 'modal-frame'];
+        $surfaces = [
+            'page' => [$list, []],
+            'window' => [$list, $window],
+            'window instead of the form' => ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_01 . '/suggest-change', $window],
+        ];
+
+        foreach ($surfaces as $surface => [$url, $server]) {
+            TestingLogin::asPlayer($browser, self::STRANGERS['member']);
+            $content = $this->get($browser, $url, $server);
+            self::assertStringNotContainsString(self::OWNER_NAME, $content, "The {$surface} names a private player to a stranger.");
+            self::assertStringNotContainsString(self::OWNER, $content, "The {$surface} carries the private player's id.");
+            self::assertStringNotContainsStringIgnoringCase('#' . $code, $content, "The {$surface} carries the private player's code.");
+            self::assertSame(2, substr_count($content, 'Hidden Puzzler'), "The {$surface} does not list both suggestions - no canary.");
+
+            foreach (['friend' => self::FRIEND, 'herself' => self::OWNER, 'moderator' => PlayerFixture::PLAYER_ADMIN] as $who => $viewer) {
+                TestingLogin::asPlayer($browser, $viewer);
+                $content = (string) preg_replace('/\s+/', ' ', $this->get($browser, $url, $server));
+                self::assertSame(2, substr_count($content, 'Reported by: ' . self::OWNER_NAME), "The {$surface} does not name her to: {$who}.");
+            }
+        }
     }
 }

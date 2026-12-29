@@ -43,7 +43,7 @@ final class ManagedRoundPuzzleResponse
         // What is effectively true right now: not_secret | revealed | hidden | image_hidden
         public string $status,
         public null|string $statusUntil,
-        // Another round keeps it hidden on the rest of the site longer: "Reveal now" lets it out on this round only
+        // Another round keeps it secret longer: after "Reveal now" nobody sees it until that round reveals it
         // (confirm_held_by_another_round: true)
         public bool $heldByAnotherRound,
     ) {

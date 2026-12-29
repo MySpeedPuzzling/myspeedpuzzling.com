@@ -136,7 +136,8 @@ Enum values added to string columns (no DB change): `ParticipantSource::JoinLink
   messages. Already enabled → "added - Manage". In an organisation with an online venue the
   camera, automatic results and live video are proposed once the switch is on, and "Results" (automatic or by a host), "Live
   video" and "Participants see each other" are asked too (venue-parts.md "As built: season").
-- Get ready: "Join link - share it" row (copy, x joined) when the join link is on; "Do a test run" tip.
+- Get ready: "Do a test run" tip. The "Join link - share it" row moved to the host's cards on the Overview (2026-12-29,
+  organizer-pages.md "The host's two cards").
 
 ## 4. Streams (orchestrated, one worktree + agent each, `bin/worktree` gates, a read-only review per stream)
 
@@ -467,6 +468,36 @@ only** - a host may share the page's screen, so the card never shows more than a
   e.g. the reveal list, so only the card's answers are checked), `OnlineWatchTextsTest` (the hosts' words = the watch
   page's in all six locales), two scenarios in `tests/online-watch-harness.mjs`.
 
+## As built: the secret puzzles in the control room (2026-12-29, branch `control-room-secret`)
+
+A row per secret puzzle above the start: what is out of it, what lets out the rest, and "Reveal now". Jan: "even at the
+moment until fully revealed it should even in the control room stay hidden" - a host shares or films this page.
+
+- **What a row says** (`online_rounds/_secret_puzzles.html.twig`): "Secret puzzle", or "Secret puzzle 2" where the round
+  has more - its place among the round's secret puzzles, revealed ones counted, so a number never moves to another puzzle -
+  then "Secret until GO · 500 pieces" / "until you reveal it" / "until 19:30". After the reveal its picture, its name and
+  "Revealed at 19:02". Hidden by its picture only: the name (it is public) and "Picture secret until …". Unboxed: the name
+  comes out, the picture waits for the results.
+- **Where it comes from:** `RoundSecretPuzzles` - name, picture and pieces from the public rule alone
+  (`RoundPuzzlesVisibleNow` slots), the round's own rows only say what lets out the rest. `RoundSecretPuzzle` has no puzzle
+  id and nothing hidden, so no template can print it. The words follow the round as it stands, like the puzzlers' card
+  (`OnlineRoundPuzzleWire::reveal()`): after a start without the tick a puzzle meant for GO waits for the host.
+- **"Reveal now"** asks once in the site's question, then posts to `reveal_round_puzzle_now` (same message, right and push)
+  and takes a JSON answer: a redirect would load the page again and drop the host's live video and microphone. No flash is
+  left behind. Pressed by two hosts, the second one gets the rows as they are.
+- **Another round keeps the puzzle secret too:** revealed here nobody sees it, on this event neither, until that round
+  reveals it - the public rule follows the puzzle's own hide. The question says so before; after the yes the row says
+  "Revealed here. Another round still keeps it secret.", never "Revealed at". The round's puzzles page says the same.
+  A puzzle hidden by hand after it joined the round (`isKeptBySite`) blames no round: "Still secret on all of MySpeedPuzzling".
+- **Read again** (`control_room_secret_puzzles`, `assets/online/secret_puzzles.js` over `paced_reader.js`): on
+  `online.puzzle`, a clock change, a stream opened again, right after the next reveal's moment, every 20 s without a stream.
+  An answer older than the rows shown is dropped, one that comes while a question is open waits for it.
+- **The tick "Reveal … at GO"** takes its words, its question and the list's hash from the same answer, always together, and
+  is never ticked or unticked by it: a box ticked again would turn a test start into a reveal nobody can take back.
+  Nothing left for GO: the tick and "Test start" go.
+- **Tests:** `ControlRoomSecretPuzzleCanaryTest` (name, picture address and puzzle id nowhere in the page, its reads, the
+  Round Stopwatch page; each found after its reveal), `OnlineControlRoomScriptTest`, `OnlineRevealTickTextsTest`.
+
 ## As built: the puzzler's page in the background (2026-12-22, branch `online-puzzler-away`)
 
 What the compete page does when the phone switches apps, is locked or the tab is hidden - the puzzler's half of the iOS
@@ -570,6 +601,8 @@ timers and navigator injected); the controller only calls it.
   again makes a **new** link - the confirm says so), `RegenerateOnlineJoinLink`, `ChangeOnlineRoundJoining` (this round's
   `join_open` + `join_closes`). The card shows the link, QR (`NameTagQrCode`), Copy, Share on phones and "N joined"
   (`CountOnlineJoiners`: live rows with `source = join_link` or `connected_via = join_link`).
+  Since 2026-12-29 the event's Overview has the link too (`templates/online_rounds/_join_link.html.twig`, the same POSTs with a
+  `return`): address, Copy, Share, QR code, New link, Turn on / off. Which rounds it offers stays on the Online timing page.
 - **Routes:** `online_join_link` `/join/{token}` (locale-free, 302 to the visitor's language) and `online_join_page`
   (`/pripojit/{token}`, `/{en,es,ja,fr,de}/join/{token}`, GET + POST), `competition_join_invite`
   (`/pozvanka-do-tymu/{participantId}`, `/{xx}/team-invite/{participantId}`, signed in). All `no-store`, `noindex`;
@@ -652,23 +685,20 @@ timers and navigator injected); the controller only calls it.
   `OnlineCameraModeLocked`, `OnlineRoundNotFound`, `CompetitionRoundNotFound`) = `EventWizardExtraRefused('onlineTiming')`
   → 422 with `event_wizard.extras.online_timing_refused` on the row, nothing written.
 - **Review:** `data-event-wizard-review-extra="online_timing"` with the same line.
-- **Get ready** (edit page): `JoinLinkItem` (order 45, `join_link`): the join link is on (a token exists only for an
-  online event, an edition by its series - so `is_online` is not asked) and a round uses online timing
-  → "Join link - share it", the link (`GetReadyRow::$copyRoute` → `url()` in `_get_ready.html.twig`, Copy + Share on
-  phones through `online-join-copy`), note "N joined" (`online_rounds.join_link.joined`), to do until somebody joined
-  (`done` once one did), "Manage" → the Join link card. `OnlineTestRunTip` (order 82, `online_test_run`): same
-  condition, until the first online round's planned start → "Do a test run" + note (open your own join link on a
-  phone, start "in 10 s", tap Finished, Reset), linking that round's stopwatch page (it has "Start in 10 s" and Reset).
-  Facts stay **2 statements**: the event statement gained `online_join_token` + `online_joiners` (`CountOnlineJoiners`'
-  rule, 0 while the link is off), the rounds statement `uses_online_timing` (`EXISTS online_round`).
-  Since 2026-12-12 the online event's list drops the hall things (judges suggestion, name tags, stopwatch display), shows
+- **Get ready** (the event's Overview): `OnlineTestRunTip` (order 82, `online_test_run`): the join link is on (a token exists only
+  for an online event, an edition by its series - so `is_online` is not asked) and a round uses online timing, until the first online
+  round's planned start → "Do a test run" + note (open your own join link on a phone, start "in 10 s", tap Finished, Reset),
+  linking that round's stopwatch page (it has "Start in 10 s" and Reset).
+  Facts stay **2 statements**: the event statement has `online_join_token`, the rounds statement `uses_online_timing`
+  (`EXISTS online_round`).
+  Since 2026-12-12 the online event's list drops the hall things (judges suggestion, name tags, stopwatch display) and shows
   one test run only (`StopwatchTestRunTip` yields to `OnlineTestRunTip::applies()`, whose note names "Reveal" for a
-  secret puzzle) and adds `StartTimerTip` ("On the day: start the round in the Control room", linking the control room
-  since 2026-12-21) - creation-wizard.md
-  "Get ready".
+  secret puzzle) - creation-wizard.md "Get ready".
+  The rows "Join link - share it" and "On the day: start the round in the Control room" are gone since 2026-12-29: the Overview's
+  two cards say both (organizer-pages.md "The host's two cards"), "N joined" with them (`GetEventSetupFacts`).
 - **Keys (English only, stream T translates):** `event_wizard.extras.online_timing`, `.online_timing_help`,
   `.online_join_help`, `.online_results`, `.online_timing_refused`, `.online_timing_added`, `.online_join_on`;
-  `event_wizard.get_ready.join_link`, `.online_test_run`, `.online_test_run_note`.
+  `event_wizard.get_ready.online_test_run`, `.online_test_run_note`.
 - **Tests:** `EventWizardOnlineTimingTest` (in person no row; off by default writes nothing; one round simple timer +
   join link + Review + "Manage" line; several rounds with the camera and no link, a pick round skipped; several rounds
   simple timer all offered; a refusal writes nothing - camera on a round whose clock runs; checklist rows, copy link,

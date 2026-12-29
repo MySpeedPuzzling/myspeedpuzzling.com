@@ -162,6 +162,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What we learned:** designers agreeing with each other is not his look at the page. For a new panel of long choices in a
   card, show him both.
 
+### Points for each division in a league's settings (29 December, being built)
+
+- **What:** three answers one under another, as the other rules of that page, each with one line that says what it does; the
+  third (the place in the whole round) has a short example. In the league wizard the same question is option cards.
+- **The problem:** three short names next to each other do not say what happens to the points.
+- **Why this one:** ours: nobody has to try them to know. Another answer than the saved one says at once, before the save, that
+  all points are calculated again - only in a league that has played.
+- **Turned down:** both at once (points by the whole round and by the division): one league, one answer.
+
 ### Your series in the event wizard (`wser`, 26 December, live)
 
 - **What:** each series stays a small card. **Why this one:** ours, following his choice of the option cards above.
@@ -562,6 +571,22 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **No ring for the clap and the comment** under a result, they turn coral. **Why:** Jan: a ring is too close to these small
   icons (10 December).
 
+### Getting ready for an online round: one short thing after another (`onready`, 28 December, being built)
+
+- **What:** four short lines (camera, "Can you hear us?", a photo of the empty mat, a time-lapse). One is open; an answer folds it
+  and opens the next. None of them holds back "I'm ready".
+- **The problem:** everything stood open at once, and people who heard nothing found out when the hosts were already talking.
+- **Why this one:** Jan's pick. The only proof that somebody hears is their own answer, because no website can see silent mode or
+  the volume. So the sound is tested the way a host's voice plays, not with the beeps, which play in silent mode too.
+- **Ours:** the time-lapse has two buttons and nothing chosen in advance, because it is a consent. "optional" stands at the photo,
+  so nobody thinks they must.
+
+### "Can't hear?" beside the speaking host (`onhear`, 28 December, being built)
+
+- **What:** a small button beside "… is speaking". It says what to try on this device and plays the test sound.
+- **Why this one:** Jan's pick. It is there in the moment somebody sees a host talk and hears nothing.
+- **Ours:** a sheet from the bottom, but at the top while puzzling: from the bottom it would cover Finished.
+
 ### The membership page's bar (`mbar`, 25 December, live)
 
 - **What:** its button is white. **Why this one:** ours: it often stood under another coral button that does the same (14).
@@ -576,3 +601,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Ours:** "phone" only on a phone, "device" on everything wider: on a computer or an iPad "your phone" would be wrong. The quiet
   word before the arrow in the menu is there whole or not at all, because a cut word says nothing. No link at the foot of a page
   that never turns, where the choice would seem broken.
+
+### Leave without saving? (`askl`, 28 December)
+
+- **What:** the question of Edit profile for four more forms over something already saved: a result (a hidden one too), an offer, the
+  offers' settings, an artist's page. A new offer and the request for API access keep their words instead.
+- **The problem:** × , Cancel or Back threw away a changed result or a long description without a word.
+- **Why this one:** Jan's pick. Keeping the words quietly works only in a field that starts empty: over a saved text an old draft
+  would look like the saved one and could hide a change made on another device.
+- **Cancel asks too** (ours): on a phone it stands right under Save, and in a window it does the same as ×.
+- **"Fix time" of a hidden result does not ask** (ours): it holds hardly more than a time, which is quickly typed again.
+- **Turned down:** the phones' own box in the apps, because Edit profile already asks with the page's window there; a question at a
+  second tap on the same tab or a push message, which needs new apps.

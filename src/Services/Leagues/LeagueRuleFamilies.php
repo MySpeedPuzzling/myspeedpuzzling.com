@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Services\Leagues\Rules\Overall\AllResultsOverall;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Overall\NoOverall;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueRule;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueRuleRegistry;
+use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueScoringMode;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueScoringModes;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueSideRules;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueTieBreaks;
@@ -49,6 +50,18 @@ readonly final class LeagueRuleFamilies
             LeagueRules::EVERYBODY => $divisions >= 2 || $sides >= 2,
             default => $divisions >= 2 || !in_array($family, self::FROM_TWO_DIVISIONS, true),
         };
+    }
+
+    /**
+     * Whether a scoring mode may take the place in the whole round for its points (LeaguePointsFrom::WholeRound,
+     * moving-divisions.md Part 7): one that compares results and has params of its own. A time mode knows no place; a mode
+     * without params has nothing to choose per division.
+     *
+     * @param array<string, mixed> $params
+     */
+    public static function scoresByPlace(LeagueScoringMode $mode, array $params): bool
+    {
+        return $mode->paramsSchema() !== [] && $mode->comparesInField($params);
     }
 
     /**

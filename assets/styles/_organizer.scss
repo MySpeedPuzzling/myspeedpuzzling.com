@@ -1067,6 +1067,13 @@ fieldset.field:has(> .field-choice) + fieldset.field {
     max-width: 36rem;
 }
 
+// Phone: Cancel is plain words, so the air inside it is part of the panel's - as much below the word as above the first field
+@include media-breakpoint-down(md) {
+    .mng-edit-panel .mng-panel-end:has(> .form-end-cancel:last-child) {
+        margin-bottom: -.75rem;
+    }
+}
+
 // Selects side by side reach as far as they need, and the end with them
 @include media-breakpoint-up(md) {
     .mng-edit-panel:has(> .mng-row-choices) {
@@ -3641,6 +3648,168 @@ html:has(.has-bar) {
     }
 }
 
+// The host's two cards on an online event's Overview: the control room and the join link, side by side from 768 px
+.mng-host {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+
+    @include media-breakpoint-up(md) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    > .mng-card {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 0;
+    }
+}
+
+.mng-host-when {
+    margin: .25rem 0 0;
+    color: $mng-ink;
+    font-size: 1.75rem;
+    font-weight: 500;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.mng-host-facts,
+.mng-host-also {
+    margin: .25rem 0 0;
+    overflow-wrap: anywhere;
+}
+
+.mng-host-also {
+    color: $mng-muted;
+    font-size: .875rem;
+
+    > a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
+        margin-right: .75rem;
+
+        @include media-breakpoint-up(md) {
+            min-height: 0;
+        }
+    }
+
+    // The room its links need for a finger is not a gap
+    @include media-breakpoint-down(md) {
+        margin: -.375rem 0 -.5rem;
+    }
+}
+
+// The one thing to do, at the bottom of the card however long the other one is
+.mng-host-go {
+    margin-top: auto;
+    padding-top: 1rem;
+
+    > .btn {
+        @include media-breakpoint-down(md) {
+            width: 100%;
+        }
+    }
+}
+
+// The join link to hand out: who came, the address, its buttons and the QR code
+.mng-join-head {
+    display: flex;
+    gap: .75rem;
+    align-items: center;
+    justify-content: space-between;
+
+    // Its round button is higher than the line: the card starts where the one beside it does
+    > .mng-menu {
+        margin: -.5rem 0;
+    }
+
+    // On a phone the line under it reaches below the button
+    @include media-breakpoint-down(md) {
+        margin-bottom: .25rem;
+    }
+}
+
+.mng-join-line {
+    margin: .25rem 0 0;
+}
+
+.mng-join-body {
+    @include media-breakpoint-up(md) {
+        display: flex;
+        flex-direction: row-reverse;
+        gap: 1rem;
+        align-items: flex-start;
+        margin-top: .5rem;
+    }
+}
+
+.mng-join-main {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.mng-join-address {
+    display: block;
+    margin-top: .5rem;
+    padding: .5rem .75rem;
+    border-radius: .5rem;
+    background: $fill;
+    color: $mng-ink;
+    font-size: .875rem;
+    overflow-wrap: anywhere;
+}
+
+.mng-join-ways {
+    display: flex;
+    flex-wrap: wrap;
+    margin: .25rem -.5rem 0;
+
+    // All three in one line on the narrowest phone, in German too
+    > .mng-quiet {
+        padding-inline: .5rem;
+    }
+
+    @include media-breakpoint-up(md) {
+        gap: 0 .5rem;
+    }
+}
+
+.mng-join-qr {
+    flex: none;
+    width: 11.25rem;
+
+    > svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid $mng-line;
+        border-radius: .75rem;
+    }
+
+    @include media-breakpoint-up(md) {
+        width: 8.25rem;
+
+        // A computer has the room: always open, its button is a phone's
+        &.collapse:not(.show) {
+            display: block;
+        }
+    }
+}
+
+.mng-join-qr-toggle {
+    @include media-breakpoint-up(md) {
+        display: none;
+    }
+
+    &.collapsed > .mng-join-qr-hide,
+    &:not(.collapsed) > .mng-join-qr-show {
+        display: none;
+    }
+}
+
 // One topic of a long form: what it is about beside its card on a wide screen, above it on a narrow one
 .mng-form-section {
     margin-bottom: 1.75rem;
@@ -4010,6 +4179,20 @@ html:has(.has-bar) {
     margin: .25rem 0 0;
     color: $text;
     font-size: .875rem;
+}
+
+// The secret puzzles above the start in the control room, inside the clock's card: its own padding, a line under each
+.online-control-secrets {
+    margin-bottom: 1rem;
+
+    > .mng-row {
+        padding: .625rem 0;
+        border-bottom: 1px solid $mng-line;
+
+        + .mng-row {
+            border-top: 0;
+        }
+    }
 }
 
 // What is true of the thing now, above what can be changed about it

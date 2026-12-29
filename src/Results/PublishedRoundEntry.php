@@ -52,6 +52,8 @@ readonly final class PublishedRoundEntry
         // Who played a pair's/team's result (official-results.md "Who played") - null = everyone. Not shown on the round
         // page; a league reads it, and an entry with one offers nobody "Add to my profile" (it does not say who played)
         public null|RoundEntryLineUp $lineUp = null,
+        // Solved offline, recorded with a camera and checked by a host (venue-parts.md §7) - a label, the place is as ever
+        public bool $solvedOffline = false,
     ) {
     }
 
@@ -86,6 +88,7 @@ readonly final class PublishedRoundEntry
             division: $this->division,
             divisionRank: $this->divisionRank,
             lineUp: $this->lineUp,
+            solvedOffline: $this->solvedOffline,
         );
     }
 
@@ -112,6 +115,7 @@ readonly final class PublishedRoundEntry
             division: $this->division,
             divisionRank: $this->divisionRank,
             lineUp: $this->lineUp,
+            solvedOffline: $this->solvedOffline,
         );
     }
 

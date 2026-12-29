@@ -731,7 +731,9 @@ update, like the pages.
   own form. Refused `422` with `code`: `unknown_rule` (+ `family`, `key`), `unknown_rule_param` (+ `family`, `key`,
   `param`), `unknown_rule_field` (+ `field`), `invalid_rule` (+ `field` - a value out of range, a wrong type).
   Told and stored only when set: `sideTables` = `own` (each side ranked on its own; `together` takes it away) and `everybody`
-  = `{"key": "own_points" | "league_scoring", "params"}` (a table of everybody; `none` takes it away).
+  = `{"key": "own_points" | "league_scoring", "params"}` (a table of everybody; `none` takes it away). `pointsFrom` =
+  `whole_round` (points by the place among all divisions; `division` takes it away) and `divisionScoring` (a list per
+  division) answer one question: sending one takes the stored other away, both at once = 422 `invalid_rule`, `pointsFrom`.
 - **The organiser view** (`…/standings`): `league` (+ `home.publiclyVisible`), `divisions`, `groups`, `weeks` with
   their rounds (published, recorded, make-up), `teams` with tickets and people (`playerCode` only of a public
   profile), `tables` (per division: `format`, rows with `rank`, `total`, `totalText` and `cells` per week - `status`,
@@ -1482,7 +1484,7 @@ is no JSON object (`{"error": "The body must be a JSON object."}`). Every invali
 | `name` | Required on create |
 | `shortcut`, `description` | |
 | `location`, `locationCountryCode` | ISO 3166-1 alpha-2, any letter case (`"cz"`) |
-| `dateFrom`, `dateTo` | ISO 8601 days (`"2026-11-14"`; a date-time counts by its day). An in-person standalone event needs location and both dates (like the form; an edition of a series needs neither - its series holds the place); `dateTo` not before `dateFrom`, at most 30 days later |
+| `dateFrom`, `dateTo` | ISO 8601 days (`"2026-11-14"`; a date-time counts by its day). An in-person standalone event needs location and both dates (like the form; an edition of a series needs neither - its series holds the place); `dateTo` not before `dateFrom`, at most 92 days later - plus the days between its first and last round, so an event of a whole season (a league's) or a copy of one fits, a wrong year does not |
 | `link` (website), `registrationLink`, `resultsLink` | URLs |
 | `isOnline` | `false` by default. **An online event has no place**, like in the web form: `true` clears `location` (sent or stored - a `PATCH` of just `{"isOnline": true}` clears it too); `locationCountryCode` stays. **Its dates stay** - optional for an online event (leave them out / `null` for an ongoing one), never cleared by `isOnline` |
 | `slug` | See above |
@@ -1500,7 +1502,7 @@ edition.
 
 **A `PATCH` validates only when it holds competition fields** (any field besides `organizationId` and `draft`, even one
 sent with its stored value) - and then the whole record as it would be stored: a record saved before a rule existed (a
-span over 30 days, say, or an edition created through `POST …/series/{seriesId}/editions`, which does not check the
+span longer than that, say, or an edition created through `POST …/series/{seriesId}/editions`, which does not check the
 span) must be fixed in the same `PATCH` that changes any of its fields. A `PATCH` of only `organizationId` and / or
 `draft` validates nothing else. Everything a `PATCH` checks - the fields, the right to the target organization, whether
 it may go back to draft - is checked before anything of it is written.
@@ -1578,11 +1580,11 @@ Each item of `revealedPuzzles` has:
   its yes to it too, so a round whose reveal moved meanwhile is asked again.
 - **How far:** `scope` is one of:
   - `everywhere`: everything the round hid comes out on the whole site.
-  - `name_everywhere`: its name comes out on the whole site; its picture stays hidden elsewhere until
+  - `name_everywhere`: its name comes out on the whole site; its picture stays hidden, on this event too, until
     `stillHiddenElsewhereUntil`.
-  - `event`: it comes out on this event only; another round keeps it hidden elsewhere until
-    `stillHiddenElsewhereUntil` - or, when that is `null`, it was public elsewhere all along (a public catalogue puzzle
-    the round keeps secret on its event pages only).
+  - `event`: another round keeps it hidden, on this event too, until `stillHiddenElsewhereUntil` - or, when that is
+    `null`, it comes out on this event only: it was public elsewhere all along (a public catalogue puzzle the round
+    keeps secret on its event pages only).
 - `revealedEverywhere` (`true` when `scope` is `everywhere`) and `stillHiddenElsewhereUntil`. Both existed before
   `scope` and stay. `stillHiddenElsewhereUntil` = `9999-12-31T00:00:00+00:00` means until a manual reveal: another
   round waits for its organiser's "Reveal now".

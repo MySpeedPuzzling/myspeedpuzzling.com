@@ -158,6 +158,17 @@ final class LabelTemplateTest extends KernelTestCase
         self::assertCount(1, $label->filter('i.own-icon'));
     }
 
+    /**
+     * A recorded solve a host accepted (docs/features/online-competitions/venue-parts.md §7) - the desk's row prints the same
+     */
+    public function testSolvedOfflineIsAFactInWordsAlone(): void
+    {
+        $label = $this->label(['kind' => 'offline']);
+
+        self::assertSame(['Solved offline', 'label-pill'], [$label->text(), $label->attr('class')]);
+        self::assertCount(0, $label->filter('i'));
+    }
+
     public function testAListOfThePlayersOwnKeepsItsIconInItsColour(): void
     {
         $icon = $this->label(['icon' => 'bi bi-star', 'icon_color' => '#aa3377', 'label' => 'To swap'])->filter('i');

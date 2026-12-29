@@ -53,6 +53,34 @@ final class SeriesEditionDaysTest extends KernelTestCase
     }
 
     /**
+     * A league's event runs from its first night to its last (docs/features/events-page/README.md "Dates"): live on its
+     * nights, not for the months between them
+     */
+    public function testAnEditionOfAWholeSeasonIsLiveOnItsRoundsOnly(): void
+    {
+        self::bootKernel();
+        $scenario = new SeriesEditionScenario(self::getContainer());
+        $series = $scenario->series();
+        $season = $scenario->edition($series, 'Season 2027', '2027-02-20', lastDay: '2027-11-20');
+        $scenario->round($season, RoundCategory::Solo, '2027-02-20 18:00');
+        $scenario->round($season, RoundCategory::Solo, '2027-03-20 18:00');
+        // An American evening, already the next day in UTC: named by its own day, on until the end of the UTC one
+        $scenario->round($season, RoundCategory::Solo, '2027-11-20 19:30', 'America/Chicago');
+
+        self::assertSame(['edition_count' => 1, 'has_live' => false, 'last_past_day' => null, 'next_day' => '2027-02-20'], $this->facts($series, '2027-01-10'));
+        self::assertTrue($this->facts($series, '2027-03-20')['has_live']);
+        self::assertSame(['edition_count' => 1, 'has_live' => false, 'last_past_day' => '2027-03-20', 'next_day' => '2027-11-20'], $this->facts($series, '2027-06-01'));
+        self::assertTrue($this->facts($series, '2027-11-21')['has_live']);
+        self::assertSame(['edition_count' => 1, 'has_live' => false, 'last_past_day' => '2027-11-20', 'next_day' => null], $this->facts($series, '2027-12-01'));
+
+        // A long event of one weekend's rounds, or of none, is what it was: its declared days
+        $open = $scenario->series('Moonlit Puzzle Sprint');
+        $online = $scenario->edition($open, 'Two open months', '2027-02-20', lastDay: '2027-04-20');
+        $scenario->round($online, RoundCategory::Solo, '2027-02-20 18:00');
+        self::assertTrue($this->facts($open, '2027-03-10')['has_live']);
+    }
+
+    /**
      * @return array{edition_count: int, has_live: bool, last_past_day: null|string, next_day: null|string}
      */
     private function facts(string $seriesId, string $today): array

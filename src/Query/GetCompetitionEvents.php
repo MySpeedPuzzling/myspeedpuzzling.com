@@ -196,6 +196,9 @@ SQL;
         $effectiveLogo = EventLogo::sql();
         $effectiveLogoSource = EventLogo::sqlSource();
         $organizationJoin = EventLogo::sqlJoinOrganization();
+        // An event of a whole season: live on its rounds' days, upcoming while one is to come, dated by that round
+        $roundDays = SeasonRoundDays::sqlJoin('season', 'c', ':date');
+        $seasonIsLive = SeasonRoundDays::sqlIsLive('season');
         // Standalone (one-time) events only, publicly visible - drafts never reach the API
         $cte = <<<SQL
         WITH event_classified AS (
@@ -203,6 +206,8 @@ SQL;
                 {$effectiveLogo} AS effective_logo,
                 {$effectiveLogoSource} AS effective_logo_source,
                 CASE
+                    WHEN season.is_season
+                        THEN CASE WHEN {$seasonIsLive} THEN 'live' WHEN season.next_day IS NOT NULL THEN 'upcoming' ELSE 'past' END
                     WHEN c.date_from IS NOT NULL
                         AND :date::date BETWEEN COALESCE(c.date_from, c.date_to)::date AND COALESCE(c.date_to, c.date_from)::date
                         THEN 'live'
@@ -210,9 +215,10 @@ SQL;
                         THEN 'upcoming'
                     ELSE 'past'
                 END AS event_status,
-                COALESCE(c.date_from, c.date_to) AS sort_date
+                CASE WHEN season.is_season THEN COALESCE(season.next_day, season.last_day) ELSE COALESCE(c.date_from, c.date_to) END AS sort_date
             FROM competition c
             LEFT JOIN competition_series cs ON cs.id = c.series_id
+            {$roundDays}
             {$organizationJoin}
             WHERE {$visible}
                 AND c.series_id IS NULL

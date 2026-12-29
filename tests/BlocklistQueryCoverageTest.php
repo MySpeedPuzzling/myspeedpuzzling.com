@@ -125,7 +125,6 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetNewsletterRecipients' => self::BACKGROUND,
         'GetOAuth2ClientRequests' => self::ADMIN,
         'GetOrganizations' => self::ADMIN . ' Only allUnapproved() reads a player: the creator\'s name in the approval queue.',
-        'GetPendingPuzzleProposals' => self::ADMIN,
         'GetPendingReferral' => 'Own data: whose link the player opened or whose code they typed, shown to them only. Hidden, they would credit a player they can neither see nor remove.',
         'GetPlayerIdsForSitemap' => self::BACKGROUND,
         'GetPlayerProfile' => 'Is the gate: byId() answers PlayerNotFound for a hidden player.',

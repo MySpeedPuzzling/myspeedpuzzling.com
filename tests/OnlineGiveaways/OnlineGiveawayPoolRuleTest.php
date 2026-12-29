@@ -50,6 +50,23 @@ final class OnlineGiveawayPoolRuleTest extends TestCase
         self::assertSame(['came' => 2, 'finished' => 1, 'unofficial' => 2, 'listed' => 4], OnlineGiveawayPoolRule::counts(self::people()));
     }
 
+    /**
+     * Whoever only solved offline is in no pool until the giveaway asks for them - the count and the draw alike
+     */
+    public function testOfflineOnlyPeopleAreInNoPoolUnlessAskedFor(): void
+    {
+        $offline = 'c0000000-0000-7000-8000-000000000005';
+        $people = [...self::people(), new OnlineGiveawayPoolPerson($offline, null, 'Offline', came: true, finished: true, unofficial: true, offlineOnly: true)];
+
+        foreach (OnlineGiveawayPool::cases() as $pool) {
+            self::assertNotContains($offline, OnlineGiveawayPoolRule::eligible($people, $pool, [], [], [], false), $pool->value);
+            self::assertContains($offline, OnlineGiveawayPoolRule::eligible($people, $pool, [], [], [], false, includeOffline: true), $pool->value);
+        }
+
+        self::assertSame(OnlineGiveawayPoolRule::counts(self::people()), OnlineGiveawayPoolRule::counts($people));
+        self::assertSame(['came' => 3, 'finished' => 2, 'unofficial' => 3, 'listed' => 5], OnlineGiveawayPoolRule::counts($people, includeOffline: true));
+    }
+
     public function testTakenOutDrawnHereAndWinnersElsewhereAreLeftOut(): void
     {
         $listed = OnlineGiveawayPool::Listed;

@@ -94,7 +94,21 @@ export default class extends Controller {
         this.refresh();
     }
 
+    // Where a card waits already, the button without a tick agrees with it - or is gone when this player did
+    sayWhatIsSent() {
+        if (!this.hasSubmitTarget || this.submitTarget.dataset.picked === undefined) {
+            return;
+        }
+
+        const { picked, nothingPicked } = this.submitTarget.dataset;
+        const words = this.element.querySelector('input[name="puzzles[]"]:checked') !== null ? picked : nothingPicked;
+        this.submitTarget.hidden = words === '';
+        this.submitTarget.textContent = words;
+    }
+
     refresh() {
+        this.sayWhatIsSent();
+
         if (!this.labelsValue) {
             return;
         }

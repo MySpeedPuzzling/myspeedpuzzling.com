@@ -4,6 +4,8 @@ import { Modal } from 'bootstrap';
 import { createClock, fetchServerTime } from '../online/clock_sync.js';
 import { PUZZLE_MESSAGE, adoptRoundClock, adoptState, deriveView, formatClock } from '../online/round_state.js';
 import { createHostPuzzle } from '../online/host_puzzle.js';
+import { createSecretPuzzles, takeStartParts } from '../online/secret_puzzles.js';
+import { keepHostsAwake } from '../online/hosts_awake.js';
 import { formatDelay } from '../online/review_logic.js';
 import { agoParts, countsOf, matchesFilter, participantView, photoChanged, startReach } from '../online/review_control.js';
 import { paintPairsToConfirm } from '../online/pairs_to_confirm.js';
@@ -11,6 +13,7 @@ import { paintStayingPeople } from '../online/staying_people.js';
 import { EXTRA, GROUP_DONE, endedLeadsTo, extraLeftText, extraPhase, freshness, offlineToCome, rowOrder, rowState, stillGoing, summaryOf, waitingForReview } from '../online/control_rows.js';
 import { OfficialResultsEvents } from '../official_results_events.js';
 import { officialResultsRequest } from '../official_results_api.js';
+import { ask } from '../question.js';
 import { chooseTranslation } from '../translation_choice.js';
 
 // online_live while the page is shown
@@ -60,7 +63,7 @@ const REST_MS = 1000;
  *   nobody of the round in it: that page is shared on a screen.
  */
 export default class extends Controller {
-    static targets = ['initialState', 'statusBadge', 'clock', 'clockLine', 'startReach', 'startAt', 'notice', 'presence', 'counts', 'updated', 'grid', 'empty', 'endDialog', 'actionButton', 'revealCheckbox', 'bar', 'summary', 'reviewCount', 'endedPublish', 'endedReview'];
+    static targets = ['initialState', 'statusBadge', 'clock', 'clockLine', 'startReach', 'startAt', 'notice', 'presence', 'counts', 'updated', 'grid', 'empty', 'endDialog', 'actionButton', 'revealCheckbox', 'bar', 'summary', 'reviewCount', 'endedPublish', 'endedReview', 'secretPuzzles'];
 
     static values = {
         urls: Object,
@@ -79,6 +82,7 @@ export default class extends Controller {
 
     connect() {
         this.state = JSON.parse(this.initialStateTarget.textContent);
+        this.letSleep = keepHostsAwake();
 
         // "Reveal … at GO" (only on a round with puzzles waiting for the stopwatch start) is set by the first
         // renderClock(): ticked on a page drawn in `waiting`, whatever a restored form left (giveRevealTickBack()).
@@ -145,7 +149,7 @@ export default class extends Controller {
             // and its first stream (the watch page reads on every open too): every open, the first one included, reads
             // the puzzle and the state once more
             refreshOnFirstOpen: true,
-            onOpenAgain: () => this.puzzle?.signal(),
+            onOpenAgain: () => this.puzzlesMayHaveChanged(),
         });
         this.events.start();
 
@@ -153,11 +157,19 @@ export default class extends Controller {
         this.puzzle = createHostPuzzle(this.element, { streamLive: () => this.events.isLive() });
         this.puzzle?.start();
 
+        // The round's secret puzzles above the start, each with "Reveal now"
+        this.secretPuzzles = createSecretPuzzles(this.hasSecretPuzzlesTarget ? this.secretPuzzlesTarget : null, {
+            streamLive: () => this.events.isLive(),
+            taken: (answer) => this.takeSecretPuzzles(answer),
+        });
+        this.secretPuzzles?.start();
+
         this.onVisibility = () => {
             if (document.visibilityState === 'visible') {
                 this.clock.check();
                 this.poll();
                 this.puzzle?.resume();
+                this.secretPuzzles?.resume();
             }
         };
         document.addEventListener('visibilitychange', this.onVisibility);
@@ -192,6 +204,7 @@ export default class extends Controller {
 
     disconnect() {
         this.closed = true;
+        this.letSleep?.();
         this.video?.close();
         this.video = null;
         window.clearInterval(this.renderTimer);
@@ -199,6 +212,7 @@ export default class extends Controller {
         window.clearTimeout(this.restTimer);
         document.removeEventListener('visibilitychange', this.onVisibility);
         this.puzzle?.stop();
+        this.secretPuzzles?.stop();
         this.events.close();
         this.clock.close();
         this.modal()?.hide();
@@ -355,15 +369,20 @@ export default class extends Controller {
             this.state = next;
             this.renderClock();
             // A start reveals at GO: the puzzle card reads again (spread)
-            this.puzzle?.signal();
+            this.puzzlesMayHaveChanged();
         }
 
         if (data.type === PUZZLE_MESSAGE) {
-            this.puzzle?.signal();
+            this.puzzlesMayHaveChanged();
         }
 
         // The phones react to the clock - their screens and taps follow on the next answers
         this.poll();
+    }
+
+    puzzlesMayHaveChanged() {
+        this.puzzle?.signal();
+        this.secretPuzzles?.signal();
     }
 
     // ---------------------------------------------------------------- the actions
@@ -438,6 +457,80 @@ export default class extends Controller {
         return { reveal: '1', reveal_hash: this.revealCheckboxTarget.dataset.revealHash };
     }
 
+    /**
+     * "Reveal now" of one secret puzzle, asked once. The answer comes into the page: loading it again would drop the host's
+     * live video and microphone.
+     */
+    async revealNow(event) {
+        const button = event.currentTarget;
+
+        if (this.busy) {
+            return;
+        }
+
+        this.secretPuzzles.hold();
+        const sure = await ask(button.dataset.revealQuestion, { yes: button.firstChild.textContent.trim(), opener: button });
+        this.secretPuzzles.release();
+
+        if (!sure || this.busy || this.closed) {
+            return;
+        }
+
+        this.busy = true;
+        this.renderBusy();
+        const { data = null, error = 'failed' } = await this.send(button.dataset.revealUrl, { _token: button.dataset.revealToken });
+        this.busy = false;
+        this.renderBusy();
+
+        if (typeof data?.puzzles === 'string') {
+            this.noticeTarget.hidden = true;
+            this.secretPuzzles.take(data);
+        } else {
+            this.notify(this.refusalText(error), 'danger');
+            // Lost on its way back it may have been made all the same
+            this.secretPuzzles.signal();
+        }
+    }
+
+    /**
+     * What a read of the secret puzzles says about the start: nothing waits for GO any more - the tick and "Test start" go -
+     * or the list changed, then its words and its hash come together. The tick stays as the host has it; one that was kept off
+     * because its list was not the one now comes back, the page shows the list of now.
+     */
+    takeSecretPuzzles(answer) {
+        this.renderBusy();
+
+        if (!this.hasRevealCheckboxTarget || this.closed) {
+            return;
+        }
+
+        if (answer.atStart === null) {
+            this.revealGone = true;
+            this.giveRevealTickBack();
+
+            return;
+        }
+
+        // The hash is of the stopwatch before a start
+        if (typeof answer.atStart !== 'string' || answer.status !== 'waiting' || this.view().screen !== 'waiting' || this.busy) {
+            return;
+        }
+
+        takeStartParts(this.element, answer.atStart);
+
+        if (this.revealGone || this.revealRefused || this.revealHashStale) {
+            this.revealGone = false;
+            this.revealRefused = false;
+            this.revealHashStale = false;
+
+            for (const element of this.element.querySelectorAll('[data-online-control-reveal], [data-online-control-test-start]')) {
+                element.hidden = false;
+            }
+
+            this.giveRevealTickBack();
+        }
+    }
+
     cancelStart() {
         this.act(this.urlsValue.cancel, {}, 'done_cancelled');
     }
@@ -461,6 +554,40 @@ export default class extends Controller {
     }
 
     /**
+     * A form POST asked for JSON: `{data}` as answered, or `{error}` with the reason in one word
+     */
+    async send(url, fields) {
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { Accept: 'application/json' },
+                body: new URLSearchParams(fields),
+                credentials: 'same-origin',
+                redirect: 'manual',
+                cache: 'no-store',
+            });
+
+            if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400) || response.status === 401) {
+                return { error: 'sign_in' };
+            }
+
+            let data = null;
+
+            try {
+                data = await response.json();
+            } catch (e) {
+                data = null;
+            }
+
+            return response.ok && data && typeof data === 'object'
+                ? { data }
+                : { error: typeof data?.error === 'string' ? data.error : (response.status === 403 ? 'forbidden' : 'failed') };
+        } catch (e) {
+            return { error: 'offline' };
+        }
+    }
+
+    /**
      * One stopwatch action: a form POST of the stopwatch's routes asked for JSON (AbstractRoundStopwatchController) -
      * `{stopwatch}` taken at once, `{error}` said on the page; then the state again.
      */
@@ -472,36 +599,10 @@ export default class extends Controller {
         this.busy = true;
         this.renderBusy();
 
-        let answer = null;
-
-        try {
-            const response = await fetch(url, {
-                method: 'POST',
-                headers: { Accept: 'application/json' },
-                body: new URLSearchParams({ _token: this.csrfTokenValue, ...fields }),
-                credentials: 'same-origin',
-                redirect: 'manual',
-                cache: 'no-store',
-            });
-
-            if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400) || response.status === 401) {
-                answer = { error: 'sign_in' };
-            } else {
-                let data = null;
-
-                try {
-                    data = await response.json();
-                } catch (e) {
-                    data = null;
-                }
-
-                answer = response.ok && data && typeof data === 'object' && data.stopwatch
-                    ? { stopwatch: data.stopwatch, revealHash: typeof data.revealHash === 'string' && /^[0-9a-f]{64}$/.test(data.revealHash) ? data.revealHash : null }
-                    : { error: typeof data?.error === 'string' ? data.error : (response.status === 403 ? 'forbidden' : 'failed') };
-            }
-        } catch (e) {
-            answer = { error: 'offline' };
-        }
+        const { data = null, error = 'failed' } = await this.send(url, { _token: this.csrfTokenValue, ...fields });
+        const answer = data?.stopwatch
+            ? { stopwatch: data.stopwatch, revealHash: typeof data.revealHash === 'string' && /^[0-9a-f]{64}$/.test(data.revealHash) ? data.revealHash : null }
+            : { error };
 
         this.busy = false;
 
@@ -548,6 +649,8 @@ export default class extends Controller {
 
         this.render();
         this.poll();
+        // The clock moved, or a list was refused: who reveals what may read differently now
+        this.secretPuzzles?.signal();
     }
 
     /**

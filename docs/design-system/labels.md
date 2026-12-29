@@ -38,6 +38,7 @@ The icon and, where the meaning has only one name, the words come from the parti
 | `partner` (looking for a partner, a group that needs more) | `pplus` | given |
 | `event` (belongs to an event, somebody goes there) | `event` | given |
 | `extra_time` (a result in an online round's extra time after the limit) | `time` | `extra_time.tag` |
+| `offline` (a result recorded with a camera before the round and checked by a host) | none | `solved_offline.label` |
 | `live` (it is happening now) | the pulsing red dot | `events_page.when.live` |
 | `new` | none | `new_badge` |
 | none | none, or `icon` with a Bootstrap glyph | given |

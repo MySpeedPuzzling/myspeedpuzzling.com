@@ -367,6 +367,8 @@ await check('the iPhone: "Back is free" goes first, the visit waits for the app\
     window.isNativeApp = true;
     root.dataset.bridgeComponents = 'leave-guard image-actions';
     const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+    let withQuestion = 0;
+    globalThis.requestAnimationFrame = (draw) => setTimeout(draw, 0);
     const discard = async (name) => {
         $('profile-form').dispatchEvent(new window.CustomEvent('turbo:submit-end', { bubbles: true, detail: { success: false } }));
         type('name', name);
@@ -374,6 +376,10 @@ await check('the iPhone: "Back is free" goes first, the visit waits for the app\
         beforeVisit();
         asked.length = 0;
         $('leave').click();
+        await tick();
+        withQuestion += visits.length;
+        $('leave-dialog').dispatchEvent(new window.CustomEvent('hidden.bs.modal'));
+        await tick();
         const atOnce = visits.length;
         await wait(20);
 
@@ -384,7 +390,9 @@ await check('the iPhone: "Back is free" goes first, the visit waits for the app\
         await discard('Emma M.');
         if (visits.length !== 0) return 'left before the app answered';
         if (asked.length !== 1 || asked[0].component !== 'image-actions' || asked[0].data.imageUrl !== undefined) return 'not one harmless question';
-        if (shell.at(-2).event !== 'change' || shell.at(-2).held !== false) return 'asked before Back was free';
+        const question = shell.lastIndexOf(asked[0]);
+        if (shell[question - 1].event !== 'change' || shell[question - 1].held !== false) return 'asked before Back was free';
+        if (shell.slice(question).some(({ held }) => held === true)) return 'held again before the visit';
         asked[0].callback({ data: { result: 'failed' } });
         await tick();
         const [visit] = visits.splice(0);
@@ -417,6 +425,7 @@ await check('the iPhone: "Back is free" goes first, the visit waits for the app\
         document.body.classList.add('links-as-before');
         if (await discard('Emma R.') !== 1 || asked.length !== 0) return 'a page of an online event waits';
         visits.length = 0;
+        if (withQuestion !== 0) return 'left with the question still in the picture the app keeps';
     } finally {
         $('profile-form').dispatchEvent(new window.CustomEvent('turbo:submit-end', { bubbles: true, detail: { success: false } }));
         document.body.classList.remove('links-as-before');

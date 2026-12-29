@@ -1,7 +1,8 @@
 {#
     "Reveal the puzzles" in an online round's control room (docs/features/competitions-management/toolkit/
     A-round-formats.md §4.3) - only for a round with puzzles waiting for the stopwatch start. The first part of the start
-    row, directly left of "Start in 10 s" (host quick wins, 2026-12-21): "Reveal <names> at GO". TICKED on a page drawn in
+    row, directly left of "Start in 10 s" (host quick wins, 2026-12-21): "Reveal the puzzle at GO", "Reveal secret
+    puzzle 2 at GO" - never by a name that is still secret, a host shares or films this page. TICKED on a page drawn in
     `waiting` and after a cancelled start (B3 of the February plan, 2026-12-21 - forgetting the tick turned the real start
     into a test run); a test run is "Test start" (_online_control_test_start.html.twig). Never ticked on a page drawn
     outside `waiting`: its hash is of another stopwatch state. Off by hand, both start buttons say "(test run)" and the help line says
@@ -10,23 +11,25 @@
     posts by itself), so before the lazy controller connects nothing can start without the reveal it shows. After a
     ticked start's reveal (a Reset after the run) the controller hides the box and "Test start", as a reload would.
     online_control_controller.js sends `reveal=1` + `reveal_hash` with "Start in 10 s" / "Start at" when ticked (after a
-    confirm naming the puzzles - they can never be hidden again). The list lives in the page only - never in the control
-    state or the public stopwatch topic.
-    Variables: reveal (SecretRevealPreview::byStopwatchStart()), reveal_hash, status (the round's screen),
-    stopwatch_reveal_unboxed (optional: puzzle ids whose picture waits for the results - SecretRevealPreview::unboxedPuzzleIds()),
+    confirm - they can never be hidden again). The list lives in the page only - never in the control state or the
+    public stopwatch topic. `data-online-control-reveal-part`: what the script takes over when the list changes while the page
+    is open (online_rounds/_start_reveal_parts.html.twig).
+    Variables: reveal (list of StopwatchRevealPuzzle, in the round's order), reveal_hash, status (the round's screen),
     round (the CompetitionRound - its stopwatch reveal delay > 0 changes the texts; 0 renders them as before)
 #}
 {% set delay = round.stopwatchRevealDelayMinutes %}
 {% set count = reveal|length %}
-{% set names = reveal|map(item => item.name)|join(', ') %}
-{#- The names go in bold, escaped: the text is split at its placeholder, never printed raw -#}
-{% set label = (delay > 0 ? 'competition_toolkit.reveal_stopwatch.control.checkbox_delayed' : 'competition_toolkit.reveal_stopwatch.control.checkbox')|trans({'%puzzles%': '%puzzles%', '%minutes%': delay})|split('%puzzles%', 2) %}
-{#- Where each one comes out: once when they share it, else per puzzle -#}
+{#- What goes out at GO: the round's only secret puzzle, the one of several, or how many of them -#}
+{% set first = reveal|first %}
+{% set puzzles = count > 1
+    ? 'competition_toolkit.secret_puzzles.at_start.several'|trans({'%count%': count})
+    : (first.name ?? (first.number is null ? 'competition_toolkit.secret_puzzles.at_start.only'|trans : 'competition_toolkit.secret_puzzles.at_start.numbered'|trans({'%number%': first.number}))) %}
+{#- Where they come out, where there is something to say: once when they share it, else per puzzle -#}
 {% set scopes = [] %}
-{% for item in reveal %}
-    {% set scopes = scopes|merge([{name: item.name, scope: ((item.id in stopwatch_reveal_unboxed|default([]) ? 'competition_toolkit.reveal_stopwatch.scope_unboxed.' : 'competition_toolkit.reveal_stopwatch.scope.') ~ item.scope)|trans}]) %}
+{% for item in reveal|filter(item => item.scopeKey is not null) %}
+    {% set scopes = scopes|merge([{name: include('competition_toolkit/_secret_puzzle_title.html.twig', {puzzle: item}, with_context: false), scope: item.scopeKey|trans}]) %}
 {% endfor %}
-{% set one_scope = scopes|reduce((carry, row) => carry is same as(null) or carry == row.scope ? row.scope : false, null) %}
+{% set one_scope = scopes|length == count ? scopes|reduce((carry, row) => carry is same as(null) or carry == row.scope ? row.scope : false, null) : false %}
 <div class="online-control-reveal" data-online-control-when="waiting" data-online-control-reveal {{ status != 'waiting' ? 'hidden' }}>
     <div class="form-check mb-0">
         <input class="form-check-input" type="checkbox" id="online-control-reveal" autocomplete="off"
@@ -34,21 +37,21 @@
                data-action="change->online-control#revealChanged"
                data-reveal-hash="{{ reveal_hash }}"
                data-reveal-delay-minutes="{{ delay }}"
-               data-reveal-confirm="{{ (delay > 0 ? 'competition_toolkit.reveal_stopwatch.control.confirm_delayed' : 'competition_toolkit.reveal_stopwatch.control.confirm')|trans({'%count%': count, '%minutes%': delay, '%puzzles%': names}) }}"
+               data-reveal-confirm="{{ (delay > 0 ? 'competition_toolkit.reveal_stopwatch.control.confirm_delayed' : 'competition_toolkit.reveal_stopwatch.control.confirm')|trans({'%count%': count, '%minutes%': delay, '%puzzles%': puzzles}) }}"
                aria-describedby="online-control-reveal-help"{{ status == 'waiting' ? ' checked' }}>
-        <label class="form-check-label" for="online-control-reveal">{{ label[0] }}<strong>{{ names }}</strong>{{ label[1]|default('') }}</label>
+        <label class="form-check-label" for="online-control-reveal" data-online-control-reveal-part="label">{{ (delay > 0 ? 'competition_toolkit.reveal_stopwatch.control.checkbox_delayed' : 'competition_toolkit.reveal_stopwatch.control.checkbox')|trans({'%puzzles%': puzzles, '%minutes%': delay}) }}</label>
     </div>
     {#- The line follows the tick both ways (online_control_controller.js renderTestRunMarks()), drawn as the tick is drawn
         (ticked in `waiting`, else kept off: neither line); where the puzzles come out belongs to the real start only -#}
     <p class="online-control-reveal-help" id="online-control-reveal-help">
-        <span data-online-control-reveal-help="real"{{ status != 'waiting' ? ' hidden' }}>
+        <span data-online-control-reveal-help="real" data-online-control-reveal-part="help"{{ status != 'waiting' ? ' hidden' }}>
             {{ (delay > 0 ? 'competition_toolkit.reveal_stopwatch.control.help_delayed' : 'competition_toolkit.reveal_stopwatch.control.help')|trans({'%count%': count, '%minutes%': delay}) }}
-            <span class="text-muted">{% if one_scope is not same as(false) %}{{ one_scope|first|upper ~ one_scope|slice(1) }}.{% else %}{% for row in scopes %}{{ row.name }} – {{ row.scope }}{{ loop.last ? '.' : '; ' }}{% endfor %}{% endif %}</span>
+            {% if scopes is not empty %}<span class="text-muted">{% if one_scope is not same as(false) %}{{ one_scope|first|upper ~ one_scope|slice(1) }}.{% else %}{% for row in scopes %}{{ row.name }} – {{ row.scope }}{{ loop.last ? '.' : '; ' }}{% endfor %}{% endif %}</span>{% endif %}
         </span>
-        <span data-online-control-reveal-help="test" hidden>{{ 'competition_toolkit.reveal_stopwatch.control.help_test_run'|trans({'%count%': count}) }}</span>
+        <span data-online-control-reveal-help="test" data-online-control-reveal-part="help-test" hidden>{{ 'competition_toolkit.reveal_stopwatch.control.help_test_run'|trans({'%count%': count}) }}</span>
     </p>
     {#- A start cancelled on another screen while this page shows a list confirmed for another stopwatch state (opened
         during a countdown, a run), or a list refused: the tick stays off until a reload - never reloaded for the host
         (live video, mic) -#}
-    <p class="online-control-reveal-reload" data-online-control-reveal-reload role="status" hidden>{{ 'competition_toolkit.reveal_stopwatch.control.reload'|trans({'%count%': count}) }}</p>
+    <p class="online-control-reveal-reload" data-online-control-reveal-part="reload" data-online-control-reveal-reload role="status" hidden>{{ 'competition_toolkit.reveal_stopwatch.control.reload'|trans({'%count%': count}) }}</p>
 </div>

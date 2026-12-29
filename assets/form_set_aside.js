@@ -61,7 +61,7 @@ function drop() {
 }
 
 /** What the form would send, and the photos of its row (they travel in no field until Save) */
-function valuesOf(block) {
+export function valuesOf(block) {
     const values = [...block.querySelectorAll('input[name], textarea[name], select[name]')]
         // The day a new result starts with may still move to the player's own today - nobody chose it
         .filter((field) => !(field.matches(OWN_DAY) && field.value === field.dataset.startsToday))

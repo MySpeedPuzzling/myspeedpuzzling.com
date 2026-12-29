@@ -375,6 +375,11 @@ final class SharedAnswersOfAnEventTest extends KernelTestCase
         );
 
         if ($answer === 'lounge') {
+            // Over, so the lounge is open
+            $this->connection->executeStatement(
+                "UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 11:30:00', stopwatch_stopped_at = '2026-10-14 11:40:00' WHERE id = :id",
+                ['id' => self::ROUND],
+            );
             $this->connection->executeStatement(
                 "INSERT INTO online_lounge_camera (id, competition_id, scope, participant_id, custom_participant_id, shown_at, presence_round_id, presence_key)
                  VALUES (gen_uuid_v7(), :competition, :scope, :participant, :identity, '2026-10-14 12:00:00', :round, :device)",

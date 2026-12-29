@@ -34,6 +34,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleReportFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\Cache\Adapter\TraceableAdapter;
@@ -466,7 +467,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $database->executeStatement('UPDATE competition_participant SET player_id = :blocker WHERE id = :id', ['blocker' => self::BLOCKER, 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
         $database->executeStatement('UPDATE competition_participant SET player_id = :blocked WHERE id = :id', ['blocked' => self::BLOCKED, 'id' => $nora]);
         $database->executeStatement("UPDATE online_round SET camera_mode = 'required', video_enabled = true WHERE round_id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
-        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 11:30:00', stopwatch_stopped_at = '2026-10-14 11:40:00' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         $round = self::getContainer()->get(\SpeedPuzzling\Web\Repository\CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         $scope = \SpeedPuzzling\Web\Value\LiveVideoScope::hall($round)->value;
         $database->executeStatement(
@@ -515,7 +516,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $arthur = OnlineRoundsFixture::PARTICIPANT_ANONYMOUS;
         $database->executeStatement('UPDATE competition_participant SET player_id = :blocker WHERE id = :id', ['blocker' => self::BLOCKER, 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
         $database->executeStatement('UPDATE competition_participant SET player_id = :blocked WHERE id = :id', ['blocked' => self::BLOCKED, 'id' => $arthur]);
-        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 11:30:00', stopwatch_stopped_at = '2026-10-14 11:40:00' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         // No other round of the cup calls the tables back today
         $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-01 10:00:00' WHERE competition_id = :competition AND id <> :id", ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         $round = self::getContainer()->get(\SpeedPuzzling\Web\Repository\CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
@@ -570,7 +571,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $nora = OnlineRoundsFixture::PARTICIPANT_ANONYMOUS;
         $database->executeStatement('UPDATE competition_participant SET player_id = :blocked WHERE id = :id', ['blocked' => self::BLOCKED, 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
         $database->executeStatement('UPDATE competition_participant SET player_id = :blocker WHERE id = :id', ['blocker' => self::BLOCKER, 'id' => $nora]);
-        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 11:30:00', stopwatch_stopped_at = '2026-10-14 11:40:00' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-01 10:00:00' WHERE competition_id = :competition AND id <> :id", ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         $round = self::getContainer()->get(\SpeedPuzzling\Web\Repository\CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         $scope = \SpeedPuzzling\Web\Value\LiveVideoScope::hall($round)->value;
@@ -663,7 +664,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $database->executeStatement('UPDATE competition_participant SET player_id = :blocker WHERE id = :id', ['blocker' => self::BLOCKER, 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
         $database->executeStatement('UPDATE competition_participant SET player_id = :blocked WHERE id = :id', ['blocked' => self::BLOCKED, 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]);
         // The lounge is open: the round began half an hour ago, its clock not running - nobody is still solving
-        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 11:30:00', stopwatch_stopped_at = '2026-10-14 11:40:00' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         $round = self::getContainer()->get(\SpeedPuzzling\Web\Repository\CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         $scope = \SpeedPuzzling\Web\Value\LiveVideoScope::hall($round)->value;
         $database->executeStatement(
@@ -4481,5 +4482,46 @@ final class BlocklistCanaryTest extends WebTestCase
             self::assertStringNotContainsString('Olivia Online', $page, "{$blocker} blocked {$blocked}");
             self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $page, "{$blocker} blocked {$blocked}");
         }
+    }
+
+    /**
+     * What waits for a moderator on a puzzle: the suggestion stays (its field waits for everybody), who sent it is not
+     * told to a viewer who blocked them - a moderator sees everybody, whomever they blocked for themselves.
+     */
+    public function testTheWaitingListNeverNamesABlockedPlayerToTheBlocker(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        foreach (['puzzle_change_request' => PuzzleReportFixture::CHANGE_REQUEST_PENDING, 'puzzle_merge_request' => PuzzleReportFixture::MERGE_REQUEST_PENDING] as $table => $id) {
+            $database->executeStatement("UPDATE {$table} SET reporter_id = :blocked WHERE id = :id", ['blocked' => self::BLOCKED, 'id' => $id]);
+        }
+        $this->block();
+
+        $list = '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01 . '/pending-proposals';
+        $window = ['HTTP_TURBO_FRAME' => 'modal-frame'];
+        $surfaces = [
+            'page' => [$list, []],
+            'window' => [$list, $window],
+            'window instead of the form' => ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_01 . '/suggest-change', $window],
+        ];
+        $ask = static function (string $viewer, string $url, array $server) use ($browser): string {
+            TestingLogin::asPlayer($browser, $viewer);
+            $browser->request('GET', $url, server: $server);
+            self::assertResponseIsSuccessful();
+
+            return (string) $browser->getResponse()->getContent();
+        };
+
+        foreach ($surfaces as $surface => [$url, $server]) {
+            self::assertSame(2, substr_count($ask(PlayerFixture::PLAYER_REGULAR, $url, $server), self::BLOCKED_NAME), "The {$surface} names them to nobody - no canary.");
+
+            $content = $ask(self::BLOCKER, $url, $server);
+            self::assertStringContainsString('Merge 2 puzzles', $content, "The {$surface} does not list the suggestion.");
+            self::assertStringNotContainsString(self::BLOCKED_NAME, $content, "The {$surface} names a player the viewer blocked.");
+            self::assertStringNotContainsString(self::BLOCKED, $content, "The {$surface} carries the id of a player the viewer blocked.");
+        }
+
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new GrantModeratorRole(self::BLOCKER));
+        self::assertSame(2, substr_count($ask(self::BLOCKER, $list, $window), self::BLOCKED_NAME), 'A moderator does not see who sent it.');
     }
 }

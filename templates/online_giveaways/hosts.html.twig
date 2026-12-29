@@ -19,6 +19,7 @@
 
 {% macro settings_form(giveaway_id, giveaway, prizes, view, csrf_token_id, competition_id) %}
     {% set pool = giveaway is not null ? giveaway.pool.value : 'came' %}
+    {% set offline_too = giveaway is not null and giveaway.includeOffline %}
     <form method="post" action="{{ path('online_giveaway_save', {competitionId: competition_id}) }}" class="online-giveaway-form" data-online-giveaway-form>
         <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
         <input type="hidden" name="giveaway_id" value="{{ giveaway_id }}">
@@ -47,10 +48,16 @@
             {% for option in ['came', 'finished', 'unofficial', 'listed'] %}
                 <div class="form-check">
                     <input class="form-check-input" type="radio" name="pool_rule" id="pool-{{ giveaway_id }}-{{ option }}" value="{{ option }}"{% if pool == option %} checked{% endif %}>
-                    <label class="form-check-label" for="pool-{{ giveaway_id }}-{{ option }}">{{ ('online_giveaways.pool.' ~ option)|trans }} <span class="text-muted">· {{ 'online_giveaways.form.people'|trans({'%count%': view.counts[option]|default(0)}) }}</span></label>
+                    <label class="form-check-label" for="pool-{{ giveaway_id }}-{{ option }}">{{ ('online_giveaways.pool.' ~ option)|trans }} <span class="text-muted">· {{ 'online_giveaways.form.people'|trans({'%count%': (offline_too ? view.countsWithOffline : view.counts)[option]|default(0)}) }}</span></label>
                 </div>
             {% endfor %}
             <p class="form-text">{{ 'online_giveaways.form.hosts_never'|trans }}</p>
+            {% if view.offlineAsked or offline_too %}
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="include_offline" value="1" id="offline-{{ giveaway_id }}"{% if offline_too %} checked{% endif %}>
+                    <label class="form-check-label" for="offline-{{ giveaway_id }}">{{ 'online_giveaways.form.include_offline'|trans }}</label>
+                </div>
+            {% endif %}
             <div class="form-check">
                 <input class="form-check-input" type="checkbox" name="repeat_winners" value="1" id="repeat-{{ giveaway_id }}"{% if giveaway is not null and giveaway.repeatWinners %} checked{% endif %}>
                 <label class="form-check-label" for="repeat-{{ giveaway_id }}">{{ 'online_giveaways.form.repeat_winners'|trans }}</label>
@@ -93,7 +100,7 @@
         <section class="mng-section mng-card online-giveaway" id="giveaway-{{ giveaway_id }}" data-online-giveaway="{{ giveaway_id }}">
             <div class="online-giveaway__head">
                 <h2 class="h5 mb-1 text-break">{{ giveaway.title }}</h2>
-                <p class="small text-muted mb-2">{{ ('online_giveaways.pool.' ~ giveaway.pool.value)|trans }}{% if giveaway.excludedParticipantIds is not empty %} · {{ 'online_giveaways.taken_out'|trans({'%count%': giveaway.excludedParticipantIds|length}) }}{% endif %}{% if giveaway.repeatWinners %} · {{ 'online_giveaways.repeat_on'|trans }}{% endif %}</p>
+                <p class="small text-muted mb-2">{{ ('online_giveaways.pool.' ~ giveaway.pool.value)|trans }}{% if giveaway.excludedParticipantIds is not empty %} · {{ 'online_giveaways.taken_out'|trans({'%count%': giveaway.excludedParticipantIds|length}) }}{% endif %}{% if giveaway.includeOffline %} · {{ 'online_giveaways.offline_on'|trans }}{% endif %}{% if giveaway.repeatWinners %} · {{ 'online_giveaways.repeat_on'|trans }}{% endif %}</p>
             </div>
 
             <ul class="list-unstyled small mb-3" data-online-giveaway-prizes>
@@ -107,7 +114,7 @@
                 <label class="form-label mb-0" for="winners-count-{{ giveaway_id }}">{{ 'online_giveaways.draw.count'|trans }}</label>
                 <input class="form-control online-giveaway__count" id="winners-count-{{ giveaway_id }}" name="winners_count" type="number" min="1" max="{{ max(1, min(50, item.piecesLeft)) }}" value="1" inputmode="numeric">
                 <button type="submit" class="btn btn-primary"{% if item.poolCount == 0 or item.piecesLeft == 0 %} disabled{% endif %}>{{ 'online_giveaways.draw.button'|trans }}</button>
-                <span class="small text-muted" data-online-giveaway-pool-count>{{ 'online_giveaways.draw.pool'|trans({'%count%': item.poolCount}) }}</span>
+                <span class="small text-muted" data-online-giveaway-pool-count>{{ 'online_giveaways.draw.pool'|trans({'%count%': item.poolCount}) }}{% if item.offlineLeftOut > 0 %} · {{ 'online_giveaways.draw.without_offline'|trans({'%count%': item.offlineLeftOut}) }}{% endif %}</span>
             </form>
 
             {% if item.winners is not empty %}

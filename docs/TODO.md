@@ -4,10 +4,24 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Get ready of an online round (`docs/features/online-competitions/venue-parts.md` §2 "As built: four short things", 2026-12-29)
+
+- [ ] The round that shows cameras while people puzzle (`settings.callsWhilePuzzling`): ask again whoever agreed before it was on, before the
+  start and never in the middle of a run
+- [ ] The hosts see who said "I hear it" and who said "I hear nothing" (today the answer stays on the device)
+- [ ] On a computer the dashed frame of Get ready stands around the whole camera column, not around the picture in it
+
 ## Boxes in the puzzle search (`docs/features/multi-box/README.md` "part 6", 2026-12-28)
 
 - [ ] The name of a box and a brand typed together ("lantern nights ravensburger") find neither the box nor its puzzles: words
   spread over name and brand are looked for in the puzzle's own fields only. The brand filter beside the box's name works.
+
+## Back after a form that leads on, in the apps (`docs/features/mobile-apps/native-chrome.md`, 2026-12-28)
+
+- [ ] Copying an event: Back on the new event shows the copy form again, and sending it once more makes a second copy
+  (`DuplicateCompetitionController`; the form could take its own place in the way back, `data-turbo-action="replace"`)
+- [ ] Android, Add tab: "Add puzzle" on a collection's page opens the plain first form and forgets the collection - Android's rule for the
+  add form in `NativePathConfiguration` also takes `?mode=collection&collection=…`, the iPhone's leaves such addresses out
 
 ## Result window (`docs/features/puzzle-result-detail.md`, 2026-12-28)
 
@@ -262,7 +276,12 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
 - [ ] Real iPhone / Android walk: the prompt over the result sheet (bottom sheet / centred dialog), "Watch the stage here" on a pair's second phone
 - [x] The Stage and the Lounge video for simple-timer rounds: "Hear the stage" while solving, a talking camera after Done by the person's tap, Bring to the stage (2026-12-24, §3 "As built: A4")
 - [ ] Simple-timer rounds (A4): Bring to the stage works only from the Lounge moderation ("Ask to the stage" on a person) - fine for now (coordinator, 2026-12-24); nobody can be brought while the Lounge is closed (no talking camera then), and the control room has no camera tiles for them - decide whether either needs a way
+- [ ] "Bring to the stage" in the control room hangs on an open Lounge (`console_invites.js`, `lounge.open`): an event with "No lounge" (`LoungeOpens::Nobody`) can never use it there, any event not before its first round has started - the server would allow it (§4 "As built: when it opens")
 - [ ] Simple-timer rounds (A4): a real iPhone and Android walk of the talking camera's permission prompt (Safari asks per page load; the Android app's WebView permission)
+- [ ] A guest brought to the Stage before the lounge's hours (after a Reset, or a plan moved later) is hidden until the planned
+      moment and comes back by the clock alone, but the Stage's `changesAtMs` does not name that moment: pages show it at their
+      next answer. Name it in `OnlineStageView`, with a test
+
 ## The puzzler's page in the background (`docs/features/online-competitions/join-link.md` "As built: the puzzler's page in the background", 2026-12-22)
 - [ ] Real iPhone (Safari and our app): app switch, lock, Control Center, App Switcher - does the away beat arrive, does
   the camera come back by itself after 10 s / 70 s / 5 min, is the iPhone's prompt asked only by the banner's tap
@@ -1519,6 +1538,7 @@ every modal and sheet on the site and in the apps and unify:
       not count such nights (it is a puzzle time, not a score) - decide whether it should drop out there too
 - [ ] Who played: the public round page of the event says nothing about the mark (desk, sheet, judge card, export, league
       tables do) - add a quiet note if organisers ask
+- [ ] Settings of a running league: "All points are calculated again" shows for another answer to "Points for each division", not when the way to score itself changes - say it there too
 - [ ] "First attempt counts" as a count option (plan Q20): J7 keeps a team's best result of the week, so a make-up re-solve of the week's puzzle can improve it
 - [ ] `LeagueSnapshots::key()` reads one standings generation per member event; a league over dozens of one-night events wants a batched read in `PublicStandingSnapshots`
 - [ ] Batched organiser reads (the organiser view is 5 statements flat today; the teams page 8) once a real season is large

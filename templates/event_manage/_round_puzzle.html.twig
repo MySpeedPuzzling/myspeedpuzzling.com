@@ -36,9 +36,9 @@
     {% set reveal_words %}{{ own_icon('public', 'line', 'bi') }}{{ 'competition.reveal.reveal_now'|trans }}{% endset %}
     {# Beside the puzzle once the round is on, else its button stands beside "Save" of the panel #}
     {% set reveal_now %}
-        {# Another round holding it longer: "Reveal now" lets it out on this round only #}
+        {# Another round keeps it secret too: nobody sees it after "Reveal now" either, on this event neither #}
         {% if puzzle.hidden %}
-            <form method="post" id="{{ reveal_form }}"{{ started ? '' : ' hidden' }} action="{{ path('reveal_round_puzzle_now', {roundPuzzleId: puzzle.roundPuzzleId}) }}" data-mng-confirm="{{ 'event_manage.puzzles.reveal_question'|trans({'%name%': puzzle.puzzleName}) }}" data-mng-confirm-text="{{ (status.heldByAnotherRound and status.heldLonger ? 'event_manage.puzzles.reveal_text_held' : 'event_manage.puzzles.reveal_text')|trans }}">
+            <form method="post" id="{{ reveal_form }}"{{ started ? '' : ' hidden' }} action="{{ path('reveal_round_puzzle_now', {roundPuzzleId: puzzle.roundPuzzleId}) }}" data-mng-confirm="{{ 'event_manage.puzzles.reveal_question'|trans({'%name%': puzzle.puzzleName}) }}" data-mng-confirm-text="{{ (puzzle.nameHeldByAnotherRound or (status.heldByAnotherRound and status.heldLonger) ? 'competition_toolkit.secret_puzzles.text.held' : 'event_manage.puzzles.reveal_text')|trans }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('reveal_round_puzzle_' ~ puzzle.roundPuzzleId) }}">
                 {% if started %}<button type="submit" class="btn btn-outline-primary">{{ own_icon('public', 'line', 'bi me-1') }}{{ 'competition.reveal.reveal_now'|trans }}</button>{% endif %}
             </form>

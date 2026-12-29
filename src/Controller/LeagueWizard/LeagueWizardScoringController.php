@@ -7,7 +7,9 @@ namespace SpeedPuzzling\Web\Controller\LeagueWizard;
 use SpeedPuzzling\Web\Exceptions\InvalidLeagueRules;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
 use SpeedPuzzling\Web\Exceptions\UnknownLeagueRule;
+use SpeedPuzzling\Web\FormData\LeagueRulesFormData;
 use SpeedPuzzling\Web\FormData\LeagueWizardScoringFormData;
+use SpeedPuzzling\Web\FormType\LeagueRulesFormType;
 use SpeedPuzzling\Web\FormType\LeagueWizardScoringFormType;
 use SpeedPuzzling\Web\Message\EditLeague;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueWizardState;
@@ -16,6 +18,9 @@ use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRuleFamilies;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardPages;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Count\BestNCountPolicy;
+use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueRule;
+use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueScoringMode;
+use SpeedPuzzling\Web\Value\League\LeaguePointsFrom;
 use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 use SpeedPuzzling\Web\Value\League\LeagueWizardStep;
@@ -85,8 +90,21 @@ final class LeagueWizardScoringController extends AbstractController
         $data->dropTiming = is_string($countParams['dropTiming'] ?? null) ? $countParams['dropTiming'] : BestNCountPolicy::AT_END;
         $data->penaltySecondsPerPiece = $rules->penaltySecondsPerPiece;
 
+        // From two divisions; lists of their own are typed on the settings page - here they can only stay
+        $divisionPoints = [];
+
+        if (count($state->divisions) >= 2) {
+            $data->divisionPoints = LeagueRulesFormData::divisionPoints($rules);
+            $divisionPoints = [
+                LeagueRulesFormType::SAME_FOR_EVERY_DIVISION,
+                ...$data->divisionPoints === LeagueRulesFormType::OWN_PER_DIVISION ? [LeagueRulesFormType::OWN_PER_DIVISION] : [],
+                LeagueRulesFormType::WHOLE_ROUND,
+            ];
+        }
+
         $form = $this->createForm(LeagueWizardScoringFormType::class, $data, [
             'weeks' => $state->weeksCount,
+            'division_points' => $divisionPoints,
             'action' => $this->generateUrl('league_wizard_scoring', ['leagueId' => $state->leagueId, ...ReviewReturn::parameters($request)]),
         ]);
         $form->handleRequest($request);
@@ -134,6 +152,13 @@ final class LeagueWizardScoringController extends AbstractController
             ->withChoice(LeagueRules::SCORING, new LeagueRuleChoice($scoring, $rules->scoring->key === $scoring ? $rules->scoring->params : []))
             ->withChoice(LeagueRules::MISSED_WEEK, new LeagueRuleChoice($missedWeek, $rules->missedWeek->key === $missedWeek ? $rules->missedWeek->params : []));
 
+        // Not asked = nothing changes; "own" stays as it is typed on the settings page
+        if ($data->divisionPoints !== null && $data->divisionPoints !== LeagueRulesFormType::OWN_PER_DIVISION) {
+            $rules = $rules
+                ->withDivisionScoring([])
+                ->withPointsFrom($data->divisionPoints === LeagueRulesFormType::WHOLE_ROUND ? LeaguePointsFrom::WholeRound : LeaguePointsFrom::Division);
+        }
+
         // Another way to count the nights, chosen on the settings page, stays as it is (J20)
         if ($bestN) {
             $rules = $rules->withChoice(LeagueRules::COUNT, new LeagueRuleChoice(BestNCountPolicy::KEY, [
@@ -161,6 +186,7 @@ final class LeagueWizardScoringController extends AbstractController
             seasonWord: $rules->seasonWord,
             sideTables: $rules->sideTables,
             everybody: $rules->everybody,
+            pointsFrom: $rules->pointsFrom,
         );
     }
 
@@ -175,6 +201,10 @@ final class LeagueWizardScoringController extends AbstractController
             'step' => LeagueWizardStep::Scoring,
             'scoring_strategies' => $this->families->strategies(LeagueRules::SCORING),
             'missed_week_strategies' => $this->families->strategies(LeagueRules::MISSED_WEEK),
+            'place_modes' => array_values(array_map(
+                static fn (LeagueScoringMode $mode): string => $mode->key(),
+                array_filter($this->families->strategies(LeagueRules::SCORING), static fn (LeagueRule $mode): bool => $mode instanceof LeagueScoringMode && LeagueRuleFamilies::scoresByPlace($mode, $mode->validate([]))),
+            )),
             'count_is_best_n' => $state->rules->count->key === BestNCountPolicy::KEY,
         ]));
     }

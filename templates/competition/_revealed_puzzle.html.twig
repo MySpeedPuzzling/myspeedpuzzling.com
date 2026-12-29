@@ -19,7 +19,8 @@
                 '%previous%': organizer_moment(item.previousRevealsAt, timezone, timezone_assumed),
             }) }}</span>
     {% endif %}
-    {# How far: everything everywhere (nothing to add), only on this event, or its name everywhere and the picture only here #}
+    {# How far: everything everywhere (nothing to add), its name only, or nothing yet - what another round keeps secret stays so on
+       this event too (RoundPuzzlesVisibleNow) #}
     {% if item.scope != 'everywhere' and hidden_elsewhere_until is not null %}
         {% set scope_key = item.scope == 'name_everywhere'
             ? 'competition.reveal.confirm.name_everywhere_image_elsewhere'

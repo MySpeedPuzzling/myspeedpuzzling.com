@@ -190,22 +190,17 @@ export class SheetPull {
     };
 
     /**
-     * Where the finger lifted counts too, further down or back up: a busy page misses its last moves. The sheet itself does not
-     * go there, it leaves or springs back from where it is seen
+     * Where the finger lifted takes the place of its last move: a busy page misses the last ones, and Android tells a fast move
+     * some pixels ahead of the finger. The sheet itself does not go there, it leaves or springs back from where it is seen
      */
     lifted({ finger, startY, y, way }, { changedTouches, timeStamp }) {
-        const last = way[way.length - 1]?.[0];
-        const at = Array.from(changedTouches ?? []).find(({ identifier }) => identifier === finger)?.clientY ?? last;
+        const at = Array.from(changedTouches ?? []).find(({ identifier }) => identifier === finger)?.clientY;
 
-        // The same place is no step of its own: the real last one always counts in isFlick()
-        if (at === last || isPageAsBefore(this.win.document)) {
+        if (at === undefined || isPageAsBefore(this.win.document)) {
             return { y, flicked: isFlick(way, timeStamp) };
         }
 
-        return {
-            y: Math.max(0, at - startY),
-            flicked: at > last && (isFlick(way, timeStamp) || isFlick([...way, [at, timeStamp]], timeStamp)),
-        };
+        return { y: Math.max(0, at - startY), flicked: isFlick([...way.slice(0, -1), [at, timeStamp]], timeStamp) };
     }
 
     reset = () => {

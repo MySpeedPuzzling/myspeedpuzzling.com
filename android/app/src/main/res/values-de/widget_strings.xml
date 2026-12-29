@@ -25,16 +25,16 @@
     <string name="widget_rating">MSP Rating</string>
     <string name="widget_rating_rank">#%1$s von %2$s</string>
     <string name="widget_rating_none">Noch kein Rating</string>
-    <string name="widget_following">Puzzler, denen du folgst</string>
-    <string name="widget_following_empty">Noch keine neuen Ergebnisse der Puzzler, denen du folgst.</string>
+    <string name="widget_following">Leute, denen du folgst</string>
+    <string name="widget_following_empty">Noch keine neuen Ergebnisse der Leute, denen du folgst.</string>
     <string name="widget_sign_in">Öffne die App und melde dich an, um hier deine Zahlen zu sehen.</string>
     <string name="widget_loading">Deine Zahlen sind unterwegs…</string>
     <!-- The quick-add widget (widget.md "Quick-add widget"); its buttons use shortcuts.xml -->
     <string name="quick_add_widget_name">Schnell eintragen</string>
     <string name="quick_add_widget_description">Trag eine Zeit mit einem Tipp ein. Breiter gezogen auch Stoppuhr und Scanner.</string>
-    <!-- "Puzzlers I follow" in the widget picker -->
-    <string name="following_widget_name">Puzzler, denen ich folge</string>
-    <string name="following_widget_description">Die neuesten Ergebnisse der Puzzler, denen du folgst.</string>
+    <!-- "People you follow" in the widget picker -->
+    <string name="following_widget_name">Leute, denen du folgst</string>
+    <string name="following_widget_description">Die neuesten Ergebnisse der Leute, denen du folgst.</string>
     <!-- "My puzzling" (widget.md "My puzzling"); the number stands before or over stats_solved -->
     <string name="stats_widget_name">Mein Puzzeln</string>
     <string name="stats_widget_description">Deine Puzzles diesen Monat oder dieses Jahr: wie viele, mit wie vielen Teilen und in welcher Zeit. Zieh es größer, um mehr zu sehen.</string>
@@ -67,7 +67,7 @@
     <string name="stats_empty_year">Ein neues Jahr. Welches Puzzle kommt zuerst?</string>
     <!-- The picker previews (layout/*_widget_preview.xml): made-up numbers, fixed texts -->
     <string name="stats_preview_solved">gelöste Puzzles</string>
-    <string name="stats_preview_pieces">🧩 7.500 Teile</string>
+    <string name="stats_preview_pieces">🧩 7500 Teile</string>
     <string name="stats_preview_time">⏱️ 17 Std. 5 Min.</string>
     <string name="following_preview_pieces">500 Teile</string>
 </resources>

@@ -25,16 +25,16 @@
     <string name="widget_rating">MSP Rating</string>
     <string name="widget_rating_rank">%2$s人中%1$s位</string>
     <string name="widget_rating_none">まだレーティングがありません</string>
-    <string name="widget_following">フォロー中のパズラー</string>
-    <string name="widget_following_empty">フォロー中のパズラーの新しい記録はまだありません。</string>
+    <string name="widget_following">フォロー中の人</string>
+    <string name="widget_following_empty">フォロー中の人の新しい記録はまだありません。</string>
     <string name="widget_sign_in">アプリを開いてサインインすると、ここにあなたの数字が表示されます。</string>
     <string name="widget_loading">数字を読み込んでいます…</string>
     <!-- The quick-add widget (widget.md "Quick-add widget"); its buttons use shortcuts.xml -->
     <string name="quick_add_widget_name">クイック追加</string>
     <string name="quick_add_widget_description">ワンタップでタイムを追加。横に広げるとストップウォッチとスキャンも使えます。</string>
-    <!-- "Puzzlers I follow" in the widget picker -->
-    <string name="following_widget_name">フォロー中のパズラー</string>
-    <string name="following_widget_description">フォロー中のパズラーの最新の記録。</string>
+    <!-- "People you follow" in the widget picker -->
+    <string name="following_widget_name">フォロー中の人</string>
+    <string name="following_widget_description">フォロー中の人の最新の記録。</string>
     <!-- "My puzzling" (widget.md "My puzzling"); the number stands before or over stats_solved -->
     <string name="stats_widget_name">自分のパズル</string>
     <string name="stats_widget_description">今月または今年のあなたのパズル：完成数、ピース数、かかった時間。大きくすると、もっと見られます。</string>
@@ -63,7 +63,7 @@
     <string name="stats_empty_year">新しい年のはじまり。最初のパズルはどれにする？</string>
     <!-- The picker previews (layout/*_widget_preview.xml): made-up numbers, fixed texts -->
     <string name="stats_preview_solved">完成したパズル</string>
-    <string name="stats_preview_pieces">🧩 7,500ピース</string>
+    <string name="stats_preview_pieces">🧩 7500ピース</string>
     <string name="stats_preview_time">⏱️ 17時間5分</string>
     <string name="following_preview_pieces">500ピース</string>
 </resources>

@@ -16,13 +16,6 @@ request moves its item from here to the version's lines below when it merges; a 
   prompt after a happy moment (both), App Store keywords checked ("puzzle tracker" first); the lists behind ⋯ as each
   phone shows them, Apple's menu and Google's sheet (both; the page sends the lines and hears which one was tapped,
   installed versions keep the page's own list from the bottom)
-- **1.4.1:** never a comma between the thousands in what the apps write themselves (both; Jan,
-  2026-12-26): the widgets print "18380", from 100000 on "610 000", and the store texts and pictures "610 000+" instead of
-  "610,000+", as our pages do (`Value/PlainNumber.php`, `Value/RoundedDownCount.php`)
-- **1.4.1:** the website's words (Jan, 2026-12-26). "Add a time" on the icon's quick action and the quick-add
-  widget (both; en "Add time", de "Zeit eintragen" is "Zeit hinzufügen", es "Añadir tiempo" is "Añadir un tiempo"; cs, fr, ja
-  say it already); "People you follow" for the widget of the people one follows (both) and for Android's notification channel
-  `push_channel_followed`, six languages
 - **1.4.1:** the pages in the look just chosen (built, see below): tried on a real phone before the review
 - **1.4.1:** the page beside the open menu is easier to tell from it (both; Jan's pick, 2026-12-28): light dimmed 45 % instead of 30 %, dark
   dimmed 50 % with a fine light line along the rounded side, and the menu's own ground `#1c243a` instead of `#0b1020`, behind the clock too.
@@ -33,6 +26,12 @@ request moves its item from here to the version's lines below when it merges; a 
 
 Opened on 2026-12-29, the day 1.4.0 came out. What else is meant to go in: "Planned versions" above.
 
+- Never a comma between the thousands in what the apps write themselves, as on the site: the widgets print "18380", from 100000 on
+  "610 000" (`PlainNumber.swift`, `PlainNumber.kt`). The store texts too: "49000", "610 000+"; the store pictures get it when they are
+  made anew *(both)* - [updating-listings.md](store/updating-listings.md)
+- The website's words: "Add a time" on the icon's quick action and the quick-add widget (en; de "Zeit hinzufügen", es "Añadir un
+  tiempo"), and "People you follow" instead of "Puzzlers you follow" for that widget and Android's notification channel, in six
+  languages *(both)* - [widget.md](widget.md)
 - Every page wears the look at once after Light / Dark was chosen or the phone changed by itself: Back no longer shows a page in
   the old look until it has loaded, a tab no longer flashes in it, and an app that was in the background while the phone turned
   turns too when it comes back; it stayed in the old look until the next page *(iOS)* - [dark-mode.md](dark-mode.md) "As built on the iPhone"

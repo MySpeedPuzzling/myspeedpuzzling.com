@@ -6,18 +6,18 @@
 "widget.puzzlers" = "puzzleros";
 "widget.pieces" = "piezas";
 "widget.fastest" = "Más rápido hoy";
-"widget.fastest_pieces %lld" = "%lld piezas";
+"widget.fastest_pieces %@" = "%@ piezas";
 "widget.latest" = "Recién resueltos";
 "widget.quiet" = "Todo tranquilo – ¡añade el primero del día!";
 "widget.unavailable" = "Sin conexión: las cifras volverán solas.";
 "widget.all_time %@" = "%@ puzzles resueltos en MySpeedPuzzling";
 "widget.most_solved" = "El más resuelto hoy";
-"widget.solved_times %lld" = "%lld× resuelto";
+"widget.solved_times %@" = "%@× resuelto";
 
 /* The quick-add widget (widget.md "Quick-add widget"); the actions' words as the app's quick actions */
 "quickadd.name" = "Añadir rápido";
 "quickadd.description" = "Añade un tiempo con un toque; el tamaño mediano también abre el cronómetro o escanea un puzzle.";
-"quickadd.add" = "Añadir tiempo";
+"quickadd.add" = "Añadir un tiempo";
 "quickadd.stopwatch" = "Cronómetro";
 "quickadd.scan" = "Escanear";
 "quickadd.add_short" = "Añadir";
@@ -36,9 +36,9 @@
 "stats.waiting" = "Tus cifras están en camino.";
 
 /* The Puzzlers I follow widget (widget.md "Puzzlers I follow on iOS"); the pieces count is widget.fastest_pieces */
-"following.name" = "Puzzlers que sigues";
-"following.description" = "Los tiempos más recientes de los puzzlers que sigues.";
+"following.name" = "Personas que sigues";
+"following.description" = "Los tiempos más recientes de las personas que sigues.";
 "following.short" = "Siguiendo";
-"following.empty" = "Todavía no hay resultados nuevos de los puzzlers que sigues.";
-"following.signed_out" = "Abre la app e inicia sesión para ver aquí a los puzzlers que sigues.";
+"following.empty" = "Todavía no hay resultados nuevos de las personas que sigues.";
+"following.signed_out" = "Abre la app e inicia sesión para ver aquí a las personas que sigues.";
 "following.waiting" = "Los tiempos más recientes están en camino.";

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
 use SpeedPuzzling\Web\Value\CollectionLook;
 use SpeedPuzzling\Web\Value\CollectionType;
@@ -219,6 +220,15 @@ SQL;
                 $unsolved[$puzzleId] = true;
             }
         }
+
+        // The database gives them in no fixed order, and every "Remove from …" line follows it: the main collection first,
+        // the others by name, then by id
+        foreach ($puzzleCollections as &$held) {
+            if (count($held) > 1) {
+                uksort($held, static fn (string $a, string $b): int => [$a !== Collection::SYSTEM_ID, mb_strtolower($held[$a]), $a] <=> [$b !== Collection::SYSTEM_ID, mb_strtolower($held[$b]), $b]);
+            }
+        }
+        unset($held);
 
         $result = new UserPuzzleStatuses(
             solved: array_keys($solved),

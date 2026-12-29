@@ -4,10 +4,18 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Query;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Collection;
+use SpeedPuzzling\Web\Entity\CollectionItem;
+use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Value\CollectionVisibility;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class GetUserPuzzleStatusesTest extends KernelTestCase
@@ -48,6 +56,47 @@ final class GetUserPuzzleStatusesTest extends KernelTestCase
             $statuses->solved,
             'Player who solved a puzzle as a team member should see it as solved',
         );
+    }
+
+    /**
+     * Every "Remove from …" line of a puzzle's menu follows it: a page and the rows fetched later say the same
+     */
+    public function testThePuzzlesCollectionsComeInAFixedOrder(): void
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $player = $entityManager->find(Player::class, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $puzzle = $entityManager->find(Puzzle::class, PuzzleFixture::PUZZLE_9000);
+        self::assertNotNull($player);
+        self::assertNotNull($puzzle);
+        $before = $this->query->byPlayerId(PlayerFixture::PLAYER_WITH_FAVORITES)->puzzleCollections[PuzzleFixture::PUZZLE_9000] ?? [];
+        self::assertSame([], $before);
+
+        $at = new DateTimeImmutable('2024-01-01 12:00:00');
+        $names = [
+            '018d0008-0000-0000-0000-0000000000f4' => 'winter',
+            '018d0008-0000-0000-0000-0000000000f3' => 'Attic',
+            '018d0008-0000-0000-0000-0000000000f1' => 'Zoo',
+            '018d0008-0000-0000-0000-0000000000f2' => 'Attic',
+        ];
+
+        foreach ($names as $id => $name) {
+            $collection = new Collection(Uuid::fromString($id), $player, $name, null, CollectionVisibility::Private, $at);
+            $entityManager->persist($collection);
+            $entityManager->persist(new CollectionItem(Uuid::uuid7(), $collection, $player, $puzzle, null, $at));
+            $entityManager->flush();
+        }
+
+        $entityManager->persist(new CollectionItem(Uuid::uuid7(), null, $player, $puzzle, null, $at));
+        $entityManager->flush();
+        $this->query->reset();
+
+        self::assertSame([
+            Collection::SYSTEM_ID => Collection::SYSTEM_ID,
+            '018d0008-0000-0000-0000-0000000000f2' => 'Attic',
+            '018d0008-0000-0000-0000-0000000000f3' => 'Attic',
+            '018d0008-0000-0000-0000-0000000000f4' => 'winter',
+            '018d0008-0000-0000-0000-0000000000f1' => 'Zoo',
+        ], $this->query->byPlayerId(PlayerFixture::PLAYER_WITH_FAVORITES)->puzzleCollections[PuzzleFixture::PUZZLE_9000]);
     }
 
     public function testNullPlayerIdReturnsEmptyStatuses(): void

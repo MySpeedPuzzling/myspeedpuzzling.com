@@ -32,6 +32,26 @@ everything is shown nothing stands there. In code: `_show_more.html.twig`, howev
   in the same line, on a phone under the arrows.
 - Real links with the page's filters. The first page has its plain address, never `?page=1`.
 
+## What a collection's page can fetch
+
+Two answers for a page that holds only some of a collection's rows (the page itself still holds them all; the window that lets rows
+go is the next step). They are made so that a row, a search and a filter say the same as on a page with every row:
+
+- **The list as data** (`collection_list_data`, `main_collection_list_data`): what the search, the filters and the orders read of
+  every puzzle, a column per value, brands and artists once - about 55 bytes per puzzle on the way. `Services\CollectionListData`
+  packs it, `assets/list_rows_data.js` unpacks it into objects with the names and values of a card's `dataset`, which is what
+  `list_rows.js` decides on. A comment, and who has a puzzle, are not in it.
+- **Rows by their puzzles** (`collection_list_rows`, `main_collection_list_rows`, `?ids=` and `?boxes=`, at most 100 at once): the
+  very rows of the page (`collections/_rows.html.twig` draws both) with the lines behind their ⋯. What is no longer on the list is
+  left out.
+- **Who may ask:** whoever may open the page - `Services\OpenCollection` is the one gate of all three. Anybody else gets an empty
+  404, whatever the reason. Both answers are `private, no-store`, a refusal too.
+- **What a row says that hangs on the whole list** (its box is complete, it can be ticked, "solved by the owner" is told at all) is
+  decided on the whole list also when only some rows are asked for (`Services\ResolveCollectionRows::facts()`).
+- A new data attribute that a filter or an order reads goes into the card **and** into `CollectionListData`: `CollectionListAnswersTest`
+  compares the two for every kind of viewer and fails when one is missing. A canary that opens a collection asks both answers too
+  (`tests/CollectionListAnswers.php`).
+
 ## The place in a list
 
 - **Back** brings the rows that were opened, the filters and the old place, on the web and in the apps (`data-kept-rows`, `Value\KeptRows`, `kept_rows.js`; the rule is in

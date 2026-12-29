@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Controller;
+
+use SpeedPuzzling\Web\Query\GetCollectionItems;
+use SpeedPuzzling\Web\Services\CollectionListData;
+use SpeedPuzzling\Web\Services\OpenCollection;
+use SpeedPuzzling\Web\Services\ResolveCollectionRows;
+use SpeedPuzzling\Web\Services\ResolvePuzzleListInsights;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+/**
+ * A whole collection as data, for its page that holds only some of the rows (docs/design-system/long-lists.md). Whoever may not
+ * open the page gets an empty 404, whatever the reason.
+ */
+final class CollectionListDataController
+{
+    public function __construct(
+        readonly private OpenCollection $openCollection,
+        readonly private GetCollectionItems $getCollectionItems,
+        readonly private ResolveCollectionRows $resolveCollectionRows,
+        readonly private ResolvePuzzleListInsights $resolvePuzzleListInsights,
+    ) {
+    }
+
+    #[Route(path: '/{_locale}/collection-list/{collectionId}/data.json', name: 'collection_list_data', methods: ['GET'])]
+    #[Route(path: '/{_locale}/main-collection-list/{playerId}/data.json', name: 'main_collection_list_data', methods: ['GET'])]
+    public function __invoke(null|string $collectionId = null, null|string $playerId = null): Response
+    {
+        // The viewer's own view of the list: never kept by a browser or anything between
+        $neverKept = ['Cache-Control' => 'private, no-store'];
+        $opened = $this->openCollection->forAnswer($collectionId, $playerId);
+
+        if ($opened === null) {
+            return new Response('', Response::HTTP_NOT_FOUND, $neverKept);
+        }
+
+        $entries = $this->getCollectionItems->entriesOf($opened->collection->collectionId, $opened->owner->playerId);
+        $puzzleIds = array_column($entries, 'puzzleId');
+
+        return new JsonResponse(CollectionListData::of(
+            $entries,
+            $this->resolveCollectionRows->facts($opened, $puzzleIds),
+            $this->resolvePuzzleListInsights->forViewer($opened->viewer, $puzzleIds),
+        ), headers: $neverKept);
+    }
+}

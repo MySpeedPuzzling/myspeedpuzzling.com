@@ -81,6 +81,10 @@ final class SecretPuzzleListsCanaryTest extends WebTestCase
 
             foreach (self::PAGES as $url => $withCodes) {
                 $this->assertRows($this->page($browser, $url), $viewer === self::OWNER, $withCodes, "{$url} for {$who}");
+
+                if (str_contains($url, 'collection/')) {
+                    $this->assertRows(CollectionListAnswers::everything($browser, $url, array_keys(self::WORDS)), $viewer === self::OWNER, true, "what {$url} fetches for {$who}");
+                }
             }
         }
 
@@ -191,6 +195,7 @@ final class SecretPuzzleListsCanaryTest extends WebTestCase
         foreach (['guest' => null, 'visitor' => self::VISITOR, 'team' => self::TEAM, 'librarian' => self::LIBRARIAN] as $who => $viewer) {
             $this->signIn($browser, $viewer);
             $this->assertRows($this->page($browser, '/en/collection/' . self::COLLECTION), in_array($who, ['team', 'librarian'], true), true, "a club's collection for {$who}");
+            $this->assertRows(CollectionListAnswers::everything($browser, '/en/collection/' . self::COLLECTION, array_keys(self::WORDS)), in_array($who, ['team', 'librarian'], true), true, "what a club's collection fetches for {$who}");
 
             $this->page($browser, '/en/organizations/' . OrganizationFixture::ORGANIZATION_RIVERBEND_SLUG);
             $card = $browser->getCrawler()->filter('[data-org-collection="' . self::COLLECTION . '"]')->text();
@@ -211,6 +216,7 @@ final class SecretPuzzleListsCanaryTest extends WebTestCase
 
         $this->signIn($browser, self::VISITOR);
         $this->assertRows($this->page($browser, '/en/collection/' . self::COLLECTION), false, true, 'a shared collection');
+        $this->assertRows(CollectionListAnswers::everything($browser, '/en/collection/' . self::COLLECTION, array_keys(self::WORDS)), false, true, 'what a shared collection fetches');
 
         // Outside a request nobody is signed in: the number a chosen person reads is that of anybody but the owner
         $container = self::getContainer();

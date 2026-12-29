@@ -168,6 +168,22 @@ it"), then the small picture ("The picture is small. Send a better one").
   scan or a suggestion the streams take `#improvement-hint-<puzzleId>` away without a reload; the window beside it stays, it is
   still closing then. A refused code leaves the line.
 - Guests and crawlers get nothing.
+- **The window closes with the answer**, 1.5 s after the read at the latest: what the answer takes away moves the page while the
+  window still covers it. Until the answer is there no second scan starts (`tests/improvement-scan-harness.mjs`).
+
+### After a saved result
+
+Many puzzles are added together with a result, without a barcode, while the box lies on the table. So the page after a saved
+result (`result-page.md`), and the one after a relax, asks with the same line, words and window, right under "What next".
+Nothing on the add form asks or waits.
+
+- **Only while the box is at hand** (`RecapBarcodeHint`): for whoever saved the result (not the partners, not an event's import),
+  its day known and at most 2 days before the save, the save at most 2 days ago. Not while the page asks for the next puzzle of
+  a box: one question at a time.
+- **A puzzle nobody approved yet asks too**, unlike on its own page: a puzzle added a minute ago is just that
+  (`GetPuzzlesNeedingImprovement::missesBarcode()`). Never a puzzle or a picture a competition keeps secret, nor while a barcode or
+  "no barcode" waits for review.
+- One statement, asked only for such a result (`ResultBarcodeLineTest`).
 
 ## Performance
 

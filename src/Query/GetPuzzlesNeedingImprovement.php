@@ -47,10 +47,21 @@ readonly final class GetPuzzlesNeedingImprovement
     // The artwork fills less of the photo's longer side than this: it is a part of a bigger photo (a box, a table)
     private const float ARTWORK_PART_OF_PHOTO = 0.8;
 
-    private const string VISIBLE = <<<SQL
-puzzle.approved = true
-    AND (puzzle.hide_image_until IS NULL OR puzzle.hide_image_until <= :now)
+    private const string NOT_SECRET = <<<SQL
+(puzzle.hide_image_until IS NULL OR puzzle.hide_image_until <= :now)
     AND (puzzle.hide_until IS NULL OR puzzle.hide_until <= :now)
+SQL;
+
+    private const string VISIBLE = "puzzle.approved = true\n    AND " . self::NOT_SECRET;
+
+    // Nobody suggested a barcode, or that the box has none
+    private const string NO_BARCODE_SUGGESTED = <<<SQL
+NOT EXISTS (
+        SELECT 1 FROM puzzle_change_request
+        WHERE puzzle_change_request.puzzle_id = puzzle.id
+            AND puzzle_change_request.status = 'pending'
+            AND ((puzzle_change_request.proposed_ean IS NOT NULL AND puzzle_change_request.proposed_ean <> '') OR puzzle_change_request.proposed_ean_absent = true)
+    )
 SQL;
 
     // A box confirmed to carry no barcode at all (Puzzle::$eanAbsentConfirmedAt) misses nothing
@@ -97,16 +108,12 @@ SQL;
             $parameters['dismissedHint'] = $unlessDismissed->value;
         }
 
+        $noBarcodeSuggested = self::NO_BARCODE_SUGGESTED;
         $query = <<<SQL
 SELECT COUNT(*)
 {$from}
 WHERE {$where}
-    AND NOT EXISTS (
-        SELECT 1 FROM puzzle_change_request
-        WHERE puzzle_change_request.puzzle_id = puzzle.id
-            AND puzzle_change_request.status = 'pending'
-            AND ((puzzle_change_request.proposed_ean IS NOT NULL AND puzzle_change_request.proposed_ean <> '') OR puzzle_change_request.proposed_ean_absent = true)
-    )
+    AND {$noBarcodeSuggested}
 SQL;
 
         $count = $this->database->fetchOne($query, $parameters);
@@ -305,6 +312,29 @@ SQL;
             imageNeedsImprovement: $row['image_needs_improvement'],
             wrongPicture: $row['wrong_picture'],
         );
+    }
+
+    /**
+     * Whether the page after a saved result may ask for the puzzle's barcode (RecapBarcodeHint) - one primary-key lookup.
+     * Unlike hintForPuzzle() also for a puzzle nobody approved yet: it was just added, the box lies on the table.
+     */
+    public function missesBarcode(string $puzzleId): bool
+    {
+        $notSecret = self::NOT_SECRET;
+        $eanMissing = self::EAN_MISSING;
+        $noBarcodeSuggested = self::NO_BARCODE_SUGGESTED;
+
+        $query = <<<SQL
+SELECT EXISTS (
+    SELECT 1 FROM puzzle
+    WHERE puzzle.id = :puzzleId
+        AND {$notSecret}
+        AND {$eanMissing}
+        AND {$noBarcodeSuggested}
+)
+SQL;
+
+        return $this->database->fetchOne($query, ['puzzleId' => $puzzleId, 'now' => $this->now()]) === true;
     }
 
     /**

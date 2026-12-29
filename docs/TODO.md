@@ -4270,6 +4270,13 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 - [ ] A hidden puzzle's "Hidden until" cannot be changed later (only by SQL) - add it to "Edit puzzle" when somebody needs it.
 - [ ] Walk the page in the iOS and Android apps (camera, photo, date field).
 
+## Long lists (`docs/features/collections/bulk-actions.md`, `docs/design-system/action-lists.md` "In a long list", 2026-12-29)
+- [ ] A long collection holds every row on the page: a list whose page does not grow with the collection or with the scrolling
+- [ ] With it: right after a note was added in "Your copy" the row's "Remove from …" does not ask first, only after a reload
+      (nothing is lost, the server refuses)
+- [ ] Lend, Return, Sold, Reserve and "off the sell/swap list" still save once per puzzle, so at most 500 at once: one save and
+      one event for all like Copy, with exactly the same notifications
+
 ## Lists behind ⋯ (DESIGN.md "The List Rule", `assets/action_list.js`, 2026-12-24)
 
 - [ ] Walk on real devices: Android's Back closes the open list first; on an iPhone nothing under the open list moves or bounces.

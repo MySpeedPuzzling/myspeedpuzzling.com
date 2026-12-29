@@ -24,13 +24,14 @@ readonly final class AwaitedPuzzles
     }
 
     /**
+     * @param list<string> $puzzleIds
      * @return list<string> the items finished by it - an import keeps them for its Undo
      */
-    public function gotten(string $playerId, string $puzzleId): array
+    public function gotten(string $playerId, array $puzzleIds): array
     {
         $finished = [];
 
-        foreach ($this->itemsWaitingToBeGotten($playerId, $puzzleId) as $item) {
+        foreach ($this->itemsWaitingToBeGotten($playerId, $puzzleIds) as $item) {
             if ($item->doneAt === null) {
                 $item->finish($this->clock->now());
                 $finished[] = $item->id->toString();
@@ -67,7 +68,7 @@ readonly final class AwaitedPuzzles
     {
         $waiting = [];
 
-        foreach ($this->itemsWaitingToBeGotten($playerId, $puzzleId) as $item) {
+        foreach ($this->itemsWaitingToBeGotten($playerId, [$puzzleId]) as $item) {
             if ($item->doneAt === null) {
                 $waiting[] = $item->id->toString();
             }
@@ -84,7 +85,7 @@ readonly final class AwaitedPuzzles
      */
     public function neverGotten(array $itemIds, string $playerId, string $puzzleId): void
     {
-        foreach ($this->itemsWaitingToBeGotten($playerId, $puzzleId) as $item) {
+        foreach ($this->itemsWaitingToBeGotten($playerId, [$puzzleId]) as $item) {
             if ($item->doneAt !== null && $item->doneByResultId === null && in_array($item->id->toString(), $itemIds, true)) {
                 $item->resultNoLongerFinishes();
             }
@@ -92,13 +93,14 @@ readonly final class AwaitedPuzzles
     }
 
     /**
+     * @param list<string> $puzzleIds
      * @return list<CollectionItem>
      */
-    private function itemsWaitingToBeGotten(string $playerId, string $puzzleId): array
+    private function itemsWaitingToBeGotten(string $playerId, array $puzzleIds): array
     {
         return $this->collectionItemRepository->findOnListsOfType(
             [$playerId],
-            [$puzzleId],
+            $puzzleIds,
             CollectionType::which(static fn (CollectionType $type): bool => $type->finishesWhenGotten()),
         );
     }

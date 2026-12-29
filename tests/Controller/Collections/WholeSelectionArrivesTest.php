@@ -37,12 +37,11 @@ final class WholeSelectionArrivesTest extends WebTestCase
         self::assertSame([0, self::MANY], [$this->countIn(self::FROM), $this->countIn(self::TO)]);
 
         $target['collection_puzzle_action_form[collection]'] = self::FROM;
-        // A copy goes puzzle by puzzle (PuzzleSelection::MAX_ONE_BY_ONE)
-        $this->throughTheWindow($browser, '/en/collections/' . self::TO . '/selected/copy', array_slice($ids, 0, 20), $target);
-        self::assertSame([20, self::MANY], [$this->countIn(self::FROM), $this->countIn(self::TO)]);
+        $this->throughTheWindow($browser, '/en/collections/' . self::TO . '/selected/copy', $ids, $target);
+        self::assertSame([self::MANY, self::MANY], [$this->countIn(self::FROM), $this->countIn(self::TO)]);
 
         $this->throughTheWindow($browser, '/en/collections/' . self::TO . '/selected/remove', $ids);
-        self::assertSame([20, 0], [$this->countIn(self::FROM), $this->countIn(self::TO)]);
+        self::assertSame([self::MANY, 0], [$this->countIn(self::FROM), $this->countIn(self::TO)]);
     }
 
     public function testTheWindowsOfEveryActionCarryTheWholeSelectionOn(): void
@@ -52,9 +51,11 @@ final class WholeSelectionArrivesTest extends WebTestCase
         $here = '/en/collections/' . self::FROM . '/selected/';
 
         // The ones that ask or let choose first: what they carry on is what will be changed
-        $whole = [$here . 'move', $here . 'remove', '/en/my-lists/wishlist/selected/remove', '/en/my-lists/unsolved/selected/remove'];
+        $whole = [
+            $here . 'move', $here . 'copy', $here . 'remove', '/en/my-lists/wishlist/selected/remove', '/en/my-lists/unsolved/selected/remove',
+            '/en/my-lists/wishlist/selected/add-to-collection', '/en/my-lists/unsolved/selected/add-to-collection',
+        ];
         $oneByOne = [
-            $here . 'copy', '/en/my-lists/wishlist/selected/add-to-collection', '/en/my-lists/unsolved/selected/add-to-collection',
             '/en/my-lists/sell-swap/selected/remove', '/en/my-lists/sell-swap/selected/sold', '/en/my-lists/lend-borrow/selected/return',
         ];
 
@@ -65,6 +66,12 @@ final class WholeSelectionArrivesTest extends WebTestCase
             self::assertResponseIsSuccessful($address);
             self::assertSame($sent, self::carried($window), $address);
         }
+
+        $this->throughTheWindow($browser, '/en/my-lists/wishlist/selected/add-to-collection', $ids, [
+            'collection_puzzle_action_form[collection]' => self::TO,
+            'collection_puzzle_action_form[collectionVisibility]' => 'private',
+        ]);
+        self::assertSame(self::MANY, $this->countIn(self::TO));
 
         $this->throughTheWindow($browser, '/en/my-lists/wishlist/selected/remove', $ids);
         self::assertSame(0, $this->invented('wish_list_item'));
@@ -82,8 +89,8 @@ final class WholeSelectionArrivesTest extends WebTestCase
             $here . 'move' => $whole, $here . 'remove' => $whole, $here . 'set-field' => $whole, $here . 'mark-solved' => $whole,
             '/en/my-lists/wishlist/selected/remove' => $whole, '/en/my-lists/unsolved/selected/remove' => $whole,
             '/en/my-lists/unsolved/selected/mark-solved' => $whole, '/en/selected-puzzles/add-to-event' => $whole, '/en/borrow-requests/ask' => $whole,
-            $here . 'copy' => $oneByOne, $here . 'lend' => $oneByOne, '/en/my-lists/unsolved/selected/lend' => $oneByOne,
-            '/en/my-lists/wishlist/selected/add-to-collection' => $oneByOne, '/en/my-lists/sell-swap/selected/remove' => $oneByOne,
+            $here . 'copy' => $whole, '/en/my-lists/wishlist/selected/add-to-collection' => $whole, $here . 'lend' => $oneByOne, '/en/my-lists/unsolved/selected/lend' => $oneByOne,
+            '/en/my-lists/sell-swap/selected/remove' => $oneByOne,
             '/en/my-lists/sell-swap/selected/sold' => $oneByOne, '/en/my-lists/sell-swap/selected/reserve' => $oneByOne,
             '/en/my-lists/sell-swap/selected/unreserve' => $oneByOne, '/en/my-lists/lend-borrow/selected/return' => $oneByOne,
         ];

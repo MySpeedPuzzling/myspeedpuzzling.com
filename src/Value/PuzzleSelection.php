@@ -23,7 +23,7 @@ readonly final class PuzzleSelection
     // One request changes at most so many - more is refused before anything is changed, never cut
     public const int MAX_PUZZLES = 5000;
 
-    // The same for an action that works puzzle by puzzle, each with an event of its own (copy, lend, sold...): every further
+    // The same for an action that works puzzle by puzzle, each with an event of its own (lend, return, sold...): every further
     // one takes longer than the last, so 500 already take many seconds (bulk-actions.md "How long it takes")
     public const int MAX_ONE_BY_ONE = 500;
 

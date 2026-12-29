@@ -75,7 +75,9 @@ Tests: `ResultRowNumbersTest`.
 1. The name and, on the right, the time. Relax and relay are a pill in the place of the time; a relay's
    "2 puzzles · total 02:03:04" is a fact of the last line; an unfinished result shows
    "412 / 500 pcs" there.
-2. "500 pieces · Brand · 2 Sep". Nothing in it is cut: without room the day goes to the next line. A result known to its month or
+2. "500 pieces · Brand · 2 Sep". Nothing in it is cut: without room the day goes to the next line. "now" counts up in the
+   page, so a result saved this very hour has the room of "59 minutes ago" from the start (`data-longest`): "now" may stand on the next line
+   beside free room, but no row below ever moves. A result known to its month or
    year shows that (`data-import/date-precision.md`).
 3. The people of a pair or team: two, then "+2".
 4. Pills and facts: first the pills (needs verification, 1st try, Unboxed, Solved N×, the team, the camera) with PPM at the end of

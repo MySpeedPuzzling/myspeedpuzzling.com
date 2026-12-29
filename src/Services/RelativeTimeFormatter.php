@@ -54,6 +54,22 @@ final readonly class RelativeTimeFormatter
     }
 
     /**
+     * The longest words, one per line, that something younger than an hour gets while it counts up in the page
+     * (assets/relative_time.js). Null from an hour on: "2 hours ago" is about as long as "9 hours ago"
+     */
+    public function longestWords(DateTimeInterface $from, null|string $locale = null): null|string
+    {
+        if ($this->clock->now()->getTimestamp() - $from->getTimestamp() >= 3600) {
+            return null;
+        }
+
+        return implode("\n", array_map(
+            fn (string $unit): string => $this->translator->trans('diff.ago.' . $unit, ['%count%' => 59], 'time', $locale),
+            ['second', 'minute'],
+        ));
+    }
+
+    /**
      * The untouched catalogue entries formatDiff() picks from, for assets/relative_time.js, which words
      * the same labels in the browser while they count up (docs/features/live-activity-feed.md).
      *

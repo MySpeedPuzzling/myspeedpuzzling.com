@@ -131,7 +131,9 @@
         <div class="ps-puzzle-meta">
             <span class="result-row-maker">{{ include('_pieces_brand.html.twig', {pieces: result.piecesCount, brand: result.manufacturerName}) }}</span>
             {%- if when_short is not null and not added_later -%}
-                <span class="result-row-phone result-row-date"><span aria-hidden="true"> · </span>{{ when_short }}</span>
+                {#- "now" keeps the room of its longest words: without it the day goes to the next line a second later -#}
+                {%- set longest = saved_ago ? relative_time_longest(result.trackedAt) : null -%}
+                <span class="result-row-phone result-row-date"{% if longest %} data-longest="{{ longest }}"{% endif %}><span aria-hidden="true"> · </span>{{ when_short }}</span>
             {%- endif -%}
         </div>
 

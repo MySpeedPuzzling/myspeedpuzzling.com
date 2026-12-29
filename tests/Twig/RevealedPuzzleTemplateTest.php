@@ -60,11 +60,11 @@ final class RevealedPuzzleTemplateTest extends KernelTestCase
         self::assertStringNotContainsString('data-revealed-scope', $everywhere);
 
         self::assertStringContainsString(
-            'on this event only – another round keeps it hidden everywhere else until Fri, 25 Oct 2030, 10:00',
+            'another round keeps it secret until Fri, 25 Oct 2030, 10:00, on this event too',
             $this->render($this->item(scope: SecretRevealPreview::SCOPE_EVENT, hiddenElsewhereUntil: $until), null),
         );
         self::assertStringContainsString(
-            'its name everywhere – elsewhere its picture stays hidden until Fri, 25 Oct 2030, 10:00',
+            'its name everywhere – its picture stays secret until Fri, 25 Oct 2030, 10:00, on this event too',
             $this->render($this->item(scope: SecretRevealPreview::SCOPE_NAME_EVERYWHERE, hiddenElsewhereUntil: $until), null),
         );
     }
@@ -139,11 +139,11 @@ final class RevealedPuzzleTemplateTest extends KernelTestCase
         $never = new DateTimeImmutable(CompetitionRoundPuzzle::HIDDEN_UNTIL_REVEALED)->setTimezone(new \DateTimeZone($timezone));
 
         $event = $this->render($this->item(scope: SecretRevealPreview::SCOPE_EVENT, hiddenElsewhereUntil: $never), null);
-        self::assertStringContainsString('on this event only – everywhere else it stays hidden until it is revealed manually', $event);
+        self::assertStringContainsString('another round keeps it secret until it reveals it, on this event too', $event);
         self::assertStringNotContainsString('9999', $event);
 
         $name = $this->render($this->item(scope: SecretRevealPreview::SCOPE_NAME_EVERYWHERE, hiddenElsewhereUntil: $never), null);
-        self::assertStringContainsString('its name everywhere – elsewhere its picture stays hidden until it is revealed manually', $name);
+        self::assertStringContainsString('its name everywhere – its picture stays secret until another round reveals it, on this event too', $name);
         self::assertStringNotContainsString('9999', $name);
     }
 

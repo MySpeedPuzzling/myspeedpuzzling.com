@@ -23,7 +23,7 @@
     </div>
     <ul class="small mb-1 ps-4">
         {% for item in reveal %}
-            <li data-stopwatch-reveal-item>{{ include('competition_toolkit/_secret_puzzle_title.html.twig', {puzzle: item}, with_context: false) }}{% if item.pieces is not null %} · {{ 'event_manage.puzzles.pieces'|trans({'%count%': item.pieces}) }}{% endif %} – <span class="text-muted">{{ ((item.unboxed ? 'competition_toolkit.reveal_stopwatch.scope_unboxed.' : 'competition_toolkit.reveal_stopwatch.scope.') ~ item.scope)|trans }}</span></li>
+            <li data-stopwatch-reveal-item>{{ include('competition_toolkit/_secret_puzzle_title.html.twig', {puzzle: item}, with_context: false) }}{% if item.pieces is not null %} · {{ 'event_manage.puzzles.pieces'|trans({'%count%': item.pieces}) }}{% endif %} – <span class="text-muted">{{ (item.isKept ? 'competition_toolkit.secret_puzzles.scope_kept.all' : (item.isPictureKept ? 'competition_toolkit.secret_puzzles.scope_kept.picture' : (item.unboxed ? 'competition_toolkit.reveal_stopwatch.scope_unboxed.' : 'competition_toolkit.reveal_stopwatch.scope.') ~ item.scope))|trans }}</span></li>
         {% endfor %}
     </ul>
     <div class="form-text mt-0">{{ ('competition_toolkit.reveal_stopwatch.' ~ (delay > 0 ? 'delayed.' : '') ~ (online_timing|default(false) ? 'help_preticked' : 'help'))|trans({'%count%': reveal|length, '%minutes%': delay}) }}</div>

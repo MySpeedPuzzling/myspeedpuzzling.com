@@ -27,7 +27,7 @@
 {#- Where each one comes out: once when they share it, else per puzzle -#}
 {% set scopes = [] %}
 {% for item in reveal %}
-    {% set scopes = scopes|merge([{name: include('competition_toolkit/_secret_puzzle_title.html.twig', {puzzle: item}, with_context: false), scope: ((item.unboxed ? 'competition_toolkit.reveal_stopwatch.scope_unboxed.' : 'competition_toolkit.reveal_stopwatch.scope.') ~ item.scope)|trans}]) %}
+    {% set scopes = scopes|merge([{name: include('competition_toolkit/_secret_puzzle_title.html.twig', {puzzle: item}, with_context: false), scope: (item.isKept ? 'competition_toolkit.secret_puzzles.scope_kept.all' : (item.isPictureKept ? 'competition_toolkit.secret_puzzles.scope_kept.picture' : (item.unboxed ? 'competition_toolkit.reveal_stopwatch.scope_unboxed.' : 'competition_toolkit.reveal_stopwatch.scope.') ~ item.scope))|trans}]) %}
 {% endfor %}
 {% set one_scope = scopes|reduce((carry, row) => carry is same as(null) or carry == row.scope ? row.scope : false, null) %}
 <div class="online-control-reveal" data-online-control-when="waiting" data-online-control-reveal {{ status != 'waiting' ? 'hidden' }}>

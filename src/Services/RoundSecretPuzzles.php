@@ -77,12 +77,16 @@ readonly final class RoundSecretPuzzles
             $item = $byPuzzle[$puzzleId] ?? null;
 
             if ($item !== null) {
+                $isUnboxed = in_array($puzzleId, $unboxed, true);
+                $isPictureKept = $puzzle->pictureStaysHidden && $isUnboxed === false;
                 $puzzles[] = new StopwatchRevealPuzzle(
                     number: $puzzle->number,
                     name: $puzzle->name,
                     pieces: $puzzle->pieces,
                     scope: $item['scope'],
-                    unboxed: in_array($puzzleId, $unboxed, true),
+                    isKept: $puzzle->nameStaysHidden || ($puzzle->isPictureOnly() && $isPictureKept),
+                    isPictureKept: $isPictureKept,
+                    unboxed: $isUnboxed,
                     revealsAt: $item['previousRevealsAt'],
                 );
             }

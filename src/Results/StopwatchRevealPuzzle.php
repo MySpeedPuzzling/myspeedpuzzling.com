@@ -17,6 +17,9 @@ readonly final class StopwatchRevealPuzzle
         public null|int $pieces,
         // SecretRevealPreview::SCOPE_*
         public string $scope,
+        // Another round still keeps it / its picture secret: the start does not let that out, on this event neither
+        public bool $isKept,
+        public bool $isPictureKept,
         // Its picture waits for the round's results
         public bool $unboxed,
         // The moment a ticked start has already given it - null = none

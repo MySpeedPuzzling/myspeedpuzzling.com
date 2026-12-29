@@ -529,8 +529,10 @@ round with no such row, e.g. a stale page). Translations go in the existing `com
     refused with `StopwatchAlreadyStarted` ("use Reveal now"). Otherwise it would wait for a start that never comes.
     The `RevealMomentAlreadyPassed` check treats `stopwatch` like `manual` (no moment).
 - **Manage stopwatch page** (`templates/manage_round_stopwatch.html.twig:92` start form, `:103`/`:144` schedule forms):
-  - Only when the round has hidden mode-stopwatch rows: a checkbox "Reveal the puzzles now: {labels/names, scope}"
-    plus a hidden `reveal_hash`.
+  - Only when the round has hidden mode-stopwatch rows: a checkbox "Reveal the puzzle when the stopwatch starts" with
+    the list under it ("Secret puzzle 2 · 500 pieces – {scope}") plus a hidden `reveal_hash`. **No name before everybody
+    knows it** (2026-12-29): the page stands on a screen in the hall. `RoundSecretPuzzles::atStopwatchStart()`; the round's
+    puzzles page is where an organiser reads the names.
   - **Unticked by default** for rounds in person. A forgotten tick leaves the puzzles hidden (a nuisance, fixable with
     "Reveal now"). A wrong default during a test run would reveal them, which is the disaster Jan named.
   - **Rounds with online timing start ticked** (B3 of the February plan, 2026-12-21, like the control room below):
@@ -547,11 +549,13 @@ round with no such row, e.g. a stale page). Translations go in the existing `com
   - After a start without the tick, while rows stay hidden, a warning card with the round puzzles' "Reveal now" links.
 - **Online control room** (`templates/online_rounds/control.html.twig`, `online_control_controller.js`): the same
   checkbox next to "Start in 10 s" / "Start at" - since 2026-12-21 the start row's first part, directly left of "Start in
-  10 s", labelled "Reveal **<names>** at GO" (`_online_control_reveal.html.twig`, keys
-  `competition_toolkit.reveal_stopwatch.control.*`). **Ticked on a page drawn in `waiting`** (B3 of the February plan,
+  10 s", labelled "Reveal the puzzle at GO", "Reveal secret puzzle 2 at GO" or "Reveal 2 secret puzzles at GO", never by a
+  name that is still secret (2026-12-29, join-link.md "As built: the secret puzzles in the control room";
+  `_online_control_reveal.html.twig`, keys `competition_toolkit.reveal_stopwatch.control.*` +
+  `competition_toolkit.secret_puzzles.at_start.*`). **Ticked on a page drawn in `waiting`** (B3 of the February plan,
   Jan 2026-12-21: forgetting the tick was the evening's most likely mistake - the real start became a test run), the
   server renders `checked` so no first paint says otherwise. The solid "Start in 10 s" (and "Schedule") with the tick on
-  sends the reveal after a question naming the puzzles (`control.confirm` / `confirm_delayed`). **"Test start (the
+  sends the reveal after a question in the tick's own words (`control.confirm` / `confirm_delayed`). **"Test start (the
   puzzle stays secret)"** is a quiet outline button right after it (`_online_control_test_start.html.twig`,
   `testStart()`): its own question (`control.test_confirm` - once the test has started, the real start needs a Reset on
   the Round Stopwatch, and Reset is refused while official results exist, so clear test results at the Results desk
@@ -577,14 +581,15 @@ round with no such row, e.g. a stale page). Translations go in the existing `com
   form posts by itself), so nothing can start before it connects. It is away while a start
   is scheduled or counting down. The cancel withdraws a ticked start's reveal, so the page's hash stays valid
   (`StopwatchRevealPagesTest`, and the hash drawn before a test run still starts the round after its Reset -
-  `StopwatchRevealTest`); only a list changed meanwhile (`reveal_changed_meanwhile`) keeps the tick off until a reload
-  (`OnlineControlRoomScriptTest`). **A page first drawn
+  `StopwatchRevealTest`); only a list changed meanwhile (`reveal_changed_meanwhile`) keeps the tick off - until the page has read the list as it is
+  now (`takeSecretPuzzles()`, since 2026-12-29; before, until a reload) (`OnlineControlRoomScriptTest`). **A page first drawn
   outside waiting** (opened or reloaded during the countdown, on another device, during a run) shows a hash of that
   stopwatch state - no start after the cancel matches it (the hash folds in the stopwatch and the rows' reveal moments).
   Its own cancel's JSON answer carries `revealHash`, the hash of the round after the cancel
   (`AbstractRoundStopwatchController`, organisers only), which the tick takes; a cancel it only hears of by the push
   (no hash there - the public topic never carries anything of the puzzles) keeps the tick off with "Reload the page to
-  reveal the puzzle at GO" (`competition_toolkit.reveal_stopwatch.control.reload`). The page never reloads itself: the
+  reveal the puzzle at GO" (`competition_toolkit.reveal_stopwatch.control.reload`) until the read that follows brings the
+  words and the hash of now. The page never reloads itself: the
   control room carries the host's live video and microphone (review of #1122, 2026-12-21). The JSON body gains `reveal: true, revealHash`. A `409
   reveal_changed_meanwhile` re-fetches the control state. The reveal list goes only into the page render and the
   organiser-only control state, **never into the public `/round-stopwatch/{roundId}` topic or `GetRoundStopwatchState`

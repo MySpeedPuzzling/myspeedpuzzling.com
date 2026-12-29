@@ -3127,10 +3127,13 @@ export default class extends Controller {
         }
 
         const items = puzzles.map((puzzle) => {
-            const scope = this.t(`reveal_scope_${puzzle.scope}`);
-            const until = typeof puzzle.hiddenElsewhereUntil === 'string' ? ` (${this.t('reveal_missed_elsewhere', { time: this.formatTime(puzzle.hiddenElsewhereUntil) })})` : '';
+            // Another round keeps it longer: nobody sees it on this event either. A manual reveal is stored as the year 9999
+            const until = puzzle.hiddenElsewhereUntil;
+            const scope = typeof until !== 'string'
+                ? this.t(`reveal_scope_${puzzle.scope}`)
+                : this.t(`reveal_kept_${puzzle.scope}${until.startsWith('9999') ? '_manual' : ''}`, { time: this.formatTime(until) });
 
-            return `<li data-reveal-missed-item>${escapeHtml(puzzle.name)} – <span class="text-body-secondary">${escapeHtml(scope + until)}</span></li>`;
+            return `<li data-reveal-missed-item>${escapeHtml(puzzle.name)} – <span class="text-body-secondary">${escapeHtml(scope)}</span></li>`;
         });
 
         box.innerHTML = `<div class="form-check mb-1">`

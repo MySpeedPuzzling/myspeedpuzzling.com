@@ -188,7 +188,7 @@ final class ControlRoomSecretPuzzleCanaryTest extends WebTestCase
         self::assertStringContainsString('Another round keeps it secret too, so nobody sees it yet.', (string) $page->filter('[data-secret-puzzle] button')->attr('data-reveal-question'));
 
         $answer = $this->reveal($secret)['puzzles'];
-        self::assertStringContainsString('Still secret: another round has not revealed it yet', $answer);
+        self::assertStringContainsString('Revealed here. Another round still keeps it secret.', $answer);
         $this->nothingOf([$secret]);
     }
 

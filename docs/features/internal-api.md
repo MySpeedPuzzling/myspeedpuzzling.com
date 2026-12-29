@@ -1578,11 +1578,11 @@ Each item of `revealedPuzzles` has:
   its yes to it too, so a round whose reveal moved meanwhile is asked again.
 - **How far:** `scope` is one of:
   - `everywhere`: everything the round hid comes out on the whole site.
-  - `name_everywhere`: its name comes out on the whole site; its picture stays hidden elsewhere until
+  - `name_everywhere`: its name comes out on the whole site; its picture stays hidden, on this event too, until
     `stillHiddenElsewhereUntil`.
-  - `event`: it comes out on this event only; another round keeps it hidden elsewhere until
-    `stillHiddenElsewhereUntil` - or, when that is `null`, it was public elsewhere all along (a public catalogue puzzle
-    the round keeps secret on its event pages only).
+  - `event`: another round keeps it hidden, on this event too, until `stillHiddenElsewhereUntil` - or, when that is
+    `null`, it comes out on this event only: it was public elsewhere all along (a public catalogue puzzle the round
+    keeps secret on its event pages only).
 - `revealedEverywhere` (`true` when `scope` is `everywhere`) and `stillHiddenElsewhereUntil`. Both existed before
   `scope` and stay. `stillHiddenElsewhereUntil` = `9999-12-31T00:00:00+00:00` means until a manual reveal: another
   round waits for its organiser's "Reveal now".

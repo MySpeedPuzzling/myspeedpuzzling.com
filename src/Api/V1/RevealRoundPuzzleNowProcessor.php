@@ -59,8 +59,8 @@ final readonly class RevealRoundPuzzleNowProcessor implements ProcessorInterface
         if ($data->confirmHeldByAnotherRound !== true && $this->heldByAnotherRound($roundId, $roundPuzzleId)) {
             throw new CompetitionManagementConflict(
                 CompetitionManagementConflict::HELD_BY_ANOTHER_ROUND,
-                'Another round keeps this puzzle hidden everywhere else on MySpeedPuzzling until that round reveals it - this reveals it on this round only. '
-                . 'Send "confirm_held_by_another_round": true as well to reveal it on this round now.',
+                'Another round keeps this puzzle secret too, so nobody sees it yet. It comes out when that round reveals it. This cannot be taken back. '
+                . 'Send "confirm_held_by_another_round": true as well to reveal it in this round now.',
             );
         }
 

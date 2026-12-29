@@ -3,7 +3,7 @@
 {#
     The puzzles of a round (ManageRoundPuzzlesController): the puzzles in the organiser's order with what is secret and
     until when, then how the round handles them. Variables: competition, round (the entity), puzzles
-    (list<RoundPuzzleForManagement>), reveal_error (a refused "Change reveal"), now.
+    (list<RoundPuzzleForManagement>), reveal_error (a refused "Change reveal"), now, can_copy (other nights may take them).
 #}
 
 {% set competition_id = competition.id %}
@@ -85,6 +85,8 @@
                 {% endfor %}
             </ul>
         </div>
+        {# A league night: the same boxes for the other nights still to come (PuzzleCopyNights) #}
+        {% if can_copy %}<div class="mb-4"><a href="{{ path('copy_round_puzzles', {roundId: round.id}) }}" class="btn btn-outline-secondary" data-copy-puzzles>{{ 'event_manage.copy_puzzles.title'|trans }}</a></div>{% endif %}
     {% endif %}
 
     {# Competition toolkit A2: how the puzzles are solved, their order and labels, and the box pictures - for whom may change

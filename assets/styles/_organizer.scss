@@ -3328,6 +3328,12 @@ html:has(.has-bar) {
     color: $mng-warn;
 }
 
+// "Copy these puzzles to other nights": what would happen to a night's own puzzles, and once it is ticked, what will
+.mng-copy-night:not(:has(input:checked)) .mng-copy-will,
+.mng-copy-night:has(input:checked) .mng-copy-would {
+    display: none;
+}
+
 // A choice still to be made - its colour goes as soon as something is chosen
 .mng-select--warn:has(option[value=""]:checked) {
     border-color: $mng-warn;

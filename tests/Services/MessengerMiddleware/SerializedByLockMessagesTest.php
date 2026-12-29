@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Message\AllowLoungeCamera;
 use SpeedPuzzling\Web\Message\AnswerTableKnock;
 use SpeedPuzzling\Web\Message\AskToSpeak;
 use SpeedPuzzling\Web\Message\CallTablesBack;
+use SpeedPuzzling\Web\Message\CopyRoundPuzzlesToNights;
 use SpeedPuzzling\Web\Message\JoinOnlineTable;
 use SpeedPuzzling\Web\Message\LeaveOnlineTable;
 use SpeedPuzzling\Web\Message\OpenOnlineTable;
@@ -260,6 +261,7 @@ use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\EntryDivisionInput;
 use SpeedPuzzling\Web\Value\League\LeagueDivisionsFrom;
 use SpeedPuzzling\Web\Value\League\LeagueLock;
+use SpeedPuzzling\Web\Value\NightForPuzzles;
 use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingPairAnswer;
@@ -726,6 +728,21 @@ final class SerializedByLockMessagesTest extends TestCase
     }
 
     /**
+     * "Copy these puzzles to other nights" from Monday to Tuesday while somebody copies from Tuesday to Monday
+     */
+    public function testCopiesCrossingEachOtherTakeTheEventsInOneOrder(): void
+    {
+        $monday = '018d0060-0000-0000-0000-000000000001';
+        $tuesday = '018d0060-0000-0000-0000-000000000002';
+
+        foreach ([[$monday, $tuesday], [$tuesday, $monday]] as [$from, $to]) {
+            $message = new CopyRoundPuzzlesToNights('round', $from, 'seen', [new NightForPuzzles('other', $to, 'seen')], 'player');
+            self::assertSame(CompetitionParticipantsLock::key($monday), $message->lockKey());
+            self::assertEqualsCanonicalizing([CompetitionParticipantsLock::key($monday), CompetitionParticipantsLock::key($tuesday)], $message->moreLockKeys());
+        }
+    }
+
+    /**
      * One lock order everywhere (LeagueLock): league → events. ImportLeagueRoster takes the league's key, then the
      * venues' participants locks; so no handler holding an event's participants lock may dispatch a league message
      * (event → league would wait crosswise with a parallel roster confirm). A step that writes both dispatches the
@@ -949,6 +966,7 @@ final class SerializedByLockMessagesTest extends TestCase
         // Leagues (docs/features/leagues/README.md "Write model"): the league side only, under LeagueLock
         PlanLeaguePuzzles::class => 'a league\'s puzzle plan: reads the nights and their results, writes only league_planned_puzzle under the league\'s lock - never an entry, team or result (docs/features/leagues/puzzle-plan.md)',
         SetLeaguePlannedPuzzles::class => 'places of a league\'s puzzle plan picked by hand: reads the nights and their results, writes only league_planned_puzzle under the league\'s lock - never an entry, team or result',
+        CopyRoundPuzzlesToNights::class => 'one night\'s puzzles copied to other nights of its league, in several events at once: it takes every one of those events\' CompetitionParticipantsLock, the first in lockKey(), the rest in moreLockKeys() (testCopiesCrossingEachOtherTakeTheEventsInOneOrder), row-locks the rounds up front (SecretPuzzleHides) and changes each night only through SetCompetitionRoundPuzzles / EditCompetitionRound / ArrangeRoundPuzzles',
         AddLeaguePlanPuzzlesToNights::class => 'the puzzle plan adds its puzzles to a league\'s nights in several events at once: it takes every one of those events\' CompetitionParticipantsLock in moreLockKeys() besides the league\'s key, row-locks the rounds up front (SecretPuzzleHides) and changes each night only through SetCompetitionRoundPuzzles / EditCompetitionRound / ArrangeRoundPuzzles',
         SetLeagueDivisions::class => 'a league\'s divisions: reads the nights to see whose events they are, writes only the league\'s own tables under the league\'s lock - never an entry, team or result',
         SetLeagueWeeks::class => 'a league\'s weeks: reads rounds to check them (category, home, rights) and writes only league_week / league_week_round under the league\'s lock - never an entry, team or result',

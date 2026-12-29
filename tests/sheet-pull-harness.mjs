@@ -87,13 +87,15 @@ const click = async (element) => {
     await clock.advance(1);
 };
 
-/** A finger: `path` = [dx, dy, ms] from where it started. Says how far the sheet was at the end and whether the page may scroll */
-function finger(element, sheet, path, { up = true, touches = 1, rests = 0 } = {}) {
+/** A finger: `path` = [dx, dy, ms] from where it started. Says how far the sheet was at the end and whether the page may scroll.
+ * `liftsAt`: where it lifts, its last place without it; `lifts`: which finger (0 is the one that pulls) */
+function finger(element, sheet, path, { up = true, touches = 1, rests = 0, liftsAt = path.at(-1)?.[1] ?? 0, lifts = 0 } = {}) {
     let time = 1000;
     let kept = false;
     const say = (type, x, y) => {
         const event = new window.Event(type, { bubbles: true, cancelable: true });
-        Object.defineProperty(event, 'touches', { value: type === 'touchend' ? [] : Array.from({ length: touches }, () => ({ clientX: x, clientY: y })) });
+        Object.defineProperty(event, 'touches', { value: type === 'touchend' ? [] : Array.from({ length: touches }, () => ({ clientX: x, clientY: y, identifier: 0 })) });
+        Object.defineProperty(event, 'changedTouches', { value: [{ clientX: x, clientY: y, identifier: type === 'touchend' ? lifts : 0 }] });
         Object.defineProperty(event, 'timeStamp', { value: time });
         element.dispatchEvent(event);
         kept ||= event.defaultPrevented;
@@ -104,7 +106,7 @@ function finger(element, sheet, path, { up = true, touches = 1, rests = 0 } = {}
 
     if (up) {
         time += rests;
-        say('touchend');
+        say('touchend', 100, 100 + liftsAt);
     }
 
     return { moved, kept };
@@ -184,6 +186,30 @@ const scenarios = {
         facts['the content, not at its top'] = [finger($('#text'), sheetOf('look'), [[0, 60, 60]]).moved, !isOpen('look')];
         $('#look .modal-body').scrollTop = 0;
         await shut('look');
+
+        return facts;
+    },
+
+    // The page missed the finger's last moves: [where the sheet was seen, closed]
+    async lifts() {
+        const ways = {
+            'a flick, lifted further down': [SLOW(70), { liftsAt: 160, rests: 40 }],
+            'one move, then further down': [[[0, 20, 60]], { liftsAt: 160, rests: 60 }],
+            'slowly, lifted 97 px down': [SLOW(80), { liftsAt: 105, rests: 400 }],
+            'slowly, lifted 96 px down': [SLOW(80), { liftsAt: 104, rests: 400 }],
+            'a flick, lifted back up': [FLICK(60), { liftsAt: 50, rests: 10 }],
+            '100 px, lifted at 90': [SLOW(100), { liftsAt: 98, rests: 100 }],
+            'a page that hangs, lifted 1 px further': [[[0, 100, 150]], { liftsAt: 101, rests: 5 }],
+            'no move heard': [[], { liftsAt: 200, rests: 60 }],
+            'another finger lifts far down': [SLOW(40), { liftsAt: 300, lifts: 1, rests: 100 }],
+        };
+        const facts = {};
+
+        for (const [name, [path, how]] of Object.entries(ways)) {
+            await open('look');
+            facts[name] = [finger($('#look .sheet-handle'), sheetOf('look'), path, how).moved, !isOpen('look')];
+            await shut('look');
+        }
 
         return facts;
     },
@@ -492,6 +518,8 @@ const scenarios = {
         await click($('#anna'));
         const { moved } = finger($('#player-card'), $('.players-card-dialog'), [[0, 60, 60]]);
         facts.oneMove = [moved, cardIsOpen()];
+        finger($('#player-card'), $('.players-card-dialog'), SLOW(40), { liftsAt: 200, rests: 40 });
+        facts.lifts = cardIsOpen();
         await click($('.players-card-scrim'));
         await clock.advance(400);
         document.body.classList.remove('links-as-before');

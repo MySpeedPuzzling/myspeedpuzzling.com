@@ -114,8 +114,8 @@ export class SheetPull {
             return;
         }
 
-        const [{ clientX, clientY }] = event.touches;
-        this.drag = { startX: clientX, startY: clientY, y: 0, way: [[clientY, event.timeStamp]], moving: false, grip };
+        const [{ clientX, clientY, identifier }] = event.touches;
+        this.drag = { finger: identifier, startX: clientX, startY: clientY, y: 0, way: [[clientY, event.timeStamp]], moving: false, grip };
     };
 
     move = (event) => {
@@ -175,7 +175,8 @@ export class SheetPull {
             return;
         }
 
-        const closes = drag.y > CLOSE_DISTANCE || (drag.y > FLICK_MIN && isFlick(drag.way, event.timeStamp));
+        const { y, flicked } = this.lifted(drag, event);
+        const closes = y > CLOSE_DISTANCE || (y > FLICK_MIN && flicked);
 
         if (closes && this.close() !== false) {
             // It goes down from here by its own style of a closed sheet
@@ -187,6 +188,25 @@ export class SheetPull {
         this.sheet.style.transform = '';
         this.timer = setTimeout(this.reset, SLIDE_MS);
     };
+
+    /**
+     * Where the finger lifted counts too, further down or back up: a busy page misses its last moves. The sheet itself does not
+     * go there, it leaves or springs back from where it is seen
+     */
+    lifted({ finger, startY, y, way }, { changedTouches, timeStamp }) {
+        const last = way[way.length - 1]?.[0];
+        const at = Array.from(changedTouches ?? []).find(({ identifier }) => identifier === finger)?.clientY ?? last;
+
+        // The same place is no step of its own: the real last one always counts in isFlick()
+        if (at === last || isPageAsBefore(this.win.document)) {
+            return { y, flicked: isFlick(way, timeStamp) };
+        }
+
+        return {
+            y: Math.max(0, at - startY),
+            flicked: at > last && (isFlick(way, timeStamp) || isFlick([...way, [at, timeStamp]], timeStamp)),
+        };
+    }
 
     reset = () => {
         clearTimeout(this.timer);

@@ -4333,8 +4333,6 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 - [ ] Walk the page in the iOS and Android apps (camera, photo, date field).
 
 ## Long lists (`docs/features/collections/bulk-actions.md`, `docs/design-system/action-lists.md` "In a long list", 2026-12-29)
-- [ ] A big own collection has only its first rows in the page (`COLLECTION_WINDOW`, admins): let far rows go again while somebody
-      scrolls, measured on phones (the finger's fling, Back to the exact row, turning the phone, how long a remembered order waits)
 - [ ] Before it opens for everybody: a way to print the whole list - a browser does not wait for rows that are still to come
 - [ ] Then somebody else's collection, solved, unsolved, the wishlist
 - [ ] With it: right after a note was added in "Your copy" the row's "Remove from …" does not ask first, only after a reload

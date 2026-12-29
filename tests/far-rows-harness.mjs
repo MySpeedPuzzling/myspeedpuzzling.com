@@ -2,7 +2,7 @@
 // collection_filter_controller.js and collection_selection_controller.js and @hotwired/stimulus) in jsdom for
 // tests/FarRowsScriptTest.php. The server is played here: the list as data and rows by their puzzles, as
 // Controller\CollectionListDataController and CollectionListRowsController answer (CollectionListAnswersTest pins those).
-// jsdom lays nothing out, so heights and what is on the screen are not part of this.
+// jsdom lays nothing out: a list of rows under each other is laid out here (LAYOUT), 500 px below the page's upper edge.
 //
 // By hand: echo '["more"]' | node tests/far-rows-harness.mjs
 
@@ -41,17 +41,69 @@ for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLEl
 }
 
 globalThis.CSS = window.CSS = { escape: (text) => String(text).replace(/[^\w-]/g, (letter) => `\\${letter}`) };
-let nearer = [];
 globalThis.IntersectionObserver = window.IntersectionObserver = class {
-    constructor(callback) { this.callback = callback; }
-    observe() { nearer.push(this); }
-    disconnect() { nearer = nearer.filter((one) => one !== this); }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
 };
+// What it says is measured in a real browser: tests/far-rows-browser.mjs
+globalThis.ResizeObserver = window.ResizeObserver = globalThis.IntersectionObserver;
+
+// ---- The layout ----
+// Every row is `height(number)` px high, an empty place what its style says; `screen` px of it can be seen. By default the screen is so
+// high that a whole page of rows is on it
+const LAYOUT = { height: () => 100, screen: 20000, columns: 1, y: 0, scripted: 0, hand: 0 };
+const isLaid = (element) => element.parentElement?.getAttribute('data-collection-filter-target') === 'rows';
+// jsdom's dataset is slow, and every row is asked many times
+const known = new WeakMap();
+const nameOf = (child) => {
+    if (!known.has(child)) known.set(child, child.dataset.emptyPlace !== undefined ? 'room' : child.dataset.boxId !== undefined ? 'box' : Number(child.dataset.puzzleId.slice(-12)));
+    return known.get(child);
+};
+const heightOf = (child) => (nameOf(child) === 'room' ? parseFloat(child.style.height) : LAYOUT.height(nameOf(child)));
+const placesOf = (rows) => {
+    const places = new Map();
+    let [top, column, high] = [0, 0, 0];
+    [...rows.children].forEach((child) => {
+        const isRow = nameOf(child) !== 'room';
+        if (!isRow && column > 0) { top += high; column = 0; high = 0; }
+        const height = heightOf(child);
+        places.set(child, [top, height]);
+        high = Math.max(high, height);
+        column = isRow ? (column + 1) % LAYOUT.columns : 0;
+        if (column === 0) { top += high; high = 0; }
+    });
+
+    return { places, height: top + (column > 0 ? high : 0) };
+};
+window.Element.prototype.getBoundingClientRect = function () {
+    if (this.dataset?.collectionFilterTarget === 'rows') {
+        const { height } = placesOf(this);
+        return this.hidden ? { top: 0, bottom: 0, height: 0 } : { top: 500 - LAYOUT.y, bottom: 500 - LAYOUT.y + height, height };
+    }
+    if (isLaid(this)) {
+        const [top, height] = placesOf(this.parentElement).places.get(this);
+        return { top: 500 - LAYOUT.y + top, bottom: 500 - LAYOUT.y + top + height, height };
+    }
+    const rows = document.querySelector('[data-collection-filter-target="rows"]');
+    return { top: 0, bottom: rows === null || this.hidden ? 0 : rows.getBoundingClientRect().bottom + 80, height: 0 };
+};
+Object.defineProperty(window, 'scrollY', { get: () => LAYOUT.y });
+Object.defineProperty(window, 'innerHeight', { get: () => LAYOUT.screen });
+window.matchMedia = () => ({ matches: LAYOUT.columns === 2 });
+const scrollToPixel = (y) => { LAYOUT.y = Math.max(0, y); window.dispatchEvent(new window.Event('scroll')); };
+// Counted: a page that is moved by a script while a finger's fling runs stops on an iPhone
+window.scrollBy = ({ top }) => { if (Date.now() - LAYOUT.hand < 155) LAYOUT.scripted++; scrollToPixel(LAYOUT.y + top); };
+
+// Nothing may break unseen
+window.addEventListener('error', ({ error }) => { console.error(error); process.exitCode = 1; });
 
 const { Application } = await import(stimulusUrl);
 const { default: FilterController } = await import('../assets/controllers/collection_filter_controller.js');
 const { default: SelectionController } = await import('../assets/controllers/collection_selection_controller.js');
 const { putBack, takeOff } = await import('../assets/taken_off.js');
+
+for (const word of ['failed', 'waiting']) document.addEventListener(`loading-place:${word}`, (event) => { event.target.dataset.said = word; }, true);
 
 const application = Application.start(document.documentElement);
 application.register('collection-filter', FilterController);
@@ -110,8 +162,11 @@ globalThis.fetch = window.fetch = async (address, { signal }) => {
     const boxes = (url.searchParams.get('boxes') ?? '').split(',').filter(Boolean);
     asked.push(kind === 'data' ? 'data' : { ids: ids.map(numberOf), boxes: boxes.length, display: url.searchParams.get('display') });
     const said = answers[kind]();
+    // What the server knew when it was asked
+    const list = kind === 'data' ? JSON.stringify(data()) : null;
+    const html = kind === 'data' ? null : boxes.map(boxCard).join('') + ids.map((id) => puzzles.find(({ number }) => number === numberOf(id))).filter(Boolean).map(row).join('') + menuLines(['one', 'two', 'zero']);
     onTheWay++;
-    await pause(answers.takes ?? 1);
+    await pause(answers[`${kind}Take`] ?? answers.takes ?? 1);
     onTheWay--;
 
     if (signal?.aborted) throw new DOMException('aborted', 'AbortError');
@@ -120,8 +175,8 @@ globalThis.fetch = window.fetch = async (address, { signal }) => {
 
     return {
         ...HTML,
-        json: async () => ({ ...data(), ...(answers.version ? { v: answers.version } : {}) }),
-        text: async () => boxes.map(boxCard).join('') + ids.map((id) => puzzles.find(({ number }) => number === numberOf(id))).filter(Boolean).map(row).join('') + menuLines(['one', 'two', 'zero']),
+        json: async () => ({ ...JSON.parse(list), ...(answers.version ? { v: answers.version } : {}) }),
+        text: async () => html,
     };
 };
 
@@ -129,12 +184,13 @@ globalThis.fetch = window.fetch = async (address, { signal }) => {
 
 const words = (message) => `data-filter-words='${JSON.stringify({ message, locale: 'en' })}'`;
 
-async function page({ search = '', storage = {}, visit = {}, isHiddenByThePage = false } = {}) {
+async function page({ search = '', storage = {}, visit = {}, isHiddenByThePage = false, layout = {} } = {}) {
     application.stop();
     document.body.replaceChildren();
     await pause(1);
     sessionStorage.clear();
     localStorage.clear();
+    Object.assign(LAYOUT, { height: () => 100, screen: 20000, columns: 1, y: 0, scripted: 0, hand: 0 }, layout);
     Object.entries(visit).forEach(([key, value]) => sessionStorage.setItem(key, value));
     window.history.replaceState(null, '', `/en/collection/1${search}`);
     Object.entries(storage).forEach(([key, value]) => localStorage.setItem(key, value));
@@ -158,22 +214,20 @@ async function page({ search = '', storage = {}, visit = {}, isHiddenByThePage =
     </div>`;
     if (isHiddenByThePage) template.content.querySelector('#collection-list-container').style.visibility = 'hidden';
     document.body.append(template.content);
-    document.querySelector('[data-collection-filter-target="waits"]').addEventListener('loading-place:failed', (event) => { event.target.dataset.said = 'failed'; });
-    document.querySelector('[data-collection-filter-target="waits"]').addEventListener('loading-place:waiting', (event) => { event.target.dataset.said = 'waiting'; });
     await application.start();
     await Promise.resolve();
 }
 
 const $ = (selector) => document.querySelector(selector);
 const part = (name) => $(`[data-collection-filter-target="${name}"]`);
-const here = () => [...part('rows').children].map((card) => (card.dataset.boxId === undefined ? numberOf(card.dataset.puzzleId) : 'box'));
+const here = () => [...part('rows').children].filter(({ dataset }) => dataset.emptyPlace === undefined).map((card) => (card.dataset.boxId === undefined ? numberOf(card.dataset.puzzleId) : 'box'));
 const span = (numbers) => (numbers.length === 0 ? '' : `${numbers[0]}..${numbers.at(-1)} (${numbers.length})`);
 const state = () => ({
     rows: span(here()),
     rowsHidden: part('rows').hidden,
     count: part('visibleCount').style.visibility === 'hidden' ? null : part('visibleCount').textContent,
     nothingFound: !part('noResults').classList.contains('hidden'),
-    waits: part('waits').hidden ? null : part('waits').dataset.said ?? 'waiting',
+    waits: part('waits').hidden ? part('rows').querySelector('[data-empty-place="asked"]')?.dataset.said ?? null : part('waits').dataset.said ?? 'waiting',
     outOfDate: !part('outOfDate').hidden,
     end: part('end').hidden ? null : $('[data-show-more-count]').textContent,
 });
@@ -188,7 +242,16 @@ const click = (selector) => {
 };
 const type = (text) => { $('#list-search').value = text; $('#list-search').dispatchEvent(new Event('input', { bubbles: true })); };
 const pick = (value) => { const chip = $(`[name="solved"][value="${value}"]`); chip.checked = true; chip.dispatchEvent(new Event('change', { bubbles: true })); };
-const comeNearer = async () => { [...nearer].forEach((one) => one.callback([{ isIntersecting: true }])); await settle(); };
+// Somebody scrolls: until the page stands still and what is needed there is there
+const farRows = () => application.getControllerForElementAndIdentifier($('[data-controller]'), 'collection-filter')?.far;
+const standStill = async () => {
+    for (let quiet = 0; quiet < 3;) {
+        await pause(20);
+        const { filling, window: rows } = farRows();
+        quiet = rows.moves || rows.frame || filling || onTheWay > 0 ? 0 : quiet + 1;
+    }
+};
+const scrollTo = async (y) => { scrollToPixel(y); await standStill(); };
 const stream = async (html, render) => {
     const template = document.createElement('template');
     template.innerHTML = html;
@@ -214,9 +277,10 @@ const scenarios = {
         click('#all');
         await settle();
         const all = state();
-        await comeNearer();
+        const numbers = [...part('rows').querySelectorAll('[data-lines]')].slice(98, 102).map((menu) => menu.dataset.lines);
+        await scrollTo(500 + 170 * 100);
 
-        return { before, known, more, all, near: state(), asked: asked.map((one) => (one === 'data' ? one : `${span(one.ids)} ${one.display}`)), lines: $('#row-menu-lines').content.children.length, numbers: [...part('rows').querySelectorAll('[data-lines]')].slice(98, 102).map((menu) => menu.dataset.lines) };
+        return { before, known, more, all, near: state(), asked: asked.map((one) => (one === 'data' ? one : `${span(one.ids)} ${one.display}`)), lines: $('#row-menu-lines').content.children.length, numbers };
     },
 
     async search() {
@@ -483,44 +547,291 @@ const scenarios = {
     // Left with the browser's own Back or Forward: the address is the next page's already. The row at the upper edge is kept,
     // and rows above it that are higher the next time do not move it - unless somebody moved the page meanwhile
     async place() {
-        const HEIGHT = 100;
-        let grown = 0;
-        let scrolled = 0;
-        const lay = () => {
-            const rows = part('rows');
-            rows.getBoundingClientRect = () => ({ top: 500 - scrolled, bottom: 500 - scrolled + rows.children.length * (HEIGHT + grown) });
-            [...rows.children].forEach((card) => { card.getBoundingClientRect = () => { const at = [...rows.children].indexOf(card); return { top: 500 - scrolled + at * (HEIGHT + grown), bottom: 500 - scrolled + (at + 1) * (HEIGHT + grown) }; }; });
-            part('end').getBoundingClientRect = () => ({ bottom: 500 - scrolled + rows.children.length * (HEIGHT + grown) + 80 });
-        };
-        window.scrollBy = ({ top }) => { scrolled += top; };
+        const layout = { screen: 800 };
         makeList(400);
-        await page();
+        await page({ layout });
         await settle();
-        lay();
-        scrolled = 500 + 30 * HEIGHT + 40;
+        scrollToPixel(500 + 30 * 100 + 40);
         window.history.pushState(null, '', '/en/faq');
         window.dispatchEvent(new window.PopStateEvent('popstate'));
         const visit = { ...sessionStorage };
+        const at = () => { const card = [...part('rows').children].find(({ dataset }) => dataset.puzzleId === idOf(31)); return card.getBoundingClientRect().top; };
         const back = async (hand) => {
             makeList(400);
             answers.takes = 20;
-            await page({ visit });
-            lay();
-            grown = 0;
-            scrolled = 3540;
+            await page({ visit, layout });
+            LAYOUT.y = 3540;
+            const together = asked.map((one) => (one === 'data' ? one : one.ids.length));
             hand?.();
-            grown = 5;
+            LAYOUT.height = () => 105;
             await settle();
-            const settled = scrolled;
+            const settled = at();
             // The "More" of a long comment
-            grown = 7;
+            LAYOUT.height = () => 107;
             part('rows').firstElementChild.classList.add('is-cut');
             await settle();
 
-            return [settled, scrolled];
+            return { at: [settled, at()], together };
         };
 
-        return { kept: Object.entries(visit).filter(([key]) => key.startsWith('msp-far-rows')).map(([key, value]) => [key, JSON.parse(value)]), back: await back(), moved: await back(() => window.dispatchEvent(new Event('wheel'))) };
+        const deep = async () => {
+            makeList(1000);
+            LAYOUT.height = () => 100;
+            await page({ layout, visit: { 'msp-rows-in-steps:visit-1:/en/collection/1': 'all', 'msp-far-rows:visit-1:/en/collection/1': JSON.stringify({ height: 100000, row: idOf(700), top: -40, rows: Array.from({ length: 88 }, (_, index) => [idOf(660 + index)]) }) } });
+            LAYOUT.y = 500 + 699 * 100 + 40;
+            await standStill();
+            const edge = [...part('rows').children].find((child) => child.dataset.emptyPlace === undefined && child.getBoundingClientRect().bottom > 0);
+
+            return { together: asked.slice(0, 2).map((one) => (one === 'data' ? one : span(one.ids))), deep: [numberOf(edge.dataset.puzzleId), edge.getBoundingClientRect().top], asked: asked.filter((one) => one !== 'data').reduce((sum, { ids }) => sum + ids.length, 0) };
+        };
+
+        return {
+            kept: Object.entries(visit).filter(([key]) => key.startsWith('msp-far-rows')).map(([key, value]) => { const { rows, ...place } = JSON.parse(value); return [key, place, span(rows.map(([id]) => numberOf(id)))]; }),
+            back: await back(),
+            moved: await back(() => window.dispatchEvent(new Event('wheel'))),
+            ...await deep(),
+        };
+    },
+
+    // 5,000 puzzles, "Show all", a phone's screen: what the page holds does not grow
+    async bounded() {
+        const layout = { screen: 800, height: (number) => (number % 7 === 0 ? 180 : 96) };
+        const count = () => part('rows').querySelectorAll('*').length;
+        const total = () => placesOf(part('rows')).height;
+        makeList(5000);
+        await page({ layout });
+        await settle();
+        click('#all');
+        await settle();
+        const start = { rows: here().length, elements: count(), height: Math.round(total() / 1000) };
+        const most = { rows: 0, elements: 0 };
+        const seen = [];
+        const blank = [];
+        const positions = [];
+        for (let y = 0; y < 20000; y += 640) {
+            scrollToPixel(y);
+            await pause(30);
+            most.rows = Math.max(most.rows, here().length);
+            most.elements = Math.max(most.elements, count());
+        }
+        await standStill();
+        for (const y of [100000, 300000, 450000, 200000, 1000]) {
+            await scrollTo(y);
+            most.rows = Math.max(most.rows, here().length);
+            most.elements = Math.max(most.elements, count());
+            const onScreen = [...part('rows').children].filter((child) => { const { top, bottom } = child.getBoundingClientRect(); return bottom > 0 && top < 800; });
+            positions.push(onScreen.every((card) => card.getAttribute('aria-posinset') === String(numberOf(card.dataset.puzzleId ?? idOf(0))) && card.getAttribute('aria-setsize') === '5000'));
+            blank.push(onScreen.some(({ dataset }) => dataset.emptyPlace !== undefined));
+            seen.push(onScreen.length > 0);
+        }
+        const numbers = here();
+
+        return { start, most, blank, seen, inOrder: numbers.every((number, index) => index === 0 || number > numbers[index - 1]), shelf: farRows().shelf.size, positions };
+    },
+
+    // Heights nobody knew: the row at the upper edge stays, and while a fling runs no script moves the page
+    async steady() {
+        makeList(1600);
+        await page({ layout: { screen: 800, height: (number) => (number <= 50 ? 100 : 160) } });
+        await settle();
+        click('#all');
+        await settle();
+        await scrollTo(60000);
+        const rowAt = () => { const card = [...part('rows').children].find((child) => child.dataset.emptyPlace === undefined && child.getBoundingClientRect().bottom > 0); return [card.dataset.puzzleId, card.getBoundingClientRect().top]; };
+        const jumps = [];
+        LAYOUT.scripted = 0;
+        for (let step = 0; step < 60; step++) {
+            const [id, top] = rowAt();
+            LAYOUT.hand = Date.now();
+            scrollToPixel(LAYOUT.y - 200);
+            await pause(20);
+            const card = [...part('rows').children].find(({ dataset }) => dataset.puzzleId === id);
+            if (card) jumps.push(Math.round(card.getBoundingClientRect().top - top - 200));
+        }
+        const whileMoving = LAYOUT.scripted;
+        const [id, top] = rowAt();
+        await standStill();
+        const card = [...part('rows').children].find(({ dataset }) => dataset.puzzleId === id);
+
+        return { jumps: jumps.filter((jump) => jump !== 0), steps: jumps.length, whileMoving, still: Math.round(card.getBoundingClientRect().top - top) };
+    },
+
+    // The row with the focus, or an open menu, stays with its neighbours
+    async held() {
+        makeList(1000);
+        await page({ layout: { screen: 800 } });
+        await settle();
+        click('#all');
+        await settle();
+        await scrollTo(500 + 100 * 100);
+        $(`[data-puzzle-id="${idOf(103)}"] a`).focus();
+        await scrollTo(500 + 700 * 100);
+        const focused = { rows: here().slice(0, 3), focus: numberOf(document.activeElement.closest('[data-puzzle-id]')?.dataset.puzzleId ?? idOf(0)) };
+        document.activeElement.blur();
+        await scrollTo(500 + 500 * 100);
+
+        return { focused, left: here().includes(103) };
+    },
+
+    // Undo while somebody is far from the row: it comes back to its place, and nothing on the screen moves
+    async undoFromAfar() {
+        makeList(1000);
+        await page({ layout: { screen: 800 } });
+        await settle();
+        click('#all');
+        await settle();
+        await scrollTo(500 + 100 * 100);
+        const id = `library-collection-${idOf(103)}`;
+        // As the site does: the focus goes to the next row, which stays in the page then
+        $(`#${id} a`).focus();
+        takeOff(id);
+        await settle();
+        await scrollTo(500 + 700 * 100 + 30);
+        const edge = () => { const card = [...part('rows').children].find((child) => child.dataset.emptyPlace === undefined && child.getBoundingClientRect().bottom > 0); return [numberOf(card.dataset.puzzleId), card.getBoundingClientRect().top]; };
+        const away = [edge(), state().count];
+        putBack(id);
+        await standStill();
+
+        return { away, back: [edge(), state().count], order: here().every((number, index, all) => index === 0 || number > all[index - 1]) };
+    },
+
+    // Shift over rows that are not in the page, two rows in a line, a phone turned
+    async lines() {
+        makeList(1000);
+        await page({ layout: { screen: 800, columns: 2 } });
+        await settle();
+        click('#all');
+        await settle();
+        $(`input[value="${idOf(5)}"]`).click();
+        await scrollTo(500 + 300 * 100);
+        const first = here()[0];
+        const whole = [first % 2, here().length % 2];
+        $(`input[value="${idOf(601)}"]`).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true }));
+        const between = selected();
+        const edge = [...part('rows').children].find((child) => child.dataset.emptyPlace === undefined && child.getBoundingClientRect().bottom > 0);
+        const before = [edge.dataset.puzzleId, edge.getBoundingClientRect().top];
+        LAYOUT.columns = 1;
+        window.innerWidth = 400;
+        window.dispatchEvent(new window.Event('resize'));
+        await standStill();
+        const after = [...part('rows').children].find(({ dataset }) => dataset.puzzleId === before[0]);
+
+        return { whole, between, turned: Math.round(after.getBoundingClientRect().top - before[1]), rows: here().length };
+    },
+
+    // One of the two rows of a line is known already: it waits for the other one
+    async half() {
+        makeList(1000);
+        await page({ layout: { screen: 800, columns: 2 } });
+        await settle();
+        type('puzzle 0600');
+        await settle();
+        type('');
+        await settle();
+        click('#all');
+        await settle();
+        answers.takes = 80;
+        scrollToPixel(500 + 200 * 100);
+        let isAlone = false;
+        for (let step = 0; step < 30; step++) { await pause(10); isAlone ||= here().includes(401) && !here().includes(402); }
+        await standStill();
+
+        return { isAlone, came: here().includes(401) && here().includes(402) };
+    },
+
+    // The rows that stood first the last time are asked for together with the list
+    async early() {
+        const first = { storage: { sort: 'name' } };
+        const visit = async (before) => {
+            makeList(400);
+            answers.takes = 20;
+            before?.();
+            await page(first);
+            const together = asked.map((one) => (one === 'data' ? one : one.ids.length));
+            await settle();
+
+            return { together, all: asked.map((one) => (one === 'data' ? one : one.ids.length)), rows: span(here()), waits: state().waits };
+        };
+        const never = await visit();
+        const kept = localStorage.getItem('msp-first-rows');
+        first.storage['msp-first-rows'] = kept;
+        const again = await visit();
+        // One of them has left the list, and two others stand first now
+        const changed = await visit(() => { puzzles = puzzles.filter(({ number }) => number !== 390); puzzles.find(({ number }) => number === 200).name = 'a'; });
+        const lost = await visit(() => { let questions = 0; answers.rows = () => (questions++ === 0 ? 'offline' : 200); });
+        // The rows are there, the list is still on its way: one of them gets another name, and one puzzle leaves the list
+        const whileItWaits = (change) => () => { answers.rowsTake = 5; answers.dataTake = 40; setTimeout(change, 20); };
+        const meanwhile = await visit(whileItWaits(() => {
+            puzzles.find(({ number }) => number === 395).mark = 'lent';
+            stream(`<turbo-stream action="replace" target="library-collection-${idOf(395)}"><template></template></turbo-stream>`);
+        }));
+        meanwhile.mark = $(`.puzzle-mark-${idOf(395)}`).textContent;
+        const left = await visit(whileItWaits(() => {
+            puzzles = puzzles.filter(({ number }) => number !== 5);
+            stream(`<turbo-stream action="remove" target="library-collection-${idOf(5)}"></turbo-stream>`, () => $(`#library-collection-${idOf(5)}`).remove());
+        }));
+        left.count = state().count;
+        const rubbish = await (async () => { first.storage['msp-first-rows'] = '{"x"'; return visit(); })();
+        type('puzzle 0001');
+        await settle();
+
+        return { never, again, changed, lost, meanwhile, left, rubbish, lists: Object.keys(JSON.parse(kept)), size: kept.length, typed: Object.values(JSON.parse(localStorage.getItem('msp-first-rows'))).map((rows) => rows.length) };
+    },
+
+    // The button names the order the rows stand in
+    async button() {
+        const button = () => $('[data-sort][aria-current]').dataset.sort;
+        const says = () => ({ button: button(), first: here()[0], remembered: localStorage.getItem('sort') });
+        makeList(400);
+        answers.data = () => 500;
+        await page({ storage: { sort: 'name' } });
+        await settle();
+        const refused = says();
+        answers.data = () => 200;
+        farRows().list.askAgain();
+        const asking = button();
+        await settle();
+        const again = says();
+        makeList(400);
+        answers.data = () => 500;
+        await page();
+        await settle();
+        $('[data-sort="name"]').click();
+        await settle();
+        const tapped = says();
+        answers.data = () => 200;
+        $('[data-sort="name"]').click();
+        await settle();
+        const taken = says();
+        // The list is known, only the rows of that order are refused: what stands there is of that order
+        makeList(400);
+        await page();
+        await settle();
+        answers.rows = () => 500;
+        $('[data-sort="name"]').click();
+        await settle();
+
+        return { refused, asking, again, tapped, taken, rows: { button: button(), rows: here().length, waits: state().waits } };
+    },
+
+    // The connection is gone while somebody scrolls
+    async lostOnTheWay() {
+        makeList(1000);
+        await page({ layout: { screen: 800 } });
+        await settle();
+        click('#all');
+        await settle();
+        answers.rows = () => 'offline';
+        await scrollTo(500 + 400 * 100);
+        const lost = state();
+        answers.rows = () => 200;
+        const questions = asked.length;
+        await scrollTo(500 + 402 * 100);
+        const same = asked.length - questions;
+        await scrollTo(500 + 800 * 100);
+        const further = state();
+
+        return { lost, same, further };
     },
 
     // The second before the grey shapes begins anew with "Try again"
@@ -612,4 +923,4 @@ for (const name of names) {
 }
 
 process.stdout.write(JSON.stringify(result));
-process.exit(0);
+process.exit(process.exitCode ?? 0);

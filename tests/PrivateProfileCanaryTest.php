@@ -59,6 +59,7 @@ use SpeedPuzzling\Web\Tests\OnlineBroadcast\BroadcastWatchScene;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
+use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SuspiciousTimesFixture;
 use SpeedPuzzling\Web\Message\GrantModeratorRole;
 
@@ -3935,6 +3936,26 @@ final class PrivateProfileCanaryTest extends WebTestCase
             ['stranger' => $stranger, 'her' => self::OWNER],
         );
         self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, $url));
+
+        // The stranger asked about something she sells and she has not answered: the reason in the place of the form, and
+        // above the words, says no more than the form did (FirstMessageRefusalTest)
+        $connection->executeStatement(
+            'UPDATE chat_message SET sender_id = :stranger WHERE conversation_id IN (SELECT id FROM conversation WHERE initiator_id = :her AND recipient_id = :stranger)',
+            ['stranger' => $stranger, 'her' => self::OWNER],
+        );
+        $connection->executeStatement(
+            'UPDATE conversation SET initiator_id = :stranger, recipient_id = :her, sell_swap_list_item_id = :offer WHERE initiator_id = :her AND recipient_id = :stranger',
+            ['stranger' => $stranger, 'her' => self::OWNER, 'offer' => SellSwapListItemFixture::SELLSWAP_02],
+        );
+
+        foreach (['page' => [], 'window' => $window] as $where => $server) {
+            foreach (['GET', 'POST'] as $method) {
+                $browser->request($method, $url, $method === 'POST' ? ['message' => 'Hello again'] : [], server: $server);
+                $html = (string) $browser->getResponse()->getContent();
+                self::assertStringContainsString('Your first message to Hidden Puzzler #PLAYER2 is still waiting for an answer.', $html);
+                $assertMasked($html, "The $where that waits for her answer, $method");
+            }
+        }
     }
 
     /**

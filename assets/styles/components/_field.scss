@@ -53,6 +53,12 @@
   background-color: $input-disabled-bg;
 }
 
+// Several lines of it: all of them are seen, so there is no corner to pull. An older browser goes by the field's `rows`
+textarea.form-control.field-readonly.is-whole-text {
+  resize: none;
+  field-sizing: content;
+}
+
 // A tick or a circle that is wrong - never by colour alone, the sentence stands below
 @mixin field-choice-wrong {
   box-shadow: 0 0 0 2px var(--field-error, #{$field-error});

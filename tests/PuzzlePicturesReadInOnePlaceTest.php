@@ -30,6 +30,7 @@ final class PuzzlePicturesReadInOnePlaceTest extends TestCase
         'src/Query/GetPuzzleChangeRequests.php' => 'The review of a suggested picture, moderators: GetPuzzlePictures::sqlBoxPicture() inside its statements.',
         'src/Results/PuzzleChangeRequestOverview.php' => 'Reads that column with GetPuzzlePictures::fromJson().',
         'src/Controller/Admin/EditPuzzleController.php' => 'Edit puzzle, moderators: boxPictureForModerators().',
+        'src/Controller/Admin/PuzzleMergeRequestDetailController.php' => 'The merge review, moderators: boxPicturePathsForModerators().',
         'src/Controller/Admin/PuzzleHistoryController.php' => 'The history, moderators: which picture is the box picture now.',
 
         // Writers

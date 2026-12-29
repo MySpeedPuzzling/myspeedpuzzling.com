@@ -84,6 +84,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The stopwatch (`_undoTextZoom()` in `stopwatch_controller.js`) and the app menu (`native_menu_controller.js`) still measure the
   letters themselves: they should read `data-letters` / `--letters` of `<html>`
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `large-letters` goes, the pages of online events get the same
+- [ ] At 200 % letters on 320 px a merge request's page scrolls sideways: the first line of "Always verify"
+      (`templates/admin/_moderation_traps.html.twig`) does not wrap.
 - [ ] In a phone's browser at 200 % the header is wider than the screen, so the whole page scrolls sideways
 - [ ] Letters twice as large on a phone: a window's buttons over the whole width, one under the other, as with normal letters. Every
       window with a form's end in its foot (`form/_end.html.twig`).
@@ -2943,9 +2945,11 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       (Jan 2026-12-15: separately, it does not block iOS).
 - [x] Moderators earn karma for time verifications (a decision on a suspicious time), like for other moderator
       decisions; done 2026-12-15 (`docs/features/karma.md`). Promised to Vroni (MSP #664, follow-up F317).
-- [ ] Puzzle catalogue: a separate box picture field and more pictures per puzzle, so a moderator does not have to
+- [x] Puzzle catalogue: a separate box picture field and more pictures per puzzle, so a moderator does not have to
       choose between the box and the artwork; update the moderator guide's picture advice too. Promised to Vroni (MSP
-      #664, follow-up F318).
+      #664, follow-up F318). Built 2026-12-29 ([puzzle-pictures.md](features/puzzle-pictures.md), steps 1 to 2b).
+- [ ] Players send a photo of the box with a new puzzle or a suggestion ([puzzle-pictures.md](features/puzzle-pictures.md),
+      step 3).
 - [ ] Apps: no blank white page and no endless loading. Done: a tab whose web process iOS ended loads itself again; a
       hanging connection ends in the error screen with Try again (iOS, and pages opened inside the Android app). The
       error screen names the reason and loads the page by itself (both). A page that stays white is reported, and loaded

@@ -336,7 +336,8 @@ SQL;
 
             case 'merge_request_approved':
                 $mergedAway = self::string($row['puzzle_id']) !== $puzzleId;
-                $survivorChanges = $mergedAway ? [] : self::mergeChanges($row);
+                // The decision holds the box picture when the reviewer kept another main picture as it, the audit the rest
+                $survivorChanges = $mergedAway ? [] : [...self::mergeChanges($row), ...$changes ?? []];
 
                 return new PuzzleHistoryEntry(
                     kind: $mergedAway ? PuzzleHistoryEntryKind::MergedAway : PuzzleHistoryEntryKind::MergeApproved,
@@ -357,6 +358,8 @@ SQL;
                     movedRecords: $mergedAway ? [] : self::movedRecords($row),
                     decisionId: $decisionId,
                     previousImage: self::replacedPicture('image', $survivorChanges),
+                    previousBoxImage: self::replacedPicture('boxImage', $survivorChanges),
+                    previousBoxAddedById: $mergedAway ? null : $boxAddedById,
                 );
 
             case 'merge_request_rejected':

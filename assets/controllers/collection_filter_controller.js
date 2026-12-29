@@ -136,8 +136,12 @@ export default class extends Controller {
     isAnythingChosen() {
         const params = new URLSearchParams(window.location.search);
 
-        return this.sortBy !== '' || this.chosen().length > 0 || (this.hasSearchTarget && this.searchTarget.value.trim() !== '')
+        return this.sortBy !== '' || this.chosen().length > 0 || this.isSearched()
             || (!this.ready && ['brand', 'artist'].some((name) => (params.get(name) ?? '') !== ''));
+    }
+
+    isSearched() {
+        return this.hasSearchTarget && this.searchTarget.value.trim() !== '';
     }
 
     // "Try again"

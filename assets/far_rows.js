@@ -20,6 +20,8 @@ import { RowsWindow } from './rows_window.js';
  * - What a stream changes, removes or brings back is taken from the page (`adopt`). A row that is not in the page is changed here.
  *   A stream that says only how a puzzle looks (its mark, its menu) does not say what the filters read: the list is asked for
  *   once more, and nobody waits for it (`renew`).
+ * - The rows that stood first the last time in this order, or around the place Back returns to, are asked for together with the list
+ *   (`askEarly`): one wait instead of two. Only a guess that saves time: the list decides, and what it wants besides is fetched.
  * - Rows that are not to be seen leave the page, marked `data-let-go`: they are still in the list.
  */
 // As many as Controller\CollectionListRowsController answers at once
@@ -36,6 +38,12 @@ const HANDS = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
 // Rows that are new in the page still grow: the "More" of a long comment comes once it was measured
 const STILL_GROWING = 1500;
 
+// Which rows stood first, per address and order (ids of puzzles and boxes, on this device only), of the last few lists
+const FIRST_ROWS = 'msp-first-rows';
+const LISTS_KEPT = 5;
+// More than a phone's first screens need nobody waits for
+const FIRST = 50;
+
 // One answer is several streams, each with its own frame
 const AFTER_THE_LAST_STREAM = 100;
 
@@ -44,6 +52,8 @@ const ROW = /^library-collection-([0-9a-f-]{36})$/;
 const LOOK = /\.puzzle-[a-z-]+-([0-9a-f]{8}-[0-9a-f-]{27})/;
 
 class OutOfDate extends Error {}
+
+const namesOf = (records) => records.map(({ id, puzzles }) => (puzzles === undefined ? [id] : [id, 1]));
 
 export class FarRows {
     /** list: the controller; places: { rows, end, waits, outOfDate }; addresses: { data, rows } */
@@ -104,7 +114,9 @@ export class FarRows {
         this.waitForList();
 
         try {
-            const answer = await this.fetch(this.addresses.data, (response) => response.json());
+            const asked = this.fetch(this.addresses.data, (response) => response.json());
+            const early = this.askEarly();
+            const answer = await asked;
 
             if (answer === null) return;
 
@@ -112,14 +124,76 @@ export class FarRows {
 
             if (list === null) throw new OutOfDate();
 
-            this.learn(list);
+            const rows = await early;
+
+            if (this.state === 'asking') this.learn(list, rows);
         } catch (error) {
             this.fail(error);
         }
     }
 
-    learn(list) {
+    /** null = nothing to ask for, or it did not come: then they are fetched once the list is known */
+    async askEarly() {
+        const { changes } = this;
+        const wanted = this.kept?.rows ?? (this.list.isAnythingChosen() ? this.firstRows()[this.placeOfFirst()] : undefined);
+
+        if (!Array.isArray(wanted)) return null;
+
+        const here = new Set([...this.places.rows.children].map(({ dataset }) => dataset.boxId ?? dataset.puzzleId));
+        const rows = wanted.filter(([id]) => !here.has(id));
+
+        if (rows.length === 0) return null;
+
+        try {
+            const response = await fetch(this.addressOf(rows.map(([id, isBox]) => ({ id, puzzles: isBox ? [] : undefined }))), { signal: this.stop.signal, credentials: 'same-origin' });
+            const html = response.ok && !response.redirected ? await response.text() : null;
+
+            return changes === this.changes ? html : null;
+        } catch {
+            return null;
+        }
+    }
+
+    // The order is not in the address of a collection: it is remembered for all of them
+    placeOfFirst() {
+        return `${location.pathname}${location.search} ${this.list.sortBy}`;
+    }
+
+    firstRows() {
+        try {
+            return JSON.parse(localStorage.getItem(FIRST_ROWS)) ?? {};
+        } catch {
+            return {};
+        }
+    }
+
+    // Only what somebody finds again when they come back: an order or a filter in the address, not a word they typed
+    keepFirstRows() {
+        if (!this.list.isAnythingChosen() || this.list.isSearched()) return;
+
+        const { [this.placeOfFirst()]: before, ...others } = this.firstRows();
+        const rows = namesOf(this.window.records.slice(0, FIRST));
+
+        if (JSON.stringify(before) === JSON.stringify(rows)) return;
+
+        try {
+            localStorage.setItem(FIRST_ROWS, JSON.stringify(Object.fromEntries([...Object.entries(others).slice(1 - LISTS_KEPT), [this.placeOfFirst(), rows]])));
+        } catch {
+            // Blocked storage: two waits
+        }
+    }
+
+    learn(list, rows = null) {
         this.take(list);
+
+        if (rows !== null) {
+            this.cardsOf(rows).forEach((card, id) => {
+                const record = this.records.get(id) ?? this.boxes.get(id);
+
+                if (record?.card === null) this.shelf.set(id, { card, isNew: true });
+            });
+        }
+
         this.state = 'known';
         this.isBehind = false;
         this.list.listIsKnown();
@@ -508,25 +582,14 @@ export class FarRows {
     // Rows the server does not send have left the list since
     async bring(missing) {
         const { changes } = this;
-        const address = new URL(this.addresses.rows, location.href);
-        const ids = missing.filter(({ puzzles }) => puzzles === undefined).map(({ id }) => id);
-        const boxes = missing.filter(({ puzzles }) => puzzles !== undefined).map(({ id }) => id);
-
-        address.searchParams.set('ids', ids.join(','));
-        address.searchParams.set('boxes', boxes.join(','));
-
-        const html = await this.fetch(address.href, (response) => response.text());
+        const html = await this.fetch(this.addressOf(missing), (response) => response.text());
 
         if (html === null) return false;
 
         // Something on the list was changed meanwhile: asked once more
         if (changes !== this.changes) return true;
 
-        const answer = document.createElement('template');
-        answer.innerHTML = html;
-        takeMenuLines(answer.content, this.list.element);
-
-        const came = new Map([...answer.content.children].map((card) => [card.dataset.boxId ?? card.dataset.puzzleId, card]));
+        const came = this.cardsOf(html);
 
         missing.forEach((record) => {
             const card = came.get(record.id);
@@ -540,6 +603,23 @@ export class FarRows {
         });
 
         return true;
+    }
+
+    addressOf(records) {
+        const address = new URL(this.addresses.rows, location.href);
+
+        address.searchParams.set('ids', records.filter(({ puzzles }) => puzzles === undefined).map(({ id }) => id).join(','));
+        address.searchParams.set('boxes', records.filter(({ puzzles }) => puzzles !== undefined).map(({ id }) => id).join(','));
+
+        return address.href;
+    }
+
+    cardsOf(html) {
+        const answer = document.createElement('template');
+        answer.innerHTML = html;
+        takeMenuLines(answer.content, this.list.element);
+
+        return new Map([...answer.content.children].map((card) => [card.dataset.boxId ?? card.dataset.puzzleId, card]));
     }
 
     waitForRows(isAnotherList) {
@@ -578,6 +658,7 @@ export class FarRows {
         this.steps.count(this.lines);
         this.list.showChosen();
         this.placeKey = this.keyOfPlace();
+        this.keepFirstRows();
         this.backToPlace();
         // Now the heights of these rows are known, and somebody may have scrolled while they were fetched
         this.window.stands();
@@ -704,7 +785,7 @@ export class FarRows {
         try {
             sessionStorage.setItem(this.placeKey, JSON.stringify({
                 height: Math.round(bottom - top),
-                ...(edge === null ? {} : { row: edge.record.id, top: edge.top }),
+                ...(edge === null ? {} : { row: edge.record.id, top: edge.top, rows: namesOf(this.window.inRange.slice(0, AT_ONCE)) }),
             }));
         } catch {
             // Blocked storage: Back shows the first rows

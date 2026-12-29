@@ -568,16 +568,16 @@ const scenarios = {
         const deep = async () => {
             makeList(1000);
             LAYOUT.height = () => 100;
-            await page({ layout, visit: { 'msp-rows-in-steps:visit-1:/en/collection/1': 'all', 'msp-far-rows:visit-1:/en/collection/1': JSON.stringify({ height: 100000, row: idOf(700), top: -40 }) } });
+            await page({ layout, visit: { 'msp-rows-in-steps:visit-1:/en/collection/1': 'all', 'msp-far-rows:visit-1:/en/collection/1': JSON.stringify({ height: 100000, row: idOf(700), top: -40, rows: Array.from({ length: 88 }, (_, index) => [idOf(660 + index)]) }) } });
             LAYOUT.y = 500 + 699 * 100 + 40;
             await standStill();
             const edge = [...part('rows').children].find((child) => child.dataset.emptyPlace === undefined && child.getBoundingClientRect().bottom > 0);
 
-            return { deep: [numberOf(edge.dataset.puzzleId), edge.getBoundingClientRect().top], asked: asked.filter((one) => one !== 'data').reduce((sum, { ids }) => sum + ids.length, 0) };
+            return { together: asked.slice(0, 2).map((one) => (one === 'data' ? one : span(one.ids))), deep: [numberOf(edge.dataset.puzzleId), edge.getBoundingClientRect().top], asked: asked.filter((one) => one !== 'data').reduce((sum, { ids }) => sum + ids.length, 0) };
         };
 
         return {
-            kept: Object.entries(visit).filter(([key]) => key.startsWith('msp-far-rows')).map(([key, value]) => [key, JSON.parse(value)]),
+            kept: Object.entries(visit).filter(([key]) => key.startsWith('msp-far-rows')).map(([key, value]) => { const { rows, ...place } = JSON.parse(value); return [key, place, span(rows.map(([id]) => numberOf(id)))]; }),
             back: await back(),
             moved: await back(() => window.dispatchEvent(new Event('wheel'))),
             ...await deep(),
@@ -598,6 +598,7 @@ const scenarios = {
         const most = { rows: 0, elements: 0 };
         const seen = [];
         const blank = [];
+        const positions = [];
         for (let y = 0; y < 20000; y += 640) {
             scrollToPixel(y);
             await pause(30);
@@ -610,12 +611,13 @@ const scenarios = {
             most.rows = Math.max(most.rows, here().length);
             most.elements = Math.max(most.elements, count());
             const onScreen = [...part('rows').children].filter((child) => { const { top, bottom } = child.getBoundingClientRect(); return bottom > 0 && top < 800; });
+            positions.push(onScreen.every((card) => card.getAttribute('aria-posinset') === String(numberOf(card.dataset.puzzleId ?? idOf(0))) && card.getAttribute('aria-setsize') === '5000'));
             blank.push(onScreen.some(({ dataset }) => dataset.emptyPlace !== undefined));
             seen.push(onScreen.length > 0);
         }
         const numbers = here();
 
-        return { start, most, blank, seen, inOrder: numbers.every((number, index) => index === 0 || number > numbers[index - 1]), shelf: farRows().shelf.size, position: [...part('rows').querySelectorAll('[role="listitem"]')].slice(0, 1).map((card) => [card.getAttribute('aria-posinset') === String(numbers[0]), card.getAttribute('aria-setsize')]) };
+        return { start, most, blank, seen, inOrder: numbers.every((number, index) => index === 0 || number > numbers[index - 1]), shelf: farRows().shelf.size, positions };
     },
 
     // Heights nobody knew: the row at the upper edge stays, and while a fling runs no script moves the page
@@ -683,6 +685,53 @@ const scenarios = {
         const after = [...part('rows').children].find(({ dataset }) => dataset.puzzleId === before[0]);
 
         return { whole, between, turned: Math.round(after.getBoundingClientRect().top - before[1]), rows: here().length };
+    },
+
+    // One of the two rows of a line is known already: it waits for the other one
+    async half() {
+        makeList(1000);
+        await page({ layout: { screen: 800, columns: 2 } });
+        await settle();
+        type('puzzle 0600');
+        await settle();
+        type('');
+        await settle();
+        click('#all');
+        await settle();
+        answers.takes = 80;
+        scrollToPixel(500 + 200 * 100);
+        let isAlone = false;
+        for (let step = 0; step < 30; step++) { await pause(10); isAlone ||= here().includes(401) && !here().includes(402); }
+        await standStill();
+
+        return { isAlone, came: here().includes(401) && here().includes(402) };
+    },
+
+    // The rows that stood first the last time are asked for together with the list
+    async early() {
+        const first = { storage: { sort: 'name' } };
+        const visit = async (before) => {
+            makeList(400);
+            answers.takes = 20;
+            before?.();
+            await page(first);
+            const together = asked.map((one) => (one === 'data' ? one : one.ids.length));
+            await settle();
+
+            return { together, all: asked.map((one) => (one === 'data' ? one : one.ids.length)), rows: span(here()), waits: state().waits };
+        };
+        const never = await visit();
+        const kept = localStorage.getItem('msp-first-rows');
+        first.storage['msp-first-rows'] = kept;
+        const again = await visit();
+        // One of them has left the list, and two others stand first now
+        const changed = await visit(() => { puzzles = puzzles.filter(({ number }) => number !== 390); puzzles.find(({ number }) => number === 200).name = 'a'; });
+        const lost = await visit(() => { let questions = 0; answers.rows = () => (questions++ === 0 ? 'offline' : 200); });
+        const rubbish = await (async () => { first.storage['msp-first-rows'] = '{"x"'; return visit(); })();
+        type('puzzle 0001');
+        await settle();
+
+        return { never, again, changed, lost, rubbish, lists: Object.keys(JSON.parse(kept)), size: kept.length, typed: Object.keys(JSON.parse(localStorage.getItem('msp-first-rows'))).length };
     },
 
     // The connection is gone while somebody scrolls

@@ -261,13 +261,27 @@ export class RowsWindow {
         return card !== null && card.parentElement === this.rows && (card.contains(document.activeElement) || card.querySelector(IN_USE) !== null);
     }
 
+    // They stand under each other: half of them need not be asked, and half of the rest
+    get childAtEdge() {
+        const { children } = this.rows;
+        let [low, high] = [0, children.length];
+
+        while (low < high) {
+            const middle = (low + high) >> 1;
+
+            children[middle].getBoundingClientRect().bottom > 0 ? high = middle : low = middle + 1;
+        }
+
+        return children[low];
+    }
+
     /** The record at the upper edge of the screen and where it stands, also when its row is not in the page; null = the list begins below */
     atEdge() {
         const { top } = this.rows.getBoundingClientRect();
 
         if (top >= 0 || this.lines === undefined || this.lines.length === 0) return null;
 
-        const card = [...this.rows.children].find((child) => child.getBoundingClientRect().bottom > 0);
+        const card = this.childAtEdge;
         const here = this.shown?.find((record) => this.of.cardOf(record) === card);
 
         if (here !== undefined) return { record: here, top: card.getBoundingClientRect().top };
@@ -282,11 +296,13 @@ export class RowsWindow {
     /** Where it stands on the page, not on the screen: scrolling does not change that */
     findEdge() {
         const { top } = this.rows.getBoundingClientRect();
-        const card = top >= 0 ? undefined : [...this.rows.children].find((child) => child.dataset.emptyPlace === undefined && child.getBoundingClientRect().bottom > 0);
+        let card = top >= 0 ? null : this.childAtEdge ?? null;
+
+        while (card !== null && card.dataset.emptyPlace !== undefined) card = card.nextElementSibling;
 
         const at = card?.getBoundingClientRect().top;
 
-        this.edge = card === undefined ? null : { card, record: this.shown.find((record) => this.of.cardOf(record) === card), top: at, at: at + window.scrollY, listAt: top + window.scrollY };
+        this.edge = card === null ? null : { card, record: this.shown.find((record) => this.of.cardOf(record) === card), top: at, at: at + window.scrollY, listAt: top + window.scrollY };
     }
 
     keepEdge() {

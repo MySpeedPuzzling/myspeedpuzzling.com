@@ -172,7 +172,7 @@ something:
 
 - **What:** dark blue. It follows the device by itself; Automatic, Light and Dark are kept on each phone or browser. The
   server decides per page and links the dark sheet, or does not ([dark-mode.md](../../features/dark-mode.md)).
-- **Why this one:** Jan chose the blue ("i love the dark blue"), that it follows the phone from the first day, and one choice
+- **Why this one:** Jan chose the blue, a clear favourite, that it follows the phone from the first day, and one choice
   per phone: a guest has it too, and it is known before anybody signs in. The sheet that is there or not is ours: of eight
   ways tried it was the only one where nothing dark stayed on an online event page, nothing blinked and no typed text was lost.
 - **Turned down:** warm near-black and black with greys; the choice on the account; a sign on the page's root that
@@ -184,7 +184,7 @@ something:
 
 - **What:** the menu's ground and its cards are each one step lighter than on a page, and the page beside it is dimmed more, with a
   fine line along its round side. In the light only the dimming changes.
-- **The problem:** Jan: what lies beside the open menu "could be darker in light and more different in dark mode". Both were almost black.
+- **The problem:** Jan wanted what lies beside the open menu darker in the light look and easier to tell from it in the dark one. Both were almost black.
 - **Why this one:** ours: in the dark whatever lies nearer is lighter, and the menu is what is used then. Jan's reason not recorded.
 - **Turned down:** only a stronger dimming with today's ground; a page made lighter and bluish instead of darker. Reasons not recorded.
 - **Older apps keep the darker ground:** they paint it themselves behind the clock, another one would show a seam there.

@@ -21,6 +21,8 @@ const realPrefix = (relative) => {
     return `${pathToFileURL(existsSync(directory) ? realpathSync(directory) : directory).href}/`;
 };
 const freshModules = ['../assets/', '../node_modules/@hotwired/', '../node_modules/tom-select/'].map(realPrefix);
+// The package's `main` is another file: a second Turbo
+const turbo = `${freshModules[1]}turbo/dist/turbo.es2017-esm.js`;
 const stimulus = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
 // The question about the pace is only counted: Bootstrap itself is not what is tried here
 const bootstrap = 'data:text/javascript,' + encodeURIComponent(`
@@ -42,7 +44,7 @@ registerHooks({
         if (specifier === 'bootstrap') {
             return { url: bootstrap, shortCircuit: true };
         }
-        const resolved = nextResolve(specifier === '@hotwired/stimulus' ? stimulus : specifier, context);
+        const resolved = nextResolve({ '@hotwired/stimulus': stimulus, '@hotwired/turbo': turbo }[specifier] ?? specifier, context);
         if (resolved.url.startsWith('file:') && !resolved.url.includes('?') && freshModules.some((prefix) => resolved.url.startsWith(prefix))) {
             return { ...resolved, url: `${resolved.url}?generation=${generation}` };
         }
@@ -73,7 +75,7 @@ async function run(input) {
     globalThis.asked = 0;
 
     // What the next page of the form says about itself; `made` counts the fresh forms
-    const server = { mark: 'regular', today: '27.12.2026', lang: 'en', viewer: null, made: 0, prefilled: '', broken: false, save: 'redirect', saves: [] };
+    const server = { mark: 'regular', today: '27.12.2026', lang: 'en', viewer: null, made: 0, prefilled: '', broken: false, save: 'redirect', saves: [], lists: 0 };
 
     const page = (body) => `<!DOCTYPE html><html lang="${server.lang}"><head><meta name="turbo-cache-control" content="no-cache">`
         + (server.viewer === null ? '' : `<meta name="msp-native-auth" content="in" data-msp-viewer="${server.viewer}">`)
@@ -172,6 +174,8 @@ async function run(input) {
             return new Promise(() => {});
         }
 
+        server.lists += target.pathname === '/en/player-results' ? 1 : 0;
+
         return answer(page(`<h1>${target.pathname}</h1>`));
     };
     globalThis.fetch = fetchStub;
@@ -219,13 +223,21 @@ async function run(input) {
     };
     // A result saved in the window over a list: the list loads again where it is (_refresh_in_place_stream.html.twig)
     const editAResult = async (list) => {
-        await go(list);
+        if (list !== null) {
+            await go(list);
+        }
         const entries = w.history.length;
+        const entry = () => w.history.state.turbo.restorationIdentifier;
+        const before = entry();
+        const asked = server.lists;
+        // "Show all" of a list in the page
+        const { RowsInSteps } = await import('../assets/rows_in_steps.js');
+        new RowsInSteps(null).raise(Infinity);
         const loaded = new Promise((resolve) => w.document.addEventListener('turbo:load', () => resolve(true), { once: true }));
         w.document.body.insertAdjacentHTML('beforeend', '<turbo-stream action="refresh" scroll="preserve"></turbo-stream>');
         await settle(1000);
 
-        return { again: await Promise.race([loaded, Promise.resolve(false)]), title: $('h1').textContent, added: w.history.length - entries };
+        return { again: await Promise.race([loaded, Promise.resolve(false)]), title: $('h1').textContent, added: w.history.length - entries, sameEntry: entry() === before, requests: server.lists - asked, allRows: new RowsInSteps(null).limit === Infinity };
     };
     const save = async (ms = 200) => {
         $('#form button').click();
@@ -319,6 +331,30 @@ async function run(input) {
             await back();
 
             return { edited, back: now(), saves: server.saves.length };
+        },
+        // hotwire-native's own adapter (turbo.js of both shells): it never leaves a refresh of the page on screen to the app
+        async 'a result edited in an app'() {
+            await go('/en/player-results');
+            const proposed = [];
+            Turbo.session.registerAdapter({
+                visitProposedToLocation(location, options) {
+                    if (Turbo.session.navigator.location?.href === location.href) {
+                        Turbo.session.navigator.startVisit(location, Turbo.session.navigator.restorationIdentifier, options);
+                    } else {
+                        proposed.push(location.pathname);
+                    }
+                },
+                visitStarted(visit) {
+                    visit.issueRequest();
+                    visit.changeHistory();
+                    visit.loadCachedSnapshot();
+                },
+                visitRequestCompleted: (visit) => visit.loadResponse(),
+                visitRequestStarted() {}, visitRequestFailedWithStatusCode() {}, visitRequestFinished() {}, visitRendered() {},
+                visitCompleted() {}, visitFailed() {}, pageInvalidated() {}, formSubmissionStarted() {}, formSubmissionFinished() {}, linkPrefetchingIsEnabledForLocation: () => false,
+            });
+
+            return { edited: await editAResult(null), proposed };
         },
         async 'saved, then a result edited'() {
             type('comment', 'typed');

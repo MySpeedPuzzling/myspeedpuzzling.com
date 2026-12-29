@@ -4370,6 +4370,10 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 
 ## Long lists (`docs/features/collections/bulk-actions.md`, `docs/design-system/action-lists.md` "In a long list", 2026-12-29)
 - [ ] Then somebody else's collection, solved, unsolved, the wishlist
+- [ ] A reload in the browser after "Show all" of a list opened in steps can end below the list, at the page's foot: the browser scrolls
+  before the rows are open again. Any length, older than the big lists; not in the apps
+- [ ] A gallery saved, "My fields" values saved and a Partner Finder listing saved still load the page again from its top (a plain
+  `<turbo-stream action="refresh">`): `_refresh_in_place_stream.html.twig`, as after every other save in a window
 - [ ] A big collection with VoiceOver on a real iPhone (a simulator has none): "Show all", then row by row past the rows that were in
       the page, down and up. What a screen reader finds was checked: every row in its order, none left out
 - [ ] "Print the list" of a collection: "Lent to …" at the end of a puzzle's grey line (tells why a box is not on the shelf; the page does

@@ -97,7 +97,7 @@ final class SelectedListPuzzlesControllerTest extends WebTestCase
         ], server: self::FRAME);
 
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('action="refresh"', (string) $browser->getResponse()->getContent());
+        self::assertStringContainsString('action="refresh" scroll="preserve"', (string) $browser->getResponse()->getContent());
         // 500_01 was in the collection already
         self::assertSame(1, $this->countRows(
             'SELECT COUNT(*) FROM collection_item WHERE player_id = :player AND collection_id = :collection AND puzzle_id = :puzzle',
@@ -150,7 +150,7 @@ final class SelectedListPuzzlesControllerTest extends WebTestCase
         ], server: self::FRAME);
 
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('action="refresh"', (string) $browser->getResponse()->getContent());
+        self::assertStringContainsString('action="refresh" scroll="preserve"', (string) $browser->getResponse()->getContent());
         self::assertTrue((bool) $this->connection()->fetchOne(
             'SELECT reserved FROM sell_swap_list_item WHERE player_id = :player AND puzzle_id = :puzzle',
             ['player' => PlayerFixture::PLAYER_WITH_STRIPE, 'puzzle' => PuzzleFixture::PUZZLE_500_01],
@@ -249,7 +249,7 @@ final class SelectedListPuzzlesControllerTest extends WebTestCase
         ], server: self::FRAME);
 
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('action="refresh"', (string) $browser->getResponse()->getContent());
+        self::assertStringContainsString('action="refresh" scroll="preserve"', (string) $browser->getResponse()->getContent());
         self::assertSame(0, $this->countRows(
             'SELECT COUNT(*) FROM lent_puzzle WHERE puzzle_id IN (:a, :b)',
             ['a' => PuzzleFixture::PUZZLE_2000, 'b' => PuzzleFixture::PUZZLE_3000],

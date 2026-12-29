@@ -16,7 +16,7 @@
             <input type="hidden" name="collection_id" value="{{ this.collectionId }}">
 
             {{ form_errors(form) }}
-            {{ include('lend-borrow/_box_choice.html.twig', {loans: this.boxLoans, chosen: this.chosenLoan, only_box: this.context == 'box', puzzle_id: this.puzzleId, question: 'puzzle_box.choice.lend'}, with_context = false) }}
+            {{ include('lend-borrow/_box_choice.html.twig', {loans: this.boxLoans, chosen: this.chosenLoan, only_box: this.context == 'box', puzzle_id: this.puzzleId, question: 'puzzle_box.choice.lend', model: 'norender|boxId'}, with_context = false) }}
             {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
             {{ include('form/_player_or_name.html.twig', {field: form.borrowerCode, favorite_players: this.favoritePlayers, help: 'lend_borrow.form.borrower_code_help'|trans}, with_context: false) }}
             {{ form_row(form.notes) }}

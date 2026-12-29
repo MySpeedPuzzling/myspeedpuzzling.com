@@ -128,7 +128,7 @@ final class SelectedCollectionPuzzlesControllerTest extends WebTestCase
         ], server: self::FRAME);
 
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('action="refresh"', (string) $browser->getResponse()->getContent());
+        self::assertStringContainsString('action="refresh" scroll="preserve"', (string) $browser->getResponse()->getContent());
 
         /** @var Connection $connection */
         $connection = self::getContainer()->get(Connection::class);

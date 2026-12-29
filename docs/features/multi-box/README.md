@@ -165,7 +165,7 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
   counted in the toast; the wishlist also skips owned ones. Never "all as one picture". Free for everybody. A box undone while
   the dialog was open adds the one puzzle.
 - A collection that holds this puzzle stays on offer until it holds the whole box. When that is the collection the page shows,
-  the page is drawn again (`collections/_refresh_stream.html.twig`): new cards, and the box's.
+  the page is drawn again in its place (`_refresh_in_place_stream.html.twig`): new cards, and the box's.
 - **A full box is one card** (`GetPuzzleBoxes::fullAmong()`, one statement from two puzzles up; `collections/_box_card.html.twig`) on
   every collection page. Full = every puzzle of the box this viewer may see is in the list; a puzzle stands behind one card at
   most, the bigger box wins. Ticks and "2 of 4 solved" are the viewer's own, a guest sees none.
@@ -313,7 +313,8 @@ can send one.
   person there is no name (`LoansTogether::$person`; in a long list the placeholder `LOAN_WITH`). `ReturnLoansOfBox` carries how many the button named: another number now = nothing is returned and the
   page says so. One transaction, all or none. It asks first only when one of the loans has a note (`docs/features/undo.md`).
 - A puzzle in two boxes comes back with the bigger group.
-- **After a whole box the page is drawn again** (`collections/_refresh_stream.html.twig`): any of its cards may have changed.
+- **After a whole box the page is drawn again** (`_refresh_in_place_stream.html.twig`): any of its cards may have changed. The
+  reader stays at the same row, with as many rows as were shown ([long-lists.md](../../design-system/long-lists.md)).
 - A secret puzzle is in no box shown, so it is neither named nor lent with it (`GetPuzzleBoxes`).
 - Not here: passing on a whole box, offering one for sale.
 - Tests: `Controller/LendWholeBoxTest`.

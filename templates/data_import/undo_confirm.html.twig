@@ -52,17 +52,17 @@
             <p class="mb-0"><i class="bi bi-arrow-repeat me-1 text-muted" aria-hidden="true"></i>{{ 'data_import.undo.confirm.ready_again'|trans }}</p>
         </div>
 
-        <form action="{{ path('data_import_undo_start', {importId: import.importId}) }}" method="post" class="d-flex flex-column gap-2 mb-3" data-testid="import-undo-form">
+        <form action="{{ path('data_import_undo_start', {importId: import.importId}) }}" method="post" class="two-answers mb-3" data-testid="import-undo-form">
             <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\DataImport\\ImportsHomeController::CSRF_TOKEN_ID')) }}">
             <input type="hidden" name="request_id" value="{{ request_id }}">
             <input type="hidden" name="scope" value="{{ scope }}">
             {% if row is not null %}<input type="hidden" name="row" value="{{ row.rowId }}">{% endif %}
             {% for id in several %}<input type="hidden" name="rows[]" value="{{ id }}">{% endfor %}
             {% if batch is not null %}<input type="hidden" name="batch" value="{{ batch.id }}">{% endif %}
-            <button type="submit" class="btn btn-primary btn-lg lone-button text-wrap" style="min-height: 52px;" data-testid="import-undo-button">
+            <button type="submit" class="btn btn-primary btn-lg text-wrap" style="min-height: 52px;" data-testid="import-undo-button">
                 <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>{{ several is empty ? ('data_import.undo.confirm.button_' ~ scope)|trans : 'data_import.after.list.confirm.button'|trans({'%count%': counts.added, '%number%': counts.added|plain_number}) }}
             </button>
-            <a href="{{ back_url }}" class="btn btn-outline-secondary lone-button text-wrap d-flex align-items-center justify-content-center" style="min-height: 44px;">{{ 'data_import.undo.confirm.cancel'|trans }}</a>
+            <a href="{{ back_url }}" class="btn btn-outline-secondary text-wrap d-flex align-items-center justify-content-center" style="min-height: 44px;">{{ 'data_import.undo.confirm.cancel'|trans }}</a>
         </form>
     {% endif %}
 

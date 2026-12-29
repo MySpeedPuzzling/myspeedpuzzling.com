@@ -97,7 +97,7 @@ final class SolvedOfflineMarkTest extends WebTestCase
         $csv = self::getContainer()->get(RoundResultsExporter::class)->export($entries, 1000, 'UTC', ExportFormat::Csv)->content;
         $lines = explode("\n", trim($csv));
         self::assertStringContainsString(self::LABEL, $lines[0]);
-        self::assertCount(1, array_filter($lines, static fn (string $line): bool => str_contains($line, 'Arthur Anonymous') && str_ends_with(trim($line, "\r\""), 'Yes')));
+        self::assertCount(1, array_filter($lines, static fn (string $line): bool => str_contains($line, 'Arthur Anonymous') && str_ends_with(trim($line, "\r\""), ',yes')));
 
         // The public results: the label on one row, its sentence once below the list
         $this->publish();

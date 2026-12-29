@@ -22,8 +22,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Somebody who still solves an Unboxed round later ("Also after the round") can see finished tables in the lounge, and the
   photos of its results
 - [ ] Get ready says "Other puzzlers see it before the start and once they have finished" - in such a round only once it is over
-- [ ] A guest of such a round on the Stage is heard, but named nowhere on the others' pages: a small pill with the microphone and
-  the name under the Stage's picture (the host's "What everybody sees" too), "Speaking: …" in the lounge
+- [ ] A guest of such a round on the Stage is heard, but not named on "Watch the stage" (the phones and the hosts' preview name
+  them in a small pill, `stage_heard.js`)
 - [ ] Once such a round is over, the camera of a guest already on the Stage waits for their own tap
 - [ ] While such a round runs, two texts about the finish photo are not exact: "Others see it too" after adding a photo to the
   result (`added_public`), and "Only me" on it in the album's picker (`gallery.item.only_you`) - others see it once the round is over

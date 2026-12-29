@@ -1996,6 +1996,11 @@ $online-danger: #b92740;
     overflow-wrap: anywhere;
 }
 
+// The stage on a host's page is dark in both looks: its ground, what stands on it, the ring of a voice
+$stage-ground: #1b2130;
+$stage-raised: #2a3142;
+$stage-voice: #4fd18b;
+
 // At most 18rem high (324 px with the theme's 18 px): the scenes, Mute and Off air stay on the first screen (1440 × 900)
 // once the camera runs. A 16:9 picture keeps its shape (576 × 324, centred); a taller scene (Results, Live) scrolls inside
 .online-stage-preview-box {
@@ -2008,7 +2013,7 @@ $online-danger: #b92740;
     width: 100%;
     max-height: 18rem;
     border-radius: 0.75rem;
-    background: #1b2130;
+    background: $stage-ground;
     color: #eef1f6;
     overflow: hidden auto;
 }
@@ -2139,6 +2144,64 @@ $online-danger: #b92740;
     object-fit: cover;
 }
 
+// The guests everybody hears and nobody sees (stage_heard.js), as the phones name them: on the box's own dark ground
+.online-stage-preview-box:has(> .online-stage__heard:not([hidden])) {
+    background: $stage-ground;
+}
+
+.online-stage__heard {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0.375rem;
+}
+
+.online-stage__heard[hidden] {
+    display: none;
+}
+
+.online-stage__heard-person {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 0.35rem;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0.125rem 0.5rem;
+    border: 2px solid transparent;
+    // Round ends on one line, still a calm shape on two
+    border-radius: 1.25rem;
+    background: $stage-raised;
+    color: $white;
+    font-size: 0.8125rem;
+    font-weight: 600;
+
+    // In the middle of the first line, also beside two
+    .bi {
+        display: flex;
+        align-items: center;
+        height: 1.5em;
+    }
+
+    .bi::before {
+        vertical-align: 0;
+    }
+}
+
+.online-stage__heard-person.is-speaking {
+    border-color: $stage-voice;
+}
+
+// The whole name, on a second line where it needs one; "…" only after that
+.online-stage__heard-name {
+    display: -webkit-box;
+    min-width: 0;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
 // A host's camera in the preview (online_stage_controller.js hostTile()): their name, a crossed microphone while they are
 // muted - so two hosts see each other's state - and a ring while they speak, drawn over the picture (nothing moves)
 .online-stage-preview-host {
@@ -2148,7 +2211,7 @@ $online-danger: #b92740;
     min-width: 0;
     border-radius: 0.375rem;
     overflow: hidden;
-    background: #2a3142;
+    background: $stage-raised;
 }
 
 .online-stage-preview-host::after {
@@ -2161,7 +2224,7 @@ $online-danger: #b92740;
 }
 
 .online-stage-preview-host.is-speaking::after {
-    border-color: #4fd18b;
+    border-color: $stage-voice;
 }
 
 .online-stage-preview-host-name {

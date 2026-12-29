@@ -395,6 +395,13 @@ export function createLoungePanel({
     let offPeople = null;
     let offStage = null;
     let stageWatched = null;
+    // Whose voice of the lounge is loud now ("Speaking: …", listenToVoices())
+    let offVoices = null;
+    let voicesWatched = null;
+    let talkers = [];
+    let talkingNow = [];
+    // The line's room changes with the phone turned or the window's size
+    let talkingSize = null;
     let answer = null;
     // When the read behind `answer` started (now()) - the video publishes the microphone only for a read after its join
     let answerAsOfMs = null;
@@ -732,12 +739,22 @@ export function createLoungePanel({
             timers: tileTimers,
         });
 
-        card.append(title, line, voice, cameraAsk, cameraNote, cameras, tables.element, openChat, box);
+        // Who talks in the lounge now, also somebody whose camera nobody sees: words only, no status role - a screen reader
+        // hears the person, not their name at every sentence
+        const talking = make('p', 'small compete-lounge__talking');
+        talking.hidden = true;
+        const talkingNames = make('span', 'compete-lounge__talking-names');
+        const talkingMore = make('span', 'compete-lounge__talking-more');
+        talkingMore.setAttribute('aria-hidden', 'true');
+        const talkingRest = make('span', 'visually-hidden');
+        talking.append(talkingNames, talkingMore, talkingRest);
+
+        card.append(title, line, voice, cameraAsk, cameraNote, talking, cameras, tables.element, openChat, box);
         element.replaceChildren(card);
 
         return {
             card, line, voice, mic, hand, hearSwitch, videoLine, retry, openChat, box, list, text, counter, send, refusal, outside,
-            camera, cameraNote, cameraAsk, cameraAskYes, cameras, tabs, tabButtons, grid, empty, pager, previous, pageText, next,
+            camera, cameraNote, cameraAsk, cameraAskYes, talking, talkingNames, talkingMore, talkingRest, cameras, tabs, tabButtons, grid, empty, pager, previous, pageText, next,
         };
     };
 
@@ -758,6 +775,58 @@ export function createLoungePanel({
         }
 
         return videoPage?.standsOnStage?.() === true;
+    };
+
+    const listenToVoices = () => {
+        const videoPage = context.video?.() ?? null;
+
+        if (videoPage !== voicesWatched) {
+            offVoices?.();
+            talkers = [];
+            voicesWatched = videoPage;
+            offVoices = videoPage?.onVoices?.(({ lounge }) => {
+                talkers = Array.isArray(lounge) ? lounge : [];
+                drawTalking();
+            }, { lounge: true }) ?? null;
+        }
+    };
+
+    // The line's place is kept while somebody else's microphone is open: nothing under it moves with the voices
+    const drawTalking = () => {
+        if (parts === null) {
+            return;
+        }
+
+        const me = String(context.participantId ?? '').toLowerCase();
+        const open = (answer?.lounge?.voices ?? []).some((id) => String(id).toLowerCase() !== me);
+        const names = talkers
+            // "Hide this person" (this device) hides their name here too
+            .filter(({ id }) => id !== null && !hidden.has(String(id).toLowerCase()))
+            // By this viewer's `people` alone (masked, blocked: theirs) - whoever it does not know is not named
+            .map(({ id }) => people?.personById?.(String(id).toLowerCase())?.name)
+            .filter((name) => typeof name === 'string' && name !== '');
+        parts.talking.hidden = parts.voice.hidden || !hear || tableOfVideo() !== null || (!open && names.length === 0);
+        talkingNow = parts.talking.hidden ? [] : names;
+        fitTalking();
+    };
+
+    // One line: as many whole names as fit, then "+1" for the rest - never a name cut away unsaid; a screen reader gets
+    // them all. A single name wider than the line is the one that ends with "…"
+    const fitTalking = () => {
+        if (parts === null) {
+            return;
+        }
+
+        const { talkingNames, talkingMore, talkingRest } = parts;
+        let shown = talkingNow.length;
+
+        do {
+            const rest = talkingNow.slice(shown);
+            talkingNames.textContent = shown === 0 ? '' : `${context.t('lounge_speaking_now')} ${talkingNow.slice(0, shown).join(', ')}`;
+            talkingMore.textContent = rest.length === 0 ? '' : `+${rest.length}`;
+            talkingRest.textContent = rest.length === 0 ? '' : `, ${rest.join(', ')}`;
+            shown -= 1;
+        } while (shown > 0 && talkingNames.scrollWidth > talkingNames.clientWidth);
     };
 
     const listenToPeople = () => {
@@ -1489,6 +1558,7 @@ export function createLoungePanel({
         // server says - the line is the failure with Try again alone, the button never looks on
         const micRefused = video === 'mic_refused';
         const standing = onStage();
+        listenToVoices();
 
         let line = '';
 
@@ -1630,6 +1700,7 @@ export function createLoungePanel({
         parts.cameraAskYes.disabled = busy || down;
         parts.camera.hidden = parts.camera.hidden || talkingAsk;
         parts.tabs.hidden = atTable || camera === 'waits';
+        drawTalking();
         confirmCameras();
         drawTiles(inside && !down);
 
@@ -1909,6 +1980,13 @@ export function createLoungePanel({
         offStage?.();
         offStage = null;
         stageWatched = null;
+        offVoices?.();
+        offVoices = null;
+        voicesWatched = null;
+        talkers = [];
+        talkingNow = [];
+        talkingSize?.disconnect();
+        talkingSize = null;
         people = null;
 
         if (tilesTimer !== null) {
@@ -1935,6 +2013,12 @@ export function createLoungePanel({
             hidden = loadHidden(storage);
             parts = build();
             start();
+
+            if (typeof globalThis.ResizeObserver === 'function') {
+                talkingSize = new globalThis.ResizeObserver(() => fitTalking());
+                talkingSize.observe(parts.talking);
+            }
+
             draw();
         },
 

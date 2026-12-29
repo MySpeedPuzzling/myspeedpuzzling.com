@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\ReceivedStamp;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
@@ -135,7 +136,7 @@ final class AdvanceDeskScriptTest extends WebTestCase
         $run = $this->scene->accept($this->scene->sent());
         self::assertSame([], $this->desk()['offline'], 'held: only the question before publishing knows');
         $this->scene->roundRan(61);
-        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ReleaseAdvanceRuns(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND));
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ReleaseAdvanceRuns(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND), [new ReceivedStamp('async')]);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         $by = self::getContainer()->get(Connection::class)->fetchOne('SELECT name FROM player WHERE id = :id', ['id' => AdvanceRunScene::HOST]);
         self::assertIsString($by);

@@ -27,6 +27,7 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\ReceivedStamp;
 
 /**
  * "Solved offline" (venue-parts.md §7 "Solved offline"): the mark comes with the release of a recorded solve and nowhere
@@ -147,7 +148,6 @@ final class SolvedOfflineMarkTest extends WebTestCase
         $this->database->executeStatement("UPDATE competition_round SET category = 'duo', team_size = 2 WHERE id = :round", ['round' => AdvanceRunScene::ROUND]);
         $this->database->executeStatement('INSERT INTO competition_team (id, round_id, name, online_captain_round_id) VALUES (:id, :round, :name, :captain)', ['id' => self::TEAM, 'round' => AdvanceRunScene::ROUND, 'name' => 'Two Corners', 'captain' => OnlineRoundsFixture::ENTRY_ANONYMOUS]);
         $this->database->executeStatement('UPDATE competition_participant_round SET team_id = :team WHERE id IN (:first, :second)', ['team' => self::TEAM, 'first' => OnlineRoundsFixture::ENTRY_ANONYMOUS, 'second' => OnlineRoundsFixture::ENTRY_CONNECTED]);
-        $this->database->executeStatement('DELETE FROM online_entry WHERE entry_id = :entry', ['entry' => OnlineRoundsFixture::ENTRY_CONNECTED]);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         $this->scene->accept($this->scene->sent());
         $this->scene->roundRan(61);
@@ -195,16 +195,30 @@ final class SolvedOfflineMarkTest extends WebTestCase
              SELECT :id, competition_id, 'Second round', minutes_limit, starts_at, 'second-round', category FROM competition_round WHERE id = :round",
             ['id' => $other, 'round' => AdvanceRunScene::ROUND],
         );
-        $this->database->executeStatement(
-            'INSERT INTO competition_participant_round (id, participant_id, round_id, result_seconds) VALUES (:id, :participant, :round, 2400)',
-            ['id' => '018d0050-0000-7000-8000-000000000904', 'participant' => AdvanceRunScene::PERSON, 'round' => $other],
+        $entry = '018d0050-0000-7000-8000-000000000904';
+        $onlineEntry = '018d0050-0000-7000-8000-000000000905';
+        $this->database->executeStatement('INSERT INTO competition_participant_round (id, participant_id, round_id) VALUES (:id, :participant, :round)', ['id' => $entry, 'participant' => AdvanceRunScene::PERSON, 'round' => $other]);
+        $this->database->executeStatement('INSERT INTO online_entry (id, entry_id, first_seen_at, review_status) VALUES (:id, :entry, ' . TestClock::SQL_NOW . ", 'pending')", ['id' => $onlineEntry, 'entry' => $entry]);
+        $event = fn (string $type, int $ms): int|string => $this->database->executeStatement(
+            'INSERT INTO online_entry_event (id, device_id, type, client_ms, received_at_ms, online_entry_id) VALUES (:id, :device, :type, :ms, :ms, :entry)',
+            ['id' => Uuid::uuid7()->toString(), 'device' => 'd', 'type' => $type, 'ms' => $ms, 'entry' => $onlineEntry],
         );
+        $startedAt = TestClock::now()->modify('-30 minutes');
+        $this->database->executeStatement("UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = :at WHERE id = :id", ['at' => $startedAt->format('Y-m-d H:i:s'), 'id' => $other]);
+        $startedAtMs = $startedAt->getTimestamp() * 1000;
+
+        // Their link opened, ready long before the start, and then not there
+        $event('consent.given', $startedAtMs - 86_400_000);
+        $event('device.ready', $startedAtMs - 86_000_000);
+        $event('page.visible', $startedAtMs + 60_000);
+        self::assertTrue($this->pool()[strtolower(AdvanceRunScene::PERSON)]);
+        $event('start.seen', $startedAtMs + 500);
         self::assertFalse($this->pool()[strtolower(AdvanceRunScene::PERSON)]);
     }
 
     private function release(): void
     {
-        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ReleaseAdvanceRuns(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND));
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ReleaseAdvanceRuns(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND), [new ReceivedStamp('async')]);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         self::getContainer()->get(OnlineBoard::class)->forget(AdvanceRunScene::ROUND);
     }

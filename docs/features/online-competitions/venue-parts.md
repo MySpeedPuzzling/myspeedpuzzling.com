@@ -3294,8 +3294,8 @@ A giveaway leaves them out unless the hosts tick "Also people who solved it offl
 also for giveaways that exist). It holds for every pool, also "Everybody on the list".
 
 - **Who that is** (`GetOnlineGiveawayPool`, `offline_only`): an official result marked "Solved offline" (§7) and no round of
-  the event taken part in live - no live online entry, no official result without the mark. Checking in alone is not taking
-  part. One round offline and one live = they were there, the draw takes them.
+  the event taken part in live: nothing sent from their page while the round ran (`LiveOnlineEntry::tookPartCondition()`), no
+  official result without the mark. Checking in or opening the personal link is not taking part. One round offline and one live = they were there, the draw takes them.
 - Keyed on the released mark only, never on a recording: until the release such a person counts like anybody else, so the
   number tells nobody that a recording exists.
 - One rule for the count and the draw (`OnlineGiveawayPoolRule::inPool()`). The hosts read "without 3 people who solved

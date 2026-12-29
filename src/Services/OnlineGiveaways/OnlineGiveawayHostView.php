@@ -9,9 +9,10 @@ use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\OnlineGiveaway;
 use SpeedPuzzling\Web\Entity\OnlineGiveawayPrize;
 use SpeedPuzzling\Web\Entity\OnlineGiveawayWinner;
-use SpeedPuzzling\Web\Query\GetOnlineAdvanceRounds;
+use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Query\GetOnlineGiveawayPool;
 use SpeedPuzzling\Web\Repository\OnlineGiveawayRepository;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\OnlineGiveawayPoolPerson;
 
 /**
@@ -27,7 +28,7 @@ final readonly class OnlineGiveawayHostView
         private OnlineGiveawayRepository $giveawayRepository,
         private GetOnlineGiveawayPool $getOnlineGiveawayPool,
         private OnlineGiveawayDrawing $drawing,
-        private GetOnlineAdvanceRounds $getOnlineAdvanceRounds,
+        private OnlineRoundRepository $onlineRoundRepository,
         private ClockInterface $clock,
     ) {
     }
@@ -88,7 +89,7 @@ final readonly class OnlineGiveawayHostView
             'counts' => OnlineGiveawayPoolRule::counts($people),
             'countsWithOffline' => OnlineGiveawayPoolRule::counts($people, includeOffline: true),
             // The question makes sense only in an event with a round that could be solved offline
-            'offlineAsked' => $this->getOnlineAdvanceRounds->wereEverIn($competitionId),
+            'offlineAsked' => array_any($this->onlineRoundRepository->ofCompetition($competitionId), static fn (OnlineRound $onlineRound): bool => $onlineRound->advanceEverAllowed),
         ];
     }
 }

@@ -28,7 +28,7 @@ use SpeedPuzzling\Web\Results\OnlineGiveawayPoolPerson;
  * round of the event - their own entry's or their pair's/team's) and `unofficial` (an accepted unofficial result naming
  * their row - part H; a sender not on the list has no row and is never drawn), and `offlineOnly`: an official result
  * solved offline (`result_solved_offline_at`, so never before its round is over) and no round of the event taken part in
- * live - a check-in alone is none. OnlineGiveawayPoolRule applies the giveaway's pool,
+ * live (LiveOnlineEntry::tookPartCondition(), or a result without the mark) - a check-in or a link opened is none. OnlineGiveawayPoolRule applies the giveaway's pool,
  * its excluded names and its earlier winners. Sorted by participant id: the order the draw stores.
  */
 readonly final class GetOnlineGiveawayPool
@@ -52,6 +52,8 @@ readonly final class GetOnlineGiveawayPool
         // A solve recorded in advance is no coming - and nobody may tell from the pool that there is one (venue-parts.md §7)
         $ownLive = LiveOnlineEntry::condition('oe');
         $mateLive = LiveOnlineEntry::condition('mate_entry');
+        $ownPart = LiveOnlineEntry::tookPartCondition('oe', 'r');
+        $matePart = LiveOnlineEntry::tookPartCondition('mate_entry', 'r');
         $query = <<<SQL
 WITH organisers AS (
     SELECT c.added_by_player_id AS player_id FROM competition c WHERE c.id = :competitionId
@@ -112,10 +114,10 @@ SELECT
           AND t.result_solved_offline_at IS NULL
           AND (
               COALESCE(cpr.result_seconds, cpr.result_pieces_placed, t.result_seconds, t.result_pieces_placed) IS NOT NULL
-              OR EXISTS (SELECT 1 FROM online_entry oe WHERE oe.entry_id = cpr.id AND {$ownLive})
+              OR EXISTS (SELECT 1 FROM online_entry oe WHERE oe.entry_id = cpr.id AND {$ownPart})
               OR (cpr.team_id IS NOT NULL AND EXISTS (
                   SELECT 1 FROM competition_participant_round mate INNER JOIN online_entry mate_entry ON mate_entry.entry_id = mate.id
-                  WHERE mate.team_id = cpr.team_id AND {$mateLive}
+                  WHERE mate.team_id = cpr.team_id AND {$matePart}
               ))
           )
     ) AS took_part_live,

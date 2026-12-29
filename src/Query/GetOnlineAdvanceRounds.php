@@ -60,18 +60,6 @@ SQL,
     }
 
     /**
-     * Did a host ever let a round of the event be solved in advance? The setting alone - whether anybody has done it is
-     * nobody's to read here (AdvanceRunSecrecyTest)
-     */
-    public function wereEverIn(string $competitionId): bool
-    {
-        return Uuid::isValid($competitionId) && $this->database->fetchOne(
-            'SELECT 1 FROM online_round o INNER JOIN competition_round r ON r.id = o.round_id WHERE r.competition_id = :competition AND o.advance_ever_allowed LIMIT 1',
-            ['competition' => strtolower($competitionId)],
-        ) !== false;
-    }
-
-    /**
      * How many entries of the round have started one (a dropped run takes no place), besides the given one
      */
     public function startedEntries(string $roundId, null|string $exceptOnlineEntryId = null): int

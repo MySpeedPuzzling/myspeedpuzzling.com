@@ -20876,6 +20876,7 @@ league_public:
     chip:
         substitute_not_counted: "Abende mit Ersatz zählen nicht"
         points_range: "Punkte %first% → %last%"
+        points_range_whole: "Punkte %first% → %last% nach dem Platz in der ganzen Runde"
         min_weeks: "{1}Mindestens %count% gespielte Woche|[0,Inf[Mindestens %count% gespielte Wochen"
     key:
         missed_scored: "Kursiv = verpasste Woche, nach den Regeln der Liga gewertet"

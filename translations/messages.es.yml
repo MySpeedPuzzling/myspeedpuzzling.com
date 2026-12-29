@@ -20879,6 +20879,7 @@ league_public:
     chip:
         substitute_not_counted: "Las noches con suplente no cuentan"
         points_range: "Puntos %first% → %last%"
+        points_range_whole: "Puntos %first% → %last% por el puesto en toda la ronda"
         min_weeks: "{1}Al menos %count% semana jugada|[0,Inf[Al menos %count% semanas jugadas"
     key:
         missed_scored: "Cursiva = semana perdida, puntuada según las reglas de la liga"

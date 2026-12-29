@@ -20868,6 +20868,7 @@ league_public:
     chip:
         substitute_not_counted: "代理ありの夜は数えません"
         points_range: "ポイント %first% → %last%"
+        points_range_whole: "ポイント %first% → %last%（ラウンド全体の順位で）"
         min_weeks: "%count%週以上プレイ"
     key:
         missed_scored: "斜体 = 欠席した週(リーグのルールで計算)"

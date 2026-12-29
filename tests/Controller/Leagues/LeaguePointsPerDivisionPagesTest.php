@@ -214,6 +214,12 @@ final class LeaguePointsPerDivisionPagesTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertStringContainsString($said, $page->filter('[data-league-how]')->first()->text(), $url);
             self::assertCount(0, $page->filter('[data-league-points-table]'), 'one list for everybody');
+            // The short line above each division's table says it, too: first in a division, yet the points of a later place
+            self::assertSame(
+                ['Points 10 → 2 by the place in the whole round'],
+                array_values(array_unique($page->filter('[data-league-rules]')->each(static fn (Crawler $rules): string => $rules->filter('li')->first()->text()))),
+                $url,
+            );
         }
 
         $this->browser->request('GET', $json);
@@ -239,9 +245,15 @@ final class LeaguePointsPerDivisionPagesTest extends WebTestCase
         self::assertIsArray($v1);
         self::assertSame('whole_round', self::at($v1, 'rules.points_from'));
 
+        // Points for every pair beaten have no list to say it with: a part of their own
+        self::callInternalApi($this->browser, 'PATCH', $league, ['rules' => ['scoring' => ['key' => 'points_field_size']]]);
+        self::assertResponseIsSuccessful();
+        self::assertSame('By the place in the whole round', $this->browser->request('GET', $public)->filter('[data-league-rules]')->first()->filter('li')->eq(1)->text());
+
         // Set back: nothing of it is stored or told
         self::callInternalApi($this->browser, 'PATCH', $league, ['rules' => ['pointsFrom' => 'division']]);
         self::assertArrayNotHasKey('pointsFrom', $this->rules());
+        self::assertStringNotContainsString('whole round', $this->browser->request('GET', $public)->filter('[data-league-rules]')->text());
         $this->browser->request('GET', '/api/v1/leagues/' . LeagueFixture::LEAGUE_PAIRS);
         self::assertStringNotContainsString('points_from', (string) $this->browser->getResponse()->getContent());
     }

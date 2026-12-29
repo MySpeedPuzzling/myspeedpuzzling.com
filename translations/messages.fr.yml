@@ -20872,6 +20872,7 @@ league_public:
     chip:
         substitute_not_counted: "Les soirées avec remplaçant ne comptent pas"
         points_range: "Points %first% → %last%"
+        points_range_whole: "Points %first% → %last% selon la place dans toute la manche"
         min_weeks: "{1}Au moins %count% semaine jouée|[0,Inf[Au moins %count% semaines jouées"
     key:
         missed_scored: "Italique = semaine manquée, comptée selon les règles de la ligue"

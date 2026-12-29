@@ -20875,6 +20875,7 @@ league_public:
     chip:
         substitute_not_counted: "Večery s náhradníkem se nepočítají"
         points_range: "Body %first% → %last%"
+        points_range_whole: "Body %first% → %last% podle místa v celém kole"
         min_weeks: "{1}Aspoň %count% odehraný týden|[2,4]Aspoň %count% odehrané týdny|[0,Inf[Aspoň %count% odehraných týdnů"
     key:
         missed_scored: "Kurzíva = vynechaný týden, započítaný podle pravidel ligy"

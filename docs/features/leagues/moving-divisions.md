@@ -199,6 +199,8 @@ evening gets the points for place 3, whichever division they play in. Each divis
   table of everybody. A result that counts in no division takes no place.
 - **An unfinished date** is the table of everybody's rule: the date counts for a division once it counts for every one
   (`LeagueReader`), or a place could still change. `LeagueReaderPartsTest` compares the two cell by cell.
+- **The line above the table** says it with the points ("Points 10 → 2 by the place in the whole round"): somebody first in
+  their division sees at once why they have the points of a later place.
 - **Sides ranked apart** (`side-tables.md`): the whole round = that side's round.
 - **Changing it in a running league** counts every date again; the settings page says so before the save, once another
   answer than the saved one is ticked (CSS only) and a date has been played.

@@ -21130,6 +21130,7 @@ league_public:
     chip:
         substitute_not_counted: "Substitute nights don't count"
         points_range: "Points %first% → %last%"
+        points_range_whole: "Points %first% → %last% by the place in the whole round"
         min_weeks: "{1}At least %count% week played|[0,Inf[At least %count% weeks played"
     key:
         missed_scored: "Italic = a missed week, scored by the league's rules"

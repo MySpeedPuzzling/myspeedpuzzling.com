@@ -177,7 +177,11 @@ readonly final class LeaguePublicTablesBuilder
             $divisionNames[$division->id] = $division->name;
         }
 
-        $scoringRules = $resolved->scoresWholeRound() ? LeagueRulesInWords::scoring($resolved, $divisionNames) : [$scoringRule];
+        // The place among all divisions brings the points (moving-divisions.md Part 7): the short line above the table says it
+        // too, or somebody first in their division wonders about the points of a later place
+        $wholeRound = $resolved->scoresWholeRound() && count($divisionNames) >= 2;
+        $wholeRoundChip = [];
+        $scoringRules = $wholeRound ? LeagueRulesInWords::scoring($resolved, $divisionNames) : [$scoringRule];
 
         if ($overall && $resolved->scoresPerDivision()) {
             $scoringRule = new TranslatableMessage('league_public.overall.chip_own_points');
@@ -197,7 +201,9 @@ readonly final class LeaguePublicTablesBuilder
         } elseif ($scoring->rule instanceof LeaguePointsByPlace) {
             // One list for everybody: the same short chip, "How scoring works" says every number
             $points = $scoring->rule->pointsByPlace($scoring->params);
-            $scoringRule = self::pointsRange($points['points'], $points['later']) ?? $scoringRule;
+            $scoringRule = self::pointsRange($points['points'], $points['later'], $wholeRound) ?? $scoringRule;
+        } elseif ($wholeRound) {
+            $wholeRoundChip = [new TranslatableMessage('league_manage.rules.division_scoring.whole')];
         }
 
         $countSummary = $count->rule->summary($count->params, $table->weeksCounting);
@@ -222,6 +228,7 @@ readonly final class LeaguePublicTablesBuilder
             playedNotCounted: $playedNotCounted,
             chips: [
                 $scoringRule,
+                ...$wholeRoundChip,
                 $countSummary,
                 ...$ownMinimum !== null && $ownMinimum > 1 ? [new TranslatableMessage('league_public.chip.min_weeks', ['%count%' => $ownMinimum])] : [],
                 $missedWeek[0],
@@ -270,13 +277,14 @@ readonly final class LeaguePublicTablesBuilder
     }
 
     /**
-     * "Points 50 → 11": what the first place and the last ones get, never a list of twenty numbers.
+     * "Points 50 → 11": what the first place and the last ones get, never a list of twenty numbers. With the place in the
+     * whole round it says so in the same breath.
      *
      * @param list<int> $points
      */
-    private static function pointsRange(array $points, int $later): null|TranslatableMessage
+    private static function pointsRange(array $points, int $later, bool $wholeRound = false): null|TranslatableMessage
     {
-        return $points === [] ? null : new TranslatableMessage('league_public.chip.points_range', ['%first%' => $points[0], '%last%' => $later > 0 ? $later : $points[array_key_last($points)]]);
+        return $points === [] ? null : new TranslatableMessage($wholeRound ? 'league_public.chip.points_range_whole' : 'league_public.chip.points_range', ['%first%' => $points[0], '%last%' => $later > 0 ? $later : $points[array_key_last($points)]]);
     }
 
     /**

@@ -243,7 +243,7 @@ reason: "Reason not recorded" is an answer. Put it in the area's file and add a 
 | something for members, somebody hidden | the glass, lending without a membership, the trial, private players | [What is locked](decisions/messages-and-states.md#what-is-locked-and-who-is-hidden) |
 | an icon, a face, a flag | our set, new signs, one icon with two meanings, private player, no photo, the Master sign | [Icons](decisions/icons-colours-words.md#icons) |
 | a colour, a shadow, a link | the four shared colours, names by job, white on coral, the iPhone's tab bar, shadows, links | [Colours](decisions/icons-colours-words.md#colours) |
-| words, dates, numbers | capitals, tone, dates, "Add a time", "Follow", thousands, prices, countries, round names | [Words and numbers](decisions/icons-colours-words.md#words-and-numbers) |
+| words, dates, numbers | capitals, tone, dates, "Add a time", "Follow", thousands, prices, countries, round names, net amounts on the Revenue page | [Words and numbers](decisions/icons-colours-words.md#words-and-numbers) |
 
 ## Not decided yet
 

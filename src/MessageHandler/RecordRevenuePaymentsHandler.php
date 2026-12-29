@@ -23,7 +23,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 /**
  * docs/features/revenue.md "The ledger": a row is written once per external id and its facts refreshed after. Decided
  * here, not by the readers: a Stripe charge of a gift voucher's Checkout is a `voucher`; a store payment is `new` when
- * its subscription has no earlier one; money back takes the subscription, plan and player of the payment it returns.
+ * its subscription has no earlier one; money back takes the subscription, plan and player of the payment it returns, and
+ * its share of the tax.
  */
 #[AsMessageHandler]
 readonly final class RecordRevenuePaymentsHandler
@@ -47,6 +48,12 @@ readonly final class RecordRevenuePaymentsHandler
             $subscriptionRef = $facts->subscriptionRef ?? ($original !== null ? $original->subscriptionRef : null);
             $interval = $facts->billingInterval ?? ($original !== null ? $original->billingInterval : null) ?? $this->stripeInterval($facts, $subscriptionRef);
             $player = $this->player($facts) ?? ($original !== null ? $original->player : null);
+            $taxCzk = $facts->taxCzk;
+
+            // Stripe's refund names no tax: it gives back as much of it as of the price
+            if ($original !== null && $facts->source === RevenueSource::Stripe && $original->amountCzk > 0) {
+                $taxCzk = (int) round($facts->amountCzk * $original->taxCzk / $original->amountCzk);
+            }
 
             if ($payment === null) {
                 $this->paymentRepository->save(new RevenuePayment(
@@ -65,6 +72,8 @@ readonly final class RecordRevenuePaymentsHandler
                     chargeRef: $facts->chargeRef,
                     player: $player,
                     recordedAt: $this->clock->now(),
+                    taxCzk: $taxCzk,
+                    country: $facts->country,
                 ));
                 // The next row of the batch may be this payment's refund, or the next payment of its subscription
                 $this->entityManager->flush();
@@ -76,6 +85,8 @@ readonly final class RecordRevenuePaymentsHandler
             $payment->currency = $facts->currency;
             $payment->amountCzk = $facts->amountCzk;
             $payment->feeCzk = $facts->feeCzk;
+            $payment->taxCzk = $taxCzk;
+            $payment->country = $facts->country ?? $payment->country;
             $payment->billingInterval = $interval;
             $payment->subscriptionRef = $subscriptionRef;
             $payment->chargeRef = $facts->chargeRef ?? $payment->chargeRef;

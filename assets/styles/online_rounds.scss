@@ -645,52 +645,116 @@ $online-on-air: #d6293e;
     background-color: shade-color($danger, 25%);
 }
 
-// The console's panel: red-edged while the hall hears the moderator
-.online-console {
-    transition: box-shadow 0.15s ease-in-out;
+// ---------------------------------------------------------------- the one live sign (venue-parts.md §3 "As built: one live sign")
+// The Stage page and the control room say it alike: a mark, a word, what it means, and beside it the one button it asks for.
+// The row keeps the button's height without one, so nothing under it moves when it comes or goes.
 
-    &.is-on-air {
-        box-shadow: 0 0 0 3px $online-on-air, 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075) !important;
-    }
-}
-
-.online-talk {
+.live-sign-block {
     padding-top: 0.75rem;
     border-top: 1px solid var(--#{$prefix}border-color, #dee2e6);
 }
 
-// Held, never clicked: no text selection, no scrolling or long-press menu on a touch screen
-.online-talk-hold {
-    min-width: 10rem;
-    user-select: none;
-    -webkit-user-select: none;
-    touch-action: none;
-    -webkit-touch-callout: none;
+.live-sign {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    min-height: 3rem;
+    margin-bottom: 0.25rem;
+}
 
-    &.is-held {
-        transform: scale(0.97);
-        box-shadow: inset 0 0.2rem 0.4rem rgba(0, 0, 0, 0.3);
+.live-sign__say {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.5rem;
+    margin: 0;
+
+    strong {
+        font-size: 1.125rem;
     }
 }
 
-.online-talk-on-air {
-    display: inline-flex;
+.live-sign__do {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.375rem;
-    padding: 0.375rem 0.75rem;
-    border-radius: 2rem;
-    background: $online-on-air;
-    color: #fff;
-    font-weight: 600;
+    gap: 0.25rem 0.5rem;
 }
 
-.online-talk-dot {
-    display: inline-block;
-    width: 0.625rem;
-    height: 0.625rem;
-    border-radius: 50%;
-    background: #fff;
+.live-sign__other {
+    padding-right: 0.5rem;
+    padding-left: 0.5rem;
+}
+
+.live-sign__key,
+.live-sign__link {
+    font-size: 0.875rem;
+}
+
+.live-sign__key[hidden],
+.live-sign .btn[hidden] {
+    display: none;
+}
+
+// Not live: an empty ring. Live: the red dot. Muted and no connection: their crossed signs
+.live-sign__mark {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+
+    i {
+        display: none;
+        font-size: 1.125rem;
+        line-height: 1;
+    }
+
+    &::before {
+        width: 0.75rem;
+        height: 0.75rem;
+        border: 2px solid currentcolor;
+        border-radius: 50%;
+        opacity: 0.6;
+        content: "";
+    }
+}
+
+.live-sign[data-sign="live"] .live-sign__mark::before {
+    border-color: $online-on-air;
+    background: $online-on-air;
+    opacity: 1;
     animation: online-on-air-pulse 1.2s ease-in-out infinite;
+}
+
+.live-sign[data-sign="muted"] .live-sign__mark::before,
+.live-sign[data-sign="lost"] .live-sign__mark::before,
+.live-sign[data-sign="unknown"] .live-sign__mark::before {
+    display: none;
+}
+
+.live-sign[data-sign="muted"] .bi-mic-mute-fill,
+.live-sign[data-sign="lost"] .bi-wifi-off {
+    display: inline;
+}
+
+.live-sign-hearing {
+    max-width: 48rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.875rem;
+
+    summary {
+        display: list-item;
+        width: fit-content;
+        padding: 0.25rem 0;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    p {
+        overflow-wrap: anywhere;
+    }
 }
 
 .online-talk-others {
@@ -1045,13 +1109,12 @@ $online-on-air: #d6293e;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .online-talk-dot,
+    .live-sign[data-sign="live"] .live-sign__mark::before,
     .online-studio-live-badge.is-live::before {
         animation: none;
     }
 
-    .online-tile-video,
-    .online-console {
+    .online-tile-video {
         transition: none;
     }
 }
@@ -2179,9 +2242,33 @@ $online-danger: #b92740;
 }
 
 .online-stage-self {
+    aspect-ratio: 16 / 9;
+}
+
+.online-stage-self-box {
+    position: relative;
     max-width: 16rem;
     border-radius: 0.5rem;
-    aspect-ratio: 16 / 9;
+    overflow: hidden;
+}
+
+// The connection is gone, or the phone took the camera: the picture is the host's alone
+.online-stage-self-gone {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0.75rem;
+    background: rgba(0, 0, 0, 0.7);
+    color: $white;
+    font-weight: 600;
+    text-align: center;
+
+    .is-gone > & {
+        display: flex;
+    }
 }
 
 // ---------------------------------------------------------------- the host stays on air (venue-parts.md §3)
@@ -2212,8 +2299,7 @@ $online-danger: #b92740;
 
 .online-stage-bar[hidden],
 .online-stage-bar__button[hidden],
-.online-stage-bar__quality[hidden],
-.online-stage-left[hidden] {
+.online-stage-bar__quality[hidden] {
     display: none;
 }
 
@@ -2468,6 +2554,34 @@ $online-danger: #b92740;
     }
 }
 
+// "Still live?" - above the bar, nothing on the page moves for it
+.online-stage-bar__still {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem 1rem;
+    padding: 0.625rem 0.875rem;
+    border-radius: 1rem;
+    background: #1b2130;
+    color: $white;
+    box-shadow: 0 4px 14px rgba(27, 33, 48, 0.25);
+    pointer-events: auto;
+
+    &[hidden] {
+        display: none;
+    }
+
+    .btn-link {
+        color: $white;
+    }
+}
+
+.online-stage-bar__still-do {
+    display: inline-flex;
+    gap: 0.5rem;
+}
+
 .online-stage-bar__hint {
     background: $white;
     color: $body-color;
@@ -2598,14 +2712,6 @@ body:has(.online-stage-bar:not([hidden])) {
 
 .online-stage-echo[hidden] {
     display: none;
-}
-
-.online-stage-left {
-    margin: 0.75rem 0;
-    padding: 1rem;
-    border-radius: 0.75rem;
-    background: $white;
-    box-shadow: 0 1px 2px rgba(43, 52, 69, 0.06), 0 4px 14px rgba(43, 52, 69, 0.08);
 }
 
 // The page's own question before going off air (never confirm())

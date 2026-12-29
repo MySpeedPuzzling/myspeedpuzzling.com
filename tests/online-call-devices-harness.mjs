@@ -997,48 +997,6 @@ const scenarios = {
         assert.deepEqual(away.used, []);
         away.ui.stop();
     },
-
-    async 'the control room\'s hints: "Hold Space to talk" once a page, Meet\'s "You\'re muted" whenever it applies'() {
-        const audio = fakeAudio();
-        const timers = manualTimers();
-        let now = 0;
-        const state = { kind: 'hold' };
-        const { ui, hint } = barWith({
-            meter: new MicMeter({ AudioContext: audio.AudioContext, timers, onLevel: (level) => ui.level(level) }),
-            muted: () => true,
-            hintable: () => state.kind,
-            now: () => now,
-        });
-        const talk = (from, ms) => {
-            audio.level = 0.6;
-
-            for (now = from; now <= from + ms; now += 100) {
-                timers.tick();
-            }
-        };
-        const quiet = (from, ms) => {
-            audio.level = 0;
-
-            for (now = from; now <= from + ms; now += 100) {
-                timers.tick();
-            }
-        };
-
-        talk(0, SPEECH_FOR_MS);
-        assert.equal(hint.hidden, false);
-        assert.equal(hint.textContent, 'Hold Space to talk');
-        quiet(2000, HINT_QUIET_MS + 200);
-        assert.equal(hint.hidden, true);
-
-        talk(10000, 3 * SPEECH_FOR_MS);
-        assert.equal(hint.hidden, true, 'said once a page');
-
-        state.kind = 'muted';
-        talk(20000, SPEECH_FOR_MS + 100);
-        assert.equal(hint.hidden, false);
-        assert.equal(hint.textContent, "You're muted - press ⌘D to talk");
-        ui.stop();
-    },
 };
 
 /** The bar's parts in jsdom, a fake window with the speaker or without */

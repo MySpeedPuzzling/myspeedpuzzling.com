@@ -8,8 +8,7 @@
  * - a device unplugged (`devicechange`, or its track ended on a page in front): the call moves to the system's default
  *   and says so for a moment ("Microphone unplugged - using MacBook Pro Microphone");
  * - a live level on the Mic button while the microphone is open (mic_meter.js), and "You're muted - press ⌘D" above the
- *   bar when the host talks into a muted microphone for about 1.5 s (`hintable()`; the control room's push-to-talk asks
- *   for "Hold Space to talk" instead - `'hold'`, once a page);
+ *   bar when the host talks into a muted microphone for about 1.5 s (`hintable()`);
  * - a pick while a switch is under way: "One moment…", then that pick; a failed one says what is on now;
  * - the page hidden: the meter lets go; in front again: what was unplugged meanwhile moves now;
  * - the speaker: every `<audio>` / `<video>` under `root` plays on the chosen one, new ones too (watched only while one
@@ -41,13 +40,13 @@ export class CallDevicesUi {
      * @param {function('camera'|'microphone'): (MediaStreamTrack|null)} options.track   the call's live track
      * @param {function(string, string, {exact: boolean}): Promise<{ok: boolean, error?: string|null}>} options.use
      * @param {function(): boolean} options.muted             nobody hears this microphone now (the level shows nothing)
-     * @param {function(): (boolean|'muted'|'hold')} options.hintable   the host muted themselves where they would be
-     *                                                        heard otherwise (true / 'muted': "You're muted"), 'hold':
-     *                                                        push-to-talk's "Hold Space to talk", false: none
+     * @param {function(): boolean} options.hintable          the host muted themselves where they would be heard
+     *                                                        otherwise: talking earns "You're muted"
+     * @param {function(number): void} options.onLevel        every level really measured (live_sign.js OwnVoice)
      * @param {function(): string} options.keyLabel           "⌘D" / "Ctrl+D"
      * @param {boolean} options.phone                         a phone: no key to press, unnamed cameras = front / back
      */
-    constructor({ bar, chevrons, micIcon = null, hint = null, notice = null, root, track, use, muted, hintable = muted, keyLabel, phone = false, speaker = true, media = globalThis.navigator?.mediaDevices ?? null, storage = null, win = globalThis.window ?? globalThis, meter = null, now = () => Date.now() }) {
+    constructor({ bar, chevrons, micIcon = null, hint = null, notice = null, root, track, use, muted, hintable = muted, keyLabel, phone = false, speaker = true, onLevel = () => {}, media = globalThis.navigator?.mediaDevices ?? null, storage = null, win = globalThis.window ?? globalThis, meter = null, now = () => Date.now() }) {
         this.bar = bar;
         this.chevrons = chevrons;
         this.micIcon = micIcon;
@@ -59,6 +58,7 @@ export class CallDevicesUi {
         this.muted = muted;
         this.hintable = hintable;
         this.keyLabel = keyLabel;
+        this.onLevel = onLevel;
         // One switch per kind at a time (kind → its promise) - a pick and an unplug never open two devices, and who
         // comes second waits for the first one's answer
         this.switching = new Map();
@@ -74,16 +74,13 @@ export class CallDevicesUi {
         this.noticeTimer = null;
         this.offs = [];
         this.speech = new MutedSpeech();
-        // The hint on show now ('muted' / 'hold'), and whether "Hold Space to talk" was said already (once a page)
-        this.hintShown = null;
-        this.holdHintSaid = false;
         // A pick while a switch of its kind is under way: "One moment…", then this one (the last pick wins)
         this.waiting = new Map();
         this.observer = null;
         // `speaker`: the page plays voices through elements under `root` (the control room plays none)
         this.speakerOn = speaker && speakerChoosable(win);
         this.speakerId = this.speakerOn ? storedDevices(storage).speaker : null;
-        this.meter = meter ?? new MicMeter({ onLevel: (level) => this.level(level) });
+        this.meter = meter ?? new MicMeter({ onLevel: (level, measured) => this.level(level, measured) });
         // What a screen reader hears: one region kept on the page, its text changed (a region shown only together
         // with its text is often not read at all); the hint and the notice above the bar are for the eyes
         this.live = win.document?.createElement?.('span') ?? null;
@@ -176,7 +173,7 @@ export class CallDevicesUi {
         const hidden = this.win.document?.visibilityState === 'hidden';
         this.meter.follow(microphone !== null && microphone.readyState !== 'ended' && !hidden ? microphone : null);
 
-        if (this.hintKind() === false) {
+        if (!this.hints()) {
             this.showHint(this.speech.feed(0, false, this.now()));
         }
 
@@ -189,44 +186,28 @@ export class CallDevicesUi {
         }
     }
 
-    /**
-     * The hint talking into this microphone earns now: `hintable()` says 'muted' (true) / 'hold' / false; "Hold Space
-     * to talk" is said once a page (the control room's push-to-talk), never again after it went
-     */
-    hintKind() {
-        if (this.bar.hidden) {
-            return false;
-        }
-
-        const kind = this.hintable();
-
-        if (kind === 'hold') {
-            return this.holdHintSaid && this.hintShown !== 'hold' ? false : 'hold';
-        }
-
-        return kind ? 'muted' : false;
+    /** Talking into this microphone earns the hint now */
+    hints() {
+        return !this.bar.hidden && Boolean(this.hintable());
     }
 
-    level(level) {
+    level(level, measured = false) {
+        if (measured) {
+            this.onLevel(level);
+        }
+
         this.micIcon?.style?.setProperty?.(LEVEL_PROPERTY, this.muted() ? '0' : level.toFixed(2));
-        const kind = this.hintKind();
-        this.showHint(this.speech.feed(level, kind !== false, this.now()), kind);
+        this.showHint(this.speech.feed(level, this.hints(), this.now()));
     }
 
-    showHint(change, kind = null) {
+    showHint(change) {
         if (change === null || !this.hint) {
             return;
         }
 
         if (change === 'show') {
-            this.hintShown = kind;
-            this.holdHintSaid ||= kind === 'hold';
-            this.hint.textContent = kind === 'hold'
-                ? this.t('hold_space')
-                : this.phone ? this.t('muted_tap') : this.t('muted_key', { '%key%': this.keyLabel() });
+            this.hint.textContent = this.phone ? this.t('muted_tap') : this.t('muted_key', { '%key%': this.keyLabel() });
             this.announce(this.hint.textContent);
-        } else {
-            this.hintShown = null;
         }
 
         this.hint.hidden = change !== 'show';

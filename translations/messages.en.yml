@@ -4064,7 +4064,7 @@ privacy_policy:
             [[timelapse]]<li><strong>Solving offline</strong>, if the organiser allows it in a round: you solve the puzzle before the round, or in the days after it, with the clock and the camera of the competition page. The camera takes a picture of the closed box with a code next to it, one every few seconds while you solve, and one of the finish; from the pictures of the solve we make a time-lapse video, which you can download. The page asks for your consent before every try, and without it you cannot solve offline. Until the round is over and the organisers accept the solve, only you, the organisers and the MySpeedPuzzling team can see your solve, and until the end of the round your camera stays off in the event's lounge and studio. When the organisers accept the solve, it becomes an official result, marked “Solved offline” wherever that result is shown, so others can see that you did not take part live. Because the pictures check a result of a round that is still to come, the days we keep them count from the end of that round (see the table below); if the round never takes place, they count from its planned end, and the pictures of the solve stay for 30 days. If you solve the puzzle after the round, the days count from when you send the recording, or from the end of your time if you do not send it. A name you type at the organiser's private address is deleted after 12 months. The note you send with the recording and the organiser's answer to it are stored until you delete your account.</li>[[/timelapse]]
             <li><strong>Your result and its photo on your profile</strong>: if you take part signed in with your account, your result is added to your profile by itself once it is official. You can turn this off for yourself on the competition page, and one switch covers the result and its photo. While the organiser still keeps the puzzle secret, the result waits on your profile hidden: nobody else sees the time, the photo or the puzzle, and it appears by itself when the puzzle is revealed. A pair or a team gets one shared result. It is added through the account of one of its players, together with the others, and only that player decides about the photo. The photo is the sharpest full photo the camera takes in the first seconds after you finish. You see it after you finish and can remove it. Others see it only if you show it to them, as with every photo of your results (section 23): if “Show to others” is already on for your new photos, everyone who can see the result sees the photo; if not, only you and the others in the result see it there until you turn the switch on – it is next to the photo right after you finish. You can turn it off again or remove the photo at any time; the photos kept as evidence of your time stay until their time limit ends. If you take part as a guest, nothing is added to a profile.</li>
             <li><strong>Finish detection</strong>, if the organiser turns it on, recognises raised hands in the phone itself: the analysis runs only on the phone, and only the moment it recognised is sent to us, with the photos above. It recognises a pose, not who you are. Our own server can also check the finish photos for missing pieces; the result only advises the people who review the round.</li>
-            <li><strong>Data about the round:</strong> when your phone was ready, the taps and other moments it reports with their exact time (also when the page was in the background or lost the camera or the connection), the quality of the connection and of the clock synchronisation, an identifier the page creates for your device, your browser identification, screen size and camera settings, and what you report when the time is up (pieces left or placed). This data is kept with your entry in the competition.</li>
+            <li><strong>Data about the round:</strong> when your phone was ready, the taps and other moments it reports with their exact time (also when the page was in the background or lost the camera or the connection), the quality of the connection and of the clock synchronisation, an identifier the page creates for your device, your browser identification, screen size and camera settings, and what you report when the time is up (pieces left or placed). This data is kept with your entry in the competition. While the event runs, the organisers also see whether your page plays the hosts' voices. We do not keep this with your entry.</li>
             <li><strong>Live video</strong>, if the organiser turns it on: from the moment you tap “I'm ready”, your puzzle camera is sent live into the event's video room, where the organisers watch it in the control room. <strong>Everybody who takes part in the event that day is in the same video room, also people from its other rounds.</strong> Our pages show them your puzzle camera only where the organiser allows it, but the video service cannot technically stop a participant from receiving it – so count on all of them being able to see it. The host's voice reaches all participants. The host can invite you to the <strong>studio</strong>, where you talk with your camera and microphone in front of the public; you appear there only if you tap Join, and you can leave at any time. The others see you under the name you are entered with in the event, as in the official results, with your country and profile picture; a tap on your name also shows them your rating and level. With a private profile they see nothing from your profile, only that name and the country the organisers entered. If you make your profile private while you are connected, the others see the change within about a minute, without you joining again; the same goes for the lounge. The names come from our own servers; the live video runs through Cloudflare (section 13). <strong>We do not give your name to Cloudflare.</strong> It gets a random number for you, the picture and the sound while the call lasts, and, as with every connection, your IP address. The video page also sends it statistics about the call: the quality of the connection, and information about your device and browser. The names of your cameras, microphones and speakers are not sent to Cloudflare. We delete the record of your number at Cloudflare from seven days after the end of the event on, as soon as nobody is in the video room any more. Cloudflare keeps data about past calls with that number, such as the times you joined and left: we cannot delete that data, and Cloudflare does not say how long it keeps it. For statistics about calls it states 6 months. If you watch the studio on the event's watch page, your browser connects to Cloudflare too. Cloudflare then gets your IP address and statistics about the call, with a random number made for that visit. We do not store that number, so we cannot connect it to you, and we do not delete it at Cloudflare. We do not record the live video and do not have Cloudflare record it; as in any video call, though, another participant could record their own screen.</li>
             <li><strong>Lounge</strong>, where the participants of an online event can meet while they are not solving: you can join it and turn your camera and microphone on – only if you want to. The others in the lounge then see and hear you; as with the puzzle camera, count on everybody in the event's video room being able to. The lounge has a written chat, seen by the people in the lounge and the organisers. The hosts can mute anybody, turn a camera off and remove a person from the lounge. If an organiser takes somebody out for the rest of the event, we keep with the event who it was, which organiser did it and when; if it was about your account, the record is deleted with your account. No video or sound of the lounge is recorded – it runs live through Cloudflare like the rest of the live video. The chat is stored on our own servers, not at Cloudflare. With a private profile, the others see only the name you are entered with here too, in the lounge and in its chat.</li>
             <li><strong>Messages:</strong> the organisers can write to everybody in the event or to you alone, and you can write to the organisers, also while you solve. What you write to them is seen only by the organisers and the MySpeedPuzzling team, with the moment you sent it. In the lounge's chat you can delete your own message during the event and report somebody else's. The organisers deal with reports; a reported message can also go to MySpeedPuzzling's administrators, who keep a copy of its text with the records of moderation (section 18). We store the messages on our own servers and delete them 30 days after they were written; the text of a message you delete yourself is kept until then too, so that a report about it can still be dealt with. If you delete your account, we delete the messages you wrote at once. The organisers' log of what they did in the lounge, for example whom they muted or removed, and the record of who had a camera on there are also deleted after 30 days.</li>
@@ -12754,6 +12754,7 @@ online_rounds:
             expired: "The page was open too long. Try again."
             no_time: "This message has no time to use - open the results desk instead."
             replied: "Sent to this person only."
+        send_help_count: "Goes to 1 person, with a sound. It stays until they tap OK. No names.|Goes to all %count%, with a sound. It stays until they tap OK. No names."
     start_timer: "Start timer"
     # Online timing for all dates of a series (docs/features/online-competitions/venue-parts.md "As built: season")
     season:
@@ -13505,20 +13506,7 @@ online_rounds:
             page: "Page %page% of %pages%"
             range: "%from%-%to% of %total%"
         talk:
-            title: "Talk to the participants"
-            enable: "Turn on the microphone"
-            starting: "Turning on the microphone…"
-            hold: "Hold to talk"
-            latch: "Keep talking"
-            latch_on: "Stop talking"
-            on_air: "On air - the participants hear you"
-            help: "Hold the button or Space while you speak. The phones' beeps keep the time - a voice countdown arrives late."
             others: "Talking to the participants: %name%"
-            error:
-                mic_denied: "The browser did not allow the microphone. Allow it next to the address bar, then try again."
-                mic_missing: "No microphone was found."
-                mic_failed: "The microphone could not be turned on - try again."
-                not_connected: "The video is not connected yet - try again in a moment."
         # "Bring to the stage" on a camera tile of the control room (design/stage-and-broadcast.md §10 A3)
         stage:
             bring: "Bring to the stage"
@@ -13527,7 +13515,7 @@ online_rounds:
             working: "One moment…"
             asked: "Asked to the stage - %time% left to answer"
             on_stage: "On the stage"
-            on_stage_hidden: "On the stage - nobody sees it now (hosts off air or a break)"
+            on_stage_hidden: "On the stage - nobody sees it now"
             full: "The stage is full - thank somebody first."
             no_camera: "Camera not set up"
             error:
@@ -13538,6 +13526,7 @@ online_rounds:
             link_live: "Live"
             link_on_stage: "On the stage: %count%"
             link_asked: "Asked: %count%"
+            asked_late: "Has not answered yet - %time% left"
         studio:
             invite: "Invite to the studio"
             invite_again: "Invite again"
@@ -13571,6 +13560,18 @@ online_rounds:
                 forbidden: "You can no longer manage this round."
                 offline: "No connection - try again once you are online."
                 failed: "That did not work - try again."
+        live:
+            help: "Everybody hears you. Opens the Stage in a new tab."
+            help_app: "Everybody hears you. Opens the Stage."
+            help_muted: "Takes you to the Stage. Press Space there and talk."
+            to_stage: "To the Stage"
+            open_here: "Open the Stage here"
+            away: "Your Stage page is loading again"
+            elsewhere: "On another device or in another browser"
+            other_tab: "The Stage is open in another tab. Go to that tab."
+            silenced: "1 turned the sound off|%count% turned the sound off"
+            waiting_names: "Their page waits for a tap: %names%"
+            silenced_names: "Turned the sound off: %names%"
     studio:
         title: "Public broadcast"
         intro: "Talk with the finishers on air - everybody watching the round live sees and hears this broadcast. Invite finishers to the studio from the control room: they appear here once they join."
@@ -26585,7 +26586,6 @@ online_stage:
     video_unavailable: "Live video is not available here, so the stage shows slides, results and breaks only."
     preview: "What everybody sees"
     preview_empty: "The stage is empty. The pages show it once a host or a guest is on it."
-    preview_off_air: "Off air - nobody hears the hosts. Slides, results and breaks still show."
     preview_muted: "Muted"
     results_own_round: "Each phone shows the results of its own round."
     clock:
@@ -26604,9 +26604,6 @@ online_stage:
         of_round: "%round% - %line%"
     fallback: "The speaker's camera is gone - another host's camera shows."
     held: "Held back until the day's first round has started."
-    on_air_badge: "Hosts on air"
-    people_on_air_badge: "On air"
-    off_air_badge: "Hosts off air"
     tabs:
         label: "Stage and public broadcast"
         stage: "Stage"
@@ -26624,21 +26621,15 @@ online_stage:
         results: "Show the results"
     controls:
         label: "Stage controls"
-        go_live: "Put hosts on air"
-        off_air: "Take hosts off air"
         back: "Back"
         next: "Next"
         slide_off: "Back to the call"
     me:
-        start: "Join the stage"
-        public_line: "Everyone on the stage and in the Lounge sees and hears you once you join."
-        join_co_host: "Join as co-host"
-        join_hosts: "Join the hosts"
+        start: "Go live"
+        public_line: "Everyone on the stage and in the Lounge sees and hears you once you are live."
         co_host_line: "Another host is on the stage - you join them there, side by side."
         echo_hint: "Use headphones to avoid echo."
         echo_hint_dismiss: "Got it"
-        join: "Join the stage"
-        leave: "Leave the stage"
         mute: "Mute"
         unmute: "Unmute"
         camera_off: "Camera off"
@@ -26649,17 +26640,18 @@ online_stage:
         share_needs_computer: "Sharing a screen needs a computer. Use slides, or ask another host to share."
         screen_taken: "Another host is sharing a screen."
         share_instead: "Share mine instead"
-        back_on_air: "Go back on air"
+        back_on_air: "Go live again"
         back_on_air_muted: "Your microphone comes back muted - unmute it when you are ready."
         back_on_air_as_it_was: "Your camera and microphone come back as you had them."
         camera_is_off: "Your camera is off - everybody sees your initials."
-        left_stage: "You left the stage. The competition goes on."
-        rejoin: "Rejoin"
+        left_stage: "The competition goes on."
+        without_camera: "Without camera"
+        with_camera: "With camera"
+        camera_stays_off: "Your camera stays off. Everybody sees your initials."
     bar:
         label: "Your camera and microphone"
         hide: "Hide me"
         show: "Show me"
-        leave: "Leave"
         tip_mute: "Mute - nobody hears you"
         tip_unmute: "Unmute - everybody hears you"
         tip_camera_off: "Turn the camera off - everybody sees your camera off"
@@ -26668,12 +26660,12 @@ online_stage:
         tip_stop_share: "Stop sharing your screen"
         tip_hide: "Hide just you - everybody stops seeing and hearing you, the competition keeps running"
         tip_show: "Back on the stage with the same camera and microphone"
-        tip_join: "Join the stage - everybody sees and hears you"
-        tip_leave: "Leave the stage - your video ends now, the competition keeps running"
-        tip_hang_up: "Hang up - your call ends now, the competition keeps running"
+        tip_join: "Go live - everybody sees and hears you"
         quality_good: "Good connection"
         quality_poor: "Weak connection - you may freeze for others. Close other tabs or move closer to the Wi-Fi."
         quality_lost: "Reconnecting…"
+        stop: "Stop live"
+        tip_stop: "Stop live - your video ends now, the competition keeps running"
     devices:
         choose_camera: "Choose a camera"
         choose_microphone: "Choose a microphone and speaker"
@@ -26698,16 +26690,13 @@ online_stage:
         camera_lost: "No camera - tap the camera to try again"
         microphone_lost: "No microphone - choose one with the arrow next to the microphone"
         one_moment: "One moment…"
-        hold_space: "Hold Space to talk"
     guard:
-        title: "You're on air."
-        body: "Leaving this page takes you off air."
+        title: "You are live."
+        body: "If you leave this page, nobody sees or hears you any more."
         stay: "Stay"
         leave: "Leave"
-        leave_title: "Leave?"
-        leave_body: "You'll go off air."
-        call_title: "Your call is open."
-        call_body: "Leaving this page closes your call."
+        leave_title: "Stop live?"
+        leave_body: "Nobody sees or hears you after that. The competition goes on."
     lounge:
         title: "Listen to the Lounge"
         tap: "Tap to hear"
@@ -26751,6 +26740,8 @@ online_stage:
         share_failed: "The screen could not be shared. Try again."
         not_connected: "The video is not connected yet - wait a moment."
         failed: "That did not work. Try again."
+        camera_denied_ios: "The microphone or camera is not allowed. Open Settings, MySpeedPuzzling, Microphone."
+        camera_denied_android: "The microphone or camera is not allowed. Open Settings, Apps, MySpeedPuzzling, Permissions."
     refusal:
         outdated: "Another host changed the stage just now - this is how it looks. Try again."
         not_before_start: "This slide is held back until the day's first round has started."
@@ -26831,6 +26822,25 @@ online_stage:
             stage_full: "The stage is full - thank somebody first."
             already_invited: "They are already asked or on the stage."
             other: "That did not work. Try again."
+        late: "Has not answered yet"
+    live:
+        label: "Are you live"
+        not_live: "Not live"
+        live: "Live"
+        muted: "Live, but muted"
+        lost: "No connection"
+        nobody_hears: "Nobody hears you"
+        nobody_sees: "Nobody sees you now"
+        say_something: "Say something"
+        nothing_heard: "We hear nothing. Choose another microphone with the arrow next to Mute."
+        while_you_hold: "Everybody hears you while you hold Space"
+        may_not_hear: "1 may not hear you|%count% may not hear you"
+        why_not_heard: "Their page waits for a tap before it plays your voice."
+        write_to_everybody: "Write to everybody"
+        hold_space: "or hold Space to talk"
+        still_title: "Still live?"
+        still_body: "Nobody has talked for a minute."
+        stay: "Stay live"
 
 # Solving a round in advance (docs/features/online-competitions/venue-parts.md §7)
 online_advance:

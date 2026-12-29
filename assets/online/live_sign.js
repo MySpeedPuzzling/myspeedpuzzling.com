@@ -31,17 +31,19 @@ const MEASURED_EVERY_MS = 500;
  * @param {boolean} facts.hidden      "Hide me"
  * @param {boolean} facts.away        the phone took the camera of a hidden page: nothing is sent
  * @param {boolean} facts.connected   the page is in the video
+ * @param {boolean} facts.wasConnected  it was before: the connection is lost, not still being made
  * @param {boolean} facts.microphone  a microphone is published
  * @param {boolean} facts.muted       the host muted themselves
  * @returns {'off'|'lost'|'muted'|'live'}
  */
-export function stageSign({ started, listed, hidden, away, connected, microphone, muted }) {
+export function stageSign({ started, listed, hidden, away, connected, wasConnected = true, microphone, muted }) {
     if (!started || !listed || hidden || away) {
         return 'off';
     }
 
     if (!connected) {
-        return 'lost';
+        // Still connecting for the first time: nobody hears the host yet
+        return wasConnected ? 'lost' : 'off';
     }
 
     return muted || !microphone ? 'muted' : 'live';
@@ -122,9 +124,11 @@ export class OwnVoice {
         this.silentMs = 0;
     }
 
-    /** @returns {'heard'|'waiting'|'nothing'} */
+    /** @returns {'heard'|'waiting'|'nothing'} - nobody measures now: nothing is claimed ('heard') */
     state() {
-        return this.heard ? 'heard' : this.silentMs >= NOTHING_HEARD_MS ? 'nothing' : 'waiting';
+        const measured = this.at !== null && this.now() - this.at <= 2 * MEASURED_EVERY_MS;
+
+        return this.heard || !measured ? 'heard' : this.silentMs >= NOTHING_HEARD_MS ? 'nothing' : 'waiting';
     }
 
     /** "Still live? Nobody has talked for a minute." */

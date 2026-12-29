@@ -6,6 +6,7 @@
 // tests/OnlineConsoleScriptTest.php asserts every one is "ok".
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
     dimensionsFor,
     FRESH_TILE_MS,
@@ -27,8 +28,7 @@ import {
     tileVideoState,
 } from '../assets/online/console_grid.js';
 import { STUDIO_HINT_MS, StageReader, stageRefusal, StudioInvites } from '../assets/online/console_room.js';
-import { ConsoleVideo, OTHERS_SPOKE_MS } from '../assets/online/console_video.js';
-import { formatOnAir, INITIAL_TALK, isOnAir, spaceTalks, talkReducer } from '../assets/online/console_talk.js';
+import { ConsoleVideo } from '../assets/online/console_video.js';
 import {
     formatRemaining,
     hasOpenInvite,
@@ -50,7 +50,7 @@ import {
     stageSnapshot,
     stageTileView,
 } from '../assets/online/console_invites.js';
-import { audienceOf, guestLine, inviteOfGuest, stageOf, studioSections } from '../assets/online/console_studio.js';
+import { audienceOf, formatOnAir, guestLine, inviteOfGuest, stageOf, studioSections } from '../assets/online/console_studio.js';
 import { isUnreachable, UNREACHABLE_AFTER } from '../assets/online/video_reach.js';
 
 const NOW = 1_800_000_000_000;
@@ -73,10 +73,6 @@ function invite(overrides = {}) {
         onAirToMs: null,
         ...overrides,
     };
-}
-
-function run(state, ...events) {
-    return events.reduce((current, event) => talkReducer(current, event), state);
 }
 
 const scenarios = {
@@ -337,93 +333,7 @@ const scenarios = {
         assert.equal(stepSpotlight(ids, 'gone', 1), null);
     },
 
-    async 'push-to-talk: the microphone off until asked for, on air only while held'() {
-        assert.deepEqual(INITIAL_TALK, { mic: 'off', holders: [], latched: false, error: null });
-        assert.equal(isOnAir(INITIAL_TALK), false);
-
-        // Nothing holds before the microphone is ready
-        assert.equal(talkReducer(INITIAL_TALK, { type: 'press', source: 'space' }), INITIAL_TALK);
-        assert.equal(talkReducer(INITIAL_TALK, { type: 'latch' }), INITIAL_TALK);
-
-        const starting = talkReducer(INITIAL_TALK, { type: 'enable' });
-        assert.equal(starting.mic, 'starting');
-        assert.equal(talkReducer(starting, { type: 'press', source: 'space' }), starting, 'not yet');
-
-        const ready = talkReducer(starting, { type: 'enabled' });
-        assert.equal(ready.mic, 'ready');
-        assert.equal(isOnAir(ready), false, 'published muted');
-
-        const held = talkReducer(ready, { type: 'press', source: 'space' });
-        assert.equal(isOnAir(held), true);
-        assert.equal(talkReducer(held, { type: 'press', source: 'space' }), held, 'a repeated key-down');
-        assert.equal(isOnAir(talkReducer(held, { type: 'release', source: 'space' })), false);
-        assert.equal(talkReducer(ready, { type: 'release', source: 'space' }), ready, 'a key-up without its key-down');
-    },
-
-    async 'push-to-talk: two holders - the last release ends it; losing focus lets go of all'() {
-        const ready = run(INITIAL_TALK, { type: 'enable' }, { type: 'enabled' });
-        const both = run(ready, { type: 'press', source: 'space' }, { type: 'press', source: 'pointer' });
-
-        assert.deepEqual(both.holders, ['space', 'pointer']);
-        assert.equal(isOnAir(talkReducer(both, { type: 'release', source: 'space' })), true, 'the button still holds');
-        assert.equal(isOnAir(run(both, { type: 'release', source: 'space' }, { type: 'release', source: 'pointer' })), false);
-        assert.equal(isOnAir(talkReducer(both, { type: 'release_all' })), false, 'the window lost focus - no key-up comes');
-        assert.equal(talkReducer(ready, { type: 'release_all' }), ready);
-        assert.equal(talkReducer(ready, { type: 'press', source: '' }), ready);
-    },
-
-    async 'push-to-talk: the latch keeps talking until switched off - losing focus never ends it'() {
-        const ready = run(INITIAL_TALK, { type: 'enable' }, { type: 'enabled' });
-        const latched = talkReducer(ready, { type: 'latch' });
-
-        assert.equal(isOnAir(latched), true);
-        assert.equal(isOnAir(talkReducer(latched, { type: 'release_all' })), true);
-        // Holding and letting go meanwhile: still on air
-        assert.equal(isOnAir(run(latched, { type: 'press', source: 'pointer' }, { type: 'release', source: 'pointer' })), true);
-        assert.equal(isOnAir(talkReducer(latched, { type: 'latch' })), false);
-    },
-
-    async 'push-to-talk: a microphone that fails, and the connection going'() {
-        const failed = run(INITIAL_TALK, { type: 'enable' }, { type: 'failed', reason: 'mic_denied' });
-        assert.deepEqual(failed, { mic: 'error', holders: [], latched: false, error: 'mic_denied' });
-        assert.equal(run(INITIAL_TALK, { type: 'enable' }, { type: 'failed', reason: 'something odd' }).error, 'mic_failed');
-        // Asked again
-        assert.equal(talkReducer(failed, { type: 'enable' }).mic, 'starting');
-        assert.equal(talkReducer(failed, { type: 'enable' }).error, null);
-
-        const latched = run(INITIAL_TALK, { type: 'enable' }, { type: 'enabled' }, { type: 'latch' }, { type: 'press', source: 'space' });
-        const off = talkReducer(latched, { type: 'off' });
-        assert.deepEqual(off, { mic: 'off', holders: [], latched: false, error: null });
-        assert.equal(talkReducer(INITIAL_TALK, { type: 'off' }), INITIAL_TALK);
-        // Enabling twice does not start twice; unknown events change nothing
-        const starting = talkReducer(INITIAL_TALK, { type: 'enable' });
-        assert.equal(talkReducer(starting, { type: 'enable' }), starting);
-        assert.equal(talkReducer(starting, { type: 'whatever' }), starting);
-        assert.equal(talkReducer(INITIAL_TALK, { type: 'enabled' }), INITIAL_TALK, 'enabled without asking');
-    },
-
-    async 'push-to-talk: the Space key talks, unless it types into a field or has a modifier'() {
-        const space = (target, extra = {}) => ({ code: 'Space', key: ' ', target, ...extra });
-
-        assert.equal(spaceTalks(space({ tagName: 'BODY' })), true);
-        assert.equal(spaceTalks(space({ tagName: 'BUTTON' })), true);
-        assert.equal(spaceTalks(space({ tagName: 'DIV', isContentEditable: false })), true);
-        assert.equal(spaceTalks(space({ tagName: 'input', type: 'radio' })), true, 'the grid\'s filters');
-        assert.equal(spaceTalks(space({ tagName: 'INPUT', type: 'text' })), false);
-        assert.equal(spaceTalks(space({ tagName: 'INPUT', type: 'datetime-local' })), false, '"Start at"');
-        assert.equal(spaceTalks(space({ tagName: 'INPUT' })), false, 'an input without a type is a text input');
-        assert.equal(spaceTalks(space({ tagName: 'TEXTAREA' })), false);
-        assert.equal(spaceTalks(space({ tagName: 'SELECT' })), false);
-        assert.equal(spaceTalks(space({ tagName: 'DIV', isContentEditable: true })), false);
-        assert.equal(spaceTalks(space({ tagName: 'BODY' }, { ctrlKey: true })), false);
-        // An item of the bar's ▾ menu (call_devices_ui.js): Space picks it
-        assert.equal(spaceTalks(space({ tagName: 'BUTTON', closest: (selector) => (selector === '[role="menu"]' ? {} : null) })), false, 'a menu item');
-        assert.equal(spaceTalks(space({ tagName: 'BUTTON', closest: () => null })), true);
-        assert.equal(spaceTalks(space({ tagName: 'BODY' }, { metaKey: true })), false);
-        assert.equal(spaceTalks({ code: 'Enter', key: 'Enter', target: { tagName: 'BODY' } }), false);
-        assert.equal(spaceTalks({ key: ' ', target: null }), true, 'an old browser without `code`');
-        assert.equal(spaceTalks(), false);
-
+    async 'the studio: how long somebody is on air'() {
         assert.equal(formatOnAir(7_400), '0:07');
         assert.equal(formatOnAir(65_000), '1:05');
         assert.equal(formatOnAir(-5), '0:00');
@@ -716,28 +626,22 @@ const scenarios = {
         assert.equal(line({ connected: false, seen: true }, 600_000), null);
     },
 
-    async 'talking is on air whatever the stage does; "also talking" names other hosts, never this one\'s stage page'() {
+    async '"also talking" names other hosts, never this one\'s stage page'() {
         const ME = 'h:0a1b';
-        const part = () => ({ hidden: true, textContent: '', classList: { toggle() {} }, setAttribute() {} });
-        const root = part();
+        const part = () => ({ hidden: true, textContent: '' });
         const console_ = new ConsoleVideo({
-            element: { querySelector: () => root },
+            element: { querySelector: part },
             grid: null,
             config: {},
             t: (key, params = {}) => `${key}${params.name ? `:${params.name}` : ''}`,
             serverNow: () => NOW,
             render: () => {},
         });
-        globalThis.window ??= { setInterval: () => 1, clearInterval: () => {} };
-        console_.panel = { onAir: part(), onAirTime: part(), othersTalking: part() };
+        console_.panel = { othersTalking: part() };
         console_.connection = 'connected';
         console_.session = { identity: `${ME}call` };
-        const { onAir, othersTalking } = console_.panel;
+        const { othersTalking } = console_.panel;
         const host = (identity, name, isMuted = false) => ({ kind: 'moderator', identity, name, microphone: { isMuted } });
-
-        ['enable', 'enabled', 'latch'].forEach((type) => console_.dispatchTalk({ type }));
-        assert.equal(onAir.hidden, false);
-        assert.notEqual(console_.onAirSince, null);
 
         console_.roomChanged([host(ME, 'Me'), host('h:1b2c', 'Anna Host'), host('h:1b2ccall', 'Anna Host')]);
         assert.equal(othersTalking.textContent, 'video_talk_others:Anna Host', 'once, with two pages open');
@@ -745,174 +649,13 @@ const scenarios = {
         assert.equal(othersTalking.hidden, true, 'a muted host does not talk');
     },
 
-    async 'another microphone from the bar\'s ▾ keeps the call (replaceTrack), an unplug moves it, nothing to move to drops it'() {
-        const part = () => ({ hidden: true, textContent: '', classList: { toggle() {} }, setAttribute() {} });
-        const root = part();
-        const console_ = new ConsoleVideo({ element: { querySelector: () => root }, grid: null, config: {}, t: (key) => key, serverNow: () => NOW, render: () => {} });
-        globalThis.window ??= { setInterval: () => 1, clearInterval: () => {} };
-        console_.panel = { onAir: part(), onAirTime: part(), othersTalking: part(), talkError: part() };
-        console_.connection = 'connected';
-        const track = (deviceId) => {
-            const listeners = new Set();
-
-            return { kind: 'audio', deviceId, enabled: true, readyState: 'live', stops: 0, stop() { this.stops += 1; this.readyState = 'ended'; }, addEventListener: (type, listener) => type === 'ended' && listeners.add(listener), end() { this.readyState = 'ended'; listeners.forEach((listener) => listener()); } };
-        };
-        const asked = [];
-        Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { mediaDevices: { getUserMedia: async (constraints) => { asked.push(constraints); const opened = track(constraints.audio.deviceId?.exact ?? constraints.audio.deviceId?.ideal ?? 'default'); return { getAudioTracks: () => [opened] }; } } } });
-        const publication = { isMuted: true, mute: async () => {}, unmute: async () => {} };
-        const calls = [];
-        console_.session = {
-            identity: 'h:1call',
-            replaceTrack: async (oldTrack, newTrack) => { calls.push(['replace', oldTrack.deviceId, newTrack.deviceId]); return publication; },
-            unpublish: async (old) => { calls.push(['unpublish', old.deviceId]); },
-        };
-        ['enable', 'enabled'].forEach((type) => console_.dispatchTalk({ type }));
-        const first = track('default');
-        console_.mic = { track: first, publication };
-        console_.watchMicrophone(first);
-
-        assert.deepEqual(await console_.useMicrophone('mic-usb'), { ok: true });
-        assert.deepEqual(asked.at(-1).audio.deviceId, { exact: 'mic-usb' });
-        assert.deepEqual(calls, [['replace', 'default', 'mic-usb']], 'the same place in the room, never unpublished');
-        assert.equal(console_.mic.publication, publication);
-        assert.equal(console_.mic.track.enabled, false, 'not on air: the new track silent too');
-        assert.equal(first.stops, 1);
-        assert.equal(console_.talk.mic, 'ready');
-
-        // Unplugged: the bar moves the call (call_devices_ui.js recover()) - the call stays
-        const second = console_.mic.track;
-        console_.devices = { recover: async () => { await console_.useMicrophone('default', { exact: false }); return true; }, refresh() {}, stop() {} };
-        second.end();
-        await new Promise((resolve) => setImmediate(resolve));
-        await new Promise((resolve) => setImmediate(resolve));
-        assert.equal(console_.talk.mic, 'ready');
-        assert.notEqual(console_.mic.track, second);
-
-        // Unplugged behind another tab: kept (nobody hears an ended track) until the page is in front again, then moved
-        globalThis.document = { visibilityState: 'hidden' };
-        let recovered = 0;
-        console_.devices = { recover: async () => { recovered += 1; await console_.useMicrophone('default', { exact: false }); return true; }, refresh() {}, stop() {} };
-        const hiddenOne = console_.mic.track;
-        hiddenOne.end();
-        await new Promise((resolve) => setImmediate(resolve));
-        assert.equal(recovered, 0, 'never moved behind the host\'s back');
-        assert.equal(console_.mic.track, hiddenOne, 'the call kept');
-        assert.equal(console_.talk.mic, 'ready');
-        globalThis.document.visibilityState = 'visible';
-        await console_.microphoneEnded(hiddenOne);
-        assert.equal(recovered, 1, 'in front again: moved');
-        assert.notEqual(console_.mic.track, hiddenOne);
-        delete globalThis.document;
-
-        // Nothing to move to (or hidden): the call's microphone is gone, as before
-        console_.devices = { recover: async () => false, refresh() {}, stop() {} };
-        console_.mic.track.end();
-        await new Promise((resolve) => setImmediate(resolve));
-        assert.equal(console_.mic, null);
-        assert.equal(console_.talk.mic, 'error');
+    async 'the control room has no microphone: nothing of it asks the browser for one'() {
+        const source = readFileSync(new URL('../assets/online/console_video.js', import.meta.url), 'utf8');
+        for (const word of ['getUserMedia', 'publish(', 'HostPublisher', 'console_talk']) {
+            assert.ok(!source.includes(word), word);
+        }
     },
 
-    async 'the session refuses the swap: the new microphone published from nothing, silent; refused again = the call\'s microphone goes, said'() {
-        const part = () => ({ hidden: true, textContent: '', classList: { toggle() {} }, setAttribute() {} });
-        const root = part();
-        const console_ = new ConsoleVideo({ element: { querySelector: () => root }, grid: null, config: {}, t: (key) => key, serverNow: () => NOW, render: () => {} });
-        globalThis.window ??= { setInterval: () => 1, clearInterval: () => {} };
-        console_.panel = { onAir: part(), onAirTime: part(), othersTalking: part(), talkError: part() };
-        console_.connection = 'connected';
-        const track = (deviceId) => ({ kind: 'audio', deviceId, enabled: true, readyState: 'live', stops: 0, stop() { this.stops += 1; this.readyState = 'ended'; }, addEventListener() {} });
-        Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { mediaDevices: { getUserMedia: async (constraints) => ({ getAudioTracks: () => [track(constraints.audio.deviceId?.exact ?? 'default')] }) } } });
-        const calls = [];
-        const room = new Map();
-        let publishRefused = false;
-        const publicationOf = (published) => ({
-            isMuted: false,
-            async mute() { this.isMuted = true; calls.push(['mute', published.deviceId]); },
-            async unmute() { this.isMuted = false; published.enabled = true; calls.push(['unmute', published.deviceId]); },
-        });
-        console_.session = {
-            identity: 'h:1call',
-            // realtimekit_session.js: a failed turn-on forgets the old entry before it throws
-            replaceTrack: async (oldTrack, newTrack) => { calls.push(['replace', oldTrack.deviceId, newTrack.deviceId]); room.delete(oldTrack); throw new Error('turn on failed'); },
-            unpublish: async (gone) => { calls.push(['unpublish', gone.deviceId]); room.delete(gone); },
-            publish: async (published) => {
-                calls.push(['publish', published.deviceId, published.enabled]);
-
-                if (publishRefused) {
-                    throw new Error('refused');
-                }
-
-                const publication = publicationOf(published);
-                room.set(published, publication);
-
-                return publication;
-            },
-        };
-        ['enable', 'enabled'].forEach((type) => console_.dispatchTalk({ type }));
-        const first = track('default');
-        const firstPublication = { isMuted: true, mute: async () => {}, unmute: async () => {} };
-        room.set(first, firstPublication);
-        console_.mic = { track: first, publication: firstPublication };
-
-        assert.deepEqual(await console_.useMicrophone('mic-usb'), { ok: true });
-        assert.deepEqual(calls.slice(0, 4), [['replace', 'default', 'mic-usb'], ['unpublish', 'default'], ['publish', 'mic-usb', false], ['mute', 'mic-usb']], 'out, then in from nothing - silent from the first moment');
-        assert.equal(console_.mic.track.deviceId, 'mic-usb');
-        assert.equal(room.has(console_.mic.track), true, 'the host is in the room again');
-        assert.equal(first.stops, 1);
-        assert.equal(console_.talk.mic, 'ready');
-
-        // On air: heard through the new publication
-        console_.dispatchTalk({ type: 'latch' });
-        await new Promise((resolve) => setImmediate(resolve));
-        assert.equal(room.get(console_.mic.track).isMuted, false);
-
-        // Refused twice: nothing reaches the room - the call's microphone goes, as when its device ends
-        publishRefused = true;
-        const second = console_.mic.track;
-        assert.deepEqual(await console_.useMicrophone('mic-mac'), { ok: false, error: 'microphone_lost' });
-        assert.equal(console_.mic, null);
-        assert.equal(console_.talk.mic, 'error');
-        assert.equal(second.stops, 1, 'the one before stopped');
-        assert.equal([...room.keys()].some((left) => left.readyState === 'live'), false, 'no live microphone left in the room');
-    },
-
-    async 'the control room\'s hint: nothing at push-to-talk\'s rest, "Hold Space" only right after somebody spoke, Meet\'s after the host shut the latch'() {
-        const part = () => ({ hidden: true, textContent: '', classList: { toggle() {} }, setAttribute() {} });
-        const root = part();
-        const console_ = new ConsoleVideo({ element: { querySelector: () => root }, grid: null, config: {}, t: (key) => key, serverNow: () => NOW, render: () => {} });
-        globalThis.window ??= { setInterval: () => 1, clearInterval: () => {} };
-        console_.panel = { onAir: part(), onAirTime: part(), othersTalking: part(), talkError: part() };
-        console_.connection = 'connected';
-        const ME = 'h:0a1b';
-        console_.session = { identity: `${ME}call` };
-        const host = (identity, name, isMuted = false) => ({ kind: 'moderator', identity, name, microphone: { isMuted } });
-        ['enable', 'enabled'].forEach((type) => console_.dispatchTalk({ type }));
-
-        assert.equal(console_.hintKind(), false, 'resting push-to-talk: talking to the room around you is no mistake');
-
-        console_.roomChanged([host(ME, 'Me'), host('h:1b2c', 'Anna Host')]);
-        assert.equal(console_.hintKind(), 'hold', 'somebody else speaks: the host may be answering');
-        console_.roomChanged([host(ME, 'Me'), host('h:1b2c', 'Anna Host', true)]);
-        assert.equal(console_.hintKind(), 'hold', 'a moment after');
-        console_.othersSpokeAt = Date.now() - OTHERS_SPOKE_MS - 1;
-        assert.equal(console_.hintKind(), false, '10 s later: nothing');
-
-        // Held Space: on air - nothing; the pocket rule's latch is never the host's own
-        console_.dispatchTalk({ type: 'press', source: 'space' });
-        assert.equal(console_.hintKind(), false);
-        console_.dispatchTalk({ type: 'release', source: 'space' });
-
-        console_.latchByHost();
-        assert.equal(console_.hintKind(), false, 'latched: heard');
-        console_.latchByHost();
-        assert.equal(console_.hintKind(), 'muted', 'shut by the host: Meet\'s "You\'re muted - press ⌘D"');
-        console_.dispatchTalk({ type: 'press', source: 'space' });
-        console_.dispatchTalk({ type: 'release', source: 'space' });
-        assert.equal(console_.hintKind(), false, 'on air again by Space: back to push-to-talk\'s rest');
-
-        console_.dispatchTalk({ type: 'latch' });
-        console_.dispatchTalk({ type: 'latch' });
-        assert.equal(console_.hintKind(), false, 'a latch shut by the page (a phone in a pocket) is not the host\'s');
-    },
     async 'stage: a snapshot of the state replaces the older one whole, an older answer never takes back a newer one'() {
         const state = (serverNowMs, guests, extra = {}) => ({ serverNowMs, live: true, maxGuests: 4, stage: { scene: 'host' }, lounge: { open: true }, guests, ...extra });
         const asked = { inviteId: 'i-1', participantId: 'P-OLIVIA', name: 'Olivia', onStage: false, expiresAtMs: NOW + 100_000 };
@@ -944,7 +687,7 @@ const scenarios = {
         const guest = (participantId, onStage, expiresAtMs = null) => ({ inviteId: `i-${participantId}`, participantId, onStage, expiresAtMs });
 
         // Not answered yet: nothing offered (never a button that may be wrong)
-        assert.deepEqual(stageTileView(null, 'p', true, NOW), { status: null, remainingMs: null, canBring: false, full: false, noCamera: false, canWithdraw: false, canThank: false, unknown: true });
+        assert.deepEqual(stageTileView(null, 'p', true, NOW), { status: null, remainingMs: null, late: false, canBring: false, full: false, noCamera: false, canWithdraw: false, canThank: false, unknown: true });
 
         const quiet = snapshot([]);
         assert.equal(stageTileView(quiet, 'p', true, NOW).canBring, true, 'a finisher');

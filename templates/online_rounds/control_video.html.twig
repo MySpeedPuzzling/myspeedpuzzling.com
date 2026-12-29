@@ -1,6 +1,6 @@
 {#
-    The control room's console with live video (stream VM, contract phase-1b.md): the connection to the hall, push-to-talk
-    into it and the way to the host's studio. assets/online/console_video.js finds its parts by data-online-console
+    The control room's console with live video (stream VM, contract phase-1b.md): the connection to the hall, what the
+    host is on the Stage now and the way there. assets/online/console_video.js finds its parts by data-online-console
     and adds the spotlight and the pager around the grid; the cameras, badges and invitations go into the grid's tiles.
     Rendered only with live video (control.html.twig).
 #}
@@ -19,56 +19,33 @@
                 {#- The puzzle as the puzzlers see it - what the cameras below are solving (assets/online/host_puzzle.js) -#}
                 {{ include('online_rounds/_host_puzzle.html.twig', {zone: timezone, url: path('online_watch_puzzle', {roundId: round_id}), reserved: host_puzzle_card ?? false}, with_context: false) }}
 
-                <div class="online-talk" aria-labelledby="online-talk-title" role="group">
-                    <h3 class="h6 mb-2" id="online-talk-title">{{ 'online_rounds.console.talk.title'|trans }}</h3>
-                    <div class="d-flex flex-wrap align-items-center gap-2">
-                        <button type="button" class="btn btn-outline-primary" data-online-console="micEnable">
-                            {{ 'online_rounds.console.talk.enable'|trans }}
-                        </button>
-                        {#- Solid until the round ends - then "Publish results" is the one solid button (the controller follows the screen) -#}
-                        <button type="button" class="btn {{ status|default('') == 'ended' ? 'btn-outline-danger' : 'btn-danger' }} online-talk-hold" data-online-console="hold" aria-pressed="false" hidden>
-                            <i class="bi bi-mic-fill me-1" aria-hidden="true"></i>{{ 'online_rounds.console.talk.hold'|trans }}
-                        </button>
-                        <button type="button" class="btn btn-outline-danger" data-online-console="latch" aria-pressed="false" hidden>
-                            {{ 'online_rounds.console.talk.latch'|trans }}
-                        </button>
-                        <span class="online-talk-on-air" data-online-console="onAir" role="status" hidden>
-                            <span class="online-talk-dot" aria-hidden="true"></span>{{ 'online_rounds.console.talk.on_air'|trans }}
-                            <span class="font-monospace ms-1" data-online-console="onAirTime"></span>
-                        </span>
+                {#-
+                    The host talks on the Stage alone: here is the sign that says what they are now, the same as there
+                    (venue-parts.md §3 "As built: one live sign", assets/online/live_sign.js), and the one way on - always
+                    the same Stage tab (stage_tab.js). Outline: the page's one solid button is the clock's
+                -#}
+                {% set stage_url = path('online_stage', {competitionId: competition_id, round: round_id}) %}
+                <div class="live-sign-block" role="group" aria-label="{{ 'online_stage.live.label'|trans }}">
+                    <div class="live-sign" data-online-console="live" data-sign="unknown">
+                        <p class="live-sign__say" role="status">
+                            {{ include('online_stage/_live_sign_mark.html.twig', {}, with_context: false) }}
+                            <strong data-online-console="liveWord"></strong>
+                            <span class="live-sign__line" data-online-console="liveLine"></span>
+                        </p>
+                        <div class="live-sign__do">
+                            <a href="{{ stage_url }}" class="btn btn-outline-primary" data-online-console="liveOpen"{% if is_web() %} target="_blank" rel="noopener"{% endif %}><span data-online-console="liveOpenWord">{{ 'online_stage.me.start'|trans }}</span>{% if is_web() %}<i class="bi bi-box-arrow-up-right ms-2" aria-hidden="true"></i>{% endif %}</a>
+                        </div>
                     </div>
-                    <p class="form-text mb-0">{{ 'online_rounds.console.talk.help'|trans }}</p>
-                    <p class="small text-danger mb-0 mt-1" role="alert" data-online-console="talkError" hidden></p>
+                    <p class="form-text mt-0 mb-0" data-online-console="liveHelp">{{ (is_web() ? 'online_rounds.console.live.help' : 'online_rounds.console.live.help_app')|trans }}</p>
+                    <p class="small mb-0 mt-1" role="status" data-online-console="liveElsewhere" hidden>{{ 'online_rounds.console.live.other_tab'|trans }}</p>
+                    {#- Who may not hear the host, by name: this page is for the hosts' eyes -#}
+                    <details class="live-sign-hearing" data-online-console="hearing" hidden>
+                        <summary data-online-console="hearingCount"></summary>
+                        <p class="mb-1" data-online-console="hearingWaiting"></p>
+                        <p class="mb-1" data-online-console="hearingSilenced"></p>
+                        <a href="#online-messages">{{ 'online_stage.live.write_to_everybody'|trans }}</a>
+                    </details>
                     <p class="small mb-0 mt-1 online-talk-others" role="status" data-online-console="othersTalking" hidden></p>
                 </div>
-
-                {#-
-                    While the call is open: the bar the stage page has (online_stage/_call_bar.html.twig's look) - the
-                    microphone open or muted (the latch; Cmd/Ctrl+D) and a red Leave that hangs up; console_video.js
-                #}
-                {% set platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') %}
-                <div class="online-stage-bar online-stage-bar--{{ platform }}" role="toolbar" aria-label="{{ 'online_rounds.console.talk.title'|trans }}" data-online-console="bar" data-call-devices-texts="{{ include('online_stage/_device_texts.html.twig')|e('html_attr') }}" hidden>
-                    <div class="online-stage-bar__above">
-                        {#- For the eyes: a screen reader hears both through the bar's live region (call_devices_ui.js) -#}
-                        <span class="online-stage-bar__hint" data-online-console="barHint" aria-hidden="true" hidden></span>
-                        <span class="online-stage-bar__notice" data-online-console="barNotice" aria-hidden="true" hidden></span>
-                    </div>
-                    <span class="online-stage-bar__quality" data-online-console="barQuality" role="status" hidden></span>
-                    <div class="online-stage-bar__buttons">
-                        {#- The ▾ beside Mic: the microphones (call_devices_ui.js; no speaker - the control room plays no voices) #}
-                        <div class="online-stage-bar__group">
-                            <button type="button" class="online-stage-bar__button" data-online-console="barMic">
-                                <span class="online-stage-bar__icon online-stage-bar__icon--mic" aria-hidden="true"><i class="bi bi-mic-fill is-on-icon"></i><i class="bi bi-mic-mute-fill is-off-icon"></i></span>
-                                <span class="online-stage-bar__label">{{ 'online_stage.me.unmute'|trans }}</span>
-                            </button>
-                            <button type="button" class="online-stage-bar__more" data-online-console="barMicDevices" data-call-devices="microphone" aria-haspopup="menu" aria-expanded="false" aria-label="{{ 'online_stage.devices.choose_microphone_only'|trans }}" title="{{ 'online_stage.devices.choose_microphone_only'|trans }}"><i class="bi bi-chevron-up" aria-hidden="true"></i></button>
-                        </div>
-                        <button type="button" class="online-stage-bar__button online-stage-bar__button--leave" data-online-console="barLeave">
-                            <span class="online-stage-bar__icon" aria-hidden="true"><i class="bi bi-telephone-x-fill"></i></span>
-                            <span class="online-stage-bar__label">{{ 'online_stage.bar.leave'|trans }}</span>
-                        </button>
-                    </div>
-                </div>
-                {{ include('online_stage/_leave_dialog.html.twig', {}, with_context: false) }}
             </div>
         </section>

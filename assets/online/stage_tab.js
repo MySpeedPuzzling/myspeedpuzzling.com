@@ -1,23 +1,25 @@
 /**
  * One Stage tab (docs/features/online-competitions/venue-parts.md §3 "As built: one live sign"): the control room opens
  * the Stage in a tab of its own and brings that same tab to the front from then on - **never a new address in it**: a live
- * Stage that loads again takes its host off the air.
+ * Stage that loads again takes its host off.
  *
  * - StageTab: the Stage page's side. It answers "is there a Stage tab?" on the browser's own channel (BroadcastChannel,
  *   one per event day), says when its sign changed, and shows itself when asked.
- * - StageDoor: the control room's side. open() is called inside the click:
+ * - StageDoor: the control room's side. It asks every ASK_EVERY_MS (an answer comes at once also from a tab in the
+ *   background, whose own timers the browser slows down). open() is called inside the click:
  *   1. the tab this page opened and still holds: asked to show itself, brought to the front;
- *   2. a Stage tab that answers though this page holds none (the control room was loaded again, or the Stage was opened
- *      from another page): found by its name, else 'elsewhere' - the page says so in words, no second Stage is opened;
+ *   2. a Stage tab though this page holds none (the control room was loaded again): found by its name, with an empty
+ *      address, so nothing loads in it. One that answers and is not found that way (opened from another page) =
+ *      'elsewhere' - the page says so in words, no second Stage is opened;
  *   3. no tab: the Stage opens.
  *
- * No channel in the browser: 1 and 3 only. The window and the channel are injected (tests/online-live-sign-harness.mjs).
+ * No channel in the browser: nothing is known of a tab that is not found by its name. The window is injected (tests/online-live-sign-harness.mjs).
  */
 
 export const channelName = (day) => `msp:stage-tab:${day}`;
 export const windowName = (day) => `msp-stage-${String(day).replace(/[^A-Za-z0-9]/g, '-')}`;
-// A tab says it is there this often; silent for longer, it is gone (closed without a word, crashed)
-export const HERE_EVERY_MS = 4_000;
+export const ASK_EVERY_MS = 4_000;
+// Silent for longer: the tab is gone (closed without a word, crashed)
 export const HERE_FOR_MS = 10_000;
 
 function channelOf(win, day) {
@@ -37,6 +39,7 @@ export class StageTab {
         this.win = win;
         this.channel = channelOf(win, day);
         this.said = null;
+        this.went = false;
 
         if (this.channel === null) {
             return;
@@ -44,17 +47,20 @@ export class StageTab {
 
         this.channel.onmessage = (event) => {
             if (event.data?.type === 'who') {
-                this.here();
+                // Asked while the page is on its way out: silent
+                if (!this.went) {
+                    this.here();
+                }
             } else if (event.data?.type === 'show') {
                 this.win.focus();
                 onShow();
             }
         };
-        this.timer = win.setInterval(() => this.here(), HERE_EVERY_MS);
         this.here();
     }
 
     here() {
+        this.went = false;
         this.channel?.postMessage({ type: 'here' });
     }
 
@@ -66,13 +72,13 @@ export class StageTab {
         }
     }
 
-    /** The page goes (closed, another page in this tab): said at once, else the control room looks for it a while longer */
+    /** The page goes (closed, another page in this tab): said at once */
     gone() {
+        this.went = true;
         this.channel?.postMessage({ type: 'gone' });
     }
 
     close() {
-        this.win.clearInterval(this.timer);
         this.gone();
         this.channel?.close();
         this.channel = null;
@@ -82,39 +88,75 @@ export class StageTab {
 export class StageDoor {
     /**
      * @param {object} options
-     * @param {function(): void} options.onChange   the Stage tab's sign changed, or the tab came or went
+     * @param {function(): void} options.onChange   the Stage tab's sign changed, or a tab came or went
      */
     constructor({ win = window, day, onChange = () => {}, now = () => Date.now() }) {
         this.win = win;
         this.name = windowName(day);
         this.now = now;
+        this.onChange = onChange;
         this.tab = null;
         this.hereAt = null;
+        this.wasOpen = false;
         this.channel = channelOf(win, day);
 
-        if (this.channel !== null) {
-            this.channel.onmessage = (event) => {
-                const type = event.data?.type;
-
-                if (type === 'here') {
-                    this.hereAt = this.now();
-                } else if (type === 'gone') {
-                    // Another Stage tab, if there is one, says so within its next answer
-                    this.hereAt = null;
-                    this.channel?.postMessage({ type: 'who' });
-                    onChange();
-                } else if (type === 'changed') {
-                    this.hereAt = this.now();
-                    onChange();
-                }
-            };
-            this.channel.postMessage({ type: 'who' });
+        // This very tab was the Stage before: its name would lead the Stage into this page
+        if (win.name === this.name) {
+            win.name = '';
         }
+
+        if (this.channel === null) {
+            return;
+        }
+
+        this.channel.onmessage = (event) => this.heard(event.data?.type);
+        this.timer = win.setInterval(() => {
+            this.ask();
+            this.look();
+        }, ASK_EVERY_MS);
+        this.ask();
+    }
+
+    ask() {
+        this.channel?.postMessage({ type: 'who' });
+    }
+
+    heard(type) {
+        if (type === 'here' || type === 'changed') {
+            this.hereAt = this.now();
+        } else if (type === 'gone') {
+            // Another Stage tab, if there is one, answers at once
+            this.hereAt = null;
+            this.ask();
+        }
+
+        if (!this.look() && type === 'changed') {
+            this.onChange();
+        }
+    }
+
+    /** @returns {boolean} whether a tab came or went (told) */
+    look() {
+        const open = this.isOpen();
+
+        if (open === this.wasOpen) {
+            return false;
+        }
+
+        this.wasOpen = open;
+        this.onChange();
+
+        return true;
+    }
+
+    /** Whether this page can know about the browser's other tabs */
+    get knows() {
+        return this.channel !== null;
     }
 
     /** A Stage tab of this browser is there now */
     isOpen() {
-        return this.holds() || (this.hereAt !== null && this.now() - this.hereAt <= HERE_FOR_MS);
+        return this.hereAt !== null && this.now() - this.hereAt <= HERE_FOR_MS;
     }
 
     holds() {
@@ -126,28 +168,51 @@ export class StageDoor {
      * @returns {'opened'|'shown'|'elsewhere'|'blocked'}
      */
     open(url) {
-        // No tab, or the host went on to another page in it: nobody is live there
-        if (!this.isOpen() || (this.holds() && !this.isStage(this.tab, url))) {
+        if (this.holds() && this.isStage(this.tab, url)) {
+            return this.bringUp();
+        }
+
+        // The host went on to another page in the tab: that page stays, the Stage gets a tab of its own
+        if (this.holds()) {
+            unname(this.tab);
+        }
+
+        // An empty address never loads anything into a tab that is there: a live Stage found by its name stays as it is
+        const found = this.win.open('', this.name);
+
+        if (found === null) {
+            return 'blocked';
+        }
+
+        if (this.isStage(found, url)) {
+            this.tab = found;
+
+            return this.bringUp();
+        }
+
+        if (!isEmpty(found)) {
+            // The name led to a tab with another page in it
+            unname(found);
             this.tab = this.win.open(url, this.name);
 
             return this.tab === null ? 'blocked' : 'opened';
         }
 
-        if (!this.holds()) {
-            // An empty address never loads anything into a tab that is there
-            const found = this.win.open('', this.name);
+        if (this.isOpen()) {
+            // A Stage tab answers, but the browser does not lead there and made an empty one
+            found.close();
+            this.show();
 
-            if (found === null || !this.isStage(found, url)) {
-                // The browser does not lead there and made an empty tab instead
-                found?.close();
-                this.show();
-
-                return 'elsewhere';
-            }
-
-            this.tab = found;
+            return 'elsewhere';
         }
 
+        this.tab = found;
+        found.location.href = new URL(url, this.win.location.href).href;
+
+        return 'opened';
+    }
+
+    bringUp() {
         this.show();
         this.tab.focus();
 
@@ -158,16 +223,38 @@ export class StageDoor {
         this.channel?.postMessage({ type: 'show' });
     }
 
+    /** The Stage's page - or the one still on its way there (about:blank right after the click) */
     isStage(tab, url) {
         try {
-            return new URL(tab.location.href).pathname === new URL(url, this.win.location.href).pathname;
+            const at = tab.location.href;
+
+            return (at === 'about:blank' && tab === this.tab) || new URL(at).pathname === new URL(url, this.win.location.href).pathname;
         } catch (e) {
             return false;
         }
     }
 
     close() {
+        this.win.clearInterval(this.timer);
         this.channel?.close();
         this.channel = null;
+    }
+}
+
+/** The tab this very click made: nothing in it yet */
+function isEmpty(tab) {
+    try {
+        return tab.location.href === 'about:blank';
+    } catch (e) {
+        // Another site's page
+        return false;
+    }
+}
+
+function unname(tab) {
+    try {
+        tab.name = '';
+    } catch (e) {
+        // Another site's page by now: it lost the name by itself
     }
 }

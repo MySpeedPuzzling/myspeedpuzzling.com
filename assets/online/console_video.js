@@ -148,7 +148,10 @@ export class ConsoleVideo {
         // One Stage tab, brought to the front and never loaded again (stage_tab.js)
         this.door = new StageDoor({
             day: this.config.stageDay,
-            onChange: () => this.stageReader?.hint(),
+            onChange: () => {
+                this.stageReader?.hint();
+                this.renderLive();
+            },
         });
         this.offs.push(() => this.door.close());
 
@@ -927,16 +930,26 @@ export class ConsoleVideo {
         }
 
         const sign = roomSign(this.stage?.sign);
+        // Live, but no Stage tab in this browser: on the host's phone or another computer - no button here unmutes that
+        const elsewhere = (sign === 'live' || sign === 'muted') && this.door.knows && !this.door.isOpen();
         live.dataset.sign = sign ?? 'unknown';
         writeText(liveWord, sign === null ? '' : this.t(`video_live_${sign}`));
-        writeText(liveLine, sign === null || sign === 'live' ? '' : this.t(sign === 'away' ? 'video_live_line_away' : 'video_live_line_nobody'));
-        writeText(liveOpenWord, this.t(`video_live_open_${sign ?? 'off'}`));
-        writeText(liveHelp, sign === 'live' || sign === 'away' ? '' : this.t(sign === 'muted' ? 'video_live_help_muted' : 'video_live_help'));
+        writeText(liveLine, this.liveLine(sign, elsewhere));
+        writeText(liveOpenWord, this.t(elsewhere ? 'video_live_open_here' : `video_live_open_${sign ?? 'off'}`));
+        writeText(liveHelp, elsewhere || sign === 'live' || sign === 'away' ? '' : this.t(sign === 'muted' ? 'video_live_help_muted' : 'video_live_help'));
 
         // Live: nothing to do here, only a way
-        liveOpen?.classList.toggle('btn-outline-primary', sign !== 'live');
-        liveOpen?.classList.toggle('btn-outline-secondary', sign === 'live');
+        liveOpen?.classList.toggle('btn-outline-primary', sign !== 'live' && !elsewhere);
+        liveOpen?.classList.toggle('btn-outline-secondary', sign === 'live' || elsewhere);
         this.renderHearing();
+    }
+
+    liveLine(sign, elsewhere) {
+        if (elsewhere) {
+            return this.t('video_live_line_elsewhere');
+        }
+
+        return sign === null || sign === 'live' ? '' : this.t(sign === 'away' ? 'video_live_line_away' : 'video_live_line_nobody');
     }
 
     /**
@@ -1037,7 +1050,7 @@ export class ConsoleVideo {
         const busy = this.busyStage.has(participantId);
         const error = this.stageErrors.get(participantId) ?? null;
         const errorText = error !== null && error.until > Date.now() ? error.text : '';
-        const chipText = state.status === null ? '' : this.t(`video_stage_${state.status}`, { time: formatRemaining(state.remainingMs) });
+        const chipText = state.status === null ? '' : this.t(`video_stage_${state.late ? 'asked_late' : state.status}`, { time: formatRemaining(state.remainingMs) });
         const key = JSON.stringify([state.status, state.canBring, state.full, state.noCamera, state.canWithdraw, state.canThank, busy, errorText]);
 
         if (holder.studioKey === key) {

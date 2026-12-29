@@ -180,6 +180,15 @@ export function hiddenStudioPollDelay(invites, serverNowMs, present = false) {
     return present || hasOpenInvite(invites, serverNowMs) ? HIDDEN_BEAT_MS : null;
 }
 
+// Asked this long ago without an answer: "Mei has not answered yet" - the host stops waiting for them
+export const LATE_AFTER_MS = 30_000;
+// How long an invitation lives (StudioInvite::EXPIRES_AFTER_SECONDS)
+export const INVITE_LIVES_MS = 120_000;
+
+export function invitedLongAgo(expiresAtMs, serverNowMs) {
+    return Number.isFinite(expiresAtMs) && Number.isFinite(serverNowMs) && expiresAtMs - serverNowMs <= INVITE_LIVES_MS - LATE_AFTER_MS;
+}
+
 // ---------------------------------------------------------------- the day's stage (control room, "Bring to the stage")
 //
 // The control room's camera tiles bring a finisher to the participants' stage (design/stage-and-broadcast.md §10 A3):
@@ -287,7 +296,7 @@ export function stageFree(finished, roundView) {
 
 /**
  * What a participant's tile offers about the stage - honest to what the stage's rules let:
- * - status: `asked` (waiting for their answer, remainingMs left), `on_stage` (standing on it and shown), `on_stage_hidden`
+ * - status: `asked` (waiting for their answer, remainingMs left; `late`: for LATE_AFTER_MS already), `on_stage` (standing on it and shown), `on_stage_hidden`
  *   (standing on it, but the stage shows nobody now - off air, a break), else null;
  * - canBring: somebody not solving now (`free`: stageFree()) while the lounge is open (the stage's people are the
  *   lounge's: closed before the day's first start, after a host's "Close the lounge", 2 h after the last end - the server
@@ -300,7 +309,7 @@ export function stageFree(finished, roundView) {
  */
 export function stageTileView(stage, participantId, free, serverNowMs, cameraReady = null) {
     if (stage === null || stage === undefined) {
-        return { status: null, remainingMs: null, canBring: false, full: false, noCamera: false, canWithdraw: false, canThank: false, unknown: true };
+        return { status: null, remainingMs: null, late: false, canBring: false, full: false, noCamera: false, canWithdraw: false, canThank: false, unknown: true };
     }
 
     const guest = typeof participantId === 'string' ? stage.guests.get(participantId.toLowerCase()) ?? null : null;
@@ -319,6 +328,7 @@ export function stageTileView(stage, participantId, free, serverNowMs, cameraRea
     return {
         status: onStage ? (stage.shown ? 'on_stage' : 'on_stage_hidden') : (asked ? 'asked' : null),
         remainingMs: asked ? Math.max(0, guest.expiresAtMs - serverNowMs) : null,
+        late: asked && invitedLongAgo(guest.expiresAtMs, serverNowMs),
         canBring,
         full: canBring && taken >= stage.max,
         noCamera: canBring && cameraReady === false,

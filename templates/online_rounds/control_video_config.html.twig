@@ -15,4 +15,6 @@
     stageDay: stage_day,
     csrfToken: csrf_token('official_results'),
     pageSize: 25,
+    // The apps have no tabs: there the Stage opens in place (console_video.js)
+    tabs: is_web(),
 }|json_encode|raw -}}

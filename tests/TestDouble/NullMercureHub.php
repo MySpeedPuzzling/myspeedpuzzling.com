@@ -20,8 +20,15 @@ final class NullMercureHub implements HubInterface, ResetInterface
     // it, so a test can make the hub fail for its next request (each test's kernel has a hub of its own)
     private null|\Throwable $failure = null;
 
+    /** @var null|\Closure(Update): void */
+    private null|\Closure $watcher = null;
+
     public function publish(Update $update): string
     {
+        if ($this->watcher !== null) {
+            ($this->watcher)($update);
+        }
+
         if ($this->failure !== null) {
             throw $this->failure;
         }
@@ -70,6 +77,16 @@ final class NullMercureHub implements HubInterface, ResetInterface
     public function failWith(null|\Throwable $failure): void
     {
         $this->failure = $failure;
+    }
+
+    /**
+     * Called with every update before it is taken or refused; kept over the resets like failWith().
+     *
+     * @param null|\Closure(Update): void $watcher
+     */
+    public function watch(null|\Closure $watcher): void
+    {
+        $this->watcher = $watcher;
     }
 
     public function reset(): void

@@ -23,11 +23,9 @@ readonly final class PuzzleSelection
     // One request changes at most so many - more is refused before anything is changed, never cut
     public const int MAX_PUZZLES = 5000;
 
-    // Lend and return write more per puzzle: so many stay under three seconds (bulk-actions.md "How long it takes")
-    public const int MAX_LOANS = 2000;
-
-    // Sold, reserved or not, off the sell/swap list: every chat about a listing is told while the save is still open
-    public const int MAX_LISTINGS = 500;
+    // Loans and listings write more per puzzle and tell people: so many stay under three seconds (bulk-actions.md "How long it
+    // takes")
+    public const int MAX_LOANS_OR_LISTINGS = 2000;
 
     // A page opened before the ids went into one field sends `puzzleIds[]`: more than this may have lost some on the way
     private const string FIELD_PER_PUZZLE = 'puzzleIds';

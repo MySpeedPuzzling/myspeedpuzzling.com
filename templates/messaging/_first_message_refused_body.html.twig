@@ -1,0 +1,22 @@
+{#
+    "New message" without its form: who and what it is about, why it cannot be sent, and the words of somebody nobody is
+    left to send them to - to copy. Needs: refused, in_window; optional recipient, sell_swap_list_item, puzzle.
+#}
+{% if recipient is defined %}
+    <div class="d-flex align-items-center mb-3">
+        {{ include('messaging/_avatar.html.twig', recipient.isHidden ? {hidden: true, size: 40, class: 'me-2'} : {player_id: recipient.playerId, name: recipient.name, avatar: recipient.avatar, country: recipient.country, size: 40, class: 'me-2'}, with_context = false) }}
+        <strong>{{ recipient.name }}</strong>
+    </div>
+{% endif %}
+{% if puzzle|default(null) is not null %}
+    <div class="mb-3">
+        {{ include('messaging/_puzzle_of_listing.html.twig', {puzzle: puzzle, item: sell_swap_list_item, link: false}, with_context = false) }}
+    </div>
+{% endif %}
+{{ include('messaging/_first_message_refused.html.twig') }}
+{% if app.request.isMethod('POST') %}
+    <div class="field">
+        {{ include('form/_label.html.twig', {words: 'messaging.message_label'|trans, for: 'message'}, with_context: false) }}
+        <textarea id="message" class="form-control" rows="4" readonly>{{ app.request.request.getString('message')|trim }}</textarea>
+    </div>
+{% endif %}

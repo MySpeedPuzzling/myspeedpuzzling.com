@@ -53,6 +53,20 @@ readonly final class ConversationRepository
             ]);
     }
 
+    /**
+     * The newest request the initiator has no answer to. An ignored one is among them, and nothing says which it is: to
+     * whoever sent it both are "waiting" (docs/features/marketplace/02-messaging.md)
+     */
+    public function findUnansweredOf(Player $initiator, Player $recipient): null|Conversation
+    {
+        return $this->entityManager->getRepository(Conversation::class)
+            ->findOneBy([
+                'initiator' => $initiator,
+                'recipient' => $recipient,
+                'status' => [ConversationStatus::Pending, ConversationStatus::Ignored],
+            ], ['createdAt' => 'DESC', 'id' => 'DESC']);
+    }
+
     public function findDirectBetween(Player $playerA, Player $playerB): null|Conversation
     {
         $qb = $this->entityManager->createQueryBuilder();

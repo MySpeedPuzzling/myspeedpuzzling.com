@@ -204,6 +204,36 @@ src/Controller/Messaging/ReportConversationController.php     # POST /en/message
 When the two already have a conversation (about that offer), both start controllers redirect to it, from the page and from
 the window: there is one page for a conversation, never a second copy of it in a window.
 
+### A first message that cannot be sent (2026-12-29)
+
+Until then the window closed without a word, the text was gone, or the reason was a flash that came up on some later page.
+Now nobody types in vain, and what was typed stays (`FirstMessageRefusals` = the reasons, `FirstMessageAnswer` = the answer,
+the window's and the page's alike; `FirstMessageRefusalTest`):
+
+- **Opened:** a notice stands in the place of the form.
+- **Sent** (it came meanwhile, or in a second tab): the form comes back with the words, the notice above it - the page with
+  422, the window with 200. Never a flash: a window draws none.
+
+| Reason | Opened | Sent |
+|---|---|---|
+| They wrote first, not answered yet | sentence + "Open the conversation" | form + the same |
+| The writer's request waits for an answer | sentence + "Open the conversation" | form + the same |
+| The writer's messaging is paused | sentence | form + sentence |
+| Direct messages off (never about an offer) | sentence | form + sentence |
+| Only spaces | - | form, said at the field |
+| Offer sold, taken back, or its puzzle hidden; player gone | 404 | sentence + the words to copy |
+| The seller's own offer, not reserved for anybody (any more) | window: sentence, page: the list of messages | sentence + the words to copy |
+
+A conversation about the same thing (the same offer; no offer at all) opens instead of the form, as above.
+
+**Ignored and blocked look exactly like "not answered yet"**, down to the last letter of the answer. So for these two forms a
+request that was ignored counts as open to the one who sent it, whichever offer it was about: `StartConversationHandler` would
+let a new one through there, and a form instead of "still waiting" would tell them. Who ignored a request knows it and
+gets the form. An offer that is hidden, sold or never was gets one answer too.
+
+"Open the conversation" takes the words along: the refused field keeps them on the device under the conversation's place
+(`chat-<id>`, `kept_words_controller.js` `refusedAt`), so they stand in its composer - after "Accept", where the other one wrote first.
+
 ## Real-Time Updates (Mercure)
 
 ### Topics

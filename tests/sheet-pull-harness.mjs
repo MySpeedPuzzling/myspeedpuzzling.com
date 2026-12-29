@@ -13,7 +13,7 @@ import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
 const dist = (name, file) => pathToFileURL(path.join(path.dirname(require.resolve(`${name}/package.json`)), file)).href;
-const modules = { '@hotwired/stimulus': dist('@hotwired/stimulus', 'dist/stimulus.js'), bootstrap: dist('bootstrap', 'dist/js/bootstrap.esm.js'), '@popperjs/core': dist('@popperjs/core', 'dist/esm/index.js') };
+const modules = { '@hotwired/stimulus': dist('@hotwired/stimulus', 'dist/stimulus.js'), bootstrap: dist('bootstrap', 'dist/js/bootstrap.esm.js'), '@popperjs/core': dist('@popperjs/core', 'dist/esm/index.js'), '@symfony/ux-live-component': 'data:text/javascript,export const getComponent = async () => ({ on() {}, off() {} });' };
 
 registerHooks({
     resolve(specifier, context, next) {
@@ -46,7 +46,7 @@ const { window } = new JSDOM(`<!doctype html><html><body data-controller="player
 
 let phone = true;
 let still = false;
-window.matchMedia = (query) => ({ get matches() { return query.includes('reduced-motion') ? still : (query.includes('max-width') ? phone : !phone); } });
+window.matchMedia = (query) => ({ addEventListener() {}, removeEventListener() {}, get matches() { return query.includes('reduced-motion') ? still : (query.includes('max-width') ? phone : !phone); } });
 window.scrollTo = () => {};
 // Nor does it know touch-action
 const { getComputedStyle } = window;
@@ -55,6 +55,8 @@ window.getComputedStyle = (element, pseudo) => {
 
     return element.dataset?.touch === undefined ? style : Object.create(style, { touchAction: { value: element.dataset.touch } });
 };
+// Nor animations: what goes with one is put on the element itself by its own scenario
+window.Element.prototype.animate = () => ({ cancel() {} });
 globalThis.window = window;
 for (const name of ['document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'CSS', 'getComputedStyle', 'DOMParser', 'SVGElement', 'ShadowRoot']) {
     globalThis[name] ??= window[name];
@@ -554,6 +556,154 @@ const scenarios = {
     },
 
     // The layer is made once: a page of its own for a browser, where there is no handle
+    // The dark behind it: [while it is pulled, how it goes from there, what is left on the element at once and later]
+    async dim() {
+        const pull = async (from, sheet, element, down, { taken = false } = {}) => {
+            Object.defineProperty(sheet, 'offsetHeight', { configurable: true, value: 300 });
+            const goes = [];
+            element.animate = ([first, last], { duration, fill }) => {
+                const motion = [Number(first.opacity), last.opacity, duration, fill ?? 'none'];
+                goes.push(motion);
+
+                return { cancel: () => motion.push('over') };
+            };
+            const left = () => [element.style.opacity, element.style.transition];
+            finger(from, sheet, SLOW(down), { up: false });
+            const pulled = left();
+            const lifts = new window.Event(taken ? 'touchcancel' : 'touchend', { bubbles: true });
+            Object.defineProperty(lifts, 'timeStamp', { value: 9999 });
+            from.dispatchEvent(lifts);
+            const after = left();
+            await clock.advance(400);
+
+            return [pulled, goes, after];
+        };
+        const dim = () => $('body > .modal-backdrop');
+        const facts = {};
+        const styles = document.createElement('style');
+        // Bootstrap's on the website; the apps' is a see-through colour at 1, as the card's is everywhere
+        styles.textContent = '.modal-backdrop { opacity: .4; } .players-card-scrim { opacity: 1; }';
+        document.head.append(styles);
+        window.nativePlatform = 'android';
+        await open('look');
+        facts.back = await pull($('#text'), sheetOf('look'), dim(), 75);
+        facts.taken = await pull($('#text'), sheetOf('look'), dim(), 75, { taken: true });
+        await open('over');
+        facts.under = await pull($('#members'), sheetOf('over'), dim(), 75);
+        await shut('over');
+        // Something asks first
+        const ask = (event) => event.preventDefault();
+        $('#look').addEventListener('hide.bs.modal', ask);
+        facts.refused = await pull($('#text'), sheetOf('look'), dim(), 150);
+        $('#look').removeEventListener('hide.bs.modal', ask);
+        facts.closes = await pull($('#text'), sheetOf('look'), dim(), 150);
+        facts.closed = !isOpen('look');
+        await open('look');
+        // Back, with the finger still on it
+        const held = dim();
+        finger($('#text'), sheetOf('look'), SLOW(75), { up: false });
+        facts.held = held.style.opacity;
+        await shut('look');
+        facts.shutWhileHeld = [held.style.opacity, held.style.transition];
+        $('#text').dispatchEvent(new window.Event('touchcancel', { bubbles: true }));
+        await open('look');
+        const desk = document.createElement('div');
+        desk.dataset.controller = 'results-desk';
+        document.body.append(desk);
+        facts.resultsDesk = await pull($('#text'), sheetOf('look'), dim(), 75);
+        desk.remove();
+        still = true;
+        facts.still = await pull($('#text'), sheetOf('look'), dim(), 75);
+        still = false;
+        window.nativePlatform = 'ios';
+        facts.iPhoneApp = await pull($('#text'), sheetOf('look'), dim(), 75);
+        await shut('look');
+        window.nativePlatform = 'web';
+        native(false);
+        await click($('#anna'));
+        const scrim = $('.players-card-scrim');
+        facts.browser = await pull($('#player-card'), $('.players-card-dialog'), scrim, 150);
+        document.body.classList.add('links-as-before');
+        await click($('#anna'));
+        facts.onlineEvent = await pull($('#player-card'), $('.players-card-dialog'), scrim, 75);
+        document.body.classList.remove('links-as-before');
+        await click(scrim);
+        styles.remove();
+
+        return facts;
+    },
+
+    // The two with a pull of their own: [while it is pulled, how the dark goes from there, whether it is still there after 250 ms, what is left on it], let go early and late
+    async dimOfTheirOwn() {
+        const { default: FilterSheet } = await import('../assets/controllers/filter_sheet_controller.js');
+        const { default: AchievementSheet } = await import('../assets/controllers/achievement_sheet_controller.js');
+        application.register('filter-sheet', FilterSheet);
+        application.register('achievement-sheet', AchievementSheet);
+        native(false);
+        window.nativePlatform = 'web';
+        const styles = document.createElement('style');
+        styles.textContent = `.modal-backdrop, .offcanvas-backdrop { opacity: .4; transition-duration: .15s; transition-delay: 0s; }
+            #filters { transition-duration: .3s; transition-timing-function: ease-in-out; } .modal-dialog { transition-duration: .3s; transition-timing-function: ease; }`;
+        document.head.append(styles);
+        const pull = async (handle, sheet, dim, down) => {
+            Object.defineProperty(sheet, 'offsetHeight', { configurable: true, value: 300 });
+            const goes = [];
+            dim.animate = ([first, last], { duration, easing }) => {
+                const motion = [Number(first.opacity), last.opacity, duration, easing];
+                goes.push(motion);
+
+                return { cancel: () => motion.push('over') };
+            };
+            const say = (type, y, time) => {
+                const event = new window.Event(type, { bubbles: true, cancelable: true });
+                Object.entries({ pointerId: 1, button: 0, clientY: y, timeStamp: time }).forEach(([name, value]) => Object.defineProperty(event, name, { value }));
+                handle.dispatchEvent(event);
+            };
+            say('pointerdown', 100, 1000);
+            say('pointermove', 100 + down, 1800);
+            const pulled = Number(dim.style.opacity);
+            say('pointerup', 100 + down, 2800);
+            await clock.advance(250);
+            const there = dim.isConnected;
+            await clock.advance(400);
+
+            return [pulled, goes, there, dim.style.opacity + dim.style.transition];
+        };
+        const facts = {};
+
+        const place = document.createElement('div');
+        place.dataset.controller = 'filter-sheet';
+        place.innerHTML = '<div class="filter-bar" data-filter-sheet-target="bar"></div><div class="offcanvas offcanvas-bottom" id="filters" tabindex="-1" style="position: fixed" data-filter-sheet-target="sheet"><div id="filters-top" data-filter-sheet-target="handle"><h2 data-filter-sheet-target="title">Filters</h2></div></div>';
+        document.body.append(place);
+        await clock.advance(20);
+        const { Offcanvas } = await import('bootstrap');
+        const filters = $('#filters');
+        Offcanvas.getOrCreateInstance(filters).show();
+        await clock.advance(600);
+        const shade = $('.offcanvas-backdrop');
+        facts.filters = [await pull($('#filters-top'), filters, shade, 75), await pull($('#filters-top'), filters, shade, 150), filters.classList.contains('show')];
+        place.remove();
+
+        const shared = $('#dynamic-modal-container');
+        const inside = $('#dynamic-modal-container .modal-content');
+        const before = inside.innerHTML;
+        inside.innerHTML = '<div data-controller="achievement-sheet"><div id="medal-top" data-achievement-sheet-target="handle"><h5 data-achievement-sheet-target="heading">Speed</h5></div><div data-achievement-sheet-target="body">What it is for</div></div>';
+        // As dynamic_modal_controller.js does
+        const close = () => Modal.getInstance(shared).hide();
+        document.addEventListener('modal:close', close);
+        await open('dynamic-modal-container');
+        await clock.advance(400);
+        const dialog = $('#dynamic-modal-container .modal-dialog');
+        const dark = $('body > .modal-backdrop');
+        facts.achievement = [await pull($('#medal-top'), dialog, dark, 75), await pull($('#medal-top'), dialog, dark, 150), isOpen('dynamic-modal-container')];
+        document.removeEventListener('modal:close', close);
+        inside.innerHTML = before;
+        await clock.advance(20);
+        styles.remove();
+
+        return facts;
+    },
+
     async browser() {
         native(false);
         card()?.remove();

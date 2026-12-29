@@ -60,7 +60,6 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Letters so large that the bar does not fit (about 140 % in German at 992 px) get the header of before (`html.desk-off`). Give them the phones' new header when it is built, then delete the old desktop header: `.topbar`, `#navbarCollapse` from 992 px, `desk-off`, the old half of `base.html.twig`
 
 ## The website's bar on a phone (`docs/design-system/phone-bar.md`, 2026-12-28)
-- [ ] The ☰ opens the apps' menu; then `phone_bar/_menu_lines.html.twig` and the lines of the old list below 576 px go
 - [ ] `PHONE_BAR_WEB` to `everybody`, a few weeks later the switch and the old header below 576 px go
 - [ ] After 28 February 2027: also on the pages of online events, the Results desk and the participants sheet
 
@@ -4270,6 +4269,13 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 
 - [ ] A hidden puzzle's "Hidden until" cannot be changed later (only by SQL) - add it to "Edit puzzle" when somebody needs it.
 - [ ] Walk the page in the iOS and Android apps (camera, photo, date field).
+
+## Long lists (`docs/features/collections/bulk-actions.md`, `docs/design-system/action-lists.md` "In a long list", 2026-12-29)
+- [ ] A long collection holds every row on the page: a list whose page does not grow with the collection or with the scrolling
+- [ ] With it: right after a note was added in "Your copy" the row's "Remove from …" does not ask first, only after a reload
+      (nothing is lost, the server refuses)
+- [ ] Lend, Return, Sold, Reserve and "off the sell/swap list" still save once per puzzle, so at most 500 at once: one save and
+      one event for all like Copy, with exactly the same notifications
 
 ## Lists behind ⋯ (DESIGN.md "The List Rule", `assets/action_list.js`, 2026-12-24)
 

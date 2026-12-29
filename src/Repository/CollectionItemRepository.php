@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Repository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Doctrine\AmongUuidsFunction;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Entity\CollectionItem;
 use SpeedPuzzling\Web\Entity\Player;
@@ -115,9 +116,11 @@ readonly final class CollectionItemRepository
             ->from(CollectionItem::class, 'item')
             ->join('item.puzzle', 'puzzle')
             ->where('item.player = :player')
-            ->andWhere('puzzle.id IN (:puzzleIds)')
+            ->andWhere('AMONG_UUIDS(puzzle.id, :puzzleIds) = true')
             ->setParameter('player', $player->id->toString())
-            ->setParameter('puzzleIds', $puzzleIds, ArrayParameterType::STRING);
+            ->setParameter('puzzleIds', AmongUuidsFunction::listOf($puzzleIds))
+            // The order they were added in: copies of two added in the same second keep it
+            ->orderBy('item.id');
 
         if ($collection === null) {
             $queryBuilder->andWhere('item.collection IS NULL');
@@ -256,10 +259,10 @@ readonly final class CollectionItemRepository
             ->join('item.player', 'player')
             ->join('item.collection', 'collection')
             ->where('item.player IN (:playerIds)')
-            ->andWhere('item.puzzle IN (:puzzleIds)')
+            ->andWhere('AMONG_UUIDS(IDENTITY(item.puzzle), :puzzleIds) = true')
             ->andWhere('collection.type IN (:types)')
             ->setParameter('playerIds', $playerIds, ArrayParameterType::STRING)
-            ->setParameter('puzzleIds', $puzzleIds, ArrayParameterType::STRING)
+            ->setParameter('puzzleIds', AmongUuidsFunction::listOf($puzzleIds))
             ->setParameter('types', array_map(static fn (CollectionType $type): string => $type->value, $types), ArrayParameterType::STRING)
             ->getQuery()
             ->getResult();

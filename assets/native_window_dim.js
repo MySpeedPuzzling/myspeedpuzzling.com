@@ -14,10 +14,14 @@ const WINDOWS_AS_BEFORE = '[data-online-control-target="endDialog"], [data-advan
 
 export const DIM_AS_BEFORE = 'dim-as-before';
 
+const isOldPage = (doc) => doc.querySelector(PAGES_AS_BEFORE) !== null;
+
+/** On the website too, where the class is never set */
+export const isDimAsBefore = (doc = document) => doc.documentElement.classList.contains(DIM_AS_BEFORE) || isOldPage(doc);
+
 export function installNativeWindowDim(doc = document) {
     const root = doc.documentElement;
-    const isOldPage = () => doc.querySelector(PAGES_AS_BEFORE) !== null;
-    const page = () => root.classList.toggle(DIM_AS_BEFORE, isOldPage());
+    const page = () => root.classList.toggle(DIM_AS_BEFORE, isOldPage(doc));
 
     // Before Bootstrap puts its dim into the page
     doc.addEventListener('show.bs.modal', (event) => {

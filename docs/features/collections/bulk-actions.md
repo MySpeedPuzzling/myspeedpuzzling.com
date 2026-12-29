@@ -42,15 +42,25 @@ Guard: `WholeSelectionArrivesTest`, whose bodies go through PHP's own reading - 
 |---|---|---|
 | Move, Remove, Set a field, take off the wishlist or the unsolved list | 5,000 | 1-4 s |
 | Shelf labels | 5,000 | 4 s |
-| Copy, Lend, Add to collection, Sold | 250 | 6-8 s |
+| Copy, Add to collection | 5,000 | 2 s |
+| Lend, Sold | 250 | 6-8 s |
 | the same | 500 | 23-30 s |
 | Reserve, Unreserve, take off the sell/swap list, Return | 250 / 500 | 2-4 s / 9-11 s |
 
 The slow ones change one puzzle after the other, and each sends an event of its own: the event's handler ends with a flush,
-and every flush looks at all rows loaded so far (read in the code, not profiled yet), so twice the puzzles take four times as
-long. Hence the lower limit. It is 500 and not less because copying a few hundred at once has always worked; the time on the
+and every flush looks at all rows loaded so far, so twice the puzzles take four times as long (profiled: nine tenths of the time
+of 500 copies went there, the statements were 6 %). Hence the lower limit. It is 500 and not less because copying a few hundred at once has always worked; the time on the
 server is not measured. It goes up once these actions load and write everything in one go.
 `PuzzleListSelectionAction::maxPuzzles()` says which action has which.
+
+**One save, one event** (Copy, Add to collection, Move from a list into an own collection, 2026-12-29): `PuzzlesAddedToCollection` is a `MergedDomainEvent` - each
+item still records its own, and `DomainEventsSubscriber` sends what one flush recorded for the same player as one event with all
+the puzzles (one puzzle added = one in it, never a second kind of event). Its two listeners read everything with one statement
+and write it with one flush: three flushes for any number of puzzles, where 500 made 1,001. `PuzzlesIntoCollection` is the one
+place that puts a player's puzzles into a collection, for one and for many. The ids go into a statement as one array
+(`AMONG_UUIDS` in DQL, `= ANY(CAST(… AS uuid[]))`), not as a parameter each. Switching off the flush of nested handlers for
+the whole site was turned down: every other handler relies on it.
+Guard: `ManyPuzzlesIntoACollectionTest` (many at once = the same one by one, into every type of collection; the number of saves).
 
 ## How it works
 
@@ -85,12 +95,12 @@ server is not measured. It goes up once these actions load and write everything 
 - **Write**: `MovePuzzlesToCollection` / `CopyPuzzlesToCollection` / `RemovePuzzlesFromCollection` - the items are
   read with two statements (`CollectionItemRepository::findByCollectionPlayerAndPuzzles()`: the selection's source items
   with their puzzles, then which of them the target holds), changed in memory, one flush. The writing grows with the
-  selection: one statement per puzzle for Move and Remove, several for Copy, where every new item is an event of its own
-  (`PuzzleAddedToCollection`). Each answers a `SelectedPuzzlesOutcome`
+  selection: one statement per puzzle (`PuzzlesAddedToCollection` goes out once for all copies, "One save, one event"). Each answers a `SelectedPuzzlesOutcome`
   (changed / already there / skipped) read from the `HandledStamp`.
   - Move: `CollectionItem::moveTo()`; an item whose puzzle the target holds only leaves the source.
   - Copy: a new item with the source item's added date and comment; skips puzzles the target holds and secret
-    puzzles (`SecretPuzzleAccess`). Records `PuzzleAddedToCollection` per copy like any add.
+    puzzles (`SecretPuzzleAccess`). The
+    copies are in the order of the source, also those added in the same second. Sends `PuzzlesAddedToCollection` like any add.
   - Remove: this collection only.
 - **Answer**: `CollectionSelectionResponder` - Turbo Streams (close the modal, remove the cards for move/remove,
   count, empty state, one toast with "Open"); without the `Turbo-Frame` header a redirect to the collection with a

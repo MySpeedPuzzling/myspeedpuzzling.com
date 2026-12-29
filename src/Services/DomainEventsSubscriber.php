@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Attribute\HasDeleteDomainEvent;
 use SpeedPuzzling\Web\Entity\EntityWithEvents;
 use SpeedPuzzling\Web\Events\DeduplicatedDomainEvent;
 use SpeedPuzzling\Web\Events\DeleteDomainEvent;
+use SpeedPuzzling\Web\Events\MergedDomainEvent;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\Service\ResetInterface;
 
@@ -102,6 +103,10 @@ final class DomainEventsSubscriber implements ResetInterface
         // dates" creates 24 editions of one series in one flush, one reconcile of the series is enough
         $dispatchedKeys = [];
 
+        // What is the same about many things goes out as one event, after the others (MergedDomainEvent)
+        /** @var array<string, non-empty-list<MergedDomainEvent>> $merged */
+        $merged = [];
+
         foreach ($entities as $entity) {
             foreach ($entity->popEvents() as $event) {
                 if ($event instanceof DeduplicatedDomainEvent) {
@@ -114,8 +119,19 @@ final class DomainEventsSubscriber implements ResetInterface
                     $dispatchedKeys[$key] = true;
                 }
 
+                if ($event instanceof MergedDomainEvent) {
+                    $merged[$event::class . '|' . $event->mergeKey()][] = $event;
+
+                    continue;
+                }
+
                 $this->messageBus->dispatch($event);
             }
+        }
+
+        foreach ($merged as $events) {
+            $first = array_shift($events);
+            $this->messageBus->dispatch($events === [] ? $first : $first->mergedWith($events));
         }
 
         foreach ($deleteEvents as $event) {

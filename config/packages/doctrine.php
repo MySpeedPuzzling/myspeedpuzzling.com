@@ -8,6 +8,7 @@ use Doctrine\DBAL\Types\DateTimeUtcImmutableType;
 use Doctrine\DBAL\Types\Types;
 use Ramsey\Uuid\Doctrine\UuidType;
 use SpeedPuzzling\Web\Services\Doctrine\CustomIndexFilteringSchemaManagerFactory;
+use SpeedPuzzling\Web\Doctrine\AmongUuidsFunction;
 use SpeedPuzzling\Web\Doctrine\GeneratedRoundNameDoctrineType;
 use SpeedPuzzling\Web\Doctrine\HalfvecDoctrineType;
 use SpeedPuzzling\Web\Doctrine\JsonbObjectArrayDoctrineType;
@@ -46,6 +47,11 @@ return App::config([
         'orm' => [
             'naming_strategy' => 'doctrine.orm.naming_strategy.underscore_number_aware',
             'auto_mapping' => true,
+            'dql' => [
+                'string_functions' => [
+                    'AMONG_UUIDS' => AmongUuidsFunction::class,
+                ],
+            ],
             'mappings' => [
                 'SpeedPuzzling' => [
                     'type' => 'attribute',

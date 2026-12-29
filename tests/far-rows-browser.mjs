@@ -27,6 +27,9 @@ const inThePage = async () => {
     const { FarRows } = await import('/assets/far_rows.js');
     const { putBack, takeOff } = await import('/assets/taken_off.js');
     const { leaveTogether } = await import('/assets/after_window.js');
+    const { installStayInPlace } = await import('/assets/stay_in_place.js');
+    const { RowsInSteps } = await import('/assets/rows_in_steps.js');
+    const { session } = await import('@hotwired/turbo');
     const TOTAL = 1000;
     const idOf = (number) => `01a00000-0000-7000-8000-${String(number).padStart(12, '0')}`;
     const numberOf = (card) => Number(card.dataset.puzzleId.slice(-12));
@@ -77,17 +80,55 @@ const inThePage = async () => {
         sessionStorage.clear();
         localStorage.clear();
         window.scrollTo(0, 0);
+        await draw();
+        await still();
+    };
+    // The page as it comes from the server
+    const write = (count) => {
         document.body.innerHTML = `<header style="height:300px">Head</header><p data-part="late" hidden style="height:140px;margin:0">Late</p>
             <main><div data-part="filters" style="height:200px">Filters</div>
-            <div><div data-part="rows">${all.slice(0, 50).map(row).join('')}</div>
+            <div><div data-part="rows">${all.slice(0, count).map(row).join('')}</div>
             <div data-part="waits" hidden>Waits</div><p data-part="outOfDate" hidden></p>
             <div data-part="end" data-step='{"message":"Show %count% more","locale":"en"}' data-count="%shown% of %total%" data-all-came="All" style="height:150px">
                 <a href="?part=2"><span data-show-more-label></span><span class="d-none" data-show-more-wheel></span></a><span data-show-more-count></span><button type="button" data-show-more-all>Show all</button></div></div></main>
             <footer data-part="foot" style="height:1200px">Foot</footer>`;
+    };
+    const draw = async () => {
+        write(50);
         it = list(document.querySelector('main'));
         it.far = new FarRows(it, { rows: part('rows'), end: part('end'), waits: part('waits'), outOfDate: part('outOfDate') }, { data: '/data.json', rows: '/rows' });
         it.far.ask();
         while (!it.far.known) await pause(10);
+    };
+    // Turbo's own visit, web adapter: a new identifier, the request before `turbo:visit`, the entry written before the page is drawn
+    const say = (name, detail) => document.dispatchEvent(Object.assign(new Event(name, { bubbles: true }), { detail }));
+    session.history = { get restorationIdentifier() { return session.restorationIdentifier; }, location: new URL(location.href) };
+    session.navigator = { currentVisit: null };
+    session.refresh = (address, { scroll }) => { session.navigator.currentVisit = { action: 'replace', refresh: { scroll }, restorationIdentifier: `visit-${Math.random()}` }; };
+    installStayInPlace(session, window);
+    const drawAnew = () => {
+        it.far.leave();
+        const drawn = draw();
+        // A message above the list
+        late();
+
+        return drawn;
+    };
+    /** A save in a window over the list: the page is loaded again under it */
+    const loadAgain = async (meanwhile = () => {}, drawAgain = drawAnew) => {
+        session.refresh(location.href, { scroll: 'preserve' });
+        const { currentVisit: visit } = session.navigator;
+        const request = Object.assign(new Event('turbo:before-fetch-request', { bubbles: true }), { detail: { fetchOptions: { headers: {} } } });
+        document.documentElement.dispatchEvent(request);
+        say('turbo:visit', { action: 'replace', url: location.href });
+        await meanwhile();
+        session.restorationIdentifier = visit.restorationIdentifier;
+        say('turbo:before-render', { newBody: document.body });
+        const drawn = drawAgain();
+        await frames(2);
+        say('turbo:load', {});
+        session.navigator.currentVisit = null;
+        await drawn;
         await still();
     };
     // As on the page: a click, its rows on their way, what the browser and the script do afterwards
@@ -314,6 +355,53 @@ const inThePage = async () => {
             await it.apply();
             await still();
             if (Math.abs(window.scrollY - 500) > 2) throw new Error(`the page went from 500 to ${window.scrollY}`);
+        },
+        // A whole box lent in the window over the list (_refresh_in_place_stream.html.twig)
+        async loadedAgainInItsPlace() {
+            for (const [what, limit, number] of [['all rows', Infinity, 700], ['150 rows', 150, 130], ['the first 50', null, 30]]) {
+                await open();
+                if (limit !== null) await more(limit);
+                await toRow(number);
+                const before = topOf(number);
+                await loadAgain();
+                stands(before, `Loaded again, ${what}`, number);
+                await loadAgain();
+                stands(before, `And once more, ${what}`, number);
+                const shown = part('end').hidden ? TOTAL : parseInt(part('end').querySelector('[data-show-more-count]').textContent, 10);
+                if (shown !== Math.min(limit ?? 50, TOTAL)) throw new Error(`${what}: ${shown} rows afterwards`);
+            }
+        },
+        // A shorter list has all its rows in the page and shows them in steps (rows_in_steps.js): 50 stand there until its script has run
+        async loadedAgainWithAllRowsInThePage() {
+            let steps;
+            const lay = () => steps.lay([...part('rows').children].map((card) => ({ cards: [card], puzzles: 1 })), []);
+            const drawShort = async () => {
+                write(150);
+                document.body.insertAdjacentHTML('beforeend', '<style>.row-waits, .rows-in-steps > :nth-child(n + 51) { display: none }</style>');
+                part('rows').classList.add('rows-in-steps');
+                await frames(1);
+                steps = new RowsInSteps(part('end'));
+                part('rows').classList.remove('rows-in-steps');
+                lay();
+            };
+            it.far.leave();
+            await drawShort();
+            for (const [what, limit, number] of [['100 rows', 100, 90], ['all rows', Infinity, 140]]) {
+                steps.raise(limit);
+                lay();
+                window.scrollBy(0, topOf(number) + 30);
+                await frames(2);
+                const before = topOf(number);
+                await loadAgain(undefined, drawShort);
+                stands(before, `Loaded again, ${what}`, number);
+            }
+        },
+        async scrolledOnWhileItLoads() {
+            await more(Infinity);
+            await toRow(400);
+            let before;
+            await loadAgain(async () => { await toRow(500); before = topOf(500); });
+            stands(before, 'Scrolled on while the page is loaded again', 500);
         },
         // The next page has the same <html>
         async leavesNothingBehind() {

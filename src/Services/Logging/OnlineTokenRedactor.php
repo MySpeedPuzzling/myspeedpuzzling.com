@@ -22,8 +22,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
  * - every personal claim link's token (docs/features/competitions-management/participant-linking.md §6.5, R4): the
  *   claim page `/<locale>/claim/<token>` and the link without a language `/claim/<token>` - a claim token links whoever
  *   opens it signed in;
- * - every e-mailed account link's token: the account deletion `/delete-account/<token>` and the password reset
- *   `/password-reset/<token>` (64 hex, each a one-hour power over an account; `send_default_pii` sends the URL and the
+ * - every e-mailed account link's token: the account deletion `/delete-account/<token>`, the password reset
+ *   `/password-reset/<token>` and `/undo-email-change/<token>` (64 hex, each a power over an account for an hour or days; `send_default_pii` sends the URL and the
  *   Referer) - by the routes' loose shape, so a truncated token or one with junk appended goes too;
  * - every gallery link's token (docs/features/galleries.md §3.4: whoever has it sees the gallery): the short link
  *   `/g/<token>` and the card `/g/<token>/card-<version>.jpg`, the page at every localised path (`/galerie/`,
@@ -63,7 +63,7 @@ final readonly class OnlineTokenRedactor
      * the routes' own loose shape (`[0-9a-zA-Z]{1,128}`, so a wrapped or truncated link still reaches them) from 16
      * characters on - a token cut short or with junk appended is still most of a secret; shorter paths (`sent`) are not.
      */
-    private const array ACCOUNT_LINK_ROUTES = ['confirm_account_deletion', 'password_reset'];
+    private const array ACCOUNT_LINK_ROUTES = ['confirm_account_deletion', 'password_reset', 'undo_email_change'];
     private const string ACCOUNT_TOKEN_SHAPE = '[0-9a-zA-Z]{16,}';
     private const string ACCOUNT_TOKEN = '/^' . self::ACCOUNT_TOKEN_SHAPE . '$/';
 
@@ -375,11 +375,13 @@ final readonly class OnlineTokenRedactor
 
     private static function mayHoldAnAccountLinkPath(string $text): bool
     {
-        return stripos($text, 'delete-account') !== false || stripos($text, 'password-reset') !== false;
+        return stripos($text, 'delete-account') !== false
+            || stripos($text, 'password-reset') !== false
+            || stripos($text, 'undo-email-change') !== false;
     }
 
     /**
-     * `/delete-account/<token>`, `/password-reset/<token>` - also with JSON-escaped, URL-encoded or twice-encoded slashes
+     * `/delete-account/<token>`, `/password-reset/<token>`, `/undo-email-change/<token>` - also with JSON-escaped, URL-encoded or twice-encoded slashes
      */
     private static function mayHoldAProgramPath(string $text): bool
     {
@@ -397,7 +399,7 @@ final readonly class OnlineTokenRedactor
     {
         $slash = self::ACCOUNT_SLASH;
 
-        return '~(' . $slash . '(?:delete-account|password-reset)' . $slash . ')(' . self::ACCOUNT_TOKEN_SHAPE . ')(?![0-9a-zA-Z])~i';
+        return '~(' . $slash . '(?:delete-account|password-reset|undo-email-change)' . $slash . ')(' . self::ACCOUNT_TOKEN_SHAPE . ')(?![0-9a-zA-Z])~i';
     }
 
     /**

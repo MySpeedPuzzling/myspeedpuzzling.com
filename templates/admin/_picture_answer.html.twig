@@ -1,0 +1,22 @@
+{#
+    What one answer to a suggested picture does (PictureAnswer, docs/features/puzzle-pictures.md "The four answers"): the
+    result as small pictures - large the main picture, small the box picture on its corner - and its words. Inside a button
+    on a card of the picture review, inside a label on the request's own page.
+    Expects: answer (PictureAnswer), request (PuzzleChangeRequestOverview)
+#}
+{% set main = request.puzzleImage %}
+{% set box = request.puzzleBoxImage %}
+{% set result = {
+    proposed: {main: request.proposedImage, box: box, words: 'New main picture', then: main ? 'The current one goes to the history.'},
+    proposed_old_is_box: {main: request.proposedImage, box: main, words: 'New main picture, the old one becomes the box picture', then: box ? 'The current box picture goes to the history.'},
+    proposed_is_box: {main: main, box: request.proposedImage, words: 'Box picture, the main one stays', then: box ? 'The current box picture goes to the history.'},
+    keep: {main: main, box: box, words: 'Keep as it is', then: 'The new picture is not used.'},
+}[answer.value] %}
+<span class="picture-answer-result" aria-hidden="true">
+    <span class="picture-answer-main"{% if result.main %} style="background-image: url('{{ result.main|puzzle_image('puzzle_small') }}')"{% endif %}></span>
+    {% if result.box %}<span class="picture-answer-box" style="background-image: url('{{ result.box|puzzle_image('puzzle_small') }}')"></span>{% endif %}
+</span>
+<span class="picture-answer-words">
+    <span class="picture-answer-title">{{ result.words }}</span>
+    {% if result.then %}<span class="small text-muted d-block">{{ result.then }}</span>{% endif %}
+</span>

@@ -98,8 +98,7 @@
 
     {% if puzzles is empty %}
         {{ include(pills_on is empty ? '_nothing_here.html.twig' : '_nothing_found.html.twig', {
-            rows: 'puzzles',
-            short: true,
+            icon: 'wrench',
             title: 'puzzles_needing_improvement.empty'|trans,
             filters: pills_on|length,
             note: 'puzzles_needing_improvement.empty'|trans,

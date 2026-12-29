@@ -85,21 +85,20 @@
         {# Its "Clear all" is the only one: the row of filters above hides its own (_records.scss) #}
         {% if this.filtersOn > (this.country is null ? 0 : 1) %}
             {{ include('_nothing_found.html.twig', {
-                rows: 'results',
+                icon: 'place',
                 fits: 'people',
                 filters: this.filtersOn,
                 clear: {url: this.clearFiltersUrl, attributes: {rel: 'nofollow'}},
             }, with_context = false) }}
         {% elseif this.country is not null %}
             {{ include('_nothing_here.html.twig', {
-                rows: 'results',
-                short: true,
+                icon: 'place',
                 title: 'leaderboards.times.empty_country'|trans({'%country%': this.country.name|country_label}),
                 button: {url: this.clearFiltersUrl, label: 'puzzle_search.filters.clear_all'|trans, attributes: {rel: 'nofollow', 'data-clears-filters': ''}|merge(is_native_app() ? {'data-turbo-action': 'replace'} : {})},
             }, with_context = false) }}
         {% else %}
             {{ include('_nothing_here.html.twig', {
-                rows: 'results',
+                icon: 'place',
                 title: 'leaderboards.times.empty'|trans,
                 button: {url: path('puzzle_add'), label: 'my_activity.add_time'|trans, icon: 'time'},
             }, with_context = false) }}

@@ -75,7 +75,7 @@ final class MarkSelectedPuzzlesSolvedControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         $content = (string) $browser->getResponse()->getContent();
-        self::assertStringContainsString('<turbo-stream action="refresh">', $content);
+        self::assertStringContainsString('<turbo-stream action="refresh" scroll="preserve">', $content);
 
         $row = $this->connection()->fetchAssociative(
             'SELECT seconds_to_solve, created_via, finished_at, finished_at_precision FROM puzzle_solving_time WHERE player_id = :player AND puzzle_id = :puzzle',
@@ -99,7 +99,7 @@ final class MarkSelectedPuzzlesSolvedControllerTest extends WebTestCase
         ], server: self::FRAME);
 
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('<turbo-stream action="refresh">', (string) $browser->getResponse()->getContent());
+        self::assertStringContainsString('<turbo-stream action="refresh" scroll="preserve">', (string) $browser->getResponse()->getContent());
 
         $row = $this->connection()->fetchAssociative(
             'SELECT created_via, finished_at, finished_at_precision FROM puzzle_solving_time WHERE player_id = :player AND puzzle_id = :puzzle',

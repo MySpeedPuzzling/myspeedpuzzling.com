@@ -1,91 +1,33 @@
-// A list with nothing in it (_nothing_here.html.twig): the list it will be, faint and fading out, the words over its end.
-// Dashed frames stand still on purpose - filled grey shapes mean "still loading"
-
-$nothing-here-frame: $edge;
+// A list with nothing in it (_nothing_here.html.twig): a small icon in the middle, the words and the way on under it. Nothing
+// that looks like a row, a frame or a bar: those mean "still loading" (_loading.scss)
 
 .nothing-here {
-    container-type: inline-size;
+    padding-top: 1.25rem;
 }
 
-.nothing-here-rows {
+// A grid, so that its row can close softly while the keyboard is open
+.nothing-here-icon {
     display: grid;
-    column-gap: 1.5rem;
+    grid-template-rows: 1fr;
+    justify-items: center;
+    margin-bottom: .5rem;
+    color: $ink;
+    font-size: 44px;
+    line-height: 1;
 
-    // The third row is nearly gone where the words begin
-    mask-image: linear-gradient(#000 25%, rgba(#000, .3) 75%, transparent);
+    > .own-icon {
+        min-height: 0;
+        overflow: hidden;
 
-    > div {
-        display: flex;
-        align-items: center;
-        gap: .75rem;
-        padding: .75rem 0;
-        border-bottom: 1px solid $line;
-
-        // One column: three rows are enough
-        &:nth-child(n + 4) {
-            display: none;
+        > svg {
+            display: block;
         }
     }
-
-    i {
-        flex: none;
-        width: 56px;
-        height: 56px;
-        border: 1.5px dashed $nothing-here-frame;
-        border-radius: 10px;
-    }
-
-    span {
-        flex: 1;
-        min-width: 0;
-    }
-
-    b {
-        display: block;
-        width: 72%;
-        height: 10px;
-        margin: .45rem 0;
-        border-radius: 5px;
-        background: $shape-bar;
-
-        + b {
-            width: 50%;
-        }
-    }
-
-    // The time of a result
-    em {
-        flex: none;
-        width: 62px;
-        height: 12px;
-        border-radius: 6px;
-        background: $shape-bar;
-    }
-
-    > div:nth-child(even) b {
-        width: 54%;
-
-        + b {
-            width: 32%;
-        }
-    }
-}
-
-.nothing-here--people .nothing-here-rows i {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-}
-
-// The leaf of the day
-.nothing-here--events .nothing-here-rows i {
-    width: 48px;
 }
 
 .nothing-here-words {
-    position: relative;
     max-width: 460px;
-    margin: -1.5rem auto 0;
+    margin-inline: auto;
     padding-bottom: 1rem;
     color: $text;
     line-height: 1.45;
@@ -96,7 +38,7 @@ $nothing-here-frame: $edge;
 .nothing-here-title {
     margin-bottom: 0;
     color: $ink;
-    font-size: 1.0625rem;
+    font-size: 1.125rem;
     font-weight: $font-weight-medium;
     line-height: 1.3;
     text-wrap: balance;
@@ -142,58 +84,6 @@ $nothing-here-frame: $edge;
     }
 }
 
-// Two rows, the second one behind the words
-.nothing-here--short .nothing-here-rows {
-    max-height: 100px;
-    overflow: hidden;
-    mask-image: linear-gradient(#000 40%, transparent);
-}
-
-.nothing-here--short .nothing-here-words {
-    margin-top: -.5rem;
-}
-
-// The iPhone app while the keyboard is up (native_keyboard_fields_controller.js): under a search field about 100 px are
-// left above the keyboard's bar. The faint row is a low one there, so the words are in view; they glide back once the
-// keyboard has gone. Never on Android, whose page shrinks by itself
-@media (prefers-reduced-motion: no-preference) {
-    .platform-ios .nothing-here--short {
-        .nothing-here-rows,
-        .nothing-here-rows > div,
-        .nothing-here-rows i,
-        .nothing-here-rows b,
-        .nothing-here-words {
-            transition: max-height .2s ease-out, height .2s ease-out, width .2s ease-out, padding .2s ease-out, margin .2s ease-out;
-        }
-    }
-}
-
-html.native-keyboard-up .nothing-here--short {
-    .nothing-here-rows {
-        max-height: 36px;
-        mask-image: linear-gradient(#000 60%, transparent);
-
-        > div {
-            padding: .125rem 0;
-        }
-
-        i {
-            width: 32px;
-            height: 32px;
-            border-radius: 8px;
-        }
-
-        b {
-            height: 6px;
-            margin: .3rem 0;
-        }
-    }
-
-    .nothing-here-words {
-        margin-top: .125rem;
-    }
-}
-
 @include media-breakpoint-up(sm) {
     .nothing-here-button {
         width: fit-content;
@@ -202,89 +92,42 @@ html.native-keyboard-up .nothing-here--short {
     }
 }
 
-// Photos of a gallery: only the frames
-.nothing-here--photos .nothing-here-rows {
-    grid-template-columns: repeat(3, 1fr);
-    gap: .5rem;
-
-    > div {
-        display: block;
-        padding: 0;
-        border-bottom: 0;
+// In a window, or one of several parts of a page
+.nothing-here--small {
+    .nothing-here-icon {
+        margin-bottom: .375rem;
+        font-size: 32px;
     }
 
-    span {
-        display: none;
-    }
-
-    i {
-        display: block;
-        width: 100%;
-        height: auto;
-        aspect-ratio: 4 / 3;
+    .nothing-here-title {
+        font-size: 1rem;
     }
 }
 
-// In a wide place the lists of puzzles and people stand in two columns and the offers are cards
-@container (min-width: 900px) {
-    .nothing-here--puzzles,
-    .nothing-here--people {
-        .nothing-here-rows {
-            grid-template-columns: 1fr 1fr;
-
-            > div {
-                display: flex;
-            }
+@media (prefers-reduced-motion: no-preference) {
+    .platform-ios {
+        .nothing-here,
+        .nothing-here-icon {
+            transition: padding .2s ease-out, margin .2s ease-out, grid-template-rows .2s ease-out, opacity .2s ease-out;
         }
-    }
-
-    .nothing-here--offers .nothing-here-rows {
-        grid-template-columns: repeat(4, 1fr);
-
-        > div {
-            display: block;
-            padding: .75rem;
-            border: 1px solid $line;
-            border-radius: $border-radius-lg;
-
-            &:nth-child(n + 5) {
-                display: none;
-            }
-        }
-
-        i {
-            display: block;
-            width: 100%;
-            height: 150px;
-            margin-bottom: .75rem;
-        }
-    }
-
-    .nothing-here--photos .nothing-here-rows {
-        grid-template-columns: repeat(6, 1fr);
     }
 }
 
-// A lower screen: two rows, so the button is seen without scrolling, also under a player's header
-@media (max-height: 800px) {
-    .nothing-here:not(.nothing-here--photos) .nothing-here-rows > div:nth-child(n + 3) {
-        display: none;
+// While the keyboard is open in the iPhone app (the class: native_keyboard_fields_controller.js) the icon steps aside, so the button
+// stays above it. Never by the page's height: the Android app makes the page lower than it stays for a moment while the
+// keyboard comes, and the icon would go and come back. There is room for it above Android's keyboard
+html.native-keyboard-up {
+    .nothing-here {
+        padding-top: .75rem;
     }
 
-    @container (min-width: 900px) {
-        .nothing-here--puzzles,
-        .nothing-here--people {
-            .nothing-here-rows > div:nth-child(3),
-            .nothing-here-rows > div:nth-child(4) {
-                display: flex !important;
-            }
-        }
+    .nothing-here-icon {
+        grid-template-rows: 0fr;
+        margin-bottom: 0;
+        opacity: 0;
+    }
 
-        .nothing-here--offers .nothing-here-rows {
-            > div:nth-child(3),
-            > div:nth-child(4) {
-                display: block !important;
-            }
-        }
+    .nothing-here-button {
+        margin-top: .625rem;
     }
 }

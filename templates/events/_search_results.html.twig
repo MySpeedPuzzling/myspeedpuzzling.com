@@ -42,8 +42,7 @@
 </section>
 <div data-events-page-target="searchNothing"{{ search_nothing ?? false ? '' : ' hidden' }}>
     {{ include('_nothing_here.html.twig', {
-        rows: 'events',
-        short: true,
+        icon: 'event',
         title: 'events_page.search.nothing'|trans({'%query%': query}),
         title_attributes: {'data-ev-nothing-title': true},
         text: 'events_page.search.nothing_hint'|trans,

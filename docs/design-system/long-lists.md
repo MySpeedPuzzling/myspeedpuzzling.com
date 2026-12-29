@@ -117,6 +117,7 @@ words above the list are the same code as on a page with every row (`collection_
   before it, and that row stands there again. The row, not the pixel: rows above it still grow after they came (the "More" of a long comment),
   which Safari does not make up for. Whoever scrolls or types meanwhile is left where they are. The place is kept at every way out
   (`turbo:visit`, `popstate`, `pagehide`) under the list's own address: with the browser's Back the address is the next page's by then.
+- **A reload** in a browser does the same: Turbo gives the entry a new identifier then, `entry_over_reload.js` gives it the old one back.
 - **The grey shapes stand where somebody looks** (`.ls-far`): the room they wait in can be many screens high.
 - **The lines behind ⋯** of every answer go into the page's `row-menu-lines` once each (`takeMenuLines()`).
 
@@ -132,7 +133,8 @@ Tests: `CollectionWindowTest` (who gets it, what the page says), `FarRowsScriptT
   search field or the marked filter at its top says at once why rows are missing - a list must always show that there.
 - **After a save or a delete in a window over the list** the answer is `_refresh_in_place_stream.html.twig`: it closes the window and
   loads the page again in its place, with the opened rows, on the web and in the apps (`stay_in_place.js`; the rows are asked for with
-  the header Back uses). The page starts at the top when something stands there that must be read, and on Home.
+  the header Back uses). The visit keeps its history entry, so a list opened in steps finds "Show all" and the reader's row again
+  (`rows_in_steps.js`, `far_rows.js`). The page starts at the top when something stands there that must be read, and on Home.
 - **When the list's filters leave the edited result out**, the message says so instead of "Edited information has been saved."
   (`EditedResultInList`). A new list of own results with filters calls it, as `PlayerSolvedPuzzles` and `MyDataController` do
   (`EditedResultInListTest`).

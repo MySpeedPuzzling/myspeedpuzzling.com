@@ -71,12 +71,12 @@
                 {{ block('outcome') }}
             {% else %}
                 {% if review.splitAt is not null %}
-                    {{ include('_notice.html.twig', {inside: true, testid: 'box-was-split', text: 'This box was split on ' ~ review.splitAt|format_date('medium') ~ '. The suggestion is about the part that kept this page.'}, with_context = false) }}
+                    <div class="mb-3">{{ include('_notice.html.twig', {inside: true, testid: 'box-was-split', text: 'This box was split on ' ~ review.splitAt|format_date('medium') ~ '. The suggestion is about the part that kept this page.'}, with_context = false) }}</div>
                 {% endif %}
                 {{ include('admin/_moderation_presence.html.twig', {presence_url: path('admin_presence_puzzle_box_change', {subjectId: review.id}), others: present_moderators}) }}
                 {{ escalation_ui.banner(escalation, app.request.requestUri) }}
-                {% if error %}<div role="alert">{{ include('_notice.html.twig', {kind: 'problem', inside: true, testid: 'box-change-error', text: error}, with_context = false) }}</div>{% endif %}
-                {% if review.proposal.isEmpty() %}{{ include('_notice.html.twig', {inside: true, testid: 'nothing-left', text: 'The box has everything the player suggested by now. Saving only closes the suggestion.'}, with_context = false) }}{% endif %}
+                {% if error %}<div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'problem', inside: true, testid: 'box-change-error', text: error}, with_context = false) }}</div>{% endif %}
+                {% if review.proposal.isEmpty() %}<div class="mb-3">{{ include('_notice.html.twig', {inside: true, testid: 'nothing-left', text: 'The box has everything the player suggested by now. Saving only closes the suggestion.'}, with_context = false) }}</div>{% endif %}
                 {{ block('review_form') }}
             {% endif %}
         </div>
@@ -231,10 +231,10 @@
 
 {% block outcome %}
     {% if review.outdatedReason is not null %}
-        {{ include('_notice.html.twig', {inside: true, testid: 'outdated', text: {
+        <div class="mb-3">{{ include('_notice.html.twig', {inside: true, testid: 'outdated', text: {
             withdrawn: 'Closed without a review: the player took it back.',
             box_gone: 'Closed without a review: the box was undone.',
-        }[review.outdatedReason.value] ?? 'Closed without a review: the box already had everything it suggests.'}, with_context = false) }}
+        }[review.outdatedReason.value] ?? 'Closed without a review: the box already had everything it suggests.'}, with_context = false) }}</div>
     {% endif %}
     <div class="border rounded-3 p-3 mb-3 shadow-sm" data-role="suggested">
         <div class="form-label fw-semibold mb-1">What the player suggested</div>
@@ -247,9 +247,9 @@
         </div>
     {% endif %}
     {% if review.rejectionReason is not null %}
-        {% embed '_notice.html.twig' with {kind: 'problem', inside: true, testid: 'reason', title: 'Declined, because:', reason: review.rejectionReason} only %}
+        <div class="mb-3">{% embed '_notice.html.twig' with {kind: 'problem', inside: true, testid: 'reason', title: 'Declined, because:', reason: review.rejectionReason} only %}
             {% block body %}<p class="text-break">{{ reason|nl2br }}</p>{% endblock %}
-        {% endembed %}
+        {% endembed %}</div>
     {% endif %}
     {% if review.decidedAt is not null %}<p class="small text-muted" data-role="reviewed">{{ review.outdatedReason is not null ? 'Closed' : 'Reviewed by ' ~ (review.decidedBy ?? 'a moderator whose account is gone') ~ ' •' }} {{ review.decidedAt|ago }}</p>{% endif %}
 {% endblock %}

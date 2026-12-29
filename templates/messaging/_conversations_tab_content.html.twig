@@ -6,7 +6,7 @@
 
     {% if active_tab == 'ignored' %}
         {% if ignored_conversations is empty %}
-            {{ include('_nothing_here.html.twig', {rows: 'people', title: 'nothing_here.ignored'|trans}, with_context = false) }}
+            {{ include('_nothing_here.html.twig', {icon: 'chat', title: 'nothing_here.ignored'|trans}, with_context = false) }}
         {% else %}
             <div class="row g-3 conversation-cards">
                 {% for conversation in ignored_conversations %}
@@ -16,7 +16,7 @@
         {% endif %}
     {% elseif active_tab == 'requests' %}
         {% if pending_requests is empty %}
-            {{ include('_nothing_here.html.twig', {rows: 'people', title: 'nothing_here.message_requests'|trans}, with_context = false) }}
+            {{ include('_nothing_here.html.twig', {icon: 'chat', title: 'nothing_here.message_requests'|trans}, with_context = false) }}
         {% else %}
             <div class="row g-3 conversation-cards">
                 {% for request in pending_requests %}
@@ -26,7 +26,7 @@
         {% endif %}
     {% else %}
         {% if conversations is empty %}
-            {{ include('_nothing_here.html.twig', {rows: 'people', title: 'nothing_here.conversations'|trans}, with_context = false) }}
+            {{ include('_nothing_here.html.twig', {icon: 'chat', title: 'nothing_here.conversations'|trans}, with_context = false) }}
         {% else %}
             <div class="card list-group list-group-flush conversation-list">
                 {% for conversation in conversations %}

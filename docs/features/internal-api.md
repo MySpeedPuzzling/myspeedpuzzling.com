@@ -214,7 +214,7 @@ once rejected - a rejection deletes the proposal's file - or when it proposes no
 deleted since by its name then with `id` null; null when the request proposes no artists), `createdAt` and `decision`: null while pending, else `{outcome: approved|rejected|outdated, decidedAt, decidedBy:
 {playerId, name} | null, source: admin_ui|internal_api|automatic, note, rejectionReason, image}` from the decision log
 (`puzzle_moderation_decision`, its latest row of the request). `image` is an approval's picture choice: `proposed`
-(the proposed picture was taken), `keep` or `upload` (approved without it - for the pipeline's precision that is **not**
+(the proposed picture was taken as the main one), `keep` or `upload` (approved without it, or as the picture of the box - for the pipeline's precision that is **not**
 an accepted crop); null for rejections, `outdated` closures and approvals without a logged decision. The URLs are full-size originals
 (`{NGINX_PROXY_BASE_URL}/original/<path>`), downloadable from anywhere. One statement per page
 (`GetChangeRequestsForInternalApi`).

@@ -52,6 +52,16 @@ final class PuzzleMergeReviewFormData
     // A new photo of the box, used instead of the reported puzzles' images (the name FormPhotoStash knows)
     public null|UploadedFile $puzzlePhoto = null;
 
+    // Whose picture stays as the box picture - never set by itself, not asked for while a picture is hidden
+    public null|string $keptAsBoxPuzzleId = null;
+
+    /**
+     * Puzzle id => the box picture the page showed for it, null for none
+     *
+     * @var array<string, null|string>
+     */
+    public array $boxPicturesShown = [];
+
     /**
      * The merged puzzle's artists in order - ids, or ArtistChoices::NEW_PREFIX + a typed name (ArtistPickerType),
      * prefilled with every artist of the puzzles. Null when the form was rendered without the picker: the merge keeps

@@ -58,7 +58,12 @@
                         icon: ['edit', 'line'],
                         url: path('admin_puzzle_box_edit', {boxId: box.boxId, return: path('puzzle_box', {boxId: box.boxId}), return_title: box.name}),
                         attr: {rel: 'nofollow', 'data-testid': 'edit-box'},
-                    } : null,
+                    } : (signed_in ? {
+                        label: 'puzzle_box.suggest.title'|trans,
+                        icon: ['edit', 'line'],
+                        url: path('puzzle_box_suggest_change', {boxId: box.boxId}),
+                        attr: {rel: 'nofollow', 'data-turbo': 'true', 'data-turbo-frame': 'modal-frame', 'data-testid': 'suggest-box-change'},
+                    } : null),
                 ],
                 class: 'flex-grow-1 min-w-0 mb-0',
             }, with_context = false) }}

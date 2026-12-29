@@ -68,8 +68,7 @@
         </div>
     {% else %}
         {{ include('_nothing_here.html.twig', {
-            rows: 'people',
-            short: true,
+            icon: 'team',
             title: 'pairs_and_teams.guest_claims.none_found'|trans,
             text: 'pairs_and_teams.guest_claims.none_found_try'|trans,
         }, with_context = false) }}

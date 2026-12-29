@@ -1,0 +1,67 @@
+{#
+    "Keep the other one as the box picture" at the end of the merge review's picture card (docs/features/puzzle-pictures.md,
+    "Merges"): one row per main picture that is not picked above, none ticked by itself, at most one ticked. The rows, their
+    small results and their words follow what is picked above (merge_review_controller.js); the first look is drawn here.
+    Expects: form, puzzles (list<PuzzleOverview>), images (puzzle id => path), box_pictures (MergeBoxPictures), kept_photo
+#}
+{% set survivor_id = form.survivorPuzzleId.vars.value %}
+{% set main_id = kept_photo is not null ? null : (form.selectedImagePuzzleId is defined ? form.selectedImagePuzzleId.vars.value : images|keys|first) %}
+{% set offered = images|keys|filter(id => id != main_id) %}
+{% set words = {
+    other: 'Keep the other one as the box picture',
+    this: 'Keep this one as the box picture',
+    old: 'Keep the old one as the box picture',
+} %}
+{% set kept_id = form.keptAsBoxPuzzleId.vars.value %}
+<div class="mt-3 {{ offered is empty ? 'd-none' }}"
+     role="group"
+     aria-label="Box picture"
+     data-merge-review-target="boxOffer"
+     data-words="{{ words|json_encode }}">
+    {% for puzzle in puzzles %}
+        {% set box_now = box_pictures.withoutAChoice(puzzle.puzzleId) %}
+        {% if box_now %}
+            <div class="picture-box-now small text-muted mb-2 {{ puzzle.puzzleId == survivor_id ? '' : 'd-none' }}" data-merge-review-target="ofSurvivor" data-puzzle-id="{{ puzzle.puzzleId }}" data-role="box-picture-now">
+                <a class="gallery-item" href="{{ uploaded_asset(box_now) }}" target="_blank" rel="noopener">
+                    <img src="{{ box_now|puzzle_image('puzzle_small') }}" alt="Box: {{ puzzle.puzzleName }}" loading="lazy" decoding="async" class="rounded border">
+                </a>
+                Box picture now
+            </div>
+        {% endif %}
+    {% endfor %}
+    <div class="picture-answers">
+        {% for image_puzzle_id, image in images %}
+            {% set image_puzzle = puzzles|filter(p => p.puzzleId == image_puzzle_id)|first %}
+            {% set is_offered = image_puzzle_id in offered %}
+            <label class="picture-answer {{ is_offered ? '' : 'd-none' }}" data-merge-review-target="boxRow" data-puzzle-id="{{ image_puzzle_id }}" data-picture="{{ image|puzzle_image('puzzle_small') }}">
+                <span class="form-check">
+                    <input type="checkbox" class="form-check-input"
+                           name="{{ field_name(form.keptAsBoxPuzzleId) }}" value="{{ image_puzzle_id }}"
+                           data-action="merge-review#boxPictureChosen"
+                           {{ is_offered and kept_id == image_puzzle_id ? 'checked' }} {{ is_offered ? '' : 'disabled' }}>
+                </span>
+                <span class="picture-answer-result" aria-hidden="true">
+                    <span class="picture-answer-main" data-role="main"{% if main_id %} style="background-image: url('{{ images[main_id]|puzzle_image('puzzle_small') }}')"{% endif %}></span>
+                    <span class="picture-answer-box" style="background-image: url('{{ image|puzzle_image('puzzle_small') }}')"></span>
+                </span>
+                <span class="picture-answer-words">
+                    <span class="picture-answer-title"><span data-role="words">{{ offered|length > 1 ? words.this : (images|length == 1 ? words.old : words.other) }}</span><span class="visually-hidden">: {{ image_puzzle ? image_puzzle.puzzleName }}</span></span>
+                    {% for puzzle in puzzles %}
+                        {% if box_pictures.withoutAChoice(puzzle.puzzleId) %}
+                            <span class="small text-muted d-block {{ puzzle.puzzleId == survivor_id ? '' : 'd-none' }}" data-merge-review-target="ofSurvivor" data-puzzle-id="{{ puzzle.puzzleId }}">
+                                {{- box_pictures.isOfTheSurvivor(puzzle.puzzleId) ? 'The current box picture goes to the history.' : 'The current box picture is kept, but not shown.' -}}
+                            </span>
+                        {% endif %}
+                    {% endfor %}
+                </span>
+            </label>
+        {% endfor %}
+    </div>
+    {# Always the ones this page shows - also when the form comes back because somebody changed one meanwhile #}
+    {% for puzzle_id, path in box_pictures.shown() %}
+        <input type="hidden" name="{{ field_name(form.boxPicturesShown[puzzle_id]) }}" value="{{ path }}">
+    {% endfor %}
+    {% do form.boxPicturesShown.setRendered() %}
+    {% do form.keptAsBoxPuzzleId.setRendered() %}
+    {{ form_errors(form.keptAsBoxPuzzleId) }}
+</div>

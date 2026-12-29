@@ -18,6 +18,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 /**
  * "Just this puzzle / The whole box" when a puzzle is lent or borrowed, and "Return all 3 from the box"
@@ -25,6 +26,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final class LendWholeBoxTest extends WebTestCase
 {
+    use InteractsWithLiveComponents;
     use QueryCountAssertions;
 
     private const string PLAYER = PlayerFixture::PLAYER_WITH_STRIPE;
@@ -93,6 +95,22 @@ final class LendWholeBoxTest extends WebTestCase
     }
 
     /**
+     * A field without a model of its own is looked for by its name in the window's Live Component, and a `box` is not there: every
+     * choice threw in the browser. Drawn again while it is open, the window keeps what was chosen
+     */
+    public function testTheChoiceIsAFieldOfTheWindowsComponent(): void
+    {
+        $boxId = $this->box([self::HOME_1, self::HOME_2]);
+
+        foreach (['lend' => 'LendPuzzleForm', 'borrow' => 'BorrowPuzzleForm'] as $path => $component) {
+            self::assertSame(['norender|boxId', 'norender|boxId'], $this->window("/en/{$path}/" . self::HOME_1)->filter('input[name="box"]')->extract(['data-model']), $path);
+
+            $window = $this->createLiveComponent($component, ['puzzleId' => self::HOME_1], $this->browser)->set('boxId', $boxId);
+            self::assertSame([$boxId], $window->render()->crawler()->filter('input[name="box"][checked]')->extract(['value']), $path);
+        }
+    }
+
+    /**
      * The boxes of the puzzle are one statement for everybody with a membership; only with a box come the player's statuses
      */
     public function testWhatTheQuestionCosts(): void
@@ -125,7 +143,7 @@ final class LendWholeBoxTest extends WebTestCase
 
         $this->lend(self::HOME_1, $boxId, 'Zoe', self::STREAM);
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('<turbo-stream action="refresh">', (string) $this->browser->getResponse()->getContent());
+        self::assertStringContainsString('<turbo-stream action="refresh" scroll="preserve">', (string) $this->browser->getResponse()->getContent());
 
         $loans = $this->holders();
         self::assertSame(['Zoe', 'Zoe'], [$loans[self::HOME_1] ?? null, $loans[self::HOME_2] ?? null]);
@@ -259,6 +277,21 @@ final class LendWholeBoxTest extends WebTestCase
         self::assertArrayNotHasKey(self::HOME_1, $this->holders(), 'never the one puzzle instead');
     }
 
+    public function testACodeNobodyHasKeepsTheWholeBoxPicked(): void
+    {
+        $picked = static fn (Crawler $page): array => $page->filter('input[name="box"][checked]')->extract(['value']);
+        $lent = $this->box([self::HOME_1, self::HOME_2]);
+        $borrowed = $this->box([self::FOREIGN_1, self::FOREIGN_2]);
+        $before = $this->holders();
+
+        self::assertSame([$lent], $picked($this->lend(self::HOME_1, $lent, '#ZZZZZZ', self::STREAM)));
+        self::assertResponseStatusCodeSame(422);
+
+        self::assertSame([$borrowed], $picked($this->browser->request('POST', '/en/borrow/' . self::FOREIGN_1, ['borrow_puzzle_form' => ['ownerCode' => '#ZZZZZZ', '_token' => 'csrf-token'], 'box' => $borrowed], server: self::STREAM + self::ORIGIN)));
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame($before, $this->holders());
+    }
+
     public function testWithoutAMembershipNothingIsLentOrBorrowed(): void
     {
         $boxId = $this->box([self::HOME_1, self::HOME_2]);
@@ -342,7 +375,7 @@ final class LendWholeBoxTest extends WebTestCase
         self::assertSame(["2\u{A0}from the box returned by Zoe"], array_values(array_unique($lines->each(static fn (Crawler $line): string => trim($line->text())))));
 
         $this->browser->request('POST', '/en/return-box/' . $this->loanOf(self::HOME_1), ['count' => '2'], server: self::STREAM);
-        self::assertStringContainsString('<turbo-stream action="refresh">', (string) $this->browser->getResponse()->getContent());
+        self::assertStringContainsString('<turbo-stream action="refresh" scroll="preserve">', (string) $this->browser->getResponse()->getContent());
         self::assertSame([self::HOME_3 => 'Mia', self::LENT => PlayerFixture::PLAYER_REGULAR], array_intersect_key($this->holders(), [self::HOME_1 => 1, self::HOME_2 => 1, self::HOME_3 => 1, self::LENT => 1]));
         self::assertSame(2, $this->database->fetchOne("SELECT COUNT(*) FROM lent_puzzle_transfer WHERE puzzle_id IN (?, ?) AND transfer_type = 'return'", [self::HOME_1, self::HOME_2]));
         self::assertStringContainsString('2 puzzles returned by Zoe.', $this->browser->request('GET', '/en/box/' . $boxId)->filter('body')->text());

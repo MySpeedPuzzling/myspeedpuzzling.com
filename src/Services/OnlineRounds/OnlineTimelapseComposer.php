@@ -305,7 +305,9 @@ final readonly class OnlineTimelapseComposer
         $margin = (int) round(min($width, $height) * 0.035);
 
         $graph = sprintf(
-            '[0:v]scale=%1$d:%2$d:force_original_aspect_ratio=decrease,pad=%1$d:%2$d:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,tpad=stop_mode=clone:stop_duration=%3$d[v0]',
+            // out_range=tv: the frames are JPEGs (full colour range), a video is played everywhere in the limited one -
+            // ffmpeg 5 converted it unasked, 7 keeps the full range (yuvj420p)
+            '[0:v]scale=%1$d:%2$d:force_original_aspect_ratio=decrease:out_range=tv,pad=%1$d:%2$d:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,tpad=stop_mode=clone:stop_duration=%3$d[v0]',
             $width,
             $height,
             self::HOLD_SECONDS,

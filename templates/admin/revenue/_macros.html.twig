@@ -1,44 +1,97 @@
-{# Money in the ledger is in haléře (CZK × 100) #}
+{# Every amount is net. The page's numbers come in whole crowns, a row of the lists in haléře (CZK × 100) #}
+{% macro crowns(value) -%}
+    {{ value < 0 ? '−' }}{{ value|abs|price_in('CZK') }}
+{%- endmacro %}
+
 {% macro czk(value) -%}
-    {{ (value / 100)|round(0, 'common')|price_in('CZK') }}
+    {{ _self.crowns((value / 100)|round(0, 'common')) }}
 {%- endmacro %}
 
-{# Short form without the currency, for the platforms line of a card (its total says CZK): 950, 12.4k, 1.2M #}
-{% macro amount_short(value) -%}
-    {%- set czk = value / 100 -%}
-    {%- if czk|abs >= 1000000 -%}{{ (czk / 1000000)|plain_number(1) }}M
-    {%- elseif czk|abs >= 10000 -%}{{ (czk / 1000)|plain_number(1) }}k
-    {%- else -%}{{ czk|round(0, 'common')|plain_number }}{%- endif -%}
+{# A change, always with its sign: +3800, −1500 #}
+{% macro change(value) -%}
+    {{ value < 0 ? '−' : '+' }}{{ value|abs|plain_number }}
 {%- endmacro %}
 
-{# The same with the currency, for a help line: a small amount as every price, a big one "CZK 12.4k" #}
-{% macro czk_short(value) -%}
-    {%- if (value / 100)|abs >= 10000 -%}{{ value < 0 ? '-' }}CZK {{ _self.amount_short(value|abs) }}{%- else -%}{{ _self.czk(value) }}{%- endif -%}
+{% macro percent(value) -%}
+    {%- if value is not null %} ({{ value < 0 ? '−' : '+' }}{{ value|abs|plain_number(1) }} %){% endif -%}
 {%- endmacro %}
 
-{% macro platform_icon(platform, colors) -%}
+{# "3 refunds", "1 refund" #}
+{% macro many(count, one, more) -%}
+    {{ count|plain_number }} {{ count == 1 ? one : more }}
+{%- endmacro %}
+
+{% macro platform_icon(platform) -%}
     {%- set icons = {web: 'bi-globe2', ios: 'bi-apple', android: 'bi-android2'} -%}
     {%- set names = {web: 'Web', ios: 'iOS', android: 'Android'} -%}
-    {#- The web's orange is made for the charts; as a small sign it is the orange of words (_moderators.scss) -#}
-    <i class="bi {{ icons[platform] }}{{ platform == 'web' ? ' text-warning' }}" style="color: {{ colors[platform] }}" title="{{ names[platform] }}" aria-label="{{ names[platform] }}"></i>
+    <i class="bi {{ icons[platform] }} text-muted" title="{{ names[platform] }}" aria-label="{{ names[platform] }}"></i>
 {%- endmacro %}
 
-{#
-    One compact card: label with icon, the big number, the three platforms, a help line.
-    values = {web: …, ios: …, android: …} already formatted
-#}
-{% macro card(key, label, icon, total, values, help, colors) %}
-    <div class="col-6 col-lg-3">
+{# Two cards a row on a phone: a platform that does not fit goes to the next line, never out of the card #}
+{% macro platforms(values) %}
+    <div class="fs-sm d-flex flex-wrap mt-1" style="column-gap: .625rem">
+        {% for platform in ['web', 'ios', 'android'] %}
+            <span class="text-nowrap">{{ _self.platform_icon(platform) }} <span data-platform="{{ platform }}">{{ values[platform] < 0 ? '−' }}{{ values[platform]|abs|plain_number }}</span></span>
+        {% endfor %}
+    </div>
+{% endmacro %}
+
+{% macro label(label, icon) %}
+    <span class="fs-xs text-muted text-uppercase fw-semibold" style="letter-spacing: .03em"><i class="bi {{ icon }} me-1"></i>{{ label }}</span>
+{% endmacro %}
+
+{# One small card: label with icon, the big number, the three platforms, a help line #}
+{% macro card(key, label, icon, total, values, help) %}
+    <div class="col-6">
         <div class="card card-body shadow-sm h-100 px-3 py-2" data-card="{{ key }}">
-            <span class="fs-xs text-muted text-uppercase fw-semibold" style="letter-spacing: .03em"><i class="bi {{ icon }} me-1"></i>{{ label }}</span>
-            <div class="h4 mb-0 mt-1" data-total>{{ total }}</div>
-            {# Two cards a row on a phone: a platform that does not fit goes to the next line, never out of the card #}
-            <div class="fs-sm d-flex flex-wrap mt-1" style="column-gap: .625rem">
-                {% for platform in ['web', 'ios', 'android'] %}
-                    <span class="text-nowrap">{{ _self.platform_icon(platform, colors) }} <span data-platform="{{ platform }}">{{ values[platform] }}</span></span>
-                {% endfor %}
-            </div>
-            {% if help %}<div class="fs-xs text-muted mt-1">{{ help }}</div>{% endif %}
+            {{ _self.label(label, icon) }}
+            <div class="h4 mb-0 mt-1" data-total>{{ total|plain_number }}</div>
+            {{ _self.platforms(values) }}
+            {% if help %}<div class="fs-xs text-muted mt-1" data-help>{{ help }}</div>{% endif %}
         </div>
     </div>
+{% endmacro %}
+
+{# New, renewals, one time side by side; the numbers under it say the same. `most` makes the bars of a list comparable #}
+{% macro bar(split, most) %}
+    {% set in = split.new + split.renewals + split.once %}
+    {% if in > 0 %}
+        <div class="d-flex my-2 rounded-1 overflow-hidden" style="height: .625rem; gap: 2px; width: {{ (in / max(most, in) * 100)|round(1) }}%" aria-hidden="true">
+            {% for part in [{value: split.new, color: 'other'}, {value: split.renewals, color: 'ink'}, {value: split.once, color: 'rest'}] %}
+                {% if part.value > 0 %}<span class="chart-key-{{ part.color }}" style="flex: {{ part.value }} 0 0"></span>{% endif %}
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endmacro %}
+
+{# One part of the revenue: its square in the bar's colour, how many, the amount #}
+{% macro part(key, name, count, detail, amount, color) %}
+    <li class="d-flex align-items-baseline gap-2 py-1" data-part="{{ key }}">
+        <span class="flex-shrink-0{{ color ? ' chart-key-' ~ color }}" style="width: .625rem; height: .625rem; border-radius: 2px" aria-hidden="true"></span>
+        <span class="flex-grow-1">
+            <span class="fw-semibold">{{ name }}</span> <span class="text-muted">{{ count }}</span>
+            {% if detail %}<span class="d-block fs-xs text-muted">{{ detail }}</span>{% endif %}
+        </span>
+        <span class="text-nowrap fw-semibold{{ amount < 0 ? ' numbers-change is-down' }}" data-amount>{{ _self.crowns(amount) }}</span>
+    </li>
+{% endmacro %}
+
+{# A month of "Month by month" #}
+{% macro month(month, so_far, most) %}
+    <li class="list-group-item px-3 py-2" data-month="{{ month.month|date('Y-m') }}">
+        <div class="d-flex flex-wrap align-items-baseline" style="column-gap: .75rem">
+            <span class="fw-semibold" style="min-width: 8.5rem">{{ month.month|date('F Y') }}{% if so_far %} <span class="fs-xs text-muted fw-normal">so far</span>{% endif %}</span>
+            <span class="text-nowrap"><span class="text-muted">MRR</span> <span data-mrr>{{ _self.crowns(month.mrr) }}</span>
+                <span class="numbers-change is-{{ month.growth < 0 ? 'down' : 'up' }}" data-growth>{{ _self.change(month.growth) }}{{ _self.percent(month.growthPercent) }}</span></span>
+            <span class="ms-md-auto text-nowrap"><span class="text-muted">Revenue</span> <span class="fw-semibold" data-revenue>{{ _self.crowns(month.revenue.total) }}</span></span>
+        </div>
+        {{ _self.bar(month.revenue, most) }}
+        <div class="d-flex flex-wrap text-muted fs-xs" style="column-gap: .75rem">
+            <span>new {{ month.revenue.new|plain_number }}</span>
+            <span>renewals {{ month.revenue.renewals|plain_number }}</span>
+            {% if month.revenue.once != 0 %}<span>one time {{ month.revenue.once|plain_number }}</span>{% endif %}
+            {% if month.revenue.moneyBack != 0 %}<span>money back {{ _self.change(month.revenue.moneyBack) }}</span>{% endif %}
+            {% if month.revenue.ownFees != 0 %}<span>Stripe's invoices {{ _self.change(month.revenue.ownFees) }}</span>{% endif %}
+        </div>
+    </li>
 {% endmacro %}

@@ -149,6 +149,8 @@ return App::config([
                 'estimate_card_tab',
                 // "Same box" (SameBoxController): a tab of "Suggest changes", open while the box is looked at
                 'puzzle_same_box',
+                // "Suggest a change" of a box (SuggestBoxChangeController): open while its puzzles are searched and scanned
+                'suggest-box-change',
             ],
         ],
     ],

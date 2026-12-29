@@ -33,6 +33,7 @@ final class RelativeTimeTwigExtension extends AbstractExtension
     {
         return [
             new TwigFunction('relative_time_messages', [$this->relativeTimeFormatter, 'browserMessages']),
+            new TwigFunction('relative_time_longest', [$this->relativeTimeFormatter, 'longestWords']),
         ];
     }
 }

@@ -28,7 +28,7 @@
     's-artists-proposed': {title: 'A player proposes the artists', where: 'Change requests', keywords: 'artist illustrator painter'},
     's-pipeline': {title: 'Filed by “Image pipeline” or “Internal API”', where: 'Change requests', keywords: 'confidence automatic tag analysis'},
     's-same-puzzle': {title: 'Is it really the same puzzle?', where: 'Merge requests', keywords: 'duplicate merge identical'},
-    's-which-keeps': {title: 'Which entry keeps its address?', where: 'Merge requests', keywords: 'survivor main keep url'},
+    's-which-keeps': {title: 'Which entry keeps its address?', where: 'Merge requests', keywords: 'survivor main keep url box picture both pictures'},
     's-different-pieces': {title: '“The puzzles have different piece counts”', where: 'Merge requests', keywords: 'pieces warning'},
     's-double-results': {title: 'People have results on more than one of the puzzles', where: 'Merge requests', keywords: 'saved twice first tries duplicate results'},
     's-multipack': {title: 'Same name, brand and codes - but a different picture', where: 'Merge requests', keywords: 'multipack wasgij box image non box image advent calendar 2x500 several puzzles one box'},
@@ -147,8 +147,7 @@
                     </div>
                     <div class="mt-3" hidden data-moderator-guide-finder-target="empty">
                         {{ include('_nothing_here.html.twig', {
-                            rows: 'puzzles',
-                            short: true,
+                            icon: 'book',
                             title: 'Nothing matches',
                             text: 'Try another word - or ask us, and your question becomes a new situation here.',
                             quiet: {url: '#help', label: 'Ask us'},
@@ -241,8 +240,8 @@
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-bad-picture'].title, id: 's-bad-picture'}} %}
                             {% block body %}
-                                <p>Best is a clear digital image of the artwork, then a sharp photo of the box, then a photo of the solved puzzle. A new picture goes in only when it is better than the current one.</p>
-                                <p><strong>Do:</strong> Worse or another puzzle → Image on <em>Keep current</em> and approve the rest, or {{ include('moderators/_button.html.twig', {look: 'reject', label: 'Reject'}, with_context = false) }} if the picture was all it proposed.</p>
+                                <p>A puzzle has room for two pictures. The main one is the artwork: best a clear digital image, else a sharp photo of the box, else a photo of the solved puzzle. Beside it stands a photo of the whole box, with the brand, the number and the pieces. So a good photo of the box never pushes the artwork out.</p>
+                                <p><strong>Do:</strong> The artwork, and the puzzle shows its box until now → <em>New main picture, the old one becomes the box picture</em>. A photo of the box → <em>Box picture, the main one stays</em>. Worse or another puzzle → <em>Keep as it is</em> and approve the rest, or {{ include('moderators/_button.html.twig', {look: 'reject', label: 'Reject'}, with_context = false) }} if the picture was all it proposed.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-translated-name'].title, id: 's-translated-name'}} %}
@@ -296,10 +295,16 @@
                     {{ include('_part_head.html.twig', {title: 'Picture review', note: where}, with_context = false) }}
                     <p>Proposed pictures as cards: <em>Now</em> on the left, <em>Proposed</em> on the right. Quick and good for a start.</p>
                     <dl class="mg-actions">
-                        <dt>{{ include('moderators/_button.html.twig', {look: 'approve', label: 'Approve'}, with_context = false) }} <kbd>A</kbd></dt>
-                        <dd>The new picture replaces the old one - only when it is <a href="#s-bad-picture">better</a>.</dd>
-                        <dt>{{ include('moderators/_button.html.twig', {look: 'reject', label: 'Reject'}, with_context = false) }} <kbd>R</kbd></dt>
-                        <dd>With the reason “Thank you - the current picture stays.” Or <em>Reject with a reason of your own</em>.</dd>
+                        <dt>New main picture <kbd>1</kbd></dt>
+                        <dd>It replaces the old one - only when it is <a href="#s-bad-picture">better</a>.</dd>
+                        <dt>New main picture, the old one becomes the box picture <kbd>2</kbd></dt>
+                        <dd>The new one is the artwork and the old one a good photo of the box. Both stay.</dd>
+                        <dt>Box picture, the main one stays <kbd>3</kbd></dt>
+                        <dd>The new one is a photo of the whole box. The player reads that it is the picture of the box now.</dd>
+                        <dt>Keep as it is <kbd>4</kbd></dt>
+                        <dd>With the reason “Thank you - the current picture stays.” Or <em>Keep as it is, with a reason of your own</em>.</dd>
+                        <dt><kbd>A</kbd> <kbd>R</kbd></dt>
+                        <dd>Still work: the same as 1 and 4.</dd>
                         <dt>{{ include('moderators/_button.html.twig', {look: 'second', label: 'Not sure'}, with_context = false) }}</dt>
                         <dd>Passes it to the team.</dd>
                         <dt><kbd>J</kbd> <kbd>K</kbd> <kbd>O</kbd></dt>
@@ -338,6 +343,7 @@
                             {% block body %}
                                 <p>By default the one with the most solving times is preselected - usually the right choice, because its address is the one people have linked and shared.</p>
                                 <p><strong>Do:</strong> Keep the default unless the other entry is clearly the better record; you can still pick the best name, brand and picture from any of them.</p>
+                                <p>One entry has the artwork and the other a good photo of the box? Pick the artwork and tick <em>Keep the other one as the box picture</em>, so both stay.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-different-pieces'].title, id: 's-different-pieces'}} %}
@@ -450,7 +456,7 @@
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-restore-picture'].title, id: 's-restore-picture'}} %}
                             {% block body %}
                                 <p><strong>Do:</strong> Open <em>History</em>, find the earlier picture, press <em>Restore this picture</em>.</p>
-                                <p>Was it a photo of the whole box? Press <em>Use as the box picture</em>: the puzzle keeps its main picture and shows the box beside it. A new photo of the box goes to <em>Edit puzzle</em> → <em>Box picture</em>.</p>
+                                <p>Was it a photo of the whole box? Press <em>Use as the box picture</em>: the puzzle keeps its main picture and shows the box beside it. A line that changed both pictures at once has <em>Put both pictures back</em>. A new photo of the box goes to <em>Edit puzzle</em> → <em>Box picture</em>.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-save-refused'].title, id: 's-save-refused'}} %}

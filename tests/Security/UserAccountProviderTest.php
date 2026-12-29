@@ -69,6 +69,41 @@ final class UserAccountProviderTest extends KernelTestCase
         self::assertNotSame($userAccount, $refreshed);
     }
 
+    public function testSigningOutEverywhereEndsASessionOpenedBefore(): void
+    {
+        $inSession = $this->createUserAccount('msp|provider-gen', 'provider.gen@example.com');
+        $this->entityManager->clear();
+        $userAccount = $this->provider->loadUserByIdentifier('msp|provider-gen');
+        $userAccount->signOutEverywhere();
+        $this->entityManager->flush();
+
+        // One opened since then goes on
+        self::assertSame($userAccount, $this->provider->refreshUser($userAccount));
+
+        $this->expectException(UserNotFoundException::class);
+        $this->provider->refreshUser($inSession);
+    }
+
+    /**
+     * A session holds the account as it was serialized: the release that brought the field must not sign everybody out
+     */
+    public function testASessionFromBeforeTheSessionGenerationGoesOn(): void
+    {
+        $serialized = serialize($this->createUserAccount('msp|provider-old', 'provider.old@example.com'));
+        $withoutTheField = str_replace('s:17:"sessionGeneration";i:0;', '', $serialized, $removed);
+        self::assertSame(1, $removed);
+        $withoutTheField = preg_replace_callback(
+            '~^(O:\\d+:"[^"]+":)(\\d+)~',
+            static fn (array $match): string => $match[1] . ((int) $match[2] - 1),
+            $withoutTheField,
+        );
+        $this->entityManager->clear();
+        $inSession = unserialize((string) $withoutTheField);
+        self::assertInstanceOf(UserAccount::class, $inSession);
+
+        self::assertSame('provider.old@example.com', $this->provider->refreshUser($inSession)->email);
+    }
+
     public function testRefreshUserRejectsForeignUserClasses(): void
     {
         // UnsupportedUserException, not a crash: ContextListener relies on it to try

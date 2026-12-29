@@ -212,8 +212,9 @@ abstract class PuzzledCardTestCase extends KernelTestCase
             // Glyphs: every character drawn has a font
             self::assertSame([], PuzzledCardFonts::missing($text->text, $text->weight), "{$label}: characters without a font");
 
-            // Fit: inside its box; only the name may be shortened
-            self::assertLessThanOrEqual($text->maxWidth + 0.5, $text->width, "{$label} is wider than its box");
+            // Fit: inside its box (ImageMagick 6 and 7 round a text's width differently, by up to a pixel); only the name may
+            // be shortened
+            self::assertLessThanOrEqual($text->maxWidth + 1.0, $text->width, "{$label} is wider than its box");
             self::assertGreaterThan(0, $text->width, "{$label} drew nothing");
 
             if ($index >= $nameLines) {

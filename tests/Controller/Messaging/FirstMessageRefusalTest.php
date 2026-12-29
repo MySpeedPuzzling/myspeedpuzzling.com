@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Messaging;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception as DbalException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\PrePersistEventArgs;
 use Doctrine\ORM\Events;
@@ -148,6 +149,11 @@ final class FirstMessageRefusalTest extends WebTestCase
         $unexpected = $failed(new RuntimeException('Connection lost'));
         self::assertSame(FirstMessageRefusal::Failed, $refusals->after($unexpected, $writer, $recipient)->reason);
         self::assertSame([['warning', 'A first message could not be sent', ['exception' => $unexpected]]], $logger->cleanLogs());
+
+        $refusedAtTheEnd = new class ('Refused by the test') extends RuntimeException implements DbalException {
+        };
+        self::assertSame(FirstMessageRefusal::Failed, $refusals->after($refusedAtTheEnd, $writer, $recipient)->reason);
+        self::assertSame([['error', 'The database refused a first message', ['exception' => $refusedAtTheEnd]]], $logger->cleanLogs());
     }
 
     /**
@@ -420,6 +426,28 @@ final class FirstMessageRefusalTest extends WebTestCase
             $field = $answer->filter('form textarea[name="message"]:not([readonly])');
             self::assertSame(self::WORDS, $field->text(normalizeWhitespace: false), $where);
             self::assertSame($field->attr('data-kept-words-place-value'), $field->attr('data-kept-words-refused-at-value'), $where);
+        }
+    }
+
+    /**
+     * The database says no only when everything is written, after the handler: the same notice, no broken page
+     */
+    #[DataProvider('provideAddresses')]
+    public function testWhatTheDatabaseRefusesAtTheEndCanBeSentAgain(string $address): void
+    {
+        $browser = $this->writer();
+        $this->withoutRequest($browser);
+        $this->database($browser)->executeStatement("ALTER TABLE chat_message ADD CONSTRAINT refused_by_the_test CHECK (content NOT LIKE 'Is it <complete>%') NOT VALID");
+        $before = $this->messages($browser);
+
+        foreach (['the page' => [], 'the window' => self::WINDOW] as $where => $server) {
+            $answer = $browser->request('POST', $address, ['message' => self::WORDS], server: $server);
+
+            self::assertResponseStatusCodeSame($server === [] ? 422 : 200, $where);
+            self::assertCount(1, $answer->filter(self::BODY . ' > :first-child')->filter('[role="alert"]')->filter(self::NOTICE), $where);
+            self::assertCount(1, $answer->filter(self::BODY . ' form button:contains("Send message")'), $where);
+            self::assertSame(self::WORDS, $answer->filter('form textarea[name="message"]:not([readonly])')->text(normalizeWhitespace: false), $where);
+            self::assertSame($before, $this->messages($browser), $where);
         }
     }
 

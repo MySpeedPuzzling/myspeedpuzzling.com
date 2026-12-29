@@ -36,6 +36,7 @@ import { register } from './panels.js';
 import { PacedReader } from './paced_reader.js';
 import { initialsOf, LIVE_PUZZLES_COMPUTER, LIVE_PUZZLES_PHONE, stageLayout } from './stage_layout.js';
 import { callView } from './stage_call.js';
+import { createHeardRow } from './stage_heard.js';
 import { drawStageResults, newestRow, stageResults } from './stage_results.js';
 import { standingOnStage } from './stage_public_room.js';
 
@@ -212,6 +213,9 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
     let micBusy = false;
     // The invitation's window is being closed by this page (its `close` event is then no "Not now")
     let closingPrompt = false;
+    // Whose voice is loud, told by the page's video (watchVoices()) - the page it was asked of
+    let offVoices = null;
+    let voicesWatched = null;
 
     const make = (tag, className = '') => {
         const node = element.ownerDocument.createElement(tag);
@@ -307,7 +311,9 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         // "Watch the stage here" on a phone without a part in the video (draw())
         const watch = make('div', 'compete-live-stage__watch');
         watch.hidden = true;
-        card.append(main, tiles, caption, line, watch);
+        // The guests who are heard and not seen: their names under the picture (stage_heard.js)
+        const heard = createHeardRow(element.ownerDocument, { block: 'compete-live-stage', muted: t('stage_muted') });
+        card.append(main, tiles, heard.element, caption, line, watch);
 
         // The person's own place on the stage - outside the card: an invitation comes while the stage is off air too
         const guest = make('div', 'compete-live-stage__guest');
@@ -363,7 +369,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         alone.textContent = t('stage_only_you');
         alone.hidden = true;
 
-        return { card, main, tiles, caption, line, watch, videoBox, live, puzzleBox, liveResults, alone, mainKey: null, resultsKey: null, guest, guestWords, guestActions, guestKey: null, prompt, promptTitle, promptTruth, promptActions, promptInvite: null };
+        return { card, main, tiles, heard, caption, line, watch, videoBox, live, puzzleBox, liveResults, alone, mainKey: null, resultsKey: null, guest, guestWords, guestActions, guestKey: null, prompt, promptTitle, promptTruth, promptActions, promptInvite: null };
     };
 
     const button = (label, className, onClick) => {
@@ -662,6 +668,42 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         }
     };
 
+    // The video page may come later than the panel: asked at every draw, until it is there
+    const watchVoices = (page) => {
+        if (page === voicesWatched) {
+            return;
+        }
+
+        offVoices?.();
+        voicesWatched = page;
+        offVoices = page?.onVoices?.(({ stage: loud }) => parts?.heard.mark(loud)) ?? null;
+    };
+
+    // Under the cameras of a call or the Live scene (its results stand below or beside), else under the picture
+    const drawHeard = (layout, ownVideo) => {
+        const inScene = ['live', 'call'].includes(layout.main?.kind);
+        const row = parts.heard.element;
+
+        if (inScene && row.parentNode !== parts.live) {
+            parts.live.append(row);
+        } else if (!inScene && row.parentNode !== parts.card) {
+            parts.tiles.after(row);
+        }
+
+        const muted = new Set(Array.isArray(lastRead?.muted) ? lastRead.muted : []);
+        parts.heard.update((layout.heard ?? []).filter(({ video }) => video !== ownVideo).map(({ id, video }) => {
+            const person = id === null ? null : (people?.personById?.(id) ?? null);
+
+            if (person === null && id !== null && people?.state?.() === 'ready') {
+                people.missedId?.(id);
+            }
+
+            return { video, name: person?.name ?? '', muted: muted.has(video) };
+        }));
+        // The scene's grid gives the row a place of its own only while it says something (_compete-stage.scss)
+        parts.live.dataset.heard = row.hidden ? '' : '1';
+    };
+
     const hostName = (ref) => {
         if (ref === null || typeof ref !== 'object' || ref.hidden === true || typeof ref.video !== 'string') {
             return '';
@@ -676,6 +718,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         }
 
         const page = video();
+        watchVoices(page);
         const status = page?.loungeStatus?.() ?? null;
         const isLive = stage?.scene === 'live';
         const videoState = status === null ? null : {
@@ -823,6 +866,8 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         } else {
             parts.videoBox.hidden = false;
         }
+
+        drawHeard(layout, ownVideo);
 
         // The small cameras stand in the video box too (the page's video puts its tiles there) - only the box moves
         if (layout.main?.kind === 'live' || isCall) {
@@ -1129,6 +1174,9 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             offPeople?.();
             offPeople = null;
             watchTiles(false);
+            offVoices?.();
+            offVoices = null;
+            voicesWatched = null;
             // The panel's end ends the standing too: at the round's countdown/start (SCREENS), the guest's own puzzle
             // camera must never keep mirroring into the spectators' meeting (stage_public_room.js)
             standingOnStage(false);

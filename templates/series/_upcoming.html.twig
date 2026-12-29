@@ -12,7 +12,7 @@
         <h2 class="visually-hidden" id="series-upcoming-title">{{ 'series_page.upcoming'|trans }}</h2>
         {% set may_add = is_granted('IS_AUTHENTICATED_REMEMBERED') and is_granted('COMPETITION_SERIES_EDIT', series.id) %}
         {{ include('_nothing_here.html.twig', {
-            rows: 'events',
+            icon: 'event',
             title: 'events.no_editions_yet'|trans,
             button: may_add ? {url: path('event_wizard_series_next_dates', {seriesId: series.id}), label: 'event_wizard_series.next_dates.button'|trans} : null,
         }, with_context = false) }}

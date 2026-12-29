@@ -151,7 +151,7 @@ final class WholeBoxTest extends WebTestCase
         self::assertStringNotContainsString('action="refresh"', $this->addToCollection(self::IN_1, $boxId, context: 'collection-detail', openCollectionId: CollectionFixture::COLLECTION_STRIPE_TREFL));
         $this->database->executeStatement('DELETE FROM collection_item WHERE player_id = :player AND puzzle_id = :puzzle', ['player' => self::PLAYER, 'puzzle' => self::OUT_1]);
 
-        self::assertStringContainsString('action="refresh"', $this->addToCollection(self::IN_1, $boxId, context: 'collection-detail', openCollectionId: self::COLLECTION));
+        self::assertStringContainsString('action="refresh" scroll="preserve"', $this->addToCollection(self::IN_1, $boxId, context: 'collection-detail', openCollectionId: self::COLLECTION));
         $page = $this->browser->request('GET', self::COLLECTION_PAGE);
         self::assertStringContainsString('1 puzzle from the box added to', $page->text());
         self::assertCount(1, $page->filter('.collection-box'));

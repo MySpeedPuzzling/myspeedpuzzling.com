@@ -520,6 +520,11 @@ export class CompeteVideoPage {
         return () => this.stageStandingListeners.delete(listener);
     }
 
+    /** Told whose voice is loud now (compete_video_runtime.js onVoices()); returns the function that ends it */
+    onVoices(listener, options = {}) {
+        return this.video.onVoices?.(listener, options) ?? (() => {});
+    }
+
     /**
      * "Watch the stage here" (§4.1, a pair's partner phone): this page joins the hall as a screen for the stage only -
      * after the tap, until the stage panel goes (false). Nothing of the page's own role changes. A simple timer's own

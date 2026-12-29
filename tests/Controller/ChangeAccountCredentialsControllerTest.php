@@ -173,6 +173,36 @@ final class ChangeAccountCredentialsControllerTest extends WebTestCase
         self::assertStringContainsString('Too many wrong passwords', $change(...[...$email, self::CURRENT_PASSWORD]));
     }
 
+    /**
+     * Every new address gets an e-mail, and "already registered" tells who has an account
+     */
+    public function testNewAddressesAreLimitedAndAWrongPasswordIsNone(): void
+    {
+        $browser = self::createClient();
+        $userAccount = $this->seedSignedInAccount($browser);
+        $limiter = $browser->getContainer()->get('limiter.account_email_change')->create($userAccount->getUserIdentifier());
+        $limiter->consume(4);
+
+        $change = function (string $email, string $password) use ($browser): void {
+            $form = $browser->request('GET', '/en/edit-profile/change-email')->selectButton('Change email address')->form();
+            $browser->submit($form, [
+                $form->getName() . '[currentPassword]' => $password,
+                $form->getName() . '[newEmail]' => $email,
+            ]);
+        };
+
+        $change('limited.1@example.com', 'wrong');
+        self::assertResponseStatusCodeSame(422);
+        $change('limited.1@example.com', self::CURRENT_PASSWORD);
+        self::assertResponseRedirects('/en/settings/security');
+
+        $change('limited.2@example.com', self::CURRENT_PASSWORD);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('changed your address several times', $browser->getCrawler()->filter('form')->text());
+        $browser->getContainer()->get(EntityManagerInterface::class)->clear();
+        self::assertSame('limited.1@example.com', $browser->getContainer()->get(UserAccountRepository::class)->findByUserId($userAccount->userId)?->email);
+    }
+
     public function testChangingTheEmailNeedsTheCurrentPasswordAndReVerifies(): void
     {
         $browser = self::createClient();

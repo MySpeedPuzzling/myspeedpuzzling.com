@@ -31,6 +31,14 @@ final readonly class PersonalAccessTokenRepository
     }
 
     /**
+     * @return list<PersonalAccessToken>
+     */
+    public function findActiveOfPlayer(string $playerId): array
+    {
+        return $this->entityManager->getRepository(PersonalAccessToken::class)->findBy(['player' => $playerId, 'revokedAt' => null]);
+    }
+
+    /**
      * Revoked tokens included - their usage before the revocation still counts.
      *
      * @param list<string> $ids

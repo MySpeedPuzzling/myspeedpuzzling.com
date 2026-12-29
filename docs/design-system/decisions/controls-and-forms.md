@@ -282,7 +282,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 
 - **What:** on a phone the field goes to the top of the screen, so the first results are seen above the keyboard.
 - **The problem:** the keyboard covers half of the screen, so you typed and did not see what you found.
-- **Why this one:** ours. First only admins had it, to try it on real phones. Jan tried it and said "Good, for everybody".
+- **Why this one:** ours. First only admins had it, to try it on real phones. Jan tried it and opened it for everybody.
 - **Lost:** the page moves once. The pages of online events wait until their events of February 2027 are over.
 - **Not in the add and edit form:** ours. There the search picks one date of a series. After the choice the page stayed up, and
   the line that says what was chosen stood under the head.
@@ -554,12 +554,12 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Hover as well as a click:** a menu is looked into without deciding, and a click still works for a finger and the keyboard. It
   waits a moment (200 ms), so a mouse on its way to the search opens nothing.
 - **No number on the shield:** a moderator would always see one. The counts stand at the queues.
-- **It grows with the window:** Jan: "on big screen it looks condensed so add some". The menus get wider with it, never taller.
+- **It grows with the window:** on a big screen it looked too condensed to Jan. The menus get wider with it, never taller.
 - **Turned down:** a panel from the side (it covers the page and is a phone's way); one popup with everything; the search as wide
   as the free space (it pushed the words together); the bar as wide as the window (at 1920 px the logo is far from the page).
 - **The menus are in every page** (3 to 5 KB more, compressed), not loaded when they open: the first hover answers at once, and the
   menus work without JavaScript.
-- **Its buttons are round** like every button here (Jan: "Round"); the drawing had soft corners.
+- **Its buttons are round** like every button here, which is what Jan chose; the drawing had soft corners.
 - **Large letters** that do not fit: the header of before, until the phones have their new one.
 
 ### The website's bar on a phone (`bar`, `mshell`, 26 and 27 December, being built)
@@ -594,8 +594,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 
 - **What:** every sheet has a handle and goes down with a finger; one that is only looked at has no ×. "The sheet in the apps" in
   windows.md.
-- **The problem:** Jan: "there is 2 different card types (opening)". A result faded in, had a × and could not be pulled; a player's
-  card came up from below, had a handle and felt "more like native".
+- **The problem:** Jan saw two kinds of cards that opened differently. A result faded in, had a × and could not be pulled; a player's
+  card came up from below, had a handle and felt more like a part of the phone.
 - **Why this one:** Jan's pick is the feel of the player card, so its limits and its spring are everybody's.
 - **The handle is a button:** ours. Who cannot pull, or uses a screen reader, closes it with a tap.
 - **The dim stays while the finger pulls** and goes with the slide. Apple's own gets lighter with the finger; here the iPhone would

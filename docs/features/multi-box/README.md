@@ -165,7 +165,7 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
   counted in the toast; the wishlist also skips owned ones. Never "all as one picture". Free for everybody. A box undone while
   the dialog was open adds the one puzzle.
 - A collection that holds this puzzle stays on offer until it holds the whole box. When that is the collection the page shows,
-  the page is drawn again (`collections/_refresh_stream.html.twig`): new cards, and the box's.
+  the page is drawn again in its place (`_refresh_in_place_stream.html.twig`): new cards, and the box's.
 - **A full box is one card** (`GetPuzzleBoxes::fullAmong()`, one statement from two puzzles up; `collections/_box_card.html.twig`) on
   every collection page. Full = every puzzle of the box this viewer may see is in the list; a puzzle stands behind one card at
   most, the bigger box wins. Ticks and "2 of 4 solved" are the viewer's own, a guest sees none.
@@ -243,8 +243,7 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
 
 ## As built: part 8, a player suggests a change of a box (2026-12-29)
 
-**Steps 1 and 2 of 3: the write side, the moderators' list and form, the bell.** Step 3 is the player's window; until then nobody
-can send one.
+Three steps: the write side, the moderators' list and form with the bell, the player's window.
 
 - **What can be suggested**, any of it at once: the names (main name, its language, other names), the number of puzzles, a puzzle
   that belongs in (with its label), one that does not. **Not the brand** - a box has none, it shows that of its puzzles, so it is
@@ -283,7 +282,21 @@ can send one.
   "Also waiting for this box".
 - **What the player hears** (`BoxChangeNews`): approved, approved with changes and what went in, declined and why - bell and push. Closed by
   itself: a quiet line, no push. Taken back or decided by oneself: nothing. Puzzles are counted, not named, one may be secret since.
-- Tests: `PuzzleBoxChangeRequestHandlersTest`, `Value/PuzzleBoxProposalTest`, `PuzzleBoxKarmaTest`, `Admin/PuzzleBoxChangeReviewTest`.
+- **The player's window** ("Suggest a change" on the box's page, where a moderator has "Edit box"; `SuggestBoxChangeController`): the names
+  filled in, the number **always empty** (the stored one could tell of a hidden puzzle), the puzzles as tiles: untick = does not
+  belong, search or scan = belongs in, with its number if the box says one. It knows only what the page shows (`GetPuzzleBoxes`); what
+  is taken out = `shown[]` without `puzzles[]`. More than eight puzzles: the first six and "Show all 24"; what is unticked, added or
+  waiting is always seen. The brand and a photo of the box are sent at a puzzle, two links lead there.
+- **What waits stands under its part** (`WaitingBoxChanges`): what somebody else suggested, never who, and only while nothing is
+  secret; one's own always, with "Take it back" - one that vanished would tell that a puzzle became secret, so that puzzle is
+  "a puzzle" there. Five of one's own waiting: only their list, no form. After "Take it back" the tapped line itself says so and
+  has the focus (`_taken_back_stream.html.twig`, a puzzle's window too): the site's message would lie over the buttons.
+- **What was found is seen above the keyboard**: in a window the field goes to the top of what scrolls when less than half of
+  the first result is in sight, and it is empty again after the last found puzzle (`same_box_controller.js`).
+- Names changed by somebody while the window was open: the window comes back and says so. Leaving with something typed asks
+  "Leave without sending?" (`_leave_question.html.twig` with its own words).
+- Tests: `PuzzleBoxChangeRequestHandlersTest`, `Value/PuzzleBoxProposalTest`, `PuzzleBoxKarmaTest`, `Admin/PuzzleBoxChangeReviewTest`,
+  `PuzzleReport/SuggestBoxChangeTest`.
 
 ## As built: part 9, a whole box is lent, borrowed and returned (2026-12-29)
 
@@ -313,7 +326,8 @@ can send one.
   person there is no name (`LoansTogether::$person`; in a long list the placeholder `LOAN_WITH`). `ReturnLoansOfBox` carries how many the button named: another number now = nothing is returned and the
   page says so. One transaction, all or none. It asks first only when one of the loans has a note (`docs/features/undo.md`).
 - A puzzle in two boxes comes back with the bigger group.
-- **After a whole box the page is drawn again** (`collections/_refresh_stream.html.twig`): any of its cards may have changed.
+- **After a whole box the page is drawn again** (`_refresh_in_place_stream.html.twig`): any of its cards may have changed. The
+  reader stays at the same row, with as many rows as were shown ([long-lists.md](../../design-system/long-lists.md)).
 - A secret puzzle is in no box shown, so it is neither named nor lent with it (`GetPuzzleBoxes`).
 - Not here: passing on a whole box, offering one for sale.
 - Tests: `Controller/LendWholeBoxTest`.

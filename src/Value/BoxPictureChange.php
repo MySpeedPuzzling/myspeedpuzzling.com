@@ -27,9 +27,25 @@ readonly final class BoxPictureChange
         return new self(BoxPictureChoice::Upload, photo: $photo, shown: $shown);
     }
 
-    public static function copyOf(StoredPicture $picture): self
+    public static function copyOf(StoredPicture $picture, null|string $shown = null): self
     {
-        return new self(BoxPictureChoice::Copy, copyOf: $picture);
+        return new self(BoxPictureChoice::Copy, copyOf: $picture, shown: $shown);
+    }
+
+    /**
+     * The main picture this save replaces - PuzzleRecordUpdater knows which one that is.
+     */
+    public static function fromMain(null|string $shown = null): self
+    {
+        return new self(BoxPictureChoice::FromMain, shown: $shown);
+    }
+
+    /**
+     * The picture the change request proposes - PuzzleRecordUpdater is given it.
+     */
+    public static function fromProposal(null|string $shown = null): self
+    {
+        return new self(BoxPictureChoice::FromProposal, shown: $shown);
     }
 
     public static function remove(null|string $shown = null): self

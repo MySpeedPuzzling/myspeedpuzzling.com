@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Repository;
 
 use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Entity\RevenuePayment;
+use SpeedPuzzling\Web\Value\Revenue\RevenueSource;
 
 readonly final class RevenuePaymentRepository
 {
@@ -42,6 +43,16 @@ readonly final class RevenuePaymentRepository
         }
 
         return false;
+    }
+
+    /**
+     * Every payment and refund of the App Store and Google Play
+     *
+     * @return list<RevenuePayment>
+     */
+    public function findOfStores(): array
+    {
+        return $this->entityManager->getRepository(RevenuePayment::class)->findBy(['source' => [RevenueSource::AppStore, RevenueSource::GooglePlay]], ['paidAt' => 'ASC']);
     }
 
     public function save(RevenuePayment $entity): void

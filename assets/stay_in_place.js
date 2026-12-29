@@ -44,16 +44,41 @@ export function installStayInPlace(session, win = window) {
         }
     });
 
-    // Left before the answer came, for a page out of the cache: that one asks for nothing, and the place is not its own
     doc.addEventListener('turbo:visit', () => {
-        if (!staysNow()) {
+        if (staysNow()) {
+            // The same entry of the history, so what is remembered for it is found: "Show all" and the row of a list
+            // (rows_in_steps.js, far_rows.js). The apps' shells keep it by themselves, Turbo's web adapter makes a new one
+            navigator.currentVisit.restorationIdentifier = history.restorationIdentifier;
+        } else {
+            // Left before the answer came, for a page out of the cache: that one asks for nothing, and the place is not its own
             place = null;
+        }
+    });
+
+    // Whoever scrolled on while the page was on its way stays there
+    doc.addEventListener('turbo:before-render', () => {
+        if (place !== null) {
+            place = win.scrollY;
         }
     });
 
     doc.addEventListener('turbo:load', () => {
         if (place === null) {
             return;
+        }
+
+        const { style } = doc.documentElement;
+        // Not scrollTo(): that one still glides when the style was set just before it
+        const goTo = (top) => {
+            style.scrollBehavior = 'auto';
+            doc.scrollingElement.scrollTop = top;
+            style.scrollBehavior = '';
+        };
+
+        // The new page came with its first rows and got the opened ones a moment later: the browser went up with its end, and
+        // held on to something below the list when that grew
+        if (Math.abs(place - win.scrollY) > 1) {
+            goTo(place);
         }
 
         // The place is gone, as on Back: a long list comes with its first 200 rows
@@ -64,11 +89,7 @@ export function installStayInPlace(session, win = window) {
         place = null;
 
         if (gone || atTop) {
-            const { style } = doc.documentElement;
-            style.scrollBehavior = 'auto';
-            // Not scrollTo(): that one still glides when the style was set just before it
-            doc.scrollingElement.scrollTop = atTop ? 0 : endOfKeptRows(win);
-            style.scrollBehavior = '';
+            goTo(atTop ? 0 : endOfKeptRows(win));
         }
     });
 }

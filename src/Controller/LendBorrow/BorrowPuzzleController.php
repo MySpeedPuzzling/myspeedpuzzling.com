@@ -93,9 +93,10 @@ final class BorrowPuzzleController extends AbstractController
         // Handle POST - borrow puzzle
         if ($form->isSubmitted() && $form->isValid()) {
             if (!$loggedPlayer->activeMembership) {
-                $this->addFlash('warning', $this->translator->trans('lend_borrow.membership_required.message'));
+                // The members' notice stands in place of the form (a flash is lost behind the window)
+                $form->addError(new FormError($this->translator->trans('lend_borrow.membership_required.message')));
 
-                return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);
+                return $this->window($request, $puzzle, $form, $loggedPlayer, $isAlreadyBorrowed);
             }
 
             /** @var BorrowPuzzleFormData $formData */
@@ -106,13 +107,13 @@ final class BorrowPuzzleController extends AbstractController
             try {
                 $owner = $this->participantParser->parse($formData->ownerCode, $loggedPlayer->playerId);
             } catch (CannotLendToSelf) {
-                $this->addFlash('danger', $this->translator->trans('lend_borrow.flash.cannot_borrow_from_self'));
+                $form->get('ownerCode')->addError(new FormError($this->translator->trans('lend_borrow.flash.cannot_borrow_from_self')));
 
-                return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);
+                return $this->window($request, $puzzle, $form, $loggedPlayer, $isAlreadyBorrowed);
             } catch (PlayerNotFound) {
-                $this->addFlash('danger', $this->translator->trans('lend_borrow.flash.player_not_found'));
+                $form->get('ownerCode')->addError(new FormError($this->translator->trans('lend_borrow.flash.player_not_found')));
 
-                return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);
+                return $this->window($request, $puzzle, $form, $loggedPlayer, $isAlreadyBorrowed);
             }
 
             $boxId = $request->request->getString('box');
@@ -225,7 +226,7 @@ final class BorrowPuzzleController extends AbstractController
         if ($request->headers->get('Turbo-Frame') === 'modal-frame' && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
             $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
-            return $this->render('collections/_refresh_stream.html.twig');
+            return $this->render('_refresh_in_place_stream.html.twig');
         }
 
         return $context === WholeBoxLending::FROM_BOX

@@ -17,6 +17,8 @@ use PHPUnit\Framework\TestCase;
 final class FormSetAsideScriptTest extends TestCase
 {
     private const string HARNESS = __DIR__ . '/form-set-aside-harness.mjs';
+    // One request, and the history entry it had: "Show all" and the reader's row are remembered under it
+    private const array LIST_AGAIN = ['again' => true, 'title' => '/en/player-results', 'added' => 0, 'sameEntry' => true, 'requests' => 1, 'allRows' => true];
 
     public static function tearDownAfterClass(): void
     {
@@ -45,14 +47,18 @@ final class FormSetAsideScriptTest extends TestCase
     {
         $facts = $this->scenario('a result edited on the way');
 
-        self::assertSame(['again' => true, 'title' => '/en/player-results', 'added' => 0], $facts['edited']);
+        self::assertSame(self::LIST_AGAIN, $facts['edited']);
         self::assertSame(['Add', 'typed', 'id-1'], [self::page($facts)['title'], self::page($facts)['comment'], self::page($facts)['id']]);
         self::assertSame(0, $facts['saves']);
 
         $facts = $this->scenario('saved, then a result edited');
-        self::assertSame(['again' => true, 'title' => '/en/player-results', 'added' => 0], $facts['edited']);
+        self::assertSame(self::LIST_AGAIN, $facts['edited']);
         self::assertSame('/en/time-added/1', self::page($facts, 'saved')['title']);
         self::assertSame(1, $facts['saves']);
+
+        $facts = $this->scenario('a result edited in an app');
+        self::assertSame(self::LIST_AGAIN, $facts['edited']);
+        self::assertSame([], $facts['proposed'], 'no visit for the app to open');
     }
 
     /**

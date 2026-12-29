@@ -8,11 +8,12 @@ use DateTimeImmutable;
 use DateTimeZone;
 use SpeedPuzzling\Web\Value\MembershipPlan;
 use SpeedPuzzling\Web\Value\Revenue\RevenueSource;
+use SpeedPuzzling\Web\Value\Revenue\StoreVat;
 
 /**
  * The payment a store subscription's last store answer shows (docs/features/revenue.md). The stores tell no CZK amount
- * and no fee per payment: the price the player paid in their currency is kept, CZK comes from the Czech National
- * Bank's fixing of its day, the cut is estimated at 15 % (Apple's Small Business Program, Google's subscription rate).
+ * and neither tax nor fee per payment: the price the player paid in their currency is kept, CZK comes from the Czech
+ * National Bank's fixing of its day, tax and share are estimated from the country (StoreShare).
  *
  * - App Store: the latest transaction - `price` in thousandths of the currency, `purchaseDate` in ms; a free trial is
  *   price 0 and no payment.
@@ -23,14 +24,12 @@ use SpeedPuzzling\Web\Value\Revenue\RevenueSource;
  */
 final readonly class StorePayments
 {
-    public const int STORE_FEE_PERCENT = 15;
-
     /** Store amounts in these are kept in whole units, all others in hundredths */
     public const array WHOLE_CURRENCIES = ['JPY', 'KRW', 'HUF', 'CLP', 'ISK', 'VND', 'TWD', 'IDR'];
 
     /**
      * @param array{id: string, store: string, plan: null|string, offer_phase: null|string, player_id: null|string, revoked_at: null|string, last_snapshot: string} $row
-     * @return null|array{externalId: string, source: RevenueSource, paidAt: DateTimeImmutable, amount: int, currency: string, minorUnits: int, interval: null|string, revokedAt: null|DateTimeImmutable}
+     * @return null|array{externalId: string, source: RevenueSource, paidAt: DateTimeImmutable, amount: int, currency: string, minorUnits: int, interval: null|string, revokedAt: null|DateTimeImmutable, country: null|string}
      */
     public static function latestOf(array $row): null|array
     {
@@ -76,6 +75,7 @@ final readonly class StorePayments
                 'minorUnits' => $minorUnits,
                 'interval' => $interval,
                 'revokedAt' => $revokedAt,
+                'country' => StoreVat::country($transaction['storefront'] ?? null),
             ];
         }
 
@@ -115,6 +115,7 @@ final readonly class StorePayments
             'minorUnits' => $minorUnits,
             'interval' => $interval,
             'revokedAt' => $revokedAt,
+            'country' => StoreVat::country($snapshot['regionCode'] ?? null),
         ];
     }
 

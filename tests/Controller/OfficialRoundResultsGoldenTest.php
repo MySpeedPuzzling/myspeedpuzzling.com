@@ -72,7 +72,7 @@ final class OfficialRoundResultsGoldenTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertMatchesGoldenFile(
             __DIR__ . '/golden/round-results-' . $round . '-' . ($viewer === null ? 'guest' : 'entrant') . '.html',
-            self::withoutTheAnalyticsStudioLink((string) $browser->getResponse()->getContent(), $round),
+            self::withTheEmptyPlaceAsItWas(self::withoutTheAnalyticsStudioLink((string) $browser->getResponse()->getContent(), $round), $round),
             'The round page (' . $round . ')',
         );
     }
@@ -91,6 +91,22 @@ final class OfficialRoundResultsGoldenTest extends WebTestCase
         self::assertSame('/en/events/results-cup/analytics-studio/' . $round, $match[1]);
 
         return self::stable((string) preg_replace($element, '', $html, 1));
+    }
+
+    /**
+     * A round without a time says so with an icon since 29 December 2026, never with drawn rows: that place is checked here and the old
+     * block put back, so the rest of the page must still be its golden file byte for byte (the files are not regenerated for it).
+     */
+    private static function withTheEmptyPlaceAsItWas(string $html, string $round): string
+    {
+        $row = '<div><i></i><span><b></b><b></b></span><em></em></div>';
+        $before = '<div class="nothing-here nothing-here--results nothing-here--short" data-testid="nothing-here">' . "\n"
+            . '    <div class="nothing-here-rows" aria-hidden="true">' . $row . $row . '</div>';
+        $now = '~<div class="nothing-here" data-testid="nothing-here">\n    <div class="nothing-here-icon"><i class="[^"]*\bown-icon\b[^"]*"[^>]*><svg [^>]*>(?:(?!</svg>).)+</svg></i></div>~s';
+        $html = (string) preg_replace($now, $before, $html, -1, $places);
+        self::assertSame($round === 'group-b' ? 1 : 0, $places, 'Only a round without a time has an empty place');
+
+        return $html;
     }
 
     /**

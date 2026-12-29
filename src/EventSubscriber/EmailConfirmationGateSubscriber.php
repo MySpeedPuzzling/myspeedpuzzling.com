@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\EventSubscriber;
 
 use SpeedPuzzling\Web\Controller\ConfirmEmailController;
 use SpeedPuzzling\Web\Controller\CorrectEmailAddressController;
+use SpeedPuzzling\Web\Controller\UndoEmailChangeController;
 use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Services\OnlineEventPages;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -47,6 +48,7 @@ final readonly class EmailConfirmationGateSubscriber implements EventSubscriberI
         'confirm_account_deletion',
         'account_deleted',
         'data_deletion',
+        UndoEmailChangeController::ROUTE,
         TwoFactorSubscriber::CHALLENGE_ROUTE,
         'native_path_configuration',
     ];

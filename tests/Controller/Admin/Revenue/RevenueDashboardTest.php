@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Tests\Controller\Admin\Revenue;
 
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use SpeedPuzzling\Web\Message\EstimateStoreShares;
 use SpeedPuzzling\Web\Message\RecordExchangeRates;
 use SpeedPuzzling\Web\Message\RecordRevenuePayments;
 use SpeedPuzzling\Web\Message\RecordStripeSubscriptions;
@@ -92,7 +94,7 @@ final class RevenueDashboardTest extends WebTestCase
         self::assertSame(4, self::number($database->fetchOne('SELECT COUNT(*) FROM revenue_payment')), 'idempotent by the external id');
         self::assertSame('25.000000', $database->fetchOne("SELECT czk_per_unit::text FROM exchange_rate WHERE currency = 'EUR'"));
 
-        $database->executeStatement("UPDATE player SET registered_from = 'web_ios' WHERE id = :id", ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
+        $database->executeStatement("UPDATE player SET registered_from = 'web_ios', registered_at = '2025-06-20 10:00:00' WHERE id = :id", ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
 
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
         $crawler = $this->browser->request('GET', '/admin/revenue?period=this_month');
@@ -102,19 +104,31 @@ final class RevenueDashboardTest extends WebTestCase
         self::assertSame('3', $period->filter('[data-card="new"] [data-total]')->text(), 'three started in October');
         self::assertSame('3', $period->filter('[data-card="new"] [data-platform="web"]')->text());
         self::assertSame('0', $period->filter('[data-card="new"] [data-platform="ios"]')->text());
-        self::assertStringContainsString('1 started with a free trial', $period->filter('[data-card="new"]')->text());
-        self::assertSame('1500', self::text($period->filter('[data-card="revenue"] [data-platform="web"]')->text()), 'short, without CZK: three of them in half a phone\'s width');
-        self::assertSame('CZK 1500', self::text($period->filter('[data-card="revenue"] [data-total]')->text()), '147 + 1,500 − 147');
-        self::assertSame('2', $period->filter('[data-card="payments"] [data-total]')->text());
-        self::assertStringContainsString('After fees CZK 1441', self::text($period->filter('[data-card="revenue"]')->text()), 'the help line\'s money is text, never an escaped entity');
+        self::assertStringContainsString('2 paid at once, 1 free trial', self::text($period->filter('[data-card="new"]')->text()));
+        self::assertSame('1441', $period->filter('[data-card="revenue"] [data-platform="web"]')->text(), 'without CZK: three of them in half a phone\'s width');
+        self::assertSame('CZK 1441', self::text($period->filter('[data-card="revenue"] [data-total]')->text()), '133 + 1465 − 147 − 10, every fee taken off');
+        self::assertSame(['CZK 1598', '−CZK 147', '−CZK 10'], $period->filter('[data-part="new"] [data-amount], [data-part="back"] [data-amount], [data-part="own"] [data-amount]')->each(static fn (Crawler $amount): string => self::text($amount->text())));
+        self::assertCount(0, $period->filter('[data-part="once"]'), 'no line for what there was not');
+        self::assertSame('Players paid CZK 1647', self::text($period->filter('[data-players-paid]')->text()), 'the only amount before tax and fees');
         self::assertStringNotContainsString('&amp;nbsp;', $period->html());
         self::assertSame('1', $period->filter('[data-card="ended"] [data-total]')->text());
+        self::assertSame('2', $period->filter('[data-card="active"] [data-total]')->text(), 'who won\'t renew pays until it ends');
+        self::assertStringContainsString("of it 1 won't renew", $period->filter('[data-card="active"]')->text());
+        self::assertSame('1', $period->filter('[data-card="trials"] [data-total]')->text());
 
-        $now = $crawler->filter('[data-testid="revenue-now-cards"]');
-        self::assertSame('1', $now->filter('[data-card="active"] [data-total]')->text(), 'renewing only - like Stripe');
-        self::assertStringContainsString("+ 1 paid up but won't renew", $now->filter('[data-card="active"]')->text());
-        self::assertSame('CZK 150', self::text($now->filter('[data-card="mrr"] [data-total]')->text()), '€6 at the kept rate of 25');
-        self::assertSame('1', $now->filter('[data-card="trials"] [data-total]')->text());
+        $mrr = $crawler->filter('[data-card="mrr"]');
+        self::assertSame('CZK 258', self::text($mrr->filter('[data-total]')->text()), '€6 at the kept rate of 25 and a twelfth of the year, less their fees');
+        self::assertSame('+258 this month', self::text($mrr->filter('[data-growth]')->text()));
+        self::assertStringContainsString('2 started paying +258', self::text($mrr->filter('[data-growth-parts]')->text()));
+        self::assertStringNotContainsString('free months', $mrr->text(), 'the third part only when there is one');
+        self::assertSame('Last month by the 14th: +0', self::text($mrr->filter('[data-last-month]')->text()));
+        self::assertSame("of it 1 won't renew, CZK 122", self::text($mrr->filter('[data-wont-renew]')->text()));
+
+        $months = $crawler->filter('[data-testid="revenue-by-month"]');
+        self::assertCount(24, $months->filter('li[data-month]'));
+        self::assertCount(18, $months->filter('details li[data-month]'), 'the older ones are folded away');
+        self::assertSame(['CZK 258', 'CZK 1441'], array_map(self::text(...), $months->filter('li')->eq(0)->filter('[data-mrr], [data-revenue]')->each(static fn (Crawler $amount): string => $amount->text())), 'the same numbers as on the cards');
+        self::assertSame('ARR CZK 3096', self::text($months->filter('[data-arr]')->text()));
 
         self::assertSame('October 2026', $crawler->filter('[data-testid="revenue-month"] [data-month]')->text());
         self::assertCount(2, $crawler->filter('[data-testid="revenue-month"] canvas'));
@@ -122,15 +136,20 @@ final class RevenueDashboardTest extends WebTestCase
         self::assertCount(6, $crawler->filter('[data-controller~="plain-number-chart"] canvas'), 'no comma between the thousands');
         self::assertCount(3, $crawler->filter('[data-testid="revenue-payments"] li'), 'Stripe\'s own fee is no payment row');
         self::assertStringContainsString('€6', $crawler->filter('[data-testid="revenue-payments"]')->text(), 'the price in the player\'s own currency');
-        self::assertSame(['New subscriptions 3', 'Payments 2'], $crawler->filter('[data-testid="revenue-lists"] [role="tab"]')->each(static fn (Crawler $tab): string => self::text($tab->text())));
+        self::assertSame(['New subscriptions 3', 'Payments 3'], $crawler->filter('[data-testid="revenue-lists"] [role="tab"]')->each(static fn (Crawler $tab): string => self::text($tab->text())));
         self::assertCount(1, $crawler->filter('[data-testid="revenue-payments"] li[data-payment-kind="refund"]'));
         self::assertCount(3, $crawler->filter('[data-testid="revenue-payments"] [data-registered-from="web_ios"]'), 'where the payer signed up');
+
+        foreach (['revenue-payments', 'revenue-subscriptions'] as $list) {
+            self::assertSame(array_fill(0, 3, 'joined June 2025 · web on iPhone'), $crawler->filter("[data-testid=\"{$list}\"] [data-registered]")->each(static fn (Crawler $joined): string => self::text($joined->text())), 'and when');
+        }
+
         self::assertCount(1, $crawler->filter('[data-testid="revenue-nav"] .active'));
 
         $crawler = $this->browser->request('GET', '/admin/revenue?period=yesterday&month=2026-09');
         $this->assertResponseIsSuccessful();
         self::assertSame('September 2026', $crawler->filter('[data-testid="revenue-month"] [data-month]')->text());
-        self::assertSame('-CZK 147', self::text($crawler->filter('[data-card="revenue"] [data-total]')->text()), 'yesterday only the refund');
+        self::assertSame('−CZK 147', self::text($crawler->filter('[data-card="revenue"] [data-total]')->text()), 'yesterday only the refund');
 
         $crawler = $this->browser->request('GET', '/admin/revenue?month=2099-01');
         self::assertSame('Today', $crawler->filter('[data-testid="revenue-periods"] [aria-current]')->text(), 'the page opens on today');
@@ -146,6 +165,9 @@ final class RevenueDashboardTest extends WebTestCase
         FakeStripeRevenueReader::$subscriptions = [
             'sub_today' => self::subscription('sub_today', 'active', 'year', 150000, 'CZK', $today . ' 08:00', cancelling: true),
             'sub_before' => self::subscription('sub_before', 'active', 'month', 600, 'EUR', '2026-10-01 09:00'),
+        ];
+        FakeStripeRevenueReader::$payments = [
+            self::payment('txn_today', RevenuePaymentKind::New, $today . ' 08:01', 150000, 'CZK', 150000, 3500, 'sub_today', 'ch_today'),
         ];
         $this->sync();
         $trialId = '018d0000-0000-0000-0000-0000000fe001';
@@ -181,7 +203,7 @@ final class RevenueDashboardTest extends WebTestCase
         self::assertCount(1, $rows->eq(0)->filter('a[href$="/admin/store-subscriptions/' . $trialId . '"]'));
         self::assertCount(1, $rows->eq(1)->filter('[data-plan="yearly"]'));
         self::assertStringContainsString("won't renew", $rows->eq(1)->text());
-        self::assertStringContainsString('CZK 1500', self::text($rows->eq(1)->text()), 'the whole year\'s price, not a month of it');
+        self::assertStringContainsString('CZK 1465', self::text($rows->eq(1)->text()), 'what the whole year brings, not a month of it');
         self::assertSame((string) $rows->count(), $crawler->filter('[data-card="new"] [data-total]')->text(), 'the card counts the same rows');
     }
 
@@ -199,7 +221,7 @@ final class RevenueDashboardTest extends WebTestCase
             'plan' => 'puzzlership_monthly',
             'state' => 'active',
             'auto_renew' => 'true',
-            'last_snapshot' => json_encode(['transaction' => ['transactionId' => 'tx-clp', 'price' => 5_990_000, 'currency' => 'CLP', 'purchaseDate' => $paidAt->getTimestamp() * 1000]], JSON_THROW_ON_ERROR),
+            'last_snapshot' => json_encode(['transaction' => ['transactionId' => 'tx-clp', 'price' => 5_990_000, 'currency' => 'CLP', 'storefront' => 'CHL', 'purchaseDate' => $paidAt->getTimestamp() * 1000]], JSON_THROW_ON_ERROR),
             'created_at' => $paidAt->format('Y-m-d H:i:s'),
             'updated_at' => $paidAt->format('Y-m-d H:i:s'),
             'last_synced_at' => $paidAt->format('Y-m-d H:i:s'),
@@ -218,11 +240,32 @@ final class RevenueDashboardTest extends WebTestCase
         CnbHttpMock::reset();
         $this->sync();
         self::assertSame(14975, self::number($amount()), '5,990 pesos at CZK 2.5 per 100');
+        $estimate = static fn (): mixed => $database->fetchAssociative("SELECT country, tax_czk, fee_czk FROM revenue_payment WHERE external_id = 'apple:tx-clp'");
+        self::assertSame(['country' => 'CL', 'tax_czk' => 2391, 'fee_czk' => 1888], $estimate(), 'Chile\'s 19 % are inside, the store takes 15 % of the rest');
         self::assertSame([$paidAt->modify('first day of previous month')->format('Y-n')], CnbHttpMock::$askedMonths, 'the list of the month before is the valid one');
 
         CnbHttpMock::reset();
         $this->sync();
         self::assertSame([], CnbHttpMock::$askedMonths, 'kept - not asked again by every sync');
+
+        // A row from before the tax had its column, and one no sync sees any more
+        $database->executeStatement("UPDATE revenue_payment SET tax_czk = 0, fee_czk = 2246 WHERE external_id = 'apple:tx-clp'");
+        $database->executeStatement("INSERT INTO revenue_payment (id, external_id, source, platform, kind, paid_at, amount, currency, amount_czk, fee_czk, subscription_ref, recorded_at) SELECT gen_uuid_v7(), 'apple:older', source, platform, kind, paid_at - INTERVAL '1 month', amount, currency, -amount_czk, -fee_czk, subscription_ref, recorded_at FROM revenue_payment WHERE external_id = 'apple:tx-clp'");
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new EstimateStoreShares());
+        self::assertSame(['country' => 'CL', 'tax_czk' => 2391, 'fee_czk' => 1888], $estimate());
+        self::assertSame(['country' => 'CL', 'tax_czk' => -2391, 'fee_czk' => -1888], $database->fetchAssociative("SELECT country, tax_czk, fee_czk FROM revenue_payment WHERE external_id = 'apple:older'"), 'its country is the subscription\'s');
+    }
+
+    public function testAStripeRefundGivesBackItsShareOfTheTax(): void
+    {
+        FakeStripeRevenueReader::$payments = [
+            new RevenuePaymentFacts('txn_taxed', RevenueSource::Stripe, RevenuePaymentKind::New, new DateTimeImmutable('2026-10-01'), 12100, 'CZK', 12100, 300, chargeRef: 'ch_taxed', taxCzk: 2100),
+            self::payment('txn_half', RevenuePaymentKind::Refund, '2026-10-02', -6050, 'CZK', -6050, 0, null, 'ch_taxed'),
+        ];
+        $this->sync();
+
+        self::assertSame(-1050, self::number(self::getContainer()->get(Connection::class)->fetchOne("SELECT tax_czk FROM revenue_payment WHERE external_id = 'txn_half'")));
     }
 
     public function testWebhookAndStoreSyncsStayInTheirLane(): void
@@ -244,7 +287,7 @@ final class RevenueDashboardTest extends WebTestCase
         // A sync can read for minutes: nothing may wait for it, only its short writes take turns
         self::assertNotContains(SerializedByLock::class, class_implements(SyncRevenue::class));
 
-        foreach ([RecordRevenuePayments::class, RecordStripeSubscriptions::class, RecordExchangeRates::class] as $write) {
+        foreach ([RecordRevenuePayments::class, RecordStripeSubscriptions::class, RecordExchangeRates::class, EstimateStoreShares::class] as $write) {
             self::assertContains(SerializedByLock::class, class_implements($write), $write);
         }
     }

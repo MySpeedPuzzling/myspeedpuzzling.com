@@ -96,4 +96,9 @@ processes payments. Every write runs under `CompetitionParticipantsLock` (`Seria
 - **Phone number** (`registration_phone_question`, off for every event): only the person and the organisers' sheet and export may show it.
   A new reader goes into `RegistrationPhoneCoverageTest` with its reason; a place that keeps copies of changes must not keep the number
   (`SheetChange::forReceipt()`). The sheet and its state stay exactly as they were at an event that neither asks nor has one.
+- **Own questions** (doc "Own questions"; `registration_has_own_questions`; tables, rules and messages only, no page yet): all limits are constants
+  of `RegistrationQuestion` and hold on the server; `RegistrationOwnQuestions` says who is asked and keeps the answers. "No answer" is no row,
+  "Pair or team" never has to be answered, a question whose rounds are gone asks nobody. Only the person and the organisers may see an answer:
+  a new reader goes into `RegistrationAnswersCoverageTest` with its reason. A new way to change a person's row takes them along
+  (`CompetitionParticipant::takeOwnAnswersOf()`).
 - A new form that registers somebody: its path into `RegistrationSentryScrubber`, its message into `GenericObjectSerializer`.

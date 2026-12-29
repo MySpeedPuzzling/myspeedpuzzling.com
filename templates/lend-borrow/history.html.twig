@@ -15,7 +15,7 @@
     {{ include('_page_head.html.twig', {title: 'lend_borrow.history.title'|trans}, with_context = false) }}
 
     {% if items is empty %}
-        {{ include('_nothing_here.html.twig', {rows: 'puzzles', title: 'nothing_here.lend_history'|trans}, with_context = false) }}
+        {{ include('_nothing_here.html.twig', {icon: 'period', title: 'nothing_here.lend_history'|trans}, with_context = false) }}
     {% else %}
         {# Whose puzzle it is needs a column only when some are somebody else's #}
         {% set with_owner = items|filter(item => item.hasForeignOwner(player.playerId)) is not empty %}

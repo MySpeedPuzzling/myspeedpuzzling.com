@@ -21,7 +21,7 @@
             <p class="page-intro">{{ 'account_activity.description'|trans }}</p>
 
             {% if events is empty %}
-                {{ include('_nothing_here.html.twig', {rows: 'results', title: 'nothing_here.sign_ins'|trans}, with_context = false) }}
+                {{ include('_nothing_here.html.twig', {icon: 'signin', title: 'nothing_here.sign_ins'|trans}, with_context = false) }}
             {% else %}
                 {# What happened: rows on a phone, the table where its column has the room (docs/design-system/README.md "Tables") #}
                 <div class="small-table-card my-3 d-xl-none">

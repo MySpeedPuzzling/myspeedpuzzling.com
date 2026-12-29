@@ -51,7 +51,7 @@ readonly final class EraseParticipantEmailsHandler
             }
         }
 
-        $erased = $this->eraseGuestsWithoutEventDate() + $this->erasePhonesWithoutEventDate();
+        $erased = $this->eraseGuestsWithoutEventDate() + $this->eraseAnswersWithoutEventDate();
 
         if ($ended === []) {
             return $erased;
@@ -60,6 +60,13 @@ readonly final class EraseParticipantEmailsHandler
         // The address and its personal link - the participant stays with the event's results. In bulk for the reason below.
         $this->database->executeStatement(
             'DELETE FROM guest_registration WHERE competition_id IN (:ids)',
+            ['ids' => $ended],
+            ['ids' => ArrayParameterType::STRING],
+        );
+
+        // What people answered to the organiser's own questions, names of others too (foreign key) - also of people removed
+        $erased += (int) $this->database->executeStatement(
+            'DELETE FROM competition_registration_answer WHERE participant_id IN (SELECT id FROM competition_participant WHERE competition_id IN (:ids))',
             ['ids' => $ended],
             ['ids' => ArrayParameterType::STRING],
         );
@@ -97,12 +104,23 @@ readonly final class EraseParticipantEmailsHandler
         return (int) $erased;
     }
 
-    private function erasePhonesWithoutEventDate(): int
+    /** Phone numbers and the answers to the organiser's own questions */
+    private function eraseAnswersWithoutEventDate(): int
     {
         $participants = $this->getRegistrationPhones->toForgetWithoutEventDate(self::KEEP_DAYS);
 
-        return $participants === [] ? 0 : (int) $this->database->executeStatement(
-            'UPDATE competition_participant SET phone = NULL WHERE id IN (:ids)',
+        if ($participants === []) {
+            return 0;
+        }
+
+        $answers = (int) $this->database->executeStatement(
+            'DELETE FROM competition_registration_answer WHERE participant_id IN (:ids)',
+            ['ids' => $participants],
+            ['ids' => ArrayParameterType::STRING],
+        );
+
+        return $answers + (int) $this->database->executeStatement(
+            'UPDATE competition_participant SET phone = NULL WHERE id IN (:ids) AND phone IS NOT NULL',
             ['ids' => $participants],
             ['ids' => ArrayParameterType::STRING],
         );

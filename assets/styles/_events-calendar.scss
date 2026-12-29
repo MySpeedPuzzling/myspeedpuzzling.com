@@ -378,25 +378,6 @@ a.ev-cal-run-name:hover {
     }
 }
 
-.ev-cal-empty {
-    margin-top: .25rem;
-    padding: 1.5rem 1rem;
-    border: 1px dashed $line;
-    border-radius: .75rem;
-    text-align: center;
-    font-size: .875rem;
-    color: $text;
-
-    p {
-        margin: 0;
-    }
-}
-
-.ev-cal-empty-title {
-    font-weight: 500;
-    color: $ev-cal-ink;
-}
-
 // The desktop side calendar of the list view
 .ev-rail-calendar {
     display: none;

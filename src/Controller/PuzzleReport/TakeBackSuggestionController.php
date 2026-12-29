@@ -6,10 +6,9 @@ namespace SpeedPuzzling\Web\Controller\PuzzleReport;
 
 use SpeedPuzzling\Web\Exceptions\PuzzleChangeRequestAlreadyReviewed;
 use SpeedPuzzling\Web\Message\WithdrawPuzzleChangeRequest;
-use SpeedPuzzling\Web\Query\GetPendingPuzzleProposals;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
-use SpeedPuzzling\Web\Services\WaitingSuggestionWords;
+use SpeedPuzzling\Web\Value\PuzzleProposalField;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -29,8 +28,6 @@ final class TakeBackSuggestionController extends AbstractController
     public function __construct(
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly SecretPuzzleAccess $secretPuzzleAccess,
-        private readonly GetPendingPuzzleProposals $getPendingPuzzleProposals,
-        private readonly WaitingSuggestionWords $waitingSuggestionWords,
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
     ) {
@@ -73,9 +70,12 @@ final class TakeBackSuggestionController extends AbstractController
         if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
             $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
+            $place = $request->request->getString('place');
+
             return $this->render('puzzle-report/_taken_back_stream.html.twig', [
-                'puzzle_id' => $puzzleId,
-                'suggestions' => $this->waitingSuggestionWords->forForm($this->getPendingPuzzleProposals->locks($puzzleId), $profile->playerId),
+                'change_request_id' => $changeRequestId,
+                'place' => in_array($place, PuzzleProposalField::FORM_PLACES, true) ? $place : null,
+                'places' => PuzzleProposalField::FORM_PLACES,
                 'message' => $this->translator->trans($message),
                 'type' => $type,
             ]);

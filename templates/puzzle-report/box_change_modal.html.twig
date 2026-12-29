@@ -1,0 +1,21 @@
+{# "Suggest a change" of a box in the shared window (SuggestBoxChangeController) #}
+{% import '_leave_question.html.twig' as leave_question %}
+<turbo-frame id="modal-frame">
+    <div data-modal-size="" data-modal-scrollable {% if waiting.hasRoom %}{{ leave_question.guard() }}{% endif %}>
+        {% if waiting.hasRoom %}{{ include('puzzle-report/_box_change_leave_question.html.twig', with_context = false) }}{% endif %}
+        <div class="modal-header">
+            <h5 class="modal-title">{{ 'puzzle_box.suggest.title'|trans }}</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+        </div>
+        <div class="modal-body">
+            {{ include('puzzle-report/_box_change_form.html.twig', {in_modal: true}) }}
+        </div>
+        <div class="modal-footer">
+            {% if waiting.hasRoom %}
+                {{ include('form/_end.html.twig', {main: 'puzzle_report.form.submit_changes'|trans, main_attributes: {form: 'box-change'}, cancel: {attributes: {'data-bs-dismiss': 'modal'}}, wrong: wrong_fields}, with_context = false) }}
+            {% else %}
+                {{ include('form/_end.html.twig', {cancel: {words: 'forms.close'|trans, attributes: {'data-bs-dismiss': 'modal'}}}, with_context = false) }}
+            {% endif %}
+        </div>
+    </div>
+</turbo-frame>

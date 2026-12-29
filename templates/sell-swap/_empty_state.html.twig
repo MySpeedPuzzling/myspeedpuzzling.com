@@ -2,11 +2,11 @@
 {% if isOwnProfile|default(false) %}
     {% set me = logged_user.profile %}
     {{ include('_nothing_here.html.twig', {
-        rows: 'offers',
+        icon: 'offer',
         title: 'nothing_here.sell_swap.title'|trans,
         text: 'nothing_here.sell_swap.text'|trans,
         button: me is null ? null : {url: path('system_collection_detail', {playerId: me.playerId}), label: 'nothing_here.sell_swap.button'|trans, icon: 'box'},
     }, with_context = false) }}
 {% else %}
-    {{ include('_nothing_here.html.twig', {rows: 'offers', title: 'nothing_here.others.puzzles'|trans}, with_context = false) }}
+    {{ include('_nothing_here.html.twig', {icon: 'offer', title: 'nothing_here.others.puzzles'|trans}, with_context = false) }}
 {% endif %}

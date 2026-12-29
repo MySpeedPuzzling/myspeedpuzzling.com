@@ -1053,6 +1053,7 @@ sending:
   "change_email_button": "Cambiar la dirección de correo electrónico"
   "change_email_saved": "Tu dirección de correo electrónico se ha cambiado. Revisa la nueva bandeja de entrada para encontrar el enlace de confirmación."
   "change_email_taken": "Esta dirección de correo electrónico ya pertenece a otra cuenta."
+  "change_email_too_many": "Has cambiado tu dirección varias veces. Inténtalo de nuevo en una hora."
   "change_email_failed": "No hemos podido cambiar tu dirección de correo electrónico. Inténtalo de nuevo en un momento."
   "danger_zone":
     "sent": "Hemos enviado un enlace de confirmación a %email%. Es válido durante una hora: revisa tu bandeja de entrada (y la carpeta de spam)."
@@ -1123,6 +1124,32 @@ sending:
     "title": "¿Hay más en esta caja?"
     "text": "La marca, las piezas y el código de barras ya están puestos. Solo faltan el nombre, la foto y tu tiempo."
     "button": "Añadir el siguiente puzzle"
+  "suggest":
+    "title": "Sugerir un cambio"
+    "intro": "¿Qué está mal o qué falta? Un moderador revisa cada sugerencia."
+    "count": "¿Cuántos puzzles hay dentro?"
+    "count_help": "El número escrito en la caja."
+    "count_wrong": "Escribe un número del 2 al %max% o deja el campo vacío."
+    "inside_title": "Puzzles de esta caja"
+    "inside_help": "¿Alguno no es de esta caja? Toca su imagen."
+    "not_in": "No es de esta caja"
+    "belongs_in": "Es de esta caja"
+    "belongs_in_line": "%value% es de esta caja"
+    "number": "Su número en la caja"
+    "number_example": "5, Día 7…"
+    "show_all": "Mostrar los %count%"
+    "inside": "{1}%count% puzzle dentro|[0,Inf[%count% puzzles dentro"
+    "a_puzzle": "un puzzle"
+    "brand": "¿La marca no es correcta?"
+    "brand_link": "Sugiérelo en la página del puzzle"
+    "photo": "¿Una foto de la caja?"
+    "photo_link": "Envíala con uno de sus puzzles"
+    "check": "Algo es demasiado largo, o hay demasiados nombres o puzzles. Revísalo, por favor."
+    "too_many": "%count% de tus sugerencias para esta caja están esperando revisión. Cuando un moderador las haya visto, podrás enviar más. ¡Gracias por ayudar!"
+    "leave_title": "¿Salir sin enviar?"
+    "leave_text": "Lo que has rellenado aquí todavía no se ha enviado."
+    "leave_stay": "Quedarme aquí"
+    "leave_go": "Salir"
   "same_box":
     "tab": "Misma caja"
     "question": "¿Qué más hay en la caja?"
@@ -2028,6 +2055,7 @@ competition_referees:
     "your_puzzle_passed": "Tu puzzle fue pasado de %from% a %to%"
   "puzzle_report":
     "change_approved": "Tus cambios sugeridos fueron aprobados"
+    "change_picture_is_box": "Tu sugerencia fue aprobada: tu imagen es ahora la imagen de la caja"
     "change_rejected": "Tus cambios sugeridos fueron rechazados"
     "change_already_applied": "Tu sugerencia se cerró: este puzzle ya tiene esos datos. ¡Gracias!"
     "change_lost_to_another": "Esta vez se usó otra sugerencia. ¡Gracias!"
@@ -4436,6 +4464,8 @@ badges:
     "proposal_image_outdated": "La imagen del puzzle ha cambiado desde que se creó esta propuesta a partir de ella, así que la imagen propuesta ya no se puede aplicar. Mantén la imagen actual o rechaza la propuesta."
     "original_not_archived": "No se pudo guardar la imagen actual en el archivo, así que no se aprobó nada. Inténtalo de nuevo en un momento."
     "no_picture_proposed": "Esta solicitud no propone ninguna imagen; revísala en su propia página."
+    "approved_old_is_box": "Aprobado. La imagen principal anterior es ahora la imagen de la caja."
+    "box_picture_changed_meanwhile": "La imagen de la caja cambió mientras tanto, así que no se decidió nada. Mira la tarjeta otra vez: muestra la actual."
     "also_proposes_other_changes": "Esta solicitud propone algo más que una imagen; decídela en su propia página para que no se pierda ninguno de sus cambios."
   "puzzle_history":
     "restored": "La imagen ha vuelto, con un nuevo nombre de archivo. La imagen a la que sustituyó se queda en el historial."
@@ -4444,6 +4474,8 @@ badges:
     "restore_already_current": "El puzzle ya tiene esta imagen."
     "restore_picture_hidden": "La imagen del puzzle está oculta por ahora; restáurala después de la revelación."
     "used_as_box_picture": "El puzzle tiene ahora esta imagen como imagen de la caja."
+    "both_pictures_back": "Las dos imágenes han vuelto. Las que sustituyeron siguen en el historial."
+    "restore_changed_since": "El puzzle ya tiene otras imágenes, así que no se recuperó nada. Restáuralas una a una."
   "puzzle_merge_request":
     "approved": "La solicitud de fusión ha sido aprobada. Los puzzles han sido fusionados."
     "rejected": "La solicitud de fusión ha sido rechazada."
@@ -8079,6 +8111,8 @@ account_activity:
         oauth_login: "Inicio de sesión con una cuenta conectada"
         oauth_identity_linked: "Método de inicio de sesión conectado"
         oauth_identity_unlinked: "Método de inicio de sesión desconectado"
+        email_change_requested: "Dirección de correo cambiada"
+        email_change_undone: "Dirección de correo anterior recuperada"
         account_deletion_requested: "Eliminación de cuenta solicitada"
         sign_in_code_used: "Inicio de sesión con un código enviado por correo"
         sign_in_code_failed: "Código de acceso incorrecto"
@@ -11788,7 +11822,7 @@ karma:
                 value: "+1"
             box:
                 what: "Una caja con varios puzzles que alguien sugiere"
-                when: "Cuando un moderador la confirma. Cuenta para quien la sugirió primero. Si la caja se deshace después, deja de contar."
+                when: "Cuando un moderador la confirma. Cuenta para quien la sugirió primero. También cuenta un cambio sugerido en una caja: un punto por persona y caja. Si la caja se deshace después, deja de contar."
                 value: "+1"
             box_decision:
                 what: "El trabajo de un moderador en una caja"
@@ -13578,6 +13612,30 @@ email_undeliverable:
         temporary: "%provider% todavía no ha aceptado nuestro correo. A menudo funciona un poco más tarde."
     server_said: "Respuesta del servidor: %answer%"
     change_address: "Cambiar tu dirección de correo"
+undo_email_change:
+    title: "¿Recuperar tu dirección anterior?"
+    text: "La dirección de tu cuenta se cambió de %old% a %new% (%date%)."
+    note: "Cerraremos la sesión en todos los dispositivos y aplicaciones conectadas, y volverás a entrar con tu dirección anterior. Quitaremos los métodos de inicio de sesión y las aplicaciones conectadas que se añadieron en torno al cambio."
+    button: "Recuperar mi dirección"
+    keep: "He sido yo, mantener la nueva"
+    done_password: "%email% vuelve a ser tu dirección y se ha cerrado la sesión en todos los dispositivos. Ahora elige una contraseña nueva."
+    done_sign_in: "%email% vuelve a ser tu dirección y se ha cerrado la sesión en todos los dispositivos. Inicia sesión como antes."
+    help: "¿Otra persona cambió tu dirección? Escríbenos y te ayudaremos."
+    write: "Escríbenos"
+    dead_link:
+        expired:
+            title: "Es demasiado tarde para este enlace"
+            text: "Funcionaba durante 7 días tras el cambio de dirección."
+        invalid:
+            title: "Este enlace no funciona"
+            text: "Puede que ya se haya usado o que le falte una parte."
+        taken:
+            title: "No podemos recuperar esta dirección"
+            text: "Ahora la usa otra cuenta."
+        failed:
+            title: "No hemos podido recuperar tu dirección"
+            text: "Algo ha fallado por nuestra parte. No se ha cambiado nada."
+
 email_confirmation:
     title: "Confirma tu correo"
     sent_to: "Hemos enviado un código de 6 dígitos a"

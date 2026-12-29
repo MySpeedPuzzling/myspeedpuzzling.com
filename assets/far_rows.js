@@ -34,7 +34,8 @@ const A_MOMENT = 100;
 const FLYING = 2;
 
 // Also the browser's own Back and Forward, and the apps' (no `turbo:before-visit` there)
-const LEAVING = ['turbo:visit', 'popstate', 'pagehide'];
+// `turbo:before-render`: somebody scrolled on while the page was loaded anew (stay_in_place.js)
+const LEAVING = ['turbo:visit', 'turbo:before-render', 'popstate', 'pagehide'];
 const HANDS = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
 // Rows that are new in the page still grow: the "More" of a long comment comes once it was measured
 const STILL_GROWING = 1500;

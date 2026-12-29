@@ -1337,6 +1337,7 @@ competition_referees:
   "change_email_button": "E-Mail-Adresse ändern"
   "change_email_saved": "Deine E-Mail-Adresse wurde geändert. Schau im neuen Postfach nach dem Bestätigungslink."
   "change_email_taken": "Diese E-Mail-Adresse gehört bereits zu einem anderen Konto."
+  "change_email_too_many": "Du hast deine Adresse jetzt mehrmals geändert. Bitte versuche es in einer Stunde noch einmal."
   "change_email_failed": "Wir konnten deine E-Mail-Adresse nicht ändern. Bitte versuche es gleich noch einmal."
   "danger_zone":
     "sent": "Wir haben einen Bestätigungslink an %email% geschickt. Er ist eine Stunde gültig – schau in dein Postfach (und in den Spam-Ordner)."
@@ -1407,6 +1408,32 @@ competition_referees:
     "title": "Noch mehr in dieser Schachtel?"
     "text": "Marke, Teile und Barcode sind schon ausgefüllt. Es fehlen nur Name, Foto und Zeit."
     "button": "Nächstes Puzzle hinzufügen"
+  "suggest":
+    "title": "Änderung vorschlagen"
+    "intro": "Was ist falsch oder fehlt? Ein Moderator prüft jeden Vorschlag."
+    "count": "Wie viele Puzzles sind in der Schachtel?"
+    "count_help": "Die Zahl, die auf der Schachtel steht."
+    "count_wrong": "Gib eine Zahl von 2 bis %max% ein oder lass das Feld leer."
+    "inside_title": "Puzzles in dieser Schachtel"
+    "inside_help": "Gehört eins nicht hinein? Tippe auf sein Bild."
+    "not_in": "Gehört nicht hinein"
+    "belongs_in": "Gehört hinein"
+    "belongs_in_line": "%value% gehört hinein"
+    "number": "Seine Nummer auf der Schachtel"
+    "number_example": "5, Tag 7…"
+    "show_all": "Alle %count% anzeigen"
+    "inside": "{1}%count% Puzzle in der Schachtel|[0,Inf[%count% Puzzles in der Schachtel"
+    "a_puzzle": "ein Puzzle"
+    "brand": "Stimmt die Marke nicht?"
+    "brand_link": "Schlag es auf der Seite des Puzzles vor"
+    "photo": "Ein Foto der Schachtel?"
+    "photo_link": "Sende es mit einem ihrer Puzzles"
+    "check": "Etwas ist zu lang, oder es sind zu viele Namen oder Puzzles. Bitte prüfe es."
+    "too_many": "%count% deiner Vorschläge für diese Schachtel warten auf Überprüfung. Sobald ein Moderator sie angesehen hat, kannst du weitere senden. Danke für deine Hilfe!"
+    "leave_title": "Ohne Senden weggehen?"
+    "leave_text": "Was du hier ausgefüllt hast, ist noch nicht gesendet."
+    "leave_stay": "Hier bleiben"
+    "leave_go": "Weggehen"
   "same_box":
     "tab": "Gleiche Schachtel"
     "question": "Was ist noch in der Schachtel?"
@@ -2018,6 +2045,7 @@ competition_referees:
     "your_puzzle_passed": "Dein Puzzle wurde von %from% an %to% weitergegeben"
   "puzzle_report":
     "change_approved": "Deine vorgeschlagene Änderung wurde genehmigt"
+    "change_picture_is_box": "Dein Vorschlag wurde genehmigt: Dein Bild ist jetzt das Bild der Schachtel"
     "change_rejected": "Deine vorgeschlagene Änderung wurde abgelehnt"
     "change_already_applied": "Dein Vorschlag wurde geschlossen: Dieses Puzzle hat die Angaben schon. Danke!"
     "change_lost_to_another": "Diesmal wurde ein anderer Vorschlag übernommen. Danke!"
@@ -4435,6 +4463,8 @@ badges:
     "proposal_image_outdated": "Das Bild des Puzzles hat sich geändert, seit dieser Vorschlag daraus erstellt wurde – das vorgeschlagene Bild kann nicht mehr übernommen werden. Behalte das aktuelle Bild oder lehne den Vorschlag ab."
     "original_not_archived": "Das aktuelle Bild konnte nicht im Archiv gesichert werden, daher wurde nichts genehmigt. Versuche es gleich noch einmal."
     "no_picture_proposed": "Diese Anfrage schlägt kein Bild vor – bitte prüfe sie auf ihrer eigenen Seite."
+    "approved_old_is_box": "Genehmigt. Das alte Hauptbild ist jetzt das Bild der Schachtel."
+    "box_picture_changed_meanwhile": "Das Bild der Schachtel hat sich inzwischen geändert, daher wurde nichts entschieden. Sieh dir die Karte noch einmal an: Sie zeigt das jetzige."
     "also_proposes_other_changes": "Diese Anfrage schlägt mehr als ein Bild vor – bitte entscheide sie auf ihrer eigenen Seite, damit keine ihrer Änderungen verloren geht."
   "puzzle_history":
     "restored": "Das Bild ist zurück, unter einem neuen Dateinamen. Das Bild, das es ersetzt hat, bleibt im Verlauf."
@@ -4443,6 +4473,8 @@ badges:
     "restore_already_current": "Das Puzzle hat dieses Bild bereits."
     "restore_picture_hidden": "Das Bild des Puzzles ist vorerst verborgen – stelle es nach der Enthüllung wieder her."
     "used_as_box_picture": "Das Puzzle hat dieses Bild jetzt als Bild der Schachtel."
+    "both_pictures_back": "Beide Bilder sind wieder da. Die ersetzten bleiben im Verlauf."
+    "restore_changed_since": "Das Puzzle hat inzwischen andere Bilder, daher wurde nichts zurückgeholt. Stelle sie einzeln wieder her."
   "puzzle_merge_request":
     "approved": "Zusammenführungsanfrage wurde genehmigt. Die Puzzles wurden zusammengeführt."
     "rejected": "Zusammenführungsanfrage wurde abgelehnt."
@@ -8078,6 +8110,8 @@ account_activity:
         oauth_login: "Mit einem verbundenen Konto angemeldet"
         oauth_identity_linked: "Anmeldemethode verbunden"
         oauth_identity_unlinked: "Anmeldemethode getrennt"
+        email_change_requested: "E-Mail-Adresse geändert"
+        email_change_undone: "Frühere E-Mail-Adresse wiederhergestellt"
         account_deletion_requested: "Kontolöschung angefordert"
         sign_in_code_used: "Mit einem per E-Mail gesendeten Code angemeldet"
         sign_in_code_failed: "Falscher Anmeldecode eingegeben"
@@ -11646,7 +11680,7 @@ karma:
                 when: "Sobald die Puzzles zusammengeführt sind."
             box:
                 what: "Eine vorgeschlagene Schachtel mit mehreren Puzzles"
-                when: "Sobald ein Moderator sie bestätigt. Es zählt für die Person, die sie zuerst vorgeschlagen hat. Wird die Schachtel später aufgelöst, zählt es nicht mehr."
+                when: "Sobald ein Moderator sie bestätigt. Es zählt für die Person, die sie zuerst vorgeschlagen hat. Auch eine vorgeschlagene Änderung einer Schachtel zählt: ein Punkt pro Person und Schachtel. Wird die Schachtel später aufgelöst, zählt es nicht mehr."
                 value: "+1"
             box_decision:
                 what: "Die Arbeit eines Moderators an einer Schachtel"
@@ -13578,6 +13612,30 @@ email_undeliverable:
         temporary: "%provider% hat unsere E-Mail noch nicht angenommen. Oft klappt es etwas später."
     server_said: "Antwort des Servers: %answer%"
     change_address: "E-Mail-Adresse ändern"
+undo_email_change:
+    title: "Alte Adresse wiederherstellen?"
+    text: "Die Adresse deines Kontos wurde von %old% auf %new% geändert (%date%)."
+    note: "Wir melden dann alle Geräte und verbundenen Apps ab, und du kommst mit deiner alten Adresse wieder hinein. Anmeldemethoden und verbundene Apps, die rund um die Änderung dazukamen, werden entfernt."
+    button: "Meine Adresse wiederherstellen"
+    keep: "Das war ich, neue Adresse behalten"
+    done_password: "%email% ist wieder deine Adresse, und alle Geräte sind abgemeldet. Wähle jetzt ein neues Passwort."
+    done_sign_in: "%email% ist wieder deine Adresse, und alle Geräte sind abgemeldet. Melde dich an wie vorher."
+    help: "Hat jemand anderes deine Adresse geändert? Schreib uns, wir helfen dir."
+    write: "Schreib uns"
+    dead_link:
+        expired:
+            title: "Für diesen Link ist es zu spät"
+            text: "Er war nach der Änderung deiner Adresse 7 Tage gültig."
+        invalid:
+            title: "Dieser Link funktioniert nicht"
+            text: "Er wurde vielleicht schon verwendet, oder ein Teil davon fehlt."
+        taken:
+            title: "Wir können diese Adresse nicht wiederherstellen"
+            text: "Sie gehört jetzt zu einem anderen Konto."
+        failed:
+            title: "Wir konnten deine Adresse nicht wiederherstellen"
+            text: "Auf unserer Seite ist etwas schiefgelaufen. Es wurde nichts geändert."
+
 email_confirmation:
     title: "Bestätige deine E-Mail-Adresse"
     sent_to: "Wir haben einen 6-stelligen Code geschickt an"

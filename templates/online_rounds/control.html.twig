@@ -95,7 +95,7 @@
                online timing is always one of its days, so it opens for whoever sees this link - with or without live video
                or a venue. With live video its state stands beside it (console_video.js renderStageLink(): live, how many
                on it, asked) #}
-            <a href="{{ path('online_stage', {competitionId: competition_id, round: round_id}) }}" class="mng-quiet online-control-stage" data-online-tool="stage" target="_blank" rel="noopener"{{ (video_console ?? false) ? ' data-online-console="stageLink"' }}><i class="bi bi-easel" aria-hidden="true"></i>{{ 'online_stage.title'|trans }}{% if video_console ?? false %}<span class="online-control-stage-state" data-online-console="stageState" aria-live="polite" hidden></span>{% endif %}</a>
+            <a href="{{ path('online_stage', {competitionId: competition_id, round: round_id}) }}" class="mng-quiet online-control-stage" data-online-tool="stage" target="_blank" rel="noopener"{{ (video_console ?? false) ? ' data-online-console="stageLink"' }}><i class="bi bi-easel" aria-hidden="true"></i>{{ 'online_stage.title'|trans }}{% if video_console ?? false %}<span class="online-control-stage-state" data-online-console="stageState" aria-live="polite" hidden><i class="bi bi-mic-mute-fill" aria-hidden="true"></i><span data-online-console="stageWords"></span></span>{% endif %}</a>
         </div>
 
         <section class="mng-card online-control-clock" aria-labelledby="online-control-clock-title">

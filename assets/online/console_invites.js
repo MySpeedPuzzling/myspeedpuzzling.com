@@ -340,7 +340,7 @@ export function stageTileView(stage, participantId, free, serverNowMs, cameraRea
 
 /**
  * The top bar's Stage link: live (the hosts are on air; not while this host's own page loads again - the sign below says
- * "Not live" then, and one page never says both) and how many stand on it / wait for their answer
+ * "Not live" then, and one page never says both), muted (this host stands on it muted: the head says what the sign says) and how many stand on it / wait for their answer
  */
 export function stageLinkView(stage, serverNowMs) {
     let onStage = 0;
@@ -354,7 +354,7 @@ export function stageLinkView(stage, serverNowMs) {
         }
     }
 
-    return { known: stage !== null && stage !== undefined, live: stage?.live === true && stage.sign !== 'away', onStage, asked };
+    return { known: stage !== null && stage !== undefined, live: stage?.live === true && stage.sign !== 'away', muted: stage?.live === true && stage.sign === 'muted', onStage, asked };
 }
 
 /**

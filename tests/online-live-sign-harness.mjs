@@ -25,7 +25,7 @@ registerHooks({
     },
 });
 
-const { ASKING_SAYS_MS, HEARD_LEVEL, hearingOf, MUTED_SAYS_MS, NOTHING_HEARD_MS, OwnVoice, roomSign, signLine, SNOOZE_MS, SpaceTalk, stageSign, STILL_LIVE_MS, TAP_MS } = await import('../assets/online/live_sign.js');
+const { ASKING_SAYS_MS, HEARD_LEVEL, hearingOf, NOTHING_HEARD_MS, OwnVoice, roomSign, signLine, SNOOZE_MS, SpaceTalk, stageSign, STILL_LIVE_MS, TAP_MS } = await import('../assets/online/live_sign.js');
 const { ASK_EVERY_MS, HERE_FOR_MS, StageDoor, StageTab, windowName } = await import('../assets/online/stage_tab.js');
 const { ConsoleVideo } = await import('../assets/online/console_video.js');
 
@@ -290,13 +290,12 @@ const scenarios = {
         assert.equal(roomSign(undefined), null);
     },
 
-    'the line beside it: "Nobody hears you" after ten seconds muted, "Say something" before how many may not hear'() {
+    'the line beside it: "Nobody hears you" at once when muted, "Say something" before how many may not hear'() {
         assert.equal(signLine({ sign: 'off' }), 'nobody_hears');
         assert.equal(signLine({ sign: 'off', askingForMs: ASKING_SAYS_MS - 1 }), 'nobody_hears', 'a known device opens faster');
         assert.equal(signLine({ sign: 'off', askingForMs: ASKING_SAYS_MS }), 'asking');
         assert.equal(signLine({ sign: 'lost' }), 'nobody_hears');
-        assert.equal(signLine({ sign: 'muted', mutedForMs: MUTED_SAYS_MS - 1, mayNotHear: 6 }), null);
-        assert.equal(signLine({ sign: 'muted', mutedForMs: MUTED_SAYS_MS }), 'nobody_hears');
+        assert.equal(signLine({ sign: 'muted', mayNotHear: 6 }), 'nobody_hears');
         assert.equal(signLine({ sign: 'live', voice: 'waiting', mayNotHear: 6 }), 'say_something');
         assert.equal(signLine({ sign: 'live', voice: 'nothing' }), 'nothing_heard');
         assert.equal(signLine({ sign: 'live', mayNotHear: 6 }), 'may_not_hear');
@@ -447,6 +446,11 @@ const scenarios = {
         assert.deepEqual(says(undefined), ['unknown', '', '', 'video_live_open_off', 'video_live_help']);
         assert.deepEqual(says('off'), ['off', 'video_live_off', 'video_live_line_nobody', 'video_live_open_off', 'video_live_help']);
         assert.deepEqual(says('muted'), ['muted', 'video_live_muted', 'video_live_line_nobody', 'video_live_open_muted', 'video_live_help_muted']);
+        // A phone or a tablet has no Space to press
+        const { window: before } = globalThis;
+        globalThis.window = { matchMedia: (query) => ({ matches: query === '(hover: none)' }) };
+        assert.equal(says('muted').at(-1), 'video_live_help_muted_tap');
+        globalThis.window = before;
         assert.deepEqual(says('live'), ['live', 'video_live_live', '', 'video_live_open_live', '']);
         assert.deepEqual(says('away'), ['away', 'video_live_away', 'video_live_line_away', 'video_live_open_away', '']);
         // Live on the host's phone: no "Unmute" here that would unmute nothing
@@ -535,10 +539,8 @@ const pageScenarios = {
             assert.equal(page.server.beats.at(-1).muted, false);
 
             await page.tap('mute');
-            assert.deepEqual([page.sign(), page.solid(), page.heard.muted], [['muted', 'Live, but muted', ''], ['unmute'], true]);
+            assert.deepEqual([page.sign(), page.solid(), page.heard.muted], [['muted', 'Live, but muted', 'Nobody hears you'], ['unmute'], true]);
             assert.equal(page.server.beats.at(-1).muted, true);
-            page.tick(MUTED_SAYS_MS);
-            assert.equal(page.sign()[2], 'Nobody hears you');
 
             await page.tap('unmute');
             assert.deepEqual([page.sign(), page.solid(), page.heard.muted], [['live', 'Live', ''], [], false]);
@@ -607,15 +609,20 @@ const pageScenarios = {
     async 'hold Space to talk: open at once, closed when it goes up; the button stays in its place meanwhile'() {
         await withPage({}, async (page) => {
             await liveHost(page, true);
-            assert.equal(page.part('holdSpace').hidden, false);
+            const button = () => ['btn-primary', 'btn-outline-secondary'].filter((name) => page.part('unmute').classList.contains(name)).join();
+            const hint = () => [page.part('holdSpace').hidden, page.part('holdSpace').textContent];
+            assert.deepEqual([hint(), button()], [[false, 'or hold Space to talk'], 'btn-primary']);
+            page.part('signWord').parentElement.getBoundingClientRect = () => ({ width: 240 });
             assert.equal(page.key('keydown'), true, 'the page does not scroll');
             assert.equal(page.key('keydown', page.window.document.body, { repeat: true }), true);
             await settle();
-            assert.deepEqual([page.sign(), page.heard.muted, page.solid()], [['live', 'Live', 'Everybody hears you while you hold Space'], false, ['unmute']]);
+            assert.deepEqual([page.sign(), page.heard.muted, page.solid()], [['live', 'Live', ''], false, ['unmute']]);
+            assert.deepEqual([hint(), button()], [[false, 'Everybody hears you while you hold Space'], 'btn-outline-secondary'], 'the hint is followed, the button does not ask for a tap');
+            assert.equal(page.part('signWord').parentElement.style.minWidth, '240px', 'the button keeps its place');
             page.clock.now += 5000;
             page.key('keyup');
             await settle();
-            assert.deepEqual([page.sign()[0], page.heard.muted], ['muted', true]);
+            assert.deepEqual([page.sign()[0], page.heard.muted, hint()[1], button(), page.part('signWord').parentElement.style.minWidth], ['muted', true, 'or hold Space to talk', 'btn-primary', '']);
 
             // The window loses the focus while the key is down: no key-up will come
             page.key('keydown');

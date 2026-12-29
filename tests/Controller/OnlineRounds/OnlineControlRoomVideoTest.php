@@ -90,6 +90,9 @@ final class OnlineControlRoomVideoTest extends WebTestCase
         $state = $link->filter('[data-online-console="stageState"]');
         self::assertCount(1, $state);
         self::assertNotNull($state->attr('hidden'));
+        self::assertCount(1, $state->filter('.bi-mic-mute-fill + [data-online-console="stageWords"]'));
+        // Who may not hear: first the pages that wait for a tap (the number counts these), then who turned the sound off
+        self::assertSame(['hearingWaiting', 'hearingSilenced'], $crawler->filter('[data-online-console="hearing"] p')->extract(['data-online-console']));
         self::assertCount(0, $crawler->filter('[data-online-tool="studio"]'));
         self::assertStringNotContainsString('/studio', $html);
 
@@ -103,7 +106,7 @@ final class OnlineControlRoomVideoTest extends WebTestCase
         self::assertSame('', trim($crawler->filter('[data-online-console="liveWord"]')->text()));
         self::assertSame('Go live', trim($crawler->filter('[data-online-console="liveOpen"]')->text()));
         self::assertSame($stage . '?round=' . self::ROUND, $crawler->filter('[data-online-console="liveOpen"]')->attr('href'));
-        self::assertSame('Everybody hears you. Opens the Stage in a new tab.', trim($crawler->filter('[data-online-console="liveHelp"]')->text()));
+        self::assertSame('Opens the Stage in a new tab. Go live there and everybody hears you.', trim($crawler->filter('[data-online-console="liveHelp"]')->text()));
         self::assertTrue($video['tabs'] ?? null);
         self::assertStringNotContainsString('Hold to talk', $html);
 
@@ -145,7 +148,7 @@ final class OnlineControlRoomVideoTest extends WebTestCase
             '/ data-online-control-video-value="[^"]*"/',
             // The top bar's Stage link: its state beside it
             '/ data-online-console="stageLink"/',
-            '/<span class="online-control-stage-state"[^>]*><\/span>/',
+            '/<span class="online-control-stage-state"[^>]*><i [^>]*><\/i><span [^>]*><\/span><\/span>/',
             '/<section class="mng-card online-console".*?<\/section>/s',
         ], '', $with);
 

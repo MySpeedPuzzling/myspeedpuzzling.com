@@ -768,14 +768,14 @@ $online-on-air: #d6293e;
         flex-wrap: nowrap;
         justify-content: center;
         margin: 0;
-        padding: 0 1rem;
+        // Eight pixels under the button; without a bar below it also the iPhone's own edge
+        padding: 0.25rem 1rem calc(0.5rem + max(0px, env(safe-area-inset-bottom, 0px) - max(var(--page-bar, 0px), var(--online-stage-bar-room, 0px))));
         border-top: 1px solid $line;
         background: $card;
     }
 
     .online-stage .live-sign:has(.live-sign-hearing[open]) {
         flex-wrap: wrap;
-        padding-bottom: 0.5rem;
     }
 
     .online-stage .live-sign__link,
@@ -784,11 +784,30 @@ $online-on-air: #d6293e;
     }
 
     .online-stage-bar .online-stage-bar__above {
-        bottom: calc(100% + 3.5rem);
+        bottom: calc(100% + 4.25rem);
+    }
+
+    // The strip says it already
+    .online-stage-bar .online-stage-bar__hint {
+        display: none;
+    }
+
+    // "The browser did not allow …" right above the strip whose button was tapped
+    .online-stage .online-stage-error {
+        position: fixed;
+        right: 0;
+        bottom: calc(max(var(--page-bar, 0px), var(--online-stage-bar-room, 0px), env(safe-area-inset-bottom, 0px)) + 3.75rem);
+        left: 0;
+        z-index: 1035;
+        margin: 0 !important;
+        padding: 0.5rem 1rem;
+        border-top: 1px solid $line;
+        background: $card;
+        text-align: center;
     }
 
     .online-stage {
-        margin-bottom: 3rem;
+        margin-bottom: 3.75rem;
     }
 }
 
@@ -1444,6 +1463,15 @@ $online-danger: #b92740;
         content: "·";
         margin-right: .375rem;
         color: $online-muted;
+    }
+
+    .bi {
+        display: none;
+        margin-right: .25rem;
+    }
+
+    [data-stage-live="muted"] > & .bi {
+        display: inline;
     }
 
     [data-stage-live="true"] > & {

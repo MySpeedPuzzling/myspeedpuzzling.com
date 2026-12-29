@@ -19,7 +19,6 @@ import { ONLINE_FRESH_MS } from './review_control.js';
 import { SPEECH_LEVEL } from './mic_meter.js';
 
 // Muted this long while live: the sign says what it means, not only that it is so
-export const MUTED_SAYS_MS = 10_000;
 export const NOTHING_HEARD_MS = 8_000;
 // "Go live" tapped and still no camera or microphone: the browser asks the host (a known device opens faster)
 export const ASKING_SAYS_MS = 1_500;
@@ -60,17 +59,13 @@ export function stageSign({ started, listed, hidden, away, connected, wasConnect
  *
  * @returns {null|'asking'|'nobody_hears'|'say_something'|'nothing_heard'|'may_not_hear'}
  */
-export function signLine({ sign, askingForMs = 0, mutedForMs = 0, voice = 'heard', mayNotHear = 0 }) {
+export function signLine({ sign, askingForMs = 0, voice = 'heard', mayNotHear = 0 }) {
     if (sign === 'off' && askingForMs >= ASKING_SAYS_MS) {
         return 'asking';
     }
 
-    if (sign === 'off' || sign === 'lost') {
+    if (sign === 'off' || sign === 'lost' || sign === 'muted') {
         return 'nobody_hears';
-    }
-
-    if (sign === 'muted') {
-        return mutedForMs >= MUTED_SAYS_MS ? 'nobody_hears' : null;
     }
 
     if (voice !== 'heard') {
@@ -78,6 +73,11 @@ export function signLine({ sign, askingForMs = 0, mutedForMs = 0, voice = 'heard
     }
 
     return mayNotHear > 0 ? 'may_not_hear' : null;
+}
+
+/** Space is only named where a keyboard is likely: a phone or a tablet has no key to hold (the style's `(hover: none)`) */
+export function hasKeyboard(win = globalThis.window) {
+    return win?.matchMedia?.('(hover: none)')?.matches !== true;
 }
 
 /** The control room's sign from the server's word - null: the Stage has not answered yet, nothing is claimed */

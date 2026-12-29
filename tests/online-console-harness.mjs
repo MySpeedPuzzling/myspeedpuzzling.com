@@ -741,14 +741,16 @@ const scenarios = {
         assert.equal(stagePollDelay(snapshot([{ participantId: 'p', onStage: true, expiresAtMs: null }, { participantId: 'q', onStage: false, expiresAtMs: NOW + 5_000 }]), NOW), STAGE_OPEN_POLL_MS);
         assert.equal(STAGE_OPEN_POLL_MS < STAGE_STANDING_POLL_MS && STAGE_STANDING_POLL_MS < STAGE_IDLE_POLL_MS, true);
 
-        assert.deepEqual(stageLinkView(null, NOW), { known: false, live: false, onStage: 0, asked: 0 });
+        assert.deepEqual(stageLinkView(null, NOW), { known: false, live: false, muted: false, onStage: 0, asked: 0 });
         assert.deepEqual(stageLinkView(snapshot([
             { participantId: 'a', onStage: true, expiresAtMs: null },
             { participantId: 'b', onStage: true, expiresAtMs: null },
             { participantId: 'c', onStage: false, expiresAtMs: NOW + 9_000 },
             { participantId: 'd', onStage: false, expiresAtMs: NOW - 9_000 },
-        ], true), NOW), { known: true, live: true, onStage: 2, asked: 1 });
+        ], true), NOW), { known: true, live: true, muted: false, onStage: 2, asked: 1 });
         assert.equal(stageLinkView({ ...snapshot([], true), sign: 'away' }, NOW).live, false, 'this host\'s page loads again: never "Live" above a sign that says "Not live"');
+        assert.equal(stageLinkView({ ...snapshot([], true), sign: 'muted' }, NOW).muted, true, 'this host stands there muted: the head says it too');
+        assert.deepEqual([stageLinkView({ ...snapshot([], true), sign: 'off' }, NOW).live, stageLinkView({ ...snapshot([], true), sign: 'off' }, NOW).muted], [true, false], 'only another host is live');
     },
 
     async 'stage: the reader keeps the newest snapshot - its polls, an act\'s answer and a refusal\'s alike'() {

@@ -45,8 +45,7 @@ const TEXTS = {
     unplugged_microphone: 'Microphone unplugged - using %device%',
     unplugged_speaker: 'Speaker unplugged - using %device%',
     switch_failed: 'That device could not start',
-    muted_key: "You're muted - press %key% to talk",
-    muted_tap: "You're muted - tap the microphone to talk",
+    muted: "You're muted",
     camera_lost: 'No camera - tap the camera to try again',
     microphone_lost: 'No microphone - choose one',
     one_moment: 'One moment…',
@@ -710,7 +709,7 @@ const scenarios = {
         }
 
         assert.equal(hint.hidden, false);
-        assert.equal(hint.textContent, "You're muted - press ⌘D to talk");
+        assert.equal(hint.textContent, "You're muted", 'the way to talk stands in the sign');
         assert.equal(micIcon.style.getPropertyValue('--online-mic-level'), '0', 'muted: no level shown');
 
         state.muted = false;
@@ -1069,7 +1068,6 @@ function barWith({ sink = true, speaker = true, meter = null, muted = () => fals
         speaker,
         muted,
         hintable,
-        keyLabel: () => '⌘D',
         media,
         storage,
         win,

@@ -43,10 +43,9 @@ export class CallDevicesUi {
      * @param {function(): boolean} options.hintable          the host muted themselves where they would be heard
      *                                                        otherwise: talking earns "You're muted"
      * @param {function(number): void} options.onLevel        every level really measured (live_sign.js OwnVoice)
-     * @param {function(): string} options.keyLabel           "⌘D" / "Ctrl+D"
      * @param {boolean} options.phone                         a phone: no key to press, unnamed cameras = front / back
      */
-    constructor({ bar, chevrons, micIcon = null, hint = null, notice = null, root, track, use, muted, hintable = muted, keyLabel, phone = false, speaker = true, onLevel = () => {}, media = globalThis.navigator?.mediaDevices ?? null, storage = null, win = globalThis.window ?? globalThis, meter = null, now = () => Date.now() }) {
+    constructor({ bar, chevrons, micIcon = null, hint = null, notice = null, root, track, use, muted, hintable = muted, phone = false, speaker = true, onLevel = () => {}, media = globalThis.navigator?.mediaDevices ?? null, storage = null, win = globalThis.window ?? globalThis, meter = null, now = () => Date.now() }) {
         this.bar = bar;
         this.chevrons = chevrons;
         this.micIcon = micIcon;
@@ -57,7 +56,6 @@ export class CallDevicesUi {
         this.use = use;
         this.muted = muted;
         this.hintable = hintable;
-        this.keyLabel = keyLabel;
         this.onLevel = onLevel;
         // One switch per kind at a time (kind → its promise) - a pick and an unplug never open two devices, and who
         // comes second waits for the first one's answer
@@ -206,7 +204,7 @@ export class CallDevicesUi {
         }
 
         if (change === 'show') {
-            this.hint.textContent = this.phone ? this.t('muted_tap') : this.t('muted_key', { '%key%': this.keyLabel() });
+            this.hint.textContent = this.t('muted');
             this.announce(this.hint.textContent);
         }
 

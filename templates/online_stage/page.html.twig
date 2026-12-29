@@ -107,7 +107,7 @@
                     <p class="small text-body-secondary mb-2" data-online-stage-target="publicLine">{{ 'online_stage.me.public_line'|trans }}</p>
                     <p class="small mb-2" data-online-stage-target="startLine" role="status" hidden></p>
                 {% endif %}
-                <p class="small text-danger mb-2" role="alert" data-online-stage-target="error" hidden></p>
+                <p class="small text-danger mb-2 online-stage-error" role="alert" data-online-stage-target="error" hidden></p>
                 {#- Counts of the round now (ready, solving, finished - StageHostView::counts(), worded on the server) -#}
                 <p class="small fw-semibold mb-2" data-online-stage-target="counts" data-online-stage-counts>{{ counts }}</p>
 

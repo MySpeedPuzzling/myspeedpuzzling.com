@@ -32,6 +32,7 @@
 
 import { dimensionsFor, heldOrder, isFreshTile, movedOnPage, orderHeld, orderTiles, PAGE_SIZE, pageOf, pageWith, stepSpotlight, subscriptionPlan, tileVideoState } from './console_grid.js';
 import { hostPerson, speakingHosts } from './host_voices.js';
+import { hasKeyboard } from './live_sign.js';
 import { formatRemaining, stageFree, stageLinkView, stageTileView } from './console_invites.js';
 import { RoomLink, stageAct, StageReader, stageRefusal } from './console_room.js';
 import { PEOPLE_MESSAGE, PeopleDirectory, readPeople } from './people.js';
@@ -138,6 +139,7 @@ export class ConsoleVideo {
             othersTalking: part('othersTalking'),
             stageLink: part('stageLink'),
             stageState: part('stageState'),
+            stageWords: part('stageWords'),
         };
 
         this.buildSpotlight();
@@ -936,7 +938,7 @@ export class ConsoleVideo {
         writeText(liveWord, sign === null ? '' : this.t(`video_live_${sign}`));
         writeText(liveLine, this.liveLine(sign, elsewhere));
         writeText(liveOpenWord, this.t(elsewhere ? 'video_live_open_here' : `video_live_open_${sign ?? 'off'}`));
-        writeText(liveHelp, elsewhere || sign === 'live' || sign === 'away' ? '' : this.t(sign === 'muted' ? 'video_live_help_muted' : 'video_live_help'));
+        writeText(liveHelp, elsewhere || sign === 'live' || sign === 'away' ? '' : this.t(sign === 'muted' ? `video_live_help_muted${hasKeyboard() ? '' : '_tap'}` : 'video_live_help'));
 
         // Live: nothing to do here, only a way
         liveOpen?.classList.toggle('btn-outline-primary', sign !== 'live' && !elsewhere);
@@ -1140,25 +1142,23 @@ export class ConsoleVideo {
     renderStageLink() {
         const link = this.panel?.stageLink;
         const state = this.panel?.stageState;
+        const words = this.panel?.stageWords;
 
-        if (!link || !state) {
+        if (!link || !state || !words) {
             return;
         }
 
         const view = stageLinkView(this.stage, this.serverNow());
         const parts = [
-            view.live ? this.t('video_stage_link_live') : null,
+            view.muted ? this.t('video_stage_link_muted') : (view.live ? this.t('video_stage_link_live') : null),
             view.onStage > 0 ? this.t('video_stage_link_on_stage', { count: view.onStage }) : null,
             view.asked > 0 ? this.t('video_stage_link_asked', { count: view.asked }) : null,
         ].filter((part) => part !== null);
         const text = parts.join(' · ');
 
-        if (state.textContent !== text) {
-            state.textContent = text;
-        }
-
+        writeText(words, text);
         state.hidden = text === '';
-        link.dataset.stageLive = view.live ? 'true' : 'false';
+        link.dataset.stageLive = view.muted ? 'muted' : String(view.live);
     }
 
     async bring(participantId) {

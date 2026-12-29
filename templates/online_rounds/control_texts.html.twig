@@ -170,7 +170,8 @@
         video_live_open_away: 'online_rounds.console.live.to_stage'|trans,
         video_live_open_here: 'online_rounds.console.live.open_here'|trans,
         video_live_help: (is_web() ? 'online_rounds.console.live.help' : 'online_rounds.console.live.help_app')|trans,
-        video_live_help_muted: 'online_rounds.console.live.help_muted'|trans,
+        video_live_help_muted: (is_web() ? 'online_rounds.console.live.help_muted' : 'online_rounds.console.live.help_muted_tap')|trans,
+        video_live_help_muted_tap: 'online_rounds.console.live.help_muted_tap'|trans,
         video_hearing_waiting: {message: 'online_stage.live.may_not_hear'|trans, locale: app.request.locale},
         video_hearing_silenced: {message: 'online_rounds.console.live.silenced'|trans, locale: app.request.locale},
         video_hearing_waiting_names: 'online_rounds.console.live.waiting_names'|trans,
@@ -190,6 +191,7 @@
         video_stage_error_offline: 'online_rounds.console.stage.error.offline'|trans,
         video_stage_error_failed: 'online_rounds.console.stage.error.failed'|trans,
         video_stage_link_live: 'online_rounds.console.stage.link_live'|trans,
+        video_stage_link_muted: 'online_rounds.console.stage.link_muted'|trans,
         video_stage_link_on_stage: 'online_rounds.console.stage.link_on_stage'|trans,
         video_stage_link_asked: 'online_rounds.console.stage.link_asked'|trans,
     }) -%}

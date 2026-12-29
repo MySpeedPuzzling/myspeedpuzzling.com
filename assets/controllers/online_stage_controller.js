@@ -178,7 +178,6 @@ export default class extends Controller {
         this.inRoom = false;
         this.wasInRoom = false;
         this.signNow = 'off';
-        this.mutedAt = null;
         this.voice = new OwnVoice({ heard: heardOn() === this.dayValue });
         this.othersTalkedAt = null;
         // Space held: the microphone open though muted
@@ -352,7 +351,6 @@ export default class extends Controller {
                 muted: () => this.micShouldBeMuted(),
                 // Only the host's own mute, where they would be heard otherwise - never "press ⌘D" off air
                 hintable: () => this.selfMuted === true && !this.spaceOpen && this.state?.live === true && this.state?.me?.onAir === true && !this.hidden && !this.publisher.paused,
-                keyLabel: () => shortcutLabel('D'),
                 onLevel: (level) => this.heardLevel(level),
                 phone: isMobileDevice(),
                 storage: deviceStorage(),
@@ -1298,10 +1296,10 @@ export default class extends Controller {
             this.signNow = sign;
         }
 
-        this.mutedAt = sign === 'muted' ? this.mutedAt ?? now : null;
         const held = this.spaceOpen && sign === 'live';
         const mayNotHear = Number.isInteger(this.state.mayNotHear) ? this.state.mayNotHear : 0;
-        const line = held ? 'while_you_hold' : signLine({ sign, askingForMs: Number.isFinite(this.askingAt) ? now - this.askingAt : 0, mutedForMs: this.mutedAt === null ? 0 : now - this.mutedAt, voice: this.voice.state(), mayNotHear });
+        const line = held ? null : signLine({ sign, askingForMs: Number.isFinite(this.askingAt) ? now - this.askingAt : 0, voice: this.voice.state(), mayNotHear });
+        this.keepWidth(held);
         this.signTarget.dataset.sign = sign;
         write(this.signWordTarget, this.t(`sign_${sign}`));
         write(this.signLineTarget, line === null || line === 'may_not_hear' ? '' : this.t(`sign_${line}`));
@@ -1316,11 +1314,15 @@ export default class extends Controller {
 
         // The same menu as the bar's ▾ beside Mute
         this.chooseMicTarget.hidden = line !== 'nothing_heard' || this.barTarget.hidden;
-        // The button a key holds down stays where it is
+        // The key's button stays where it is, without its colour while the key is down
         this.unmuteTarget.hidden = sign !== 'muted' && !held;
+        this.unmuteTarget.classList.toggle('btn-primary', !held);
+        this.unmuteTarget.classList.toggle('btn-outline-secondary', held);
 
         if (this.hasHoldSpaceTarget) {
+            // Held: the hint is followed, so its place says what the key does now
             this.holdSpaceTarget.hidden = this.unmuteTarget.hidden;
+            write(this.holdSpaceTarget, this.t(held ? 'sign_while_you_hold' : 'sign_hold_space'));
         }
 
         const gone = sign === 'lost' || (this.isOnAir() && this.awayWatch.away);
@@ -1338,6 +1340,17 @@ export default class extends Controller {
             if (this.stillTarget.hidden === asks) {
                 this.stillTarget.hidden = !asks;
             }
+        }
+    }
+
+    /** While Space is held "Live" takes the place "Live, but muted" had: the button beside it must not jump with every press */
+    keepWidth(held) {
+        const say = this.signWordTarget.parentElement;
+
+        if (!held) {
+            say.style.minWidth = '';
+        } else if (say.style.minWidth === '') {
+            say.style.minWidth = `${say.getBoundingClientRect().width}px`;
         }
     }
 

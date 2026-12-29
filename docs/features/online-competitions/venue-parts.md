@@ -1397,7 +1397,8 @@ Stage's own. Hosts believed they were live and were not, or were muted and did n
   - **The Stage says what this page sends** (`stageSign()`), never what the server's list says: after a reload the server keeps the
     host for its grace, and nobody hears them. The page then says "Not live" with "Go live again".
   - **The control room says the server's word** (`me.sign`: `off`, `live`, `muted`, `away`; `StageHostView`, from the beat's
-    `muted`), empty until the first answer. A Stage page of the release before does not send `muted`: plain "Live".
+    `muted`), empty until the first answer. The top bar's link says the same: "Stage · Live", or "Stage · Muted" (not red) while this host stands there muted; only
+    another host live = "Live". A Stage page of the release before does not send `muted`: plain "Live".
 - **Beside the sign the one coral button of the Stage**: "Go live", or "Unmute" while live and muted. "Join the stage", "Join as
   co-host" and "Join the hosts" are all "Go live"; with one other host there the line "Another host is on the stage - you join
   them there, side by side" stays under it. "Without camera" is small beside it and is remembered in this browser
@@ -1405,18 +1406,21 @@ Stage's own. Hosts believed they were live and were not, or were muted and did n
 - **What the line beside it says** (`signLine()`): "Tap Allow if you are asked" while the browser still waits for the host's answer (1.5 s
   after "Go live"); "Say something" until the microphone brought a first sound, after 8 s of measured
   silence "We can't hear you yet. Is the right microphone chosen?" with "Choose a microphone" (the bar's own menu) - a quiet hint, no
-  warning colour: a host may wait for their turn. It goes with the first sound and never comes again in this tab that day; muted for 10 s "Nobody hears you"; else "6 may not hear you" = pages
+  warning colour: a host may wait for their turn. It goes with the first sound and never comes again in this tab that day; muted "Nobody hears you"; else "6 may not hear you" = pages
   whose sound waits for a tap (the heartbeat's `hosts: waiting`, `StageHearing`). **On the Stage only the number**, because hosts
   share that page on a screen; the names stand in the control room, there also who turned the sound off themselves.
   The number stands beside "Live"; opened, it takes the lines under the button (in the control room under the button's help line).
 - **Hold Space to talk** (`SpaceTalk`, computers): live and muted, the microphone is open while the key is down, also when the
   window loses the focus in between it closes. A repeat counts once, the page does not scroll. Typing, menus, dialogs and any
-  control reached with the keyboard keep their Space. Exception: "Unmute" focused by the control room's tap - a tap of Space
+  control reached with the keyboard keep their Space. While it is held the hint beside the button says "Everybody hears you while you
+  hold Space", the button keeps its place and loses its colour. A device without a keyboard (`(hover: none)`) and the apps never read of
+  Space. Exception: "Unmute" focused by the control room's tap - a tap of Space
   (< 0.3 s) opens for good, a longer hold only while it lasts.
 - **The tap on "Go live", "Mute" or "Unmute" also lets the browser play the other hosts** (`startAudio()` inside the tap): a host who is
   live hears their co-host without looking for "Tap to hear", which stays for a page that only watches.
 - **A phone held sideways** (up to 420 px high): the Stage's sign with its button is a strip right above the call bar, else the page's
-  head and the clock fill the screen before it.
+  head and the clock fill the screen before it. An error ("The browser did not allow …") stands right above it; the bubble "You're muted"
+  is left out there.
 - **"Still live?"** after a minute of an open microphone without a word, with nobody else of the Stage talking: "Mute" /
   "Stay live" (not asked again for 10 minutes). It never mutes by itself.
 - **One Stage tab** (`stage_tab.js`): the control room's button opens the Stage in a tab with a name and from then on only
@@ -1615,8 +1619,8 @@ call bar (`_call_bar.html.twig`, `control_video.html.twig`) have it, the same mo
   choice stays, so the device is used again once it is back at the next start.
 - **The level on Mic** (`mic_meter.js`): a soft green ring that grows with the voice while the host is heard; it reads
   its own clone of the call's microphone (always enabled, never sent, stopped with the call's track - never a
-  microphone held open by the meter; let go at once when the page hides). **"You're muted - press ⌘D to talk"**
-  (phones: "tap the microphone") above the bar after about 1.5 s of talking into a muted microphone (pauses between
+  microphone held open by the meter; let go at once when the page hides). **"You're muted"**
+  (the way to talk stands in the sign, 2026-12-29) above the bar after about 1.5 s of talking into a muted microphone (pauses between
   words count, gone when unmuted or after 4 s of quiet) - on the stage only for the host's own mute where they would
   be heard (on air, live, not hidden), never when the stage muted them. **The control room** (decided 2026-12-22, gone with its
   microphone on 2026-12-29): at push-to-talk's rest (no Space held, not latched) never "You're muted" - talking to the room around you is no mistake;

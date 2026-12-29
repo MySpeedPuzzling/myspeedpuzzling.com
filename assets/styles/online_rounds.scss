@@ -792,11 +792,11 @@ $online-on-air: #d6293e;
         display: none;
     }
 
-    // "The browser did not allow …" right above the strip whose button was tapped
+    // "The browser did not allow …" on the strip whose button was tapped, one block with it
     .online-stage .online-stage-error {
         position: fixed;
         right: 0;
-        bottom: calc(max(var(--page-bar, 0px), var(--online-stage-bar-room, 0px), env(safe-area-inset-bottom, 0px)) + 3.75rem);
+        bottom: calc(max(var(--page-bar, 0px), var(--online-stage-bar-room, 0px), env(safe-area-inset-bottom, 0px)) + 3.5rem);
         left: 0;
         z-index: 1035;
         margin: 0 !important;
@@ -1222,6 +1222,10 @@ $online-edge: $gray-400;
 $online-ok: #17714a;
 $online-warn: #875300;
 $online-danger: #b92740;
+
+.online-stage-error {
+    color: $online-danger;
+}
 
 // The clock's bar: the state, the time, how many are ready or finished, who is offline, how fresh - sticky
 .online-control-bar {

@@ -738,7 +738,7 @@ export function createLoungePanel({
 
         // Who talks in the lounge now, also somebody whose camera nobody sees: words only, no status role - a screen reader
         // hears the person, not their name at every sentence
-        const talking = make('p', 'compete-lounge__talking');
+        const talking = make('p', 'small compete-lounge__talking');
         talking.hidden = true;
 
         card.append(title, line, voice, cameraAsk, cameraNote, talking, cameras, tables.element, openChat, box);

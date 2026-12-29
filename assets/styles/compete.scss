@@ -3250,9 +3250,8 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     // "Speaking: Nora": one line, its place kept while somebody's microphone is open - the cameras below stay where they are
     &__talking {
         min-height: 1.5em;
-        margin: 0 0 0.5rem;
+        margin: 0.25rem 0 0.5rem;
         color: var(--compete-muted);
-        font-size: 0.875rem;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;

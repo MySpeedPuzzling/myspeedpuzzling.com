@@ -79,6 +79,7 @@ final class CollectionListAnswersTest extends WebTestCase
 
     public function testTheOwnersSearchFindsTheirCommentsAndWhoHasAPuzzle(): void
     {
+        $this->database->executeStatement("DELETE FROM lent_puzzle WHERE owner_player_id = :owner AND current_holder_name IS DISTINCT FROM 'Somebody'", ['owner' => self::OWNER]);
         $this->database->insert('lent_puzzle', [
             'id' => Uuid::uuid7()->toString(), 'current_holder_player_id' => self::OWNER, 'owner_name' => 'Zoë Lender', 'puzzle_id' => PuzzleFixture::PUZZLE_500_04, 'lent_at' => '2026-01-01 12:00:00',
         ]);
@@ -171,7 +172,7 @@ final class CollectionListAnswersTest extends WebTestCase
             $said = $this->assertSaysWhatThePageSays(self::PAGE, $who);
             self::assertSame($viewer !== null, in_array('lent', $said, true), $who);
             self::assertNotContains('ownerSolved', $said, 'It would name the holder');
-            self::assertSame($who === 'holder', in_array('people', $said, true), $who);
+            self::assertSame([], array_intersect(['comment', 'people'], $said), "{$who}: a club's collection is nobody's own.");
         }
     }
 

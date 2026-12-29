@@ -21,8 +21,8 @@
             <div>
                 <div class="h4 mb-0 numbers-change is-{{ mrr.growth < 0 ? 'down' : 'up' }}" data-growth>{{ revenue.change(mrr.growth) }} this month<span class="fs-base">{{ revenue.percent(mrr.growthPercent) }}</span></div>
                 <div class="facts-line fs-sm text-muted" data-growth-parts>
-                    <span>{{ mrr.startedCount|plain_number }} started paying {{ revenue.change(mrr.started) }}</span>
-                    <span><span class="facts-dot">·</span>{{ mrr.endedCount|plain_number }} ended {{ revenue.change(mrr.ended) }}</span>
+                    <span>{{ mrr.startedCount|plain_number }} started paying{% if mrr.startedCount > 0 %} {{ revenue.change(mrr.started) }}{% endif %}</span>
+                    <span><span class="facts-dot">·</span>{{ mrr.endedCount|plain_number }} ended{% if mrr.endedCount > 0 %} {{ revenue.change(mrr.ended) }}{% endif %}</span>
                     {% if mrr.freeMonths != 0 %}<span><span class="facts-dot">·</span>free months {{ revenue.change(mrr.freeMonths) }}</span>{% endif %}
                 </div>
                 <div class="fs-sm text-muted" data-last-month>Last month by the {{ today|date('jS') }}: {{ revenue.change(mrr.lastMonthByNow) }}</div>
@@ -33,7 +33,7 @@
 
     {{ include('filters/_one_of_few.html.twig', {
         slides: true,
-        attributes: {class: 'mb-3', 'aria-label': 'Period', 'data-testid': 'revenue-periods'},
+        attributes: {class: 'mb-3', 'aria-label': 'Period', 'data-testid': 'revenue-periods', 'data-controller': 'scroll-tabs', 'data-scroll-tabs-target': 'scroller'},
         pills: periods|map(item => {words: item.label, url: path('admin_revenue', {period: item.value, month: month|date('Y-m')}), chosen: item == period}),
     }, with_context = false) }}
 

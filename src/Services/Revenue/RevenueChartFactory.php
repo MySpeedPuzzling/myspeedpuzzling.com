@@ -93,7 +93,7 @@ final readonly class RevenueChartFactory
     public function growth(array $months): Chart
     {
         return $this->chart(Chart::TYPE_BAR, self::monthLabels($months), [
-            self::bar('New', array_map(static fn (RevenueMonth $month): int => $month->new, $months), self::TOTAL_COLOR),
+            self::bar('New', array_map(static fn (RevenueMonth $month): int => $month->new, $months), ChartColour::Other->value),
             self::bar('Ended', array_map(static fn (RevenueMonth $month): int => -$month->ended, $months), self::ENDED_COLOR),
         ], stacked: true, money: false);
     }

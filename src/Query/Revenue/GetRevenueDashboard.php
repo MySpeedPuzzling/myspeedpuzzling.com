@@ -105,14 +105,12 @@ free_months AS MATERIALIZED (
     WHERE v.free_period_ends_at > v.free_period_starts_at
     UNION ALL
     -- Claimed before the voucher kept its period: Stripe's trial that ends after a payment
-    SELECT r.stripe_subscription_id, last_before.paid_until, r.trial_ends_at
+    SELECT r.stripe_subscription_id, MAX(paid.paid_until), r.trial_ends_at
     FROM stripe_subscription_record r
-    JOIN LATERAL (
-        SELECT paid.paid_until FROM paid
-        WHERE paid.subscription = r.stripe_subscription_id AND paid.paid_at < r.trial_ends_at
-        ORDER BY paid.paid_at DESC
-        LIMIT 1
-    ) last_before ON last_before.paid_until < r.trial_ends_at - INTERVAL '1 day'
+    JOIN paid ON paid.subscription = r.stripe_subscription_id AND paid.paid_at < r.trial_ends_at
+    WHERE r.trial_ends_at IS NOT NULL
+    GROUP BY r.stripe_subscription_id, r.trial_ends_at
+    HAVING MAX(paid.paid_until) < r.trial_ends_at - INTERVAL '1 day'
 ),
 account AS (
     SELECT
@@ -240,7 +238,7 @@ SQL);
         /** @var list<array<string, int|string>> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 {$subscriptions},
-state AS (
+state AS MATERIALIZED (
     SELECT subs.*,
         COALESCE({$payingNow}, FALSE) AS paying,
         COALESCE({$payingAtStart}, FALSE) AS at_start,
@@ -332,12 +330,11 @@ money AS (
             WHEN COALESCE(paid.is_first, p.kind = 'new') THEN 'new'
             ELSE 'renewal'
         END AS part,
-        COALESCE(paid.is_first, FALSE) AND EXISTS (
-            SELECT 1 FROM spells earlier WHERE earlier.player_id = paid.player_id AND earlier.first_paid_at < paid.paid_at
-        ) AS came_back,
+        COALESCE(paid.is_first AND payer.first_paid_at < paid.paid_at, FALSE) AS came_back,
         COALESCE(NOT paid.is_first, TRUE) AND (p.kind = 'change' OR paid.before_ref <> paid.subscription_ref) AS plan_changed
     FROM revenue_payment p
     LEFT JOIN paid ON paid.id = p.id
+    LEFT JOIN (SELECT player_id, MIN(first_paid_at) AS first_paid_at FROM spells GROUP BY player_id) payer ON payer.player_id = paid.player_id
     WHERE {$condition}
 )
 SELECT span, platform, part, kind,
@@ -383,7 +380,7 @@ SELECT platform,
     COUNT(*) FILTER (WHERE is_new AND at_once) AS at_once,
     COUNT(*) FILTER (WHERE is_new AND NOT at_once AND trial_ends_at IS NOT NULL) AS trials,
     COUNT(*) FILTER (WHERE is_ended) AS ended,
-    COUNT(*) FILTER (WHERE is_ended AND first_paid_at IS NULL) AS ended_trials
+    COUNT(*) FILTER (WHERE is_ended AND first_paid_at IS NULL AND trial_ends_at IS NOT NULL) AS ended_trials
 FROM known
 GROUP BY platform
 SQL, ['from' => $fromDay->format('Y-m-d'), 'to' => $toDay->format('Y-m-d')]);

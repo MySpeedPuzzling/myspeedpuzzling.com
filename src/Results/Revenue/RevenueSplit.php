@@ -49,7 +49,7 @@ final readonly class RevenueSplit
     }
 
     /**
-     * @param list<array{platform: string, part: string, kind: string, net_czk: int|string, paid_czk: int|string, payments: int|string, came_back: int|string, plan_changes: int|string}> $rows
+     * @param list<array{span?: string, platform: string, part: string, kind: string, net_czk: int|string, paid_czk: int|string, payments: int|string, came_back: int|string, plan_changes: int|string}> $rows
      */
     public static function fromRows(array $rows): self
     {

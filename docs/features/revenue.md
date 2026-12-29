@@ -24,9 +24,12 @@ everything about revenue lives under the new section.
 - **The list** right under the period cards, two tabs: **New subscriptions** (open first, Jan 2026-12-19: more
   interesting than payments) - everything that started in the period, the stores' free trials included, with the plan,
   how it stands now (free trial until …, paying, won't renew, trouble, ended) and the price, the same rows the card
-  counts, the newest 100; **Payments** - the newest 30. Both show where the player signed up (`player.registered_from`:
-  iOS app, Android app, web on iPhone / Android / a computer; set once by the sign-up), like the store subscriptions
-  list. The website's own free trial (`membership.trial_*`) is no subscription and is not here (Free trial tab).
+  counts, the newest 100; **Payments** - the newest 30. Both show when and where the player signed up, like the store
+  subscriptions list (`admin/_registered_from.html.twig`): "joined June 2025 · web", with the day in the running month - how
+  long somebody was here before they paid is the useful part. The device is `player.registered_from` (iOS app, Android app,
+  web on iPhone / Android / a computer; set once by the sign-up). It is empty for accounts older than the sign-in log; the
+  apps are public since 14 December 2026, so an account from before says "web" and only a later one "unknown" (Jan read
+  "signed up: unknown" as a bug, 2026-12-29). The website's own free trial (`membership.trial_*`) is no subscription and is not here (Free trial tab).
 - Platform colours (checked for colour-blind separation in this stack order): vouchers `#d6589a`, web `#e8912a`,
   iOS `#4e54c8`, Android `#3aa76d`. The web's sign beside a number is darker, in the orange of words (`.text-warning`).
 - Amounts are written like every price and number (`|price_in`, `|plain_number`), shortened from 10000 in the help lines and the

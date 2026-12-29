@@ -378,6 +378,28 @@ free_trial_ending:
         <p>S'il vous a été utile, vous pouvez devenir membre sur la <a href="%membershipUrl%">page d'adhésion</a>. Abonnez-vous avant la fin de l'essai et les jours restants vous restent acquis - votre premier paiement n'interviendra qu'après.</p>
         <p>Quelle que soit votre décision - merci d'avoir essayé, et bons puzzles !</p>
 
+email_changed:
+    subject: "L'adresse e-mail de votre compte MySpeedPuzzling a été changée"
+    preheader: "Ce n'était pas vous ? Vous pouvez rétablir votre adresse pendant 7 jours."
+    title: "Votre adresse e-mail a été changée"
+    content: |
+        <p>L'adresse e-mail de votre compte MySpeedPuzzling a été changée de <strong>%old%</strong> en <strong>%new%</strong> (%changedAt%). Nous écrivons désormais à la nouvelle.</p>
+        <p>Si c'était vous, vous n'avez rien d'autre à faire.</p>
+    not_you_title: "Ce n'était pas vous ?"
+    not_you: |
+        <p>Quelqu'un d'autre est peut-être dans votre compte. Rétablissez votre adresse : nous déconnectons tous les appareils, et l'accès ne revient qu'à vous. Le bouton fonctionne jusqu'au <strong>%until%</strong>.</p>
+    button: "Rétablir mon adresse"
+
+email_changed_back:
+    subject: "L'adresse e-mail de votre compte MySpeedPuzzling a été rétablie"
+    preheader: "Ce n'était pas vous ? Écrivez-nous et nous réglerons cela."
+    title: "Votre ancienne adresse e-mail a été rétablie"
+    content: |
+        <p>L'adresse e-mail de votre compte MySpeedPuzzling est repassée de <strong>%old%</strong> à <strong>%new%</strong> (%changedAt%), avec le lien que nous avions envoyé à cette adresse. Tous les appareils sont déconnectés.</p>
+        <p>Si c'était vous, vous n'avez rien d'autre à faire.</p>
+    not_you: |
+        <p>Dans ce cas, <a href="%contactUrl%">écrivez-nous</a>. Nous allons regarder cela et le régler avec vous.</p>
+
 oauth_identity_linked:
     subject: "La connexion avec %provider% a été associée à votre compte MySpeedPuzzling"
     preheader: "Vous pouvez désormais vous connecter avec %provider%. Ce n’était pas vous ? Voici quoi faire."

@@ -44,6 +44,14 @@ class UserAccount implements UserInterface, PasswordAuthenticatedUserInterface
     public int $rememberMeGeneration = 0;
 
     /**
+     * Every session was opened under one number and ends when it changes (UserAccountProvider::refreshUser()). A new
+     * password ends sessions by itself, but only those of an account that had one
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::INTEGER, options: ['default' => 0])]
+    public int $sessionGeneration = 0;
+
+    /**
      * Registered since the first e-mail counts (docs/features/email-confirmation.md) and never confirmed any address:
      * a first e-mail that came back asks for another address before anything else, and the free trial waits for the
      * confirmation. Over for good with the first confirmation. False for every account from before, so the rule can never
@@ -181,6 +189,23 @@ class UserAccount implements UserInterface, PasswordAuthenticatedUserInterface
         $this->emailVerifiedAt = null;
         // What was sent went to the old address
         $this->emailConfirmationSentAt = null;
+    }
+
+    /**
+     * The address it had before takes the account back. Confirmed: the link came to that mailbox
+     */
+    public function putEmailBack(string $email, DateTimeImmutable $now): void
+    {
+        $this->changeEmail($email);
+        $this->markEmailVerified($now);
+    }
+
+    /**
+     * Ends every open session. The remember-me cookies are a thing of their own (RevokeRememberMeCookies)
+     */
+    public function signOutEverywhere(): void
+    {
+        $this->sessionGeneration++;
     }
 
     public function getUserIdentifier(): string

@@ -109,7 +109,11 @@ final readonly class UploadedImageSummariser
             $imagick->destroy();
         }
 
-        $tiff ??= $format === 'PNG' ? self::pngExifChunk($filePath) : null;
+        $tiff ??= match ($format) {
+            'PNG' => self::pngExifChunk($filePath),
+            'WEBP' => self::webpExifChunk($filePath),
+            default => null,
+        };
         $exif = $tiff !== null ? self::readTiff($tiff) : null;
 
         // ImageMagick 6 shows no EXIF profile of a HEIC; PHP's exif extension reads HEIF and TIFF files itself
@@ -236,6 +240,43 @@ final readonly class UploadedImageSummariser
                 }
 
                 if (in_array($chunk['type'], ['IDAT', 'IEND'], true) || fseek($handle, $chunk['length'] + 4, SEEK_CUR) !== 0) {
+                    return null;
+                }
+            }
+
+            return null;
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    /**
+     * ImageMagick 7 does not show a WebP's EXIF chunk when it only pings the file (6 did) - it stands after the image data,
+     * so every chunk is walked.
+     */
+    private static function webpExifChunk(string $filePath): null|string
+    {
+        $handle = @fopen($filePath, 'rb');
+
+        if ($handle === false) {
+            return null;
+        }
+
+        try {
+            fseek($handle, 12);
+
+            while (($header = fread($handle, 8)) !== false && strlen($header) === 8) {
+                /** @var array{type: string, length: int} $chunk */
+                $chunk = unpack('a4type/Vlength', $header);
+
+                if ($chunk['type'] === 'EXIF') {
+                    $data = $chunk['length'] > 0 ? fread($handle, $chunk['length']) : '';
+
+                    return is_string($data) && $data !== '' ? self::withoutExifHeader($data) : null;
+                }
+
+                // A chunk of an odd length is followed by one byte of padding
+                if (fseek($handle, $chunk['length'] + $chunk['length'] % 2, SEEK_CUR) !== 0) {
                     return null;
                 }
             }

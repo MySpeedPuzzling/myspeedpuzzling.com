@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use SpeedPuzzling\Web\Value\ArtistName;
+use SpeedPuzzling\Web\Value\BoxPictureChoice;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\PuzzleImageChoice;
@@ -49,7 +50,9 @@ readonly final class PuzzleChangeRequestOutcome
         $imageChoice = PuzzleImageChoice::tryFrom(is_string($details['image'] ?? null) ? $details['image'] : '');
 
         if ($request->status !== PuzzleReportStatus::Rejected && $before !== null && $after !== null) {
-            return self::fromSnapshots($request, $before, $after, $imageChoice);
+            $asBoxPicture = ($details['boxPicture'] ?? null) === BoxPictureChoice::FromProposal->value;
+
+            return self::fromSnapshots($request, $before, $after, $imageChoice, $asBoxPicture);
         }
 
         if ($request->status === PuzzleReportStatus::Rejected) {
@@ -125,6 +128,7 @@ readonly final class PuzzleChangeRequestOutcome
         array $before,
         array $after,
         null|PuzzleImageChoice $imageChoice,
+        bool $asBoxPicture,
     ): self {
         $names = [];
         $afterNames = PuzzleNames::fromArray(is_array($after['alternativeNames'] ?? null) ? $after['alternativeNames'] : []);
@@ -200,22 +204,27 @@ readonly final class PuzzleChangeRequestOutcome
                 ),
                 'artists' => self::judgeArtists($request, $before, $after),
                 // The proposed image is moved into the puzzle when applied - shown from where it is now
-                'image' => match ($imageChoice) {
-                    PuzzleImageChoice::Proposed => [ProposedChangeResult::Applied, null],
-                    PuzzleImageChoice::Upload => [ProposedChangeResult::Altered, self::text($after['image'] ?? null)],
+                'image' => match (true) {
+                    $asBoxPicture, $imageChoice === PuzzleImageChoice::Proposed => [ProposedChangeResult::Applied, null],
+                    $imageChoice === PuzzleImageChoice::Upload => [ProposedChangeResult::Altered, self::text($after['image'] ?? null)],
                     default => [ProposedChangeResult::NotApplied, null],
                 },
                 default => [null, null],
             };
 
-            if ($field === 'image' && $result === ProposedChangeResult::Applied) {
+            if ($field === 'image' && $asBoxPicture) {
+                // It went beside the main picture: the line says so, and is not a second time among the reviewer's changes
+                $label = PuzzleHistoryChange::label('boxImage');
+                $original = self::text($before['boxImage'] ?? null);
+                $proposed = self::text($after['boxImage'] ?? null) ?? $proposed;
+            } elseif ($field === 'image' && $result === ProposedChangeResult::Applied) {
                 $proposed = self::text($after['image'] ?? null) ?? $proposed;
             }
 
             $fields[] = new ProposedChangeOutcome($label, $original, $proposed, $result, $saved, image: $isImage);
         }
 
-        return new self($names, $fields, self::reviewerChanges($request, $before, $after), recorded: true);
+        return new self($names, $fields, self::reviewerChanges($request, $before, $after, $asBoxPicture), recorded: true);
     }
 
     /**
@@ -227,9 +236,13 @@ readonly final class PuzzleChangeRequestOutcome
      *
      * @return list<PuzzleHistoryChange>
      */
-    private static function reviewerChanges(PuzzleChangeRequestOverview $request, array $before, array $after): array
+    private static function reviewerChanges(PuzzleChangeRequestOverview $request, array $before, array $after, bool $asBoxPicture): array
     {
         $proposedLabels = array_map(PuzzleHistoryChange::label(...), array_keys(self::proposedFields($request)));
+
+        if ($asBoxPicture) {
+            $proposedLabels[] = PuzzleHistoryChange::label('boxImage');
+        }
 
         if ($request->hasNameChange()) {
             $proposedLabels[] = PuzzleHistoryChange::label('name');

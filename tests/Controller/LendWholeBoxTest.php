@@ -259,6 +259,21 @@ final class LendWholeBoxTest extends WebTestCase
         self::assertArrayNotHasKey(self::HOME_1, $this->holders(), 'never the one puzzle instead');
     }
 
+    public function testACodeNobodyHasKeepsTheWholeBoxPicked(): void
+    {
+        $picked = static fn (Crawler $page): array => $page->filter('input[name="box"][checked]')->extract(['value']);
+        $lent = $this->box([self::HOME_1, self::HOME_2]);
+        $borrowed = $this->box([self::FOREIGN_1, self::FOREIGN_2]);
+        $before = $this->holders();
+
+        self::assertSame([$lent], $picked($this->lend(self::HOME_1, $lent, '#ZZZZZZ', self::STREAM)));
+        self::assertResponseStatusCodeSame(422);
+
+        self::assertSame([$borrowed], $picked($this->browser->request('POST', '/en/borrow/' . self::FOREIGN_1, ['borrow_puzzle_form' => ['ownerCode' => '#ZZZZZZ', '_token' => 'csrf-token'], 'box' => $borrowed], server: self::STREAM + self::ORIGIN)));
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame($before, $this->holders());
+    }
+
     public function testWithoutAMembershipNothingIsLentOrBorrowed(): void
     {
         $boxId = $this->box([self::HOME_1, self::HOME_2]);

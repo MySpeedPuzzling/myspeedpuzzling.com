@@ -21,8 +21,9 @@
     </div>
 
     <p class="small text-muted mb-3">
-        The puzzle's picture now and the proposed one side by side, the surest proposals first. Approving uses the proposed
-        picture and changes nothing else; the old picture is kept and can be restored from the puzzle's history.
+        The puzzle's picture now and the proposed one side by side, the surest proposals first. The main picture is the
+        artwork, a photo of the box stands beside it. One tap decides and changes nothing but the pictures; the puzzle's
+        history can bring every picture back.
     </p>
 
     <form method="get" action="{{ path('admin_puzzle_change_request_pictures') }}" class="row g-2 align-items-end mb-3" data-role="picture-filters">
@@ -55,7 +56,7 @@
     {% else %}
         <p class="small text-muted d-none d-md-block picture-proposal-keys" data-role="key-hints">
             Keys: <kbd>J</kbd> / <kbd>&rarr;</kbd> next &middot; <kbd>K</kbd> / <kbd>&larr;</kbd> previous &middot;
-            <kbd>A</kbd> approve &middot; <kbd>R</kbd> reject with the default reason &middot; <kbd>O</kbd> open the request
+            <kbd>1</kbd> to <kbd>4</kbd> the answers of a card, <kbd>A</kbd> = 1 and <kbd>R</kbd> = 4 as before &middot; <kbd>O</kbd> open the request
         </p>
 
         <div class="row row-cols-1 row-cols-xl-2 g-3 gallery"

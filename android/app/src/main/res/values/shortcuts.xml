@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Home-screen quick actions (long press on the icon): AppShortcuts.kt. Short label up to 10 characters. -->
 <resources>
-    <string name="shortcut_add_short">Add time</string>
+    <string name="shortcut_add_short">Add a time</string>
     <string name="shortcut_add_long">Add a time</string>
     <string name="shortcut_stopwatch_short">Stopwatch</string>
     <string name="shortcut_stopwatch_long">Start the stopwatch</string>

@@ -17,7 +17,7 @@
     <div class="row">
         {# No card around the form - on a phone the field cards are enough #}
         <div class="col-lg-8 mb-4">
-            <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <h1 class="h4 mb-0">Change Request</h1>
                 {% if pending and escalation is not null and escalation.isOpen() %}
                     <span class="badge bg-dark" data-role="with-the-team-badge">With the team</span>

@@ -6,21 +6,21 @@
 "widget.puzzlers" = "Puzzler";
 "widget.pieces" = "Teile";
 "widget.fastest" = "Schnellste heute";
-"widget.fastest_pieces %lld" = "%lld Teile";
+"widget.fastest_pieces %@" = "%@ Teile";
 "widget.latest" = "Gerade gelöst";
 "widget.quiet" = "Noch ruhig – trag die erste Zeit des Tages ein!";
 "widget.unavailable" = "Keine Verbindung – die Zahlen kommen von selbst zurück.";
 "widget.all_time %@" = "%@ gelöste Puzzles auf MySpeedPuzzling";
 "widget.most_solved" = "Heute am meisten gelöst";
-"widget.solved_times %lld" = "%lld× gelöst";
+"widget.solved_times %@" = "%@× gelöst";
 
 /* The quick-add widget (widget.md "Quick-add widget"); the actions' words as the app's quick actions */
 "quickadd.name" = "Schnell eintragen";
 "quickadd.description" = "Trag eine Zeit mit einem Tipp ein – die mittlere Größe startet auch die Stoppuhr oder scannt ein Puzzle.";
-"quickadd.add" = "Zeit eintragen";
+"quickadd.add" = "Zeit hinzufügen";
 "quickadd.stopwatch" = "Stoppuhr";
 "quickadd.scan" = "Scannen";
-"quickadd.add_short" = "Eintragen";
+"quickadd.add_short" = "Hinzufügen";
 
 /* The My puzzling widget (widget.md "My puzzling"); the counted words are in Localizable.stringsdict */
 "stats.name" = "Mein Puzzeln";
@@ -36,9 +36,9 @@
 "stats.waiting" = "Deine Zahlen sind unterwegs.";
 
 /* The Puzzlers I follow widget (widget.md "Puzzlers I follow on iOS"); the pieces count is widget.fastest_pieces */
-"following.name" = "Puzzler, denen du folgst";
-"following.description" = "Die neuesten Zeiten der Puzzler, denen du folgst.";
+"following.name" = "Leute, denen du folgst";
+"following.description" = "Die neuesten Zeiten der Leute, denen du folgst.";
 "following.short" = "Gefolgt";
-"following.empty" = "Noch keine neuen Ergebnisse der Puzzler, denen du folgst.";
-"following.signed_out" = "Öffne die App und melde dich an, dann siehst du hier die Puzzler, denen du folgst.";
+"following.empty" = "Noch keine neuen Ergebnisse der Leute, denen du folgst.";
+"following.signed_out" = "Öffne die App und melde dich an, dann siehst du hier die Leute, denen du folgst.";
 "following.waiting" = "Die neuesten Zeiten sind unterwegs.";

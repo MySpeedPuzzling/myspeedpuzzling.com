@@ -155,12 +155,16 @@ final class SuggestBoxChangeTest extends WebTestCase
 
         $form = $window->filter('#take-back-' . $own);
         self::assertStringContainsString('5 puzzles inside, ' . $added, (string) $form->attr('data-turbo-confirm'));
-        $this->browser->submit($form->form(), serverParameters: ['HTTP_ACCEPT' => TurboBundle::STREAM_MEDIA_TYPE, 'HTTP_TURBO_FRAME' => 'modal-frame']);
+        // Tapped at the number: that line answers, the one at the puzzles goes
+        $this->browser->submit($window->filter('#own-waiting-count-' . $own . ' button')->form(), serverParameters: ['HTTP_ACCEPT' => TurboBundle::STREAM_MEDIA_TYPE, 'HTTP_TURBO_FRAME' => 'modal-frame']);
         self::assertResponseIsSuccessful();
         $stream = (string) $this->browser->getResponse()->getContent();
         self::assertStringContainsString('action="remove" target="suggested-' . self::C . '"', $stream);
-        self::assertStringContainsString('Waiting for review: 6', $stream);
-        self::assertStringNotContainsString('Your suggestion waits', $stream);
+        self::assertStringContainsString('action="replace" target="own-waiting-count-' . $own . '"', $stream);
+        self::assertStringContainsString('action="remove" target="own-waiting-puzzles-' . $own . '"', $stream);
+        self::assertStringContainsString('action="remove" target="take-back-' . $own . '"', $stream);
+        self::assertStringContainsString('Your suggestion is taken back.', $stream);
+        self::assertStringNotContainsString('toast', $stream, 'it would lie over the buttons');
 
         // Nobody else takes it back
         $second = $this->suggest($boxId, self::PLAYER, puzzlesCount: 7);

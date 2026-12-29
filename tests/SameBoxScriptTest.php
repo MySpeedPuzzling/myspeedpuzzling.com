@@ -31,6 +31,16 @@ final class SameBoxScriptTest extends TestCase
         self::assertSame(['Lake', '', 'Harbour'], ScriptHarnessProcess::run(self::HARNESS, ['found' => ['first', 'second']]), 'never what is typed meanwhile');
     }
 
+    public function testWhatWasFoundIsNotLeftUnderTheKeyboard(): void
+    {
+        $moved = static fn (array $strip): mixed => ScriptHarnessProcess::run(self::HARNESS, ['strip' => $strip]);
+
+        self::assertSame(103, $moved(['seen' => [101, 266], 'field' => [212, 256], 'result' => [272, 460]]), 'an iPhone: the field goes to the top');
+        self::assertSame(103, $moved(['seen' => [101, 700], 'field' => [212, 256], 'result' => [272, 460], 'view' => 400]), 'a keyboard over the window');
+        self::assertSame(0, $moved(['seen' => [101, 700], 'field' => [212, 256], 'result' => [272, 460]]), 'in sight: nothing moves');
+        self::assertSame(0, $moved(['seen' => [101, 266], 'field' => [105, 149], 'result' => [165, 353]]), 'at the top already');
+    }
+
     private function steps(string $button, string $words): mixed
     {
         return ScriptHarnessProcess::run(self::HARNESS, ['button' => $button, 'words' => $words]);

@@ -289,7 +289,10 @@ Three steps: the write side, the moderators' list and form with the bell, the pl
   waiting is always seen. The brand and a photo of the box are sent at a puzzle, two links lead there.
 - **What waits stands under its part** (`WaitingBoxChanges`): what somebody else suggested, never who, and only while nothing is
   secret; one's own always, with "Take it back" - one that vanished would tell that a puzzle became secret, so that puzzle is
-  "a puzzle" there. Five of one's own waiting: only their list, no form.
+  "a puzzle" there. Five of one's own waiting: only their list, no form. After "Take it back" the tapped line itself says so and
+  has the focus (`_taken_back_stream.html.twig`, a puzzle's window too): the site's message would lie over the buttons.
+- **What was found is seen above the keyboard**: in a window the field goes to the top of what scrolls once the first result is
+  not in sight, and it is empty again after the last found puzzle (`same_box_controller.js`).
 - Names changed by somebody while the window was open: the window comes back and says so. Leaving with something typed asks
   "Leave without sending?" (`_leave_question.html.twig` with its own words).
 - Tests: `PuzzleBoxChangeRequestHandlersTest`, `Value/PuzzleBoxProposalTest`, `PuzzleBoxKarmaTest`, `Admin/PuzzleBoxChangeReviewTest`,

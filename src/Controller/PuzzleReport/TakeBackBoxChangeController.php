@@ -79,9 +79,12 @@ final class TakeBackBoxChangeController extends AbstractController
             $waiting = $this->waitingBoxChanges->of($boxId, $profile->playerId);
             $ids = static fn (PuzzleOverview $puzzle): string => $puzzle->puzzleId;
 
-            return $this->render('puzzle-report/_box_change_taken_back_stream.html.twig', [
-                'box_id' => $boxId,
-                'waiting' => $waiting,
+            $place = $request->request->getString('place');
+
+            return $this->render('puzzle-report/_taken_back_stream.html.twig', [
+                'change_request_id' => $changeRequestId,
+                'place' => in_array($place, WaitingBoxChanges::PLACES, true) ? $place : null,
+                'places' => WaitingBoxChanges::PLACES,
                 'no_longer_suggested' => array_diff(array_map($ids, $before->suggestedPuzzles), array_map($ids, $waiting->suggestedPuzzles)),
                 'message' => $this->translator->trans($message),
                 'type' => $type,

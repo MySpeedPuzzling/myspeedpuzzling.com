@@ -83,6 +83,27 @@ export default class extends Controller {
 
         this.resultsTarget.replaceChildren(template.content);
         this.refresh();
+        this.bringResultsUp();
+    }
+
+    // In a window with the keyboard up only a strip is left, and what was found stood behind the buttons: the field goes to
+    // the top of what scrolls, once. A page does that at the tap (search_to_top.js)
+    bringResultsUp() {
+        const field = this.queryTarget;
+        const box = field.closest('.modal-dialog-scrollable .modal-body') ?? field.closest('.modal');
+        const found = this.resultsTarget.firstElementChild;
+
+        if (!box || !found) {
+            return;
+        }
+
+        const { top, bottom } = box.getBoundingClientRect();
+        const view = window.visualViewport;
+        const end = view ? Math.min(bottom, view.offsetTop + view.height) : bottom;
+
+        if (found.getBoundingClientRect().bottom > end) {
+            box.scrollTop += Math.max(0, field.getBoundingClientRect().top - top - 8);
+        }
     }
 
     ticked(event) {

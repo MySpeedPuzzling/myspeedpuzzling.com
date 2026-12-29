@@ -1,7 +1,8 @@
 // Runs the real same_box_controller.js (with the real @hotwired/stimulus) in jsdom for tests/SameBoxScriptTest.php: what the
 // button of the "Same box" tab says before a tick, with one, and after it is taken back. Input: the button's attributes. With
 // `html` instead: which tiles are seen before and after "Show all", and where the focus went. With `found`: what the search
-// field says after each found puzzle is ticked, and with another word typed meanwhile.
+// field says after each found puzzle is ticked, and with another word typed meanwhile. With
+// `strip`: how far the window scrolls once something was found.
 
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
@@ -29,7 +30,28 @@ const { default: SameBox } = await import('../assets/controllers/same_box_contro
 Application.start(document.documentElement).register('same-box', SameBox);
 const settled = () => new Promise((resolve) => { setTimeout(resolve, 0); });
 
-await serve(async ({ button, words, html, found }) => {
+await serve(async ({ button, words, html, found, strip }) => {
+    if (strip) {
+        // The numbers of an iPhone with its keyboard up: what is seen of the window, the field in it, the first result
+        const rects = { '.modal-body': strip.seen, '[data-same-box-target=query]': strip.field, '[data-same-box-target=results] li': strip.result };
+        window.Element.prototype.getBoundingClientRect = function () {
+            const [top, bottom] = Object.entries(rects).find(([selector]) => this.matches(selector))?.[1] ?? [0, 0];
+
+            return { top, bottom };
+        };
+        window.visualViewport = strip.view ? { offsetTop: 0, height: strip.view } : null;
+        globalThis.fetch = async () => ({ ok: true, text: async () => '<li data-puzzle-id="a"><input type="checkbox"></li>' });
+        document.body.innerHTML = `<div class="modal"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-body"><form data-controller="same-box" data-same-box-url-value="http://localhost/search">
+            <input data-same-box-target="query" data-action="search->same-box#searchNow"><ul data-same-box-target="list"></ul><ul data-same-box-target="results"></ul></form></div></div></div>`;
+        await settled();
+        const field = document.querySelector('[data-same-box-target=query]');
+        field.value = 'Lake';
+        field.dispatchEvent(new Event('search', { bubbles: true }));
+        await settled();
+
+        return document.querySelector('.modal-body').scrollTop;
+    }
+
     if (found) {
         const tiles = (ids) => ids.map((id) => `<li data-puzzle-id="${id}"><input type="checkbox" data-action="same-box#ticked"></li>`).join('');
         let answer = tiles(found);

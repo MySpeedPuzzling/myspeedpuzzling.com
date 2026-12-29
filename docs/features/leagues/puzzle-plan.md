@@ -116,13 +116,17 @@ or none.
 - **What goes along** (`RoundPuzzleSet`): the puzzles, their order, their labels and how they are solved. Unboxed stays as
   each night has it - a ticked night would change without a word; from an unboxed night the page says that the others show
   the box pictures.
-- **Ticked at first**: only nights without puzzles in the same week. "Tick all empty nights" takes the other weeks and never a
-  night whose puzzles would go. A night with exactly the same set is only counted.
+- **Ticked at first**: only nights without puzzles in the same week - in every league both nights are in: week 2 together in
+  one league but weeks 4 and 5 in the other is not ticked. "Tick all empty nights" takes the other weeks and never a night
+  whose puzzles would go. A night with exactly the same set is only counted.
 - **No way back** in one step, so it is said before the button once such a night is ticked.
 - **Refused as a whole** (`PuzzleCopyRefused`): what the page showed goes along with the form (`RoundPuzzleSet::signature()`
   of the night copied from and of every ticked one), so a night changed, started or with a result since then refuses all. A
-  puzzle still secret on this night, on a ticked night that would lose it, or on another night nearby
+  puzzle still secret on this night, on a ticked night that would lose it, on the whole site, or on another night nearby
   (`GetPuzzlesKeptByRelatedRounds`) refuses too.
+- **Said on opening** instead of the list: a puzzle still secret on this night (by name) or hidden on the whole site (without
+  whose secret it is) - what the Puzzles page tells as well. A puzzle that only another night's own pages keep back has no
+  line there, so it is refused on saving.
 - The internal API has no such call: it sets each round's puzzles itself.
 
 ## On the night

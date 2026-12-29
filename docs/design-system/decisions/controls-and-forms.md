@@ -707,7 +707,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What:** a page of its own behind a white outlined button below a league night's puzzles: what goes along, then the nights
   still to come with what each has now, then one button that says the number, "Copy to 3 nights".
 - **The problem:** two places that play the same boxes meant typing every puzzle again for each night.
-- **Why this one:** only empty nights of the same week are ticked at first. Replacing somebody's own choice is a decision, made
+- **Why this one:** only empty nights of the same week are ticked at first; a night that stands in another week of any league
+  both are in is not (in doubt not ticked). Replacing somebody's own choice is a decision, made
   night by night, so "Tick all empty nights" never touches such a night. With nothing ticked the button is off and says why:
   "Tick a night first".
 - **Orange once:** only the row of a ticked night whose puzzles go. The line above the button says it again with the number, in

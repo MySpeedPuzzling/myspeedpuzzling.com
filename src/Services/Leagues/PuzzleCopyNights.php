@@ -61,17 +61,31 @@ readonly final class PuzzleCopyNights
             $placed = $night['placed'];
             $leagueIds = array_values(array_unique(array_column($placed, 'league_id')));
             $places = array_values(array_unique(array_filter(array_column($placed, 'place'))));
+            // Of several leagues each has a line of its own: the league, its week, its division
+            $lines = [];
             $words = [];
 
             foreach ($placed as $one) {
                 $week = $one['week_name'] ?? $this->leagueWords->trans('league_manage.week_label', $one['season_word'], ['%n%' => $one['week']]);
-                $words[] = $severalLeagues ? $one['league_name'] . ': ' . $week : $week;
+                $words = [...$words, $week, ...($one['division'] !== null ? [$one['division']] : [])];
+                $line = $severalLeagues ? $one['league_id'] : '';
+                // "Week 2" stays together at the end of a line
+                $lines[$line]['weeks'][] = $one['week_name'] ?? str_replace(' ', "\u{A0}", $week);
+                $lines[$line]['league'] = $severalLeagues ? $one['league_name'] . ': ' : '';
+                $lines[$line]['divisions'][] = $one['division'];
             }
 
-            $words = array_values(array_unique([...$words, ...array_filter(array_column($placed, 'division'))]));
+            $lines = array_map(
+                static fn (array $line): string => $line['league'] . implode(' · ', array_unique([...$line['weeks'], ...array_filter($line['divisions'])])),
+                array_values($lines),
+            );
             $place = $places === [] ? $night['competition_name'] : implode(', ', $places);
             $day = new DateTimeImmutable($night['starts_at']->setTimezone($timezone)->format('Y-m-d'), new DateTimeZone('UTC'));
-            $ownName = LeagueNightName::beyond($night['round_name'], $day, [$night['competition_name'], $place, ...$words]);
+            $ownName = LeagueNightName::beyond($night['round_name'], $day, [$night['competition_name'], $place, ...array_values(array_unique($words))]);
+
+            if ($ownName !== '') {
+                $lines = $severalLeagues ? [...$lines, $ownName] : [$lines[0] . ' · ' . $ownName];
+            }
 
             $nights[(string) $roundId] = new PuzzleCopyNight(
                 roundId: $night['round_id'],
@@ -80,8 +94,10 @@ readonly final class PuzzleCopyNights
                 startsAt: $night['starts_at'],
                 timezone: $night['timezone'],
                 dayKnown: $night['day_known'],
-                words: $ownName === '' ? $words : [...$words, $ownName],
-                sameWeek: in_array(true, array_column($placed, 'same_week'), true),
+                lines: $lines,
+                // In a league both have, another week than this night's is somebody else's evening - also when a second
+                // league has them together
+                sameWeek: array_all($placed, static fn (array $one): bool => $one['same_week']),
                 leagueIds: $leagueIds,
                 leagueNames: array_values(array_unique(array_column($placed, 'league_name'))),
                 puzzles: $night['puzzles'],

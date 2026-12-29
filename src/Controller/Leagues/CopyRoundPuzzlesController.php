@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\Leagues;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use IntlListFormatter;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
@@ -150,7 +151,6 @@ final class CopyRoundPuzzlesController extends AbstractController
     private function page(null|CompetitionRound $round, string $viewerId, null|array $ticked = null, null|string $error = null, array $seen = [], string $roundId = ''): Response
     {
         $round ??= $this->competitionRoundRepository->get($roundId);
-        $now = $this->clock->now();
         $nights = $this->puzzleCopyNights->of($round, $viewerId);
         $choices = array_filter($nights, static fn (PuzzleCopyNight $night): bool => $night->effect !== PuzzleCopyEffect::Nothing);
         $rows = RoundPuzzleLabel::sort(
@@ -163,7 +163,7 @@ final class CopyRoundPuzzlesController extends AbstractController
             'round' => $round,
             'puzzles' => $rows,
             'seen_here' => RoundPuzzleSet::ofRound($round)->signature(),
-            'secret' => array_find($rows, static fn (CompetitionRoundPuzzle $row): bool => $row->isHiddenAt($now)),
+            'secret' => $this->secret($rows),
             'nights' => array_values($choices),
             'titles' => array_map($this->title(...), $choices),
             'ticked' => array_values(array_map(
@@ -173,13 +173,34 @@ final class CopyRoundPuzzlesController extends AbstractController
                     : in_array($night->roundId, $ticked, true) && ($seen[$night->roundId] ?? '') === $night->puzzles->signature()),
             )),
             'has_already' => count($nights) - count($choices),
-            'leagues' => array_values(array_unique(array_merge(...array_values(array_map(static fn (PuzzleCopyNight $night): array => $night->leagueNames, $nights))))),
+            'leagues' => (string) new IntlListFormatter($this->translator->getLocale())->format(array_values(array_unique(array_merge(...array_values(array_map(static fn (PuzzleCopyNight $night): array => $night->leagueNames, $nights)))))),
             'error' => $error,
         ], new Response(status: $error !== null ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
         $response->setPrivate();
         $response->headers->addCacheControlDirective('no-store');
 
         return $response;
+    }
+
+    /**
+     * Known before anything is ticked: a puzzle still secret on this night, or one the whole site hides - the same rule as
+     * its line on the night's Puzzles page (RoundPuzzleStatus) and as the refusal of SetCompetitionRoundPuzzles. One that
+     * only another event's own pages keep back has no line there, so nothing is said here: that one is refused on saving.
+     *
+     * @param list<CompetitionRoundPuzzle> $rows
+     */
+    private function secret(array $rows): null|string
+    {
+        $now = $this->clock->now();
+        $secretHere = array_find($rows, static fn (CompetitionRoundPuzzle $row): bool => $row->isHiddenAt($now));
+
+        if ($secretHere !== null) {
+            return $this->translator->trans('event_manage.copy_puzzles.secret_here', ['%puzzle%' => $secretHere->puzzle->name]);
+        }
+
+        return array_any($rows, static fn (CompetitionRoundPuzzle $row): bool => $row->puzzle->isImageHiddenAt($now))
+            ? $this->translator->trans('event_manage.copy_puzzles.secret_elsewhere')
+            : null;
     }
 
     /**

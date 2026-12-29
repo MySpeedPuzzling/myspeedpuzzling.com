@@ -16,7 +16,7 @@ readonly final class PuzzleCopyNight
     /**
      * @param list<string> $leagueIds every league it is a night of together with the night copied from
      * @param list<string> $leagueNames
-     * @param list<string> $words "Week 6", "Competitive", what its name says beyond that
+     * @param list<string> $lines "Week 6", "Competitive", what its name says beyond that
      */
     public function __construct(
         public string $roundId,
@@ -27,8 +27,8 @@ readonly final class PuzzleCopyNight
         public string $timezone,
         // false = on one of the 7 days from its start, which one is not known yet (RoundDay)
         public bool $dayKnown,
-        public array $words,
-        // In a week (round of the season) of the night copied from
+        public array $lines,
+        // In the same week (round of the season) as the night copied from, in every league both are in
         public bool $sameWeek,
         public array $leagueIds,
         public array $leagueNames,

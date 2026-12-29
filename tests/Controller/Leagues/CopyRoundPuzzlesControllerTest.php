@@ -67,7 +67,7 @@ final class CopyRoundPuzzlesControllerTest extends WebTestCase
         self::assertStringContainsString('Lantern Street Puzzle League', $list->filter('[data-copy-puzzles-form] .mng-section-help')->text());
         $row = $list->filter('[data-copy-night="' . $replaced . '"]')->text();
         self::assertStringContainsString('Tue, 20 Oct · Tuesday', $row);
-        self::assertStringContainsString('Week 1', $row);
+        self::assertStringContainsString("Week\u{A0}1", $row);
         self::assertStringContainsString('Has 3 puzzles. They would be replaced.', $row);
         self::assertStringContainsString('No puzzles yet', $list->filter('[data-copy-night="' . $empty . '"]')->text());
         self::assertCount(1, $list->filter('[data-checked-count-target="all"]'), 'There are empty nights in the other week');
@@ -78,7 +78,7 @@ final class CopyRoundPuzzlesControllerTest extends WebTestCase
 
         $this->submit($list, [$replaced, $empty]);
         self::assertResponseRedirects('/en/manage-round-puzzles/' . $this->from, 303);
-        self::assertStringContainsString('The puzzles are now on 2 nights.', $this->browser->followRedirect()->text());
+        self::assertStringContainsString('Copied to 2 nights.', $this->browser->followRedirect()->text());
         self::assertSame([2, 2, 0], [$this->puzzlesOn($replaced), $this->puzzlesOn($empty), $this->puzzlesOn($this->season->rounds['Monday'][2])]);
 
         // Both have them now: counted, not listed; nothing left in this week, so nothing is ticked
@@ -104,7 +104,8 @@ final class CopyRoundPuzzlesControllerTest extends WebTestCase
         $this->submit($list, [$changed, $kept]);
         self::assertResponseStatusCodeSame(422);
         $list = $this->browser->getCrawler();
-        self::assertStringContainsString('Nothing was copied Something changed in the meantime', $list->filter('[data-copy-puzzles-error]')->text());
+        // The page lands on it (organizer_landing_controller.js)
+        self::assertStringContainsString('Nothing was copied Something changed in the meantime', $list->filter('[data-copy-puzzles-error][data-organizer-refused]')->text());
         self::assertSame([$kept], $list->filter('input[name="nights[]"][checked]')->extract(['value']));
         self::assertStringContainsString('Has 1 puzzle. It would be replaced.', $list->filter('[data-copy-night="' . $changed . '"]')->text());
 
@@ -125,6 +126,13 @@ final class CopyRoundPuzzlesControllerTest extends WebTestCase
         $this->makeSecret($this->from, PuzzleFixture::PUZZLE_500_01);
         $page = $this->browser->request('GET', '/en/manage-round-puzzles/' . $this->from . '/copy');
         self::assertStringContainsString('is still secret on this night. Reveal it first, then copy the puzzles.', $page->filter('[data-copy-puzzles-secret]')->text());
+        self::assertCount(0, $page->filter('[data-copy-puzzles-form]'));
+        $this->database->executeStatement('UPDATE competition_round_puzzle SET hide_until_round_starts = false WHERE round_id = :round', ['round' => $this->from]);
+
+        // Hidden on the whole site, as its line on the Puzzles page says: known on opening, without whose secret it is
+        $this->database->executeStatement("UPDATE puzzle SET hide_image_until = '2026-12-31 00:00:00' WHERE id = :puzzle", ['puzzle' => PuzzleFixture::PUZZLE_500_01]);
+        $page = $this->browser->request('GET', '/en/manage-round-puzzles/' . $this->from . '/copy');
+        self::assertStringContainsString("They can't be copied yet One of the puzzles is still secret. Try again after its reveal.", $page->filter('[data-copy-puzzles-secret]')->text());
         self::assertCount(0, $page->filter('[data-copy-puzzles-form]'));
     }
 

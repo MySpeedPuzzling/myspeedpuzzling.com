@@ -3,8 +3,9 @@
 {#
     "Copy these puzzles to other nights" (CopyRoundPuzzlesController, docs/features/leagues/puzzle-plan.md "One night's
     puzzles on others"): what goes along, then the league's nights still to come - what each has now and what would happen
-    to it. Variables: competition, round (the entity), puzzles (its rows in order), seen_here, secret (the first row still
-    secret, null), nights (list<PuzzleCopyNight>), titles (by round id), ticked (round ids), has_already, leagues (names), error.
+    to it. Variables: competition, round (the entity), puzzles (its rows in order), seen_here, secret (why they cannot be
+    copied yet, null), nights (list<PuzzleCopyNight>), titles (by round id), ticked (round ids), has_already, leagues (their names in a
+    sentence), error.
 #}
 
 {% set competition_id = competition.id %}
@@ -25,9 +26,9 @@
     {{ include('organizer/_section_head.html.twig', {title: page_title, help: secret or nights is empty ? null : (key ~ 'intro')|trans(solved)}, with_context: false) }}
 
     {# Refused - also when no night is left to choose #}
-    {% if error and not secret %}{{ include('organizer/_notice.html.twig', {tone: 'error', title: (key ~ 'refused')|trans, text: error, attr: 'data-copy-puzzles-error'}, with_context: false) }}{% endif %}
+    {% if error and not secret %}{{ include('organizer/_notice.html.twig', {tone: 'error', title: (key ~ 'refused')|trans, text: error, attr: 'data-copy-puzzles-error data-organizer-refused'}, with_context: false) }}{% endif %}
     {% if secret %}
-        {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: (key ~ 'secret_title')|trans, text: (key ~ 'secret_here')|trans({'%puzzle%': secret.puzzle.name}), attr: 'data-copy-puzzles-secret', back: back, words: (key ~ 'back')|trans} only %}
+        {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: (key ~ 'secret_title')|trans, text: secret, attr: 'data-copy-puzzles-secret', back: back, words: (key ~ 'back')|trans} only %}
             {% block actions %}<a href="{{ back }}" class="btn btn-outline-secondary web-back">{{ words }}</a>{% endblock %}
         {% endembed %}
     {% elseif nights is empty %}
@@ -59,7 +60,7 @@
             data-copy-puzzles-form>
             <input type="hidden" name="_token" value="{{ csrf_token('copy-round-puzzles-' ~ round.id) }}">
             <input type="hidden" name="seen_here" value="{{ seen_here }}">
-            {% embed 'organizer/_section_head.html.twig' with {title: (key ~ 'which')|trans, help: (key ~ 'which_help')|trans({'%league%': leagues|join(', ')}), more_empty: empty|filter(night => not night.tickedAtFirst) is not empty, key: key} only %}
+            {% embed 'organizer/_section_head.html.twig' with {title: (key ~ 'which')|trans, help: (key ~ 'which_help')|trans({'%league%': leagues}), more_empty: empty|filter(night => not night.tickedAtFirst) is not empty, key: key} only %}
                 {# Only the empty nights: replacing somebody's choice is ticked by hand, night by night #}
                 {% block actions %}{% if more_empty %}<button type="button" class="btn btn-outline-secondary" hidden data-checked-count-target="all" data-action="checked-count#toggleAll" data-tick="{{ (key ~ 'tick_all')|trans }}" data-untick="{{ (key ~ 'untick_all')|trans }}"></button>{% endif %}{% endblock %}
             {% endembed %}
@@ -81,12 +82,15 @@
                             } only %}
                                 {% block more %}
                                     {% set count = {'%count%': night.puzzles.puzzleIds|length} %}
-                                    <span class="mng-row-sub">{{ night.words|join(' · ') }}</span>
+                                    {% for line in night.lines %}<span class="mng-row-sub">{{ line }}</span>{% endfor %}
                                     {% if night.effect.value == 'replaces' %}
                                         <span class="mng-row-sub mng-copy-would">{{ (key ~ 'would_replace')|trans(count) }}</span>
                                         <strong class="mng-row-sub mng-row-sub--warn fw-semibold mng-copy-will">{{ (key ~ 'will_replace')|trans(count) }}</strong>
+                                    {% elseif night.effect.value == 'rearranges' %}
+                                        <span class="mng-row-sub mng-copy-would">{{ (key ~ 'would_rearrange')|trans(solved) }}</span>
+                                        <span class="mng-row-sub mng-copy-will">{{ (key ~ 'will_rearrange')|trans(solved) }}</span>
                                     {% else %}
-                                        <span class="mng-row-sub">{{ (key ~ (night.effect.value == 'fills' ? 'empty' : 'rearranges'))|trans(solved) }}</span>
+                                        <span class="mng-row-sub">{{ (key ~ 'empty')|trans }}</span>
                                     {% endif %}
                                 {% endblock %}
                             {% endembed %}

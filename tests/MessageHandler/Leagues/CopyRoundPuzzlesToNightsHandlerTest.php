@@ -84,7 +84,7 @@ final class CopyRoundPuzzlesToNightsHandlerTest extends LeagueHandlerTestCase
 
         self::assertSame([$tuesday[1], $monday[2], $tuesday[2], $monday[3], $tuesday[3], $monday[4], $tuesday[4]], array_keys($nights));
         self::assertSame([PuzzleCopyEffect::Replaces, PuzzleCopyEffect::Fills], [$nights[$tuesday[1]]->effect, $nights[$monday[2]]->effect]);
-        self::assertSame(['Tuesday', ['Week 1', 'Late'], true], [$nights[$tuesday[1]]->place, $nights[$tuesday[1]]->words, $nights[$tuesday[1]]->sameWeek]);
+        self::assertSame(['Tuesday', ["Week\u{A0}1 · Late"], true], [$nights[$tuesday[1]]->place, $nights[$tuesday[1]]->lines, $nights[$tuesday[1]]->sameWeek]);
         self::assertFalse($nights[$tuesday[1]]->tickedAtFirst(), 'It would lose its puzzles');
         self::assertFalse($nights[$monday[2]]->tickedAtFirst(), 'Another week');
 
@@ -130,9 +130,17 @@ final class CopyRoundPuzzlesToNightsHandlerTest extends LeagueHandlerTestCase
         self::assertSame(['Harbour Lights Puzzle League'], $nights[$second->rounds['Monday'][2]]->leagueNames);
         self::assertTrue($nights[$second->rounds['Monday'][2]]->sameWeek);
         self::assertFalse($nights[$second->rounds['Monday'][3]]->sameWeek);
+        // Week 1 here and week 2 there, as the night copied from: together in both. One that shares only a week of the
+        // second league stands in another week of the first: never ticked at first
+        $this->connection->executeStatement('INSERT INTO league_week_round (id, week_id, round_id, make_up) VALUES (gen_uuid_v7(), :week, :shared, false)', ['week' => $second->weeks[2], 'shared' => $this->season->rounds['Monday'][2]]);
+        $this->connection->executeStatement('DELETE FROM competition_round_puzzle WHERE round_id = :round', ['round' => $this->season->rounds['Tuesday'][1]]);
+        $this->clear();
+        $nights = $this->nights();
+        self::assertTrue($nights[$this->season->rounds['Tuesday'][1]]->tickedAtFirst());
+        self::assertSame([PuzzleCopyEffect::Fills, false], [$nights[$this->season->rounds['Monday'][2]]->effect, $nights[$this->season->rounds['Monday'][2]]->tickedAtFirst()]);
         // One row for a night of both
         self::assertEqualsCanonicalizing([$this->season->leagueId, $second->leagueId], $nights[$this->season->rounds['Tuesday'][1]]->leagueIds);
-        self::assertSame(['Lantern Street Puzzle League: Week 1', 'Harbour Lights Puzzle League: Week 2', 'Late'], $nights[$this->season->rounds['Tuesday'][1]]->words);
+        self::assertEqualsCanonicalizing(["Lantern Street Puzzle League: Week\u{A0}1 · Late", "Harbour Lights Puzzle League: Week\u{A0}2"], $nights[$this->season->rounds['Tuesday'][1]]->lines);
     }
 
     public function testWhatChangedSinceThePageWasShownRefusesEveryNight(): void

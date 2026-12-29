@@ -13,7 +13,7 @@
         <p class="page-intro">{{ 'onboarding.finish_profile.intro'|trans }}</p>
 
         {% form_theme form 'form/fields.html.twig' %}
-        {{ form_start(form, {'action': path('finish_profile', home_replaces ? {from: 'welcome'} : {}), attr: home_replaces ? {'data-turbo-action': 'replace'} : {}}) }}
+        {{ form_start(form, home_replaces ? {action: path('finish_profile', {from: 'welcome'}), attr: form.vars.attr|merge({'data-turbo-action': 'replace'})} : {action: path('finish_profile')}) }}
             {{ include('form/_fill_in.html.twig') }}
             {{ form_row(form.name) }}
             {{ include('_country_field.html.twig', {field: form.country}) }}

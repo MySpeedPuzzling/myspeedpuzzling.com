@@ -2003,15 +2003,22 @@ server, so every installed version has them after its next start. The website le
   one: a form on the marked page (show the hidden result now, edit the collection) leads to the plain address and stays on the page, it
   does not lay the same page over itself. The price: a plain link to a collection that lies directly below with a search goes back to
   it as it was left. An address with another query is a page of its own, as before.
+- **Which apps read it:** every version of ours, 1.0.0 included: they were all built with Hotwire iOS 1.3.1 (`URL+Compare.swift`, from
+  1.2.1 on) and Hotwire Android 1.4.1 (`NavigatorRule.locationsAreSame`). `form_result` needs our own add flow (WP13). An app that
+  starts without a connection has the rules it was built with, and one that was running during the deploy those of its start. There the
+  marked page lies over the form as before - also when the form was opened from that collection, where the app used to go back by itself.
+- **A save never shows the old page**: a sent form empties the kept copies, so the page an app goes back to is loaded again. "As it was
+  left" is its address, not its picture.
 - **"Finish your profile"**: Save and "Later" lead to `/recede_historical_location`, back to the page the form was opened from. It
   led to Home, a second one over the first. The empty answer in between does not use up the message
   (`NativeHistoricalLocationController`), the page that is loaded then says it. After signing up the page before is the one with the
   choices, so there Home comes, in place of the form (`?from=welcome`, `data-turbo-action="replace"`).
 - **The first message to somebody**: its address leads to the conversation from then on, so Back opened the same conversation
   again. In the apps the conversation takes the form's place (`data-turbo-action="replace"`), from a player's page and from an offer.
-- **Known price on Android**: "Add puzzle" on a marked page takes that page's place, so leaving a half-filled form goes one page
-  further back.
-- Pins: `PageAfterFormTest`; `NativeContractTest` keeps the property. Left: `docs/TODO.md` "Back after a form that leads on".
+- **Known price**: "Add puzzle" on a marked page takes that page's place, so leaving a half-filled form goes one page further back. On
+  Android for every add form, on the iPhone for the blank one only (the own profile without a result).
+- Pins: `PageAfterFormTest` (its table has every address of the three pages in six languages with all its properties);
+  `NativePageCacheScriptTest` (message and fresh page after the marked address); `NativeContractTest` keeps the property. Left: `docs/TODO.md` "Back after a form that leads on".
 
 ## The answer stays in the page (Android, 2026-12-29)
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\Native;
 
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\TestWith;
 use SpeedPuzzling\Web\Services\Native\NativePathConfiguration;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
@@ -16,6 +17,7 @@ use SpeedPuzzling\Web\Value\Platform;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Routing\RouterInterface;
 
 /**
  * A form that leads on to another page (docs/features/mobile-apps/native-chrome.md "Back after a form that leads on"): in the
@@ -27,20 +29,63 @@ final class PageAfterFormTest extends WebTestCase
 
     private const string HIDDEN_ON_PROFILE = '/en/player-profile/' . self::ME . '?added=1#hidden-results';
 
-    #[TestWith([Platform::Ios])]
-    #[TestWith([Platform::Android])]
-    public function testOnlyTheMarkedAddressReplacesTheForm(Platform $platform): void
+    /**
+     * Path rules reach every installed app at once. So every address of the three pages, in every language, with all the
+     * properties it gets: a later rule that takes one of them in shows here
+     *
+     * @param array<string, string> $ofPlatform
+     */
+    #[TestWith([Platform::Ios, []])]
+    #[TestWith([Platform::Android, ['uri' => 'hotwire://fragment/web']])]
+    public function testWhatTheAppsAreToldAboutEveryAddressOfThesePages(Platform $platform, array $ofPlatform): void
     {
         self::bootKernel();
         $rules = self::getContainer()->get(NativePathConfiguration::class)->for($platform)['rules'];
+        $router = self::getContainer()->get(RouterInterface::class);
 
-        foreach (['/en/player-profile/x', '/profil-hrace/x', '/en/collection/x', '/ja/コレクション/x', '/ja/' . rawurlencode('コレクション') . '/x'] as $page) {
-            self::assertSame([null, 'replace'], $this->backRules($rules, $page), $page . ' opened by a link lies over the page before');
-            self::assertSame([true, 'replace'], $this->backRules($rules, $page . '?added=1'), $page);
-            self::assertSame([null, null], $this->backRules($rules, $page . '?q=added'), $page . ' with a search is a page of its own');
+        $page = ['context' => 'default', 'pull_to_refresh_enabled' => true, ...$ofPlatform];
+        $plain = ['query_string_presentation' => 'replace'];
+        $marked = [...$plain, 'form_result' => true];
+
+        $byQuery = [
+            '' => $plain,
+            '?added=1' => $marked,
+            '?sort=name&added=1' => $marked,
+            '?added=1&page=2' => $marked,
+            '?added=10' => [],
+            '?q=lantern' => [],
+            '?search=added' => [],
+            '?brand=018d0002-0000-0000-0000-000000000001&pieces=500' => [],
+            '?sort=name' => [],
+            '?page=2' => [],
+            '?year=2026' => [],
+        ];
+
+        // NativePathConfiguration::FORM_LEADS_TO_ROUTES
+        $pages = ['player_profile' => ['playerId' => self::ME], 'collection_detail' => ['collectionId' => CollectionFixture::COLLECTION_PUBLIC], 'system_collection_detail' => ['playerId' => self::ME]];
+        $checked = 0;
+
+        foreach ($pages as $route => $parameters) {
+            foreach (['cs', 'en', 'de', 'fr', 'es', 'ja'] as $locale) {
+                $encoded = $router->generate($route, ['_locale' => $locale, ...$parameters]);
+
+                // Android asks with the address decoded, the iPhone with it encoded
+                foreach (array_unique([$encoded, rawurldecode($encoded)]) as $path) {
+                    foreach ($byQuery as $query => $properties) {
+                        // The tab a link from outside opens in
+                        $expected = [...$page, ...$properties, ...($route === 'player_profile' ? ['tab' => 'community'] : [])];
+                        ksort($expected);
+                        self::assertSame($expected, $this->propertiesOf($rules, $path . $query), $path . $query);
+                        ++$checked;
+                    }
+                }
+
+                // Not the pages under them
+                self::assertArrayNotHasKey('query_string_presentation', $this->propertiesOf($rules, $encoded . '/anything?added=1'), $encoded);
+            }
         }
 
-        self::assertSame([null, null], $this->backRules($rules, '/en/collection/x/labels?added=1'));
+        self::assertSame(3 * 7 * count($byQuery), $checked, 'six languages, the Japanese one written in two ways');
     }
 
     /**
@@ -59,6 +104,7 @@ final class PageAfterFormTest extends WebTestCase
 
             $browser->request('POST', '/en/puzzle-add', $hidden);
             self::assertResponseRedirects($leadsTo, message: $device . ': ' . $what);
+            self::assertSame(1 + count($extra), self::getContainer()->get(Connection::class)->fetchOne("SELECT 1 + jsonb_array_length(COALESCE(payload -> 'group_players', '[]'::jsonb)) FROM hidden_result WHERE id = :id", ['id' => $hidden['time_id']]), $what);
 
             $browser->request('POST', '/en/puzzle-add', $hidden);
             self::assertResponseRedirects($leadsTo, message: $device . ': the same form sent twice');
@@ -188,14 +234,12 @@ final class PageAfterFormTest extends WebTestCase
         self::assertSame(parse_url($address, PHP_URL_PATH), parse_url($canonical, PHP_URL_PATH));
         self::assertNull(parse_url($canonical, PHP_URL_QUERY));
 
-        // Feedback says which page it is about, and a page with a way back comes back to this one: nobody passes those on
-        $goesOn = ':not([href^="/en/feedback"]):not([href*="return="])';
-
-        foreach (['href', 'action', 'src', 'data-share-link-url-value'] as $attribute) {
-            self::assertSame([], $page->filter('[' . $attribute . '*="added=1"]' . $goesOn . ', [' . $attribute . '*="added%3D1"]' . $goesOn)->each(static fn (Crawler $element): string => $element->nodeName() . ' ' . $element->attr($attribute)), $address);
-        }
-
-        self::assertCount(0, $page->filter('input[name="added"]'));
+        // Anywhere in the page's source. Feedback says which page it is about, and a page with a way back comes back to this
+        // one: nobody passes those two on. The app's language menu names the page to come back to in each language
+        preg_match_all('~[^\s"\'<>]*added(?:=|%3D)1[^\s"\'<>]*~i', (string) $browser->getResponse()->getContent(), $carriers);
+        $passedOn = array_filter($carriers[0], static fn (string $carrier): bool => !str_starts_with($carrier, '/en/feedback?url=') && !str_contains($carrier, '?return='));
+        $languages = $page->filter('[formaction][name="return"]')->each(static fn (Crawler $language): string => (string) $language->attr('value'));
+        self::assertSame([], array_values(array_diff($passedOn, $languages)), $address);
 
         // Loaded again (Back, a pull): the same page, nothing is said or added twice
         self::assertSame(0, $this->saying($browser->request('GET', $address), $message), $address);
@@ -247,9 +291,9 @@ final class PageAfterFormTest extends WebTestCase
 
     /**
      * @param list<array{patterns: list<string>, properties: array<string, mixed>}> $rules
-     * @return array{mixed, mixed} form_result, query_string_presentation
+     * @return array<string, mixed>
      */
-    private function backRules(array $rules, string $address): array
+    private function propertiesOf(array $rules, string $address): array
     {
         $properties = [];
 
@@ -261,6 +305,8 @@ final class PageAfterFormTest extends WebTestCase
             }
         }
 
-        return [$properties['form_result'] ?? null, $properties['query_string_presentation'] ?? null];
+        ksort($properties);
+
+        return $properties;
     }
 }

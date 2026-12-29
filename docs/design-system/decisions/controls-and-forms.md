@@ -684,8 +684,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   there by itself, for Save and for "Later"; after signing up it leads to Home.
 - **The problem:** a hidden result, a puzzle put into a collection, the profile and the first message left the form under the next page.
   Back showed it empty, as if nothing had been saved, or opened the same conversation again.
-- **Why this one:** ours: an ordinary result does the same already, and a sent form is no place to go back to. After signing up Home,
-  because the choices of a new player are answered then.
+- **Why this one:** ours: an ordinary result does the same already, and a sent form is no place to go back to. Going one page back from
+  the profile leaves no second Home over the first. Home after signing up: ours too, reason not recorded.
 - **Turned down:** a second Home over the form: two more Backs to get to where one was. The same on the website: a browser's
   Back loads the form again everywhere, and people know it.
 

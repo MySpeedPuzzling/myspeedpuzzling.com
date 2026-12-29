@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Services\CompetitionRegistrationMailer;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\RegistrationEmail;
+use SpeedPuzzling\Web\Value\RegistrationQuestions;
 use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -74,6 +75,10 @@ readonly final class ChangeCompetitionRegistrationSettingsHandler
         if ($message->withoutAccount !== null) {
             // Off: nobody new - whoever confirmed their registration keeps it, and its link
             $competition->changeRegistrationWithoutAccount($message->withoutAccount);
+        }
+
+        if ($message->questions !== null) {
+            $competition->changeRegistrationQuestions($message->questions);
         }
 
         if ($wasByRound === false && $competition->takesRegistrationsByRound()) {
@@ -147,6 +152,14 @@ readonly final class ChangeCompetitionRegistrationSettingsHandler
 
         if ($message->paymentInstructions !== null && mb_strlen($message->paymentInstructions) > ChangeCompetitionRegistrationSettings::PAYMENT_INSTRUCTIONS_MAX_LENGTH) {
             throw new InvalidRegistrationSettings('Payment instructions too long');
+        }
+
+        if (mb_strlen($message->questions->privacyText ?? '') > RegistrationQuestions::PRIVACY_TEXT_MAX_LENGTH) {
+            throw new InvalidRegistrationSettings('Privacy text too long');
+        }
+
+        if ($message->questions?->privacyTick === true && $message->questions->privacyText === null) {
+            throw new InvalidRegistrationSettings('A tick without a text to read');
         }
     }
 }

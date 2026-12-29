@@ -312,9 +312,12 @@
                                the box is a CSS background - the box stays the page's one <img> for search engines - of the small
                                preset, which the compact bar loads anyway: blurred, nobody sees the difference #}
                             <div class="puzzle-head-box" style="--puzzle-head-light: url('{{ puzzle.puzzleImage|puzzle_image('puzzle_small')|e('css') }}')">
-                                <a class="gallery-item gallery-item-inline-block" href="{{ puzzle.puzzleImage|thumbnail('puzzle_large') }}">
+                                <a class="gallery-item gallery-item-inline-block" href="{{ puzzle.puzzleImage|thumbnail('puzzle_large') }}"{% if box_picture is not null %} data-sub-html="{{ 'puzzle_detail.main_picture'|trans }}"{% endif %}>
                                     <img alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': puzzle.manufacturerName ~ ' ' ~ puzzle.puzzleName}) }}" src="{{ puzzle.puzzleImage|puzzle_image('puzzle_medium') }}" srcset="{{ puzzle.puzzleImage|puzzle_image('puzzle_medium') }} 400w, {{ puzzle.puzzleImage|puzzle_image('puzzle_large') }} 900w" sizes="(min-width: 992px) 340px, 250px" {{ puzzle_image_dimensions(puzzle.puzzleImageRatio, 250, 148) }}{% if box_ratio is not null %} class="puzzle-head-sized" style="--puzzle-head-ratio: {{ box_ratio }}"{% endif %} fetchpriority="high">
                                 </a>
+                                {% if box_picture is not null %}
+                                    {{ include('puzzle/_box_picture.html.twig', {image: box_picture, puzzle_name: puzzle.manufacturerName ~ ' ' ~ puzzle.puzzleName}, with_context = false) }}
+                                {% endif %}
                             </div>
                         {% else %}
                             <img alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': puzzle.manufacturerName ~ ' ' ~ puzzle.puzzleName}) }}" src="{{ puzzle.puzzleImage|puzzle_image('puzzle_medium') }}" {{ puzzle_image_dimensions(puzzle.puzzleImageRatio, 250, 148) }} fetchpriority="high">

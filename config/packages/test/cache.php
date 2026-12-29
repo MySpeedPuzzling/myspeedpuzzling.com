@@ -133,6 +133,10 @@ return App::config([
                 'native_widget_cache' => [
                     'adapters' => ['cache.adapter.array'],
                 ],
+                // Built from the puzzles a test seeds and DAMA rolls back - never what an earlier test saw
+                'search_words_cache' => [
+                    'adapters' => ['cache.adapter.array'],
+                ],
                 // Unused in tests (config/services_test.php gives LiveEventShortcuts a cache kept per kernel); never Redis
                 'live_event_shortcuts_cache' => [
                     'adapters' => ['cache.adapter.array'],

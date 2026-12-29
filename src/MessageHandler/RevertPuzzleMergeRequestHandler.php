@@ -51,6 +51,7 @@ use SpeedPuzzling\Web\Repository\PuzzleRedirectRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Services\ArtistResolver;
 use SpeedPuzzling\Web\Services\PuzzleModerationDecisionRecorder;
+use SpeedPuzzling\Web\Services\PuzzlePictures\MergedPuzzlePictures;
 use SpeedPuzzling\Web\Services\SecretPuzzleHides;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
@@ -98,6 +99,7 @@ readonly final class RevertPuzzleMergeRequestHandler
         private ArtistResolver $artistResolver,
         private PuzzleBoxRepository $puzzleBoxRepository,
         private PuzzleBoxSeparationRepository $puzzleBoxSeparationRepository,
+        private MergedPuzzlePictures $mergedPuzzlePictures,
     ) {
     }
 
@@ -161,6 +163,8 @@ readonly final class RevertPuzzleMergeRequestHandler
 
         $keptOnSurvivor = $this->restoreSurvivor($survivor, $survivorBefore, $survivorAfter);
         [$movedBack, $affectedPlayerIds] = $this->moveRecordsBack($migrated, $survivor, $restored);
+        $pictures = $this->mergedPuzzlePictures->giveBack($migrated['puzzlePictures'] ?? null, $survivor, $restored);
+        $movedBack['puzzlePictures'] = $pictures['returned'];
 
         // Its old address shows the puzzle again instead of redirecting to the survivor
         $redirect = $this->puzzleRedirectRepository->findByOldPuzzleId($restoredId);
@@ -190,6 +194,11 @@ readonly final class RevertPuzzleMergeRequestHandler
 
         if ($placesWithoutBox > 0) {
             $notRestored['puzzleBoxItems'] = $placesWithoutBox;
+        }
+
+        // Replaced or taken away by somebody after the merge
+        if ($pictures['notReturned'] > 0) {
+            $notRestored['puzzlePictures'] = $pictures['notReturned'];
         }
 
         $this->puzzleModerationDecisionRecorder->record(

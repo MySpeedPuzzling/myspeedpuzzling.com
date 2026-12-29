@@ -191,6 +191,7 @@ competition_registration:
     entry_fee: "Entry fee (set by the organiser):"
     payment_instructions: "How to pay - instructions from the organiser:"
     no_payment_processing: "MySpeedPuzzling does not process payments. You pay the organiser directly, as they describe - please ask them about anything to do with the fee."
+    privacy_text: "From the organisers of this event, about your data:"
     event_page_button: "Open the event page"
     your_registration_button: "See or change my registration"
     rounds:

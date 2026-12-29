@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Message;
 
 use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
 use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
+use SpeedPuzzling\Web\Value\RegistrationAnswers;
 
 /**
  * "I'm going" - or, on an event that manages registration, a registration (reserved or waitlisted by the free spots).
@@ -23,6 +24,8 @@ readonly final class JoinCompetition implements SerializedByLock
         // A pick that lets go of the player's own paid registration: their explicit yes (`release_paid`) - kept on the
         // request under the approval policy and used at approval (participant-linking.md R1)
         public bool $releasesOwnRegistration = false,
+        // To what the organiser asks of a new registration - a pick of a name is none
+        public RegistrationAnswers $answers = new RegistrationAnswers(),
     ) {
     }
 

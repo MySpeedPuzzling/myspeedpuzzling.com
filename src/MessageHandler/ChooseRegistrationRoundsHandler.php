@@ -7,12 +7,14 @@ namespace SpeedPuzzling\Web\MessageHandler;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
+use SpeedPuzzling\Web\Exceptions\RegistrationAnswersMissing;
 use SpeedPuzzling\Web\Exceptions\RegistrationNotOpen;
 use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
 use SpeedPuzzling\Web\Message\ChooseRegistrationRounds;
 use SpeedPuzzling\Web\Message\LeaveCompetition;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
+use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
@@ -42,6 +44,7 @@ readonly final class ChooseRegistrationRoundsHandler
         private CompetitionParticipantRepository $participantRepository,
         private PlayerRepository $playerRepository,
         private GetCompetitionParticipants $getCompetitionParticipants,
+        private GetRoundRegistrations $getRoundRegistrations,
         private IsCompetitionPubliclyVisible $isCompetitionPubliclyVisible,
         private RoundRegistrations $roundRegistrations,
         private CompetitionSelfJoin $competitionSelfJoin,
@@ -53,6 +56,7 @@ readonly final class ChooseRegistrationRoundsHandler
 
     /**
      * @throws CompetitionNotFound
+     * @throws RegistrationAnswersMissing
      * @throws RegistrationNotOpen
      * @throws RoundRegistrationRefused
      */
@@ -99,6 +103,13 @@ readonly final class ChooseRegistrationRoundsHandler
             return $plan;
         }
 
+        // Asked with the first choice only: whoever has rounds already answered then, or was there before the question
+        $isFirstChoice = $participant === null || $this->getRoundRegistrations->ofParticipant($message->competitionId, $participant->id->toString())->rounds === [];
+
+        if ($isFirstChoice) {
+            RegistrationAnswersMissing::check($competition->registrationQuestions(), $message->answers);
+        }
+
         // Everything is decided - from here on, the writes
         if ($leaving !== null) {
             $this->roundRegistrations->releaseOwnChoices($leaving, withPayments: true, exceptRoundIds: array_map(static fn (RoundChoicePlacement $placement): string => $placement->round->id, $plan->added));
@@ -108,6 +119,10 @@ readonly final class ChooseRegistrationRoundsHandler
             $participant = $this->competitionSelfJoin->takeOwnRow($competition, $player);
             $participant->register($plan->holdsAPlace ? RegistrationStatus::Reserved : RegistrationStatus::Waitlisted, $now);
             $this->competitionSelfJoin->handOwnLink($participant);
+        }
+
+        if ($isFirstChoice) {
+            $participant->answerRegistration($competition->registrationQuestions()->asked($message->answers), $now);
         }
 
         $wasGoing = $participant->isGoing();

@@ -6,6 +6,8 @@
     - registration: SpeedPuzzling\Web\Results\EventRegistration
     - competition, register_csrf_id
     - joining_as: whom it registers, "Jane Smith (United States)"
+    - questions (RegistrationQuestions), answers (RegistrationAnswers), missing (field => translation key): what the organiser
+      asks and says, the answers as sent and what they lack
 #}
 <div data-registration-confirm>
     {% if registration.entryFeeText %}
@@ -26,9 +28,12 @@
             {{ include('event_parts/_registration_closes.html.twig', {registration: registration, class: 'mb-3'}, with_context: false) }}
         {% endif %}
 
-        <form method="post" action="{{ path('join_competition', {'competitionId': competition.id}) }}">
+        <form method="post" action="{{ path('join_competition', {'competitionId': competition.id}) }}"{% if questions.asksForPrivacyTick %} novalidate{% endif %}>
             <input type="hidden" name="self_join" value="1">
             <input type="hidden" name="_token" value="{{ csrf_token(register_csrf_id) }}">
+            {% if questions.saysSomething %}
+                {{ include('_registration_privacy.html.twig', {questions: questions, guest: false, ticked: answers.privacyTicked, error: missing.privacy is defined ? missing.privacy|trans : null, names: competition.participantNames}, with_context: false) }}
+            {% endif %}
             <button type="submit" class="btn {{ registration.isFull ? 'btn-outline-secondary' : 'btn-primary' }} gr-submit" data-registration-submit>
                 {% if registration.isFull %}{{ own_icon('wait', 'line', 'bi me-1') }}{% else %}<i class="bi bi-person-plus me-1" aria-hidden="true"></i>{% endif %}
                 {{- (registration.isFull ? 'competition_registration.confirm.join_waitlist_as' : 'competition_registration.confirm.register_as')|trans({'%name%': joining_as}) -}}

@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Tests\EventCollectionSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use League\Flysystem\Filesystem;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Artist;
 use SpeedPuzzling\Web\Entity\Competition;
@@ -49,7 +50,9 @@ use SpeedPuzzling\Web\Tests\ReadsRoundAutomaticReveal;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Value\MergeDecisionSource;
 use SpeedPuzzling\Web\Value\PuzzleHideMode;
+use SpeedPuzzling\Web\Value\PuzzleModerationAction;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
@@ -621,9 +624,31 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         ]);
         self::assertResponseStatusCodeSame(404);
 
-        // "Restore this picture" on its history neither
-        $browser->request('POST', str_replace(['{id}', '{decisionId}'], [$secretPuzzleId, Uuid::uuid7()->toString()], '/admin/puzzles/{id}/history/{decisionId}/restore-image'));
-        self::assertResponseStatusCodeSame(404);
+        // "Restore this picture" and "Use as the box picture" neither, on a line of its history that really has a picture
+        $database = self::getContainer()->get(Connection::class);
+        self::getContainer()->get(Filesystem::class)->write('secret-earlier.jpg', 'an earlier picture');
+        $decisionId = Uuid::uuid7()->toString();
+        $database->insert('puzzle_moderation_decision', [
+            'id' => $decisionId,
+            'action' => PuzzleModerationAction::PuzzleEdited->value,
+            'decided_at' => TestClock::now()->format('Y-m-d H:i:s'),
+            'decided_by_id' => PlayerFixture::PLAYER_ADMIN,
+            'puzzle_id' => $secretPuzzleId,
+            'details' => json_encode(['image' => 'upload', 'before' => ['image' => 'secret-earlier.jpg'], 'after' => ['image' => 'secret-now.jpg']], JSON_THROW_ON_ERROR),
+            'source' => MergeDecisionSource::AdminUi->value,
+        ]);
+        $state = static fn (): array => [
+            $database->fetchOne('SELECT image FROM puzzle WHERE id = ?', [$secretPuzzleId]),
+            $database->fetchOne('SELECT count(*) FROM puzzle_picture'),
+            $database->fetchOne('SELECT count(*) FROM puzzle_moderation_decision WHERE puzzle_id = ?', [$secretPuzzleId]),
+        ];
+        $before = $state();
+
+        foreach (['/admin/puzzles/{id}/history/{decisionId}/restore-image', '/admin/puzzles/{id}/history/{decisionId}/use-as-box-picture'] as $path) {
+            $browser->request('POST', str_replace(['{id}', '{decisionId}'], [$secretPuzzleId, $decisionId], $path));
+            self::assertResponseStatusCodeSame(404, $path);
+            self::assertSame($before, $state(), $path);
+        }
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $browser->request('GET', '/admin/puzzle-change-requests/pictures');

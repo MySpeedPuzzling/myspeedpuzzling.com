@@ -165,8 +165,9 @@ patterns of one), one more OR branch of `condition()` finds a puzzle when
 
 - **every word** is in a name (also the punctuation key), the brand, the piece count, a code (whole, or a part from 5
   letters/digits) or an artist's name, **and**
-- **at least one word** is the brand, the piece count or a code. Words of a name alone, in another order, find nothing
-  more than before ("rome (italy)" is no search for "Romeo (Italy)", "time summer" none for "Summer Time").
+- **at least one word** is the brand, the piece count or a code. Words of a name alone, in another order, are no match
+  here ("rome (italy)" is no search for "Romeo (Italy)"); they are tried only when nothing was found at all ("time summer" →
+  "Summer Time"), and after them typing mistakes: `docs/features/site-search.md` "Nothing found as typed".
 
 Rules of a word: 1-2 letters match the start of a word of a name and a whole word of a brand ("of" is not in "sofa");
 the brand by the start of any of its words or of its name written as one word ("cobblehill"), never by a part inside

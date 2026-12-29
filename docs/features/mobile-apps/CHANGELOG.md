@@ -23,9 +23,7 @@ request moves its item from here to the version's lines below when it merges; a 
   widget (both; en "Add time", de "Zeit eintragen" is "Zeit hinzufügen", es "Añadir tiempo" is "Añadir un tiempo"; cs, fr, ja
   say it already); "People you follow" for the widget of the people one follows (both) and for Android's notification channel
   `push_channel_followed`, six languages
-- **1.4.1:** the look of the pages changes at once with Light / Dark. Today Back shows a kept page in the old look until it has loaded
-  (iOS; seen by Jan in 1.4.0, tried on iOS 26.1 and 27.2: up to 2 s, once per kept page), and a tab can flash in the old look at its first tap. Also when
-  the phone changes by itself in the evening; tried on a real phone before the review
+- **1.4.1:** the pages in the look just chosen (built, see below): tried on a real phone before the review
 - **1.4.1:** the page beside the open menu is easier to tell from it (both; Jan's pick, 2026-12-28): light dimmed 45 % instead of 30 %, dark
   dimmed 50 % with a fine light line along the rounded side, and the menu's own ground `#1c243a` instead of `#0b1020`, behind the clock too.
   The site gives that ground only to this version and newer ones
@@ -35,6 +33,9 @@ request moves its item from here to the version's lines below when it merges; a 
 
 Opened on 2026-12-29, the day 1.4.0 came out. What else is meant to go in: "Planned versions" above.
 
+- Every page wears the look at once after Light / Dark was chosen or the phone changed by itself: Back no longer shows a page in
+  the old look until it has loaded, a tab no longer flashes in it, and an app that was in the background while the phone turned
+  turns too when it comes back; it stayed in the old look until the next page *(iOS)* - [dark-mode.md](dark-mode.md) "As built on the iPhone"
 - The page a form leads to stays in the web view instead of going through the app as text, so saving into a very long
   collection no longer fills the app's memory and ends it (Sentry ANDROID-10). The website does the same for every installed
   version since 2026-12-29 *(Android)* - [native-chrome.md](native-chrome.md) "The answer stays in the page"

@@ -13,7 +13,7 @@
 #}
 {%- set ss_shown = attribute(results, group)|length -%}
 {%- if results.type == group and results.count(group) > ss_shown -%}
-    {%- set ss_query = results.query -%}
+    {%- set ss_query = results.searchedQuery -%}
     {%- if group == 'players' -%}
         {%- set ss_href = path('players', {search: ss_query|trim('#', 'left')}) -%}
     {%- elseif group == 'organizers' -%}

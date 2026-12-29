@@ -75,6 +75,7 @@ $shadow-card-big:   inset 0 1px 0 rgba($veil, .13), 0 0 0 1px rgba($veil, .04), 
 $shadow-chosen:     inset 0 0 0 2px #fe696a, 0 3px 8px rgba($shadow-tone, .4);
 $shadow-picture:    0 3px 8px rgba($shadow-tone, .5);
 $shadow-disc:       0 0 0 1.5px $edge, 0 3px 8px rgba($shadow-tone, .5); // a line round a round sign or button, or it melts into what is behind
+$shadow-on-picture: 0 0 0 1px $edge, 0 2px 8px rgba($shadow-tone, .5);
 $shadow-action-list: inset 0 1px 0 rgba($veil, .14), 0 0 0 1px rgba($veil, .08), 0 14px 36px rgba($shadow-tone, .65);
 $shadow-window:     $shadow-action-list;
 $shadow-sheet:      inset 0 1px 0 rgba($veil, .16), 0 -12px 40px rgba($shadow-tone, .6);

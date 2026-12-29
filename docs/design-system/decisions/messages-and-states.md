@@ -135,6 +135,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   skill tier shows up within 15 minutes", without a bar.
   In the MSP Rating card a condition that is reached has its tick and the number alone, "63" and not "63 / 50".
 
+### A search that repaired a typing mistake (29 December, being built)
+
+- **What:** one quiet line above the results: "No matches for “harry poter”. Showing results for “harry potter”." and "Add a
+  puzzle that is missing" (`_search_repair_line.html.twig`, a status line). The site search on the web and in the apps, and
+  the puzzle database.
+- **The problem:** one wrong letter answered "No matches", and the puzzle was there.
+- **Why this one:** the results are there at once, without a tap, and the line says why they do not match the text. The way
+  to add a puzzle stays, because the typed name may be right.
+- **Turned down:** "Did you mean …?" with a link (a tap more for the same results); repairing without a word (marks in the
+  names would not match what was typed); a coloured box (nothing is wrong); saying it when only the order of the words
+  differs (the person's own words are in the names); repairing names of people.
+
 ## What is locked, and who is hidden
 
 ### For members only (`lock`, 23 December, live)

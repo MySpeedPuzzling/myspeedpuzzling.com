@@ -35,6 +35,7 @@ use SpeedPuzzling\Web\Value\ParticipantNamesShown;
 use SpeedPuzzling\Web\Value\QrTagMode;
 use SpeedPuzzling\Web\Value\RegistrationAvailability;
 use SpeedPuzzling\Web\Value\RegistrationDivisionQuestion;
+use SpeedPuzzling\Web\Value\RegistrationQuestions;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use SpeedPuzzling\Web\Value\VenueDoorPolicy;
 
@@ -87,6 +88,19 @@ class Competition implements EntityWithEvents
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(options: ['default' => false])]
     public bool $registrationWithoutAccount = false;
+
+    /**
+     * The organiser's own words about what they do with the data, or the address of a page with them (registration.md
+     * "Who gets my data?") - null = only the site's own lines are shown
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::TEXT, nullable: true)]
+    public null|string $registrationPrivacyText = null;
+
+    /** Whoever registers ticks that they have read it - only together with a text (RegistrationQuestions) */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(options: ['default' => false])]
+    public bool $registrationPrivacyTick = false;
 
     /**
      * Competitor pages & QR (docs/features/competitions-management/toolkit/B-qr-competitor-page.md §2) - the defaults
@@ -532,6 +546,17 @@ class Competition implements EntityWithEvents
     public function takesGuestRegistrations(): bool
     {
         return $this->registrationManaged && $this->registrationWithoutAccount && $this->endsAt() !== null;
+    }
+
+    public function changeRegistrationQuestions(RegistrationQuestions $questions): void
+    {
+        $this->registrationPrivacyText = $questions->privacyText;
+        $this->registrationPrivacyTick = $questions->privacyTick;
+    }
+
+    public function registrationQuestions(): RegistrationQuestions
+    {
+        return new RegistrationQuestions($this->registrationPrivacyText, $this->registrationPrivacyTick);
     }
 
     /**

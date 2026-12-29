@@ -496,6 +496,9 @@ copy exists any more, the line replaced no picture, or the puzzle's picture is h
 no restore endpoint. A restored picture has a new file name and so a new fingerprint: the image pipeline's "never twice"
 memory is per picture (fingerprint), so it may propose a crop of the restored picture again.
 
+Beside it stands **"Use as the box picture"**: the earlier picture goes beside the main one instead of replacing it
+([puzzle-pictures.md](puzzle-pictures.md)).
+
 ## Box-text mismatches
 
 **Experimental - admins only since 2026-12-04** (Jan): hidden from moderators (no key-menu / app link, no section in the

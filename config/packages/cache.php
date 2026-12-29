@@ -233,6 +233,12 @@ return App::config([
                 'popular_puzzles_cache' => [
                     'adapters' => ['cache.app'],
                 ],
+                // The words puzzles, brands and artists are found by (SearchWords, docs/features/site-search.md "Typing mistakes"):
+                // one entry for everybody, a day, built again after the response once it is 15 minutes old. Disposable: a
+                // miss is a search without the repair of typing mistakes
+                'search_words_cache' => [
+                    'adapters' => ['cache.app'],
+                ],
                 // The Community page's person lists (CommunityPeopleLists): Most active and People per scope, the rows of
                 // one community stats run, an hour - overwritten by myspeedpuzzling:recalculate-community-stats right after
                 // each run, checked against the run on every read. Disposable: a miss is one statement on the request

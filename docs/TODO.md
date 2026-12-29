@@ -34,6 +34,11 @@ that would otherwise be forgotten. Newest section on top.
   went in.": hard on somebody who did nothing wrong. With that reason the calm grey look: "Another suggestion was used this time.
   Thank you!"
 
+## Lending a whole box (`docs/features/multi-box/README.md` "part 9", 2026-12-29)
+
+- [ ] Both apps: the window of lending with "The whole box" picked and the keyboard open, a refused form keeps the pick; "Return all"
+  in the list behind the three dots, with a note the phone's own box asks first
+
 ## Boxes in the puzzle search (`docs/features/multi-box/README.md` "part 6", 2026-12-28)
 
 - [ ] The name of a box and a brand typed together ("lantern nights ravensburger") find neither the box nor its puzzles: words
@@ -3010,6 +3015,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       optional daily digest.
 - [ ] Payment deadline / automatic release of unpaid spots; a response deadline for a spot offered from the waitlist.
 - [ ] A verified e-mail before registering (throwaway accounts can fill a capacity).
+- [ ] "Who gets my data?": only the moment of the tick is kept, not which version of the organiser's text it was - add it if the
+      lawyer's answers ask for it.
 - [ ] Check-in tolerant of venue Wi-Fi (client-side search, optimistic taps) - it is a Live component today.
 - [ ] Event JSON-LD `offers` pointing at the event page with availability (sold out / waitlist) while managed.
 - [ ] Series edition cards: an internal "Register" button for a managed edition (the external link is hidden).

@@ -3,22 +3,25 @@
     {% if this.isLoggedIn %}
         {% if not this.hasMembership %}
             {{ include('members_only/_glass.html.twig', {feature: 'lending', size: 'tall', bare: true, in_modal: true, testid: 'lending-locked'}, with_context = false) }}
-        {% elseif this.isPuzzleAlreadyBorrowed %}
+        {% elseif this.isNothingInBox %}
+            {{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'lend_borrow.box.nothing'|trans}, with_context = false) }}
+        {% elseif this.context != 'box' and this.isPuzzleAlreadyBorrowed %}
             {{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'lend_borrow.already_borrowed'|trans}, with_context = false) }}
         {% else %}
             {{ form_start(form, {
                 action: path('borrow_puzzle', {puzzleId: this.puzzleId}),
-                attr: {'data-turbo': 'true'}
+                attr: {id: 'borrow-puzzle', 'data-turbo': 'true'}
             }) }}
             <input type="hidden" name="context" value="{{ this.context }}">
             <input type="hidden" name="collection_id" value="{{ this.collectionId }}">
 
+            {{ form_errors(form) }}
+            {{ include('lend-borrow/_box_choice.html.twig', {loans: this.boxLoans, chosen: this.chosenLoan, only_box: this.context == 'box', puzzle_id: this.puzzleId, question: 'puzzle_box.choice.borrow'}, with_context = false) }}
             {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
             {{ include('form/_player_or_name.html.twig', {field: form.ownerCode, favorite_players: this.favoritePlayers, help: 'lend_borrow.form.owner_code_help'|trans}, with_context: false) }}
             {{ form_row(form.notes) }}
 
-            {{ include('form/_end.html.twig', {main: 'lend_borrow.borrow.button'|trans, cancel: {attributes: {'data-bs-dismiss': 'modal'}}, form: form}, with_context: false) }}
-
+            {# Its end stands in the window's foot (lend-borrow/borrow_modal.html.twig) #}
             {{ form_end(form) }}
         {% endif %}
     {% else %}

@@ -51,6 +51,11 @@ export default class extends Controller {
 
         event.preventDefault();
 
+        // In a closed fold there is nothing to jump to
+        for (let fold = target.closest('details'); fold !== null; fold = fold.parentElement?.closest('details') ?? null) {
+            fold.open = true;
+        }
+
         // `behavior: 'instant'` is not known to every browser this site supports - an invalid value throws
         const root = document.documentElement;
         const before = root.style.scrollBehavior;

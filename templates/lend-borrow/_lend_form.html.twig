@@ -4,10 +4,13 @@
     attr: in_modal ? {'data-turbo': 'true'} : {}
 }) }}
 
+<input type="hidden" name="context" value="{{ context }}">
+{{ form_errors(form) }}
+{{ include('lend-borrow/_box_choice.html.twig', {loans: box_loans, chosen: chosen_loan, only_box: context == 'box', puzzle_id: puzzle.puzzleId, question: 'puzzle_box.choice.lend'}, with_context = false) }}
 {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
 {{ include('form/_player_or_name.html.twig', {field: form.borrowerCode, help: 'lend_borrow.form.borrower_code_help'|trans}, with_context: false) }}
 {{ form_row(form.notes) }}
 
-{{ include('form/_end.html.twig', {main: 'lend_borrow.lend.button'|trans, cancel: in_modal ? {attributes: {'data-bs-dismiss': 'modal'}} : {href: path('puzzle_detail', {puzzleId: puzzle.puzzleId})}, form: form}, with_context: false) }}
+{{ include('form/_end.html.twig', {main: 'lend_borrow.lend.button'|trans, cancel: in_modal ? {attributes: {'data-bs-dismiss': 'modal'}} : {href: context == 'box' and chosen_loan is not null ? path('puzzle_box', {boxId: chosen_loan.box.boxId}) : path('puzzle_detail', {puzzleId: puzzle.puzzleId})}, form: form}, with_context: false) }}
 
 {{ form_end(form) }}

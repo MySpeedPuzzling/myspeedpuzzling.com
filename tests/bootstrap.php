@@ -568,6 +568,8 @@ function createCustomIndexes(): void
     $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS custom_collection_viewer_main ON collection_viewer (owner_id, viewer_id) WHERE collection_id IS NULL');
     // At most one photo wall per player (docs/features/galleries.md §2.2, Version20261207180810)
     $pdo->exec("CREATE UNIQUE INDEX IF NOT EXISTS custom_gallery_one_photo_wall ON gallery (owner_id) WHERE source = 'photo_wall'");
+    // At most one box picture per puzzle (docs/features/puzzle-pictures.md, Version20261229160314)
+    $pdo->exec("CREATE UNIQUE INDEX IF NOT EXISTS custom_puzzle_picture_one_box ON puzzle_picture (puzzle_id) WHERE kind = 'box'");
 
     foreach (['idx_a06d543f4643208f', 'idx_a06d543f58c202f8', 'idx_f17954a3514956fd', 'idx_fdfaad4d99e6f5df', 'idx_a71d5dead4619d1a', 'idx_1b9f4c16514956fd'] as $notCreated) {
         $pdo->exec(sprintf('DROP INDEX IF EXISTS %s', $notCreated));

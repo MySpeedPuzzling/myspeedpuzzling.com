@@ -5,6 +5,7 @@ competition_referees_choose_player: "Elige al menos un jugador."
 
 competition_date_to_before_date_from: "La fecha de fin no puede ser anterior a la fecha de inicio."
 competition_registration_closes_before_opens: "La inscripción no puede cerrarse antes de abrirse."
+registration_privacy_tick_without_text: "Añade primero tu texto o un enlace. Todavía no hay nada que leer."
 
 competition_duration_too_long: "El evento no puede durar más de %limit% días. Por favor ingresa las fechas reales del evento."
 competition_round_badge_color_invalid: "Introduce un color como #1e88e5 o déjalo vacío para que se elija automáticamente."

@@ -5,6 +5,7 @@ competition_referees_choose_player: "プレイヤーを1人以上選んでくだ
 
 competition_date_to_before_date_from: "終了日は開始日より前にできません。"
 competition_registration_closes_before_opens: "登録の締め切りを開始より前にすることはできません。"
+registration_privacy_tick_without_text: "先に説明またはリンクを追加してください。まだ読むものがありません。"
 
 competition_duration_too_long: "イベントは%limit%日を超えることはできません。実際のイベント日程を入力してください。"
 competition_round_badge_color_invalid: "#1e88e5 のような形式で色を入力するか、空欄のままにすると自動で色が選ばれます。"

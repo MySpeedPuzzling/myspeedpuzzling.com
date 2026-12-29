@@ -204,15 +204,14 @@
             {% endif %}
             {% if favorites_only or karma_group is not null %}
                 {{ include('_nothing_found.html.twig', {
-                    rows: 'people',
+                    icon: 'place',
                     fits: 'people',
                     filters: filter_pills|filter(pill => pill.isOn)|length,
                     clear: {url: filters_clear_url},
                 }, with_context = false) }}
             {% else %}
                 {{ include('_nothing_here.html.twig', {
-                    rows: 'people',
-                    short: selected_country_name is not null,
+                    icon: 'place',
                     title: selected_country_name is not null
                         ? 'leaderboards.empty_country'|trans({'%country%': selected_country_name})
                         : (xp_period.value == 'month' ? 'xp.leaderboard.month_empty' : board ~ '.empty')|trans,

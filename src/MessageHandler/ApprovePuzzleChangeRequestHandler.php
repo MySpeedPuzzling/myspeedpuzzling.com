@@ -32,6 +32,7 @@ use SpeedPuzzling\Web\Exceptions\PuzzleOriginalImageNotArchived;
 use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
 use SpeedPuzzling\Web\Services\PuzzleRecordUpdater;
+use SpeedPuzzling\Web\Value\BoxPictureChoice;
 use SpeedPuzzling\Web\Value\PuzzleImageChoice;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleProposalField;
@@ -107,12 +108,16 @@ readonly final class ApprovePuzzleChangeRequestHandler
         $values = $message->reviewed !== null
             ? self::reviewedValues($message->reviewed, $message->reviewedFrom, $puzzle)
             : self::proposedValues($changeRequest, $puzzle, $message, $this->artistProposals);
+        // As they will be saved: what the player reads and the log keeps depends on it
+        $values = $values->withBoxPhotoAsOnlyPicture($puzzle);
+        $proposedIsBoxPicture = $values->boxPicture?->choice === BoxPictureChoice::FromProposal;
 
         $brandBefore = $puzzle->manufacturer;
 
         $archivePath = null;
+        $newMainPicture = $values->image !== PuzzleImageChoice::Keep;
         $pipelinePictureChange = $changeRequest->source === PuzzleChangeRequestSource::ImagePipeline
-            && $values->image !== PuzzleImageChoice::Keep;
+            && ($newMainPicture || $proposedIsBoxPicture);
 
         // The image pipeline's proposal was made from one picture (a crop of it) - a puzzle with another picture by now
         // (or none) must not get it: refused before anything changed
@@ -126,7 +131,7 @@ readonly final class ApprovePuzzleChangeRequestHandler
 
         // An automated proposal replaces a picture only once it is kept in the originals archive - a failed copy refuses
         // the approval before anything changed (a copy left behind by a refusal further on only keeps the same picture)
-        if ($pipelinePictureChange && $puzzle->image !== null) {
+        if ($pipelinePictureChange && $newMainPicture && $puzzle->image !== null) {
             $archivePath = $this->puzzleOriginalImageArchive->archive($puzzle);
         }
 
@@ -142,6 +147,10 @@ readonly final class ApprovePuzzleChangeRequestHandler
             // A new artist's name came from the player who proposed it - or, in a request proposing no artists, from
             // the reviewer typing it in the review
             artistsAddedBy: $changeRequest->proposedChanges()->changes(PuzzleProposalField::Artists) ? $changeRequest->reporter : $reviewer,
+            // Whose photo it is; the old main picture and a crop of the image pipeline are nobody's
+            boxPictureAddedBy: $proposedIsBoxPicture && $changeRequest->source === PuzzleChangeRequestSource::Player
+                ? $changeRequest->reporter
+                : $reviewer,
         );
 
         $changeRequest->approve($reviewer, $this->clock->now(), proposedImageUsed: $values->image === PuzzleImageChoice::Proposed);
@@ -150,7 +159,9 @@ readonly final class ApprovePuzzleChangeRequestHandler
             $changeRequest->originalArchived($archivePath);
         }
 
-        $details = ['image' => $values->image->value] + $change + ($archivePath !== null ? ['originalArchivePath' => $archivePath] : []);
+        $details = ['image' => $values->image->value]
+            + ($values->boxPicture !== null ? ['boxPicture' => $values->boxPicture->choice->value] : [])
+            + $change + ($archivePath !== null ? ['originalArchivePath' => $archivePath] : []);
 
         if ($message->reviewed === null) {
             $overrides = [];
@@ -189,7 +200,7 @@ readonly final class ApprovePuzzleChangeRequestHandler
         $notification = new Notification(
             id: Uuid::uuid7(),
             player: $changeRequest->reporter,
-            type: NotificationType::PuzzleChangeRequestApproved,
+            type: $proposedIsBoxPicture ? NotificationType::PuzzleChangeRequestPictureIsBox : NotificationType::PuzzleChangeRequestApproved,
             notifiedAt: $this->clock->now(),
             targetChangeRequest: $changeRequest,
         );
@@ -226,6 +237,7 @@ readonly final class ApprovePuzzleChangeRequestHandler
             // The review's picker - the proposed artists prefilled (PuzzleRecordFormData::fromChangeRequest()); null
             // from a form without the field keeps them as they are
             artists: $reviewed->artists,
+            boxPicture: $reviewed->boxPicture,
         );
     }
 
@@ -279,9 +291,8 @@ readonly final class ApprovePuzzleChangeRequestHandler
             brandCodes: $applied(PuzzleProposalField::IdentificationNumber)
                 ? $changeRequest->brandCodesOnApproval()
                 : $puzzle->brandCodes(),
-            image: $applied(PuzzleProposalField::Image)
-                ? PuzzleImageChoice::Proposed
-                : PuzzleImageChoice::Keep,
+            image: $applied(PuzzleProposalField::Image) ? $message->picture->image() : PuzzleImageChoice::Keep,
+            boxPicture: $applied(PuzzleProposalField::Image) ? $message->picture->boxPicture($message->boxPictureShown) : null,
             recordVersion: $message->recordVersion,
             // "No barcode on the box" - refused when the puzzle has an EAN by now (PuzzleRecordUpdater)
             eanAbsent: $applied(PuzzleProposalField::EanAbsent) ? true : null,

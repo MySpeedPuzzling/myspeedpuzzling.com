@@ -6,13 +6,13 @@
 "widget.puzzlers" = "puzzlerů";
 "widget.pieces" = "dílků";
 "widget.fastest" = "Nejrychlejší dnes";
-"widget.fastest_pieces %lld" = "%lld dílků";
+"widget.fastest_pieces %@" = "%@ dílků";
 "widget.latest" = "Právě složeno";
 "widget.quiet" = "Zatím klid – přidej první složení dne!";
 "widget.unavailable" = "Bez připojení – čísla se vrátí sama.";
 "widget.all_time %@" = "Na MySpeedPuzzling složeno už %@ puzzlí";
 "widget.most_solved" = "Dnes nejskládanější";
-"widget.solved_times %lld" = "%lld× složeno";
+"widget.solved_times %@" = "%@× složeno";
 
 /* The quick-add widget (widget.md "Quick-add widget"); the actions' words as the app's quick actions */
 "quickadd.name" = "Rychlé přidání";
@@ -36,9 +36,9 @@
 "stats.waiting" = "Tvoje čísla už jsou na cestě.";
 
 /* The Puzzlers I follow widget (widget.md "Puzzlers I follow on iOS"); the pieces count is widget.fastest_pieces */
-"following.name" = "Puzzleři, které sleduješ";
-"following.description" = "Nejnovější časy puzzlerů, které sleduješ.";
+"following.name" = "Lidé, které sleduješ";
+"following.description" = "Nejnovější časy lidí, které sleduješ.";
 "following.short" = "Sleduješ";
-"following.empty" = "Puzzleři, které sleduješ, zatím nic nového nepřidali.";
-"following.signed_out" = "Otevři aplikaci a přihlas se – uvidíš tu puzzlery, které sleduješ.";
+"following.empty" = "Lidé, které sleduješ, zatím nic nového nepřidali.";
+"following.signed_out" = "Otevři aplikaci a přihlas se – uvidíš tu lidi, které sleduješ.";
 "following.waiting" = "Nejnovější časy už jsou na cestě.";

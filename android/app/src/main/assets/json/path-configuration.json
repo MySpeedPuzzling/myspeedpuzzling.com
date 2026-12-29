@@ -1268,6 +1268,7 @@
                 "^/de/print-round-seating/[^/?]+(?:\\?.*)?$",
                 "^/connect/social/[^/?]+/finish/[^/?]+(?:\\?.*)?$",
                 "^/embed/standing/[^/?]+(?:/[^/?]+)?(?:\\?.*)?$",
+                "^/undo-email-change/[^/?]+(?:\\?.*)?$",
                 "^/xp-card/[^/?]+/[^/?]+(?:\\?.*)?$",
                 "^/online-kola/[^/?]+/presnost\\?(?:.*&)?format=csv(?:&.*)?$",
                 "^/en/online-rounds/[^/?]+/accuracy\\?(?:.*&)?format=csv(?:&.*)?$",

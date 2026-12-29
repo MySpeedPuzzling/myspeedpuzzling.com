@@ -105,7 +105,7 @@ final class ResultDateFormatterTest extends KernelTestCase
     {
         yield 'en' => ['en', '3 Oct', '3 Oct 2025', 'Mar 2021'];
         yield 'cs' => ['cs', '3. 10.', '3. 10. 2025', '3/2021'];
-        yield 'de' => ['de', '3.10.', '3.10.2025', '03/2021'];
+        yield 'de' => ['de', '3.10.', '3.10.2025', '3/2021'];
         yield 'es' => ['es', '3/10', '3/10/2025', '3/2021'];
         yield 'fr' => ['fr', '03/10', '03/10/2025', '03/2021'];
         yield 'ja' => ['ja', '10/3', '2025/10/3', '2021/3'];

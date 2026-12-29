@@ -16,7 +16,10 @@ use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
 use SpeedPuzzling\Web\Query\IsPuzzleKeptSecret;
 use SpeedPuzzling\Web\Repository\ManufacturerRepository;
 use SpeedPuzzling\Web\Services\PuzzlePictures\PuzzleBoxPicture;
+use SpeedPuzzling\Web\Value\BoxPictureChange;
+use SpeedPuzzling\Web\Value\BoxPictureChoice;
 use SpeedPuzzling\Web\Value\PuzzleImageChoice;
+use SpeedPuzzling\Web\Value\StoredPicture;
 use SpeedPuzzling\Web\Value\PuzzleRecordValues;
 use SpeedPuzzling\Web\Value\PuzzleRecordVersion;
 use SpeedPuzzling\Web\Value\UploadedImageMetadata;
@@ -121,11 +124,12 @@ readonly final class PuzzleRecordUpdater
         }
 
         $boxPicture = null;
+        $boxPictureChange = self::boxPictureChange($puzzle, $values, $proposedImage, $proposedImageRatio);
 
         // Last of the checks: it writes the file, and refuses one that cannot be read
-        if ($values->boxPicture !== null) {
-            $this->puzzleBoxPicture->assertApplicable($puzzle, $values->boxPicture);
-            $boxPicture = $this->puzzleBoxPicture->store($values->boxPicture);
+        if ($boxPictureChange !== null) {
+            $this->puzzleBoxPicture->assertApplicable($puzzle, $boxPictureChange);
+            $boxPicture = $this->puzzleBoxPicture->store($boxPictureChange);
         }
 
         // --- validated, now apply ---
@@ -164,9 +168,10 @@ readonly final class PuzzleRecordUpdater
         $after = self::snapshot($puzzle);
 
         // Recorded only by a save that changes it - the history leaves out what a snapshot does not name
-        if ($values->boxPicture !== null) {
+        if ($boxPictureChange !== null) {
             $box = $this->puzzleBoxPicture->apply($puzzle, $boxPicture, $boxPictureAddedBy);
             $before['boxImage'] = $box['before'];
+            $before['boxImageAddedById'] = $box['beforeAddedById'];
             $after['boxImage'] = $box['after'];
         }
 
@@ -174,6 +179,34 @@ readonly final class PuzzleRecordUpdater
             'before' => $before,
             'after' => $after,
         ];
+    }
+
+    /**
+     * The box picture to save, with the file it is copied from: the main picture as it is before this save, or the proposed
+     * one. The proposed file itself stays, the change request shows it.
+     */
+    private static function boxPictureChange(Puzzle $puzzle, PuzzleRecordValues $values, null|string $proposedImage, null|float $proposedImageRatio): null|BoxPictureChange
+    {
+        $change = $values->boxPicture;
+
+        if ($change?->choice === BoxPictureChoice::FromMain) {
+            // Else the same picture would stand on the page twice
+            if ($puzzle->image === null || $values->image === PuzzleImageChoice::Keep) {
+                throw new InvalidPuzzleValues('The main picture becomes the box picture only when a new one takes its place.');
+            }
+
+            return BoxPictureChange::copyOf(new StoredPicture($puzzle->image, $puzzle->imageRatio), $change->shown);
+        }
+
+        if ($change?->choice === BoxPictureChoice::FromProposal) {
+            if ($proposedImage === null) {
+                throw new InvalidPuzzleValues('No image was proposed.');
+            }
+
+            return BoxPictureChange::copyOf(new StoredPicture($proposedImage, $proposedImageRatio), $change->shown);
+        }
+
+        return $change;
     }
 
     /**

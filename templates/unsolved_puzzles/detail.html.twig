@@ -74,7 +74,7 @@
         </div>
         {{ include('_rows_in_steps.html.twig', {total: items|length}, with_context = false) }}
 
-        {{ include('filters/_list_nothing_found.html.twig', {rows: 'puzzles', fits: 'puzzles'}, with_context = false) }}
+        {{ include('filters/_list_nothing_found.html.twig', {icon: 'puzzle', fits: 'puzzles'}, with_context = false) }}
     {% endif %}
     </div>
     {{ include('puzzle/_row_menus.html.twig', {menus: menus}, with_context = false) }}

@@ -67,5 +67,9 @@
         </div>
 
         <div class="ev-cal-list" data-events-calendar-target="list"></div>
+        {# A month without events: the script puts the month and the hint in #}
+        <template data-events-calendar-target="empty">
+            {{- include('_nothing_here.html.twig', {icon: 'cal', small: true, title: 'events_calendar.empty'|trans, text: 'events_calendar.empty_hint'|trans, test_id: 'calendar-empty'}, with_context = false) -}}
+        </template>
     </div>
 </section>

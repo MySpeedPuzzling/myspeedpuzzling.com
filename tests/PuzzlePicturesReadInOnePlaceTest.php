@@ -27,10 +27,14 @@ final class PuzzlePicturesReadInOnePlaceTest extends TestCase
 
         // Readers through it
         'src/Query/GetPuzzleSummary.php' => 'The puzzle page: GetPuzzlePictures::sqlBoxPicture() inside its one statement.',
+        'src/Query/GetPuzzleChangeRequests.php' => 'The review of a suggested picture, moderators: GetPuzzlePictures::sqlBoxPicture() inside its statements.',
+        'src/Results/PuzzleChangeRequestOverview.php' => 'Reads that column with GetPuzzlePictures::fromJson().',
         'src/Controller/Admin/EditPuzzleController.php' => 'Edit puzzle, moderators: boxPictureForModerators().',
+        'src/Controller/Admin/PuzzleMergeRequestDetailController.php' => 'The merge review, moderators: boxPicturePathsForModerators().',
         'src/Controller/Admin/PuzzleHistoryController.php' => 'The history, moderators: which picture is the box picture now.',
 
         // Writers
+        'src/MessageHandler/PutBothPicturesBackHandler.php' => 'Which one it has now, to see that nobody changed it since. ' . self::WRITE,
         'src/Services/PuzzlePictures/PuzzleBoxPicture.php' => self::WRITE,
         'src/Services/PuzzlePictures/MergedPuzzlePictures.php' => 'A merge and its revert: ' . self::WRITE,
         'src/MessageHandler/UseEarlierPictureAsBoxPictureHandler.php' => 'Which one it has now, not to copy it onto itself. ' . self::WRITE,

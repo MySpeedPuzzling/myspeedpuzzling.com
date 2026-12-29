@@ -2,8 +2,7 @@
 {% set words = 'comparison.empty.' ~ this.activeKind.value %}
 <div class="mt-3">
     {{ include('_nothing_here.html.twig', {
-        rows: 'people',
-        short: true,
+        icon: 'compare',
         title: (words ~ '.title')|trans,
         text: (words ~ '.text')|trans,
         button: this.isPreview ? null : {

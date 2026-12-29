@@ -6,10 +6,10 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Web base image (`docs/ci-pipeline.md` "Base image", 2026-12-29)
 
-- [ ] Move from Debian 12 to Debian 13 soon: libheif with security updates from Debian instead of our own build, ImageMagick 7
-  (compare every generated image and upload) - the plan is in #2157, separately from PHP 8.6 (#479)
-- [ ] Until then look at libheif's security advisories now and then, nothing reports a new version:
-  <https://github.com/strukturag/libheif/security/advisories>
+- [ ] Hardening: Dependabot alerts of this repository are off, and no gate looks for known holes in PHP and JavaScript packages
+- [ ] Hardening: the web containers run as root with Docker's default capabilities - a user of their own, `cap_drop`
+- [ ] Hardening: npm, git and other build tools are in the production image (most findings with a fix are in npm's packages)
+- [ ] Hardening: a Content Security Policy (none on the home page)
 
 ## Online rounds without the box picture (`docs/features/online-competitions/venue-parts.md` §7 "A round without the box picture", 2026-12-29)
 
@@ -84,6 +84,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The stopwatch (`_undoTextZoom()` in `stopwatch_controller.js`) and the app menu (`native_menu_controller.js`) still measure the
   letters themselves: they should read `data-letters` / `--letters` of `<html>`
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `large-letters` goes, the pages of online events get the same
+- [ ] At 200 % letters on 320 px a merge request's page scrolls sideways: the first line of "Always verify"
+      (`templates/admin/_moderation_traps.html.twig`) does not wrap.
 - [ ] In a phone's browser at 200 % the header is wider than the screen, so the whole page scrolls sideways
 - [ ] Letters twice as large on a phone: a window's buttons over the whole width, one under the other, as with normal letters. Every
       window with a form's end in its foot (`form/_end.html.twig`).
@@ -222,6 +224,8 @@ On both phones with an app 1.4.0:
   and `together()` in `native_leave_guard_controller.js` go, the panels' own guards with them (`options_panel.js`, `result_panel.js`)
 - [ ] After 28 February: the Results desk and the participants sheet turn dark with the site: `OnlineEventPages::STAYS_LIGHT` goes, both bundled path
   configurations are written anew; first the light colours typed in `_results-desk.scss` and the sheet move and both pages get a look in the dark
+- [ ] After 28 February: the organisers' empty place (`organizer/_empty.html.twig`, a white card with an icon) gets the look of `_nothing_here.html.twig`:
+  no card. Pages of online events use it too
 - [ ] Results overview and Results desk (table, folds, filter pills, part titles): after 28 February, together with the pages of
   online events, which share parts with them
 - [ ] After 28 February: the pages of online events, the displays, the projector stopwatch and results entry get the one link colour. Then `links_as_before` in
@@ -1678,8 +1682,19 @@ every modal and sheet on the site and in the apps and unify:
 
 - [ ] A walk on an iPhone and an Android phone: the welcome screen's code field with the keyboard up, the code offered from the
       notification, the page for correcting the address
+- [ ] The first real "try again" to an address that bounced, on production read-only (`email_audit_log`): it is really sent
 - [ ] Two weeks after the release, on production read-only: new accounts held up, addresses corrected, share confirmed (31 % did
       not before), and trials started by new accounts against the weeks before
+
+## "Your e-mail address was changed" (`docs/features/auth-hardening/email-change-notice.md`, 2026-12-29)
+
+- [ ] The first real change on production (live since 2026-12-29 20:52 UTC, none by then): an `email_changed` row in
+      `email_audit_log`, nothing in the failure transport. The worker has not sent one yet, only tests and a local walk
+- [ ] Jan decides: two-factor sign-in turned on less than a day before a change goes with the undo - also the owner's own, when
+      they secure the account and leave an old mailbox in one sitting
+- [ ] Notices for the other silent changes: a password added to an account that had none, a sign-in method disconnected
+- [ ] Jan decides: hold an account deletion back while an undo of its address is open (whoever took the account over can delete
+      it before the owner reads the notice)
 
 ## Free trial without a waiting period (`docs/features/free-trial/README.md`, 2026-12-02)
 
@@ -2930,9 +2945,11 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       (Jan 2026-12-15: separately, it does not block iOS).
 - [x] Moderators earn karma for time verifications (a decision on a suspicious time), like for other moderator
       decisions; done 2026-12-15 (`docs/features/karma.md`). Promised to Vroni (MSP #664, follow-up F317).
-- [ ] Puzzle catalogue: a separate box picture field and more pictures per puzzle, so a moderator does not have to
+- [x] Puzzle catalogue: a separate box picture field and more pictures per puzzle, so a moderator does not have to
       choose between the box and the artwork; update the moderator guide's picture advice too. Promised to Vroni (MSP
-      #664, follow-up F318).
+      #664, follow-up F318). Built 2026-12-29 ([puzzle-pictures.md](features/puzzle-pictures.md), steps 1 to 2b).
+- [ ] Players send a photo of the box with a new puzzle or a suggestion ([puzzle-pictures.md](features/puzzle-pictures.md),
+      step 3).
 - [ ] Apps: no blank white page and no endless loading. Done: a tab whose web process iOS ended loads itself again; a
       hanging connection ends in the error screen with Try again (iOS, and pages opened inside the Android app). The
       error screen names the reason and loads the page by itself (both). A page that stays white is reported, and loaded

@@ -30,7 +30,7 @@
 
     {% if results is empty %}
         {{ include('_nothing_here.html.twig', {
-            rows: 'photos',
+            icon: 'photo',
             title: 'nothing_here.finish_photos.title'|trans,
             text: 'nothing_here.finish_photos.text'|trans,
             button: {url: path('player_profile', {playerId: logged_user.profile.playerId}), label: 'gallery.select.empty_cta'|trans, icon: 'time'},

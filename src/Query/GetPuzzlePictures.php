@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Query;
 
 use DateTimeImmutable;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
@@ -53,6 +54,32 @@ SQL;
         $ratio = $picture['ratio'] ?? null;
 
         return new StoredPicture($picture['path'], is_int($ratio) || is_float($ratio) ? (float) $ratio : null);
+    }
+
+    /**
+     * @param list<string> $puzzleIds
+     * @return array<string, string> Puzzle id => the path of its box picture, for those that have one (the merge review)
+     */
+    public function boxPicturePathsForModerators(array $puzzleIds): array
+    {
+        $hidden = PuzzleArtists::sqlHidden('puzzle');
+
+        /** @var array<string, string> $paths */
+        $paths = $this->database->executeQuery(
+            <<<SQL
+SELECT box_picture.puzzle_id, box_picture.path
+FROM puzzle_picture box_picture
+INNER JOIN puzzle ON puzzle.id = box_picture.puzzle_id
+WHERE box_picture.puzzle_id IN (:puzzleIds) AND box_picture.kind = 'box' AND NOT {$hidden}
+SQL,
+            [
+                'puzzleIds' => $puzzleIds,
+                'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+            ],
+            ['puzzleIds' => ArrayParameterType::STRING],
+        )->fetchAllKeyValue();
+
+        return $paths;
     }
 
     public function boxPictureForModerators(string $puzzleId): null|PuzzleBoxPictureRecord

@@ -28,6 +28,7 @@ readonly final class ApprovePuzzleMergeRequest implements SerializedByLocks
      * @param array<string, string> $recordVersions Puzzle id => the PuzzleRecordVersion the review was loaded with,
      *                                              for every reported puzzle - a puzzle left out is not checked
      *                                              (the internal API without recordVersions)
+     * @param array<string, string> $boxPicturesShown
      */
     public function __construct(
         public string $mergeRequestId,
@@ -57,6 +58,11 @@ readonly final class ApprovePuzzleMergeRequest implements SerializedByLocks
         // The reviewer's artists in order (the merge review's picker) - null = every artist of the puzzles, the
         // survivor's first, up to Puzzle::MAX_ARTISTS
         public null|ArtistChoices $mergedArtists = null,
+        // The reported puzzle whose main picture stays as the box picture of the merged one - null = none does
+        public null|string $keptAsBoxPuzzleId = null,
+        // Puzzle id => the box picture the review showed for it, '' for none - looked at only when one is kept. A puzzle
+        // left out is not checked
+        public array $boxPicturesShown = [],
     ) {
     }
 

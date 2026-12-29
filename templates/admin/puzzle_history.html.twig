@@ -214,6 +214,15 @@
                                 </tbody>
                             </table>
                         </div>
+                        {% if can_restore_images and puzzle is not null and entry.leftBothPictures(puzzle.image, box_picture.path ?? null) %}
+                            {# It changed the main picture and the box picture at once - undone at once too #}
+                            <form method="post" action="{{ path('admin_put_both_pictures_back', {puzzleId: puzzle_id, decisionId: entry.decisionId}) }}" class="mt-2" data-role="put-both-pictures-back">
+                                <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Admin\\PutBothPicturesBackController::CSRF_TOKEN_ID')) }}">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary btn-hit">
+                                    <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Put both pictures back
+                                </button>
+                            </form>
+                        {% endif %}
                     {% elseif entry.kind.value in ['edited', 'image_restored', 'merge_approved', 'change_request_approved'] and entry.proposal is empty %}
                         <p class="small text-muted mb-0">No field of this puzzle changed.</p>
                     {% endif %}

@@ -43,7 +43,6 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.myspeedpuzzling.app.R
-import java.text.NumberFormat
 import java.util.Date
 import java.util.Locale
 
@@ -297,8 +296,6 @@ private fun LatestRow(solve: CommunitySnapshot.Solve) {
     }
 }
 
-
-internal fun number(value: Long): String = NumberFormat.getIntegerInstance().format(value)
 
 private fun compact(value: Long): String = CompactDecimalFormat.getInstance(Locale.getDefault(), CompactDecimalFormat.CompactStyle.SHORT).format(value)
 

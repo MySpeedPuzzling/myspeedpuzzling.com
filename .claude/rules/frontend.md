@@ -118,8 +118,8 @@ address to nobody. Two independent halves:
   `data-controller="fold"` on the list opens the one the address names. "Tell me more" inside a text is `more: true`. Folded
   on a phone only to save room and open on a computer = the mixin `details-open-from` (footer, membership
   benefits). Pages not moved yet keep theirs until they are touched.
-- **A list with nothing in it** (DESIGN.md "The Nothing Here Rule") is `_nothing_here.html.twig`: the kind of its rows (`puzzles`, `results`, `people`, `events`, `offers`, `photos`; by the width of its place, not the screen), a sentence,
-  a button; its texts under `nothing_here.*`. The owner's list gets the button, anybody else's only the sentence. A Turbo
+- **A list with nothing in it** (DESIGN.md "The Nothing Here Rule") is `_nothing_here.html.twig`: `icon` (one of our own per page, the same after a filter: the menu's, or `puzzle`, `time`, `team`,
+  `event`, `offer`, `photo`), a sentence, a button, never drawn rows (they say "still loading"); `small` in a window; its texts under `nothing_here.*`. The owner's list gets the button, anybody else's only the sentence. A Turbo
   stream that empties a list renders the same partial as the page.
   After a filter or a search: `_nothing_found.html.twig` ("Nobody fits all 3 filters", "Nothing found for …"), its "Clear all"
   calls the same action as the bar above the list; a list filtered by a script hands it `in_browser` and `assets/nothing_found.js`.

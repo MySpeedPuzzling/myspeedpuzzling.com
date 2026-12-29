@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\LendBorrow;
 
+use SpeedPuzzling\Web\Entity\LentPuzzle;
 use SpeedPuzzling\Web\Exceptions\LentPuzzleNotFound;
 use SpeedPuzzling\Web\Exceptions\CannotLendToSelf;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
@@ -20,6 +21,8 @@ use SpeedPuzzling\Web\Repository\LentPuzzleRepository;
 use SpeedPuzzling\Web\Services\LendBorrowParticipantParser;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -87,13 +90,13 @@ final class PassPuzzleController extends AbstractController
             try {
                 $newHolder = $this->participantParser->parse($formData->newHolderCode, $loggedPlayer->playerId);
             } catch (CannotLendToSelf) {
-                $this->addFlash('danger', $this->translator->trans('lend_borrow.flash.cannot_pass_to_self'));
+                $form->get('newHolderCode')->addError(new FormError($this->translator->trans('lend_borrow.flash.cannot_pass_to_self')));
 
-                return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);
+                return $this->window($request, $lentPuzzle, $form);
             } catch (PlayerNotFound) {
-                $this->addFlash('danger', $this->translator->trans('lend_borrow.flash.player_not_found'));
+                $form->get('newHolderCode')->addError(new FormError($this->translator->trans('lend_borrow.flash.player_not_found')));
 
-                return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);
+                return $this->window($request, $lentPuzzle, $form);
             }
 
             $newHolderPlayerId = $newHolder->playerId;
@@ -116,9 +119,9 @@ final class PassPuzzleController extends AbstractController
                 // Same race as returning: the puzzle can move on between the page
                 // being rendered and the button being clicked. Tell the user
                 // plainly instead of showing a crash page.
-                $this->addFlash('warning', $this->translator->trans('lend_borrow.flash.no_longer_available'));
+                $form->addError(new FormError($this->translator->trans('lend_borrow.flash.no_longer_available')));
 
-                return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);
+                return $this->window($request, $lentPuzzle, $form);
             }
 
             // From the window only: Turbo asks for a stream on every form, and the full page answered with one stays on its
@@ -219,14 +222,23 @@ final class PassPuzzleController extends AbstractController
             return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);
         }
 
-        // Handle GET - show modal/form
+        return $this->window($request, $lentPuzzle, $form);
+    }
+
+    /**
+     * The form, in the window or on its own page
+     *
+     * @param FormInterface<PassLentPuzzleFormData> $form
+     */
+    private function window(Request $request, LentPuzzle $lentPuzzle, FormInterface $form): Response
+    {
         // Context, tab, and collection_id come from query string for initial modal load, a refused form sends them itself
         $context = $request->request->getString('context', $request->query->getString('context', 'detail'));
         $tab = $request->request->getString('tab', $request->query->getString('tab', ''));
         $collectionId = $request->request->getString('collection_id', $request->query->getString('collection_id', ''));
 
         $templateParams = [
-            'lentPuzzleId' => $lentPuzzleId,
+            'lentPuzzleId' => $lentPuzzle->id->toString(),
             'puzzle' => $lentPuzzle->puzzle,
             'form' => $form,
             'context' => $context,

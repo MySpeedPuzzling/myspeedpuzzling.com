@@ -25,16 +25,16 @@
     <string name="widget_rating">MSP Rating</string>
     <string name="widget_rating_rank">#%1$s z %2$s</string>
     <string name="widget_rating_none">Zatím bez hodnocení</string>
-    <string name="widget_following">Puzzleři, které sleduješ</string>
-    <string name="widget_following_empty">Puzzleři, které sleduješ, zatím nic nového nepřidali.</string>
+    <string name="widget_following">Lidé, které sleduješ</string>
+    <string name="widget_following_empty">Lidé, které sleduješ, zatím nic nového nepřidali.</string>
     <string name="widget_sign_in">Otevři aplikaci a přihlas se – uvidíš tu svoje čísla.</string>
     <string name="widget_loading">Tvoje čísla jsou na cestě…</string>
     <!-- The quick-add widget (widget.md "Quick-add widget"); its buttons use shortcuts.xml -->
     <string name="quick_add_widget_name">Rychlé přidání</string>
     <string name="quick_add_widget_description">Přidej čas jedním klepnutím. Roztáhni ho a máš i stopky a skener.</string>
-    <!-- "Puzzlers I follow" in the widget picker -->
-    <string name="following_widget_name">Puzzleři, které sleduji</string>
-    <string name="following_widget_description">Nejnovější výsledky puzzlerů, které sleduješ.</string>
+    <!-- "People you follow" in the widget picker -->
+    <string name="following_widget_name">Lidé, které sleduješ</string>
+    <string name="following_widget_description">Nejnovější výsledky lidí, které sleduješ.</string>
     <!-- "My puzzling" (widget.md "My puzzling"); the number stands before or over stats_solved -->
     <string name="stats_widget_name">Moje skládání</string>
     <string name="stats_widget_description">Tvoje puzzle za tento měsíc nebo rok: kolik jich máš, kolik dílků a kolik času. Zvětši widget a uvidíš víc.</string>
@@ -75,7 +75,7 @@
     <string name="stats_empty_year">Nový rok. Které puzzle bude první?</string>
     <!-- The picker previews (layout/*_widget_preview.xml): made-up numbers, fixed texts -->
     <string name="stats_preview_solved">složených puzzlí</string>
-    <string name="stats_preview_pieces">🧩 7 500 dílků</string>
+    <string name="stats_preview_pieces">🧩 7500 dílků</string>
     <string name="stats_preview_time">⏱️ 17 h 5 min</string>
     <string name="following_preview_pieces">500 dílků</string>
 </resources>

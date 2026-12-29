@@ -3,8 +3,8 @@ import { Controller } from '@hotwired/stimulus';
 
 /**
  * The keys of the moderators' picture review (templates/admin/puzzle_change_request_pictures.html.twig):
- * J / → next card, K / ← previous card, A approve, R reject with the default reason, O open the request.
- * A and R act on the focused card and move on to the next pending one at once - the decision answers with a Turbo
+ * J / → next card, K / ← previous card, 1 to 4 the card's answers (A = 1 and R = 4, as before the four), O open the request.
+ * An answer acts on the focused card and moves on to the next pending one at once - the decision answers with a Turbo
  * Stream that replaces only that card. A held key does not repeat, and a card decides once while its answer is on the
  * way. Nothing happens while typing (a reason, a filter) or with a modifier key, and
  * the up / down arrows keep scrolling the page.
@@ -13,7 +13,7 @@ export default class extends Controller {
     static targets = ['card'];
 
     key(event) {
-        // A held key repeats: holding A or R would decide a run of cards nobody looked at
+        // A held key repeats: holding an answer's key would decide a run of cards nobody looked at
         if (event.repeat || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || this.isTyping(event.target)) {
             return;
         }
@@ -31,13 +31,19 @@ export default class extends Controller {
                 event.preventDefault();
                 this.move(-1);
                 break;
+            case '1':
             case 'a':
             case 'A':
-                this.decide(event, 'approve');
+                this.decide(event, 1);
                 break;
+            case '2':
+            case '3':
+                this.decide(event, Number(event.key));
+                break;
+            case '4':
             case 'r':
             case 'R':
-                this.decide(event, 'reject');
+                this.decide(event, 4);
                 break;
             case 'o':
             case 'O':
@@ -73,7 +79,7 @@ export default class extends Controller {
         }
     }
 
-    decide(event, action) {
+    decide(event, number) {
         const card = this.currentCard();
 
         if (!card) {
@@ -86,7 +92,7 @@ export default class extends Controller {
             return;
         }
 
-        const button = card.querySelector(`[data-picture-review-action="${action}"]`);
+        const button = card.querySelector(`[data-picture-review-number="${number}"]`);
 
         if (!button || button.disabled) {
             return;

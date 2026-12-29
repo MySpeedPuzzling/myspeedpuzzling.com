@@ -19,7 +19,7 @@
 
             {% if favorite_players is empty %}
                 {{ include('_nothing_here.html.twig', {
-                    rows: 'people',
+                    icon: 'fav',
                     title: 'nothing_here.favorites.title'|trans,
                     text: 'nothing_here.favorites.text'|trans,
                     button: {url: path('players'), label: 'favorite_puzzlers.favorites.find_puzzlers'|trans, icon: 'search'},
@@ -38,7 +38,7 @@
             {{ include('_part_head.html.twig', {title: title, id: 'fp-followers-title'}, with_context = false) }}
 
             {% if followers.total == 0 %}
-                {{ include('_nothing_here.html.twig', {rows: 'people', title: 'nothing_here.followers'|trans}, with_context = false) }}
+                {{ include('_nothing_here.html.twig', {icon: 'team', title: 'nothing_here.followers'|trans}, with_context = false) }}
             {% else %}
                 <ul class="fp-list">
                     {% for follower in followers.players %}

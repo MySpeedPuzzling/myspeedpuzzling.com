@@ -99,7 +99,7 @@ final class LeaguePuzzlePlanPagesTest extends WebTestCase
         self::assertCount(2, $crawler->filter('[data-league-plan-print="cards"]'), '8 cards to a page.');
         self::assertCount(2, $crawler->filter('[data-league-plan-print="cards"].paper-letter'));
         // The night starts at midnight UTC: the evening before at the venue
-        self::assertSame('Mon, 19 Oct', $crawler->filter('[data-league-plan-card-when]')->first()->text());
+        self::assertSame('Mon 19 Oct', $crawler->filter('[data-league-plan-card-when]')->first()->text());
         // One place: no place on the cards; on a phone each group of choices is a row of buttons
         self::assertCount(3, $crawler->filter('[data-league-plan-card-choices] .choice-group'));
         $nightLetters = array_chunk($crawler->filter('[data-league-plan-card] .letter')->each(static fn (Crawler $letter): string => $letter->text()), 3);
@@ -117,7 +117,7 @@ final class LeaguePuzzlePlanPagesTest extends WebTestCase
             ['place' => 'Harbour Hall', 'week' => $season->weeks[1]],
         );
         $placed = $this->browser->request('GET', $this->url($season) . '/print?part=cards&all=1')->filter('[data-league-plan-card-when]');
-        self::assertSame('Mon, 19 Oct · Harbour Hall', $placed->first()->text());
+        self::assertSame('Mon 19 Oct · Harbour Hall', $placed->first()->text());
         self::assertStringEndsWith(' · Monday', $placed->last()->text());
     }
 

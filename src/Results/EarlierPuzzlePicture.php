@@ -14,6 +14,8 @@ readonly final class EarlierPuzzlePicture
     public function __construct(
         public string $decisionId,
         public StoredPicture $stored,
+        // A box picture's uploader, when the line kept one
+        public null|string $addedById = null,
     ) {
     }
 }

@@ -449,6 +449,17 @@
                         {% if form.selectedImagePuzzleId is defined %}
                             {{ form_errors(form.selectedImagePuzzleId) }}
                         {% endif %}
+                        {% if form.keptAsBoxPuzzleId is defined %}
+                            {{ include('admin/_merge_box_picture.html.twig', {
+                                form: form,
+                                puzzles: puzzles,
+                                images: merged_data.images,
+                                box_pictures: box_pictures,
+                                kept_photo: (kept_photos|default({})).puzzlePhoto ?? null,
+                            }, with_context = false) }}
+                        {% elseif picture_hidden|default(false) %}
+                            <p class="small text-muted mb-0 mt-3" data-role="box-picture-hidden">A box picture can be added once this puzzle is shown to everybody.</p>
+                        {% endif %}
                     </div>
 
                     {# Kept in the puzzle's history next to the merge #}

@@ -179,6 +179,13 @@ return App::config([
                 'limit' => 10,
                 'interval' => '1 hour',
             ],
+            // New addresses on Change email, per account: each one gets an e-mail, and an account that signs in with
+            // Google, Apple… only is asked for no password that would slow it down
+            'account_email_change' => [
+                'policy' => 'sliding_window',
+                'limit' => 5,
+                'interval' => '1 hour',
+            ],
             // "Email me a sign-in link" is an unauthenticated endpoint that sends mail
             // to an address the caller picks - it must never become a mail cannon.
             // Per address: enough for "it did not arrive, send another", no more.

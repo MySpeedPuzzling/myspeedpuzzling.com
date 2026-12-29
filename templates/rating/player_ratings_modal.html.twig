@@ -16,7 +16,7 @@
         {% endif %}
 
         {% if ratings is empty %}
-            {{ include('_nothing_here.html.twig', {rows: 'people', short: true, title: 'rating.no_ratings'|trans, test_id: 'no-ratings'}, with_context = false) }}
+            {{ include('_nothing_here.html.twig', {icon: 'offer', small: true, title: 'rating.no_ratings'|trans, test_id: 'no-ratings'}, with_context = false) }}
         {% else %}
             <div style="max-height: 400px; overflow-y: auto;">
                 {% for rating in ratings %}

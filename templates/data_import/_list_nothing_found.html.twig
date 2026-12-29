@@ -6,7 +6,7 @@
 {% set address = {importId: import_id} %}
 {% set last = ['makes', 'sheet'] %}
 {{ include('_nothing_found.html.twig', {
-    rows: 'puzzles',
+    icon: 'puzzle',
     fits: 'puzzles',
     filters: filters|filter((value, name) => name in last)|length,
     query: filters.q|default(null),

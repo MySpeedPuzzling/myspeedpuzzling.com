@@ -17,7 +17,7 @@
 
         {% if requests is empty %}
             {{ include('_nothing_here.html.twig', {
-                rows: 'puzzles',
+                icon: tab == 'received' ? 'lent' : 'borrowed',
                 title: ('nothing_here.borrow_' ~ (tab == 'received' ? 'received' : 'asked'))|trans,
                 button: tab == 'asked' ? {url: path('wish_list_detail', {playerId: logged_user.profile.playerId}), label: 'borrow_request.list.go_to_wishlist'|trans, icon: 'wish'} : null,
             }, with_context = false) }}

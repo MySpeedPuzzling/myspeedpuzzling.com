@@ -763,6 +763,7 @@ sending:
     "your_puzzle_passed": "あなたのパズルが%from%から%to%に渡されました"
   "puzzle_report":
     "change_approved": "提案された変更が承認されました"
+    "change_picture_is_box": "提案が承認されました。あなたの画像が箱の画像になりました"
     "change_rejected": "提案された変更が却下されました"
     "change_already_applied": "提案をクローズしました。このパズルにはすでにその情報があります。ありがとうございます！"
     "change_lost_to_another": "今回は別の提案が採用されました。ありがとうございます！"
@@ -1741,6 +1742,7 @@ competition_referees:
   "change_email_button": "メールアドレスを変更"
   "change_email_saved": "メールアドレスを変更しました。新しい受信トレイで確認リンクをご確認ください。"
   "change_email_taken": "このメールアドレスはすでに別のアカウントで使用されています。"
+  "change_email_too_many": "アドレスの変更が続いています。1時間後にもう一度お試しください。"
   "change_email_failed": "メールアドレスを変更できませんでした。しばらくしてからもう一度お試しください。"
   "danger_zone":
     "sent": "%email% に確認リンクをお送りしました。有効期限は1時間です。受信トレイ（と迷惑メールフォルダ）をご確認ください。"
@@ -4423,6 +4425,8 @@ badges:
     "proposal_image_outdated": "この提案の元になったパズルの画像はその後変更されたため、提案された画像はもう適用できません。現在の画像のままにするか、提案を却下してください。"
     "original_not_archived": "現在の画像をアーカイブにコピーできなかったため、何も承認されていません。しばらくしてからもう一度お試しください。"
     "no_picture_proposed": "このリクエストは画像を提案していません。リクエストのページで確認してください。"
+    "approved_old_is_box": "承認しました。これまでのメイン画像が箱の画像になりました。"
+    "box_picture_changed_meanwhile": "箱の画像がその間に変わったため、何も決定されていません。カードをもう一度確認してください。現在の画像が表示されています。"
     "also_proposes_other_changes": "このリクエストは画像以外の変更も提案しています。変更が失われないよう、リクエストのページで判断してください。"
   "puzzle_history":
     "restored": "画像を元に戻しました（新しいファイル名）。置き換えられた画像は履歴に残ります。"
@@ -4431,6 +4435,8 @@ badges:
     "restore_already_current": "パズルはすでにこの画像です。"
     "restore_picture_hidden": "パズルの画像は現在非公開です。公開後に元に戻してください。"
     "used_as_box_picture": "この画像がパズルの箱の画像になりました。"
+    "both_pictures_back": "両方の画像が元に戻りました。置き換えられた画像は履歴に残ります。"
+    "restore_changed_since": "パズルの画像がすでに別のものに変わっているため、何も元に戻していません。1枚ずつ元に戻してください。"
   "puzzle_merge_request":
     "approved": "統合リクエストが承認されました。パズルが統合されました。"
     "rejected": "統合リクエストが却下されました。"
@@ -8068,6 +8074,8 @@ account_activity:
         oauth_login: "接続済みアカウントでのサインイン"
         oauth_identity_linked: "サインイン方法の接続"
         oauth_identity_unlinked: "サインイン方法の接続解除"
+        email_change_requested: "メールアドレスの変更"
+        email_change_undone: "以前のメールアドレスの復元"
         account_deletion_requested: "アカウント削除のリクエスト"
         sign_in_code_used: "メールで届いたコードでサインイン"
         sign_in_code_failed: "誤ったサインインコードの入力"
@@ -13569,6 +13577,30 @@ email_undeliverable:
         temporary: "%provider%がまだメールを受け付けていません。少し時間をおくと届くことがよくあります。"
     server_said: "サーバーの応答: %answer%"
     change_address: "メールアドレスを変更する"
+undo_email_change:
+    title: "元のアドレスに戻しますか？"
+    text: "アカウントのアドレスが%old%から%new%に変更されました（%date%）。"
+    note: "すべての端末と連携アプリがサインアウトされ、元のアドレスで入り直せます。変更の前後に追加されたサインイン方法と連携アプリは削除されます。"
+    button: "元のアドレスに戻す"
+    keep: "自分で変更しました。新しいアドレスのままにする"
+    done_password: "アドレスを%email%に戻し、すべての端末をサインアウトしました。新しいパスワードを設定してください。"
+    done_sign_in: "アドレスを%email%に戻し、すべての端末をサインアウトしました。これまでと同じ方法でサインインしてください。"
+    help: "第三者にアドレスを変更された場合は、お問い合わせください。お手伝いします。"
+    write: "お問い合わせ"
+    dead_link:
+        expired:
+            title: "このリンクは期限切れです"
+            text: "リンクの有効期限は、アドレスの変更から7日間でした。"
+        invalid:
+            title: "このリンクは無効です"
+            text: "すでに使用されたか、リンクの一部が欠けている可能性があります。"
+        taken:
+            title: "このアドレスには戻せません"
+            text: "現在、別のアカウントで使用されています。"
+        failed:
+            title: "アドレスを元に戻せませんでした"
+            text: "こちら側で問題が発生しました。何も変更されていません。"
+
 email_confirmation:
     title: "メールアドレスを確認してください"
     sent_to: "6桁のコードを次のアドレスに送信しました"

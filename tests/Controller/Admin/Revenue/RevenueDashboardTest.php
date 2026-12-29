@@ -92,7 +92,7 @@ final class RevenueDashboardTest extends WebTestCase
         self::assertSame(4, self::number($database->fetchOne('SELECT COUNT(*) FROM revenue_payment')), 'idempotent by the external id');
         self::assertSame('25.000000', $database->fetchOne("SELECT czk_per_unit::text FROM exchange_rate WHERE currency = 'EUR'"));
 
-        $database->executeStatement("UPDATE player SET registered_from = 'web_ios' WHERE id = :id", ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
+        $database->executeStatement("UPDATE player SET registered_from = 'web_ios', registered_at = '2025-06-20 10:00:00' WHERE id = :id", ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
 
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
         $crawler = $this->browser->request('GET', '/admin/revenue?period=this_month');
@@ -125,6 +125,11 @@ final class RevenueDashboardTest extends WebTestCase
         self::assertSame(['New subscriptions 3', 'Payments 2'], $crawler->filter('[data-testid="revenue-lists"] [role="tab"]')->each(static fn (Crawler $tab): string => self::text($tab->text())));
         self::assertCount(1, $crawler->filter('[data-testid="revenue-payments"] li[data-payment-kind="refund"]'));
         self::assertCount(3, $crawler->filter('[data-testid="revenue-payments"] [data-registered-from="web_ios"]'), 'where the payer signed up');
+
+        foreach (['revenue-payments', 'revenue-subscriptions'] as $list) {
+            self::assertSame(array_fill(0, 3, 'joined June 2025 · web on iPhone'), $crawler->filter("[data-testid=\"{$list}\"] [data-registered]")->each(static fn (Crawler $joined): string => self::text($joined->text())), 'and when');
+        }
+
         self::assertCount(1, $crawler->filter('[data-testid="revenue-nav"] .active'));
 
         $crawler = $this->browser->request('GET', '/admin/revenue?period=yesterday&month=2026-09');

@@ -17,7 +17,7 @@
             {{ include('_status_line.html.twig', {icon: 'comment', text: 'nothing_here.no_more'|trans, testid: 'no-more'}, with_context = false) }}
         {% elseif comments is empty %}
             {{ include('_nothing_here.html.twig', {
-                rows: 'people',
+                icon: 'comment',
                 title: 'nothing_here.comments.title'|trans,
                 text: 'nothing_here.comments.text'|trans,
                 button: {url: path('recent_activity'), label: 'nothing_here.comments.button'|trans},

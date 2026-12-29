@@ -40,7 +40,7 @@
 
         {% if choices is empty %}
             {{ include('_nothing_here.html.twig', {
-                rows: 'offers',
+                icon: 'offer',
                 title: 'marketplace_events.picker.no_listings'|trans,
                 button: {url: path('sell_swap_list_detail', {playerId: logged_user.profile.playerId}), label: 'sell_swap_list.title'|trans, icon: 'offer'},
                 test_id: 'event-offers-picker-empty',

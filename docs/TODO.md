@@ -4334,6 +4334,8 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 
 ## Long lists (`docs/features/collections/bulk-actions.md`, `docs/design-system/action-lists.md` "In a long list", 2026-12-29)
 - [ ] Then somebody else's collection, solved, unsolved, the wishlist
+- [ ] A big collection with VoiceOver on a real iPhone (a simulator has none): "Show all", then row by row past the rows that were in
+      the page, down and up. What a screen reader finds was checked: every row in its order, none left out
 - [ ] "Print the list" of a collection: "Lent to …" at the end of a puzzle's grey line (tells why a box is not on the shelf; the page does
       not ask for loans today, so it costs new statements), and the chosen filters in words under the name (only the browser knows them)
 - [ ] Shelf labels page (`collections/labels.html.twig`): its "Print" is still square and red. Our round coral button as on "Print the

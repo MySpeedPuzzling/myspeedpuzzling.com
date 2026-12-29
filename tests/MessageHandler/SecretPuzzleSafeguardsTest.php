@@ -25,13 +25,16 @@ use SpeedPuzzling\Web\Exceptions\RoundPuzzleCannotHideEverywhere;
 use SpeedPuzzling\Web\Message\AddPuzzleToCompetitionRound;
 use SpeedPuzzling\Web\Message\ChangeRoundPuzzleReveal;
 use SpeedPuzzling\Web\Message\DeleteCompetitionRound;
+use SpeedPuzzling\Web\Message\DeleteObsoletePuzzleImage;
 use SpeedPuzzling\Web\Message\EditCompetitionRound;
 use SpeedPuzzling\Web\Message\EditPuzzle;
 use SpeedPuzzling\Web\Message\KeepRoundPuzzleHiddenEverywhere;
 use SpeedPuzzling\Web\Message\RemovePuzzleFromCompetitionRound;
 use SpeedPuzzling\Web\Message\RevealRoundPuzzleNow;
 use SpeedPuzzling\Web\Message\SetCompetitionRoundPuzzles;
+use SpeedPuzzling\Web\MessageHandler\DeleteObsoletePuzzleImageHandler;
 use SpeedPuzzling\Web\Query\GetPuzzleRecord;
+use SpeedPuzzling\Web\Query\GetStoredFileReferences;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -39,8 +42,10 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\ReadsRoundAutomaticReveal;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Value\MergeDecisionSource;
 use SpeedPuzzling\Web\Value\PuzzleHideMode;
 use SpeedPuzzling\Web\Value\PuzzleImageChoice;
+use SpeedPuzzling\Web\Value\PuzzleModerationAction;
 use SpeedPuzzling\Web\Value\PuzzleRecordValues;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -540,6 +545,33 @@ final class SecretPuzzleSafeguardsTest extends KernelTestCase
         $image = $this->puzzle($puzzleId)->image;
         self::assertNotNull($image);
         self::assertMatchesRegularExpression('/^[0-9a-f]{32}\.jpg$/', $image);
+        self::assertTrue($filesystem->fileExists($image));
+
+        // The decision log and a merge still name the old picture: a general clean-up would keep it for the history,
+        // but a secret puzzle's picture must not stay reachable under a name anybody can guess
+        $connection = $this->entityManager->getConnection();
+        $connection->insert('puzzle_moderation_decision', [
+            'id' => Uuid::uuid7()->toString(),
+            'action' => PuzzleModerationAction::PuzzleEdited->value,
+            'decided_at' => TestClock::now()->format('Y-m-d H:i:s'),
+            'source' => MergeDecisionSource::AdminUi->value,
+            'puzzle_id' => $puzzleId,
+            'details' => json_encode(['before' => ['image' => $guessable], 'after' => ['image' => $guessable]], JSON_THROW_ON_ERROR),
+        ]);
+        $connection->insert('puzzle_merge_audit', [
+            'id' => Uuid::uuid7()->toString(),
+            'merge_request_id' => Uuid::uuid7()->toString(),
+            'survivor_puzzle_id' => $puzzleId,
+            'performed_at' => TestClock::now()->format('Y-m-d H:i:s'),
+            'decision_source' => MergeDecisionSource::AdminUi->value,
+            'snapshot_before' => json_encode(['survivorPuzzle' => ['image' => $guessable], 'mergedPuzzles' => [['image' => $guessable]]], JSON_THROW_ON_ERROR),
+            'snapshot_after' => json_encode(['survivorPuzzle' => ['image' => $guessable]], JSON_THROW_ON_ERROR),
+        ]);
+        self::assertSame([$guessable => true], self::getContainer()->get(GetStoredFileReferences::class)->neededByHistoryAmong([$guessable]));
+
+        self::getContainer()->get(DeleteObsoletePuzzleImageHandler::class)(new DeleteObsoletePuzzleImage($puzzleId, $guessable));
+
+        self::assertFalse($filesystem->fileExists($guessable), 'The guessable picture of a secret puzzle goes, whatever the logs name');
         self::assertTrue($filesystem->fileExists($image));
     }
 

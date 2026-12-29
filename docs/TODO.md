@@ -3822,10 +3822,14 @@ raw scan on the box in `/root/bucket-scan.csv` + `/root/db-image-refs.tsv`.
 - [x] Deleted the cards still in the bucket (2026-10-18): 490k `players/<id>/results/<id>.png` ≈ 420 GB, with the
       ~23k of them that still carried EXIF/GPS; nothing referenced them (checked every DB image column). rclone on
       lily, log in `/root/prune-bucket-result-images.log`; a second pass found nothing left
-- [ ] Handlers never delete the previous object when a puzzle image / finished photo / logo is replaced or the time is
-      deleted - 6,862 orphans ≈ 16 GB today (`3-orphaned-objects-not-referenced.csv`); delete the old key in the handler
-- [ ] One-off: delete the existing orphans after a spot check (avatars: `myspeedpuzzling:storage:delete-orphaned-avatars`,
-      #213 - see [`features/account-deletion.md`](features/account-deletion.md); a deleted account's files now go automatically)
+- [ ] Handlers never delete the previous object when a finished photo / logo is replaced or the time is deleted - delete
+      the old key in the handler. **Not for puzzle pictures: a replaced one is kept on purpose** ("Restore this picture",
+      taking a merge back, a box picture later - `docs/features/puzzle-approvals.md` "Restoring a picture")
+- [ ] One-off: delete the existing orphans after a spot check - 6,862 ≈ 16 GB in the audit, a list made before the rule
+      below, so **never delete from it as it is**. A new list leaves out every puzzle picture (the files at the top of the
+      bucket), the archive `originals/` and whatever the decision log or the merge records name
+      (`GetStoredFileReferences::neededByHistoryAmong()`). Avatars: `myspeedpuzzling:storage:delete-orphaned-avatars`,
+      #213 - see [`features/account-deletion.md`](features/account-deletion.md); a deleted account's files now go automatically
 - [ ] Optional: downscale the 84 pre-`ImageOptimizer` originals above 30 MP to 2,000 px like today's uploads
       (`2-oversized-originals-over-30mp.csv`); not needed for serving since the limit covers them
 - [x] A large imgproxy preset - shipped 2026-09-30: `puzzle_large=rs:fit:1200:1200/f:jpg` (lily.srv

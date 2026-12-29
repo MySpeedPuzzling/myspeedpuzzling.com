@@ -13,6 +13,9 @@ use SpeedPuzzling\Web\Query\GetStoredFileReferences;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
+ * Asks only what a row shows now, on purpose never what the history names (neededByHistoryAmong()): a moderator's edit or
+ * a merge written down before the puzzle became secret must not keep its picture reachable under the guessable name.
+ *
  * A storage problem never fails this handler: the rename is committed already, a stray object is only logged.
  */
 #[AsMessageHandler]

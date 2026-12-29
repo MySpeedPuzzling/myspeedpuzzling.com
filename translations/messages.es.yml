@@ -1496,13 +1496,11 @@ competition_referees:
   "title": "Comunidad"
 "players":
   "scope":
-    "label": "Mostrar puzzleros de"
     "world": "Todo el mundo"
     "another": "Otro país…"
     "show": "Mostrar"
     "no_country": "Ningún país coincide"
     "sheet_title": "Ver cifras de"
-    "more": "Más"
     "top": "Más puzzleros"
     "all_countries": "Todos los países"
   "search":

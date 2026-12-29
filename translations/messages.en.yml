@@ -1998,13 +1998,11 @@ puzzlers:
 players:
     # docs/features/players-page/README.md - one sub-block per section
     scope:
-        label: "Show puzzlers from"
         world: "World"
         another: "Another country…"
         show: "Show"
         no_country: "No country matches"
         sheet_title: "Show numbers for"
-        more: "More"
         top: "Most puzzlers"
         all_countries: "All countries"
 

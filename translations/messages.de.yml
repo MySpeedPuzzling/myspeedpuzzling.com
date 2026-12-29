@@ -1494,13 +1494,11 @@ competition_referees:
   "title": "Community"
 "players":
   "scope":
-    "label": "Puzzler anzeigen aus"
     "world": "Welt"
     "another": "Anderes Land…"
     "show": "Anzeigen"
     "no_country": "Kein passendes Land"
     "sheet_title": "Zahlen für"
-    "more": "Mehr"
     "top": "Die meisten Puzzler"
     "all_countries": "Alle Länder"
   "search":

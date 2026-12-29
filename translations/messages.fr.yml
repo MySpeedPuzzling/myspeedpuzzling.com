@@ -1541,13 +1541,11 @@ competition_referees:
   "title": "Communauté"
 "players":
   "scope":
-    "label": "Afficher les puzzleurs de"
     "world": "Monde"
     "another": "Un autre pays…"
     "show": "Afficher"
     "no_country": "Aucun pays ne correspond"
     "sheet_title": "Chiffres pour"
-    "more": "Plus"
     "top": "Le plus de puzzleurs"
     "all_countries": "Tous les pays"
   "search":

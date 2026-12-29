@@ -38,8 +38,9 @@ export const isStill = (win = window) => win.matchMedia('(prefers-reduced-motion
  *
  * @param {Array<[number, number]>} way where the finger was and when: [px, ms] of every move
  * @param {number} lifted ms
+ * @param {number} at where it lifted, px. Its way back up is told by the moves alone: Android tells a fast one some pixels ahead
  */
-export function isFlick(way, lifted) {
+export function isFlick(way, lifted, at = way[way.length - 1]?.[0]) {
     const last = way.length - 1;
 
     if (last < 1 || way[last][0] < way[last - 1][0]) {
@@ -48,7 +49,7 @@ export function isFlick(way, lifted) {
 
     // The last step always: a page that hangs hears of the finger too seldom
     return way.slice(0, last).some(([y, time], step) => (step === last - 1 || time >= lifted - FLICK_MS)
-        && lifted > time && (way[last][0] - y) / (lifted - time) > FLICK_VELOCITY);
+        && lifted > time && (at - y) / (lifted - time) > FLICK_VELOCITY);
 }
 
 /** Whether the finger that starts here belongs to something inside the sheet */
@@ -200,7 +201,7 @@ export class SheetPull {
             return { y, flicked: isFlick(way, timeStamp) };
         }
 
-        return { y: Math.max(0, at - startY), flicked: isFlick([...way.slice(0, -1), [at, timeStamp]], timeStamp) };
+        return { y: Math.max(0, at - startY), flicked: isFlick(way, timeStamp, at) };
     }
 
     reset = () => {

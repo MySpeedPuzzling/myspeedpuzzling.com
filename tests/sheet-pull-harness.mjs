@@ -199,6 +199,8 @@ const scenarios = {
             'slowly, lifted 96 px down': [SLOW(80), { liftsAt: 104, rests: 400 }],
             'a flick told ahead of the finger (Android, recorded)': [[[0, 27, 13], [0, 54, 17], [0, 77, 18], [0, 101, 16]], { liftsAt: 99, rests: 25 }],
             'the same, 9 px ahead': [[[0, 14, 9], [0, 36, 11], [0, 61, 16], [0, 83, 15], [0, 108, 18]], { liftsAt: 99, rests: 21 }],
+            'the page heard it going back up': [[[0, 60, 30], [0, 90, 16], [0, 80, 16]], { liftsAt: 78, rests: 10 }],
+            'the same, lifted lower again': [[[0, 60, 30], [0, 90, 16], [0, 80, 16]], { liftsAt: 95, rests: 10 }],
             'down fast, lifted on its way back up': [FLICK(60), { liftsAt: 40, rests: 60 }],
             '100 px, lifted at 90': [SLOW(100), { liftsAt: 98, rests: 100 }],
             'a page that hangs, lifted 1 px further': [[[0, 100, 150]], { liftsAt: 101, rests: 5 }],

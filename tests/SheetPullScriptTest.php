@@ -81,6 +81,8 @@ final class SheetPullScriptTest extends TestCase
             'slowly, lifted 96 px down' => ['translateY(80px)', false],
             'a flick told ahead of the finger (Android, recorded)' => ['translateY(93px)', true],
             'the same, 9 px ahead' => ['translateY(100px)', true],
+            'the page heard it going back up' => ['translateY(72px)', false],
+            'the same, lifted lower again' => ['translateY(72px)', false],
             'down fast, lifted on its way back up' => ['translateY(60px)', false],
             '100 px, lifted at 90' => ['translateY(100px)', false],
             'a page that hangs, lifted 1 px further' => ['translateY(92px)', true],

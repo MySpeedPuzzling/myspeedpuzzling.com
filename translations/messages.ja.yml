@@ -1741,6 +1741,7 @@ competition_referees:
   "change_email_button": "メールアドレスを変更"
   "change_email_saved": "メールアドレスを変更しました。新しい受信トレイで確認リンクをご確認ください。"
   "change_email_taken": "このメールアドレスはすでに別のアカウントで使用されています。"
+  "change_email_too_many": "アドレスの変更が続いています。1時間後にもう一度お試しください。"
   "change_email_failed": "メールアドレスを変更できませんでした。しばらくしてからもう一度お試しください。"
   "danger_zone":
     "sent": "%email% に確認リンクをお送りしました。有効期限は1時間です。受信トレイ（と迷惑メールフォルダ）をご確認ください。"
@@ -8064,6 +8065,8 @@ account_activity:
         oauth_login: "接続済みアカウントでのサインイン"
         oauth_identity_linked: "サインイン方法の接続"
         oauth_identity_unlinked: "サインイン方法の接続解除"
+        email_change_requested: "メールアドレスの変更"
+        email_change_undone: "以前のメールアドレスの復元"
         account_deletion_requested: "アカウント削除のリクエスト"
         sign_in_code_used: "メールで届いたコードでサインイン"
         sign_in_code_failed: "誤ったサインインコードの入力"
@@ -13565,6 +13568,30 @@ email_undeliverable:
         temporary: "%provider%がまだメールを受け付けていません。少し時間をおくと届くことがよくあります。"
     server_said: "サーバーの応答: %answer%"
     change_address: "メールアドレスを変更する"
+undo_email_change:
+    title: "元のアドレスに戻しますか？"
+    text: "アカウントのアドレスが%old%から%new%に変更されました（%date%）。"
+    note: "すべての端末がサインアウトされ、元のアドレスで入り直せます。変更の前後に追加されたサインイン方法と連携アプリは削除されます。"
+    button: "元のアドレスに戻す"
+    keep: "自分で変更しました。新しいアドレスのままにする"
+    done_password: "アドレスを%email%に戻し、すべての端末をサインアウトしました。新しいパスワードを設定してください。"
+    done_sign_in: "アドレスを%email%に戻し、すべての端末をサインアウトしました。これまでと同じ方法でサインインしてください。"
+    help: "第三者にアドレスを変更された場合は、お問い合わせください。お手伝いします。"
+    write: "お問い合わせ"
+    dead_link:
+        expired:
+            title: "このリンクは期限切れです"
+            text: "リンクの有効期限は、アドレスの変更から7日間でした。"
+        invalid:
+            title: "このリンクは無効です"
+            text: "すでに使用されたか、リンクの一部が欠けている可能性があります。"
+        taken:
+            title: "このアドレスには戻せません"
+            text: "現在、別のアカウントで使用されています。"
+        failed:
+            title: "アドレスを元に戻せませんでした"
+            text: "こちら側で問題が発生しました。何も変更されていません。"
+
 email_confirmation:
     title: "メールアドレスを確認してください"
     sent_to: "6桁のコードを次のアドレスに送信しました"

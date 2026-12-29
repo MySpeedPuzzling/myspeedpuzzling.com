@@ -1,0 +1,52 @@
+{% trans_default_domain 'emails' %}
+{# To the address an account had: it was replaced (key email_changed, with a link that puts it back), or put back by that
+   link (email_changed_back, no link) - docs/features/auth-hardening/email-change-notice.md #}
+{% apply inky_to_html|inline_css(source('@styles/foundation-emails.css'))|email_document %}
+    <wrapper>
+        <container>
+            {{ include('emails/_header.html.twig', {preheader: (key ~ '.preheader')|trans}) }}
+
+            <row>
+                <columns>
+                    <spacer size-sm="24"></spacer>
+                    <h3>{{ (key ~ '.title')|trans }}</h3>
+                    <spacer size-sm="8"></spacer>
+                </columns>
+            </row>
+
+            <row>
+                <columns>
+                    {# The mail's text is hyphenated by itself: a "-" in the middle of an address would be a wrong address #}
+                    {{ (key ~ '.content')|trans({
+                        '%old%': '<span style="-webkit-hyphens: none; hyphens: none;">' ~ previousEmail|e ~ '</span>',
+                        '%new%': '<span style="-webkit-hyphens: none; hyphens: none;">' ~ newEmail|e ~ '</span>',
+                        '%changedAt%': changedAt|e,
+                    })|raw }}
+                </columns>
+            </row>
+
+            <row>
+                <columns>
+                    <p><strong>{{ 'email_changed.not_you_title'|trans }}</strong></p>
+                    {{ (key ~ '.not_you')|trans({
+                        '%until%': undoableUntil|e,
+                        '%contactUrl%': contactUrl|e('html_attr'),
+                    })|raw }}
+                </columns>
+            </row>
+
+            {% if undoUrl is not null %}
+                <row>
+                    <columns>
+                        <center>
+                            <button href="{{ undoUrl }}">{{ 'email_changed.button'|trans }}</button>
+                        </center>
+                        <spacer size-sm="8"></spacer>
+                    </columns>
+                </row>
+            {% endif %}
+
+            {{ include('emails/_footer.html.twig') }}
+        </container>
+    </wrapper>
+{% endapply %}

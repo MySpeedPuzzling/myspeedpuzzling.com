@@ -1395,6 +1395,7 @@ competition_referees:
   "change_email_button": "Změnit e-mailovou adresu"
   "change_email_saved": "Tvoje e-mailová adresa je změněná. V nové schránce najdeš potvrzovací odkaz."
   "change_email_taken": "Tato e-mailová adresa už patří jinému účtu."
+  "change_email_too_many": "Adresa se teď měnila už několikrát. Zkus to prosím za hodinu."
   "change_email_failed": "E-mailovou adresu se nepodařilo změnit. Zkus to prosím za chvíli znovu."
   "danger_zone":
     "sent": "Potvrzovací odkaz jsme poslali na %email%. Platí jednu hodinu — podívej se do schránky (i do spamu)."
@@ -8154,6 +8155,8 @@ account_activity:
         oauth_login: "Přihlášení přes propojený účet"
         oauth_identity_linked: "Propojení způsobu přihlášení"
         oauth_identity_unlinked: "Odpojení způsobu přihlášení"
+        email_change_requested: "Změna e-mailové adresy"
+        email_change_undone: "Vrácení původní e-mailové adresy"
         account_deletion_requested: "Žádost o smazání účtu"
         sign_in_code_used: "Přihlášení kódem z e-mailu"
         sign_in_code_failed: "Zadán špatný přihlašovací kód"
@@ -13573,6 +13576,30 @@ email_undeliverable:
         temporary: "%provider% náš e-mail zatím nepřijal. Často to vyjde o něco později."
     server_said: "Odpověď serveru: %answer%"
     change_address: "Změnit e-mailovou adresu"
+undo_email_change:
+    title: "Vrátit původní adresu?"
+    text: "E-mailová adresa tvého účtu se změnila z %old% na %new% (%date%)."
+    note: "Všechna zařízení pak odhlásíme a do účtu se dostaneš znovu přes původní adresu. Způsoby přihlášení a propojené aplikace přidané kolem té změny odebereme."
+    button: "Vrátit moji adresu"
+    keep: "Změna je ode mě, nechat novou adresu"
+    done_password: "Tvoje adresa je zase %email% a všechna zařízení jsou odhlášená. Teď si zvol nové heslo."
+    done_sign_in: "Tvoje adresa je zase %email% a všechna zařízení jsou odhlášená. Přihlas se stejně jako dřív."
+    help: "Změnil ti adresu někdo jiný? Napiš nám a pomůžeme ti."
+    write: "Napsat nám"
+    dead_link:
+        expired:
+            title: "Na tento odkaz už je pozdě"
+            text: "Fungoval 7 dní od změny adresy."
+        invalid:
+            title: "Tento odkaz nefunguje"
+            text: "Možná už byl použit, nebo kus odkazu chybí."
+        taken:
+            title: "Tuto adresu nejde vrátit"
+            text: "Teď ji používá jiný účet."
+        failed:
+            title: "Adresu se nepodařilo vrátit"
+            text: "Něco se pokazilo na naší straně. Nic se nezměnilo."
+
 email_confirmation:
     title: "Potvrď svůj e-mail"
     sent_to: "Šestimístný kód jsme poslali na"

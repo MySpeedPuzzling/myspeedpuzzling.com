@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use DateTimeImmutable;
-use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
@@ -328,15 +327,14 @@ LEFT JOIN LATERAL (
     ORDER BY {$revealAt} DESC NULLS FIRST
     LIMIT 1
 ) reveal_round ON true
-WHERE p.id IN (:puzzleIds)
+WHERE p.id = ANY(CAST(:puzzleIds AS uuid[]))
     AND {$secret}
     AND {$nameHidden}
 SQL,
             [
-                'puzzleIds' => $puzzleIds,
+                'puzzleIds' => '{' . implode(',', $puzzleIds) . '}',
                 'now' => $this->clock->now()->format('Y-m-d H:i:s'),
             ],
-            ['puzzleIds' => ArrayParameterType::STRING],
         );
 
         $byId = [];

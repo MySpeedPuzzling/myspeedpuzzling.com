@@ -8,6 +8,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Doctrine\AmongUuidsFunction;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\WishListItem;
@@ -95,6 +96,29 @@ readonly final class WishListItemRepository
                 'puzzle' => $puzzleId,
                 'removeOnCollectionAdd' => true,
             ]);
+    }
+
+    /**
+     * findByPlayerIdAndPuzzleIdWithRemoveFlag() for all puzzles of one save, in one statement.
+     *
+     * @param list<string> $puzzleIds
+     * @return list<WishListItem>
+     */
+    public function findByPlayerIdAndPuzzleIdsWithRemoveFlag(string $playerId, array $puzzleIds): array
+    {
+        /** @var list<WishListItem> $items */
+        $items = $this->entityManager->createQueryBuilder()
+            ->select('item')
+            ->from(WishListItem::class, 'item')
+            ->where('item.player = :player')
+            ->andWhere('item.removeOnCollectionAdd = true')
+            ->andWhere('AMONG_UUIDS(IDENTITY(item.puzzle), :puzzleIds) = true')
+            ->setParameter('player', $playerId)
+            ->setParameter('puzzleIds', AmongUuidsFunction::listOf($puzzleIds))
+            ->getQuery()
+            ->getResult();
+
+        return $items;
     }
 
     public function countByPlayer(string $playerId): int

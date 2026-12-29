@@ -16,7 +16,7 @@ use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Entity\WishListItem;
-use SpeedPuzzling\Web\Events\PuzzleAddedToCollection;
+use SpeedPuzzling\Web\Events\PuzzlesAddedToCollection;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotRevealedYet;
 use SpeedPuzzling\Web\Query\GetImportPuzzleCandidates;
 use SpeedPuzzling\Web\Repository\CollectionItemRepository;
@@ -237,11 +237,11 @@ readonly final class ImportRowAdder
                     $item->changeCopies($copies);
                 }
 
-                // The constructor records PuzzleAddedToCollection; its first reaction removes a wish list item behind
+                // The constructor records PuzzlesAddedToCollection; its first reaction removes a wish list item behind
                 // Undo's back (RemoveFromWishListWhenAddedToCollection) - so the event is taken off and the player's
                 // setting is honoured here, where it is written down (README D18). Anything else stays
                 foreach ($item->popEvents() as $event) {
-                    if ($event instanceof PuzzleAddedToCollection === false) {
+                    if ($event instanceof PuzzlesAddedToCollection === false) {
                         $item->recordThat($event);
                     }
                 }
@@ -249,7 +249,7 @@ readonly final class ImportRowAdder
                 $this->collectionItemRepository->save($item);
                 $collectionItemId = $item->id;
                 // The event's other reaction, as FinishAwaitedWhenAddedToCollection - written down for Undo
-                $arrived = $this->awaitedPuzzles->gotten($playerId, $puzzle->id->toString());
+                $arrived = $this->awaitedPuzzles->gotten($playerId, [$puzzle->id->toString()]);
 
                 if ($arrived !== []) {
                     $made['awaitedItemsGotten'] = $arrived;

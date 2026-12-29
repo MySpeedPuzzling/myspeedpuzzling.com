@@ -12469,6 +12469,8 @@ online_rounds:
         door_list: "Die Tür deines Treffpunkts lässt nur Personen von deiner Liste herein, daher kann niemand über diesen Link teilnehmen."
         door_account: "Die Tür deines Treffpunkts verlangt ein MySpeedPuzzling-Konto: Gäste werden gebeten, sich vor der Teilnahme anzumelden."
         is_off: "Aus"
+        off_text: "Aus. Schalte ihn ein, dann kann jeder mit dem Link teilnehmen."
+        hide_qr: "QR-Code ausblenden"
         is_on: "An"
         enable: "Einschalten"
         disable: "Ausschalten"
@@ -18668,11 +18670,9 @@ event_wizard:
         venue_open_draft: "Sobald die Veranstaltung veröffentlicht ist, können die Leute ab %hours% Stunden vor der ersten Online-Runde einchecken."
         venue_unapproved: "Noch kann niemand einchecken: Ein Administrator muss die Veranstaltung erst genehmigen. Danach können die Leute ab %hours% Stunden vor der ersten Online-Runde einchecken."
         venue_closed: "Das Einchecken ist noch geschlossen, kein Passwort lässt jemanden hinein. Nach dem Öffnen können die Leute ab %hours% Stunden vor der ersten Online-Runde einer veröffentlichten Veranstaltung einchecken."
-        join_link: "Anmeldelink – teile ihn"
         online_test_run: "Mach einen Probelauf"
         online_test_run_note: "Melde dich auf einem Handy über deinen eigenen Link an, starte „in 10 s“, tippe auf „Fertig“. Das wird ein echtes Ergebnis – aufräumen in dieser Reihenfolge: Ergebnisbüro → „Kein Ergebnis“, dann die Stoppuhr zurücksetzen, dann deinen Testeintrag aus der Teilnehmertabelle entfernen."
         online_test_run_note_secret: "Melde dich auf einem Handy über deinen eigenen Link an, drücke „Teststart“ (das Puzzle bleibt geheim), tippe auf „Fertig“. Das wird ein echtes Ergebnis – aufräumen in dieser Reihenfolge: Ergebnisbüro → „Kein Ergebnis“, dann die Stoppuhr zurücksetzen, dann deinen Testeintrag aus der Teilnehmertabelle entfernen."
-        start_timer: "Am Tag selbst: die Runde im Kontrollraum starten"
         continue: "Weiter einrichten"
         continue_text: "Dieser Entwurf ist noch nicht fertig – der Assistent führt dich zum nächsten Schritt."
         link:
@@ -24276,6 +24276,12 @@ event_manage:
         title: "Wartet auf die Freigabe durch einen Administrator"
         text: "Das dauert meist höchstens einen Tag. Bis dahin steht sie nicht in unseren Listen – wer den Link hat, kann sie aber schon öffnen. Du kannst sie weiter vorbereiten."
     rejected_because: "Der Grund: %reason%"
+    online_host:
+        when: "%day%, %time%"
+        also_today: "Heute außerdem:"
+        same_day: "Am selben Tag:"
+        open_control_room: "Kontrollraum öffnen"
+        today_rounds: "Die heutigen Runden"
     overview:
         to_do: "Jetzt zu tun"
         next: "Nächste Runde"

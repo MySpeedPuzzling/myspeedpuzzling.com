@@ -193,7 +193,7 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
 - **Starting the round** = `manage_round_stopwatch` by **"Start timer"** (`online_round_tools()`, join-link.md "As
   built: Start timer where…").
 - **Wizard** (§3.6): the Extras step's "Online timing" row (off by default; Simple timer / Camera;
-  join link on) inside `SaveEventWizardExtras`; "Get ready" rows `JoinLinkItem`, `OnlineTestRunTip`, `StartTimerTip`.
+  join link on) inside `SaveEventWizardExtras`; "Get ready" row `OnlineTestRunTip`. Control room + join link = the Overview's two cards (`OnlineEventHostCards`, organizer-pages.md).
 - **Set-up with a venue** (venue.md §3): wizard = season page = `OnlineRoundSettingsFormData::proposed()` (camera, live video); `VenueAddressItem`
   (passcode only with `ORGANIZATION_EDIT`); waiting count `GetVenueCheckInsWaiting`, live by `online_venue_waiting`, no poll.
 - **A season** (venue-parts.md §10): `series_online_timing`, `OnlineRoundSetUp`, `OnlineRound::copyTo()`. "Duplicate" also copies the event's door and the lounge's

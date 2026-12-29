@@ -11,13 +11,18 @@ import java.util.zip.ZipFile
 class AnswerStaysInPageTest {
     private val ours = File("src/main/assets/${AnswerStaysInPage.ASSET}").readText()
 
-    private val hotwires = ZipFile(checkNotNull(System.getProperty("hotwire.library"))).use { library ->
-        library.getInputStream(library.getEntry("assets/js/turbo.js")).bufferedReader().readText()
+    private val library = File(checkNotNull(System.getProperty("hotwire.library")))
+
+    private val hotwires = ZipFile(library).use { packed ->
+        packed.getInputStream(packed.getEntry("assets/js/turbo.js")).bufferedReader().readText()
     }
 
     /** After an update of Hotwire: read its turbo.js again before this test is changed (what changed in 1.5.0 is in the docs) */
     @Test
     fun hotwiresScriptIsStillTheOneOurLinesFit() {
+        val version = library.name.removePrefix("core-").removeSuffix(".aar")
+        assertTrue("the library read here ($version) is the one built in", File("build.gradle.kts").readText().contains("implementation(\"dev.hotwire:core:$version\")"))
+
         assertEquals("made once", 2, hotwires.split(AnswerStaysInPage.ADAPTER_MADE).size)
         assertTrue("registered after it was made", hotwires.indexOf(AnswerStaysInPage.ADAPTER_MADE) < hotwires.lastIndexOf("setup()"))
 

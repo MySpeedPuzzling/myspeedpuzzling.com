@@ -24567,7 +24567,7 @@ event_manage:
         empty: "Aún sin puzzles"
         would_replace: "Tiene 1 puzzle. Se reemplazaría.|Tiene %count% puzzles. Se reemplazarían."
         will_replace: "Su puzzle se reemplazará.|Sus %count% puzzles se reemplazarán."
-        rearranges: "Ya tiene estos puzzles. Cambiarían su orden, sus etiquetas y «%solved%»."
+        rearranges: "Ya tiene estos puzzles. Su orden, sus etiquetas y «%solved%» pasarían a ser como aquí."
         already: "1 noche más ya tiene exactamente estos puzzles.|%count% noches más ya tienen exactamente estos puzzles."
         replaced: "1 noche ya tiene puzzles. Se reemplazarán, y no se puede deshacer en un solo paso.|%count% noches ya tienen puzzles. Se reemplazarán, y no se puede deshacer en un solo paso."
         submit: "{0}Marca primero una noche|Copiar a 1 noche|Copiar a %count% noches"

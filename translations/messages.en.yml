@@ -24826,7 +24826,7 @@ event_manage:
         empty: "No puzzles yet"
         would_replace: "Has 1 puzzle. It would be replaced.|Has %count% puzzles. They would be replaced."
         will_replace: "Its puzzle will be replaced.|Its %count% puzzles will be replaced."
-        rearranges: "Has these puzzles already. Their order, labels and “%solved%” would change."
+        rearranges: "Has these puzzles already. Their order, labels and “%solved%” would become the same as here."
         already: "1 more night has exactly these puzzles already.|%count% more nights have exactly these puzzles already."
         replaced: "1 night has puzzles already. They will be replaced, and this can't be undone in one step.|%count% nights have puzzles already. They will be replaced, and this can't be undone in one step."
         submit: "{0}Tick a night first|Copy to 1 night|Copy to %count% nights"

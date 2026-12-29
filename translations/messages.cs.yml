@@ -24564,7 +24564,7 @@ event_manage:
         empty: "Zatím bez puzzlí"
         would_replace: "Má %count% puzzle. Nahradilo by se.|Má %count% puzzle. Nahradila by se.|Má %count% puzzlí. Nahradila by se."
         will_replace: "Jeho puzzle se nahradí.|Jeho %count% puzzle se nahradí.|Jeho %count% puzzlí se nahradí."
-        rearranges: "Tato puzzle už má. Změnilo by se jejich pořadí, štítky a nastavení „%solved%“."
+        rearranges: "Tato puzzle už má. Pořadí, štítky a nastavení „%solved%“ by měl stejné jako tady."
         already: "Ještě %count% večer už má přesně tato puzzle.|Ještě %count% večery už mají přesně tato puzzle.|Ještě %count% večerů už má přesně tato puzzle."
         replaced: "%count% večer už puzzle má. Nahradí se a nejde to vrátit jedním krokem.|%count% večery už puzzle mají. Nahradí se a nejde to vrátit jedním krokem.|%count% večerů už puzzle má. Nahradí se a nejde to vrátit jedním krokem."
         submit: "{0}Nejdřív zaškrtni večer|Zkopírovat na %count% večer|Zkopírovat na %count% večery|Zkopírovat na %count% večerů"

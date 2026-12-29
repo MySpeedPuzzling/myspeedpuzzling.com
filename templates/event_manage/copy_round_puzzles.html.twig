@@ -84,7 +84,7 @@
                                     <span class="mng-row-sub">{{ night.words|join(' · ') }}</span>
                                     {% if night.effect.value == 'replaces' %}
                                         <span class="mng-row-sub mng-copy-would">{{ (key ~ 'would_replace')|trans(count) }}</span>
-                                        <strong class="mng-row-sub mng-row-sub--warn mng-copy-will">{{ (key ~ 'will_replace')|trans(count) }}</strong>
+                                        <strong class="mng-row-sub mng-row-sub--warn fw-semibold mng-copy-will">{{ (key ~ 'will_replace')|trans(count) }}</strong>
                                     {% else %}
                                         <span class="mng-row-sub">{{ (key ~ (night.effect.value == 'fills' ? 'empty' : 'rearranges'))|trans(solved) }}</span>
                                     {% endif %}

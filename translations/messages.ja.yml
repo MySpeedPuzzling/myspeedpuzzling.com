@@ -24556,7 +24556,7 @@ event_manage:
         empty: "まだパズルがありません"
         would_replace: "パズルが%count%個あります。置き換えられます。"
         will_replace: "%count%個のパズルが置き換えられます。"
-        rearranges: "すでに同じパズルがあります。順番、ラベル、「%solved%」が変わります。"
+        rearranges: "すでに同じパズルがあります。順番、ラベル、「%solved%」がここと同じになります。"
         already: "ほかに%count%夜が、すでにまったく同じパズルになっています。"
         replaced: "%count%夜にはすでにパズルがあります。それらは置き換えられ、一度の操作では元に戻せません。"
         submit: "{0}先に夜を選んでください|%count%夜にコピー"

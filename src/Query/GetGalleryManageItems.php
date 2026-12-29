@@ -10,6 +10,7 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\GalleryManageItem;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosVisibility;
+use SpeedPuzzling\Web\Services\ResultPhotos\UnboxedRoundPhotosHold;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\GalleryItemState;
 use SpeedPuzzling\Web\Value\ResultPhotoPaths;
@@ -42,6 +43,7 @@ readonly final class GetGalleryManageItems
 
         $editable = ResultPhotosVisibility::sqlEditableBy('pst', ':ownerId');
         $shownToEveryone = ResultPhotosVisibility::sqlShownInOwnersGalleryToEveryone('pst', 'puzzle', ':ownerId');
+        $heldByItsRound = UnboxedRoundPhotosHold::sqlHeld('pst');
         $extraPhotos = ResultPhotoPaths::sqlColumn('pst');
 
         $query = <<<SQL
@@ -62,7 +64,8 @@ SELECT
         WHERE result_media.puzzle_solving_time_id = pst.id AND result_media.photos_public
     ) AS switched_on,
     (puzzle.hide_until IS NOT NULL AND puzzle.hide_until > :now::timestamp)
-        OR (puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp) AS puzzle_hidden,
+        OR (puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp)
+        OR {$heldByItsRound} AS puzzle_hidden,
     {$shownToEveryone} AS shown_fragment,
     pst.id = g.cover_solving_time_id AS picked_cover
 FROM gallery_item gi

@@ -162,7 +162,7 @@ but they need warm-up and steady volume we don't have. Every stream stays on SES
 |---|---|
 | Delivery / Open / Click | first time stamped on `email_audit_log.delivered_at` / `opened_at` / `clicked_at` |
 | Bounce, permanent | `email_audit_log` bounce columns + **`email_suppression`** row for the address: no more notifications, **banner** for the player (below). Transactional still tried |
-| Bounce, transient | bounce columns only (soft). Repeated soft bounces are left to SES - except a domain not found (below) |
+| Bounce, transient | bounce columns only (soft). Repeated soft bounces are left to SES - except a domain not found (below). The provider blocks us (`EmailBounceReason::Blocked`) → warning "A mail provider blocks our e-mails" |
 | Bounce, transient, the domain is not in DNS (`Unable to lookup DNS for …` or `Could not find a mail server for …` - SES uses both, `SesEvent::DOMAIN_NOT_FOUND_PATTERN`) **a second time ≥ 24 h after the first** | `email_suppression` row with `source = domain_not_found`: like a hard bounce (no notifications, banner, transactional still tried). SES never calls a mistyped domain permanent and retries each mail for 14 h; one DNS outage on their side is not enough (2026-10-29: `googlemail.mail.com` got 6 notifications in 10 days, `jeffocschools.us` failed once; 2026-11-02: a paying member's `hotmatil.com` came with the second wording and was missed) |
 | Bounce, transient, SES's own `550 5.4.4 Invalid domain` (a domain that cannot exist, `gmail.coma`; `SesEvent::INVALID_DOMAIN_PATTERN`) | `email_suppression` `source = domain_not_found` **on the first one** + warning "E-mail domain is invalid" - unlike a DNS lookup failure, nothing will ever change it (2026-11-03: SES called it Transient/General and the address was never suppressed) |
 | Bounce, transient, `MailboxFull` the 3rd time within 30 days (`MailboxFullRule`) | `email_suppression` `source = mailbox_full`: notifications pause, banner "the inbox is full", transactional still tried. **Lifted by itself**: the next Delivery event to the address deletes the row, and after 30 days it no longer counts (`EmailSuppression::isInEffect()`, SQL readers `MailboxFullRule::sqlInEffect()`). A hard bounce / invalid domain later turns it into that source. Info log only (routine) |
@@ -212,11 +212,13 @@ second time ≥ 24 h later suppresses as `domain_not_found`.
 **Banner:** the signed-in player's profile row carries their suppression; a LEFT JOIN in `GetPlayerProfile::byUserId()`
 adds no extra query. Every page then shows "We can't deliver e-mails to {email}" (`_email_undeliverable_banner.html.twig`)
 with:
-- the reason in plain words (`NoEmail` / `General` / `Suppressed`);
+- the reason in plain words, read from the server's answer (`EmailBounceReason`, [email-confirmation.md](../email-confirmation.md) "Reasons");
 - the server's answer;
 - a link to change the address.
 
-A new address is not suppressed, so changing it clears the banner. Blocked by hand: the same notice with other words -
+A new address is not suppressed, so changing it clears the banner. So does confirming the address, or a confirmation e-mail
+delivered after the bounce (email-confirmation.md "A suppressed address gets free again"). A **new** account whose first e-mail
+bounced corrects the address before anything else (same doc, "Pages"). Blocked by hand: the same notice with other words -
 "We have stopped sending any e-mails to {email}." + the team's `reason` + "Please check your address and change it if
 it is wrong." + the link.
 

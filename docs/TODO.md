@@ -1649,6 +1649,13 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] R4-23: guest puzzle detail shows the "Pending proposal" badge - product call (it links the public page on purpose)
 - [x] R4-7 on the mobile web: the same small "Add time" next to Reset after Stop (the apps have the new order)
 
+## Confirming the e-mail address (`docs/features/email-confirmation.md`, 2026-12-29)
+
+- [ ] SES: the configuration set `transactional` without suppressed reasons, or "This address is right, try again" never reaches
+      the server (production change, Jan's OK; doc "Release")
+- [ ] Two weeks after the release, on production read-only: new accounts held up, addresses corrected, share confirmed (31 % did
+      not before), and trials started by new accounts against the weeks before
+
 ## Free trial without a waiting period (`docs/features/free-trial/README.md`, 2026-12-02)
 
 Jan dropped the 7-day account age on 2026-12-02 (`FreeTrial::MINIMUM_ACCOUNT_AGE_DAYS = 0`); brand-new accounts get the
@@ -1657,6 +1664,7 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
 - [ ] Weekly, until 2027-01-06 (9, 16, 23, 30 Dec, 6 Jan), on production read-only: trials started by accounts younger
       than 7 days at the start, against all trials of the week - how many, by `trial_source`, and how many of those
       accounts have a verified e-mail, a logged time, or a subscription since (`trial_converted_at`):
+      (new accounts confirm their e-mail first since 2026-12-29, email-confirmation.md)
       `SELECT count(*) FILTER (WHERE m.trial_started_at < p.registered_at + INTERVAL '7 days') AS young, count(*) AS all_trials
       FROM membership m JOIN player p ON p.id = m.player_id WHERE m.trial_started_at >= now() - INTERVAL '7 days';`
       Look at `/admin/free-trial` too (offer modal impressions vs. starts)

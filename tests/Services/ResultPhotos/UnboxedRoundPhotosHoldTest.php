@@ -78,9 +78,6 @@ final class UnboxedRoundPhotosHoldTest extends KernelTestCase
         self::assertFalse($this->held(), 'A result of no round');
 
         $database->executeStatement('UPDATE puzzle_solving_time SET competition_round_id = :round WHERE id = :id', ['round' => self::ROUND, 'id' => self::TIME]);
-        $database->executeStatement('DELETE FROM online_entry_media');
-        $database->executeStatement('DELETE FROM online_event');
-        $database->executeStatement('DELETE FROM online_entry');
         $database->executeStatement('DELETE FROM online_round WHERE round_id = :id', ['id' => self::ROUND]);
         self::assertFalse($this->held(), 'A round at a venue');
     }

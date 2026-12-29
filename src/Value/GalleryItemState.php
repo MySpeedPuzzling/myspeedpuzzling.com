@@ -17,7 +17,7 @@ enum GalleryItemState: string
     /** Every photo of the result was taken off */
     case NoPhoto = 'no_photo';
     case NeedsVerification = 'needs_verification';
-    /** The puzzle is hidden until its reveal (`hide_until` / `hide_image_until`) */
+    /** The puzzle is hidden until its reveal (`hide_until` / `hide_image_until`), or its round without the box picture still runs (UnboxedRoundPhotosHold) */
     case HiddenPuzzle = 'hidden_puzzle';
     /** The owner tracked it and keeps its "Show to others" switch off */
     case OnlyYou = 'only_you';

@@ -11,13 +11,13 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * The gallery fragments of ResultPhotosVisibility (docs/features/galleries.md §3.1) - and the grids' fragments word for
- * word as they were before galleries (G0 added two fragments, it changed none). What they select is
+ * word: a change of the rule is made here on purpose (galleries changed none of it). What they select is
  * GetSharedResultPhotosGalleriesTest's.
  */
 final class ResultPhotosVisibilityGalleryTest extends KernelTestCase
 {
-    /** sqlShownToEveryone('pst', 'puzzle') at 462a6d36b, before G0 */
-    private const string BEFORE_GALLERIES = "(CASE WHEN NOT EXISTS (SELECT 1 FROM result_media photo_media WHERE photo_media.puzzle_solving_time_id = pst.id AND photo_media.photos_public) THEN false WHEN pst.created_via IS NOT DISTINCT FROM 'event_import' THEN false WHEN puzzle.hide_until IS NOT NULL AND puzzle.hide_until > :now::timestamp THEN false WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp THEN false ELSE NOT EXISTS (SELECT 1 FROM player photo_member WHERE (photo_member.id = pst.player_id OR photo_member.id IN (SELECT (photo_slot.puzzler ->> 'player_id')::uuid FROM json_array_elements(pst.team -> 'puzzlers') AS photo_slot(puzzler) WHERE photo_slot.puzzler ->> 'player_id' IS NOT NULL)) AND photo_member.is_private) END)";
+    /** sqlShownToEveryone('pst', 'puzzle') as before galleries, plus the round without the box picture (UnboxedRoundPhotosHold) */
+    private const string THE_GRIDS = "(CASE WHEN NOT EXISTS (SELECT 1 FROM result_media photo_media WHERE photo_media.puzzle_solving_time_id = pst.id AND photo_media.photos_public) THEN false WHEN pst.created_via IS NOT DISTINCT FROM 'event_import' THEN false WHEN puzzle.hide_until IS NOT NULL AND puzzle.hide_until > :now::timestamp THEN false WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp THEN false WHEN (pst.competition_round_id IS NOT NULL AND EXISTS (SELECT 1 FROM online_round photo_online JOIN competition_round photo_round ON photo_round.id = photo_online.round_id WHERE photo_online.round_id = pst.competition_round_id AND photo_round.stopwatch_status IN ('scheduled', 'running') AND EXTRACT(EPOCH FROM :now::timestamp - photo_round.stopwatch_started_at) < 60 * (COALESCE(photo_round.minutes_limit, 0) + CASE WHEN photo_round.minutes_limit > 0 THEN COALESCE(photo_online.extra_minutes, 0) ELSE 0 END) AND (photo_round.unboxed OR EXISTS (SELECT 1 FROM competition_round_puzzle photo_round_puzzle WHERE photo_round_puzzle.round_id = photo_round.id AND photo_round_puzzle.unboxed)))) THEN false ELSE NOT EXISTS (SELECT 1 FROM player photo_member WHERE (photo_member.id = pst.player_id OR photo_member.id IN (SELECT (photo_slot.puzzler ->> 'player_id')::uuid FROM json_array_elements(pst.team -> 'puzzlers') AS photo_slot(puzzler) WHERE photo_slot.puzzler ->> 'player_id' IS NOT NULL)) AND photo_member.is_private) END)";
 
     private const string NOT_THE_OWNER = " AND photo_member.id <> CAST(:ownerId AS UUID))";
 
@@ -26,9 +26,9 @@ final class ResultPhotosVisibilityGalleryTest extends KernelTestCase
         self::bootKernel();
         $visibility = self::getContainer()->get(ResultPhotosVisibility::class);
 
-        self::assertSame(self::BEFORE_GALLERIES, ResultPhotosVisibility::sqlShownToEveryone('pst', 'puzzle'));
+        self::assertSame(self::THE_GRIDS, ResultPhotosVisibility::sqlShownToEveryone('pst', 'puzzle'));
         // Without a viewer nobody is revealed: the viewer's fragment is the same text
-        self::assertSame(self::BEFORE_GALLERIES, $visibility->sqlShownToOthers('pst', 'puzzle'));
+        self::assertSame(self::THE_GRIDS, $visibility->sqlShownToOthers('pst', 'puzzle'));
         self::assertStringNotContainsString('<>', $visibility->sqlShownToOthers('pst', 'puzzle'));
     }
 
@@ -36,7 +36,7 @@ final class ResultPhotosVisibilityGalleryTest extends KernelTestCase
     {
         self::bootKernel();
         $visibility = self::getContainer()->get(ResultPhotosVisibility::class);
-        $expected = substr(self::BEFORE_GALLERIES, 0, -strlen(') END)')) . self::NOT_THE_OWNER . ' END)';
+        $expected = substr(self::THE_GRIDS, 0, -strlen(') END)')) . self::NOT_THE_OWNER . ' END)';
 
         self::assertSame($expected, ResultPhotosVisibility::sqlShownInOwnersGalleryToEveryone('pst', 'puzzle', ':ownerId'));
         self::assertSame($expected, $visibility->sqlShownInOwnersGallery('pst', 'puzzle', ':ownerId'));

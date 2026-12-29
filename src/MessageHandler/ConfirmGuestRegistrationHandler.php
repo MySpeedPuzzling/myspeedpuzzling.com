@@ -101,6 +101,8 @@ readonly final class ConfirmGuestRegistrationHandler
         $participant->updateEmail($registration->email);
         $participant->assignClaimToken(OnlineToken::generate());
         $participant->register($spot->status ?? ($plan?->holdsAPlace === true ? RegistrationStatus::Reserved : RegistrationStatus::Waitlisted), $now);
+        // Asked by the form only: a question the organiser added since then stops nobody here
+        $participant->answerRegistration($registration->answers(), $registration->privacyTickedAt ?? $now);
         $this->participantRepository->save($participant);
         $registration->confirm($participant, $now);
 

@@ -17,6 +17,7 @@ use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Value\ParticipantEmail;
+use SpeedPuzzling\Web\Value\RegistrationAnswers;
 
 /**
  * A registration without an account (docs/features/competitions-management/registration.md "Without an account"): the
@@ -47,6 +48,11 @@ class GuestRegistration
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(length: 64, unique: true, nullable: true)]
     public null|string $tokenHash = null;
+
+    /** Ticked in the form (CompetitionParticipant::$privacyTickedAt), until the confirmation */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $privacyTickedAt = null;
 
     public function __construct(
         #[Id]
@@ -99,6 +105,17 @@ class GuestRegistration
         $this->requestedAt = $now;
     }
 
+    /** What they answered in the form (RegistrationQuestions) */
+    public function answer(RegistrationAnswers $answers, DateTimeImmutable $now): void
+    {
+        $this->privacyTickedAt = $answers->privacyTicked ? $now : null;
+    }
+
+    public function answers(): RegistrationAnswers
+    {
+        return new RegistrationAnswers(privacyTicked: $this->privacyTickedAt !== null);
+    }
+
     public function openWith(string $tokenHash): void
     {
         $this->tokenHash = $tokenHash;
@@ -110,6 +127,7 @@ class GuestRegistration
         $this->confirmedAt = $now;
         $this->roundIds = [];
         $this->divisionId = null;
+        $this->privacyTickedAt = null;
     }
 
     public function rename(string $name, null|string $country): void

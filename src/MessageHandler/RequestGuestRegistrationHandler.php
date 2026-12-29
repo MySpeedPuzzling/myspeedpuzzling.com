@@ -9,6 +9,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\GuestRegistration;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Exceptions\GuestRegistrationRefused;
+use SpeedPuzzling\Web\Exceptions\RegistrationAnswersMissing;
 use SpeedPuzzling\Web\Exceptions\RegistrationNotOpen;
 use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
 use SpeedPuzzling\Web\Message\RequestGuestRegistration;
@@ -54,6 +55,7 @@ readonly final class RequestGuestRegistrationHandler
     /**
      * @throws CompetitionNotFound
      * @throws GuestRegistrationRefused
+     * @throws RegistrationAnswersMissing
      * @throws RegistrationNotOpen
      * @throws RoundRegistrationRefused
      */
@@ -93,6 +95,8 @@ readonly final class RequestGuestRegistrationHandler
             $divisionId = $plan->division?->id;
         }
 
+        RegistrationAnswersMissing::check($competition->registrationQuestions(), $message->answers);
+
         // Counted only now and never said: a refusal here would tell that somebody asked for this address before
         if ($this->guestRegistrationEmailLimiter->create($email)->consume()->isAccepted() === false) {
             return;
@@ -123,6 +127,7 @@ readonly final class RequestGuestRegistrationHandler
             }
 
             $registration->askAgain($name, $country, $message->locale, $roundIds, $divisionId, $now);
+            $registration->answer($competition->registrationQuestions()->asked($message->answers), $now);
             $this->mailer->sendConfirmation($registration);
 
             return;
@@ -133,6 +138,7 @@ readonly final class RequestGuestRegistrationHandler
         }
 
         $registration = new GuestRegistration(Uuid::uuid7(), $competition, $name, $country, $email, $message->locale, $roundIds, $divisionId, $now);
+        $registration->answer($competition->registrationQuestions()->asked($message->answers), $now);
         $this->guestRegistrationRepository->save($registration);
         $this->mailer->sendConfirmation($registration);
     }

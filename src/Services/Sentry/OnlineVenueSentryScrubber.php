@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\Sentry;
 
 use Sentry\Event;
-use Sentry\Stacktrace;
 
 /**
  * Nothing typed into the online venue's forms goes to Sentry (docs/features/online-competitions/venue.md §3): the
@@ -18,8 +17,6 @@ use Sentry\Stacktrace;
  */
 final readonly class OnlineVenueSentryScrubber
 {
-    public const string WITHHELD = '[withheld]';
-
     private const string VENUE_PATH = '~^/(?:[a-z]{2}/)?(?:'
         . '(?:play|hrat)/'
         . '|(?:organization-online-venue|online-misto-organizace)/'
@@ -28,40 +25,8 @@ final readonly class OnlineVenueSentryScrubber
 
     public function scrub(Event $event): Event
     {
-        $request = $event->getRequest();
-        $url = $request['url'] ?? null;
+        $path = WithheldForm::pathOf($event);
 
-        if (!is_string($url) || self::isVenueUrl($url) === false) {
-            return $event;
-        }
-
-        if (($request['data'] ?? null) !== null) {
-            $request['data'] = self::WITHHELD;
-            $event->setRequest($request);
-        }
-
-        foreach ($event->getExceptions() as $exception) {
-            self::withholdArguments($exception->getStacktrace());
-        }
-
-        self::withholdArguments($event->getStacktrace());
-
-        return $event;
-    }
-
-    public static function isVenueUrl(string $url): bool
-    {
-        $path = parse_url($url, PHP_URL_PATH);
-
-        return is_string($path) && preg_match(self::VENUE_PATH, rawurldecode($path)) === 1;
-    }
-
-    private static function withholdArguments(null|Stacktrace $stacktrace): void
-    {
-        foreach ($stacktrace?->getFrames() ?? [] as $frame) {
-            if ($frame->getVars() !== []) {
-                $frame->setVars(array_fill_keys(array_keys($frame->getVars()), self::WITHHELD));
-            }
-        }
+        return $path !== null && preg_match(self::VENUE_PATH, $path) === 1 ? WithheldForm::withhold($event) : $event;
     }
 }

@@ -4053,6 +4053,7 @@ privacy_policy:
         <ul>
             <li><strong>Participants:</strong> you can join an event yourself, or the organisers add you – also when you have no account with us, for example from their list of registrations. They enter your name and country, the rounds, pairs or teams you are in, your table, and the state of your registration (registered, on the waiting list, paid as the organiser confirms it, checked in). We never process entry fees.</li>
             <li><strong>Registering without an account:</strong> if the organisers allow it, you can register with your name and e-mail address; your country is optional. We send you a link, and you are registered once you open it and confirm. A request nobody confirms within 24 hours is deleted. We use the address only for e-mails about this registration (also the organisers' invitation to connect it to an account), to recognise you as the same person when the event counts in a league or ranking (the address is never shown there) and, if you have an account with the same verified address, to offer you there to connect the two. The organisers of the event see the address, and so can we as the operator of the site; nobody else does. Once you have a place, your name and country are on the event's public list of participants; while you only wait for one, they are not. Whoever has the link can see, change and cancel the registration or connect it to an account. The link no longer changes it once the organisers take the entry over, it has a result, or an account manages it. If you cancel, we remove your address from the registration at once; the organisers still see your name, your country and when a payment was made. Otherwise we remove the address 60 days after the event's last day. If the event no longer has a date, we remove it 12 months after you confirmed, or 60 days after its last round if that is later. In every case we keep copies of the e-mails we sent you, with your address in them, for 90 days (section 23). If you mark the e-mail with the link as spam, we keep the address on a list so that we send it no more such e-mails.</li>
+            <li><strong>What else organisers may ask:</strong> the organisers can add their own text about what they do with your data and ask you to tick that you have read it, when you register with or without an account; we store when you ticked it.</li>
             <li><strong>Public:</strong> once the event is published, its participants (name, country and rounds) and the official results of its rounds are shown on the event's pages, and the organisers can show them on screens at the venue and in overlays of their own broadcast. The event's public analytics pages, made for commentators, can also show a participant's statistics, rating and predicted times – never for a private profile, and no predicted times if you turned them off in your settings.</li>
             <li><strong>Leagues:</strong> an organiser can join events into a league. Once it is published, its page shows the teams, their members and the standings to everyone, and the same table can be shown on other websites.</li>
             <li><strong>Only the organisers see:</strong> their private note about a participant, and an e-mail address they enter for a participant. We use that address only to invite the person to connect the entry to an account on MySpeedPuzzling – at most once a day, with a link to refuse further invitations for that event – and to recognise the same person when the event counts in a league or ranking (the address is never shown there). We delete it automatically 60 days after the event's last day (copies of the invitations we sent are kept for 90 days, section 23). When you ask to be connected to an entry, the organisers see your public name and player code, even if your profile is private.</li>
@@ -6570,8 +6571,6 @@ guest_registration:
         what_next: "You are not registered yet: your spot counts once you confirm by the link in our e-mail. The link works for %hours% hours."
         submit: "Send me the link"
         check_waits: "A quick check waits below the rounds."
-        privacy: "How we handle your data:"
-        privacy_link: "privacy policy"
         too_many: "Too many tries. Please try again in a few minutes."
         expired: "The form expired - please try again."
     sent:
@@ -6628,6 +6627,34 @@ guest_registration:
         not_yours: "This registration can no longer be changed by this link."
         ask_organiser: "The organiser manages this registration now. To change or cancel it, please write to them."
         ends_registration: "Without a round your registration ends. Confirm it below if you want that."
+
+# What a registration to an event says about the data, and the organiser's own text (registration.md "Who gets my data?")
+registration_privacy:
+    settings:
+        title: "Privacy"
+        help: "The form without an account already says who gets the data, where it is public and when we delete it. Add your own text only if you do more with it, for example keep your own list."
+        text: "Your own privacy text or a link to it"
+        text_help: "Shown in the registration form and in the e-mail people get once they are registered."
+        tick: "People tick that they have read it"
+        tick_help: "Without the tick nobody can register. Leave it off if your text is only for information."
+    who:
+        title: "Who gets my data?"
+        organisers: "<strong>The organisers</strong> get what you write here, to run this event."
+        organisers_account: "<strong>The organisers</strong> see your name, country, profile and rounds, to run this event."
+        everybody: "<strong>Everybody</strong> can see your name, country and rounds on the event's page once you have a place, and later your results. Never your e-mail address."
+        everybody_after_event: "<strong>Everybody</strong> can see your name, country and rounds on the event's page once you have a place, and later your results. After the event your name is shortened there (like “Anna S.”). Never your e-mail address."
+        everybody_always: "<strong>Everybody</strong> can see your shortened name (like “Anna S.”), country and rounds on the event's page once you have a place, and later your results. Never your e-mail address."
+        everybody_always_account: "<strong>Everybody</strong> can see your shortened name (like “Anna S.”), country and rounds on the event's page once you have a place, and later your results. Your profile stands next to it, unless it is private. Never your e-mail address."
+        site: "<strong>MySpeedPuzzling</strong> stores your registration and sends the e-mails about it. We remove your e-mail address from it 60 days after the event, or at once when you cancel. Copies of the e-mails are kept for 90 days."
+        site_account: "<strong>MySpeedPuzzling</strong> stores your registration and sends the e-mails about it. Copies of the e-mails are kept for 90 days."
+        contact: "To have something changed or deleted, write to the organisers or to %email%."
+        policy: "More in our privacy policy"
+        own_text: "From the organisers of this event:"
+    tick: "I have read what the organisers of this event do with my data"
+    read_it: "Read it:"
+    read_it_above: "Read it"
+    refusal:
+        privacy_not_ticked: "Please tick that you have read it."
 
 round_registration:
     category:
@@ -13782,6 +13809,7 @@ event_duplicate:
     comes_along: "What comes along"
     comes_details: "The details, the page content, the team, and how registration and names are set."
     check_again: "Check the registration link, the fee and the payment text - they are copied as they were."
+    check_privacy: "Read your privacy text again - it is copied as it was."
     add_again: "You add again"
     again_people: "The people, the puzzles with the way each one is revealed, and the results."
     again_rest: "The referees, the photos, the plan of the tables and the link to results on another website."

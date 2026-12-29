@@ -21,6 +21,9 @@
 
     <div class="rr-page pb-4">
         {{ include('_page_head.html.twig', {title: page_title}, with_context: false) }}
+        {% if missing|default([]) is not empty and not is_self_joined %}
+            {{ include('_registration_mistakes.html.twig', {errors: missing, fields: {privacy: 'registration-privacy-read'}}, with_context: false) }}
+        {% endif %}
 
         <div class="card"><div class="card-body p-4">
             {% if not managed or not_connected_participants is not empty %}

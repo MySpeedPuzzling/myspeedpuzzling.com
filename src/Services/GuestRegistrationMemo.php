@@ -80,7 +80,7 @@ readonly final class GuestRegistrationMemo
             return null;
         }
 
-        /** @var null|array{event: string, form: array{string, string, string, list<string>, string}} $start */
+        /** @var null|array{event: string, form: array{0: string, 1: string, 2: string, 3: list<string>, 4: string, 5?: bool}} $start */
         $start = $this->guestRegistrationMemoCache->getItem(self::startKey($key))->get();
         $this->guestRegistrationMemoCache->deleteItem(self::startKey($key));
 
@@ -105,7 +105,7 @@ readonly final class GuestRegistrationMemo
     }
 
     /**
-     * @return null|array{form: array{string, string, string, list<string>, string}, asked: bool}
+     * @return null|array{form: array{0: string, 1: string, 2: string, 3: list<string>, 4: string, 5?: bool}, asked: bool}
      */
     private function sent(Request $request, string $competitionId): null|array
     {
@@ -115,7 +115,7 @@ readonly final class GuestRegistrationMemo
             return null;
         }
 
-        /** @var null|array{form: array{string, string, string, list<string>, string}, asked: bool} $sent */
+        /** @var null|array{form: array{0: string, 1: string, 2: string, 3: list<string>, 4: string, 5?: bool}, asked: bool} $sent */
         $sent = $this->guestRegistrationMemoCache->getItem(self::sentKey($key, $competitionId))->get();
 
         return $sent;
@@ -145,13 +145,13 @@ readonly final class GuestRegistrationMemo
     }
 
     /**
-     * Plain values, not the object: one kept before a deploy that changes the form is still read
+     * Plain values, not the object, a new one at the end: one kept before a deploy that changes the form is still read
      *
-     * @return array{string, string, string, list<string>, string}
+     * @return array{0: string, 1: string, 2: string, 3: list<string>, 4: string, 5?: bool}
      */
     private static function typed(GuestRegistrationForm $form): array
     {
-        return [mb_substr($form->name, 0, 200), mb_substr($form->email, 0, 254), mb_substr($form->country, 0, 2), array_slice($form->roundIds, 0, 500), mb_substr($form->divisionId, 0, 36)];
+        return [mb_substr($form->name, 0, 200), mb_substr($form->email, 0, 254), mb_substr($form->country, 0, 2), array_slice($form->roundIds, 0, 500), mb_substr($form->divisionId, 0, 36), $form->privacyTicked];
     }
 
     private function keyOf(Request $request): null|string

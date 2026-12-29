@@ -19,6 +19,7 @@ readonly final class GuestRegistrationForm
         /** @var list<string> */
         public array $roundIds = [],
         public string $divisionId = '',
+        public bool $privacyTicked = false,
     ) {
     }
 
@@ -30,11 +31,17 @@ readonly final class GuestRegistrationForm
             country: $request->request->getString('country'),
             roundIds: array_values(array_map(strtolower(...), array_filter($request->request->all('rounds'), is_string(...)))),
             divisionId: $request->request->getString('division'),
+            privacyTicked: RegistrationAnswers::fromRequest($request)->privacyTicked,
         );
     }
 
     public function withoutEmail(): self
     {
-        return new self($this->name, '', $this->country, $this->roundIds, $this->divisionId);
+        return new self($this->name, '', $this->country, $this->roundIds, $this->divisionId, $this->privacyTicked);
+    }
+
+    public function answers(): RegistrationAnswers
+    {
+        return new RegistrationAnswers($this->privacyTicked);
     }
 }

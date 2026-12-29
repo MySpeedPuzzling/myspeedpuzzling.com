@@ -56,11 +56,11 @@ final class GuestRegistrationControllerTest extends WebTestCase
         // Everything to correct at once, each with a link to its field; what was typed stays
         $crawler = $this->send($browser, $crawler, ['name' => 'www.example.com', 'email' => 'robin <b>']);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorExists('[data-guest-mistakes="3"][autofocus]');
-        $fields = $crawler->filter('[data-guest-mistakes] a')->each(static fn (Crawler $link): string => (string) $link->attr('href'));
+        self::assertSelectorExists('[data-registration-mistakes="3"][autofocus]');
+        $fields = $crawler->filter('[data-registration-mistakes] a')->each(static fn (Crawler $link): string => (string) $link->attr('href'));
         self::assertSame(['#guest-name', '#guest-email', '#guest-rounds'], $fields);
         // Turbo would load the page anew for a link within it, and what was typed would be gone
-        self::assertCount(3, $crawler->filter('[data-guest-mistakes] a[data-turbo="false"]'));
+        self::assertCount(3, $crawler->filter('[data-registration-mistakes] a[data-turbo="false"]'));
         self::assertCount(0, $crawler->filter('.gr-page a[href^="#"]:not([data-turbo="false"])'));
         self::assertCount(3, $crawler->filter(implode(', ', $fields)));
         self::assertCount(2, $crawler->filter('#guest-name[aria-invalid="true"], #guest-email[aria-invalid="true"]'));
@@ -245,7 +245,7 @@ final class GuestRegistrationControllerTest extends WebTestCase
         $this->settings(byRound: true, divisionQuestion: RegistrationDivisionQuestion::Required);
         $this->send($browser, $this->form($browser), ['name' => 'Robin Reed', 'email' => 'again@example.com', 'rounds' => [self::ROUND]]);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorExists('[data-guest-mistakes="1"] a[href="#round-division"]');
+        self::assertSelectorExists('[data-registration-mistakes="1"] a[href="#round-division"]');
         self::assertSelectorExists('#round-division[aria-invalid="true"] ~ #round-division-error');
 
         // Once - the next one at a shared computer begins with an empty form

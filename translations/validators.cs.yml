@@ -5,6 +5,7 @@ competition_referees_choose_player: "Vyber alespoň jednoho hráče."
 
 competition_date_to_before_date_from: "Datum konce nemůže být před datem začátku."
 competition_registration_closes_before_opens: "Registrace se nemůže uzavřít dřív, než se otevře."
+registration_privacy_tick_without_text: "Nejdřív přidej svůj text nebo odkaz. Zatím není co číst."
 
 competition_duration_too_long: "Událost nemůže trvat déle než %limit% dní. Zadej prosím skutečné datum konání."
 competition_round_badge_color_invalid: "Zadej barvu ve tvaru #1e88e5, nebo pole nech prázdné a barva se vybere automaticky."

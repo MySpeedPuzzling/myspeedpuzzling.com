@@ -84,3 +84,13 @@ processes payments. Every write runs under `CompetitionParticipantsLock` (`Seria
 - Offered only at an event with a date: `erase-participant-emails` deletes the addresses 60 days after its last day; an event that lost
   its date keeps them 12 months from the confirmation, or 60 days after its last round if that is later (`GetGuestRegistrationsWithoutEventDate`).
 - `myspeedpuzzling:prune-guest-registrations` (hourly) deletes what nobody confirmed, 15 minutes after the link died; the switch is not for use without it.
+
+## "Who gets my data?" (`registration_privacy_text`, `registration_privacy_tick`)
+
+- `_registration_privacy.html.twig` says who gets the data and for how long: always without an account, with one only where the organiser
+  has a text. **Its sentences and section 21 of the privacy policy must stay true** - a new field, reader or period changes both
+  (and `PrivacyPolicyController::UPDATED_ON`). Nothing legal is promised in our own words.
+- What the organiser asks (`RegistrationQuestions`) is answered at a new registration only (`EventRegistration::isFirstTime()`), checked on the page
+  and in the handler (`RegistrationAnswersMissing`), and forgotten by `CompetitionParticipant::forgetRegistrationAnswers()`: put a new
+  answer there too.
+- A new form that registers somebody: its path into `RegistrationSentryScrubber`, its message into `GenericObjectSerializer`.

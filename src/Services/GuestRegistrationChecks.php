@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Value\GuestName;
 use SpeedPuzzling\Web\Value\GuestRegistrationForm;
 use SpeedPuzzling\Web\Value\MistypedEmailDomain;
 use SpeedPuzzling\Web\Value\ParticipantEmail;
+use SpeedPuzzling\Web\Value\RegistrationAnswerRefusal;
 use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
 use SpeedPuzzling\Web\Value\TurnstileVerdict;
 use Symfony\Component\HttpFoundation\Request;
@@ -45,7 +46,7 @@ readonly final class GuestRegistrationChecks
     /**
      * Everything the person has to correct, at once
      *
-     * @return array<string, string> field (`name`, `email`, `rounds`, `division`) => translation key
+     * @return array<string, string> field (`name`, `email`, `rounds`, `division`, `privacy`) => translation key
      */
     public function mistakes(string $competitionId, GuestRegistrationForm $form): array
     {
@@ -60,7 +61,9 @@ readonly final class GuestRegistrationChecks
             $mistakes['email'] = 'newsletter.flash.domain_no_mail';
         }
 
-        return $mistakes + $this->mistakesInRounds($competitionId, $form);
+        return $mistakes
+            + $this->mistakesInRounds($competitionId, $form)
+            + RegistrationAnswerRefusal::messages($this->competitionRepository->get($competitionId)->registrationQuestions()->missingIn($form->answers()));
     }
 
     /**

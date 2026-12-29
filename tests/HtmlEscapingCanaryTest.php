@@ -42,6 +42,7 @@ use Twig\Environment;
 use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
 use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
 use SpeedPuzzling\Web\Value\RegistrationEmailRound;
+use SpeedPuzzling\Web\Value\RegistrationQuestions;
 
 /**
  * Text a person typed must never reach a page or an e-mail as markup. The risky spot is a translation printed with
@@ -1166,6 +1167,24 @@ final class HtmlEscapingCanaryTest extends WebTestCase
                     'eventUrl' => 'https://example.com/event',
                     'entryFeeText' => $payload('entryFeeText', '10 EUR'),
                     'paymentInstructions' => $payload('paymentInstructions', 'At the door'),
+                ]];
+            }
+        }
+
+        // The organiser's own words about the data (registration.md "Who gets my data?"), a link that is none included
+        foreach (['reserved', 'waitlisted', 'rounds'] as $kind) {
+            foreach (['text' => self::PAYLOAD, 'link' => 'https://example.com/' . self::PAYLOAD] as $what => $words) {
+                yield "registration, privacy $what - $kind" => ["emails/competition_registration_$kind.html.twig", [
+                    'competitionName' => 'Cup',
+                    'rounds' => [new RegistrationEmailRound('Evening', new \DateTimeImmutable('2027-01-15 18:00:00'), 'Europe/Prague', true, true, null)],
+                    'onlyWaiting' => false,
+                    'keepsOthers' => false,
+                    'withPayment' => false,
+                    'waitlistPosition' => null,
+                    'eventUrl' => 'https://example.com/event',
+                    'entryFeeText' => null,
+                    'paymentInstructions' => null,
+                    'privacyQuestions' => new RegistrationQuestions($words),
                 ]];
             }
         }

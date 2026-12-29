@@ -5994,7 +5994,6 @@ guest_registration:
         cancel_forgets: "Quitamos tu dirección de correo de la inscripción y este enlace deja de funcionar."
         ends: "Sin ninguna ronda, tu inscripción termina. Quitamos tu dirección de correo y este enlace deja de funcionar."
         ends_button: "Cancelar mi inscripción"
-        not_saved: "Aún sin guardar: %rounds%"
     flash:
         forgotten: "La solicitud se ha borrado. No hay ninguna inscripción."
         cancelled: "Tu inscripción está cancelada. Hemos quitado de ella tu dirección de correo."
@@ -6040,6 +6039,7 @@ round_registration:
         add_places: "{1}1 plaza|[0,Inf[%count% plazas"
         add_waitlists: "{1}1 lista de espera|[0,Inf[%count% listas de espera"
         give_up: "Devuelves: %rounds%"
+        not_saved: "Aún sin guardar: %rounds%"
         giving_up: "Lo devuelves"
         same_time: "Empieza a la misma hora que %rounds%."
         release_paid_rounds: "Pagaste por %rounds%. La plaza queda libre; pregunta al organizador por el reembolso."

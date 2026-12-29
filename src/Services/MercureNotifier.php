@@ -117,14 +117,17 @@ final class MercureNotifier implements ResetInterface
         ));
     }
 
-    public function notifySystemMessage(ChatMessage $chatMessage): void
+    /**
+     * @return bool false = the hub did not take it
+     */
+    public function notifySystemMessage(ChatMessage $chatMessage): bool
     {
         assert($chatMessage->systemMessageType !== null);
 
         $conversation = $chatMessage->conversation;
 
         if ($conversation->initiator === null || $conversation->recipient === null) {
-            return;
+            return true;
         }
 
         $initiator = $conversation->initiator;
@@ -169,12 +172,18 @@ final class MercureNotifier implements ResetInterface
                 ]),
             );
 
-            $this->publish(new Update(
-                '/messages/' . $conversation->id->toString() . '/user/' . $viewerId,
-                $html,
-                private: true,
-            ));
+            if (
+                $this->publish(new Update(
+                    '/messages/' . $conversation->id->toString() . '/user/' . $viewerId,
+                    $html,
+                    private: true,
+                )) === false
+            ) {
+                return false;
+            }
         }
+
+        return true;
     }
 
     public function notifyMessagesRead(string $conversationId, string $senderId): void
@@ -188,9 +197,9 @@ final class MercureNotifier implements ResetInterface
         ));
     }
 
-    public function notifyConversationListChanged(string $playerId): void
+    public function notifyConversationListChanged(string $playerId): bool
     {
-        $this->publish(new Update(
+        return $this->publish(new Update(
             '/conversations/' . $playerId,
             json_encode([
                 'type' => 'list_changed',
@@ -199,13 +208,13 @@ final class MercureNotifier implements ResetInterface
         ));
     }
 
-    public function notifyUnreadCountChanged(string $playerId, int $count): void
+    public function notifyUnreadCountChanged(string $playerId, int $count): bool
     {
         $html = $this->twig->render('messaging/_unread_badge_stream.html.twig', [
             'count' => $count,
         ]);
 
-        $this->publish(new Update(
+        return $this->publish(new Update(
             '/unread-count/' . $playerId,
             $html,
             private: true,

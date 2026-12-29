@@ -2283,7 +2283,8 @@ final class DraftCanaryTest extends WebTestCase
 
     /**
      * The online venue's stage (venue-parts.md §3) of a draft event reaches no participant's page - only its hosts see
-     * it, on the Studio's Stage tab (OnlineStageEndpointsTest)
+     * it, on the Studio's Stage tab (OnlineStageEndpointsTest). Whoever has a personal link of the test run hears its hosts
+     * (decided 2026-12-29): the answer holds that they are on air and their ids in the hall, and nothing else
      */
     public function testADraftEventsStageReachesNoParticipant(): void
     {
@@ -2303,7 +2304,10 @@ final class DraftCanaryTest extends WebTestCase
         foreach ([OnlineStageScene::READ, OnlineStageScene::READ_GUEST] as $read) {
             $browser->request('GET', $read);
             self::assertResponseIsSuccessful();
-            self::assertStringContainsString('"stage":null', (string) $browser->getResponse()->getContent(), $read);
+            $answer = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+            self::assertIsArray($answer);
+            self::assertNull($answer['stage'], $read);
+            self::assertSame([], array_diff(array_keys($answer), ['stage', 'live', 'voices', 'serverNowMs']), 'The voices alone: ' . $read);
         }
     }
 

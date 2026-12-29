@@ -246,10 +246,10 @@ function readable(element) {
 // ---- scenarios
 
 const scenarios = {
-    'settings: defaults - live results on, hear the talk off, beeps on; kept on the device': async () => {
+    'settings: defaults - live results on, beeps on; kept on the device': async () => {
         const storage = memoryStorage();
         assert.equal(settingOn(storage, 'liveResults'), true);
-        assert.equal(settingOn(storage, 'hearTalk'), false);
+        assert.equal(settingOn(storage, 'hearTalk'), true, 'the Lounge\'s own toggle, no switch here');
         assert.equal(settingOn(storage, 'startBeeps'), true);
         assert.throws(() => settingOn(storage, 'nonsense'));
 
@@ -260,19 +260,18 @@ const scenarios = {
         panel.update({}, { screen: 'checklist' });
 
         const switches = [...element.querySelectorAll('input[role="switch"]')];
-        assert.deepEqual(switches.map((input) => input.checked), [true, false, true]);
+        assert.deepEqual(switches.map((input) => input.checked), [true, true]);
         assert.match(text(element), /Live results/);
-        assert.match(text(element), /Hear the stage/);
-        assert.match(text(element), /Never the Lounge/);
+        assert.doesNotMatch(text(element), /Hear the stage/, 'the hosts are heard by themselves');
         assert.match(text(element), /Beeps before the start/);
         assert.doesNotMatch(text(element), /profile/i, 'no "Add my result to my profile" before part B');
 
         switches[0].checked = false;
         switches[0].dispatchEvent(new window.Event('change'));
-        switches[1].checked = true;
+        switches[1].checked = false;
         switches[1].dispatchEvent(new window.Event('change'));
         assert.equal(storage.getItem(SETTINGS.liveResults.key), 'off');
-        assert.equal(storage.getItem(SETTINGS.hearTalk.key), 'on');
+        assert.equal(storage.getItem(SETTINGS.startBeeps.key), 'off');
         // The board reads the same switch
         assert.equal(liveResultsOn(storage), false);
 
@@ -300,7 +299,7 @@ const scenarios = {
             const { context } = contextFor('en', 'settings', { context: { device: () => ({ look, sound: look !== 'camera' }) } });
             panel.mount(element, context);
             panel.update({}, { screen: 'checklist' });
-            assert.equal(element.querySelectorAll('input[role="switch"]').length, shown ? 3 : 0, look);
+            assert.equal(element.querySelectorAll('input[role="switch"]').length, shown ? 2 : 0, look);
             panel.unmount();
             element.remove();
         }
@@ -321,7 +320,7 @@ const scenarios = {
             panel.update({}, { screen });
             assert.equal(element.querySelector('.compete-settings__toggle'), null, screen);
             assert.equal(element.querySelector('.compete-settings__body').hidden, false, screen);
-            assert.equal(element.querySelectorAll('input[role="switch"]').length, 3, screen);
+            assert.equal(element.querySelectorAll('input[role="switch"]').length, 2, screen);
             assert.match(text(element), /^While I puzzle/, screen);
         }
 
@@ -1736,12 +1735,6 @@ const scenarios = {
             assert.ok(!rule.includes('.compete-board__line'), `${scene}: the line "2 finished" stays`);
         }
         assert.ok(!/data-scene="?(host|break|wall)/.test(css), 'other scenes keep the page\'s board');
-
-        // The host speaking: no pill over the person's own camera while the stage names the speaker
-        const pill = '.compete:has(.compete-live-stage:not([hidden]) .compete-live-stage__caption:not([hidden])) .compete-speak > .compete-voice {';
-        const pillAt = css.indexOf(pill);
-        assert.notEqual(pillAt, -1, 'the speaking pill gives way to the stage caption');
-        assert.match(css.slice(pillAt, css.indexOf('}', pillAt)), /display:\s*none/);
     },
 
     'dark mode: every heading of the page takes a colour token, outline buttons lose the site\'s white background (compete.scss)': async () => {

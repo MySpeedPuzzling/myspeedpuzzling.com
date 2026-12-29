@@ -92,6 +92,8 @@ readonly final class AnswerListingRequestHandler
         $refused = 0;
         $saidYes = false;
 
+        $toReserve = [];
+
         foreach ($items as $item) {
             $answer = ListingRequestItemStatus::tryFrom($message->answers[$item->id->toString()] ?? '');
 
@@ -112,7 +114,7 @@ readonly final class AnswerListingRequestHandler
                 $item->answer($answer, $now, reservedByRequest: $reserve);
 
                 if ($reserve) {
-                    $this->listingReservation->reserve([$listing], $buyer->id);
+                    $toReserve[] = $listing;
                 }
 
                 $changed++;
@@ -123,6 +125,10 @@ readonly final class AnswerListingRequestHandler
             if ($item->answer($answer, $now)) {
                 $changed++;
             }
+        }
+
+        if ($toReserve !== []) {
+            $this->listingReservation->reserve($toReserve, $buyer->id);
         }
 
         $leavingList = array_values(array_map(

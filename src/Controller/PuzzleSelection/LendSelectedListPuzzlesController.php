@@ -70,7 +70,7 @@ final class LendSelectedListPuzzlesController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        $selection = PuzzleSelection::fromRequest($request, PuzzleSelection::MAX_LOANS);
+        $selection = PuzzleSelection::fromRequest($request, PuzzleSelection::MAX_LOANS_OR_LISTINGS);
         $statuses = $this->getUserPuzzleStatuses->byPlayerId($player->playerId);
 
         $borrowed = array_values(array_filter($selection->puzzleIds, static fn (string $id): bool => isset($statuses->borrowedPuzzleIds[$id])));

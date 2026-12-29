@@ -22,7 +22,7 @@ use SpeedPuzzling\Web\Value\OnlineAccessContext;
  * - `still_solving`: "During the round: no picture" (§3) - entered in the link's running round without a standing
  *   finish (LoungeAccess::isStillSolving(), the lounge's own rule). The page asks for no stage then anyway (SCREENS);
  *   the server refuses too, so no page can be made to. Their answer says one thing of it: whether the hosts are on air
- *   (`live`), for "Hear the talk".
+ *   (`live`), to hear its voices.
  */
 final readonly class StageAccess
 {

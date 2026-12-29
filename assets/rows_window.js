@@ -25,9 +25,12 @@ const IN_USE = '.dropdown-menu.show, [data-bs-toggle="dropdown"][aria-expanded="
 
 export class RowsWindow {
     /**
-     * rows: the element; of: { isHere(record): can be shown without asking; cardOf(record, take): its element in the page,
-     * else null - with `take` also one that is here and not in the page; letGo(card); moved(): other rows are needed;
-     * turned(record, top): the row that stood at `top` before other widths; emptyPlace(isAsked): an element that keeps room - for rows that were asked for, or for others }
+     * rows: the element; of: {
+     *   isHere(record): can be shown without asking; cardOf(record, take): its element in the page, else null - with `take` also
+     *   one that is here and not in the page; letGo(card): it leaves the page; emptyPlace(isAsked): an element that keeps the room
+     *   of rows that were asked for, or of others; moved(): other rows are needed; turned(record, top): the row that stood at
+     *   `top` before the page got another width
+     * }
      */
     constructor(rows, of) {
         this.rows = rows;

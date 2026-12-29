@@ -24663,7 +24663,7 @@ settings:
         not_saved: "Zatím neuloženo"
         discard: "Zahodit"
         leave_title: "Odejít bez uložení?"
-        leave_text: "Změny v profilu zatím nejsou uložené."
+        leave_text: "Změny zatím nejsou uložené."
         keep_editing: "Pokračovat v úpravách"
         preview: "Jak tě vidí ostatní"
     profile_link:

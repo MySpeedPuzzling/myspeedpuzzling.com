@@ -60,8 +60,8 @@ Turbo, design work, lists, forms and everything else of the frontend: `frontend.
   (the verb, max. 40 characters) + `data-native-confirm-style="destructive"` where something is gone, on the form or its button.
   The web opens our own question, the apps the system's box (iOS reads the same attributes and needs the unchanged text). Never a
   bare `confirm()`. Without the verb the browser's box asks: admin pages and the few places that `DestructiveActionsAskFirstTest`
-  lists. Organiser pages ask with `organizer/_confirm_dialog.html.twig` (same look, the focus always on Cancel) or as here; leaving with unsaved changes still asks with
-  the browser's box (`turbo:before-visit` needs its answer at once).
+  lists. Organiser pages ask with `organizer/_confirm_dialog.html.twig` (same look, the focus always on Cancel) or as here; leaving with unsaved changes asks there with
+  the browser's box, players' edit forms with `_leave_question.html.twig` (docs/design-system/windows.md).
 - A form with `data-turbo="false"` also needs `onsubmit="return window.askFirst ? askFirst(event) : confirm(this.dataset.turboConfirm)"`.
 - A button a script listens to (a Live Component's action): the same attributes + the `onclick` of
   `RoundTableManager.html.twig` (`askFirstOnClick`, with the browser's box for a cached older script).

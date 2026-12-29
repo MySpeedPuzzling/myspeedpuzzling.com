@@ -24659,7 +24659,7 @@ settings:
         not_saved: "Pas encore enregistré"
         discard: "Abandonner"
         leave_title: "Quitter sans enregistrer ?"
-        leave_text: "Les modifications de votre profil ne sont pas encore enregistrées."
+        leave_text: "Vos modifications ne sont pas encore enregistrées."
         keep_editing: "Continuer à modifier"
         preview: "Comment les autres vous voient"
     profile_link:

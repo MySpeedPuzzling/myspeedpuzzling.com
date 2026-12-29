@@ -57,6 +57,19 @@
         <item name="android:textColorAlertDialogListItem">@color/msp_words</item>
         <item name="android:textColorHint">?attr/mspQuiet</item>
         <item name="android:alertDialogTheme">@style/MspDarkLook.AndroidDialog</item>
+        <item name="android:datePickerDialogTheme">@style/MspDarkLook.AndroidPicker</item>
+        <item name="android:timePickerDialogTheme">@style/MspDarkLook.AndroidPicker</item>
+        <item name="android:timePickerStyle">@style/MspDarkLook.AndroidClock</item>
+    </style>
+
+    <!-- The windows of a date and of a time: Android lays a theme of its own over ours for each -->
+    <style name="MspDarkLook.AndroidPicker" parent="android:ThemeOverlay.Material.Dialog">
+        <item name="android:colorBackground">?attr/mspBarLift</item>
+    </style>
+
+    <!-- The clock in a time's window. Android's light one has a face of a fixed light grey (#EEEEEE), whatever the words are -->
+    <style name="MspDarkLook.AndroidClock" parent="android:Widget.Material.Light.TimePicker">
+        <item name="android:numbersBackgroundColor">?attr/mspLine</item>
     </style>
 
     <!-- Android's own dialog (date with time, a page's choice list): a theme of its own, light with our light parent -->

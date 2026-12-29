@@ -363,7 +363,9 @@ time's end, then "Time's up".
 - `DuplicateCompetitionHandler::copyDisplays()` (D8) copies every display: name, kind, locale, follow mode, flags, a
   **new token**, the pinned round and followed rounds remapped onto the copied rounds (an unmapped pin → null =
   current). Pictures are copied to the copy's own prefix (each file once); a missing one is dropped from the design
-  with a `warning`. See `README.md` "Duplicating an event".
+  with a `warning`. The division of a leaderboard/ticker and a chosen standing become the copy's own
+  (`DisplayDesignForAnotherEvent`, the one place that knows what in a design belongs to one event). See `README.md`
+  "Duplicating an event".
 - `ConvertCompetitionToSeriesHandler` **refuses** an event with displays (`SeriesConversionBlocker` `displays`;
   `ConvertCompetitionForeignKeyCoverageTest` lists `competition_display.competition_id` as refused).
 

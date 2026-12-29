@@ -12,7 +12,8 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 What goes into which coming version, so every change to `ios/` or `android/` knows where it lands (Jan, 2026-12-19). A pull
 request moves its item from here to the version's lines below when it merges; a new idea for the apps gets its line here first.
 
-- **1.4.1 (around 1 January, a higher number if more features come first - Jan, 2026-12-28):** the normal icon instead of the Santa hat (both), the system rating
+- **1.4.1 (probably January, earlier only for a critical fix; 1.5.0 if something big joins - Jan, 2026-12-29):** the normal icon instead of the
+  Santa hat (both; only in a January release, a fix in December keeps the hat), the system rating
   prompt after a happy moment (both), App Store keywords checked ("puzzle tracker" first); the lists behind ⋯ as each
   phone shows them, Apple's menu and Google's sheet (both; the page sends the lines and hears which one was tapped,
   installed versions keep the page's own list from the bottom)
@@ -26,15 +27,15 @@ request moves its item from here to the version's lines below when it merges; a 
 - **1.4.1:** the look of the pages changes at once with Light / Dark. Today Back shows a kept page in the old look until it has loaded
   (iOS; seen by Jan in 1.4.0, tried on iOS 26.1 and 27.2: up to 2 s, once per kept page), and a tab can flash in the old look at its first tap. Also when
   the phone changes by itself in the evening; tried on a real phone before the review
-- **1.4.1:** the page beside the open menu is easier to tell from it (both; Jan's pick, 2026-12-28): light dimmed 45 % instead of 30 %, dark
-  dimmed 50 % with a fine light line along the rounded side, and the menu's own ground `#1c243a` instead of `#0b1020`, behind the clock too.
-  The site gives that ground only to this version and newer ones
 - **Later:** a scanner that reads several codes in a row inside the apps
 
-## 1.4.1 - planned for about 2027-01-01, both stores
+## 1.4.1 - planned for January 2027, both stores
 
 Opened on 2026-12-29, the day 1.4.0 came out. What else is meant to go in: "Planned versions" above.
 
+- The page beside the open menu is easier to tell from the menu: in the light it is dimmed 45 % instead of 30 %, in the dark 50 %, with a
+  fine light line along its round side, and the menu's own ground is lighter there, behind the clock too (`#1c243a`). The site sends
+  that ground only to this version and newer ones *(both)* - [side-menu.md](side-menu.md)
 - The page a form leads to stays in the web view instead of going through the app as text, so saving into a very long
   collection no longer fills the app's memory and ends it (Sentry ANDROID-10). The website does the same for every installed
   version since 2026-12-29 *(Android)* - [native-chrome.md](native-chrome.md) "The answer stays in the page"

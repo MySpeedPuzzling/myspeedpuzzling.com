@@ -70,6 +70,7 @@ carries the look:
 
 The offline page of the service worker (`public/offline.html`) is a fixed file that cannot ask the server. It follows the device
 by itself and a small script in it reads the cookie. It does not know `DARK_MODE`, so it came together with `everybody`.
+`public/404.html`, which the web server shows for a missing file in `/img`, `/build` and the like, works the same way.
 
 ## The choice
 

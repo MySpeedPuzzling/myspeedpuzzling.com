@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- Shown by the web server, without PHP, for a missing file in /build, /bundles, /css, /fonts and /img (handle_errors in the
+     Caddyfile of the base image). Every other missing address gets the error page of Symfony, error404.html.twig. -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Page not found | My Speed Puzzling</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Rubik', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f6f9fc;
+            color: #4b566b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+        .container {
+            text-align: center;
+            max-width: 420px;
+        }
+        img {
+            width: 280px;
+            max-width: 100%;
+            height: auto;
+            margin-bottom: 1rem;
+        }
+        .picture-dark { display: none; }
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 500;
+            color: #373f50;
+            margin-bottom: 0.5rem;
+        }
+        p {
+            font-size: 0.9375rem;
+            margin-bottom: 1.5rem;
+            line-height: 1.5;
+        }
+        .btn {
+            display: inline-block;
+            padding: 0.625rem 1.375rem;
+            background: #fe696a;
+            color: #fff;
+            border: none;
+            border-radius: 0.3125rem;
+            font-size: 0.9375rem;
+            font-family: inherit;
+            text-decoration: none;
+        }
+        .btn:hover { background: #e55d5e; }
+    </style>
+    <!-- The dark look: as the device, or as chosen here (cookie msp_look, docs/features/dark-mode.md) -->
+    <style id="dark" media="(prefers-color-scheme: dark)">
+        :root { color-scheme: dark; }
+        body { background: #0f1526; color: #cdd4e3; }
+        h1 { color: #eef1f8; }
+        .picture-light { display: none; }
+        .picture-dark { display: inline; }
+    </style>
+    <script>
+        var look = (/(?:^|; )msp_look=(light|dark)/.exec(document.cookie) || [])[1];
+        if (look) { document.getElementById('dark').media = look === 'dark' ? 'all' : 'not all'; }
+    </script>
+</head>
+<body>
+    <div class="container">
+        <img class="picture-light" src="/img/errors/404-missing-piece.webp" width="280" height="277" alt="">
+        <img class="picture-dark" src="/img/errors/404-missing-piece-dark.webp" width="280" height="277" alt="">
+        <h1>Page not found</h1>
+        <p>There is nothing at this address. The file may have been moved or deleted.</p>
+        <a class="btn" href="/">Go to the homepage</a>
+    </div>
+</body>
+</html>

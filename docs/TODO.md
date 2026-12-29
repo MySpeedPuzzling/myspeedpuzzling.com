@@ -3091,6 +3091,7 @@ Built: tables, rules, messages. The privacy sentences and the privacy policy cha
 - [ ] "Put together" for pairs and teams from the names people gave
 - [ ] A named player gets a line in the bell with "This is not me"
 - [ ] One e-mail to people registered before a question was added, sent by the organiser
+- [ ] A round moved to another event leaves its questions behind: they stay with the old event, and one that was only about this round asks nobody any more. Taking them along would need the answers to move too
 
 ## Registration per round (`docs/features/competitions-management/registration.md` "Per round")
 

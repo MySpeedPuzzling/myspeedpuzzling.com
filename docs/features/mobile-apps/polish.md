@@ -132,6 +132,8 @@ and everything typed were gone. The window's text was safe: it scrolls, and `ove
   still took the sheet.
 - **A tap whose finger slips:** iOS makes no click of a finger that was held, so up to 10 px the script taps itself, once (the
   touch's end is prevented first) and only where the finger is lifted on what it began on.
+- **The swipe back** from the left edge is not held either (2026-12-29, `isSwipeBack()` in `sheet_pull.js`): it did nothing on a
+  window's head, its handle and the dimmed page.
 - **Left alone:** what scrolls, a strip that is moved sideways, two fingers, a field, and the online events' pages
   (`links-as-before`) until March 2027. It listens on the window itself, after everything inside it, and stops no event.
 - **Tried on iOS 26.1 and 27.2** (simulator, three pulls each on the head, the dimmed page, the text and from the ×): with it

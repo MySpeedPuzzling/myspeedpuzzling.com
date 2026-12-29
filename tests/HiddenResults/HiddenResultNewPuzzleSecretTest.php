@@ -40,6 +40,7 @@ final class HiddenResultNewPuzzleSecretTest extends WebTestCase
         $puzzleId = $ids['new_puzzle_id'];
 
         // Never "everybody sees it": the words after saving say how long it stays secret
+        $browser->followRedirect(); // "My profile" leads on to the profile itself
         $said = $browser->followRedirect()->filter('[data-flash="info"]')->each(static fn (Crawler $message): string => $message->text());
         self::assertCount(1, $said);
         self::assertStringContainsString('Your new puzzle stays secret until your result is shown. A moderator will check it then.', $said[0]);

@@ -1,7 +1,7 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 import { hasChosenAppearance } from '../native_appearance.js';
-import { SETTLED_MS, BUSY_MS, somebodyIsBusy } from '../quiet_page.js';
+import { SETTLED_MS, BUSY_MS, hasToWaitItsTurn } from '../quiet_page.js';
 
 /** Told once on this phone. Not a cookie: the server never needs it */
 const TOLD = 'msp:dark-told';
@@ -52,7 +52,7 @@ export default class extends Controller {
     }
 
     whenQuiet() {
-        if (somebodyIsBusy() || document.querySelector('[data-toast-target~="message"]') !== null) {
+        if (hasToWaitItsTurn()) {
             this.timer = window.setTimeout(() => this.whenQuiet(), BUSY_MS);
 
             return;

@@ -70,7 +70,7 @@ final class SubmitPuzzleChangeRequestHandlerTest extends KernelTestCase
                 proposedName: 'New Puzzle Name',
                 proposedBrand: ManufacturerFixture::MANUFACTURER_TREFL,
                 proposedPiecesCount: 600,
-                proposedEans: EanList::fromInputs([' 1234567890123 ']),
+                proposedEans: EanList::fromInputs([' 4005556123452 ']),
                 proposedBrandCodes: BrandCodeList::fromInputs(['new-001']),
                 proposedPhoto: null,
                 originalAlternativeNames: new PuzzleNames(),
@@ -84,7 +84,7 @@ final class SubmitPuzzleChangeRequestHandlerTest extends KernelTestCase
         self::assertSame(PuzzleReportStatus::Pending, $changeRequest->status);
         self::assertSame('New Puzzle Name', $changeRequest->proposedName);
         self::assertSame(600, $changeRequest->proposedPiecesCount);
-        self::assertSame('1234567890123', $changeRequest->proposedEan);
+        self::assertSame('4005556123452', $changeRequest->proposedEan);
         self::assertSame('NEW-001', $changeRequest->proposedIdentificationNumber);
         self::assertNotNull($changeRequest->proposedManufacturer);
         self::assertSame(ManufacturerFixture::MANUFACTURER_TREFL, $changeRequest->proposedManufacturer->id->toString());

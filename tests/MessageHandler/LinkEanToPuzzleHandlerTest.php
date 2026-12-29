@@ -157,7 +157,7 @@ final class LinkEanToPuzzleHandlerTest extends KernelTestCase
 
     public function testNobodyFillsTheQueueWithCodes(): void
     {
-        $codes = ['4005556777761', '4005555011897', '4005556123452', '4005556789012', PuzzleFixture::EAN_PUZZLE_2000, PuzzleFixture::EAN_UNKNOWN];
+        $codes = ['4005556777761', '4005555011897', '4005556123452', '4005556789016', PuzzleFixture::EAN_PUZZLE_2000, PuzzleFixture::EAN_UNKNOWN];
 
         foreach ($codes as $code) {
             $this->messageBus->dispatch(new LinkEanToPuzzle(PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_WITH_STRIPE, $code, proposeOnly: true));

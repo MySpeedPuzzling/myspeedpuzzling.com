@@ -280,7 +280,7 @@ final class ProposeChangesControllerTest extends WebTestCase
         $form['propose_puzzle_changes_form[brandCodes][0]'] = 'RB-8';
         $browser->submit($form);
         self::assertResponseRedirects('/en/puzzle/' . PuzzleFixture::PUZZLE_1000_03);
-        self::assertStringContainsString('Not sent again, because it was waiting already: Brand Code.', $browser->followRedirect()->filter('body')->text());
+        self::assertStringContainsString('Not sent again, because it was waiting already: Brand code.', $browser->followRedirect()->filter('body')->text());
 
         self::assertSame(
             ['proposed_pieces_count' => 2000, 'proposed_identification_number' => null],
@@ -421,8 +421,9 @@ final class ProposeChangesControllerTest extends WebTestCase
             self::assertStringContainsString('We are checking whether this is the same puzzle as Puzzle 1.', $notice->text());
             self::assertSame('/en/puzzle/' . PuzzleFixture::PUZZLE_500_01, $notice->filter('a')->attr('href'));
             self::assertSame('_top', $notice->filter('a')->attr('data-turbo-frame'));
-            self::assertCount(1, $crawler->filter('[data-testid="waiting-value"]'), 'Only the picture waits');
-            self::assertStringContainsString('Waiting for review: a new photo', $crawler->filter('#waiting-image')->text());
+            self::assertCount(2, $crawler->filter('[data-testid="own-waiting-value"]'), 'Their picture and their name wait');
+            self::assertCount(0, $crawler->filter('[data-testid="waiting-value"]'));
+            self::assertStringContainsString('You suggested a new photo', $crawler->filter('#waiting-image')->text());
         }
 
         // The wish it was built for: another name while the report waits - and the pieces in the same go

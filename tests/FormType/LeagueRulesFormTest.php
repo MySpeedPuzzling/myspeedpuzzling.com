@@ -146,6 +146,8 @@ final class LeagueRulesFormTest extends KernelTestCase
         $page = new Crawler($html);
         self::assertCount(3, $page->filter('[data-division-scoring-switch] input[type="radio"][name$="[scoring][perDivision]"]'));
         self::assertCount(1, $page->filter('[data-rule-family="scoring"][data-controller="league-points"]'));
+        // The ways to score follow as a second list: it says its question, too
+        self::assertCount(1, $page->filter('[data-division-scoring-switch] + [data-division-scoring-next] + .mng-options'));
         $block = $page->filter('[data-rule-params="points_table"][data-league-points-target="block"][data-points-list="table"][data-points-later="afterTable"]');
         self::assertCount(1, $block);
         self::assertCount(1, $block->filter('[data-division-scoring="same"] [data-rule-param="table"][data-points-scope="same"] input[type="text"]'));

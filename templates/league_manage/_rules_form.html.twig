@@ -31,7 +31,7 @@
     [data-rule-family]:has([data-division-scoring-switch] input[value="own"]:checked) [data-division-scoring="same"] { display: none; }
     [data-rule-family]:not(:has([data-division-scoring-switch] input[value="own"]:checked)) [data-division-scoring="own"] { display: none; }
     [data-division-scoring-switch]:has([data-stored] input:checked) [data-points-recalculated] { display: none; }
-    [data-rule-family]:has([data-rule-no-params] > .mng-option-label input:checked) [data-division-scoring-switch] { display: none; }
+    [data-rule-family]:has([data-rule-no-params] > .mng-option-label input:checked) :is([data-division-scoring-switch], [data-division-scoring-next]) { display: none; }
 </style>
 
 {# The form's own radio or tick without the theme's label - the card is its label #}
@@ -93,6 +93,8 @@
                             <div class="mt-2" data-points-recalculated>{{ include('organizer/_notice.html.twig', {tone: 'attention', title: 'league_manage.rules.division_scoring.recalculated'|trans}, with_context: false) }}</div>
                         {% endif %}
                     </fieldset>
+                    {# Two lists of answers under each other: the second one says its question, too #}
+                    <p class="mng-division-params-title mt-3" aria-hidden="true" data-division-scoring-next>{{ title }}</p>
                 {% endif %}
                 <div class="mng-options mng-options--list">
                     {% for choice in family_form.key %}

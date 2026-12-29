@@ -8,8 +8,8 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Finder\Finder;
 
 /**
- * Every window from the bottom goes on in its own white behind the iPhone app's glass menu (DESIGN.md "The Window Rule",
- * the mixin `sheet-behind-the-menu` in assets/styles/_window.scss). A Bootstrap window has it by itself; a sheet of another
+ * Every window from the bottom goes on in its own white behind the iPhone app's glass menu and Safari's bar (DESIGN.md
+ * "The Window Rule", which page has the strip: Controller\BottomEdgeTest; the mixin `sheet-behind-the-menu` in assets/styles/_window.scss). A Bootstrap window has it by itself; a sheet of another
  * kind includes the mixin with the selector that says it is open. Without it the strip under the menu can stay grey.
  * Something dark over the whole screen says so too, or the strip under it is as white as a window it was opened from.
  */
@@ -87,9 +87,17 @@ final class BottomSheetEdgeTest extends TestCase
         );
 
         // A <dialog> lies above the page's own edge, so it has one inside
-        foreach (['copy_photos/_section', 'league_manage/puzzle_plan/_grid', 'my_fields/_add_form_area', 'online_stage/_leave_dialog'] as $dialog) {
+        $places = [
+            '_question' => 'has_bottom_edge|default(false)',
+            'copy_photos/_section' => 'not is_android()',
+            'league_manage/puzzle_plan/_grid' => 'not is_android()',
+            'my_fields/_add_form_area' => 'not is_android()',
+            'online_stage/_leave_dialog' => 'is_ios()', // in a browser not before March 2027
+        ];
+
+        foreach ($places as $dialog => $where) {
             self::assertMatchesRegularExpression(
-                '~<div class="bottom-edge" aria-hidden="true"></div>\{% endif %\}\s*</dialog>~',
+                '~\{% if ' . preg_quote($where, '~') . ' %\}\s*<div class="bottom-edge" aria-hidden="true"></div>\s*\{% endif %\}\s*</dialog>~',
                 (string) file_get_contents(self::ROOT . "/templates/{$dialog}.html.twig"),
                 $dialog,
             );
@@ -181,8 +189,13 @@ final class BottomSheetEdgeTest extends TestCase
         self::assertGreaterThanOrEqual(5, (int) $height[1] - (int) $below[1], 'WebKit looks 4px above the bottom edge');
 
         self::assertStringContainsString(
-            '{% if is_ios() and not native_modal_page %}<div class="bottom-edge" aria-hidden="true"></div>{% endif %}',
+            '{% if has_bottom_edge and not native_modal_page %}<div class="bottom-edge" aria-hidden="true"></div>{% endif %}',
             (string) file_get_contents(self::ROOT . '/templates/base.html.twig'),
+        );
+        self::assertMatchesRegularExpression(
+            '/@supports not \(-webkit-touch-callout: none\) \{\s*display: none !important;/',
+            $edge[1],
+            'In a browser only WebKit on the iPhone and the iPad shows it',
         );
     }
 }

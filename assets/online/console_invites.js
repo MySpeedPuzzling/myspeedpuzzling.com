@@ -202,7 +202,7 @@ const SCENES_WITH_PEOPLE = ['host', 'presentation', 'results', 'live'];
  * The stage as the control room needs it, from an `online_stage_state` answer (also a refused act's 409, which carries
  * the state) - null for anything else
  *
- * @returns {null|{serverNowMs: number, live: boolean, shown: boolean, max: number, open: boolean, guests: Map<string, {inviteId: string, participantId: string, onStage: boolean, expiresAtMs: (number|null)}>}}
+ * @returns {null|{serverNowMs: number, live: boolean, sign: (string|null), shown: boolean, max: number, open: boolean, guests: Map<string, {inviteId: string, participantId: string, onStage: boolean, expiresAtMs: (number|null)}>}}
  */
 export function stageSnapshot(data) {
     if (data === null || typeof data !== 'object' || !Array.isArray(data.guests) || !Number.isFinite(data.serverNowMs)) {
@@ -221,6 +221,8 @@ export function stageSnapshot(data) {
     return {
         serverNowMs: data.serverNowMs,
         live: data.live === true,
+        // What this host is now (StageHostView `me.sign`): off, live, muted, away
+        sign: typeof data.me?.sign === 'string' ? data.me.sign : null,
         // The phones show the stage's people now: a scene that has them (the preview's, as every page draws it)
         shown: SCENES_WITH_PEOPLE.includes(data.stage?.scene),
         max: Number.isInteger(data.maxGuests) && data.maxGuests > 0 ? data.maxGuests : 4,

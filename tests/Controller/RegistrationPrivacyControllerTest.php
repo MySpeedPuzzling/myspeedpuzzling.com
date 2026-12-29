@@ -6,14 +6,18 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
+use SpeedPuzzling\Web\Message\ChangeParticipantNames;
 use SpeedPuzzling\Web\Message\LeaveCompetition;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\ParticipantNameOrder;
+use SpeedPuzzling\Web\Value\ParticipantNamesShown;
 use SpeedPuzzling\Web\Value\RegistrationQuestions;
 use SpeedPuzzling\Web\Value\RoundChoiceSettings;
+use SpeedPuzzling\Web\Value\SupportContact;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -73,6 +77,7 @@ final class RegistrationPrivacyControllerTest extends WebTestCase
         $crawler = $browser->request('GET', self::GUEST);
         self::assertStringContainsString('We keep a list &lt;of our own&gt;.<br', $crawler->filter('#registration-privacy-text')->html());
         self::assertSelectorExists('.rp-tick a[href="#registration-privacy-text"][data-turbo="false"]');
+        self::assertSelectorExists('.rp-tick .field-star');
 
         $crawler = $this->guest($browser, $crawler, []);
         self::assertResponseStatusCodeSame(422);
@@ -94,7 +99,9 @@ final class RegistrationPrivacyControllerTest extends WebTestCase
         // Confirmed: the moment goes along, and the words of the organiser stand in the e-mail
         $browser->submit($browser->request('GET', $link[0])->filter('[data-guest-confirm]')->form());
         self::assertNotNull($this->tickedAt('name', 'Robin Reed'));
-        self::assertStringContainsString('We keep a list &lt;of our own&gt;.<br', $this->mail());
+        $mail = $this->mail();
+        self::assertGreaterThan(strpos($mail, 'Keep this e-mail'), strpos($mail, 'We keep a list &lt;of our own&gt;.<br'), 'Last: a long text never pushes the button down');
+        self::assertNotFalse(strpos($mail, 'Keep this e-mail'));
 
         // Cancelled: gone with the address
         $participantId = self::getContainer()->get(Connection::class)->fetchOne("SELECT id FROM competition_participant WHERE competition_id = ? AND name = 'Robin Reed'", [self::EVENT]);
@@ -115,6 +122,7 @@ final class RegistrationPrivacyControllerTest extends WebTestCase
         $this->settings('https://club.example/privacy', true);
         $crawler = $browser->request('GET', self::JOIN);
         self::assertSelectorExists('.rp-tick a[href="https://club.example/privacy"][target="_blank"]');
+        self::assertSelectorExists('.rp-tick .field-star', 'Nobody gets on without it');
         $browser->submit($crawler->filter('[data-registration-confirm] form')->form());
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorExists('[data-registration-mistakes="1"] a[href="#registration-privacy-read"]');
@@ -136,7 +144,9 @@ final class RegistrationPrivacyControllerTest extends WebTestCase
         $this->settings(self::TEXT, true, byRound: true);
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
-        $crawler = $this->choose($browser, $browser->request('GET', self::CHOOSE), []);
+        $crawler = $browser->request('GET', self::CHOOSE);
+        self::assertSelectorExists('.rp-tick .field-star');
+        $crawler = $this->choose($browser, $crawler, []);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorExists('[data-registration-mistakes="1"] a[href="#registration-privacy-read"]');
         self::assertSelectorExists('input[name="rounds[]"][value="' . CompetitionRoundFixture::ROUND_CZECH_FINAL . '"][checked]', 'What was ticked stays');
@@ -151,6 +161,26 @@ final class RegistrationPrivacyControllerTest extends WebTestCase
         $this->choose($browser, $browser->getCrawler(), []);
         self::assertResponseRedirects();
         self::assertNotNull($this->tickedAt('player_id', PlayerFixture::PLAYER_ADMIN), 'A later change keeps it');
+    }
+
+    /** What everybody sees is said as the event's public pages show it (participant-names-privacy.md) */
+    public function testANameShownShortenedIsNotPromisedInFull(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $this->settings(self::TEXT);
+
+        foreach (['' => 'can see your name, country', 'after_event' => 'After the event your name is shortened', 'always' => 'can see your shortened name'] as $shown => $words) {
+            self::getContainer()->get(MessageBusInterface::class)->dispatch(new ChangeParticipantNames(self::EVENT, ParticipantNamesShown::tryFrom($shown), ParticipantNameOrder::FirstLast));
+            $said = $browser->request('GET', self::GUEST)->filter('[data-testid="registration-privacy"]')->text();
+            self::assertStringContainsString($words, $said);
+            self::assertStringContainsString('and later your results', $said);
+            self::assertStringContainsString('write to the organisers or to ' . SupportContact::EMAIL, $said);
+            self::assertStringNotContainsString('Your profile stands next to it', $said);
+        }
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        self::assertStringContainsString('Your profile stands next to it', $browser->request('GET', self::JOIN)->filter('[data-testid="registration-privacy"]')->text());
     }
 
     private function settings(null|string $text, bool $tick = false, bool $byRound = false): void

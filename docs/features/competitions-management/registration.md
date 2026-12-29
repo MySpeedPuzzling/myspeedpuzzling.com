@@ -470,6 +470,8 @@ MySpeedPuzzling keeps and for how long, whom to write to - and the organiser's o
 
 - **Without an account** it stands in the form of every event, online ones too. **With an account** (the join page, the first
   choice of rounds) only where the organiser has a text of their own; otherwise these pages are as they were.
+- What everybody sees is said as the event's public pages show names: in full, shortened after the event or always shortened
+  (`participant-names-privacy.md`; `registration_privacy.who.everybody…`).
 - The organiser's text is plain text, or nothing but an address: then it is shown as a link
   (`RegistrationQuestions::privacyUrl()`). It also stands in the e-mail that says somebody is registered or waits, never in the one
   that asks to confirm the address.

@@ -63,7 +63,7 @@
             }, with_context: false) }}
 
             {% if questions and questions.saysSomething and registration.isOpen %}
-                {{ include('_registration_privacy.html.twig', {questions: questions, guest: false, ticked: answers.privacyTicked, error: missing.privacy is defined ? missing.privacy|trans : null}, with_context: false) }}
+                {{ include('_registration_privacy.html.twig', {questions: questions, guest: false, ticked: answers.privacyTicked, error: missing.privacy is defined ? missing.privacy|trans : null, names: competition.participantNames}, with_context: false) }}
             {% endif %}
             <div class="rr-bar-ground" aria-hidden="true"></div>
             <div class="rr-bar">

@@ -9,6 +9,7 @@ use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\EventLogo;
 use SpeedPuzzling\Web\Value\EventTypes;
+use SpeedPuzzling\Web\Value\ParticipantNamesShown;
 use SpeedPuzzling\Web\Value\RegistrationDivisionQuestion;
 use SpeedPuzzling\Web\Value\RegistrationQuestions;
 
@@ -42,6 +43,7 @@ use SpeedPuzzling\Web\Value\RegistrationQuestions;
  *     registration_by_round?: bool|string,
  *     registration_division_question?: null|string,
  *     registration_without_account?: null|bool|string,
+ *     participant_names?: null|string,
  *     registration_privacy_text?: null|string,
  *     registration_privacy_tick?: null|bool|string,
  *     capacity?: null|int|string,
@@ -122,6 +124,8 @@ readonly final class CompetitionEvent
         public bool $registrationWithoutAccount = false,
         // What the registration asks and says (registration.md "Who gets my data?") - as saved
         public RegistrationQuestions $registrationQuestions = new RegistrationQuestions(),
+        // How the event's public pages show names - null = in full
+        public null|ParticipantNamesShown $participantNames = null,
         // An organiser-written section shows on the page (GetCompetitionPageSections) - only GetCompetitionEvents::byId()
         // reads it, so the event and edition pages query sections only when there is one to show
         public bool $hasPageSections = false,
@@ -213,6 +217,7 @@ readonly final class CompetitionEvent
             registrationDivisionQuestion: RegistrationDivisionQuestion::tryFrom((string) ($row['registration_division_question'] ?? '')) ?? RegistrationDivisionQuestion::Off,
             registrationWithoutAccount: self::parseBool($row['registration_managed'] ?? false) && self::parseBool($row['registration_without_account'] ?? false),
             registrationQuestions: new RegistrationQuestions($row['registration_privacy_text'] ?? null, self::parseBool($row['registration_privacy_tick'] ?? false)),
+            participantNames: ParticipantNamesShown::tryFrom($row['participant_names'] ?? ''),
             hasPageSections: self::parseBool($row['has_page_sections'] ?? false),
             hasPublishedOfficialResults: self::parseBool($row['has_published_official_results'] ?? false),
             organization: OrganizationRef::fromRow($row, 'organization_ref_'),

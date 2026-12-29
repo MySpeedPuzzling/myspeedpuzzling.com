@@ -512,6 +512,13 @@ html.native-keyboard-up .rr-bar-ground::before {
         }
     }
 
+    // On a phone it goes on with the list of rounds right above it: one line between them, not two around an empty strip
+    @media (max-width: 767.98px) {
+        .rr-months + & {
+            margin-top: calc(-1rem - 1px);
+        }
+    }
+
     // In the card of "Join …" it stays between the card's sides
     @media (max-width: 575.98px) {
         .card & {
@@ -523,6 +530,13 @@ html.native-keyboard-up .rr-bar-ground::before {
                 padding-left: 0;
             }
         }
+    }
+}
+
+// The same in the form without an account, where the rounds have a box of their own
+@media (max-width: 767.98px) {
+    .gr-rounds .rr-months:last-child {
+        margin-bottom: calc(-1.25rem - 1px);
     }
 }
 

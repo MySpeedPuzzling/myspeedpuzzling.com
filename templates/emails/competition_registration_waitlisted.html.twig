@@ -20,11 +20,11 @@
                         <p>{{ 'competition_registration.waitlisted.position'|trans({'%position%': waitlistPosition}) }}</p>
                     {% endif %}
                     <p>{{ 'competition_registration.waitlisted.next'|trans }}</p>
-                    {{ include('emails/_registration_privacy.html.twig') }}
 
                     <spacer size-sm="8"></spacer>
                     <button href="{{ eventUrl }}">{{ ('competition_registration.' ~ (guest|default(false) ? 'your_registration_button' : 'event_page_button'))|trans }}</button>
                     {{ include('emails/_guest_registration_keep.html.twig') }}
+                    {{ include('emails/_registration_privacy.html.twig') }}
                 </columns>
             </row>
 

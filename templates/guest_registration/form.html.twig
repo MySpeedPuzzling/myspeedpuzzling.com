@@ -99,7 +99,7 @@
                             division_error: errors.division is defined ? errors.division|trans : null,
                         }, with_context: false) }}
                     </div>
-                    {{ include('_registration_privacy.html.twig', {questions: competition.registrationQuestions, guest: true, ticked: values.privacyTicked, error: errors.privacy is defined ? errors.privacy|trans : null, marks: true}, with_context: false) }}
+                    {{ include('_registration_privacy.html.twig', {questions: competition.registrationQuestions, guest: true, ticked: values.privacyTicked, error: errors.privacy is defined ? errors.privacy|trans : null, names: competition.participantNames}, with_context: false) }}
                     {{ _self.bot_check(turnstile_site_key) }}
                     <p class="gr-next">{{ own_icon('mail', 'line', 'bi') }}<span>{{ what_next }}</span></p>
                     <div class="rr-bar-ground" aria-hidden="true"></div>
@@ -113,7 +113,7 @@
                     </div>
                 </div>
             {% else %}
-                {{ include('_registration_privacy.html.twig', {questions: competition.registrationQuestions, guest: true, ticked: values.privacyTicked, error: errors.privacy is defined ? errors.privacy|trans : null, marks: true}, with_context: false) }}
+                {{ include('_registration_privacy.html.twig', {questions: competition.registrationQuestions, guest: true, ticked: values.privacyTicked, error: errors.privacy is defined ? errors.privacy|trans : null, names: competition.participantNames}, with_context: false) }}
                 {{ _self.bot_check(turnstile_site_key) }}
                 <p class="gr-next">{{ own_icon('mail', 'line', 'bi') }}<span>{{ what_next }}</span></p>
                 {{ include('form/_end.html.twig', {main: 'guest_registration.form.submit'|trans, main_attributes: turnstile_site_key ? {'data-turnstile-target': 'submit'} : {}}, with_context: false) }}

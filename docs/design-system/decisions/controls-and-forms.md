@@ -746,5 +746,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **With an account only where the organiser has a text** (ours): there the profile is public already, and an event that asks for nothing
   new looks as it did.
 - **The text is not opened in a window, the fold opens** (ours): nothing typed is lost, and it works without a script.
+- **On a phone it goes on with the list of rounds above it**, one line between them; in the e-mails the organiser's text is the last
+  thing: it may be long, and the button to the registration must not go down with it.
 - **Turned down:** leaving it at the link to the privacy policy (nothing about this event there, no place for the organiser's words);
   a tick at every event: it is the organiser's choice and starts switched off.

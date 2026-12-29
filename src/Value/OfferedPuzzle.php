@@ -34,16 +34,18 @@ SQL;
     }
 
     /**
-     * WHERE fragment, never null: the sale (`$saleAlias` = sold_swapped_item) was of this puzzle, alone or in its box.
+     * The same for sales (`{salePairs()} sold`): one row per sale and puzzle - `sale_id`, `puzzle_id`.
      */
-    public static function isInSale(string $saleAlias, string $puzzleId): string
+    public static function salePairs(): string
     {
-        return <<<SQL
-({$saleAlias}.puzzle_id = {$puzzleId} OR EXISTS (
-        SELECT 1
+        return <<<'SQL'
+(
+        SELECT first_puzzle.id AS sale_id, first_puzzle.puzzle_id
+        FROM sold_swapped_item first_puzzle
+        UNION ALL
+        SELECT other_puzzle.sale_id, other_puzzle.puzzle_id
         FROM sold_swapped_item_box_puzzle other_puzzle
-        WHERE other_puzzle.sale_id = {$saleAlias}.id AND other_puzzle.puzzle_id = {$puzzleId}
-    ))
+    )
 SQL;
     }
 }

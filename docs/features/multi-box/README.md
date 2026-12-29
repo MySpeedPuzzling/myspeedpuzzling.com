@@ -358,7 +358,7 @@ Built in steps; nothing offers a box yet. Here so far: the tables and whoever re
 
 ### Who reads offers
 
-- **"The offers of this puzzle" is `Value\OfferedPuzzle`**: `pairs()` = one row per offer and puzzle in it, `isInSale()` for sales. A box
+- **"The offers of this puzzle" is `Value\OfferedPuzzle`**: `pairs()` = one row per offer and puzzle in it, `salePairs()` for sales. A box
   is found by each of its puzzles and counted once. The first puzzle never stands among the others too, or the offer counts twice;
   the database cannot guard that, whoever writes an offer does.
 - **A filter of the marketplace is passed by one puzzle alone**: brand, pieces, difficulty, artist, words, "this puzzle" and "On my

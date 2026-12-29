@@ -244,15 +244,16 @@ SQL;
 
     public function forConversation(string $puzzleId, string $playerAId, string $playerBId, string $viewerId): null|ConversationRatingInfo
     {
-        $sold = OfferedPuzzle::isInSale('ssi', ':puzzleId');
+        $sales = OfferedPuzzle::salePairs();
         $query = <<<SQL
 SELECT
     ssi.id AS sold_swapped_item_id,
     ssi.sold_at,
     tr.stars AS my_rating_stars
-FROM sold_swapped_item ssi
+FROM {$sales} sold
+JOIN sold_swapped_item ssi ON ssi.id = sold.sale_id
 LEFT JOIN transaction_rating tr ON tr.sold_swapped_item_id = ssi.id AND tr.reviewer_id = :viewerId
-WHERE {$sold}
+WHERE sold.puzzle_id = :puzzleId
     AND ssi.buyer_player_id IS NOT NULL
     AND (
         (ssi.seller_id = :playerAId AND ssi.buyer_player_id = :playerBId)
@@ -292,7 +293,7 @@ SQL;
      */
     public function forConversationList(string $playerId): array
     {
-        $sold = OfferedPuzzle::isInSale('ssi', 'c.puzzle_id');
+        $sales = OfferedPuzzle::salePairs();
         $query = <<<SQL
 SELECT DISTINCT ON (c.id)
     c.id AS conversation_id,
@@ -300,7 +301,8 @@ SELECT DISTINCT ON (c.id)
     ssi.sold_at,
     tr.stars AS my_rating_stars
 FROM conversation c
-JOIN sold_swapped_item ssi ON {$sold}
+JOIN {$sales} sold ON sold.puzzle_id = c.puzzle_id
+JOIN sold_swapped_item ssi ON ssi.id = sold.sale_id
     AND ssi.buyer_player_id IS NOT NULL
     AND (
         (ssi.seller_id = c.initiator_id AND ssi.buyer_player_id = c.recipient_id)

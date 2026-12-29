@@ -9,9 +9,9 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Entity;
 use Doctrine\ORM\Mapping\Id;
+use Doctrine\ORM\Mapping\Index;
 use Doctrine\ORM\Mapping\JoinColumn;
 use Doctrine\ORM\Mapping\ManyToOne;
-use Doctrine\ORM\Mapping\UniqueConstraint;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
@@ -19,11 +19,31 @@ use SpeedPuzzling\Web\Events\PuzzleListedForSale;
 use SpeedPuzzling\Web\Value\ListingType;
 use SpeedPuzzling\Web\Value\PuzzleCondition;
 
+/**
+ * One offer of a player's sell/swap list: of one puzzle, or of a whole box with several puzzles (box name set) - then
+ * `puzzle` is the box's first one and the others are SellSwapListItemBoxPuzzle rows (docs/features/multi-box/README.md
+ * "Offering a whole box").
+ *
+ * A player offers a puzzle alone once: custom_sell_swap_list_item_one_single, partial (box_name IS NULL). Doctrine writes
+ * updates before deletes, so a puzzle merge that lets a single offer go and gives its puzzle to a box's offer would fail
+ * on a key over all rows. The plain index serves the lookups by player and puzzle.
+ */
 #[Entity]
-#[UniqueConstraint(columns: ['player_id', 'puzzle_id'])]
+#[Index(columns: ['player_id', 'puzzle_id'])]
 class SellSwapListItem implements EntityWithEvents
 {
     use HasEvents;
+
+    // The name of the box when it was offered - set = an offer of the whole box. A copy: the box may be renamed, undone or
+    // split later, the offer stays what the seller listed
+    #[Immutable]
+    #[Column(length: PuzzleBox::NAME_MAX_LENGTH, nullable: true)]
+    public null|string $boxName;
+
+    // How many puzzles the box has, may be more than the offer names (the catalogue does not know all of them)
+    #[Immutable]
+    #[Column(type: Types::SMALLINT, nullable: true)]
+    public null|int $boxPuzzlesCount;
 
     public function __construct(
         #[Id]
@@ -34,7 +54,8 @@ class SellSwapListItem implements EntityWithEvents
         #[ManyToOne]
         #[JoinColumn(nullable: false)]
         public Player $player,
-        #[Immutable]
+        // Changes only when the puzzle is merged into another one (puzzleMergedInto())
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[ManyToOne]
         #[JoinColumn(nullable: false)]
         public Puzzle $puzzle,
@@ -65,11 +86,32 @@ class SellSwapListItem implements EntityWithEvents
         #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(type: UuidType::NAME, nullable: true)]
         public null|UuidInterface $reservedForPlayerId = null,
+        // NULL for an offer of one puzzle, and once the box is undone (boxName still says it was a box)
+        #[Immutable]
+        #[ManyToOne]
+        #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
+        public null|PuzzleBox $puzzleBox = null,
     ) {
+        $this->boxName = $puzzleBox?->name;
+        $this->boxPuzzlesCount = $puzzleBox?->puzzlesCount;
+
         // Home's feed: a wishlist match or a Market card (docs/features/home-feed/phase-2-feed.md)
         if ($this->publishedOnMarketplace) {
             $this->recordThat(new PuzzleListedForSale($this->id));
         }
+    }
+
+    public function isOfWholeBox(): bool
+    {
+        return $this->boxName !== null;
+    }
+
+    /**
+     * Puzzle merge (and its revert): the offer is of the surviving puzzle now.
+     */
+    public function puzzleMergedInto(Puzzle $puzzle): void
+    {
+        $this->puzzle = $puzzle;
     }
 
     public function changeListingType(ListingType $listingType): void

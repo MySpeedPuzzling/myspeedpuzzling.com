@@ -8,7 +8,9 @@ paths:
   - "src/Controller/PuzzleReport/SameBox*"
   - "templates/puzzle-report/*same_box*"
   - "templates/admin/puzzle_box*"
+  - "src/**/*BoxPuzzle*"
   - "tests/**/*PuzzleBox*"
+  - "tests/**/BoxOffer*"
   - "docs/features/multi-box/**"
   - "templates/puzzle_box*"
   - "templates/puzzle_box/**"
@@ -73,6 +75,9 @@ Design of record, Jan's six decisions and "As built": `docs/features/multi-box/R
   Of the person it is borrowed from nothing is told that one puzzle does not tell: `BoxLoan::UNAVAILABLE`, never a reason or a name.
   "Return all 3 from the box" = `UserPuzzleStatuses::$loansTogether`, the same two people only, all or none;
   it names the person only while other puzzles of the box are with somebody else (`LoansTogether::$person`).
+- **Offering a whole box** (README "Offering a whole box"; only the tables so far, nothing writes one): one `sell_swap_list_item`
+  with `box_name` set (`isOfWholeBox()`), its other puzzles in `sell_swap_list_item_box_puzzle`; a sale alike. "Is this puzzle
+  offered" by `puzzle_id` alone misses them. The unique key (player, puzzle) holds for single offers only.
 - **The puzzle search**: `GetPuzzleBoxes::named()` = the boxes the search finds puzzles by - keep it and
   `PuzzleTextSearch::boxTest()` alike. The line of a row, the cards above the first page (README "part 6").
 - **Names in other languages** use the puzzle's parts (`PuzzleNames`, `_names_editor`, `_other_names`; README "part 7"). The name

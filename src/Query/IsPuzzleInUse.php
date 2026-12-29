@@ -21,6 +21,9 @@ readonly final class IsPuzzleInUse
         'wish_list_item' => 'puzzle_id',
         'sell_swap_list_item' => 'puzzle_id',
         'sold_swapped_item' => 'puzzle_id',
+        // The other puzzles of a box offered or sold as a whole
+        'sell_swap_list_item_box_puzzle' => 'puzzle_id',
+        'sold_swapped_item_box_puzzle' => 'puzzle_id',
         'previously_owned_puzzle' => 'puzzle_id',
         'lent_puzzle' => 'puzzle_id',
         'lent_puzzle_transfer' => 'puzzle_id',

@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueRuleRegistry;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueScoringModes;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueSideRules;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueTieBreaks;
+use SpeedPuzzling\Web\Value\League\LeaguePointsFrom;
 use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 
@@ -29,7 +30,8 @@ use SpeedPuzzling\Web\Value\League\LeagueRules;
  *
  * Points per division (moving-divisions.md Part 2): each division's params pass the chosen mode's validate() - a refusal
  * names `divisionScoring.<division id>.<param>`; with the league's divisions known, a division of another league is
- * refused (`divisionScoring.<id>`); a mode without params stores none.
+ * refused (`divisionScoring.<id>`); a mode without params stores none. Points by the place in the whole round (Part 7) go
+ * with one list for everybody: refused next to `divisionScoring` (`pointsFrom`), not stored for a mode that has no use for it.
  */
 readonly final class LeagueRulesValidator
 {
@@ -83,8 +85,13 @@ readonly final class LeagueRulesValidator
             }
         }
 
+        if ($rules->pointsFrom === LeaguePointsFrom::WholeRound && $divisionScoring !== []) {
+            throw new InvalidLeagueRules(LeagueRules::POINTS_FROM, 'Points by the place in the whole round use one list for every division - leave divisionScoring out.');
+        }
+
         return $rules
             ->withChoice(LeagueRules::SCORING, $scoring)
+            ->withPointsFrom(LeagueRuleFamilies::scoresByPlace($mode, $scoring->params) ? $rules->pointsFrom : LeaguePointsFrom::Division)
             ->withDivisionScoring($mode->paramsSchema() === [] ? [] : $divisionScoring)
             ->withChoice(LeagueRules::COUNT, self::checked($this->countPolicies, $rules->count, LeagueRules::COUNT))
             ->withChoice(LeagueRules::MISSED_WEEK, self::checked($this->missedWeekRules, $rules->missedWeek, LeagueRules::MISSED_WEEK))

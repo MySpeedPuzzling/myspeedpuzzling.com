@@ -220,6 +220,8 @@ export function boardView(answer, { person, self, full, limit = LAST_FINISHERS }
             pieces: Number.isInteger(row.pieces) ? row.pieces : null,
             // In the extra time after the limit (extra-time.md) - the board ranks it already, the row says so
             inExtraTime: row.inExtraTime === true,
+            // Recorded before the round and checked by a host (venue-parts.md §7) - official ones only
+            solvedOffline: row.solvedOffline === true,
         });
     }
 
@@ -294,6 +296,10 @@ export function drawBoardRow(doc, row, context) {
 
     if (row.inExtraTime === true) {
         tags.push(context.t('board_extra_time'));
+    }
+
+    if (row.solvedOffline === true) {
+        tags.push(context.t('board_solved_offline'));
     }
 
     for (const text of tags) {

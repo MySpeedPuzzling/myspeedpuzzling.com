@@ -16,6 +16,8 @@ readonly final class OnlineGiveawayPoolPerson
         public bool $came,
         public bool $finished,
         public bool $unofficial = false,
+        // Their official results of the event were all solved offline and they took part in none of its rounds live
+        public bool $offlineOnly = false,
     ) {
     }
 }

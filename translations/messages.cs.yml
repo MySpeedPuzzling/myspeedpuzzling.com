@@ -3529,7 +3529,7 @@ recap_progress:
         <li><strong>Přihlášení přes odkaz soutěže</strong> funguje i bez účtu. Zadáte své jméno a zemi, jména své dvojice nebo týmu a – pokud chcete, abychom vám osobní odkaz poslali – e-mail. Jména a výsledky jsou pak veřejné jako u každé jiné akce (bod 21); e-mail vidí jen organizátoři a smaže se 60 dní po posledním dni akce. Hráč s účtem, kterého si vyberete jako parťáka, se propojí, jen když s tím souhlasí. Některé akce mají vlastní stránku pro příchod: zadáte heslo akce a své jméno, a když ze jména není jasné, kdo jste, pustí vás dovnitř organizátor. Jména, která tam zadáte (své, parťákovo nebo toho, koho nahrazujete), čas a odpověď organizátora uchováváme u akce.</li>
         <li><strong>Fotky jako doklad vašeho času:</strong> před kolem vám stránka fotky vysvětlí a vy potvrdíte, že jste si to přečetli; bez toho se online účastnit nemůžete. Stránka pak pořizuje malou fotku každých 30 sekund (v posledních 3 minutách před startem každých 10 sekund), jednu fotku prázdné podložky, jednu na startu a jednu na konci a pokaždé, když klepnete na Hotovo – nebo zvednete ruce, pokud organizátor používá rozpoznání dokončení – fotku v plném rozlišení se snímky z 5 sekund před ní a po ní. Na fotkách je vaše puzzle a stůl a mohou na nich být i vaše ruce, obličej nebo místnost. Nahrávají se přímo do našeho úložiště[[cloudflare_storage]] u Cloudflaru[[/cloudflare_storage]] (bod 13).</li>
         [[timelapse]]<li><strong>Časosběr</strong>, pokud ho kolo nabízí: krátké video celého vašeho skládání, složené ze snímků, které vaše kamera pořídí každé 3 sekundy. Je to samostatná volba, oddělená od fotek výše: přepínač „Udělat můj časosběr“ na soutěžní stránce je vypnutý, dokud ho sami nezapnete, a tyto snímky se pořizují, jen když je zapnutý. Bez něj časosběr nevznikne a soutěžíte jako obvykle. Když ho zase vypnete, smažeme snímky i videa, které už v dané akci vznikly. Na snímcích je totéž co na fotkách výše a nahrávají se přímo do našeho úložiště[[cloudflare_storage]] u Cloudflaru[[/cloudflare_storage]]; video z nich složíme my. Svůj časosběr si můžete přehrát a stáhnout po celou dobu, co video existuje (viz tabulka níže); nikdo jiný ho stáhnout nemůže. Ostatní, i organizátoři, si ho mohou přehrát, jen když jim to povolíte – a to po dobu, co video existuje – a sdílení můžete kdykoli vypnout. Jedinou výjimkou je skládání předem (níže). Ve dvojici nebo týmu jsou na časosběru všichni u vašeho stolu, proto se ten, kdo drží telefon, nejdřív zeptá ostatních.</li>[[/timelapse]]
-        [[timelapse]]<li><strong>Skládání předem</strong>, pokud ho organizátor v kole povolí: puzzle složíte ještě před kolem, s časomírou a kamerou soutěžní stránky. Kamera vyfotí zavřenou krabici s kódem vedle ní, během skládání pořizuje snímek každých několik sekund a nakonec vyfotí hotové puzzle; ze snímků skládání vytvoříme časosběrné video, které si můžete stáhnout. Stránka si před každým pokusem vyžádá váš souhlas a bez něj předem skládat nejde. Dokud kolo neskončí, vidí vaše skládání jen vy, organizátoři a tým MySpeedPuzzling a vaše kamera zůstává v salonku i studiu akce vypnutá. Pokud organizátoři skládání uznají, stane se po skončení kola oficiálním výsledkem. Protože snímky dokládají výsledek kola, které se teprve uskuteční, počítá se doba jejich uchování od konce tohoto kola (viz tabulka níže); pokud se kolo nikdy neuskuteční, počítá se od jeho plánovaného konce a snímky ze skládání zůstanou 30 dní. Jméno napsané na soukromé adrese organizátora smažeme po 12 měsících. Poznámku, kterou k záznamu pošlete, a odpověď organizátora uchováváme, dokud nesmažete svůj účet.</li>[[/timelapse]]
+        [[timelapse]]<li><strong>Skládání předem</strong>, pokud ho organizátor v kole povolí: puzzle složíte ještě před kolem, s časomírou a kamerou soutěžní stránky. Kamera vyfotí zavřenou krabici s kódem vedle ní, během skládání pořizuje snímek každých několik sekund a nakonec vyfotí hotové puzzle; ze snímků skládání vytvoříme časosběrné video, které si můžete stáhnout. Stránka si před každým pokusem vyžádá váš souhlas a bez něj předem skládat nejde. Dokud kolo neskončí, vidí vaše skládání jen vy, organizátoři a tým MySpeedPuzzling a vaše kamera zůstává v salonku i studiu akce vypnutá. Pokud organizátoři skládání uznají, stane se po skončení kola oficiálním výsledkem s označením „Složeno offline“ všude, kde se výsledek zobrazuje, takže ostatní vidí, že jste se neúčastnili živě. Protože snímky dokládají výsledek kola, které se teprve uskuteční, počítá se doba jejich uchování od konce tohoto kola (viz tabulka níže); pokud se kolo nikdy neuskuteční, počítá se od jeho plánovaného konce a snímky ze skládání zůstanou 30 dní. Jméno napsané na soukromé adrese organizátora smažeme po 12 měsících. Poznámku, kterou k záznamu pošlete, a odpověď organizátora uchováváme, dokud nesmažete svůj účet.</li>[[/timelapse]]
         <li><strong>Váš výsledek a jeho fotka v profilu</strong>: pokud soutěžíte přihlášeni ke svému účtu, přidá se váš výsledek do profilu sám, jakmile je oficiální. Pro sebe to můžete na soutěžní stránce vypnout a jeden přepínač platí pro výsledek i jeho fotku. Dokud organizátor drží puzzle v tajnosti, čeká výsledek v profilu skrytý: nikdo jiný nevidí čas, fotku ani puzzle, a výsledek se objeví sám, až bude puzzle odhaleno. Dvojice nebo tým má jeden společný výsledek. Přidá se přes účet jednoho z hráčů, spolu s ostatními, a o fotce rozhoduje jen on. Fotka je nejostřejší fotka v plném rozlišení, kterou kamera pořídí v prvních sekundách po dokončení. Uvidíte ji po dokončení a můžete ji odebrat. Ostatní ji vidí, jen když jim ji ukážete, jako každou fotku svých výsledků (bod 23): pokud máte „Ukázat ostatním“ u nových fotek už zapnuté, vidí ji každý, kdo vidí výsledek; pokud ne, vidíte ji tam jen vy a ostatní z daného výsledku, dokud přepínač nezapnete – najdete ho hned po dokončení vedle fotky. Kdykoli ho můžete zase vypnout nebo fotku odebrat; fotky, které slouží jako doklad vašeho času, zůstávají do konce své lhůty. Pokud soutěžíte jako host, do žádného profilu se nic nepřidá.</li>
         <li><strong>Rozpoznání dokončení</strong>, pokud ho organizátor zapne, poznává zvednuté ruce přímo v telefonu: analýza probíhá jen v telefonu a nám se posílá jen okamžik, který rozpoznala, spolu s výše uvedenými fotkami. Rozpoznává polohu těla, ne to, kdo jste. Náš vlastní server může fotky dokončení také zkontrolovat, zda v puzzle nechybějí dílky; výsledek slouží jen jako rada lidem, kteří kolo kontrolují.</li>
         <li><strong>Údaje o kole:</strong> kdy byl váš telefon připravený, klepnutí a další okamžiky, které hlásí, s jejich přesným časem (i když byla stránka na pozadí nebo ztratila kameru či připojení), kvalita připojení a synchronizace hodin, identifikátor, který stránka pro vaše zařízení vytvoří, identifikace vašeho prohlížeče, velikost obrazovky a nastavení kamery a to, co nahlásíte po uplynutí času (zbývající nebo složené dílky). Tyto údaje uchováváme u vašeho záznamu v soutěži.</li>
@@ -26096,6 +26096,7 @@ online_giveaways:
     remove: "Odebrat toto losování"
     remove_help: "Jeho výherci zůstanou v historii níže, ale nikdo jiný ho už neuvidí."
     remove_help_empty: "Zatím se nikdo nevylosoval, takže se smaže."
+    offline_on: "Vyhrát mohou i ti, kdo skládali offline"
     repeat_on: "Dřívější výherci můžou vyhrát znovu"
     taken_out: "{1}1 člověk vyřazen|[2,4]%count% lidé vyřazeni|[0,Inf[%count% lidí vyřazeno"
     pieces_left: "zbývá %left% z %count%"
@@ -26113,6 +26114,7 @@ online_giveaways:
         who: "Kdo může vyhrát?"
         people: "{1}1 člověk|[2,4]%count% lidé|[0,Inf[%count% lidí"
         hosts_never: "Pořadatelé se losování nikdy neúčastní."
+        include_offline: "I lidé, kteří skládali offline"
         repeat_winners: "Kdo už na této akci vyhrál, může vyhrát znovu"
         take_out: "Vyřadit lidi z tohoto losování"
         create: "Vytvořit losování"
@@ -26122,6 +26124,7 @@ online_giveaways:
         count: "Výherci"
         button: "Losovat"
         pool: "{1}Losuje se z 1 člověka|[0,Inf[Losuje se z %count% lidí"
+        without_offline: "bez 1 člověka, který skládal offline|bez %count% lidí, kteří skládali offline|bez %count% lidí, kteří skládali offline"
     winner:
         out: "Tento výherce už v soutěžích o ceny není. Vylosuj místo něj někoho jiného."
         drawn: "{1}Vylosován v %time% z 1 člověka|[0,Inf[Vylosován v %time% z %count% lidí"
@@ -26511,7 +26514,7 @@ online_advance:
         back_to_solve: "Zpět k původnímu skládání"
         earlier_lost: "Jakmile si ukážeš kód, tvoje dřívější skládání se přestane počítat."
         earlier_gone: "Tvoje dřívější skládání se už nepočítá, protože začal nový pokus."
-        consent: "{1}Souhlasím s tím, že se snímky mého stolu zaznamenají a pořadatel si je prohlédne. Snímky ze skládání se smažou %count% den po kole, snímky krabice a konce po 12 měsících.|[2,4]Souhlasím s tím, že se snímky mého stolu zaznamenají a pořadatel si je prohlédne. Snímky ze skládání se smažou %count% dny po kole, snímky krabice a konce po 12 měsících.|[0,Inf[Souhlasím s tím, že se snímky mého stolu zaznamenají a pořadatel si je prohlédne. Snímky ze skládání se smažou %count% dní po kole, snímky krabice a konce po 12 měsících."
+        consent: "{1}Souhlasím s tím, že se snímky mého stolu zaznamenají a pořadatel si je prohlédne. Snímky ze skládání se smažou %count% den po kole, snímky krabice a konce po 12 měsících. Přijatý výsledek je označený „Složeno offline“.|[2,4]Souhlasím s tím, že se snímky mého stolu zaznamenají a pořadatel si je prohlédne. Snímky ze skládání se smažou %count% dny po kole, snímky krabice a konce po 12 měsících. Přijatý výsledek je označený „Složeno offline“.|[0,Inf[Souhlasím s tím, že se snímky mého stolu zaznamenají a pořadatel si je prohlédne. Snímky ze skládání se smažou %count% dní po kole, snímky krabice a konce po 12 měsících. Přijatý výsledek je označený „Složeno offline“."
         show_code: "Ukázat můj kód"
         camera_on: "Zapnout kameru"
         camera_idle: "Kamera je vypnutá."
@@ -26996,6 +26999,12 @@ times_list:
     nobody_yet: "Zatím tu nikdo nemá čas. Můžeš být první."
     nobody_else_yet: "Nikdo jiný tu zatím čas nemá."
 
+solved_offline:
+  label: "Složeno offline"
+  help: "Natočeno kamerou a zkontrolováno pořadatelem."
+  desk_solved: "Složeno %date%"
+  desk_checked: "Zkontroloval(a) %name%"
+  desk_line: "%date%, zkontroloval(a) %name%"
 extra_time:
   tag: "Prodloužení"
   tag_title: "Skládal(a) dál v prodloužení po časovém limitu"

@@ -16,7 +16,7 @@
     --compete-finish-bg: #d63c42;
     --compete-finish-shadow: rgba(214, 60, 66, 0.35);
     --compete-go: #0f7a55;
-    --compete-ok: #0f7a55;
+    --compete-ok: var(--compete-go);
     --compete-ok-bg: #e3f6ee;
     --compete-warn: #8a5300;
     --compete-warn-bg: #fff4e5;
@@ -27,6 +27,7 @@
     --compete-focus: #4e54c8;
     --compete-preview: #4e54c8;
     --compete-pill: #11151d;
+    --compete-on-pill: #fff;
 
     display: flex;
     flex-direction: column;
@@ -122,12 +123,12 @@ html:has(.compete) body {
         --compete-text: #eef1f6;
         --compete-muted: #b4bccb;
         --compete-border: #2f3849;
-        --compete-pill: #2f3849;
+        --compete-pill: var(--compete-border);
         --compete-accent: #ff7a7b;
         --compete-finish-bg: #c9353b;
         --compete-finish-shadow: rgba(0, 0, 0, 0.5);
         --compete-go: #4ade9b;
-        --compete-ok: #4ade9b;
+        --compete-ok: var(--compete-go);
         --compete-ok-bg: #12301f;
         --compete-warn: #ffc06b;
         --compete-warn-bg: #33250f;
@@ -136,7 +137,6 @@ html:has(.compete) body {
         --compete-info: #8cc4ff;
         --compete-info-bg: #13253d;
         --compete-focus: #a5a9ff;
-        --compete-preview: #4e54c8;
         // The fields' ring and red edge (components/_field.scss) on a dark ground
         --field-ink: var(--compete-text);
         --field-error: var(--compete-bad);
@@ -1905,7 +1905,7 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
         border: 0;
         border-radius: 999px;
         background: var(--compete-pill);
-        color: #fff;
+        color: var(--compete-on-pill);
         font-size: 0.9375rem;
         font-weight: 600;
         text-align: start;
@@ -1957,7 +1957,7 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
         padding: 0;
         border: 0;
         background: none;
-        color: #fff;
+        color: var(--compete-on-pill);
         font-size: 0.9375rem;
         font-weight: 700;
 
@@ -1980,7 +1980,7 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
         padding: 0 0.625rem;
         border: 0;
         background: none;
-        color: #fff;
+        color: var(--compete-on-pill);
         font: inherit;
         text-decoration: underline;
         text-underline-offset: 0.2em;

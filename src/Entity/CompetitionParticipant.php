@@ -131,6 +131,14 @@ class CompetitionParticipant
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $privacyTickedAt = null;
 
+    /**
+     * The number the person gave when they registered (registration.md "Phone number") - personal data only the event's
+     * organisers see, in the participants sheet and its export
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 32, nullable: true)]
+    public null|string $phone = null;
+
     /** The last claim invitation sent to the person (SendParticipantClaimInvitations) */
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]

@@ -54,6 +54,11 @@ class GuestRegistration
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $privacyTickedAt = null;
 
+    /** Asked for in the form, until the confirmation hands it to the participant */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 32, nullable: true)]
+    public null|string $phone = null;
+
     public function __construct(
         #[Id]
         #[Immutable]

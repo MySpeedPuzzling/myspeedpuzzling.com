@@ -381,7 +381,7 @@ $you-edge-in-row: $primary !default;
                 content: attr(data-longest);
                 display: block;
                 height: 0;
-                padding-left: var(--dot);
+                padding: 0 var(--day-last-room, 0px) 0 var(--dot);
                 overflow: hidden;
                 visibility: hidden;
                 white-space: pre;
@@ -679,6 +679,8 @@ $you-edge-in-row: $primary !default;
             }
 
             &:not(.result-row-paced, :has(.ps-tags > *, .result-row-fact, .result-row-later)):is(.result-row-people, :not(:has(.ps-members))) .ps-puzzle-meta {
+                --day-last-room: var(--last-room);
+
                 grid-row: 6;
 
                 &:not(:has(.result-row-date)) {
@@ -690,10 +692,6 @@ $you-edge-in-row: $primary !default;
                     content: '';
                     display: inline-block;
                     width: var(--last-room);
-                }
-
-                .result-row-date[data-longest]::before {
-                    padding-right: var(--last-room);
                 }
             }
         }

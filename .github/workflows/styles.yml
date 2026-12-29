@@ -26,7 +26,7 @@ jobs:
     compare:
         name: styles compared
         runs-on: ubuntu-latest
-        container: ghcr.io/myspeedpuzzling/web-base-php85:libheif-1.23.7
+        container: ghcr.io/myspeedpuzzling/web-base-php85:debian-13
         timeout-minutes: 10
         steps:
             # The pull request merged into main; its first parent is main

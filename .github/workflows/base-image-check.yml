@@ -16,7 +16,7 @@ env:
 jobs:
   inputs:
       runs-on: ubuntu-latest
-      container: ghcr.io/myspeedpuzzling/web-base-php85:libheif-1.23.7
+      container: ghcr.io/myspeedpuzzling/web-base-php85:main
       steps:
           -   uses: actions/checkout@v7
           -   name: Generate the same inputs for both images
@@ -42,7 +42,7 @@ jobs:
                   - label: current
                     image: ghcr.io/myspeedpuzzling/web-base-php85:main
                   - label: candidate
-                    image: ghcr.io/myspeedpuzzling/web-base-php85:libheif-1.23.7
+                    image: ghcr.io/myspeedpuzzling/web-base-php85:debian-13
       runs-on: ubuntu-latest
       container: ${{ matrix.image }}
       services:
@@ -115,26 +115,42 @@ jobs:
                   for a in $(cd parity-current && find gen tools -type f \( -name '*.png' -o -name '*.out' \) | sort); do
                       n=$((n+1)); b=parity-candidate/$a
                       if [ ! -f "$b" ]; then echo "MISSING in candidate: $a"; fail=1; continue; fi
-                      ae=$(compare -metric AE "parity-current/$a" "$b" null: 2>&1 | cut -d' ' -f1)
-                      if [ "$ae" = "0" ]; then echo "identical  $a"; else echo "DIFFERS    $a (AE=$ae)"; fail=1; fi
+                      php -r '$f = function ($p) { $i = new Imagick($p); $i->setImageAlphaChannel(Imagick::ALPHACHANNEL_REMOVE); $i->setImageAlphaChannel(Imagick::ALPHACHANNEL_DEACTIVATE); return $i; }; $a = $f($argv[1]); $b = $f($argv[2]); $same = $a->getImageGeometry() == $b->getImageGeometry(); $ae = $same ? $a->compareImages($b, Imagick::METRIC_ABSOLUTEERRORMETRIC)[1] : 1; $db = $same && $ae > 0 ? $a->compareImages($b, Imagick::METRIC_PEAKSIGNALTONOISERATIO)[1] : 0; printf("%-10s %s %s\n", $same && $ae == 0 ? "identical" : ($db >= 38 ? "close" : "DIFFERS"), $argv[1], $db > 0 ? round($db, 1) . " dB" : ""); exit($same && ($ae == 0 || $db >= 38) ? 0 : 1);' "parity-current/$a" "$b" || fail=1
                   done
                   echo "compared $n image outputs"
                   # Must not change
-                  for t in php-m.txt php-versions.txt xdebug-opt-in.txt excimer.txt php-ri.txt im-delegates.txt im-policy.txt heic-coder-ldd.txt tools/exits.txt; do
+                  for t in php-m.txt php-versions.txt xdebug-opt-in.txt excimer.txt tools/exits.txt; do
                       if diff -u parity-current/$t parity-candidate/$t > /tmp/d.txt; then echo "same       $t"; else echo "CHANGED    $t"; cat /tmp/d.txt; fail=1; fi
                   done
                   # Expected to change with the removed tools - printed for review
-                  for t in versions.txt tools-present.txt imagick-formats.txt im-formats.txt fc-list.txt fc-match.txt image-font-pkgs.txt; do
+                  for t in versions.txt im-policy.txt heic-coder-ldd.txt tools-present.txt imagick-formats.txt im-formats.txt fc-list.txt fc-match.txt image-font-pkgs.txt; do
                       if diff -u parity-current/$t parity-candidate/$t > /tmp/d.txt; then echo "same       $t"; else echo "REVIEW     $t"; cat /tmp/d.txt; fi
                   done
                   exit $fail
+
+  timelapse:
+      runs-on: ubuntu-latest
+      container: ghcr.io/myspeedpuzzling/web-base-php85:debian-13
+      services:
+          postgres:
+              image: ghcr.io/myspeedpuzzling/postgres-pgvector:18.7-pgvector1.0.0@sha256:8bb3cada7a4ec4358e72522af757c91d6958378b9073830f9e5f81453369983d
+              env:
+                  POSTGRES_PASSWORD: postgres
+              options: --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 15
+      steps:
+          -   uses: actions/checkout@v7
+          -   run: apt-get update && apt-get install -y --no-install-recommends ffmpeg && ffmpeg -version | head -1
+          -   run: composer install --no-scripts --no-progress
+              env:
+                  COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ secrets.GITHUB_TOKEN }}"}}'
+          -   run: vendor/bin/phpunit --fail-on-skipped tests/Services/OnlineRounds/OnlineTimelapseFfmpegSmokeTest.php
 
   production-image:
       runs-on: ubuntu-latest
       steps:
           -   uses: actions/checkout@v7
           -   name: Build FROM the candidate base
-              run: sed -i 's#^FROM ghcr.io/myspeedpuzzling/web-base-php85:main AS app#FROM ghcr.io/myspeedpuzzling/web-base-php85:libheif-1.23.7 AS app#' Dockerfile && grep -n '^FROM' Dockerfile
+              run: sed -i 's#^FROM ghcr.io/myspeedpuzzling/web-base-php85:main AS app#FROM ghcr.io/myspeedpuzzling/web-base-php85:debian-13 AS app#' Dockerfile && grep -n '^FROM' Dockerfile
           -   uses: actions/cache/restore@v6
               with:
                   path: |

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services;
 
+use Doctrine\DBAL\Exception as DbalException;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Entity\Conversation;
@@ -54,8 +55,15 @@ readonly final class FirstMessageRefusals
             : null;
     }
 
-    public function after(HandlerFailedException $exception, Player $writer, Player $recipient): RefusedFirstMessage
+    public function after(HandlerFailedException|DbalException $exception, Player $writer, Player $recipient): RefusedFirstMessage
     {
+        if ($exception instanceof DbalException) {
+            // An error for us, as the broken page was: only the person reads a notice instead
+            $this->logger->error('The database refused a first message', ['exception' => $exception]);
+
+            return new RefusedFirstMessage(FirstMessageRefusal::Failed);
+        }
+
         $refused = match (true) {
             $exception->getWrappedExceptions(MessagingMuted::class, true) !== [] => new RefusedFirstMessage(FirstMessageRefusal::Paused),
             $exception->getWrappedExceptions(DirectMessagesDisabled::class, true) !== [] => new RefusedFirstMessage(FirstMessageRefusal::DirectMessagesOff),

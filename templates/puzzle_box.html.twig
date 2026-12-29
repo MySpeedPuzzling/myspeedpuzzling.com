@@ -50,7 +50,15 @@
                     box.piecesEach is not null ? 'puzzle_box.page.pieces_each'|trans({'%count%': box.piecesEach}) : null,
                     box.brandName,
                 ],
-                buttons: [{html: share}],
+                buttons: [
+                    {html: share},
+                    is_granted('PUZZLE_MODERATION_ACCESS') ? {
+                        label: 'puzzle_box.page.edit'|trans,
+                        icon: ['edit', 'line'],
+                        url: path('admin_puzzle_box_edit', {boxId: box.boxId, return: path('puzzle_box', {boxId: box.boxId}), return_title: box.name}),
+                        attr: {rel: 'nofollow', 'data-testid': 'edit-box'},
+                    } : null,
+                ],
                 class: 'flex-grow-1 min-w-0 mb-0',
             }, with_context = false) }}
         </div>

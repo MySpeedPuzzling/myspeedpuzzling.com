@@ -446,6 +446,27 @@ final class PuzzleBoxPagesTest extends WebTestCase
         self::assertCount(0, $this->browser->request('GET', $url, server: self::FRAME)->filter('[data-testid="same-box-waiting"]'));
     }
 
+    public function testAModeratorEditsABoxFromItsPage(): void
+    {
+        $boxId = PuzzleBoxSeeding::box($this->messageBus, [self::A, self::B], 'Snow Days');
+        $url = '/en/box/' . $boxId;
+        $button = fn (): Crawler => $this->browser->request('GET', $url)->filter('[data-testid="edit-box"]');
+        self::assertCount(0, $button());
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        self::assertCount(0, $button());
+
+        TestingLogin::asPlayer($this->browser, self::MODERATOR);
+        $link = $button();
+        self::assertSame('Edit box', $link->text());
+        $editor = $this->browser->click($link->link());
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $editor->filter('a[href="' . $url . '"]'), 'the way back');
+
+        // Undone, the box has no page to go back to
+        $this->browser->submitForm('Undo the box');
+        self::assertResponseRedirects('/admin/puzzle-boxes');
+    }
+
     public function testAModeratorGivesABoxItsNamesInOtherLanguages(): void
     {
         $boxId = PuzzleBoxSeeding::box($this->messageBus, [self::A, self::B], 'Snow Days');

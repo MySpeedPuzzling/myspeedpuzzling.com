@@ -1101,6 +1101,7 @@ sending:
     "show_all": "{2}Mostrar las dos cajas|[0,Inf[Mostrar las %count% cajas"
   "page":
     "native_title": "Caja"
+    "edit": "Editar caja"
     "meta_title": "%name%: puzzles de la caja"
     "meta_description": "{1}%name%: 1 puzzle en una sola caja. Mira la imagen y los mejores tiempos.|[0,Inf[%name%: %count% puzzles en una sola caja. Mira cada imagen y los mejores tiempos."
     "pieces_each": "%count% piezas cada uno"

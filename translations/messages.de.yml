@@ -1385,6 +1385,7 @@ competition_referees:
     "show_all": "{2}Beide Schachteln anzeigen|[0,Inf[Alle %count% Schachteln anzeigen"
   "page":
     "native_title": "Schachtel"
+    "edit": "Schachtel bearbeiten"
     "meta_title": "%name%: Puzzles in der Schachtel"
     "meta_description": "{1}%name%: 1 Puzzle in einer Schachtel. Das Bild und die besten Zeiten ansehen.|[0,Inf[%name%: %count% Puzzles in einer Schachtel. Alle Bilder und die besten Zeiten ansehen."
     "pieces_each": "je %count% Teile"

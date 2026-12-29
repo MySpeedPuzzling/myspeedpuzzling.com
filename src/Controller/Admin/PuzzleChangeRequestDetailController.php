@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Query\GetModerationEscalations;
 use SpeedPuzzling\Web\Query\GetModerationPresence;
 use SpeedPuzzling\Web\Query\GetPendingPuzzleProposals;
 use SpeedPuzzling\Web\Query\GetPuzzleChangeRequests;
+use SpeedPuzzling\Web\Results\OtherProposal;
 use SpeedPuzzling\Web\Results\PendingPuzzleProposal;
 use SpeedPuzzling\Web\Results\PuzzleChangeRequestOutcome;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
@@ -52,7 +53,7 @@ use SpeedPuzzling\Web\Value\HintType;
  * The reviewer's other names are applied as a diff against the ones the review was loaded with (the puzzle's names
  * now - the record version the form carries refuses the save when they changed since the page was rendered).
  *
- * Several proposals of one puzzle may wait at once (each changing other fields - GetPendingPuzzleProposals::locks()):
+ * Several proposals of one puzzle may wait at once, also of one field (OtherProposal, shown beside this one's):
  * the form starts from the puzzle as it is now with only this proposal's changes on it
  * (PuzzleRecordFormData::fromChangeRequest()), so approving it never reverts what another one changed - and a puzzle
  * saved since the page was rendered refuses the save (record version). A field this proposal changes that changed
@@ -201,11 +202,13 @@ final class PuzzleChangeRequestDetailController extends AbstractController
             ))) : [],
             // The proposed photo may show the whole box: the box takes a copy (UseProposedPhotoForBoxController)
             'boxes_for_photo' => $changeRequest->hasImageChange() ? $this->getPuzzleBoxes->ofPuzzle($changeRequest->puzzleId) : [],
-            // Several proposals of one puzzle may wait at once, each changing other fields (GetPendingPuzzleProposals)
+            // Several proposals of one puzzle may wait at once
             'other_pending_proposals' => array_values(array_filter(
                 $this->getPendingPuzzleProposals->forModerators($changeRequest->puzzleId),
                 static fn (PendingPuzzleProposal $proposal): bool => $proposal->id !== $changeRequest->id,
             )),
+            // ... and for the fields this one changes too, what the others say stands beside it
+            'other_proposals' => OtherProposal::besides($changeRequest, $this->getPuzzleChangeRequests->pendingOfPuzzles([$changeRequest->puzzleId], $isAdmin)),
         ]);
     }
 }

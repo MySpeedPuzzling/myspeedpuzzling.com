@@ -2061,6 +2061,7 @@ competition_referees:
   "puzzle_report":
     "change_approved": "Vos modifications suggérées ont été approuvées"
     "change_rejected": "Vos modifications suggérées ont été rejetées"
+    "change_already_applied": "Votre suggestion a été fermée : ce puzzle a déjà ces informations. Merci !"
     "merge_approved": "Votre signalement de doublon a été approuvé et les puzzles ont été fusionnés"
     "merge_rejected": "Votre signalement de doublon a été rejeté"
   "conversation_request":
@@ -4517,25 +4518,37 @@ competition_referees:
     "suggest_change": "Suggérer une modification"
     "suggest_change_description": "Données manquantes/incorrectes ou doublon ?"
   "flash":
-    "changes_submitted": "Vos modifications suggérées ont été soumises pour examen. Merci !"
+    "changes_submitted": "Merci ! Votre suggestion est en attente d'examen."
     "duplicate_reported": "Votre signalement de doublon a été soumis pour examen. Merci !"
     "duplicate_reported_already": "C'est déjà signalé et nous sommes en train de vérifier. Merci !"
     "secret_puzzle_involved": "Une compétition garde l’un de ces puzzles secret jusqu’à sa révélation – d’ici là, il ne peut être ni signalé ni fusionné."
     "login_required": "Veuillez vous connecter pour suggérer des modifications."
     "no_changes": "Aucune modification n'a été effectuée. Veuillez modifier au moins un champ avant de soumettre."
     "no_valid_duplicates": "Vous ne pouvez pas signaler un puzzle comme doublon de lui-même. Veuillez sélectionner un puzzle différent."
-    "pending_proposal_fields": "Une autre suggestion pour %fields% attend déjà d'être examinée, votre modification de ce champ n'a donc pas été envoyée. Il affiche ce que le puzzle a maintenant - renvoyez le formulaire pour suggérer le reste."
     "validation_error": "Veuillez corriger les erreurs et réessayer."
   "reported_same":
-    "propose": "Nous vérifions si ce puzzle est le même que %puzzles%. Vous pouvez proposer des modifications en attendant. Si nous les fusionnons, votre proposition suivra."
+    "propose": "Nous vérifions si ce puzzle est le même que %puzzles%. Vous pouvez proposer des modifications en attendant. Si nous les fusionnons, votre proposition sera conservée."
     "report": "Nous vérifions déjà si ce puzzle est le même que %puzzles%. Vous en connaissez un autre ? Signalez-le ici."
-  "locked":
-    "waiting": "En attente d'examen : %value%"
-    "show_pending": "Voir ce qui attend"
+  "waiting":
+    "value": "En attente d'examen : %value%"
+    "own_value": "Votre suggestion est en attente d'examen : %value%."
+    "main_title": "%value% (titre principal)"
+    "main_title_language": "langue du titre principal : %value%"
+    "instead_of": "%new% au lieu de %old%"
+    "without": "sans %value%"
     "new_photo": "une nouvelle photo"
-    "no_codes": "aucun"
     "ean_absent": "pas de code-barres sur la boîte"
     "no_artists": "aucun artiste"
+    "send_yours_too": "Là où quelque chose attend déjà, vous pouvez aussi envoyer votre suggestion : le modérateur verra les deux."
+    "already": "Ceci est déjà en attente d'examen : %value%. Vous n'avez rien de plus à envoyer. Merci !"
+    "rest_filed": "Déjà en attente, donc non renvoyé : %fields%."
+    "too_many": "%count% de vos suggestions pour ce puzzle sont en attente d'examen. Dès qu'un modérateur les aura vues, vous pourrez en envoyer d'autres. Merci de votre aide !"
+    "take_back": "La retirer"
+    "take_back_question": "Retirer votre suggestion ?"
+    "take_back_together": "Vous avez tout envoyé ensemble, tout sera donc retiré : %fields%."
+    "keep": "La garder"
+    "taken_back": "Votre suggestion est retirée."
+    "decided_meanwhile": "Un modérateur vient de se prononcer sur cette suggestion, elle ne peut plus être retirée."
   "form":
     "brand": "Marque"
     "brand_help": "Absente de la liste ou mal orthographiée ? Saisissez le nom correct de la marque pour l'ajouter."
@@ -4582,7 +4595,7 @@ competition_referees:
     "submit_changes": "Soumettre les modifications"
     "submit_duplicate": "Signaler comme doublon"
   "propose_changes":
-    "description": "Suggérez des corrections ou des améliorations aux informations de ce puzzle. Toutes les modifications seront examinées par un administrateur."
+    "description": "Qu'est-ce qui est faux ou manquant ? Un modérateur vérifie chaque suggestion."
   "report_duplicate":
     "description": "Signalez que ce puzzle est un doublon d'un autre puzzle. Un administrateur examinera et fusionnera les entrées si confirmé."
     "max_puzzles_info": "Vous pouvez signaler jusqu'à %max% puzzles comme doublons à la fois."

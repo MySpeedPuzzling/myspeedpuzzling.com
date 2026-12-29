@@ -760,6 +760,7 @@ sending:
   "puzzle_report":
     "change_approved": "提案された変更が承認されました"
     "change_rejected": "提案された変更が却下されました"
+    "change_already_applied": "提案をクローズしました。このパズルにはすでにその情報があります。ありがとうございます！"
     "merge_approved": "重複報告が承認され、パズルが統合されました"
     "merge_rejected": "重複報告が却下されました"
   "conversation_request":
@@ -4436,25 +4437,37 @@ badges:
     "suggest_change": "変更を提案"
     "suggest_change_description": "不足/誤ったデータまたは重複？"
   "flash":
-    "changes_submitted": "提案された変更がレビューのために送信されました。ありがとうございます！"
+    "changes_submitted": "ありがとうございます！あなたの提案は審査待ちです。"
     "duplicate_reported": "重複報告がレビューのために送信されました。ありがとうございます！"
     "duplicate_reported_already": "こちらはすでに報告されていて、現在確認中です。ありがとうございます！"
     "secret_puzzle_involved": "これらのパズルの1つは、公開まで大会によって非公開にされています。それまでは報告も統合もできません。"
     "login_required": "変更を提案するにはログインしてください。"
     "no_changes": "変更がありません。送信する前に少なくとも1つのフィールドを変更してください。"
     "no_valid_duplicates": "パズルを自身の重複として報告することはできません。別のパズルを選択してください。"
-    "pending_proposal_fields": "%fields%には審査待ちの別の提案があるため、その変更は送信されませんでした。現在のパズルの値を表示しています。もう一度送信すると残りの変更を提案できます。"
     "validation_error": "エラーを修正して再試行してください。"
   "reported_same":
-    "propose": "このパズルが%puzzles%と同じものかどうかを確認しています。その間も変更を提案できます。統合された場合、あなたの提案も引き継がれます。"
+    "propose": "このパズルが%puzzles%と同じものかどうかを確認しています。その間も変更を提案できます。統合された場合も、あなたの提案は残ります。"
     "report": "このパズルが%puzzles%と同じものかどうかを、すでに確認しています。ほかにもご存じの場合は、こちらから報告してください。"
-  "locked":
-    "waiting": "審査待ち: %value%"
-    "show_pending": "審査待ちの内容を見る"
+  "waiting":
+    "value": "審査待ち: %value%"
+    "own_value": "あなたの提案が審査待ちです: %value%"
+    "main_title": "%value%（メインタイトル）"
+    "main_title_language": "メインタイトルの言語: %value%"
+    "instead_of": "%old%の代わりに%new%"
+    "without": "%value%を削除"
     "new_photo": "新しい写真"
-    "no_codes": "なし"
     "ean_absent": "箱にバーコードなし"
     "no_artists": "アーティストなし"
+    "send_yours_too": "すでに審査待ちの項目にも、あなたの提案を送ることができます。モデレーターが両方を確認します。"
+    "already": "すでに審査待ちです: %value%。これ以上送る必要はありません。ありがとうございます！"
+    "rest_filed": "すでに審査待ちのため、再送信しませんでした: %fields%。"
+    "too_many": "このパズルへのあなたの提案が%count%件、審査待ちです。モデレーターが確認したあと、さらに送ることができます。ご協力ありがとうございます！"
+    "take_back": "取り消す"
+    "take_back_question": "提案を取り消しますか？"
+    "take_back_together": "まとめて送信されたため、すべて取り消されます: %fields%。"
+    "keep": "残す"
+    "taken_back": "提案を取り消しました。"
+    "decided_meanwhile": "この提案はちょうどモデレーターが判断したため、取り消すことができません。"
   "form":
     "brand": "ブランド"
     "brand_help": "一覧にない、または綴りが間違っている場合は、正しいブランド名を入力して追加してください。"
@@ -4501,7 +4514,7 @@ badges:
     "submit_changes": "変更を送信"
     "submit_duplicate": "重複として報告"
   "propose_changes":
-    "description": "このパズルの情報の修正や改善を提案してください。すべての変更は管理者によってレビューされます。"
+    "description": "間違いや不足はありますか？すべての提案をモデレーターが確認します。"
   "report_duplicate":
     "description": "このパズルが別のパズルの重複であることを報告してください。管理者が確認し、確認された場合はレコードを統合します。"
     "max_puzzles_info": "一度に最大%max%件のパズルを重複として報告できます。"

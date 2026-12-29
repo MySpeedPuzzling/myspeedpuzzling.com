@@ -401,6 +401,82 @@ readonly final class PuzzleChangeRequestOverview
     }
 
     /**
+     * What it does to the codes, one a line - "+ 4005555011897", "- 4005556147090"; the whole list when only its order
+     * changes. Two suggestions of the same field read the same way, so they compare.
+     *
+     * @return list<string>
+     */
+    public function eanChangeLines(): array
+    {
+        $changes = $this->proposedChanges();
+
+        return self::codeLines($changes->addedEans()->display(), $changes->removedEans()->display(), EanList::fromStored($this->proposedEan)->display());
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function brandCodeChangeLines(): array
+    {
+        $changes = $this->proposedChanges();
+
+        return self::codeLines($changes->addedBrandCodes()->display(), $changes->removedBrandCodes()->display(), BrandCodeList::fromStored($this->proposedIdentificationNumber)->display());
+    }
+
+    /**
+     * What it proposes for the fields of one card of the review, one a line - for the card of another request about the
+     * same field (OtherProposal). Empty when it leaves the field alone; the picture is shown, not written.
+     *
+     * @return list<string>
+     */
+    public function proposedFor(string $card): array
+    {
+        return match ($card) {
+            'Names' => $this->nameLines(),
+            'Brand' => $this->hasManufacturerChange() ? [$this->proposedManufacturerShownName() ?? ''] : [],
+            'Pieces' => $this->hasPiecesCountChange() ? [(string) $this->proposedPiecesCount] : [],
+            // The two say the opposite of each other, so each card shows both
+            'EAN', 'No barcode on the box' => match (true) {
+                $this->hasEanChange() => $this->eanChangeLines(),
+                $this->hasEanAbsentChange() => ['No barcode on the box'],
+                default => [],
+            },
+            'Brand code' => $this->hasIdentificationNumberChange() ? $this->brandCodeChangeLines() : [],
+            'Artists' => $this->hasArtistsChange() ? [implode(', ', $this->proposedArtists?->names() ?? []) ?: 'none'] : [],
+            default => [],
+        };
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function nameLines(): array
+    {
+        return array_map(static fn (array $change): string => match ($change['kind']) {
+            'main_title' => 'Main title: ' . $change['after'],
+            'main_title_language' => 'Main title language: ' . ($change['after'] ?? 'English, or not known'),
+            'added' => '+ ' . $change['after'],
+            'changed' => $change['before'] . ' → ' . $change['after'],
+            'removed' => '- ' . $change['before'],
+        }, $this->proposedNameChanges());
+    }
+
+    /**
+     * @param list<string> $added
+     * @param list<string> $removed
+     * @param list<string> $all
+     *
+     * @return list<string>
+     */
+    private static function codeLines(array $added, array $removed, array $all): array
+    {
+        return $added === [] && $removed === [] ? $all : [
+            ...array_map(static fn (string $code): string => '+ ' . $code, $added),
+            ...array_map(static fn (string $code): string => '- ' . $code, $removed),
+        ];
+    }
+
+    /**
      * @param list<string> $before
      * @param list<string> $after
      */
@@ -596,7 +672,7 @@ readonly final class PuzzleChangeRequestOverview
     /**
      * The fields this proposal changes that the puzzle has another value of now than when it was proposed - another
      * proposal or an edit changed them since. Approving with the proposed value replaces that newer value, so the
-     * review says so (one pending proposal per field keeps this from happening for new ones - GetPendingPuzzleProposals).
+     * review says so - also when another suggestion for the same field was approved first.
      * The admin pages are English.
      *
      * @return list<string>

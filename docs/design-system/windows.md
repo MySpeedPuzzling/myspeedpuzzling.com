@@ -116,7 +116,8 @@ The question as the title, what happens as the text, the button says what it doe
 system's box. Whether to ask at all or to offer Undo: [undo.md](../features/undo.md).
 
 - 420 px wide with 16px corners; on a phone 20px from both sides with 20px corners, the buttons under each other, Cancel last. No
-  ×. Escape and a tap beside it are Cancel. The focus starts on Cancel where something is gone, else on the verb.
+  ×. Escape and a tap beside it are Cancel. Where "Cancel" could be read as the thing itself, it says what stays: "Keep it"
+  (`data-question-no-words`, "Take your suggestion back?"). The focus starts on Cancel where something is gone, else on the verb.
 - Organiser pages (`organizer/_confirm_dialog.html.twig`) and "Replace a saved result?" (`replace_results_dialog.js`) look the same,
   but the focus always starts on Cancel / "Go back": hosts press Enter fast. "Go back" stands above "Replace", outlined;
   "Replace" always has red words: a saved time is overwritten.

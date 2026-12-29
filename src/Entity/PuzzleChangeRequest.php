@@ -320,6 +320,25 @@ class PuzzleChangeRequest
     }
 
     /**
+     * The player who suggested it took it back - nobody judged it. Its proposed picture is deleted with it
+     * (WithdrawPuzzleChangeRequestHandler).
+     */
+    public function withdraw(DateTimeImmutable $at): void
+    {
+        $this->markOutdated(PuzzleReportOutdatedReason::Withdrawn, $at);
+        $this->proposedImageUploadMetadata = null;
+    }
+
+    /**
+     * A person suggested it - not the internal API or the image pipeline in somebody's name. A row of the release before
+     * the column was a player's.
+     */
+    public function isFromPlayer(): bool
+    {
+        return $this->source === null || $this->source === PuzzleChangeRequestSource::Player;
+    }
+
+    /**
      * Its puzzle was merged into another one - the same puzzle, so the proposal is about that one now (a pending one
      * stays reviewable, a decided one stays in its history). The original values stay as filed - the review shows
      * where they differ from the puzzle now - and so does the puzzle it was filed on.

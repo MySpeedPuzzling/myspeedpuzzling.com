@@ -41,20 +41,6 @@ readonly final class PuzzleChangeRequestRepository
     }
 
     /**
-     * A still-open proposal of exactly this code list for the puzzle (multiscan
-     * linking is idempotent: a retry must not queue a second request).
-     */
-    public function findPendingEanProposal(Puzzle $puzzle, string $proposedEan): null|PuzzleChangeRequest
-    {
-        return $this->entityManager->getRepository(PuzzleChangeRequest::class)
-            ->findOneBy([
-                'puzzle' => $puzzle,
-                'proposedEan' => $proposedEan,
-                'status' => PuzzleReportStatus::Pending,
-            ]);
-    }
-
-    /**
      * The image pipeline's proposals made from one picture of the puzzle, in any status (ImagePipelineProposalRules).
      *
      * @return list<PuzzleChangeRequest>

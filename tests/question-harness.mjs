@@ -133,6 +133,17 @@ const scenarios = {
         assert.deepEqual([part('title').textContent, part('text').hidden, part('yes').textContent, part('yes').className], ['Discard it?', true, 'Discard', 'btn btn-primary']);
         assert.deepEqual([browser.asked, server.got], [[], []]);
     },
+    async 'the other button says "Keep it" where the place asks for it, and Cancel again at the next question'() {
+        await open();
+        $('#delete').setAttribute('data-question-no-words', 'Keep it');
+        await send('delete');
+        assert.equal(part('no').textContent, 'Keep it');
+        press(part('no'));
+        await clock.advance(DOUBLE_CLICK_MS);
+        assert.deepEqual([isOpen(), sent()], [false, []]);
+        await send('onbutton');
+        assert.equal(part('no').textContent, 'Cancel');
+    },
     async 'a place that names no verb keeps the browser\'s box'() {
         await open();
         await send('plain');

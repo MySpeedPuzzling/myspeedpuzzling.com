@@ -47,7 +47,7 @@
         </div>
     </form>
 
-    {# Already done: closed without a review - the catalogue already did what they asked (OutdatedPuzzleRequests) #}
+    {# Already done: closed without a review - the catalogue already did what they asked (OutdatedPuzzleRequests), or the player took it back; each line says which #}
     {% set pending %}Pending{% if counts.pending > 0 %} {{ include('_label.html.twig', {kind: 'unread', label: counts.pending|plain_number}, with_context = false) }}{% endif %}{% endset %}
     {{ include('filters/_one_of_few.html.twig', {
         attributes: {class: 'mb-4', 'aria-label': 'Which requests', 'data-testid': 'queue-states'},

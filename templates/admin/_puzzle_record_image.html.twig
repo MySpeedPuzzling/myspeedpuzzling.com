@@ -5,9 +5,11 @@
 
     Required variables: form (with puzzlePhoto, optionally image), current_image, proposed_image (null without
     one), kept_photo
+    Optional: others (list of OtherProposal: other waiting pictures) - small beside the proposed one, each opens big
 #}
 {% import 'admin/_puzzle_macros.html.twig' as macros %}
 {% set image_proposed = proposed_image is not null %}
+{% set others = image_proposed ? others|default([]) : [] %}
 <div class="border rounded-3 p-3 mb-3 shadow-sm {{ image_proposed ? 'border-2 border-warning' : '' }}"
      data-puzzle-record-target="field"
      data-label="Image"
@@ -29,7 +31,7 @@
         {% if form.image is defined %}
             {% for choice in form.image %}
                 {% set proposed_choice = choice.vars.value == 'proposed' %}
-                <div class="col-6">
+                <div class="{{ others is empty ? 'col-6' : (proposed_choice ? 'col-6 col-sm-4' : 'col-12 col-sm-4') }}">
                     <div class="border rounded-3 p-2 h-100 {{ proposed_choice ? 'bg-warning bg-opacity-10' }}"
                          data-role="image-option{{ proposed_choice ? ' proposed-value' }}">
                         {{ form_widget(choice, {attr: {'data-action': 'change->puzzle-record#imageChosen'}}) }}
@@ -38,6 +40,15 @@
                                 ? macros.thumbnail(proposed_image, 'Proposed image')
                                 : macros.thumbnail(current_image, 'Current image') }}
                         </div>
+                    </div>
+                </div>
+            {% endfor %}
+            {% for other in others %}
+                <div class="col-6 col-sm-4">
+                    <div class="border rounded-3 p-2 h-100" data-role="other-proposal">
+                        <div class="small text-muted">{{ other.who }}</div>
+                        <div class="mt-2">{{ macros.thumbnail(other.image, other.who) }}</div>
+                        <div class="small text-muted mt-1">{{ other.submittedAt|ago }} &bull; <a href="{{ path('admin_puzzle_change_request_detail', {id: other.changeRequestId}) }}">Open</a></div>
                     </div>
                 </div>
             {% endfor %}

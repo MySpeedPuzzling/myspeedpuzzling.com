@@ -1,0 +1,3 @@
+{# The answer to a sent suggestion about a box: the window closes, the message says what happened #}
+{{ include('_modal_close_stream.html.twig') }}
+{{ include('_toast_stream.html.twig', {message: message, type: type}, with_context = false) }}

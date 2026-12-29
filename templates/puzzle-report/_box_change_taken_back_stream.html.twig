@@ -1,0 +1,18 @@
+{#
+    Answer to "Take it back" in the window of a box: the lines as they are now, the pictures nobody suggests any more gone, and
+    the site's message. What was typed stays.
+
+    Required: box_id, waiting (BoxChangesWaiting), no_longer_suggested (puzzle ids), message, type
+#}
+{% for place in constant('SpeedPuzzling\\Web\\Services\\PuzzleBoxes\\WaitingBoxChanges::PLACES') %}
+    <turbo-stream action="replace" target="waiting-{{ place }}">
+        <template>{{ include('puzzle-report/_waiting_values.html.twig', {place: place, suggestions: waiting}, with_context = false) }}</template>
+    </turbo-stream>
+{% endfor %}
+{% for puzzle_id in no_longer_suggested %}
+    <turbo-stream action="remove" target="suggested-{{ puzzle_id }}"></turbo-stream>
+{% endfor %}
+<turbo-stream action="replace" target="take-back-forms">
+    <template>{{ include('puzzle-report/_box_change_take_back_forms.html.twig', {box_id: box_id, waiting: waiting}, with_context = false) }}</template>
+</turbo-stream>
+{{ include('_toast_stream.html.twig', {message: message, type: type}, with_context = false) }}

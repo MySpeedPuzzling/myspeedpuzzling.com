@@ -1,5 +1,6 @@
 // Runs the real same_box_controller.js (with the real @hotwired/stimulus) in jsdom for tests/SameBoxScriptTest.php: what the
-// button of the "Same box" tab says before a tick, with one, and after it is taken back. Input: the button's attributes.
+// button of the "Same box" tab says before a tick, with one, and after it is taken back. Input: the button's attributes. With
+// `html` instead: which tiles are seen before and after "Show all", and where the focus went.
 
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
@@ -27,7 +28,17 @@ const { default: SameBox } = await import('../assets/controllers/same_box_contro
 Application.start(document.documentElement).register('same-box', SameBox);
 const settled = () => new Promise((resolve) => { setTimeout(resolve, 0); });
 
-await serve(async ({ button, words }) => {
+await serve(async ({ button, words, html }) => {
+    if (html) {
+        document.body.innerHTML = html;
+        await settled();
+        const seen = () => [...document.querySelectorAll('.same-box-tile:not([hidden])')].map((tile) => tile.dataset.puzzleId);
+        const before = seen();
+        document.querySelector('[data-action="same-box#showAll"]').click();
+
+        return { before, after: seen(), focus: document.activeElement.value, button: document.querySelector('.show-more') !== null };
+    }
+
     document.body.innerHTML = `<form data-controller="same-box">
         <ul data-same-box-target="list"><li data-same-box-target="tile" data-puzzle-id="waits"><input type="hidden" name="shown[]" value="waits"></li>
         <li data-same-box-target="tile" data-puzzle-id="new"><input type="checkbox" name="puzzles[]" value="new" data-action="same-box#ticked"></li></ul>

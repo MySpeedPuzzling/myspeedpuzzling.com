@@ -94,6 +94,14 @@ export default class extends Controller {
         this.refresh();
     }
 
+    // A big box in "Suggest a change": its other puzzles were there all the time
+    showAll(event) {
+        const folded = [...this.listTarget.querySelectorAll('[data-puzzle-id][hidden]')];
+        folded.forEach((tile) => { tile.hidden = false; });
+        event.target.closest('.show-more')?.remove();
+        folded[0]?.querySelector('input')?.focus({ preventScroll: true });
+    }
+
     // Where a card waits already, the button without a tick agrees with it - or is gone when this player did
     sayWhatIsSent() {
         if (!this.hasSubmitTarget || this.submitTarget.dataset.picked === undefined) {

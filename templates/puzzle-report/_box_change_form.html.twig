@@ -1,0 +1,103 @@
+{#
+    What a player suggests about a box: its names, the number, puzzles in and out - in the shared window and on a page of its
+    own. What waits already stands under its part (WaitingBoxChanges). With as many of the viewer's own waiting as one person
+    may have there is no form, only their list. The end of the form is outside of it (`form="box-change"`).
+
+    The number is never filled in: the stored one could tell of a puzzle that is still hidden.
+#}
+{% if taken_back is not null %}
+    <div class="mb-3" role="status">{{ include('_notice.html.twig', {kind: taken_back ? 'done' : 'info', inside: true, text: (taken_back ? 'puzzle_report.waiting.taken_back' : 'puzzle_report.waiting.decided_meanwhile')|trans}, with_context = false) }}</div>
+{% endif %}
+{% if not waiting.hasRoom %}
+    {{ include('_notice.html.twig', {kind: 'waiting', inside: true, text: 'puzzle_box.suggest.too_many'|trans({'%count%': waiting.own|length}), testid: 'box-change-no-room'}, with_context = false) }}
+    <ul class="box-change-own">
+        {% for own in waiting.own %}
+            <li>
+                <span class="flex-shrink-0">{{ own_icon('wait', 'line') }}</span>
+                <span class="min-w-0 text-break">{{ own.line }}</span>
+                <button type="submit" form="take-back-{{ own.changeRequestId }}" class="link-button link-button--quiet" aria-label="{{ 'puzzle_report.waiting.take_back'|trans }}: {{ own.line }}">{{ 'puzzle_report.waiting.take_back'|trans }}</button>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <form id="box-change" method="post" action="{{ path('puzzle_box_suggest_change', {boxId: box.boxId}) }}"
+          data-turbo="true" data-turbo-frame="{{ in_modal ? 'modal-frame' : '_top' }}"
+          {{ stimulus_controller('same-box', {url: path('puzzle_same_box_search', {suggest: 1})}) }}>
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PuzzleReport\\SuggestBoxChangeController::CSRF_TOKEN_ID')) }}">
+        <input type="hidden" name="version" value="{{ version }}">
+
+        {% if problem is not null %}
+            <div class="mb-3" role="alert" data-controller="opens-here">{{ include('_notice.html.twig', {kind: 'problem', inside: true, text: problem, testid: 'box-change-problem'}, with_context = false) }}</div>
+        {% elseif answer is not null %}
+            <div class="mb-3" role="status" data-controller="opens-here">{{ include('_notice.html.twig', {kind: 'info', inside: true, text: answer, testid: 'box-change-answer'}, with_context = false) }}</div>
+        {% endif %}
+
+        <p class="text-muted small mb-3">
+            {{ 'puzzle_box.suggest.intro'|trans }}
+            {% if not waiting.isEmpty %}{{ 'puzzle_report.waiting.send_yours_too'|trans }}{% endif %}
+        </p>
+        {{ include('form/_fill_in.html.twig', {show: 'mixed'}, with_context = false) }}
+
+        {% form_theme names 'form/fields.html.twig' %}
+        <div class="field">
+            {{ include('puzzle/_names_editor.html.twig', {names: names, mark: 'needed'}) }}
+            {{ include('puzzle-report/_waiting_values.html.twig', {place: 'names', suggestions: waiting}, with_context = false) }}
+        </div>
+
+        <div class="field">
+            {{ include('form/_label.html.twig', {words: 'puzzle_box.suggest.count'|trans, for: 'box-change-count', mark: 'optional'}, with_context = false) }}
+            <input type="number" inputmode="numeric" class="form-control box-change-count{{ count_problem is not null ? ' is-invalid' }}" id="box-change-count" name="puzzles_count" value="{{ puzzles_count }}" min="2" max="{{ max_puzzles }}" aria-describedby="box-change-count-help"{% if count_problem is not null %} aria-invalid="true"{% endif %}>
+            {% if count_problem is not null %}
+                {{ include('form/_error.html.twig', {words: count_problem, id: 'box-change-count-help'}, with_context = false) }}
+            {% else %}
+                {{ include('form/_help.html.twig', {words: 'puzzle_box.suggest.count_help'|trans, id: 'box-change-count-help'}, with_context = false) }}
+            {% endif %}
+            {{ include('puzzle-report/_waiting_values.html.twig', {place: 'count', suggestions: waiting}, with_context = false) }}
+        </div>
+
+        {# A big box: the first six, and whatever is unticked, added or waiting. The others are there, only not seen #}
+        {% set inside = box.puzzles|merge(box.wholes) %}
+        {% set folds = inside|length > 8 %}
+        {% set folded = 0 %}
+        <fieldset class="field" aria-describedby="box-change-inside-help">
+            {{ include('form/_label.html.twig', {tag: 'legend', words: 'puzzle_box.suggest.inside_title'|trans}, with_context = false) }}
+            {{ include('form/_help.html.twig', {words: 'puzzle_box.suggest.inside_help'|trans, id: 'box-change-inside-help', class: 'mt-0 mb-3'}, with_context = false) }}
+            <ul class="same-box-tiles is-suggested" data-same-box-target="list">
+                {% for item in inside %}
+                    {% set ticked = not sent or item.puzzleId|lower in picked %}
+                    {% set is_folded = folds and loop.index > 6 and ticked and item.puzzleId not in waiting.suggestedOut %}
+                    {% set folded = folded + (is_folded ? 1 : 0) %}
+                    {{ include('puzzle-report/_same_box_tile.html.twig', {puzzle: item, brand: item.brandName, checked: ticked, suggest: 'inside', folded: is_folded}, with_context = false) }}
+                {% endfor %}
+                {% for puzzle in added %}
+                    {{ include('puzzle-report/_same_box_tile.html.twig', {puzzle: puzzle, checked: true, suggest: 'new', label: labels[puzzle.puzzleId] ?? ''}, with_context = false) }}
+                {% endfor %}
+                {% set inside_ids = inside|map(item => item.puzzleId) %}
+                {% set added_ids = added|map(puzzle => puzzle.puzzleId) %}
+                {% for puzzle in waiting.suggestedPuzzles %}
+                    {% if puzzle.puzzleId not in inside_ids and puzzle.puzzleId not in added_ids %}
+                        {{ include('puzzle-report/_same_box_tile.html.twig', {puzzle: puzzle, suggested: true, suggest: 'waiting'}, with_context = false) }}
+                    {% endif %}
+                {% endfor %}
+            </ul>
+            {% if folded > 0 %}
+                <div class="mt-3">{{ include('_show_more.html.twig', {list: null, button: {'data-action': 'same-box#showAll'}, words: 'puzzle_box.suggest.show_all'|trans({'%count%': inside|length})}, with_context = false) }}</div>
+            {% endif %}
+            {{ include('puzzle-report/_waiting_values.html.twig', {place: 'puzzles', suggestions: waiting}, with_context = false) }}
+        </fieldset>
+
+        <div class="field">
+            {{ include('form/_label.html.twig', {words: 'puzzle_box.same_box.missing'|trans, for: 'same-box-search', mark: 'optional'}, with_context = false) }}
+            {{ include('puzzle-report/_same_box_search.html.twig', {class: 'is-suggested', space: ''}) }}
+        </div>
+
+        {% set first = (inside|first).puzzleId %}
+        <ul class="box-change-elsewhere">
+            <li>{{ 'puzzle_box.suggest.brand'|trans }} <a class="link-button link-button--quiet" rel="nofollow" href="{{ path('puzzle_suggest_change', {puzzleId: first}) }}" data-turbo-frame="_top">{{ 'puzzle_box.suggest.brand_link'|trans }}</a></li>
+            <li>{{ 'puzzle_box.suggest.photo'|trans }} <a class="link-button link-button--quiet" rel="nofollow" href="{{ path('puzzle_suggest_change', {puzzleId: first, field: 'photo'}) }}" data-turbo-frame="_top">{{ 'puzzle_box.suggest.photo_link'|trans }}</a></li>
+        </ul>
+    </form>
+{% endif %}
+
+{# Outside of the form above: a form in a form is none #}
+{{ include('puzzle-report/_box_change_take_back_forms.html.twig', {box_id: box.boxId, waiting: waiting}, with_context = false) }}

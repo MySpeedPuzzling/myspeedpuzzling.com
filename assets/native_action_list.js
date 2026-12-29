@@ -187,7 +187,6 @@ async function draw(icon) {
         copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
         copy.setAttribute('width', ICON_SIZE);
         copy.setAttribute('height', ICON_SIZE);
-        copy.style.color = '#000';
         const image = new Image();
         image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
         await image.decode();

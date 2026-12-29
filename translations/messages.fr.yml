@@ -3936,6 +3936,9 @@ competition_referees:
     "people_placeholder": "Cherchez par nom ou #code"
     "preview_name": "Nouvelle collection"
   "items_count": "%count% puzzle|%count% puzzles"
+  "out_of_date":
+    "text": "Cette page n'est plus à jour."
+    "load": "La recharger"
   "membership_required":
     "help_text": "Vous voulez organiser les puzzles en plusieurs collections ?"
     "only_main": "L'ajout à d'autres collections nécessite une adhésion. Ce que vous avez rempli est toujours là : enregistrez à nouveau et le puzzle ira dans « %collection% »."

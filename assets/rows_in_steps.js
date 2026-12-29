@@ -43,6 +43,22 @@ export class RowsInSteps {
         this.write();
     }
 
+    /** The same words for a list whose rows are not all in the page (far_rows.js): [{ puzzles }, …] */
+    count(rows) {
+        this.rows = rows;
+        this.write();
+    }
+
+    raise(limit) {
+        this.limit = limit;
+        this.keep();
+    }
+
+    /** What a screen reader hears after a step */
+    get words() {
+        return this.end.hidden ? this.end.dataset.allCame : this.part('count').textContent;
+    }
+
     /** Another filter or sort is another list: from its start */
     startAgain() {
         this.limit = ROWS_IN_A_STEP;
@@ -60,15 +76,14 @@ export class RowsInSteps {
     grow(limit, event) {
         const first = this.rows[this.limit];
 
-        this.limit = limit;
-        this.keep();
+        this.raise(limit);
         this.lay(this.rows, []);
 
         if (first?.cards[0] !== undefined) {
             welcomeRow(first.cards[0], fromKeyboard(event));
         }
 
-        announce(this.end.hidden ? this.end.dataset.allCame : this.part('count').textContent);
+        announce(this.words);
     }
 
     write() {

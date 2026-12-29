@@ -36,6 +36,7 @@ export class ListFilterPills {
         this.drawn = null;
     }
 
+    // found: null = nobody knows the whole list (yet), so no number is said
     show(on, { found }) {
         const drawn = JSON.stringify(on);
         const changed = drawn !== this.drawn;
@@ -47,7 +48,7 @@ export class ListFilterPills {
 
         this.place.classList.toggle('is-filtered', on.length > 0);
         this.place.classList.toggle('finds-nothing', found === 0);
-        this.place.querySelectorAll('.filter-sheet [data-filter-words]').forEach((element) => writeCount(element, found));
+        if (found !== null) this.place.querySelectorAll('.filter-sheet [data-filter-words]').forEach((element) => writeCount(element, found));
         this.place.querySelectorAll('.filter-sheet-foot .filter-clear').forEach((button) => { button.disabled = on.length === 0; });
 
         // Last: a pressed "Clear all" is out of sight by now, and the focus goes back into the row

@@ -762,3 +762,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   collection); (c) pages from the server, a search and a filter each a new request (every letter would wait for the server, and
   "Select all" and Back would have to be built twice). It stays the way of the lists the server already divides into pages.
 - **Lost:** the browser's own "Find in page" sees only the rows in the page; the list's search takes its place.
+- **From 300 puzzles on**, for its owner first: a smaller page is quick as it is, prints whole and needs no second request.
+- **A remembered order waits for the list** (an empty place, then grey shapes) instead of being told to the server by a cookie: a
+  guest's page is kept in a shared cache and must not hang on one, and rows in the wrong order that jump are worse than a moment's wait.
+- **A page that is out of date says so and is not loaded again by itself:** somebody may be ticking rows, and a script that is older
+  than the site would load for ever.

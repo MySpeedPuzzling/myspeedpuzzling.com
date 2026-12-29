@@ -31,8 +31,9 @@ final class CollectionListDataController
     #[Route(path: '/{_locale}/main-collection-list/{playerId}/data.json', name: 'main_collection_list_data', methods: ['GET'])]
     public function __invoke(null|string $collectionId = null, null|string $playerId = null): Response
     {
-        // The viewer's own view of the list: never kept by a browser or anything between
-        $neverKept = ['Cache-Control' => 'private, no-store'];
+        // The viewer's own view of the list: never kept by a browser or anything between. Its address stands in the page, and no
+        // search engine keeps it either
+        $neverKept = ['Cache-Control' => 'private, no-store', 'X-Robots-Tag' => 'noindex, nofollow'];
         $opened = $this->openCollection->forAnswer($collectionId, $playerId);
 
         if ($opened === null) {

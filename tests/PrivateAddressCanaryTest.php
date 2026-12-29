@@ -53,7 +53,7 @@ final class PrivateAddressCanaryTest extends WebTestCase
     /** The same for `?parameters=` */
     private const string ORDINARY_PARAMETERS = '_locale _profile above action after all as ask asked attention auto back backup batch
         before below borrower box boxes brand by cancel case category change chip choose collection collection_id comment competition
-        confirm context count country cursor date day days delete_return division done duplicate_confirmed ean edition entrant
+        confirm context count country cursor date day days delete_return display division done duplicate_confirmed ean edition entrant
         entries entriesKnown entry error event event_collection events favorites field filter first first_attempt flags flow
         focus for form format frame from from_detail from_round group group_players hear hint ids import input joined kind labels lang last
         layout league left limit list locale makes merge method missing mode moment month months name new next nextAfter not_on_list notice obs offset

@@ -791,6 +791,16 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **With `everybody`** the privacy policy (section 14) names the cookie `msp_look` by itself, in 6 languages (`legal_text_parts`, passage `dark_look`); `PrivacyPolicyController::UPDATED_ON` is the day it went live
 - **Remove when:** it has been open for everybody for a few weeks; the check for the bridge component goes once `NATIVE_APP_MIN_VERSION_*` is at least 1.4.0
 
+## A big collection's page with a part of its rows (`COLLECTION_WINDOW`)
+
+- **Feature:** the page of a player's **own** collection with 300 puzzles or more comes with its first 50 rows; the list comes as data, the other rows when they are to be seen (`docs/design-system/long-lists.md` "A collection with a part of its rows in the page")
+- **Switch:** `CollectionWindow::rowsOf()` - `COLLECTION_WINDOW` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`. Only the owner's own page asks it: a guest, a visitor and an organization's collection have every row in the page whatever it says
+- **Why 300** (`CollectionWindow::FROM`): a row is about 44 elements and 5 KB, so 300 rows are some 13,000 elements and 1.5 MB, and a phone begins to feel it. Below that the page needs no second request, prints whole, and the browser's own search finds every row
+- **Status: admins** (29 December 2026). The two answers it asks (`collection_list_data`, `collection_list_rows` and the main collection's) are there for whoever may open the page, switch or not
+- **Kill switch:** `COLLECTION_WINDOW=nobody`; the next page has every row again
+- **Before `everybody`:** far rows leave the page again while somebody scrolls, the whole list can be printed, and the search finds the owner's comments and the names of the people a puzzle is lent to (`docs/TODO.md` "Long lists")
+- **Remove when:** it has been open for everybody for a few weeks
+
 ## The streak widget among the members' benefits (`STREAK_WIDGET_PUBLIC`)
 
 - **Feature:** the line "Your streak on your home screen" in the list of what a membership unlocks (`templates/membership/_benefits.html.twig`, item `streak_widget`; `docs/features/mobile-apps/widget.md` "My puzzling"). Only the line: the widget itself has no flag, it ships with the apps' version 1.1.0

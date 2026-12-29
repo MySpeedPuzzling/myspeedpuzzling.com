@@ -1,0 +1,11 @@
+{#
+    What stands after the rows of a big collection whose other rows are fetched (assets/far_rows.js, docs/design-system/long-lists.md
+    "What a collection's page can fetch"): the place where rows are waited for, with "Try again", and what is said when the list the
+    page came with is not there any more - closed since, or the site is newer than the page. Never "nothing found": nobody knows yet.
+
+    Input: again_url - the page itself
+#}
+<div class="ls-on" hidden data-controller="loading-place" data-collection-filter-target="waits" data-action="loading-place:again->collection-filter#askAgain">
+    {{ include('_loading.html.twig', {shapes: include('puzzle/_rows_waiting.html.twig', with_context = false)}, with_context = false) }}
+</div>
+<p class="ls-words" role="status" hidden data-collection-filter-target="outOfDate">{{ 'collections.out_of_date.text'|trans }} <a class="ls-again" href="{{ again_url }}" data-turbo-action="replace">{{ 'collections.out_of_date.load'|trans }}</a></p>

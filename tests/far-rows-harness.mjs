@@ -1,0 +1,469 @@
+// Runs the real script of a big collection's page, whose rows are not all in it (assets/far_rows.js with the real
+// collection_filter_controller.js and collection_selection_controller.js and @hotwired/stimulus) in jsdom for
+// tests/FarRowsScriptTest.php. The server is played here: the list as data and rows by their puzzles, as
+// Controller\CollectionListDataController and CollectionListRowsController answer (CollectionListAnswersTest pins those).
+// jsdom lays nothing out, so heights and what is on the screen are not part of this.
+//
+// By hand: echo '["more"]' | node tests/far-rows-harness.mjs
+
+import { readFileSync } from 'node:fs';
+import { createRequire, registerHooks } from 'node:module';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const { JSDOM } = require('jsdom');
+const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
+const stubs = {
+    '@hotwired/turbo': 'export const session = { restorationIdentifier: "visit-1" };',
+    'tom-select': `export default class TomSelect {
+        constructor(select) { this.select = select; this.options = Object.fromEntries([...select.options].map((option) => [option.value, option])); }
+        clear() { this.select.value = ''; }
+        setValue(value) { this.select.value = value; }
+        on() {} blur() {} destroy() {}
+    }`,
+};
+
+registerHooks({
+    resolve(specifier, context, nextResolve) {
+        if (specifier === '@hotwired/stimulus') return { url: stimulusUrl, format: 'module', shortCircuit: true };
+        if (stubs[specifier]) return { url: `data:text/javascript,${encodeURIComponent(stubs[specifier])}`, format: 'module', shortCircuit: true };
+
+        return nextResolve(specifier, context);
+    },
+});
+
+const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://example.test/en/collection/1', pretendToBeVisual: true });
+const { window } = dom;
+
+for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLInputElement', 'Node', 'NodeFilter', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'localStorage', 'sessionStorage', 'location']) {
+    globalThis[name] = name === 'window' ? window : window[name];
+}
+
+globalThis.CSS = window.CSS = { escape: (text) => String(text).replace(/[^\w-]/g, (letter) => `\\${letter}`) };
+let nearer = [];
+globalThis.IntersectionObserver = window.IntersectionObserver = class {
+    constructor(callback) { this.callback = callback; }
+    observe() { nearer.push(this); }
+    disconnect() { nearer = nearer.filter((one) => one !== this); }
+};
+
+const { Application } = await import(stimulusUrl);
+const { default: FilterController } = await import('../assets/controllers/collection_filter_controller.js');
+const { default: SelectionController } = await import('../assets/controllers/collection_selection_controller.js');
+const { putBack, takeOff } = await import('../assets/taken_off.js');
+
+const application = Application.start(document.documentElement);
+application.register('collection-filter', FilterController);
+application.register('collection-selection', SelectionController);
+
+const pause = (time) => new Promise((resolve) => setTimeout(resolve, time));
+let onTheWay = 0;
+// Until every answer has come and what follows from it is done - never a fixed time, a busy machine takes longer
+const settle = async () => {
+    for (let quiet = 0; quiet < 3; quiet = onTheWay === 0 ? quiet + 1 : 0) await pause(5);
+};
+
+// ---- The server ----
+
+const idOf = (number) => `01a00000-0000-7000-8000-${String(number).padStart(12, '0')}`;
+const numberOf = (id) => Number(id.slice(-12));
+const BRANDS = ['Trefl', 'Ravensburger'];
+let puzzles;
+let box;
+let asked;
+let answers;
+
+function makeList(total, withBox = false) {
+    puzzles = Array.from({ length: total }, (_, index) => ({ number: index + 1, name: `puzzle ${String(total - index).padStart(4, '0')}`, pieces: index % 2 === 0 ? 500 : 1000, brand: index % 2, solved: index % 3 === 0 ? 1 : 0 }));
+    // Its puzzles stand far from each other
+    box = withBox ? { id: '01b00000-0000-7000-8000-000000000001', name: 'big box', puzzles: [idOf(2), idOf(120)] } : null;
+    asked = [];
+    answers = { data: () => 200, rows: () => 200 };
+}
+
+const data = () => ({
+    v: 1,
+    ids: puzzles.map(({ number }) => idOf(number)),
+    names: puzzles.map(() => null),
+    search: puzzles.map(({ name }) => `${name}\n`),
+    pieces: puzzles.map(({ pieces }) => pieces),
+    brands: BRANDS.map((brand) => [brand, brand.toLowerCase()]),
+    brand: puzzles.map(({ brand }) => brand),
+    eans: puzzles.map(() => ''),
+    artists: [],
+    by: puzzles.map(() => 0),
+    solved: puzzles.map(({ solved }) => solved).join(''),
+    boxes: box === null ? [] : [[box.id, box.name, `${box.name}\n`, box.puzzles.map((id) => puzzles.findIndex(({ number }) => number === numberOf(id)))]],
+});
+
+const row = ({ number, name, pieces, brand, solved }) => `<div class="col-12" id="library-collection-${idOf(number)}" data-collection-filter-target="item" data-puzzle-id="${idOf(number)}" data-pieces-count="${pieces}" data-search="${name}\n${BRANDS[brand].toLowerCase()}\n" data-manufacturer="${BRANDS[brand]}" data-brand="${BRANDS[brand].toLowerCase()}" data-solved="${solved}" data-name="${name}" data-ean=""><input type="checkbox" value="${idOf(number)}" data-collection-selection-target="checkbox" data-action="click->collection-selection#toggle"><a href="#" class="puzzle-row-name">${name}</a><ul data-lines="0 ${number % 2 + 1}"></ul></div>`;
+const boxCard = () => `<div class="collection-box" data-collection-filter-target="box" data-box-id="${box.id}" data-name="${box.name}" data-search="${box.name}\n" data-box-puzzles='${JSON.stringify(box.puzzles)}'><button type="button" class="opens" data-action="collection-filter#toggleBox">Show one by one</button></div>`;
+// Two answers number the same lines in another way, and write a token in another way
+const menuLines = (lines) => `<template id="row-menu-lines" data-close="Close">${lines.map((line) => `<li><form><input type="hidden" name="_token" value="${Math.random()}">${line}</form></li>`).join('')}</template>`;
+
+const HTML = { status: 200, redirected: false, ok: true };
+globalThis.fetch = window.fetch = async (address, { signal }) => {
+    const url = new URL(address, 'https://example.test');
+    const kind = url.pathname.endsWith('/data.json') ? 'data' : 'rows';
+    const ids = (url.searchParams.get('ids') ?? '').split(',').filter(Boolean);
+    const boxes = (url.searchParams.get('boxes') ?? '').split(',').filter(Boolean);
+    asked.push(kind === 'data' ? 'data' : { ids: ids.map(numberOf), boxes: boxes.length, display: url.searchParams.get('display') });
+    const said = answers[kind]();
+    onTheWay++;
+    await pause(answers.takes ?? 1);
+    onTheWay--;
+
+    if (signal.aborted) throw new DOMException('aborted', 'AbortError');
+    if (said === 'offline') throw new TypeError('Failed to fetch');
+    if (said !== 200) return { ...HTML, ok: false, status: said };
+
+    return {
+        ...HTML,
+        json: async () => ({ ...data(), ...(answers.version ? { v: answers.version } : {}) }),
+        text: async () => boxes.map(boxCard).join('') + ids.map((id) => puzzles.find(({ number }) => number === numberOf(id))).filter(Boolean).map(row).join('') + menuLines(['one', 'two', 'zero']),
+    };
+};
+
+// ---- The page ----
+
+const words = (message) => `data-filter-words='${JSON.stringify({ message, locale: 'en' })}'`;
+
+async function page({ search = '', storage = {}, visit = {} } = {}) {
+    application.stop();
+    document.body.replaceChildren();
+    await pause(1);
+    sessionStorage.clear();
+    localStorage.clear();
+    Object.entries(visit).forEach(([key, value]) => sessionStorage.setItem(key, value));
+    window.history.replaceState(null, '', `/en/collection/1${search}`);
+    Object.entries(storage).forEach(([key, value]) => localStorage.setItem(key, value));
+
+    const first = puzzles.slice(0, 50).map((puzzle) => (box !== null && puzzle.number === 2 ? boxCard() : '') + row(puzzle)).join('');
+    const template = document.createElement('template');
+    template.innerHTML = `<div data-controller="collection-filter collection-selection" data-collection-filter-sort-key-value="sort" data-collection-filter-data-url-value="/en/collection-list/1/data.json" data-collection-filter-rows-url-value="/en/collection-list/1/rows?display=off">
+        <div class="filter-place"><input id="list-search" data-collection-filter-target="search" data-action="input->collection-filter#typed">
+            <span data-collection-filter-target="visibleCount" ${words('%count% puzzle|%count% puzzles')}>${puzzles.length} puzzles</span></div>
+        <select data-collection-filter-target="manufacturer" data-action="change->collection-filter#filter"><option value="">Any</option></select>
+        ${['', '1', '0'].map((value) => `<input type="radio" name="solved" value="${value}" ${value === '' ? 'checked' : ''} data-collection-filter-target="solvedChip" data-filter-of="solved" data-url-param="solved" data-action="change->collection-filter#filter">`).join('')}
+        ${['', 'name', 'easiest'].map((value, index) => `<button type="button" data-collection-filter-target="sortChoice" data-sort="${value}" data-action="collection-filter#sort"${index === 0 ? ' aria-current="true"' : ''}><span class="action-list-icon"></span>${value}</button>`).join('')}
+        <div id="collection-list-container"><div class="row puzzle-rows" data-collection-filter-target="rows">${first}</div>
+        <div hidden data-collection-filter-target="waits"></div><p hidden data-collection-filter-target="outOfDate"></p>
+        <div data-collection-filter-target="end" data-step='${JSON.stringify({ message: 'Show %count% more', locale: 'en' })}' data-count="%shown% of %total%" data-all-came="All shown">
+            <a href="?part=2" id="more" data-action="collection-filter#showMore"><span data-show-more-label></span><span class="d-none" data-show-more-wheel></span></a><span data-show-more-count></span><span data-show-more-all><button type="button" id="all" data-action="collection-filter#showAll">Show all</button></span></div>
+        <div class="hidden" data-collection-filter-target="noResults"><div data-nothing-because="search" hidden></div></div></div>
+        ${menuLines(['zero', 'one', 'two'])}
+        <button type="button" id="select-all" data-action="collection-selection#selectAll"></button>
+        <div hidden data-collection-selection-target="bar"><span data-collection-selection-target="count"></span><span data-collection-selection-target="inputs"></span></div>
+    </div>`;
+    document.body.append(template.content);
+    document.querySelector('[data-collection-filter-target="waits"]').addEventListener('loading-place:failed', (event) => { event.target.dataset.said = 'failed'; });
+    document.querySelector('[data-collection-filter-target="waits"]').addEventListener('loading-place:waiting', (event) => { event.target.dataset.said = 'waiting'; });
+    await application.start();
+    await Promise.resolve();
+}
+
+const $ = (selector) => document.querySelector(selector);
+const part = (name) => $(`[data-collection-filter-target="${name}"]`);
+const here = () => [...part('rows').children].map((card) => (card.dataset.boxId === undefined ? numberOf(card.dataset.puzzleId) : 'box'));
+const span = (numbers) => (numbers.length === 0 ? '' : `${numbers[0]}..${numbers.at(-1)} (${numbers.length})`);
+const state = () => ({
+    rows: span(here()),
+    rowsHidden: part('rows').hidden,
+    count: part('visibleCount').style.visibility === 'hidden' ? null : part('visibleCount').textContent,
+    nothingFound: !part('noResults').classList.contains('hidden'),
+    waits: part('waits').hidden ? null : part('waits').dataset.said ?? 'waiting',
+    outOfDate: !part('outOfDate').hidden,
+    end: part('end').hidden ? null : $('[data-show-more-count]').textContent,
+});
+const click = (selector) => {
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 });
+    let taken = null;
+    // Whether the script took the tap - a link nobody took leaves the page, which is not played here
+    window.addEventListener('click', (heard) => { taken = heard.defaultPrevented; heard.preventDefault(); }, { once: true });
+    $(selector).dispatchEvent(event);
+
+    return taken;
+};
+const type = (text) => { $('#list-search').value = text; $('#list-search').dispatchEvent(new Event('input', { bubbles: true })); };
+const pick = (value) => { const chip = $(`[name="solved"][value="${value}"]`); chip.checked = true; chip.dispatchEvent(new Event('change', { bubbles: true })); };
+const comeNearer = async () => { [...nearer].forEach((one) => one.callback([{ isIntersecting: true }])); await settle(); };
+const stream = async (html, render) => {
+    const template = document.createElement('template');
+    template.innerHTML = html;
+    const element = document.importNode(template.content.firstElementChild, true);
+    document.body.append(element);
+    element.dispatchEvent(new CustomEvent('turbo:before-stream-render', { bubbles: true }));
+    element.remove();
+    render?.();
+    await settle();
+};
+const selected = () => $('[data-collection-selection-target="inputs"] input')?.value.split(',').length ?? 0;
+
+const scenarios = {
+    async more() {
+        makeList(180);
+        await page();
+        const before = state();
+        await settle();
+        const known = state();
+        const taken = click('#more');
+        await settle();
+        const more = { ...state(), taken, focus: numberOf(document.activeElement.dataset.puzzleId ?? idOf(0)) };
+        click('#all');
+        await settle();
+        const all = state();
+        await comeNearer();
+
+        return { before, known, more, all, near: state(), asked: asked.map((one) => (one === 'data' ? one : `${span(one.ids)} ${one.display}`)), lines: $('#row-menu-lines').content.children.length, numbers: [...part('rows').querySelectorAll('[data-lines]')].slice(98, 102).map((menu) => menu.dataset.lines) };
+    },
+
+    async search() {
+        makeList(400);
+        await page();
+        await settle();
+        asked = [];
+        answers.takes = 40;
+        type('puzzle 0003');
+        const meanwhile = state();
+        await settle();
+        const found = { ...state(), asked: [...asked] };
+        asked = [];
+        type('');
+        await settle();
+        const cleared = { ...state(), asked: [...asked] };
+        type('nothing like this');
+        await settle();
+        const nothing = state();
+        type('');
+        pick('1');
+        await settle();
+
+        return { meanwhile, found, cleared, nothing, solved: { ...state(), address: location.search } };
+    },
+
+    // Letters typed one after another: only the last question counts
+    async typing() {
+        makeList(400);
+        await page();
+        await settle();
+        answers.takes = 40;
+        type('puzzle 0003');
+        await pause(5);
+        type('puzzle 0004');
+        await settle();
+
+        return { rows: here(), typed: $('#list-search').value };
+    },
+
+    async order() {
+        makeList(400);
+        answers.takes = 30;
+        await page({ storage: { sort: 'name' } });
+        const before = state();
+        const seen = new Set();
+        const watch = setInterval(() => { if (!part('rows').hidden) seen.add(here()[0]); }, 1);
+        await settle();
+        clearInterval(watch);
+        const after = state();
+
+        return { before, after, firstRowsSeen: [...seen] };
+    },
+
+    // The address has a filter whose choices only the data knows
+    async address() {
+        makeList(400);
+        await page({ search: '?brand=Trefl&q=puzzle' });
+        const before = state();
+        const kept = location.search;
+        await settle();
+
+        return { before, kept, after: { ...state(), brand: $('select').value, brands: [...$('select').options].map(({ textContent }) => textContent), address: location.search } };
+    },
+
+    async noList() {
+        const results = {};
+
+        for (const [name, prepare] of Object.entries({
+            offline: () => { answers.data = () => 'offline'; },
+            serverError: () => { answers.data = () => 500; },
+            closed: () => { answers.data = () => 404; },
+            otherVersion: () => { answers.version = 2; },
+        })) {
+            makeList(400);
+            prepare();
+            await page();
+            await settle();
+            const at = state();
+            type('puzzle 0399');
+            const here399 = [...part('rows').children].filter((card) => card.style.display !== 'none').length;
+            type('nothing like this');
+            const typed = state();
+            type('');
+            results[name] = { at, found: here399, typed, linkWorks: click('#more') === false };
+        }
+
+        makeList(400);
+        answers.data = () => 'offline';
+        await page();
+        await settle();
+        type('puzzle 0001');
+        answers.data = () => 200;
+        application.getControllerForElementAndIdentifier($('[data-controller]'), 'collection-filter').askAgain();
+        await settle();
+        results.again = state();
+
+        return results;
+    },
+
+    async noRows() {
+        makeList(400);
+        await page();
+        await settle();
+        answers.rows = () => 'offline';
+        click('#more');
+        await settle();
+        const more = { ...state(), wheel: !$('[data-show-more-wheel]').classList.contains('d-none') };
+        type('puzzle 0002');
+        await settle();
+        const typed = state();
+        answers.rows = () => 200;
+        application.getControllerForElementAndIdentifier($('[data-controller]'), 'collection-filter').askAgain();
+        await settle();
+
+        return { more, typed, again: state() };
+    },
+
+    // Another device took rows off meanwhile: the server leaves them out
+    async leftMeanwhile() {
+        makeList(120);
+        await page();
+        await settle();
+        puzzles = puzzles.filter(({ number }) => number !== 60 && number !== 61);
+        click('#more');
+        await settle();
+
+        return { ...state(), has60: here().includes(60) };
+    },
+
+    async changes() {
+        makeList(400);
+        await page();
+        await settle();
+        const card = (number) => `library-collection-${idOf(number)}`;
+        // Not in the page: moved away, and solved
+        await stream(`<turbo-stream action="leave_together" rows="${card(300)} ${card(3)}"></turbo-stream>`, () => document.getElementById(card(3)).remove());
+        const moved = state();
+        await stream(`<turbo-stream action="replace" target="${card(301)}"><template>${row({ ...puzzles[300], name: 'renamed', solved: 1 })}</template></turbo-stream>`);
+        type('renamed');
+        await settle();
+        const renamed = here();
+        type('');
+        await settle();
+        // In the page: drawn anew, without most of what it said
+        const old = document.getElementById(card(5));
+        await stream(`<turbo-stream action="replace" target="${card(5)}"><template></template></turbo-stream>`, () => {
+            const again = old.cloneNode(true);
+            again.removeAttribute('data-brand');
+            old.replaceWith(again);
+        });
+        type('trefl 0396');
+        await settle();
+        const redrawn = here();
+        type('');
+        await settle();
+        // At one tap, and back with Undo
+        takeOff(card(7));
+        await settle();
+        const taken = { ...state(), has: here().includes(7) };
+        putBack(card(7));
+        await settle();
+
+        return { moved, renamed, redrawn, taken, back: { ...state(), at: here().indexOf(7) } };
+    },
+
+    // An answer that was on its way while a row changed may be older than the change
+    async changedMeanwhile() {
+        makeList(120);
+        await page();
+        await settle();
+        answers.takes = 30;
+        asked = [];
+        click('#more');
+        await pause(5);
+        await stream('<turbo-stream action="replace" target="collection-item-1-comment"><template></template></turbo-stream>');
+        await settle();
+
+        return { asked: asked.length, rows: span(here()) };
+    },
+
+    async box() {
+        makeList(400, true);
+        await page();
+        await settle();
+        const closed = { rows: here().slice(0, 4), count: state().count, end: state().end };
+        click('.opens');
+        await settle();
+        const open = here().slice(0, 5);
+        click('.opens');
+        await settle();
+        const again = here().slice(0, 4);
+        type('big box');
+        await settle();
+        const named = { rows: here(), count: state().count };
+        // One of its puzzles alone
+        type('puzzle 0281');
+        await settle();
+        const alone = here();
+        type('');
+        $('[data-sort="easiest"]').click();
+        await settle();
+        const apart = here().includes('box');
+
+        return { closed, open, again, named, alone, apart };
+    },
+
+    async selection() {
+        makeList(400);
+        await page();
+        await settle();
+        $(`input[value="${idOf(1)}"]`).click();
+        type('puzzle 0001');
+        await settle();
+        const away = selected();
+        $(`input[value="${idOf(400)}"]`).click();
+        type('');
+        await settle();
+        const back = { selected: selected(), ticked: $(`input[value="${idOf(1)}"]`).checked };
+        pick('1');
+        await settle();
+        click('#select-all');
+        const all = selected();
+        click('#more');
+        await settle();
+
+        return { away, back, all, everyTicked: [...part('rows').querySelectorAll('input')].every(({ checked }) => checked), rows: here().length };
+    },
+
+    // Back: as many rows as were opened, and the page as high as it was before they are there
+    async back() {
+        makeList(400);
+        answers.takes = 20;
+        await page({ visit: { 'msp-rows-in-steps:visit-1:/en/collection/1': '150', 'msp-far-rows:visit-1:/en/collection/1': JSON.stringify({ extent: 150, height: 9000 }) } });
+        const before = { ...state(), height: part('waits').style.minHeight };
+        await settle();
+        const after = { ...state(), height: part('waits').style.minHeight };
+
+        return { before, after };
+    },
+};
+
+const names = JSON.parse(readFileSync(0, 'utf8'));
+const result = {};
+
+for (const name of names) {
+    result[name] = await scenarios[name]();
+}
+
+process.stdout.write(JSON.stringify(result));
+process.exit(0);

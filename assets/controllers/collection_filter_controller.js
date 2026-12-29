@@ -1,9 +1,10 @@
 import { Controller } from '@hotwired/stimulus';
 import TomSelect from 'tom-select';
 import { ListFilterPills, sayWhyNothing, writeCount } from '../list_filter_pills.js';
+import { FarRows } from '../far_rows.js';
 import { brandAndRest, choicesOf, inOrder, inRange, stays } from '../list_rows.js';
 import { chosenSort, markSort } from '../list_sort.js';
-import { RowsInSteps } from '../rows_in_steps.js';
+import { ROWS_IN_A_STEP, RowsInSteps } from '../rows_in_steps.js';
 import { searchKeyMatcher } from '../search_fold.js';
 
 /**
@@ -23,6 +24,9 @@ import { searchKeyMatcher } from '../search_fold.js';
  *
  * A row may leave the page and still be in the list: whoever takes its card out marks it `data-let-go` first, and what it says
  * stays here (`away`) until its card is back. A card that goes without the mark has left the list.
+ *
+ * A big collection (`dataUrl`) has only its first rows in the page: far_rows.js knows the others, brings them when they are to be
+ * seen, and decides what stands in the page. Here nothing is different but where the rows come from (`far`).
  *
  * From 51 puzzles on only the first 50 rows show (rows_in_steps.js, "Show 50 more"): the search, the filters and the sorts work
  * on all of them, and another filter or sort starts at 50 again.
@@ -56,6 +60,7 @@ export default class extends Controller {
         "visibleCount",      // Counter showing visible items
         "noResults",         // No results message
         "end",               // "Show 50 more" under a list of more than 50 (_rows_in_steps.html.twig)
+        "rows", "waits", "outOfDate", // What holds the rows of a big collection, and what stands there while they are waited for (collections/_far_rows.html.twig)
         "box"                // A box with every puzzle in the collection, one card in front of its puzzles' own cards, which it
                              // hides - data-box-puzzles holds their ids, data-name (docs/features/multi-box/README.md)
     ];
@@ -65,6 +70,9 @@ export default class extends Controller {
     static values = {
         // Where the chosen sort is remembered (a collection page: one key per collection); empty = only in the address
         sortKey: String,
+        // A big collection: its list as data, and its rows by their puzzles
+        dataUrl: String,
+        rowsUrl: String,
     };
 
     connect() {
@@ -82,7 +90,18 @@ export default class extends Controller {
         this.defaultPositions = new Map(this.itemTargets.map((item, index) => [item.dataset.puzzleId, index]));
 
         this.steps = null;
+        this.artistNames = new Map();
         this.pills = this.hasPlaceTarget ? new ListFilterPills(this.placeTarget) : null;
+
+        if (this.fetchesRows) {
+            this.readAddress();
+            this.far = new FarRows(this, { rows: this.rowsTarget, end: this.endTarget, waits: this.waitsTarget, outOfDate: this.outOfDateTarget }, { data: this.dataUrlValue, rows: this.rowsUrlValue });
+            this.showChosen();
+            this.far.ask();
+
+            return;
+        }
+
         this.initializeFilters();
         this.readAddress();
         this.filter();
@@ -100,12 +119,38 @@ export default class extends Controller {
         this.ready = true;
     }
 
+    get fetchesRows() {
+        return this.hasDataUrlValue;
+    }
+
+    // far_rows.js has the whole list: its brands and artists can be chosen now, also by the address
+    listIsKnown() {
+        this.initializeFilters();
+        this.readChoices(new URLSearchParams(window.location.search));
+        this.ready = true;
+        this.writeAddress();
+        this.apply();
+    }
+
+    /** Whether the page's first rows are not what the person asked for */
+    isAnythingChosen() {
+        const params = new URLSearchParams(window.location.search);
+
+        return this.sortBy !== '' || this.chosen().length > 0 || (this.hasSearchTarget && this.searchTarget.value.trim() !== '')
+            || (!this.ready && ['brand', 'artist'].some((name) => (params.get(name) ?? '') !== ''));
+    }
+
+    // "Try again"
+    askAgain() {
+        this.far.again();
+    }
+
     showMore(event) {
-        this.steps?.more(event);
+        this.far ? this.far.more(event, this.far.steps.limit + ROWS_IN_A_STEP) : this.steps?.more(event);
     }
 
     showAll(event) {
-        this.steps?.all(event);
+        this.far ? this.far.more(event, Infinity) : this.steps?.all(event);
     }
 
     // What the person chose: something else is a new list, the same again (a loan, an opened box) keeps the rows shown
@@ -128,6 +173,8 @@ export default class extends Controller {
 
     // Every row of the list, those without a card in the page last: { id, card, data, hidden }
     rows() {
+        if (this.far?.known) return this.far.rows();
+
         return [
             ...this.itemTargets.map((card) => ({ id: card.dataset.puzzleId, card, data: card.dataset, hidden: card.style.display === 'none' })),
             ...(this.away?.values() ?? []),
@@ -136,11 +183,11 @@ export default class extends Controller {
 
     /** The puzzles that fit the filters and have no card in the page now, for "Select all" (collection_selection_controller.js) */
     fittingAway() {
-        return [...this.away.values()].filter(({ hidden }) => !hidden).map(({ id }) => id);
+        return (this.far?.known ? this.far.rows() : [...this.away.values()]).filter(({ hidden }) => !hidden).map(({ id }) => id);
     }
 
     isAway(id) {
-        return this.away.has(id);
+        return this.far?.known ? this.far.records.has(id) : this.away.has(id);
     }
 
     // The rows and the boxes in the order of the moment
@@ -220,7 +267,7 @@ export default class extends Controller {
     }
 
     itemTargetDisconnected(card) {
-        if (card.dataset.letGo !== undefined && !this.element.contains(card)) {
+        if (card.dataset.letGo !== undefined && !this.fetchesRows && !this.element.contains(card)) {
             const { puzzleId: id } = card.dataset;
             this.away?.set(id, { id, card: null, data: { ...card.dataset }, hidden: card.style.display === 'none' });
         }
@@ -240,6 +287,13 @@ export default class extends Controller {
         this.boxesQueued = true;
         queueMicrotask(() => {
             this.boxesQueued = false;
+
+            if (this.far?.known) {
+                this.far.changed();
+
+                return;
+            }
+
             if (this.syncBoxes() && this.ready) this.arrange();
             this.layRows();
             if (this.ready) this.showChosen();
@@ -251,15 +305,15 @@ export default class extends Controller {
         const boxes = this.boxTargets;
         if (boxes.length === 0) return false;
 
-        // A box has no difficulty of its own
-        const allApart = ['easiest', 'hardest'].includes(this.sortBy);
+        const allApart = this.sortsBoxesApart;
         let changed = false;
         const rows = new Map(this.rows().map((row) => [row.id, row]));
 
         boxes.forEach((box) => {
             const ids = this.puzzlesOf(box);
             const members = ids.map((id) => rows.get(id)).filter((row) => row !== undefined);
-            const complete = members.length === ids.length;
+            // A big list's page may have a box and only some of its puzzles
+            const complete = members.length === ids.length || this.fetchesRows;
             const open = box.classList.contains('is-open');
             // One card says "all of these": with one of them filtered out the others stand alone
             const together = complete && !allApart && members.every(({ hidden }) => !hidden);
@@ -279,17 +333,26 @@ export default class extends Controller {
                 changed = true;
             }
 
-            // Lent or returned from a puzzle's own menu: only that card is drawn again
-            const lent = box.querySelector('[data-box-lent]');
-
-            if (lent !== null && members.some(({ data }) => data.lent !== undefined)) {
-                const count = members.filter(({ data }) => data.lent === '1').length;
-                lent.hidden = count === 0;
-                lent.querySelector('[data-box-lent-count]').textContent = String(count);
-            }
+            this.writeLent(box, members);
         });
 
         return changed;
+    }
+
+    // Lent or returned from a puzzle's own menu: only that card is drawn again
+    writeLent(box, members) {
+        const lent = box.querySelector('[data-box-lent]');
+
+        if (lent !== null && members.some(({ data }) => data.lent !== undefined)) {
+            const count = members.filter(({ data }) => data.lent === '1').length;
+            lent.hidden = count === 0;
+            lent.querySelector('[data-box-lent-count]').textContent = String(count);
+        }
+    }
+
+    // A box has no difficulty of its own
+    get sortsBoxesApart() {
+        return ['easiest', 'hardest'].includes(this.sortBy);
     }
 
     isApart(box) {
@@ -308,6 +371,12 @@ export default class extends Controller {
 
     // "Show one by one" / "Show as one box"
     toggleBox(event) {
+        if (this.far?.known) {
+            this.far.toggleBox(event);
+
+            return;
+        }
+
         const box = event.currentTarget.closest('[data-collection-filter-target~="box"]');
         const open = box.classList.toggle('is-open');
 
@@ -345,11 +414,7 @@ export default class extends Controller {
 
         if (this.hasSearchTarget && params.has('q')) this.searchTarget.value = params.get('q');
 
-        [[this.tomSelect, 'brand'], [this.artistTomSelect, 'artist']].forEach(([select, name]) => {
-            if (select && params.has(name) && Object.prototype.hasOwnProperty.call(select.options, params.get(name))) {
-                select.setValue(params.get(name), true);
-            }
-        });
+        this.readChoices(params);
 
         const pieces = /^(\d{0,6})(-?)(\d{0,6})$/.exec(params.get('pieces') ?? '');
 
@@ -376,8 +441,19 @@ export default class extends Controller {
         this.markSort(this.rememberedSort() ?? (this.sortKeyValue ? '' : params.get('sort')) ?? '');
     }
 
+    readChoices(params) {
+        [[this.tomSelect, 'brand'], [this.artistTomSelect, 'artist']].forEach(([select, name]) => {
+            if (select && params.has(name) && Object.prototype.hasOwnProperty.call(select.options, params.get(name))) {
+                select.setValue(params.get(name), true);
+            }
+        });
+    }
+
     // Only what the person chose, and only the names this page has: a return link in the address stays as it is
     writeAddress() {
+        // What the address says of brands and artists is not read yet
+        if (this.fetchesRows && !this.far?.known) return;
+
         const url = new URL(window.location.href);
         const range = this.getSelectedPiecesRange();
         const price = this.getPriceRange();
@@ -511,6 +587,9 @@ export default class extends Controller {
             const answers = new Set(this.rows().map(({ data }) => data[name]).filter((answer) => answer !== undefined));
             this.pills.offer(chips[0].dataset.filterOf, answers.size > 1);
         });
+
+        // The page could not say it: it came with the first rows alone
+        if (this.far?.known) Object.entries(this.narrowing).forEach(([key, narrows]) => this.pills.offer(key, narrows));
     }
 
     // ---- The order ----
@@ -551,7 +630,15 @@ export default class extends Controller {
     initializeFilters() {
         const { manufacturers, artists, pieces } = choicesOf(this.rows().map(({ data }) => data));
 
-        this.artistNames = new Map();
+        const total = this.rows().length;
+
+        // As Value\ListChoices says it of a list that is all in the page
+        this.narrowing = {
+            pieces: pieces.size > 1,
+            brand: manufacturers.size > 1,
+            artist: artists.size > 0 && Math.min(...[...artists.values()].map(({ count }) => count)) < total,
+            difficulty: new Set(this.rows().map(({ data }) => data.difficultyTier)).size > 1,
+        };
         this.populateArtists(artists);
         this.populateManufacturers(manufacturers);
         // Show only relevant piece count options
@@ -631,6 +718,8 @@ export default class extends Controller {
         // The rows leave with the page and the brand select loses its value below: nobody chose another list, what the apps
         // keep for Back stays
         this.steps = null;
+        this.far?.leave();
+        this.far = null;
 
         if (this.tomSelect) {
             this.tomSelect.destroy();
@@ -710,10 +799,20 @@ export default class extends Controller {
     }
 
     apply() {
+        if (this.far?.state === 'asking') {
+            this.showChosen();
+            this.far.waitForList();
+
+            return;
+        }
+
+        // What a stream or Undo did to the page, before anything is decided on it
+        if (this.far?.known) this.far.adopt();
+
         const typed = this.hasSearchTarget ? this.searchTarget.value : '';
         const holdsTyped = searchKeyMatcher(typed);
         // A name of a box finds every puzzle in it
-        const ofNamedBoxes = new Set(this.boxTargets.filter((box) => holdsTyped(box.dataset.search)).flatMap((box) => this.puzzlesOf(box)));
+        const ofNamedBoxes = new Set(this.boxesToSearch().filter(({ search }) => holdsTyped(search)).flatMap(({ puzzles }) => puzzles));
         const asTyped = ({ puzzleId, search }) => ofNamedBoxes.has(puzzleId) || holdsTyped(search);
         const chosen = {
             manufacturer: this.hasManufacturerTarget ? this.manufacturerTarget.value : '',
@@ -733,6 +832,14 @@ export default class extends Controller {
         const matchesSearch = rows.some(({ data }) => asTyped(data)) ? asTyped : brandAndRest(typed);
         const visible = rows.map(({ data }) => matchesSearch(data) && stays(data, chosen));
 
+        if (this.far?.known) {
+            rows.forEach((row, index) => { row.hidden = !visible[index]; });
+            this.showChosen();
+            this.far.show();
+
+            return;
+        }
+
         rows.forEach((row, index) => {
             const display = visible[index] ? '' : 'none';
             row.hidden = !visible[index];
@@ -747,6 +854,10 @@ export default class extends Controller {
         }
 
         this.layRows();
+    }
+
+    boxesToSearch() {
+        return this.far?.known ? [...this.far.boxes.values()] : this.boxTargets.map((box) => ({ search: box.dataset.search, puzzles: this.puzzlesOf(box) }));
     }
 
     // Inclusive bounds, null = unbounded; swapped bounds are put in order
@@ -786,7 +897,18 @@ export default class extends Controller {
         const on = this.pills === null ? [] : this.chosen();
         const found = this.rows().filter(({ hidden }) => !hidden).length;
 
-        if (this.hasVisibleCountTarget) writeCount(this.visibleCountTarget, found);
+        // Of a list nobody knows (yet) no number is said, and never "nothing found": the pills alone
+        if (this.fetchesRows && !this.far?.known) {
+            if (this.hasVisibleCountTarget) this.visibleCountTarget.style.visibility = this.isAnythingChosen() ? 'hidden' : '';
+            this.pills?.show(on, { found: null });
+
+            return;
+        }
+
+        if (this.hasVisibleCountTarget) {
+            this.visibleCountTarget.style.visibility = '';
+            writeCount(this.visibleCountTarget, found);
+        }
 
         if (this.pills !== null) {
             this.offerWhatNarrows();
@@ -794,7 +916,7 @@ export default class extends Controller {
         }
 
         if (this.hasNoResultsTarget) {
-            const nothing = found === 0 && (this.hasItemTarget || this.away.size > 0);
+            const nothing = found === 0 && (this.hasItemTarget || this.away.size > 0 || (this.far?.records.size ?? 0) > 0);
             this.noResultsTarget.classList.toggle('hidden', !nothing);
             if (nothing) sayWhyNothing(this.noResultsTarget, { filters: on.length, query: this.hasSearchTarget ? this.searchTarget.value.trim() : '' });
         }
@@ -817,6 +939,12 @@ export default class extends Controller {
     }
 
     arrange() {
+        if (this.far) {
+            this.apply();
+
+            return;
+        }
+
         const items = this.itemTargets;
         if (items.length < 2) return;
 

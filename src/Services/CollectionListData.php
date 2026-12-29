@@ -16,13 +16,13 @@ use SpeedPuzzling\Web\Value\SearchText;
  * A whole collection as data, for a page that holds only some of its rows: what the search, the filters and the orders read of
  * every row (docs/design-system/long-lists.md "A list that is not all in the page"). A second telling of the data attributes of
  * _puzzle_library_item.html.twig, value for value, to the same viewer - assets/list_rows_data.js unpacks it, and
- * CollectionListDataTest compares the two for every kind of viewer. A value the row does not have is not in here either.
+ * CollectionListAnswersTest compares the two for every kind of viewer. A value the row does not have is not in here either.
  *
  * A column per value, brands and artists once: names and numbers of thousands of puzzles in a small answer.
  */
 readonly final class CollectionListData
 {
-    // Goes up when a column changes its meaning: a page that was open since before asks for itself anew
+    // Goes up when a column changes its meaning: a page that was open since before says that it is out of date
     public const int VERSION = 1;
 
     /**

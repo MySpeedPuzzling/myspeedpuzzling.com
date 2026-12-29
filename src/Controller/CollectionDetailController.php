@@ -6,11 +6,11 @@ namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
-use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetCollectionLibrarians;
 use SpeedPuzzling\Web\Query\GetCollectionViewers;
 use SpeedPuzzling\Web\Query\GetDoneCollectionItems;
 use SpeedPuzzling\Web\Query\GetOrganizationCollectionLoans;
+use SpeedPuzzling\Web\Services\CollectionWindow;
 use SpeedPuzzling\Web\Services\OpenCollection;
 use SpeedPuzzling\Web\Services\ResolveCollectionRows;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
@@ -25,7 +25,7 @@ final class CollectionDetailController extends AbstractController
     public function __construct(
         readonly private OpenCollection $openCollection,
         readonly private ResolveCollectionRows $resolveCollectionRows,
-        readonly private GetCollectionItems $getCollectionItems,
+        readonly private CollectionWindow $collectionWindow,
         readonly private TranslatorInterface $translator,
         readonly private GetCollectionViewers $getCollectionViewers,
         readonly private GetDoneCollectionItems $getDoneCollectionItems,
@@ -78,13 +78,14 @@ final class CollectionDetailController extends AbstractController
             ]);
         }
 
-        $items = $this->getCollectionItems->byCollectionAndPlayer($collectionId, $player->playerId);
-        $facts = $this->resolveCollectionRows->facts($opened, array_column($items, 'puzzleId'));
+        $rows = $this->collectionWindow->rowsOf($opened, $request);
+        $facts = $this->resolveCollectionRows->facts($opened, $rows->listedIds);
 
         return $this->render('collections/detail.html.twig', [
-            ...$this->resolveCollectionRows->templateParameters($opened, $facts, $items, ResolveCollectionRows::eventCollectionOf($request)),
+            ...$this->resolveCollectionRows->templateParameters($opened, $facts, $rows->items, ResolveCollectionRows::eventCollectionOf($request)),
+            ...$rows->templateParameters(),
             // An empty To do list says "all done" - to its owner only (Component\Collections\DoneSection)
-            'has_done_items' => $facts->isOwn && $items === [] && $collection->type?->keepsDone() === true
+            'has_done_items' => $facts->isOwn && $rows->listedIds === [] && $collection->type?->keepsDone() === true
                 && $this->getDoneCollectionItems->ofSignedInOwner($collectionId, $player->playerId) !== [],
             'system_collection_id' => Collection::SYSTEM_ID,
             // "Shared with 4" for the owner, "Shared with you" for a chosen viewer

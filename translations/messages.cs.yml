@@ -3950,6 +3950,9 @@ recap_progress:
   remove_confirm_button: "Odebrat"
   "remove": "Odebrat"
   "items_count": "%count% puzzle|%count% puzzle|%count% puzzlí"
+  "out_of_date":
+    "text": "Tahle stránka už není aktuální."
+    "load": "Načíst znovu"
   "added_on": "Přidáno %date%"
   "back_to_library": "Knihovna puzzlí"
   "private_collection": "Tato sbírka je soukromá"

@@ -1408,6 +1408,7 @@ Stage's own. Hosts believed they were live and were not, or were muted and did n
   warning colour: a host may wait for their turn. It goes with the first sound and never comes again in this tab that day; muted for 10 s "Nobody hears you"; else "6 may not hear you" = pages
   whose sound waits for a tap (the heartbeat's `hosts: waiting`, `StageHearing`). **On the Stage only the number**, because hosts
   share that page on a screen; the names stand in the control room, there also who turned the sound off themselves.
+  The number stands beside "Live"; opened, it takes the lines under the button (in the control room under the button's help line).
 - **Hold Space to talk** (`SpaceTalk`, computers): live and muted, the microphone is open while the key is down, also when the
   window loses the focus in between it closes. A repeat counts once, the page does not scroll. Typing, menus, dialogs and any
   control reached with the keyboard keep their Space. Exception: "Unmute" focused by the control room's tap - a tap of Space

@@ -146,8 +146,9 @@ final class AdvanceDeskScriptTest extends WebTestCase
         self::assertStringEndsWith('Arthur Anonymous Solved offline', $rows[0]['name']);
         $solvedAt = $run->startedAt()?->setTimezone(new DateTimeZone('Europe/Prague'));
         self::assertNotNull($solvedAt);
-        // The script's own clock is today's: another year than the scene's is said
-        $day = $solvedAt->format($solvedAt->format('Y') === date('Y') ? 'j M' : 'j M Y');
+        // Another year than the script's own is said
+        $thisYear = date('Y'); // @phpstan-ignore clock.systemTime (the script under test runs in node with the real clock)
+        $day = $solvedAt->format($solvedAt->format('Y') === $thisYear ? 'j M' : 'j M Y');
         self::assertSame("Solved {$day}Checked by {$by}", $rows[0]['entered']);
         self::assertSame("{$day}, checked by {$by}", $rows[0]['line']);
     }

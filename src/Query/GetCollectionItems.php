@@ -128,18 +128,20 @@ SQL;
 
     /**
      * The same list as byCollectionAndPlayer(), in the same order, with what a search, a filter and an order need of each puzzle
-     * and nothing else (Services\CollectionListData) - never the comment, which is said on the row alone.
+     * and nothing else (Services\CollectionListData) - the comments only for the owner, whose search finds them.
      *
      * @return list<CollectionListEntry>
      */
-    public function entriesOf(null|string $collectionId, string $playerId): array
+    public function entriesOf(null|string $collectionId, string $playerId, bool $withComments = false): array
     {
         $codes = PuzzleSecrecy::sqlCodes('p', 'search_codes');
         $ean = PuzzleSecrecy::sqlCodes('p', 'ean');
 
-        /** @var list<array{puzzle_id: string, puzzle_name: string, search_names: null|string, search_codes: null|string, ean: null|string, pieces_count: int, manufacturer_name: null|string}> $rows */
+        $comment = $withComments ? 'ci.comment' : 'NULL::text AS comment';
+
+        /** @var list<array{puzzle_id: string, puzzle_name: string, search_names: null|string, search_codes: null|string, ean: null|string, pieces_count: int, manufacturer_name: null|string, comment: null|string}> $rows */
         $rows = $this->list($collectionId, $playerId, <<<SQL
-p.id AS puzzle_id, p.name AS puzzle_name, p.search_names, {$codes}, {$ean}, p.pieces_count, m.name AS manufacturer_name
+p.id AS puzzle_id, p.name AS puzzle_name, p.search_names, {$codes}, {$ean}, p.pieces_count, m.name AS manufacturer_name, {$comment}
 SQL, 'JOIN puzzle p ON ci.puzzle_id = p.id LEFT JOIN manufacturer m ON p.manufacturer_id = m.id', ['now' => $this->clock->now()->format('Y-m-d H:i:s')]);
 
         return array_map(static fn (array $row): CollectionListEntry => new CollectionListEntry(
@@ -150,6 +152,7 @@ SQL, 'JOIN puzzle p ON ci.puzzle_id = p.id LEFT JOIN manufacturer m ON p.manufac
             piecesCount: $row['pieces_count'],
             brandName: $row['manufacturer_name'],
             ean: $row['ean'],
+            comment: $row['comment'],
         ), $rows);
     }
 

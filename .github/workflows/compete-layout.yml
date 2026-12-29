@@ -30,7 +30,7 @@ jobs:
     render:
         name: compete page rendered
         runs-on: ubuntu-latest
-        container: ghcr.io/myspeedpuzzling/web-base-php85:new-extension-installer
+        container: ghcr.io/myspeedpuzzling/web-base-php85:libheif-1.23.7
         timeout-minutes: 10
         env:
             DATABASE_URL: postgresql://postgres:postgres@postgres:5432/speedpuzzling_test?serverVersion=18&charset=utf8

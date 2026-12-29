@@ -16,7 +16,7 @@ env:
 jobs:
   inputs:
       runs-on: ubuntu-latest
-      container: ghcr.io/myspeedpuzzling/web-base-php85:main
+      container: ghcr.io/myspeedpuzzling/web-base-php85:libheif-1.23.7
       steps:
           -   uses: actions/checkout@v7
           -   name: Generate the same inputs for both images
@@ -24,6 +24,7 @@ jobs:
                   mkdir -p parity-inputs && cd parity-inputs
                   convert ../public/img/placeholder-puzzle.jpg -resize '2400x1800!' base.png
                   for ext in jpg png webp heic avif; do convert base.png -quality 85 upload.$ext; done
+                  convert base.png -resize '8064x6048!' /tmp/big.png && heif-enc -q 70 --cut-tiles 512 /tmp/big.png -o upload.tiled48mp.heic > /dev/null && test -s upload.tiled48mp.heic
                   convert base.png -quality 90 -orient right-top upload.oriented.jpg
                   convert base.png -resize 50% -quality 92 -set comment 'camera comment' upload.small-with-comment.jpg
                   ls -la
@@ -41,7 +42,7 @@ jobs:
                   - label: current
                     image: ghcr.io/myspeedpuzzling/web-base-php85:main
                   - label: candidate
-                    image: ghcr.io/myspeedpuzzling/web-base-php85:new-extension-installer
+                    image: ghcr.io/myspeedpuzzling/web-base-php85:libheif-1.23.7
       runs-on: ubuntu-latest
       container: ${{ matrix.image }}
       services:
@@ -119,11 +120,11 @@ jobs:
                   done
                   echo "compared $n image outputs"
                   # Must not change
-                  for t in php-m.txt php-versions.txt xdebug-opt-in.txt excimer.txt php-ri.txt im-delegates.txt im-policy.txt heic-coder-ldd.txt versions.txt tools/exits.txt; do
+                  for t in php-m.txt php-versions.txt xdebug-opt-in.txt excimer.txt php-ri.txt im-delegates.txt im-policy.txt heic-coder-ldd.txt tools/exits.txt; do
                       if diff -u parity-current/$t parity-candidate/$t > /tmp/d.txt; then echo "same       $t"; else echo "CHANGED    $t"; cat /tmp/d.txt; fail=1; fi
                   done
                   # Expected to change with the removed tools - printed for review
-                  for t in tools-present.txt imagick-formats.txt im-formats.txt fc-list.txt fc-match.txt image-font-pkgs.txt; do
+                  for t in versions.txt tools-present.txt imagick-formats.txt im-formats.txt fc-list.txt fc-match.txt image-font-pkgs.txt; do
                       if diff -u parity-current/$t parity-candidate/$t > /tmp/d.txt; then echo "same       $t"; else echo "REVIEW     $t"; cat /tmp/d.txt; fi
                   done
                   exit $fail
@@ -133,7 +134,7 @@ jobs:
       steps:
           -   uses: actions/checkout@v7
           -   name: Build FROM the candidate base
-              run: sed -i 's#^FROM ghcr.io/myspeedpuzzling/web-base-php85:main AS app#FROM ghcr.io/myspeedpuzzling/web-base-php85:new-extension-installer AS app#' Dockerfile && grep -n '^FROM' Dockerfile
+              run: sed -i 's#^FROM ghcr.io/myspeedpuzzling/web-base-php85:main AS app#FROM ghcr.io/myspeedpuzzling/web-base-php85:libheif-1.23.7 AS app#' Dockerfile && grep -n '^FROM' Dockerfile
           -   uses: actions/cache/restore@v6
               with:
                   path: |

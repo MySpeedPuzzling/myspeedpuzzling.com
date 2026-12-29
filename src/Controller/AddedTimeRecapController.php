@@ -48,8 +48,8 @@ final class AddedTimeRecapController extends AbstractController
     /** The apps ask for a store rating only after this many results (docs/features/mobile-apps/review-prompt.md) */
     private const int REVIEW_PROMPT_RESULTS = 5;
 
-    /** … and only once the player has used this app for this long (Jan 2026-12-15: not new users, they get used to it first) */
-    private const string REVIEW_PROMPT_APP_AGE = '-28 days';
+    /** … and only once the player has used this app for this long (Jan 2026-12-29: at least a week, new users get used to it first) */
+    private const string REVIEW_PROMPT_APP_AGE = '-7 days';
 
     public function __construct(
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,

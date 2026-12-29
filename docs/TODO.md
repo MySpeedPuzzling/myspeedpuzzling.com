@@ -629,9 +629,6 @@ On both phones with an app 1.4.0:
   automatic writes started leaving `result_entered_by_id` empty (walk of #1003, 2026-12-18)
 
 ## Store visibility (`docs/features/activity-analytics.md` "Official store badges", 2026-12-18)
-- [ ] Apps: ask for a rating with the system prompt (iOS `SKStoreReviewController`, Android In-App Review API) after a happy
-      moment - a new personal best or the 5th saved result, never on the first launch; the systems cap how often it shows.
-      Ship with the version after 1.4.0 (normal icon)
 - [ ] App Store keywords: before the next iOS version, compare `ios/fastlane/metadata/*/keywords.txt` with the queries
       Search Console shows; "puzzle tracker" matters more to Jan than "speed puzzling"
 - [ ] Early January: is the app found by Google for "myspeedpuzzling" (store pages) and by Google Play search for "puzzle tracker" /

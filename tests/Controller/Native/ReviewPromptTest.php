@@ -15,9 +15,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * The store's rating window (docs/features/mobile-apps/review-prompt.md): the recap signals the moment only to a shell
- * advertising `review-prompt`, only to the solver, right after the save, with five results, four weeks after the
- * player's first day in that app. When the phone really asks
- * is ReviewPromptScriptTest's.
+ * advertising `review-prompt`, only to the solver, right after the save, with five results, a week after the
+ * player's first day in that app. When the phone really asks is ReviewPromptScriptTest's.
  */
 final class ReviewPromptTest extends WebTestCase
 {
@@ -43,12 +42,12 @@ final class ReviewPromptTest extends WebTestCase
 
         // Never seen in this app, then a new user, then the other platform only
         self::assertFalse(self::asks($browser, self::APP, PlayerFixture::PLAYER_REGULAR));
-        self::firstDayInApp('ios', 27);
+        self::firstDayInApp('ios', 6);
         self::assertFalse(self::asks($browser, self::APP, PlayerFixture::PLAYER_REGULAR));
         self::firstDayInApp('android', 60);
         self::assertFalse(self::asks($browser, self::APP, PlayerFixture::PLAYER_REGULAR));
 
-        self::firstDayInApp('ios', 28);
+        self::firstDayInApp('ios', 7);
         self::assertTrue(self::asks($browser, self::APP, PlayerFixture::PLAYER_REGULAR));
         self::assertFalse(self::asks($browser, self::OLDER_APP, PlayerFixture::PLAYER_REGULAR));
         self::assertFalse(self::asks($browser, self::WEB, PlayerFixture::PLAYER_REGULAR));

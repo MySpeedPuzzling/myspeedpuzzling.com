@@ -376,7 +376,8 @@ Built in steps; nothing offers a box yet. Here so far: the tables and whoever re
   finds it by that puzzle and its photos are not shown - for the seller neither, or the marketplace would tell them. An offer of
   that one puzzle stays as it was.
 - Accepted: "Popular now" on `/puzzle` keeps its numbers for two hours, so an offer can count there that long after another puzzle
-  of its box became secret.
+  of its box became secret - the count was made before that and names nothing.
+- Opening a new chat about somebody else's offer costs one statement more: only the database knows all the puzzles of the box.
 - Guards: `OfferReadersAreClassifiedTest` (every statement over offers and sales, and PHP that asks the first puzzle alone),
   `BoxOffersAreFoundTest`, `SecretPuzzleInBoxOfferTest` - **a new reader goes into the last two**.
 

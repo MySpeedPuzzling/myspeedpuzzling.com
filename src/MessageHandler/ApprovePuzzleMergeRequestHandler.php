@@ -587,19 +587,24 @@ readonly final class ApprovePuzzleMergeRequestHandler
             // Migrate lent puzzles (unique on owner_player_id + puzzle_id)
             $lentPuzzles = $this->entityManager->getRepository(LentPuzzle::class)->findBy(['puzzle' => $puzzleToMerge]);
             foreach ($lentPuzzles as $item) {
-                // Check if owner already has survivor puzzle in lent puzzles - a lending without a registered owner has
-                // no unique key to clash on (NULLs are distinct)
+                // Check if owner already has survivor puzzle in lent puzzles
                 // A club's loan is unique on organization + puzzle (organization-collections.md O7)
+                // A loan without a registered owner has no unique key to clash on (NULLs are distinct): it is there twice
+                // only when one player holds both from the same typed name. Anybody else's is their own
                 $key = match (true) {
                     $item->organization !== null => 'lent-club|' . $item->organization->id->toString(),
                     $item->ownerPlayer !== null => 'lent|' . $item->ownerPlayer->id->toString(),
+                    $item->currentHolderPlayer !== null => 'lent-name|' . $item->currentHolderPlayer->id->toString() . '|' . $item->ownerName,
                     default => null,
                 };
-                $existing = ($key !== null && isset($onSurvivor[$key])) || $this->entityManager->getRepository(LentPuzzle::class)->findOneBy(
-                    $item->organization !== null
-                        ? ['organization' => $item->organization, 'puzzle' => $survivorPuzzle]
-                        : ['ownerPlayer' => $item->ownerPlayer, 'organization' => null, 'puzzle' => $survivorPuzzle],
-                ) !== null;
+                $sameLoan = match (true) {
+                    $item->organization !== null => ['organization' => $item->organization],
+                    $item->ownerPlayer !== null => ['ownerPlayer' => $item->ownerPlayer, 'organization' => null],
+                    $item->currentHolderPlayer !== null => ['ownerPlayer' => null, 'organization' => null, 'ownerName' => $item->ownerName, 'currentHolderPlayer' => $item->currentHolderPlayer],
+                    default => null,
+                };
+                $existing = ($key !== null && isset($onSurvivor[$key]))
+                    || ($sameLoan !== null && $this->entityManager->getRepository(LentPuzzle::class)->findOneBy([...$sameLoan, 'puzzle' => $survivorPuzzle]) !== null);
                 if ($existing) {
                     $this->entityManager->remove($item);
                     $inventory['lentPuzzles']['droppedAsDuplicate'][] = $item->id->toString();

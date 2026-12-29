@@ -269,10 +269,10 @@ final class SolveAfterTheRoundTest extends WebTestCase
         $bus = self::getContainer()->get(MessageBusInterface::class);
         $bus->dispatch(new EnableOnlineJoin(AdvanceRunScene::COMPETITION));
         $this->scene->roundRan(61);
-        $closes = function (string $change): void {
+        $closes = function (\DateTimeImmutable $at): void {
             $this->database->executeStatement(
                 'UPDATE competition SET registration_managed = true, registration_opens_at = NULL, registration_closes_at = :at WHERE id = :id',
-                ['at' => TestClock::now()->modify($change)->format('Y-m-d H:i:s'), 'id' => AdvanceRunScene::COMPETITION],
+                ['at' => $at->format('Y-m-d H:i:s'), 'id' => AdvanceRunScene::COMPETITION],
             );
             self::getContainer()->get(EntityManagerInterface::class)->clear();
         };
@@ -282,10 +282,10 @@ final class SolveAfterTheRoundTest extends WebTestCase
         $before = $people();
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
 
-        $closes('+1 hour');
+        $closes(TestClock::now()->modify('+1 hour'));
         self::assertCount(1, $this->browser->request('GET', '/en/join/' . $token)->filter('[data-join-offline="after"]'), 'still open: the offer stands');
 
-        $closes('-1 day');
+        $closes(TestClock::now()->modify('-1 day'));
         self::assertCount(1, $this->browser->request('GET', '/en/join/' . $token)->filter('[data-online-join-state="round_over"]'));
         $this->browser->request('POST', '/en/join/' . $token, ['_token' => 'csrf-token', 'action' => 'join', 'round' => AdvanceRunScene::ROUND, 'country' => 'cz', 'email' => '']);
         self::assertResponseStatusCodeSame(422);

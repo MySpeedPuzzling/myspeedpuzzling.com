@@ -24,8 +24,8 @@ readonly final class PuzzleSelection
     public const int MAX_PUZZLES = 5000;
 
     // The same for an action that works puzzle by puzzle, each with an event of its own (copy, lend, sold...): every further
-    // one takes longer than the last, 250 take seconds and 500 half a minute (bulk-actions.md "How long it takes")
-    public const int MAX_ONE_BY_ONE = 250;
+    // one takes longer than the last, so 500 already take many seconds (bulk-actions.md "How long it takes")
+    public const int MAX_ONE_BY_ONE = 500;
 
     // A page opened before the ids went into one field sends `puzzleIds[]`: more than this may have lost some on the way
     private const string FIELD_PER_PUZZLE = 'puzzleIds';

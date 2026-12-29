@@ -30,7 +30,7 @@ batch with a puzzle already in the target.
 **All ids travel in one field** (`puzzles`, comma separated, `templates/puzzle_selection/_ids.html.twig`). A field per puzzle
 (`puzzleIds[]`, until 2026-12-29) was cut by PHP itself: it reads 1,000 fields of a form (`max_input_vars`) and drops the
 rest without a word, so of a longer selection only 999 puzzles were moved. One request changes at most
-`PuzzleSelection::MAX_PUZZLES` = 5,000, an action that works puzzle by puzzle at most `MAX_ONE_BY_ONE` = 250 ("How long it
+`PuzzleSelection::MAX_PUZZLES` = 5,000, an action that works puzzle by puzzle at most `MAX_ONE_BY_ONE` = 500 ("How long it
 takes"); more is refused before anything is read or written
 (`TooManyPuzzlesSelected`, `TooManyPuzzlesSelectedSubscriber`: the window says that nothing was changed), never cut.
 A page opened before the change still sends the old fields: up to 900 of them are read, more are refused the same way.
@@ -47,7 +47,9 @@ Guard: `WholeSelectionArrivesTest`, whose bodies go through PHP's own reading - 
 | Reserve, Unreserve, take off the sell/swap list, Return | 250 / 500 | 2-4 s / 9-11 s |
 
 The slow ones change one puzzle after the other, and each sends an event of its own: the event's handler ends with a flush,
-and every flush looks at all rows loaded so far, so twice the puzzles take four times as long. Hence the lower limit.
+and every flush looks at all rows loaded so far (read in the code, not profiled yet), so twice the puzzles take four times as
+long. Hence the lower limit. It is 500 and not less because copying a few hundred at once has always worked; the time on the
+server is not measured. It goes up once these actions load and write everything in one go.
 `PuzzleListSelectionAction::maxPuzzles()` says which action has which.
 
 ## How it works

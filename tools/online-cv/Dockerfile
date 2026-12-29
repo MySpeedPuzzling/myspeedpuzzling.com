@@ -2,7 +2,7 @@
 # Python 3.12 + OpenCV (headless) + numpy, pinned like the bench. No public port - the app reaches it on the internal
 # network. Runs as a non-root user and with a read-only file system: photos are read into memory, nothing is written.
 #   docker build -t msp-online-cv tools/online-cv
-FROM python:3.12.16-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b
+FROM python:3.12.16-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

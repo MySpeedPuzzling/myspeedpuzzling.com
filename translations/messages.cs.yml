@@ -17284,7 +17284,7 @@ competition_toolkit:
         at_start:
             only: "puzzle"
             numbered: "tajné puzzle %number%"
-            several: "{1}%count% tajné puzzle|[2,4]%count% tajná puzzle|[5,Inf[%count% tajných puzzlí"
+            several: "{1}%count% tajné puzzle|[2,4]%count% tajná puzzle|[0,Inf[%count% tajných puzzlí"
     reveal_stopwatch:
         checkbox: "{0}Odhalit puzzle při spuštění stopek|{1}Odhalit puzzle při spuštění stopek|[2,4]Odhalit %count% puzzle při spuštění stopek|[5,Inf[Odhalit %count% puzzlí při spuštění stopek"
         help: "[0,1]Pro zkušební běh nech nezaškrtnuté - pak se nic neodhalí. Pro ostrý start zaškrtni: puzzle se odhalí při startu (po odpočtu, pokud ho naplánuješ) a už nikdy nepůjde znovu skrýt.|]1,Inf[Pro zkušební běh nech nezaškrtnuté - pak se nic neodhalí. Pro ostrý start zaškrtni: puzzle se odhalí při startu (po odpočtu, pokud ho naplánuješ) a už nikdy nepůjdou znovu skrýt."

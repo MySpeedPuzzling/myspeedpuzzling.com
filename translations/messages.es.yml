@@ -17288,7 +17288,7 @@ competition_toolkit:
         at_start:
             only: "el puzzle"
             numbered: "el puzzle secreto %number%"
-            several: "{1}%count% puzzle secreto|]1,Inf[%count% puzzles secretos"
+            several: "{1}%count% puzzle secreto|[0,Inf[%count% puzzles secretos"
     reveal_stopwatch:
         checkbox: "[0,1]Revelar el puzzle al iniciar el cronómetro|]1,Inf[Revelar los %count% puzzles al iniciar el cronómetro"
         help: "[0,1]Déjalo sin marcar para una prueba: entonces no se revela nada. Márcalo para el inicio real: el puzzle se revela al inicio (tras la cuenta atrás, si programas una) y nunca puede volver a ocultarse.|]1,Inf[Déjalo sin marcar para una prueba: entonces no se revela nada. Márcalo para el inicio real: los puzzles se revelan al inicio (tras la cuenta atrás, si programas una) y nunca pueden volver a ocultarse."

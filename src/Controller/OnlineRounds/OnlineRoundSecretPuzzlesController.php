@@ -42,7 +42,8 @@ final class OnlineRoundSecretPuzzlesController extends AbstractController
             'fr' => '/fr/online-rounds/{roundId}/secret-puzzles',
             'de' => '/de/online-rounds/{roundId}/secret-puzzles',
         ],
-        name: 'online_round_secret_puzzles',
+        // Not online_…: only a script reads it, and those names count as pages (OnlineEventPages, the apps' path configuration)
+        name: 'control_room_secret_puzzles',
         requirements: ['roundId' => FirstTryConflictsController::ID_REQUIREMENT],
         methods: ['GET'],
     )]

@@ -17277,7 +17277,7 @@ competition_toolkit:
         at_start:
             only: "パズル"
             numbered: "非公開のパズル%number%"
-            several: "{1}非公開のパズル%count%個|]1,Inf[非公開のパズル%count%個"
+            several: "{1}非公開のパズル%count%個|[0,Inf[非公開のパズル%count%個"
     reveal_stopwatch:
         checkbox: "[0,1]ストップウォッチ開始時にパズルを公開|]1,Inf[ストップウォッチ開始時に%count%個のパズルを公開"
         help: "テスト実行ではチェックを外したままにしてください。その場合は何も公開されません。本番の開始ではチェックを入れてください。パズルは開始時（カウントダウンを設定した場合はその後）に公開され、二度と非公開に戻せません。"

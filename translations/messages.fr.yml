@@ -17281,7 +17281,7 @@ competition_toolkit:
         at_start:
             only: "le puzzle"
             numbered: "le puzzle secret %number%"
-            several: "{1}%count% puzzle secret|]1,Inf[%count% puzzles secrets"
+            several: "{1}%count% puzzle secret|[0,Inf[%count% puzzles secrets"
     reveal_stopwatch:
         checkbox: "[0,1]Révéler le puzzle au démarrage du chronomètre|]1,Inf[Révéler les %count% puzzles au démarrage du chronomètre"
         help: "[0,1]Laissez la case décochée pour un essai - rien n'est alors révélé. Cochez-la pour le vrai départ : le puzzle est dévoilé au départ (après le compte à rebours, si vous en programmez un) et ne peut plus jamais être masqué.|]1,Inf[Laissez la case décochée pour un essai - rien n'est alors révélé. Cochez-la pour le vrai départ : les puzzles sont dévoilés au départ (après le compte à rebours, si vous en programmez un) et ne peuvent plus jamais être masqués."

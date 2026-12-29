@@ -17529,7 +17529,7 @@ competition_toolkit:
         at_start:
             only: "the puzzle"
             numbered: "secret puzzle %number%"
-            several: "{1}%count% secret puzzle|]1,Inf[%count% secret puzzles"
+            several: "{1}%count% secret puzzle|[0,Inf[%count% secret puzzles"
     reveal_stopwatch:
         checkbox: "[0,1]Reveal the puzzle when the stopwatch starts|]1,Inf[Reveal the %count% puzzles when the stopwatch starts"
         help: "[0,1]Leave it unticked for a test run - nothing is revealed then. Tick it for the real start: the puzzle comes out at the start (after the countdown, if you schedule one) and can never be hidden again.|]1,Inf[Leave it unticked for a test run - nothing is revealed then. Tick it for the real start: the puzzles come out at the start (after the countdown, if you schedule one) and can never be hidden again."

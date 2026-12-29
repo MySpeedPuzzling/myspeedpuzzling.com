@@ -413,6 +413,9 @@ reverted"), the reporter's karma for it goes (only `approved` counts) and `Karma
 restored puzzle as a merged-away copy. **Refused:** merges approved before the audit existed (2026-09-16) and merges of
 several puzzles at once (the inventory does not say which row came from which puzzle) - revert those by hand.
 
+Offers and sales of a whole box have their own rules for the merge and the way back: `docs/features/multi-box/README.md`
+"Offering a whole box" (`MergedPuzzlesInOffers`).
+
 ## Outdated requests - "Already done"
 
 Requests the catalogue already took care of close by themselves, so the queues hold only work

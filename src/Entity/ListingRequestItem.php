@@ -85,6 +85,16 @@ class ListingRequestItem
     #[Column(type: Types::STRING, enumType: PuzzleCondition::class)]
     public PuzzleCondition $condition;
 
+    // Copied like the rest: an offer of a whole box is asked for as one (SellSwapListItem::$boxName), `puzzle` is its
+    // first puzzle. NULL = one puzzle
+    #[Immutable]
+    #[Column(length: PuzzleBox::NAME_MAX_LENGTH, nullable: true)]
+    public null|string $boxName;
+
+    #[Immutable]
+    #[Column(type: Types::SMALLINT, nullable: true)]
+    public null|int $boxPuzzlesCount;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -113,6 +123,8 @@ class ListingRequestItem
         $this->currency = $settings !== null ? mb_substr((string) ($settings->customCurrency ?? $settings->currency), 0, 50) : null;
         $this->currency = $this->currency === '' ? null : $this->currency;
         $this->condition = $listing->condition;
+        $this->boxName = $listing->boxName;
+        $this->boxPuzzlesCount = $listing->boxPuzzlesCount;
     }
 
     public function isOpen(): bool

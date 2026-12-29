@@ -508,6 +508,12 @@
     margin: 0;
 }
 
+.compete-live-stage__guest-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
 // The invitation (§4.1): a window of its own above the result's (z-index 1070) and under a host's notice. The web's card
 // at the bottom of the screen; the iPhone app's bottom sheet; Android's dialog in the middle
 .compete-stage-prompt {

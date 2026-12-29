@@ -734,6 +734,12 @@
     }
 }
 
+// The filters lie higher than any window, so the strip has to as well, or Safari does not see it and takes the page's colour.
+// The apps say it another way (native_window_strips.js)
+html:where(:not(.native-app)) body:where(:has(.filter-sheet:is(.showing, .show:not(.hiding)))) > .bottom-edge {
+    z-index: $zindex-offcanvas + 1;
+}
+
 .filter-sheet-head {
     position: relative;
     display: flex;

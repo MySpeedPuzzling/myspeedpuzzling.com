@@ -592,6 +592,37 @@ final class LoungeCamerasTest extends KernelTestCase
         $this->assertRefused('still_solving', fn () => $this->show(self::NORA));
     }
 
+    /**
+     * A round without the box picture: also who has finished shows no camera in the lounge before the round is over - the
+     * finished puzzle is the picture. Whoever looks, of that round or not
+     */
+    public function testInARoundWithoutTheBoxPictureNobodyIsSeenBeforeItIsOver(): void
+    {
+        $this->connection->executeStatement('UPDATE competition_participant_round SET result_seconds = 600 WHERE participant_id = :id AND round_id = :round', ['id' => self::OLIVIA, 'round' => self::ROUND]);
+        $running = function (string $status, bool $unboxed): void {
+            $this->connection->executeStatement(
+                "UPDATE competition_round SET stopwatch_status = :status, stopwatch_started_at = '2026-10-14 11:50:00', stopwatch_stopped_at = CASE WHEN :status = 'stopped' THEN '2026-10-14 11:59:00'::timestamp END, unboxed = :unboxed WHERE id = :id",
+                ['status' => $status, 'unboxed' => $unboxed ? 'true' : 'false', 'id' => self::ROUND],
+            );
+            $this->entityManager->clear();
+            self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard::class)->forget(self::ROUND);
+            self::getContainer()->get(OnlinePeopleDirectory::class)->forget(self::COMPETITION);
+            $day = self::getContainer()->get(LoungeDays::class)->ofScope(self::COMPETITION, $this->day->scope);
+            self::assertNotNull($day);
+            $this->day = $day;
+        };
+        $running('running', false);
+        self::assertTrue($this->show(self::OLIVIA));
+        self::assertSame([self::OLIVIA], array_column($this->shared()['cameras'], 'id'), 'finished: in the lounge with her camera - no test otherwise');
+
+        $running('running', true);
+        self::assertSame(['cameras' => [], 'seen' => ['h:*']], $this->shared());
+        $this->assertRefused('camera_waits', fn () => $this->show(self::OLIVIA));
+
+        $running('stopped', true);
+        self::assertSame([self::OLIVIA], array_column($this->shared()['cameras'], 'id'), 'over for everybody');
+    }
+
     private function clockAt(string $at): void
     {
         self::assertInstanceOf(MockClock::class, $this->clock);

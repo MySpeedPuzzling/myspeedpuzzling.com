@@ -218,6 +218,8 @@
     {%- set native_modal_page = is_native_app() and (app.request.attributes.get('_canonical_route') ?? app.request.attributes.get('_route')) in constant('SpeedPuzzling\\Web\\Services\\Native\\NativePathConfiguration::ALL_MODAL_ROUTES') %}
     {#- The online event's pages keep their links as they were until the events of February 2027 are over (_links.scss) -#}
     {%- set links_as_before = online_event_page(app.request.attributes.get('_canonical_route') ?? app.request.attributes.get('_route') ?? '') %}{# The bar with the five places on a phone (PhoneBar) #}{% set phone_bar = phone_bar_is_on() %}
+    {#- `.bottom-edge` (_window.scss): the strip behind the iPhone app's glass menu and Safari's bar. In a browser not yet on the pages of online events, the Results desk and the participants sheet -#}
+    {%- set has_bottom_edge = is_ios() or (is_web() and not online_event_page_or_desk(app.request.attributes.get('_canonical_route') ?? app.request.attributes.get('_route') ?? '')) %}
     {# A page adds its own class with `{% set page_body_class = '…' %}` at its top (outside blocks) #}
     <body class="lang-{{ app.request.locale }}{{ comparison_launcher ? ' has-comparison-launcher' }}{{ links_as_before ? ' links-as-before' }}{{ phone_bar ? ' has-phone-bar' }}{{ page_body_class|default(null) ? ' ' ~ page_body_class }}"
           data-controller="pwa-lifecycle{{ not native_modal_page ? ' players-card' }} gallery file-drop-area datepicker{{ site_search_web ? ' site-search-overlay' }}{{ old_global_search ? ' global-search' }} toast{% if load_analytics %} analytics{% endif %}"
@@ -905,7 +907,7 @@
             <div hidden data-controller="native-keyboard-fields"{% if is_ios() %} data-native-keyboard-fields-keep-value="true"{% endif %}></div>
         {% else %}
             {{ include('_question.html.twig') }}
-        {% endif %}{% if is_ios() and not native_modal_page %}<div class="bottom-edge" aria-hidden="true"></div>{% endif %}{# the strip behind the app's glass menu goes on in an open window's white (_window.scss); a native sheet has no menu under it #}
+        {% endif %}{% if has_bottom_edge and not native_modal_page %}<div class="bottom-edge" aria-hidden="true"></div>{% endif %}{# on the iPhone the strip behind the app's glass menu and Safari's bar goes on in an open window's white (_window.scss); a native sheet has no menu under it #}
 
     </body>
 </html>

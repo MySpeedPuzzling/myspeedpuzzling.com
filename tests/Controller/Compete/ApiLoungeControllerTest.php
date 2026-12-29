@@ -278,6 +278,19 @@ final class ApiLoungeControllerTest extends WebTestCase
         $this->connection->executeStatement('UPDATE online_round SET participants_see_each_other = true WHERE round_id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         self::assertSame([['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]], $this->wall());
 
+        // Without the box picture: the tables would show it, so there is no wall - and nobody shows a camera meanwhile
+        $unboxed = fn (string $value) => $this->connection->executeStatement("UPDATE competition_round SET unboxed = {$value} WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $unboxed('true');
+        self::assertSame([], $this->wall());
+        $me = $this->venue()['me'] ?? null;
+        self::assertIsArray($me);
+        self::assertTrue($me['cameraWaits'] ?? null);
+        self::assertFalse($me['cameraAsItWas']);
+        $unboxed('false');
+        $me = $this->venue()['me'] ?? null;
+        self::assertIsArray($me);
+        self::assertArrayNotHasKey('cameraWaits', $me);
+
         $this->connection->executeStatement(
             "UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_stopped_at = '2026-10-14 11:55:00' WHERE id = :id",
             ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],

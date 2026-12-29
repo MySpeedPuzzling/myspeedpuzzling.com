@@ -30,6 +30,18 @@
     @include media-breakpoint-up(sm) {
         border-radius: $window-radius;
     }
+
+    // A <dialog> lies above the page's own strip: behind Safari's bar the page goes on dimmed, or the window it was asked over
+    // (_window.scss, up to the same width)
+    @media (max-width: 575.98px) {
+        > .bottom-edge {
+            display: block;
+        }
+
+        body:has(> .modal.show) > & > .bottom-edge {
+            background: mix($dim, $modal-content-bg, $window-dim * 100%);
+        }
+    }
 }
 
 .question-card {

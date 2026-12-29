@@ -305,6 +305,30 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
 - Not here: passing on a whole box, offering one for sale.
 - Tests: `Controller/LendWholeBoxTest`.
 
+## Offering a whole box
+
+Built in steps; nothing offers a box yet. This is the first one, the tables (2026-12-29).
+
+- **One offer, one price, one sale.** An offer of a box is one row of `sell_swap_list_item` with the box's name (`box_name`, set =
+  an offer of a box) and the number on the box (`box_puzzles_count`, may be more than we know). `puzzle_id` stays and is the box's
+  first puzzle, the others are rows of `sell_swap_list_item_box_puzzle`. A sale is the same (`sold_swapped_item`,
+  `sold_swapped_item_box_puzzle`). An offer of one puzzle has none of it.
+- **Name and number are copies.** A box that is renamed, split or undone changes nothing on an offer: the seller listed what they
+  listed. A request, what is offered in exchange and a chat copy both from the offer, because they outlive it.
+- **"A puzzle is offered alone once" is a partial key** (`custom_sell_swap_list_item_one_single`, `WHERE box_name IS NULL`). Doctrine
+  writes updates before deletes: with the key over all rows, a merge that drops a single offer and gives its puzzle to the box's
+  offer would fail. Two offers of one player with the same puzzle, one of them a box's, are refused by the handlers, not by
+  the database.
+- **Merging X into Y** (`MergedPuzzlesInOffers`): a box's offer never goes. X in it becomes Y; both in one offer = one place, the
+  first puzzle's or Y's own. Offered alone and in a box: the single offer goes, its askers are told as with any dropped duplicate.
+  Two boxes of one player that both hold Y now: both stay, the seller decides. Sales move the same way. `box_puzzles_count` stays,
+  like everything the seller listed.
+- **The revert** gives every place back under its old id (`givenUp` in the audit: offer or sale, puzzle, position), while the offer
+  is still there. A single offer the merge dropped does not come back, as before.
+- `IsPuzzleInUse` and `PuzzleMergeForeignKeyCoverageTest` know both tables. A deleted account takes its offers along, the sales
+  stay with all their puzzles.
+- Tests: `BoxOffersInPuzzleMergeTest`, `BoxOfferTablesTest` (seeding: `BoxOfferSeeding`).
+
 ## Checked after the release (2026-12-23)
 
 - **Sandbox**, as a moderator: a box of four by hand with its photo, the prepared card of a 24-day calendar, eleven puzzles of

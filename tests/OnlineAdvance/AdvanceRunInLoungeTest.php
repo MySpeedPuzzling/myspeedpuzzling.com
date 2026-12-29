@@ -538,7 +538,9 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
         self::assertSame(self::MORNING, $olivia->round?->id->toString());
         $people = $container->get(OnlinePeople::class);
         $seen = array_column($people->forParticipant($olivia)['people'], null, 'id');
-        $wall = array_column($container->get(LoungeWall::class)->forViewer($olivia, []), 'id');
+        $loungeDay = $container->get(LoungeDays::class)->ofRound($olivia->round);
+        self::assertNotNull($loungeDay);
+        $wall = array_column($container->get(LoungeWall::class)->forViewer($olivia, $loungeDay, []), 'id');
 
         // On both lists at any time - nobody can tell by one who is missing; without a video id the page has nothing to draw
         foreach ([self::NORA, self::ARTHUR] as $participantId) {

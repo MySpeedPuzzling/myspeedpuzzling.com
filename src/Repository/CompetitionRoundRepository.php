@@ -9,6 +9,7 @@ use Doctrine\ORM\Query\Expr\Join;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
 use SpeedPuzzling\Web\Value\LoungeOpens;
@@ -121,10 +122,11 @@ readonly final class CompetitionRoundRepository
     }
 
     /**
-     * The same rounds with each one's extra time after the limit (`online_round.extra_minutes`, extra-time.md) and the event's
-     * choice of when its lounge opens - the same one statement
+     * The same rounds with each one's extra time after the limit (`online_round.extra_minutes`, extra-time.md), whether it is
+     * without the box picture (CompetitionRound::hasUnboxedPuzzles()) and the event's choice of when its lounge opens - the
+     * same one statement
      *
-     * @return list<array{round: CompetitionRound, extraMinutes: null|int, loungeOpens: null|LoungeOpens}>
+     * @return list<array{round: CompetitionRound, extraMinutes: null|int, withoutBoxPicture: bool, loungeOpens: null|LoungeOpens}>
      */
     public function withOnlineTimingAndExtraTimeOf(string $competitionId): array
     {
@@ -132,9 +134,14 @@ readonly final class CompetitionRoundRepository
             return [];
         }
 
-        /** @var list<array{0: CompetitionRound, extraMinutes: null|int, loungeOpens: null|LoungeOpens}> $rows */
+        /** @var list<array{0: CompetitionRound, extraMinutes: null|int, withoutBoxPicture: int|string, loungeOpens: null|LoungeOpens}> $rows */
         $rows = $this->entityManager->createQueryBuilder()
-            ->select('r', 'o.extraMinutes AS extraMinutes', 'c.onlineLoungeOpens AS loungeOpens')
+            ->select(
+                'r',
+                'o.extraMinutes AS extraMinutes',
+                'CASE WHEN r.unboxed = true OR EXISTS (SELECT rp.id FROM ' . CompetitionRoundPuzzle::class . ' rp WHERE rp.round = r AND rp.unboxed = true) THEN 1 ELSE 0 END AS withoutBoxPicture',
+                'c.onlineLoungeOpens AS loungeOpens',
+            )
             ->from(CompetitionRound::class, 'r')
             ->innerJoin(OnlineRound::class, 'o', Join::WITH, 'o.round = r')
             ->innerJoin('r.competition', 'c')
@@ -145,7 +152,7 @@ readonly final class CompetitionRoundRepository
             ->getQuery()
             ->getResult();
 
-        return array_map(static fn (array $row): array => ['round' => $row[0], 'extraMinutes' => $row['extraMinutes'], 'loungeOpens' => $row['loungeOpens']], $rows);
+        return array_map(static fn (array $row): array => ['round' => $row[0], 'extraMinutes' => $row['extraMinutes'], 'withoutBoxPicture' => (int) $row['withoutBoxPicture'] === 1, 'loungeOpens' => $row['loungeOpens']], $rows);
     }
 
     /**

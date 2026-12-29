@@ -299,14 +299,17 @@ final readonly class LoungeAccess
 
     /**
      * Of these participants, whose camera the lounge shows nobody now: still solving (stillSolvingAmong()), not done where it
-     * opens for whoever has finished (notFinishedAmong()), or solving a round in advance that has not ended (AdvanceCamera)
+     * opens for whoever has finished (notFinishedAmong()), solving a round in advance that has not ended (AdvanceCamera), or
+     * in a round without the box picture that is not over (tablesKeptBackAmong())
      *
      * @param list<string> $participantIds
      * @return array<string, true> by participant id (lowercase)
      */
     public function withoutCameraAmong(LoungeDay $day, array $participantIds): array
     {
-        $without = $this->stillSolvingAmong($day, $participantIds) + $this->notFinishedAmong($day, $participantIds);
+        $without = $this->stillSolvingAmong($day, $participantIds)
+            + $this->notFinishedAmong($day, $participantIds)
+            + $this->tablesKeptBackAmong($day, $participantIds);
 
         foreach ($participantIds === [] ? [] : $this->onlinePeopleDirectory->of($day->competitionId)['people'] as $person) {
             if (in_array($person['id'], $participantIds, true) && $this->advanceCamera->staysOffFor($person) !== null) {
@@ -315,6 +318,45 @@ final readonly class LoungeAccess
         }
 
         return $without;
+    }
+
+    /**
+     * The event's rounds without the box picture (Unboxed) that are not over for everybody (solvingRoundsOf(): the clock
+     * runs, the extra time too, or the start is near). A table of such a round shows the picture nobody has, and a Done can
+     * be taken back until the clock ends - so until then nobody but the hosts gets the camera of anybody in it, whoever
+     * looks: on no strip, in no lounge, on no Puzzle wall and no stage. Voices stay.
+     *
+     * @return list<string> round ids (lowercase)
+     */
+    public function roundsKeepingCameras(LoungeDay $day): array
+    {
+        return $day->withoutBoxPicture === [] ? [] : array_values(array_intersect($this->solvingRoundsOf($day), $day->withoutBoxPicture));
+    }
+
+    /**
+     * Of these participants, whose table nobody but the hosts sees now: entered in one of roundsKeepingCameras()
+     *
+     * @param list<string> $participantIds
+     * @return array<string, true> by participant id (lowercase)
+     */
+    public function tablesKeptBackAmong(LoungeDay $day, array $participantIds): array
+    {
+        $rounds = $this->roundsKeepingCameras($day);
+
+        if ($rounds === [] || $participantIds === []) {
+            return [];
+        }
+
+        $asked = array_flip(array_map(strtolower(...), $participantIds));
+        $keptBack = [];
+
+        foreach ($this->onlinePeopleDirectory->of($day->competitionId)['people'] as $person) {
+            if (isset($asked[$person['id']]) && array_intersect($person['rounds'], $rounds) !== []) {
+                $keptBack[$person['id']] = true;
+            }
+        }
+
+        return $keptBack;
     }
 
     /**

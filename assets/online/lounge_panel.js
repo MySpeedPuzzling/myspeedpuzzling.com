@@ -217,7 +217,7 @@ export function voiceView(answer) {
 /**
  * The person's own camera for the lounge, by the venue answer: `none` (not for them now - outside, chat only),
  * `on` (the lounge sees it), `stopped` (a host stopped it), `solved_ahead` (a round they solved in advance has not ended:
- * `me.cameraStaysOff`, its name), `off`. Shown from another device of theirs (`me.cameraDevice`):
+ * `me.cameraStaysOff`, its name), `waits` (their round without the box picture is not over: `me.cameraWaits`), `off`. Shown from another device of theirs (`me.cameraDevice`):
  * off here - this one never goes on with it by itself, only with their own "Camera"
  */
 export function cameraView(answer, deviceId = null) {
@@ -230,6 +230,10 @@ export function cameraView(answer, deviceId = null) {
 
     if (view.state === 'none' || view.state === 'off' || view.state === 'chat_only' || answer?.lounge?.open !== true) {
         return 'none';
+    }
+
+    if (answer.me.cameraWaits === true) {
+        return 'waits';
     }
 
     const camera = answer?.me?.camera;
@@ -473,6 +477,7 @@ export function createLoungePanel({
             case 'too_many': return context.t('lounge_refused_too_many');
             case 'guest': return context.t('lounge_refused_guest');
             case 'solved_ahead': return context.t('lounge_refused_solved_ahead');
+            case 'camera_waits': return context.t('lounge_camera_waits');
             case 'camera_stopped': return context.t('lounge_refused_camera_stopped');
             case 'hands_only': return context.t('lounge_refused_hands_only');
             case 'not_camera_device': return context.t('lounge_refused_not_camera_device');
@@ -490,6 +495,7 @@ export function createLoungePanel({
     const cameraNoteText = (camera) => {
         switch (camera) {
             case 'solved_ahead': return context.t('lounge_camera_solved_ahead', { round: answer.me.cameraStaysOff });
+            case 'waits': return context.t('lounge_camera_waits');
             case 'stopped': return context.t('lounge_camera_stopped');
             // A simple timer's talking camera: what it means stays said while it is on (A4)
             case 'on':
@@ -534,6 +540,11 @@ export function createLoungePanel({
         }
     };
     const emptyTilesText = (name) => {
+        // Said once: the camera's own line, right above, says why nobody is seen yet
+        if (ownCamera() === 'waits') {
+            return '';
+        }
+
         switch (name) {
             case 'speaker': return context.t('lounge_tiles_empty_speaker');
             case 'wall': return context.t('lounge_tiles_empty_wall');
@@ -1206,6 +1217,11 @@ export function createLoungePanel({
             tab = 'everyone';
         }
 
+        // Nobody's table is seen yet: no views to choose from (the tabs are hidden) - a host's camera in the lounge still shows
+        if (ownCamera() === 'waits') {
+            tab = 'everyone';
+        }
+
         // F3: at a table the room is the table's - its cameras, the server's list for this viewer there
         const atTable = tableOfVideo();
         // "Hide this person" (this device) hides their tile too
@@ -1238,7 +1254,7 @@ export function createLoungePanel({
         const nodes = [];
         const tiles = [];
         // Their own camera, first - in Everyone and at a table (the views their camera is in)
-        const self = selfNode(inside && !stale && (tab === 'everyone' || atTable !== null) ? (context.video?.()?.ownLoungePicture?.() ?? null) : null);
+        const self = selfNode(inside && !stale && ownCamera() !== 'waits' && (tab === 'everyone' || atTable !== null) ? (context.video?.()?.ownLoungePicture?.() ?? null) : null);
 
         if (self !== null) {
             nodes.push(self);
@@ -1607,13 +1623,13 @@ export function createLoungePanel({
         parts.mic.hidden = parts.mic.hidden || atTable || standing;
         parts.hand.hidden = parts.hand.hidden || atTable || standing;
         parts.camera.hidden = parts.camera.hidden || standing;
-        parts.cameraNote.hidden = standing;
+        parts.cameraNote.hidden = standing && camera !== 'waits';
         // A simple timer's Camera line (A4): only while the button it answers is there
         talkingAsk = talkingAsk && !parts.camera.hidden && !cameraSendsHere();
         parts.cameraAsk.hidden = !talkingAsk;
         parts.cameraAskYes.disabled = busy || down;
         parts.camera.hidden = parts.camera.hidden || talkingAsk;
-        parts.tabs.hidden = atTable;
+        parts.tabs.hidden = atTable || camera === 'waits';
         confirmCameras();
         drawTiles(inside && !down);
 

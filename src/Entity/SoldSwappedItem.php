@@ -35,7 +35,8 @@ class SoldSwappedItem implements EntityWithEvents
         #[ManyToOne]
         #[JoinColumn(nullable: true)]
         public null|Player $seller,
-        #[Immutable]
+        // Changes only when the puzzle is merged into another one (puzzleMergedInto())
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[ManyToOne]
         #[JoinColumn(nullable: false)]
         public Puzzle $puzzle,
@@ -68,6 +69,14 @@ class SoldSwappedItem implements EntityWithEvents
         #[Immutable]
         #[Column(type: Types::STRING, length: SellSwapListSettings::CURRENCY_LENGTH, nullable: true)]
         public null|string $currency = null,
+        // A whole box in one sale: its name and number of puzzles as the listing had them, `puzzle` is its first one and
+        // the others are SoldSwappedItemBoxPuzzle rows. NULL = a sale of one puzzle
+        #[Immutable]
+        #[Column(length: PuzzleBox::NAME_MAX_LENGTH, nullable: true)]
+        public null|string $boxName = null,
+        #[Immutable]
+        #[Column(type: Types::SMALLINT, nullable: true)]
+        public null|int $boxPuzzlesCount = null,
     ) {
         // Asks both to rate the other: only with a buyer who has an account
         if ($this->seller !== null && $this->buyerPlayer !== null) {
@@ -77,6 +86,14 @@ class SoldSwappedItem implements EntityWithEvents
                 buyerPlayerId: $this->buyerPlayer->id,
             ));
         }
+    }
+
+    /**
+     * Puzzle merge (and its revert): the sale is of the surviving puzzle now.
+     */
+    public function puzzleMergedInto(Puzzle $puzzle): void
+    {
+        $this->puzzle = $puzzle;
     }
 
     public function anonymizeSeller(string $name): void

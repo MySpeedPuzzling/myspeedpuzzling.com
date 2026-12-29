@@ -3776,12 +3776,13 @@ const scenarios = {
             page.page.plan(input);
             page.page.tick();
 
-            return page.shown.get('videoStripAfterRound');
+            return ['videoStripAfterRound', 'videoStripEmpty'].filter((line) => page.shown.get(line) === true);
         };
-        assert.equal(says('finished', 'running', true), true);
-        assert.equal(says('running', 'running', true), false);
-        assert.equal(says('waiting', 'scheduled', true), false);
-        assert.equal(says('finished', 'running', false), false);
+        // One line at a time: the reason, or that no camera is there yet
+        assert.deepEqual(says('finished', 'running', true), ['videoStripAfterRound']);
+        assert.deepEqual(says('running', 'running', true), []);
+        assert.deepEqual(says('waiting', 'scheduled', true), ['videoStripEmpty']);
+        assert.deepEqual(says('finished', 'running', false), ['videoStripEmpty']);
     },
 };
 

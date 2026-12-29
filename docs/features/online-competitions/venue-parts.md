@@ -3743,8 +3743,7 @@ is over for everybody - its clock runs, the extra time too, or its start is less
   scene or the hosts' preview of the Stage;
 - the Stage and "Watch the stage": a guest is heard, with `cameraOff` and no tile.
 The control room keeps every camera, voices stay everywhere. The Broadcast keeps what its director shows (`forProgram()`, its
-own consent) - whoever streams such a round live shows the puzzle. As with every camera rule here, somebody with a changed page
-could still take the camera of a live round ("What holds it on RealtimeKit" below).
+own consent) - whoever streams such a round live shows the puzzle.
 
 **The camera** (decided by Jan, 2026-12-20, after the first live walk). Whoever has an advance run for a round that has not
 ended - prepared, running, sent, accepted, refused, left behind - **shows no camera in the venue** until that round has ended by

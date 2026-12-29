@@ -11,6 +11,14 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Until then look at libheif's security advisories now and then, nothing reports a new version:
   <https://github.com/strukturag/libheif/security/advisories>
 
+## Online rounds without the box picture (`docs/features/online-competitions/venue-parts.md` §7 "A round without the box picture", 2026-12-29)
+
+- [ ] Broadcast of a round without the box picture: say in the studio that the stream shows the puzzle
+- [ ] Somebody who still solves an Unboxed round later ("Also after the round") can see finished tables in the lounge
+- [ ] Get ready says "Other puzzlers see it before the start and once they have finished" - in such a round only once it is over
+- [ ] A guest of such a round on the Stage reads "Everyone watching sees and hears you", but is only heard until the round is over;
+  then their camera waits for their own tap
+
 ## Get ready of an online round (`docs/features/online-competitions/venue-parts.md` §2 "As built: four short things", 2026-12-29)
 
 - [ ] The round that shows cameras while people puzzle (`settings.callsWhilePuzzling`): ask again whoever agreed before it was on, before the

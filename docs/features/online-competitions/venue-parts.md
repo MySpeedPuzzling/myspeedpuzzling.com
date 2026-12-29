@@ -377,6 +377,38 @@ Left the camera with the existing checks, right "While I puzzle - you can change
 - "I am ready, go to the lobby" is today's "I'm ready". The lobby is today's waiting screen plus "96 of 150 people are
   ready" (from `board`), the hosts' last message, the stage (part E) and "Change my settings".
 
+#### As built: four short things, one open at a time (2026-12-29)
+
+Get ready of a camera round is a list of short things (`assets/online/ready_todos.js`, rows `_todo_row.html.twig`). A line
+with an answer folds and the next one opens; a tapped line opens itself. **None of them holds "I'm ready" back.**
+
+| Line | Answers | Kept |
+|---|---|---|
+| Camera | works by itself (frame, switch camera) | - |
+| "Can you hear us?" | a test sound, then "I hear it" / "I hear nothing" (what to try on this device, "Try again") | `progress.heard` on the device: true, false, null = not asked |
+| Photo of the empty mat, optional | "Take the photo" | as before |
+| "A time-lapse of your puzzle?" | "Yes, make one" / "No thanks", nothing chosen in advance | yes: server; no: on the device, by participant (`timelapse_consent.js`) |
+
+- Which lines a screen has: `todoPlan()`. A round that notices raised hands has its hands test as the fourth thing and asks
+  for the time-lapse in the lobby. Without the "I'm ready" step all of them stand in the lobby. A simple timer asks only for
+  the sound, in the lobby. No live video, no question about the sound. The lobby asks for the sound again whoever did not say
+  "I hear it".
+- **The test sound takes the way of the hosts' voices** (`sound_check.js`, the page's voice context). The beeps play through an
+  iPhone's silent mode, the voices do not: a beep as the test would say "I hear it" to somebody who will hear no host. No
+  website can read silent mode or the volume, the person's answer is the only proof.
+- **"Can't hear?"** (`hear_help.js`, `_speaking.html.twig`) stands beside "… is speaking" and 10 s after the last word, over the
+  picture, so nothing moves. It opens the same help with the same test and the same two answers. A sheet from the bottom;
+  **while puzzling it stands at the top and ends above Finished** (beside it on a phone held sideways), in short words so that
+  the clock stays in sight too, and the page under it stays alive.
+- **Who can watch the camera** stands above the list and says only what is true for the round shown (`compete_flow.js`
+  `cameraWatchers()`, texts `compete.checklist.watched_*`): the hosts; with "Participants see each other" also the others,
+  before the start (the strip) and once they have finished (the wall). A third sentence, "also while they puzzle", is only
+  for a round whose state says `settings.callsWhilePuzzling` - no round does yet. The change that brings that setting must
+  ask again whoever agreed before it was on (before the start, never in the middle of a run: the photos are the evidence).
+- The tip names the charger and Do Not Disturb.
+- The hosts' pages (control room, Stage) keep their screen on (`hosts_awake.js`).
+- Tests: `OnlineReadyTodosScriptTest` + `online-ready-todos-harness.mjs`.
+
 ### Practice
 
 Today's practice screen, made into four steps with dots. A yellow bar stays on top: "Nothing is saved. Round 1 starts in
@@ -415,7 +447,8 @@ Full screen on a phone, a wide panel on a computer, as soon as Done was tapped. 
 1. The time, "3rd place so far", the undo with its seconds. Then "Final" or "Waiting for the organiser" (`waitsForHost`).
 2. The photo with its controls and the profile switch (part B).
 3. The time-lapse: "Being made, about 4 minutes" → Watch, Download, "Let others watch" (part G).
-4. Live results, the full list.
+4. Live results, the full list - a long name wraps here; in the running screen's box of fixed height it keeps one line, so
+   the own row is never pushed out of it.
 5. "Join the talk": opens the lounge and asks for the microphone there. "Go to the lounge" without it. Built 2026-12-23
    (§2 "As built: screens", "Window after Done").
 
@@ -1733,7 +1766,7 @@ Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §1
   from the lounge day's `opensAt` up to (not including) `closesAt()`. `StageGuestRules` lets Ask and Join through a
   closed Lounge inside that window (still refused: `taken_out`, `still_solving`, the day over). The Lounge's own
   switches leave the stage alone: Mute everyone and Close the Lounge skip the voices of guests standing on the Stage
-  (`ChangeOnlineLoungeHandler::standingGuests()`). A single Mute (`StopLiveVideoVoice`) and Thank you still take them
+  (`StageGuestsStanding`). A single Mute (`StopLiveVideoVoice`) and Thank you still take them
   off.
 - **`voices`** (beside `stage` in `GET /api/compete/{token}/stage`, also in the hosts' state): the hall ids of
   everybody on the Stage now, the hosts' video ids and the spotlight's guests, `[]` off air. A host the viewer blocked
@@ -1807,6 +1840,36 @@ Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §1
 - **Extra time on the Stage's results** (`stage_results.js`): a board row marked `inExtraTime` carries the shared
   "Extra time" tag (`extra_time.tag`), on the phones and in the hosts' preview, and the rows keep the official
   ranking's four groups (`official_results_ranking.js` `compareResults()`) - the board's places unchanged.
+
+### As built: the start on the Stage (2026-12-29, branch `online-stage-start`)
+
+A host on air with one tablet does not leave the Stage page to start the round: a hidden page loses its camera, and with it
+the microphone (`host_away.js`). `online_stage/_clock.html.twig` stands over the call: the round's clock, its state, how many
+phones hold the start, "Start in 10 s" and in its place "Cancel the start", with "Reveal … at GO" and "Test start" where the
+round has puzzles waiting for it.
+
+- **One start logic**: the control room's own controller (`online_control_controller.js`) without its `grid` target, the same
+  routes, the same partials. "Start at", "End now", the people and the review stay in the control room.
+- **Which round** (`LoungeDay::roundToStart()`): the one running (extra time too), else the next to start, else the last.
+  The counts and the messages keep `roundNow()`, the round just played - after its end the two may differ. On a day of
+  several rounds the others are links in the card.
+- **A frame of its own** (`online-stage-clock`): another round changes the card only, the host stays on air. The frame is
+  rendered without a clock too - an answer without it would load the whole page.
+- **Nobody in the page nor in its poll**: hosts share this page on a screen, and the control room's list says who solved in
+  advance (§7 "The secret"). The card reads its own answer, `event_round_clock` (`OnlineLiveState::forClock()`): the clock and
+  how many phones hold the start, numbers only - "Not yet: names" stays in the control room.
+- **A double tap never undoes itself**: "Start in 10 s" and "Cancel the start" stand in one place, so whichever comes rests
+  for a second (`online_control_controller.js` `REST_MS`) - in the control room too, and when another host started.
+- **One height on phones** in every phase and language: "Join the stage" and "Mute" below never move in the ten seconds
+  before GO.
+- **A secret puzzle around GO**: the page names it no earlier than a puzzler's page does - "Reveal … at GO" comes from
+  `OnlineControlSecretPuzzles` as in the control room, its list read again on a reveal elsewhere (`secret_puzzles.js`, here
+  without rows). From the tap until ten seconds after GO its place keeps its height and says one line: revealed at GO /
+  stays secret / is revealed - in the ten seconds on both sides of GO nothing below moves. `event_round_clock` says it as
+  numbers (`secretAtStart`: how many, and their moment - null = a test start), so a start from the control room reads the
+  same; a test start is marked "Test start" beside the state for as long as its clock runs.
+- **"Counting down" from the tap**: a start is stored in whole seconds, so ten seconds begin at up to eleven; the card says ten
+  (`stage_clock.js countingDown()`). "Start scheduled" is a start planned at a time.
 
 ### As built: A4 - the Stage and the Lounge video for simple-timer rounds (2026-12-24, branch `online-stage-simple-timer`)
 
@@ -2206,8 +2269,9 @@ Design of record: `stage-and-broadcast.md` §4.2 (handoff notes). Built in three
 
 Everybody whose run is over: own standing Done, time-up, or the round ended; people of the event who are not in the
 running round; hosts. Somebody **still solving cannot get in or write there**, the server refuses (`still_solving`). An
-undo takes the person back to the round: microphone closed, table left. It opens with the first round's start and closes
-2 hours after the last round (the host can close it sooner or keep it, at the latest when the venue's window ends).
+undo takes the person back to the round: microphone closed, table left. It opens with the first round's real start - for
+whom, the event chooses ("As built: when it opens") - and closes 2 hours after the last round (the host can close it
+sooner or keep it, at the latest when the venue's window ends).
 
 ### The puzzler's lounge
 
@@ -2330,11 +2394,47 @@ pages with the chat open.
 **Built last:** tables (F3), applause, "Knock first", the log's page. **Never:** voices with the limit, chat, report, take
 out.
 
+### As built: when it opens (2026-12-29, branch `online-lounge-opens`)
+
+"The lounge opens" on the card "Stage and spectators" of the Online timing page (`_lounge_opens_row.html.twig`,
+`OnlineLoungeOpensController` → `ChangeLoungeOpens` under the event's `StageLock`), one choice per event
+(`Value\LoungeOpens`, `competition.online_lounge_opens`; migration `Version20261228194003`, generated):
+
+| Choice | Who gets in |
+|---|---|
+| `finished` "For whoever has finished" | whoever is done in a round of the day that has started; the others are answered `closed`, so their page shows no lounge yet |
+| `first_start` "When the first round starts" | everybody of the event who is not solving - the rule from before the choice |
+| `nobody` "No lounge" | nobody; the Stage has its hours all the same |
+
+- **Nothing chosen (null) = `first_start`**: events from before keep their rule. An event whose online timing is turned on
+  for the first time gets `finished` (`OnlineRoundSetUp::presetEvent()`: the round's switch, "for all rounds", the set-up
+  of an evening). A duplicate takes the choice along.
+- **A round starts by its clock, never by its plan** - for every choice: a late start keeps the lounge closed past the
+  planned time, "Start in 10 minutes" opens it at GO, a Reset closes it again (`LoungeDay::isOpenAt()` /
+  `hasStartedAt()`; `LoungeAccess::nextChangeAt()` tells the open pages the moment). `LoungeDay::isUnderWayAt()` = the
+  day's hours by the plan, for what does not depend on the lounge (`StageGuests::isWithinWindow()`).
+- **Done** (`LoungeAccess::notFinishedAmong()`) = a row on the board of a running round, or the round is over for
+  everybody with its extra time (whatever they reported; a round without a limit: when a host stops it), or solved in
+  advance once that round has started. One done round is enough, so it stays theirs between two rounds; a minute before
+  their next start they count as solving, as ever. Somebody in no round of the day never finishes one. A Done taken back
+  closes it again.
+- **Changed during the evening** the handler closes the microphones of whom the new choice leaves out - not those of
+  guests on the Stage (`StageGuestsStanding`); cameras and seats at tables go by the rule of reading. "Close the lounge"
+  in the moderation stays what it was, for any choice.
+- **A host cannot open it before the first real start.** The moderation page says so beside its switches ("The lounge
+  opens when the first round of the day starts, not at the planned time.", or "This event has no lounge.", both with the
+  way to the choice; `LoungeDay::closedBecause()`). There the button is "Keep the lounge closed": the line says "The lounge
+  stays closed today." from then on, "Let it open" takes it back (`close_lounge` / `reopen_lounge`; taken back before the
+  start it keeps its usual hours, `OnlineLounge::reopen()`). "Reopen" is for one a host closed later, or past its end.
+- **With `nobody` or before the first real start nobody can be brought to the Stage from the control room** (its button
+  reads `lounge.open`, as after "Close the lounge"); the Stage's own rules would let them.
+- Tests: `LoungeOpensTest`, `StageGuestHandlersTest`, `OnlineLinksControllerTest`, `DuplicatedEventDecisionsTest`.
+
 ### As built: F1 - voices, chat and moderation (2026-12-18, branch `venue-lounge-voices`)
 
 - **The lounge's day** = the hall's scope `hall:{competitionId}:{Y-m-d}` (`LiveVideoScope::hall()`); `LoungeDays` groups
-  the event's online rounds by it, `Value\LoungeDay` says when it is open: from the first round's start (its clock's
-  start when it ran) until 2 h after the last round's end (`CLOSES_AFTER`); a host's Reopen keeps it until 6 h after
+  the event's online rounds by it, `Value\LoungeDay` says when it is open: from the first round's real start (its
+  clock, never the plan: "As built: when it opens") until 2 h after the last round's end (`CLOSES_AFTER`); a host's Reopen keeps it until 6 h after
   (`KEPT_OPEN_UNTIL`), Close shuts it. `online_lounge` (one row per day, made on the first switch): chat open / slow /
   closed, hands forced, closed at, kept open. Its writes are serialized by `LoungeLock::key($scope)` (also
   `AllowLiveVideoVoice` / `StopLiveVideoVoice` now).
@@ -3288,6 +3388,20 @@ drafts. **Built last:** the rolling names on the stage, pictures, choosing on th
 - **Tests**: `OnlineGiveawayChooseOnResultsPageTest` (the winner chooses once; a visitor, a picked-name player and
   another winner with a valid form cannot; no session for visitors; a foreign return address is not followed).
 
+### People who solved offline (2026-12-29, branch `online-solved-offline`)
+
+A giveaway leaves them out unless the hosts tick "Also people who solved it offline" (`online_giveaway.include_offline`, off
+also for giveaways that exist). It holds for every pool, also "Everybody on the list".
+
+- **Who that is** (`GetOnlineGiveawayPool`, `offline_only`): an official result marked "Solved offline" (§7) and no round of
+  the event taken part in live: nothing sent from their page while the round ran (`LiveOnlineEntry::tookPartCondition()`), no
+  official result without the mark. Checking in or opening the personal link is not taking part. One round offline and one live = they were there, the draw takes them.
+- Keyed on the released mark only, never on a recording: until the release such a person counts like anybody else, so the
+  number tells nobody that a recording exists.
+- One rule for the count and the draw (`OnlineGiveawayPoolRule::inPool()`). The hosts read "without 3 people who solved
+  offline" beside the number.
+- The tick shows only in an event with a round that could ever be solved in advance, or when it is on.
+
 ## 7. Part J - a solve recorded in advance
 
 Somebody who cannot come solves the same puzzle before the event, with the clock and the camera of the compete page. A
@@ -3296,7 +3410,7 @@ over.
 
 ### Who sees what
 
-- **Hosts** switch it on per round ("Can be solved in advance", with an earliest day) and choose **who may** (Jan,
+- **Hosts** switch it on per round ("Can be solved offline", with an earliest day) and choose **who may** (Jan,
   2026-12-17):
 
   | Who may | What it means |
@@ -3310,7 +3424,7 @@ over.
   one participant. Beside the last two choices stands what they cost: "You check every
   recording yourself", and an optional limit of how many may start. Narrowing the choice later never takes away a run that
   has started.
-- **The person who may** sees the card "Solve in advance, until the round starts" on their personal link. Anybody else sees
+- **The person who may** sees the card "Solve … offline" on their personal link. Anybody else sees
   nothing, also not that it exists.
 - **Hosts** find recordings at `online_advance_runs`, `/en/online-rounds/{roundId}/advance`: to check, accepted (held until
   the end), solving right now, not sent, official, not accepted, does not count; and an in-app notification when one is sent.
@@ -3602,6 +3716,65 @@ as the server renders it, in jsdom with its real controller.
 
 **Not shared caches**: everything of part J itself is read fresh. `AdvanceCards` (the card on the personal link) would be the
 place for `SharedAnswers`, if its reads ever show up.
+
+### "Solved offline" (2026-12-29, branch `online-solved-offline`)
+
+A released result looked exactly like one solved in the round. Now it says "Solved offline" wherever the official result is
+read, and the sentence "Recorded with a camera and checked by the organiser." stands once below the public list. Place and
+order do not change: whether such results take a place is the organiser's open question, not built.
+
+- **The mark** is `result_solved_offline_at` on the entry, or on the team of a pair or team (`HasOfficialResult`): when that
+  solve began, null = solved in the round. Only `AdvanceRunRelease` sets it (`markSolvedOffline()`), in the same step as the
+  result - so before the round is over nothing about it can be read. It is no part of `RoundEntryResult` and never ranks.
+- **A corrected result keeps it, a cleared one loses it** (`recordResult()`). That is the hosts' way out of a wrong mark:
+  clear the result and type it again.
+- **Who checked it** is the entry's `result_entered_by`: the release writes with the host who accepted.
+- **Shown on**: the public results, the results preview, the live board once released, a ranking's line, the competitor's page,
+  the player's result page (once the round is published), the results desk, its spreadsheet (a last column, only when some
+  result has the mark) and the internal API (`solvedOffline`).
+- **Not on purpose**: displays and the projector, the Stage's results, the broadcast strip, the participants sheet, season
+  tables and standings. They show places and names at a distance; the public results say it.
+- **Results desk**: the label beside the name; "Entered" says the day of the solve and who checked it, not the moment the
+  release wrote it. Where that column has no room the same stands under the name. On a phone the desk's list runs from edge to
+  edge, as the public results do.
+- **Results released before this** carry no mark: the migration adds the columns only.
+- The person is told before they start (consent, privacy text) that the mark is public.
+
+Tests: `SolvedOfflineMarkTest`, `AdvanceDeskScriptTest`, `AdvanceRunSecrecyTest`.
+
+### "Also after the round" (2026-12-29, branch `online-offline-after-round`)
+
+The same way - own page, code, camera, a host's check, the release, the mark - is open again once the round is over, for as many
+days as its hosts give: "Also after the round, for how many days" on the round's card "Can be solved offline"
+(`online_round.advance_after_days`, 0 = no = every round's default; a duplicated round takes it along). It was called "in
+advance" everywhere; what a person or a host reads is now "offline", because it is no longer only before.
+
+- **When** is one rule, `AdvanceWindow`: while the round waits, and from its end **for everybody** (the extra time too) to the end
+  of the last day, by the event's days. Never while it counts down or runs. It shuts by itself. A solve begun on the last day may
+  be finished and sent.
+- **Who**: whom the hosts let before the round, by the same choice, limit and permissions. Not whoever was in it while it ran
+  (`LiveOnlineEntry::tookPartCondition()`: ready, the start seen, Done, the pieces - for a pair or team anybody of them) and not
+  whoever has a result (`AdvanceSolving::whatTheyHaveOf()`). A link that was only opened, or a round missed, is no taking part.
+  Still one try; before and after count together.
+- **The join link** (`OnlineJoinController`, `JoinOnlineRoundHandler`; only with "Everybody in this round" and as long as somebody
+  may still start): before the round one quiet line under the button; after it the form with "This round is over. You can still
+  solve it offline … until …" in the place of "Joining has closed". Who joins then is entered in the round like anybody, so an
+  entry without a result stays on the desk when they never solve it. A managed registration that has closed stays closed: the
+  page offers nothing, the handler refuses a form sent past it (`registration_closed`) - without a closing time it closes at the
+  end of the event's last day. After the last day the link says "This round is over" (`round_over`; "The round has started"
+  only while it runs). The round's row of the join link in the settings says until when it still takes offline solvers.
+- **The last day is named** wherever a person comes back to: the card of the personal page, "You're in!" of a late joiner, the
+  hosts' setting. The day after, whoever never began reads "This round is over" there (`AdvanceCards`: `over`,
+  `AdvanceSolving::hasMissedTheDaysAfter()`), not "Thank you!".
+- **Nothing is secret any more**, so the page does not ask for it, and an accepted result is official at once. The puzzle and the
+  results may be public when somebody starts: that is what the hosts choose with the days, the card says so.
+- **The hosts** see "After the round" on such a recording in the same lists. "Let them solve it live" is not offered
+  (`DropAdvanceRunHandler` refuses it), nor the warning that they cannot be in the live round.
+- **The pictures' days count from the end of the solve** (the sending, or its time limit when it was never sent), not from the round's
+  end (`GetAdvanceMediaPastRetention`): one sent on the last day would lose them before a host has looked. Consent and privacy
+  text say so.
+
+Tests: `SolveAfterTheRoundTest`, `online-advance-harness.mjs`.
 
 ## 8. Part K - an organisation's ranking
 
@@ -4153,7 +4326,7 @@ is decided; `DuplicatedOnlineRoundTest` fails for a new column until it is in `c
 | `detection_mode`, `unfinished_measure`, `missing_piece_rule` | same | settings of the round |
 | `video_enabled`, `participants_see_each_other`, `studio_enabled`, `recording_enabled` | same | who sees whom |
 | `join_closes` | same | a preference; it counts once the copy has a join link |
-| `advance_access`, `advance_limit` | same | who may solve in advance, as a way - the chosen people are not copied |
+| `advance_access`, `advance_limit`, `advance_after_days` | same | who may solve offline and for how many days after the round, as a way - the chosen people are not copied |
 | `advance_ever_allowed` | worked out: `true` while the copied way allows it | that the first event allowed it once and took it back means nothing where nobody has solved yet |
 | `advance_from` | moved with the date | a day of the first event means nothing in the copy. Moving an event's date with its rounds moves it too (`OnlineRound::moveAdvanceFromBy()`), unless the day has come |
 | `advance_token` | a new one (only for the private link) | the old address stays the first event's |
@@ -4164,6 +4337,12 @@ is decided; `DuplicatedOnlineRoundTest` fails for a new column until it is in `c
 
 Never copied: personal links, entries, media, stage, chat, giveaways, check-ins, people chosen to solve in advance, and the
 event's join link - they hang on people or on the event, not on the settings.
+
+**The event's other online settings** (2026-12-28): its own door (`competition.online_door`) and the lounge's switches
+(`online_lounge`, `DuplicateCompetitionHandler::copyLounges()`) come along too - the lounge had no row in the copy, so one that
+was closed opened again. `closed_at` is copied only when no round of the day had started by then
+(`LoungeDay::wasClosedBeforehand()`): closing it at the end of the evening says nothing about the next one. `kept_open` is
+about the one evening. `DuplicatedEventDecisionsTest` guards everything that hangs on an event, not `online_round` alone.
 
 **"Online timing for all dates"** (`series_online_timing`, `/en/online-series/{seriesId}/timing`): for whoever may edit the
 online series. Reached from the series' ⋯ menu, its Dates page ("More"), the Online timing page of each of its events and
@@ -4199,8 +4378,8 @@ online series. Reached from the series' ⋯ menu, its Dates page ("More"), the O
 **What is proposed for an organisation with a venue**: camera + automatic results + live video (while the server has it)
 + "Participants see each other" ticked - **on by default since Jan's decision of 2026-12-20** (the lounge's puzzle wall);
 the organiser can untick it, and existing rounds are not changed. Every puzzler of such a round reads on Get ready,
-above "I'm ready", "People who have finished can watch your camera." (`compete.checklist.others_watch`, shown by
-`compete_flow.js` `othersMayWatch()` from the state of the round shown: live video, see each other, camera round - never
+above "I'm ready", who can watch their camera (`compete.checklist.watched_*`,
+`compete_flow.js` `cameraWatchers()` from the state of the round shown: live video, see each other, camera round - never
 a new line during the round). On this page
 (`OnlineRoundSettingsFormData::proposed()`) and in the wizard's Extras, behind its switch (off as for everybody:
 creation-wizard.md "Extras"). "With a venue" = the organisation has one, open or

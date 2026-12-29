@@ -6,6 +6,7 @@
  *
  * A form (or the button pressed) carries `data-turbo-confirm` = the question, `data-native-confirm-button` = the verb and
  * `data-native-confirm-style="destructive"` where something is gone afterwards - the same attributes the iOS app reads.
+ * `data-question-no-words`: what the other button says where "Cancel" could be read as the thing itself ("Keep it").
  * Without the verb the browser's box asks as before, so does a page without the dialog in it.
  * - A form Turbo sends: nothing more, Turbo asks here (installQuestion).
  * - A form with Turbo off: also `onsubmit` with window.askFirst(event), see previously_owned/_delete.html.twig.
@@ -16,6 +17,7 @@
  * A lost connection is said in the question, and the verb sends the form once more.
  */
 
+import { hideRing, showRing } from './button_ring.js';
 import { giveFocus } from './give_focus.js';
 import { hasNativeBridgeComponent, sendToNative } from './native_bridge.js';
 import { whenPageIsReplaced } from './page_replaced.js';
@@ -48,11 +50,11 @@ export function splitQuestion(message) {
 
 /**
  * @param {string} message
- * @param {{yes?: string|null, danger?: boolean, opener?: Element|null, form?: HTMLFormElement|null, submitter?: Element|null}} options
+ * @param {{yes?: string|null, no?: string|null, danger?: boolean, opener?: Element|null, form?: HTMLFormElement|null, submitter?: Element|null}} options
  *        `form`: what is sent after "yes" - the question waits for its answer
  * @returns {Promise<boolean>}
  */
-export function ask(message, { yes = null, danger = false, opener = null, form = null, submitter = null } = {}) {
+export function ask(message, { yes = null, no = null, danger = false, opener = null, form = null, submitter = null } = {}) {
     const box = isApp() || !yes ? null : document.getElementById('question');
 
     if (typeof box?.showModal !== 'function') {
@@ -66,17 +68,18 @@ export function ask(message, { yes = null, danger = false, opener = null, form =
     }
 
     return new Promise((resolve) => {
-        current = new Question(box, { message, yes, danger, opener: opener ?? document.activeElement, form, submitter, resolve });
+        current = new Question(box, { message, yes, no, danger, opener: opener ?? document.activeElement, form, submitter, resolve });
     });
 }
 
 class Question {
-    constructor(box, { message, yes, danger, opener, form, submitter, resolve }) {
+    constructor(box, { message, yes, no, danger, opener, form, submitter, resolve }) {
         this.box = box;
         this.opener = opener;
         this.form = form;
         this.submitter = submitter;
         this.resolve = resolve;
+        this.noWords = no;
         this.busy = false;
         this.listeners = new AbortController();
         this.part = (name) => box.querySelector(`[data-question-${name}]`);
@@ -224,14 +227,18 @@ class Question {
         this.box.setAttribute('aria-busy', String(busy));
         this.part('yes').disabled = busy;
         this.part('no').disabled = busy;
-        this.part('no').textContent = this.part('no').dataset.questionNo;
+        this.part('no').textContent = this.noWords ?? this.part('no').dataset.questionNo;
 
         if (busy) {
+            // Online events' pages stay as they are until March 2027 (docs/TODO.md)
+            showRing(this.part('yes'), { inMiddle: document.body.classList.contains('links-as-before') });
             this.part('failed').hidden = true;
             this.slow = setTimeout(() => {
                 this.part('no').textContent = this.part('no').dataset.questionClose;
                 this.part('no').disabled = false;
             }, SLOW_MS);
+        } else {
+            hideRing(this.part('yes'));
         }
     }
 
@@ -242,6 +249,7 @@ class Question {
 
         current = null;
         clearTimeout(this.slow);
+        hideRing(this.part('yes'));
         this.listeners.abort();
 
         if (this.box.open) {
@@ -300,6 +308,7 @@ function askForForm(message, form, submitter) {
 
     return ask(message, {
         yes: said('data-native-confirm-button'),
+        no: said('data-question-no-words'),
         danger: said('data-native-confirm-style') === 'destructive',
         opener: submitter,
         form,
@@ -348,6 +357,7 @@ export function askFirstOnClick(event) {
     event.stopImmediatePropagation();
     ask(button.getAttribute('data-turbo-confirm'), {
         yes: button.getAttribute('data-native-confirm-button'),
+        no: button.getAttribute('data-question-no-words'),
         danger: button.getAttribute('data-native-confirm-style') === 'destructive',
         opener: button,
     }).then((yes) => {

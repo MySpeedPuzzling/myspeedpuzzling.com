@@ -8,6 +8,7 @@
    starting_view: the puzzle database's starting view (week, month and All time - docs/features/puzzle-overview/
    popular-puzzles.md "Rows"): chart rows (puzzle/_popular_row.html.twig) with their place = rank_offset + the row's
    index; search and filter results: _puzzle_item.html.twig.
+   found_in_box: the box named like the typed words, by puzzle id (PuzzleBoxView).
    popular: the rows of a popular window by puzzle id (PopularPuzzle) - "N puzzlers", the chip and the movement; absent
    on All time and everywhere else. #}
 {% for puzzle in puzzles %}
@@ -27,6 +28,7 @@
         {{ include('_puzzle_item.html.twig', {
             'puzzle': puzzle,
             'search': search,
+            'found_in_box': (found_in_box|default({}))[puzzle.puzzleId] ?? null,
             'puzzle_statuses': puzzle_statuses,
             'my_times': my_times,
             'tags': tags,

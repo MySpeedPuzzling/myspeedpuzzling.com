@@ -12,7 +12,7 @@ use SpeedPuzzling\Web\Value\EventType;
 /**
  * The competition fields of a create / update body, applied onto the web form's data object - so the API validates
  * them by the same rules as the form (CompetitionFormData: required name, location and dates of an in-person event,
- * links that are URLs, at most 30 days long, …). A field left out keeps the value already in `$data`.
+ * links that are URLs, not longer than its rounds make it, …). A field left out keeps the value already in `$data`.
  */
 final class CompetitionInput
 {

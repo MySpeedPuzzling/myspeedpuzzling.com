@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\ModerationBrandOption;
@@ -84,6 +85,18 @@ SQL;
     }
 
     /**
+     * The changes waiting for any of the puzzles, newest first - for the review of a merge of them.
+     *
+     * @param list<string> $puzzleIds
+     *
+     * @return list<PuzzleChangeRequestOverview>
+     */
+    public function pendingOfPuzzles(array $puzzleIds, bool $includeSecret = false): array
+    {
+        return $puzzleIds === [] ? [] : $this->byStatus(PuzzleReportStatus::Pending, 'pcr.submitted_at DESC', $includeSecret, puzzleIds: $puzzleIds);
+    }
+
+    /**
      * @return list<PuzzleChangeRequestOverview>
      */
     public function allApproved(bool $includeSecret = false, null|PuzzleChangeRequestFilter $filter = null, null|int $page = null): array
@@ -130,6 +143,36 @@ SQL;
             limit: $limit,
             offset: $offset,
         );
+    }
+
+    /**
+     * Which of the puzzles have more than one picture waiting - a card of the picture review says so.
+     *
+     * @param list<string> $puzzleIds
+     *
+     * @return list<string>
+     */
+    public function withSeveralPictures(array $puzzleIds): array
+    {
+        if ($puzzleIds === []) {
+            return [];
+        }
+
+        $ids = $this->database->fetchFirstColumn(
+            <<<SQL
+SELECT puzzle_id
+FROM puzzle_change_request
+WHERE puzzle_id IN (:puzzleIds)
+    AND status = 'pending'
+    AND proposed_image IS NOT NULL
+GROUP BY puzzle_id
+HAVING COUNT(*) > 1
+SQL,
+            ['puzzleIds' => $puzzleIds],
+            ['puzzleIds' => ArrayParameterType::STRING],
+        );
+
+        return array_values(array_filter($ids, is_string(...)));
     }
 
     public function countPendingPictureProposals(PuzzleChangeRequestFilter $filter, bool $includeSecret = false): int
@@ -389,6 +432,8 @@ SQL;
     }
 
     /**
+     * @param null|list<string> $puzzleIds only the requests of these puzzles
+     *
      * @return list<PuzzleChangeRequestOverview>
      */
     private function byStatus(
@@ -399,6 +444,7 @@ SQL;
         bool $onlyWithProposedImage = false,
         null|int $limit = null,
         int $offset = 0,
+        null|array $puzzleIds = null,
     ): array {
         // Admins correct a secret competition puzzle before its reveal; moderators never see it (PuzzleSecrecy)
         $notSecret = $includeSecret ? 'true' : PuzzleSecrecy::sqlNotSecret('p');
@@ -408,6 +454,13 @@ SQL;
         ];
         $filterCondition = self::filterCondition($filter, $parameters);
         $imageCondition = $onlyWithProposedImage ? 'AND pcr.proposed_image IS NOT NULL' : '';
+        $puzzleCondition = '';
+
+        if ($puzzleIds !== null) {
+            $puzzleCondition = 'AND pcr.puzzle_id IN (:puzzleIds)';
+            $parameters['puzzleIds'] = $puzzleIds;
+        }
+
         // The puzzle's artists in order - their ids are part of the record version (PuzzleRecordVersion)
         $artists = PuzzleArtists::sql('p.id');
         // The proposal's artists with their names of now (an artist deleted since by its name then)
@@ -488,11 +541,12 @@ WHERE pcr.status = :status
     AND {$notSecret}
     {$filterCondition}
     {$imageCondition}
+    {$puzzleCondition}
 ORDER BY {$orderBy}, pcr.id
 {$page}
 SQL;
 
-        $rows = $this->database->fetchAllAssociative($query, $parameters);
+        $rows = $this->database->fetchAllAssociative($query, $parameters, ['puzzleIds' => ArrayParameterType::STRING]);
 
         return array_map(
             static fn(array $row): PuzzleChangeRequestOverview => PuzzleChangeRequestOverview::fromDatabaseRow($row),

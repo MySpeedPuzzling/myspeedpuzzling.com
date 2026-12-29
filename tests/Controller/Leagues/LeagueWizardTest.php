@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Leagues;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Count\BestNCountPolicy;
+use SpeedPuzzling\Web\Services\Leagues\Rules\Scoring\PointsFieldSizeScoring;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Scoring\PointsTableScoring;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
@@ -17,6 +18,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use SpeedPuzzling\Web\Tests\Controller\InternalApi\InternalApiRequests;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\FileFormField;
@@ -32,6 +34,8 @@ use Symfony\Component\DomCrawler\Field\ChoiceFormField;
  */
 final class LeagueWizardTest extends WebTestCase
 {
+    use InternalApiRequests;
+
     private const string ORGANISER = PlayerFixture::PLAYER_WITH_STRIPE;
     // A Monday after the frozen test clock (2026-10-14)
     private const string FIRST_NIGHT = '2026-11-02';
@@ -275,6 +279,34 @@ final class LeagueWizardTest extends WebTestCase
         self::assertSame(5, $rules['count']['params']['n']);
         self::assertSame(BestNCountPolicy::AT_END, $rules['count']['params']['dropTiming']);
         self::assertSame(10, $rules['penaltySecondsPerPiece']);
+
+        // Two groups: a way to score by points asks whose place brings them (a times league stores nothing of it)
+        self::assertSame(['same', 'whole'], $crawler->filter('[data-league-wizard-division-points] input')->each(static fn (Crawler $radio): string => (string) $radio->attr('value')));
+        self::assertArrayNotHasKey('pointsFrom', $rules);
+        $answers = $this->fill($this->values($crawler, 'form[data-league-wizard-scoring]'), ['bestOf' => '5', 'divisionPoints' => 'whole', 'penaltySecondsPerPiece' => '10']);
+        $this->post($scoring, $this->fill($answers, ['scoring' => PointsTableScoring::KEY]));
+        self::assertSame('whole_round', $this->rules($leagueId)['pointsFrom'] ?? null);
+        self::assertSame('whole', $this->browser->request('GET', $scoring)->filter('[data-league-wizard-division-points] input:checked')->attr('value'));
+        $this->post($scoring, $answers);
+        self::assertArrayNotHasKey('pointsFrom', $this->rules($leagueId));
+
+        // Lists of each division's own (typed on the settings page) can stay; another way to score by place, with "own"
+        // still ticked, saves and drops them as the settings page does - never a refusal
+        $this->database->executeStatement(
+            "UPDATE league SET rules = rules || jsonb_build_object('scoring', CAST('{\"key\": \"points_table\", \"params\": {\"table\": [5, 3]}}' AS jsonb), 'divisionScoring', (SELECT jsonb_object_agg(id, CAST('{\"table\": [9, 7]}' AS jsonb)) FROM league_division WHERE league_id = :id)) WHERE id = :id",
+            ['id' => $leagueId],
+        );
+        $own = $this->browser->request('GET', $scoring);
+        self::assertSame(['same', 'own', 'whole'], $own->filter('[data-league-wizard-division-points] input')->each(static fn (Crawler $radio): string => (string) $radio->attr('value')));
+        $ownAnswers = $this->values($own, 'form[data-league-wizard-scoring]');
+        $this->post($scoring, $ownAnswers);
+        self::assertResponseRedirects('/en/league-wizard/' . $leagueId . '/puzzles');
+        self::assertCount(2, $this->rules($leagueId)['divisionScoring'] ?? []);
+        $this->post($scoring, $this->fill($ownAnswers, ['scoring' => PointsFieldSizeScoring::KEY]));
+        self::assertResponseRedirects('/en/league-wizard/' . $leagueId . '/puzzles');
+        self::assertSame(PointsFieldSizeScoring::KEY, $this->rules($leagueId)['scoring']['key']);
+        self::assertArrayNotHasKey('divisionScoring', $this->rules($leagueId));
+        $this->post($scoring, $answers);
 
         // 4. A pool of 6 puzzles the teams rotate through, in both groups
         $puzzles = '/en/league-wizard/' . $leagueId . '/puzzles';
@@ -695,6 +727,54 @@ final class LeagueWizardTest extends WebTestCase
             'SELECT COUNT(*) FROM competition c WHERE c.is_draft AND c.id IN (SELECT cr.competition_id FROM league_week_round lwr JOIN league_week lw ON lw.id = lwr.week_id JOIN competition_round cr ON cr.id = lwr.round_id WHERE lw.league_id = :id AND cr.id <> :other)',
             ['id' => $leagueId, 'other' => $otherRound],
         ));
+    }
+
+    /**
+     * A season runs for months: the event the wizard makes of it, and a copy of that event (which is in no league), save
+     * like every other - on the Details page, in the wizard and through the internal API. A wrong year is still refused
+     */
+    public function testTheEventOfALongSeasonCanBeSaved(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $crawler = $this->browser->request('GET', '/en/league-wizard?organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND);
+        $this->post('/en/league-wizard?organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND, $this->fill($this->values($crawler, 'form[data-league-wizard-basics]'), [
+            'name' => 'Riverbend Long Season',
+            'category' => RoundCategory::Solo->value,
+            'home' => 'organization:' . OrganizationFixture::ORGANIZATION_RIVERBEND,
+        ]));
+        $leagueId = $this->leagueId('Riverbend Long Season');
+        $crawler = $this->browser->request('GET', $this->placesUrl($leagueId));
+        $this->createNights($this->placesUrl($leagueId), $this->fill($this->values($crawler, 'form[data-league-wizard-places]'), [
+            'places' => [['name' => 'Riverside Community Room', 'weekday' => '4', 'startTime' => '18:00', 'timezone' => 'America/New_York']],
+            'firstNight' => self::FIRST_NIGHT,
+            'weeks' => '40',
+            'minutesLimit' => '60',
+            'hasDivisions' => '0',
+        ]));
+        $eventId = $this->eventId('Riverbend Long Season');
+        $dates = ['date_from' => '2026-11-05', 'date_to' => '2027-08-05'];
+        self::assertSame($dates, $this->eventDates($eventId));
+
+        // Details, saved with a small change; a last day a year later is a slip
+        $details = '/en/edit-event/' . $eventId;
+        $this->browser->request('GET', $details);
+        $this->browser->submitForm('Save changes', ['competition_form[shortcut]' => 'RLS']);
+        self::assertResponseRedirects($details);
+        $this->browser->request('GET', $details);
+        $this->browser->submitForm('Save changes', ['competition_form[dateTo]' => '05.08.2028']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('The event cannot be longer than', (string) $this->browser->getResponse()->getContent());
+        self::assertSame($dates, $this->eventDates($eventId));
+
+        // The next season: every date moves along with the first day
+        $copy = self::callInternalApi($this->browser, 'POST', '/internal-api/competitions/' . $eventId . '/duplicate', ['name' => 'Riverbend Next Season', 'dateFrom' => '2027-11-04']);
+        self::assertResponseStatusCodeSame(201);
+        self::assertIsString($copy['competitionId']);
+        self::assertSame(['date_from' => '2027-11-04', 'date_to' => '2028-08-03'], $this->eventDates($copy['competitionId']));
+        self::callInternalApi($this->browser, 'PATCH', '/internal-api/competitions/' . $copy['competitionId'], ['shortcut' => 'RNS']);
+        self::assertResponseIsSuccessful();
+        self::callInternalApi($this->browser, 'PATCH', '/internal-api/competitions/' . $copy['competitionId'], ['dateTo' => '2029-08-03']);
+        self::assertResponseStatusCodeSame(400);
     }
 
     public function testASoloWeeklyLeagueAtOnePlaceOfAnOrganization(): void
@@ -1152,6 +1232,14 @@ SQL, ['player' => self::ORGANISER]);
         return $id;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    private function eventDates(string $eventId): array
+    {
+        return $this->database->fetchAssociative('SELECT date_from::date::text AS date_from, date_to::date::text AS date_to FROM competition WHERE id = :id', ['id' => $eventId]) ?: [];
+    }
+
     private function assertShape(string $leagueId, int $events, int $rounds, int $weeks): void
     {
         self::assertSame($weeks, $this->number('SELECT COUNT(*) FROM league_week WHERE league_id = :id', ['id' => $leagueId]));
@@ -1199,7 +1287,7 @@ SQL, ['player' => self::ORGANISER]);
     }
 
     /**
-     * @return array{scoring: array{key: string}, count: array{key: string, params: array<string, mixed>}, penaltySecondsPerPiece: int}
+     * @return array{scoring: array{key: string}, count: array{key: string, params: array<string, mixed>}, penaltySecondsPerPiece: int, pointsFrom?: string, divisionScoring?: array<string, mixed>}
      */
     private function rules(string $leagueId): array
     {
@@ -1208,7 +1296,7 @@ SQL, ['player' => self::ORGANISER]);
         $rules = json_decode($json, true);
         self::assertIsArray($rules);
 
-        /** @var array{scoring: array{key: string}, count: array{key: string, params: array<string, mixed>}, penaltySecondsPerPiece: int} $rules */
+        /** @var array{scoring: array{key: string}, count: array{key: string, params: array<string, mixed>}, penaltySecondsPerPiece: int, pointsFrom?: string, divisionScoring?: array<string, mixed>} $rules */
         return $rules;
     }
 

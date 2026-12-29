@@ -79,6 +79,11 @@ API has the same with optional overrides (`POST /internal-api/competitions/{id}/
   start" mark, the picture copied to the copy's own `private/online-slides/<id>/` folder (a picture missing from the
   storage is left out, warning in the log); never the stage itself (what was on air) - the duplicate page says so for an
   event with slides ([venue-parts.md](../online-competitions/venue-parts.md) §3 "As built: E");
+- the switches of the Stage and the Broadcast (`copyStageSwitches()`), the event's own **door** of the online venue
+  (`competition.online_door`; none = the venue's) and the **lounge's switches**, each event day's on the day its rounds moved
+  to (`copyLounges()`): chat and "Hands only" as they are; a lounge closed **before** any round of its day had started stays
+  closed (`LoungeDay::wasClosedBeforehand()`), closed later it was the end of that evening - the copy's is open again and the
+  duplicate page says so;
 - every round: name, start + zone, time limit, category, team size, reveal delay, badge colours, "no table numbers",
   slug (unique per competition, so the same one);
 - the event's own page content sections (public-page.md) with their order and visibility. Every section type is
@@ -99,7 +104,14 @@ API has the same with optional overrides (`POST /internal-api/competitions/{id}/
 **Not copied** - what people did or what belongs to that one occasion: participants, entries, teams, waitlist, payments,
 check-ins, results (and their published state), the results link (event and rounds), referees, round puzzles and the
 event's own puzzles (its tag), table layouts and seating, stopwatch state, followers, and of online timing the personal
-links, entries, pictures, the stage, chat, giveaways, the people chosen to solve in advance and the join link.
+links, entries, pictures, the stage, chat, giveaways, the people chosen to solve in advance and the join link; the puzzles
+people bring (`event_collection`), the Broadcast's link and seats, and the league (its weeks hold rounds: the copy's are put
+into it again from the event's menu, which matches the divisions by name).
+
+**Everything a host set is copied, or the duplicate page names it as not copied** (`DuplicatedEventDecisionsTest`): every
+table with a foreign key to an event, a round or a copied thing of an event, and every column of a copied table, is decided
+there. A new
+setting fails the test until it is copied (with a value that proves it) or its text stands on the page.
 
 **Always a draft with a fresh slug** (`CompetitionSlugGenerator::generateFree()` - the name's slug with a random suffix
 as long as it is taken, in the edition's series or among all events). The creator is the acting player; a one-time
@@ -405,7 +417,7 @@ Each puzzle assignment has a `hideUntilRoundStarts` flag and a `hideMode` enum (
   - a round edit that moves the round's automatic reveal **earlier**. The **net** moment (start + delay) decides, whichever field moved it: an earlier start, a shorter delay or both, also while the new moment is still in the future. A start 15 minutes earlier with 15 minutes more delay asks nothing (`byChangingRound()`).
 
   How the list and the yes work:
-  - Each item says **when** the puzzle comes out: at the new moment in the round's zone, or right away when that moment is over. It also says **how far** (its `scope`): everywhere; or its name everywhere while its picture stays hidden elsewhere until T; or on this event only, hidden elsewhere until T - or public elsewhere all along, for a public catalogue puzzle the round keeps secret on its event pages only (`hides_everywhere` false: never "everywhere"). The name and the picture are judged separately, against the other rounds keeping the puzzle secret at the moment it comes out.
+  - Each item says **when** the puzzle comes out: at the new moment in the round's zone, or right away when that moment is over. It also says **how far** (its `scope`): everywhere; or its name everywhere while its picture stays secret until T; or not yet, because another round keeps it secret until T, on this event too (the public rule follows the puzzle's own hide) - or on this event only, public elsewhere all along, for a public catalogue puzzle the round keeps secret on its event pages only (`hides_everywhere` false: never "everywhere"). The name and the picture are judged separately, against the other rounds keeping the puzzle secret at the moment it comes out.
   - The hash covers each puzzle's id, scope, until-when-elsewhere, moment (`now` for right away) and the moment it moves **from** (`previousRevealsAt`: the round's automatic reveal as it was when the list was made; none for a removal or a round deletion), sorted (`SecretRevealPreview::hash()`). So a moment that passes before the save, a different list, or the same list from another starting point (a yes for 25 → 5 minutes when the delay became 60 meanwhile) asks again. The confirmation shows "on T instead of P" from the item itself, never recomputed from the round. A box ticked for an older list re-renders unticked.
   - The flash says what came out.
   - The web yes is re-checked after the handler's locks too. The controller passes the hash it confirmed (`confirmedRevealHash` on the removal, round delete and round edit messages - also the hash of an empty list), and the handler recomputes the list and refuses a different one (`SecretPuzzlesWouldBeRevealed`); the page then asks again with the new list ("not the list you confirmed" after a tick, the plain question without one). A list that became **empty** meanwhile is never refused (`SecretRevealPreview::refuses()`): nothing comes out earlier any more, so no yes is needed.

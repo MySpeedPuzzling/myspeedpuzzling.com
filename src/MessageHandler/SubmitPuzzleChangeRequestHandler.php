@@ -10,8 +10,11 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\PuzzleChangeRequest;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
+use SpeedPuzzling\Web\Exceptions\SuggestionWaitsAlready;
+use SpeedPuzzling\Web\Exceptions\TooManyWaitingSuggestions;
 use SpeedPuzzling\Web\Message\SubmitPuzzleChangeRequest;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Services\ArtistProposals;
 use SpeedPuzzling\Web\Services\ImageOptimizer;
@@ -19,6 +22,10 @@ use SpeedPuzzling\Web\Services\ImagePipelineProposalRules;
 use SpeedPuzzling\Web\Services\ManufacturerResolver;
 use SpeedPuzzling\Web\Value\ChangeRequestArtists;
 use SpeedPuzzling\Web\Value\LanguageTag;
+use SpeedPuzzling\Web\Value\ProposedFieldValue;
+use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
+use SpeedPuzzling\Web\Value\PuzzleProposalChanges;
+use SpeedPuzzling\Web\Value\PuzzleProposalField;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -34,10 +41,18 @@ readonly final class SubmitPuzzleChangeRequestHandler
         private ImageOptimizer $imageOptimizer,
         private ImagePipelineProposalRules $imagePipelineProposalRules,
         private ArtistProposals $artistProposals,
+        private PuzzleChangeRequestRepository $puzzleChangeRequestRepository,
     ) {
     }
 
-    public function __invoke(SubmitPuzzleChangeRequest $message): void
+    /**
+     * @return list<PuzzleProposalField> what a player suggested that waits for a moderator already, so it was left out -
+     *                                   the rest is filed
+     *
+     * @throws SuggestionWaitsAlready nothing but that was suggested
+     * @throws TooManyWaitingSuggestions
+     */
+    public function __invoke(SubmitPuzzleChangeRequest $message): array
     {
         $puzzle = $this->puzzleRepository->get($message->puzzleId);
 
@@ -67,20 +82,83 @@ readonly final class SubmitPuzzleChangeRequestHandler
             proposesImage: $message->proposedPhoto !== null || $message->turnCurrentPicture !== null,
         );
 
+        $proposedBrand = trim($message->proposedBrand ?? '');
+        $proposedManufacturer = $proposedBrand !== '' ? $this->manufacturerResolver->findExisting($proposedBrand) : null;
+        $createsBrand = $proposedBrand !== '' && $proposedManufacturer === null;
+        $proposedName = $message->proposedName;
+        $proposedPiecesCount = $message->proposedPiecesCount;
+        $proposedEan = self::proposedCodes($message->proposedEans->toStored(), $puzzle->eans()->toStored());
+        $proposedBrandCodes = self::proposedCodes($message->proposedBrandCodes->toStored(), $puzzle->brandCodes()->toStored());
+        // Stored as the puzzle would keep them next to the proposed main title (PuzzleNames::cleanedFor())
+        $proposedAlternativeNames = $message->proposedAlternativeNames?->cleanedFor($message->proposedName);
+        $proposedNameLanguage = $message->proposedAlternativeNames !== null ? LanguageTag::ofMainTitle($message->proposedNameLanguage) : null;
+        // Stored only when it is news - a puzzle confirmed so already has nothing to approve
+        $proposedEanAbsent = $message->proposedEanAbsent && $puzzle->isEanAbsent() === false ? true : null;
+        $waitsAlready = [];
+
+        // Under the lock, so two players sending the same at once are told apart. The internal API and the image pipeline
+        // have their own rule (PendingProposalLocks::heldForAutomationAmong(), ImagePipelineProposalRules)
+        if ($message->source === PuzzleChangeRequestSource::Player) {
+            $pending = $this->puzzleChangeRequestRepository->findPendingForPuzzles([$puzzle]);
+            $changes = new PuzzleProposalChanges(
+                proposedName: $proposedName,
+                originalName: $puzzle->name,
+                proposedManufacturerId: $proposedManufacturer?->id->toString(),
+                originalManufacturerId: $puzzle->manufacturer?->id->toString(),
+                proposedPiecesCount: $proposedPiecesCount,
+                originalPiecesCount: $puzzle->piecesCount,
+                proposedEan: $proposedEan,
+                originalEan: $puzzle->ean,
+                proposedIdentificationNumber: $proposedBrandCodes,
+                originalIdentificationNumber: $puzzle->identificationNumber,
+                // The file itself is stored below
+                proposedImage: $message->proposedPhoto !== null || $message->turnCurrentPicture !== null ? '' : null,
+                proposedAlternativeNames: $proposedAlternativeNames,
+                originalAlternativeNames: $message->originalAlternativeNames,
+                proposedNameLanguage: $proposedNameLanguage,
+                originalNameLanguage: $message->originalNameLanguage,
+                proposedEanAbsent: $proposedEanAbsent,
+                originalEanAbsent: $puzzle->isEanAbsent(),
+                proposedArtists: $proposedArtists,
+                originalArtists: $originalArtists,
+            );
+            $waitsAlready = $changes->alreadyWaiting(array_map(static fn (PuzzleChangeRequest $request): PuzzleProposalChanges => $request->proposedChanges(), $pending));
+
+            // Before the limit: who sends what waits already has nothing to wait for
+            if ($waitsAlready !== [] && count($waitsAlready) === count($changes->changedFields()) && $createsBrand === false) {
+                throw new SuggestionWaitsAlready(array_map(
+                    static fn (PuzzleProposalField $field): ProposedFieldValue => ProposedFieldValue::of($field, $changes, $proposedManufacturer?->name),
+                    $waitsAlready,
+                ));
+            }
+
+            TooManyWaitingSuggestions::assertRoomFor($reporter, $pending);
+
+            // Left out: the puzzle's own value, which a request stores where it changes nothing (PuzzleProposalChanges)
+            foreach ($waitsAlready as $field) {
+                match ($field) {
+                    PuzzleProposalField::Name => $proposedName = $puzzle->name,
+                    PuzzleProposalField::NameLanguage, PuzzleProposalField::AlternativeNames => [$proposedAlternativeNames, $proposedNameLanguage] = [null, null],
+                    PuzzleProposalField::Manufacturer => $proposedManufacturer = $puzzle->manufacturer,
+                    PuzzleProposalField::PiecesCount => $proposedPiecesCount = $puzzle->piecesCount,
+                    PuzzleProposalField::Ean => $proposedEan = null,
+                    PuzzleProposalField::EanAbsent => $proposedEanAbsent = null,
+                    PuzzleProposalField::IdentificationNumber => $proposedBrandCodes = null,
+                    PuzzleProposalField::Artists => $proposedArtists = null,
+                    // Never the same as another one
+                    PuzzleProposalField::Image => null,
+                };
+            }
+        }
+
         // A typed name no brand matches is a new, unapproved brand right away, like on the add form - it is how a
         // misspelled brand gets its right name. The review approves it, or deletes it when it stays unused
         // (ChangeRequestCreatedBrandSettler)
-        $proposedManufacturer = null;
         $createdManufacturerName = null;
-        $proposedBrand = trim($message->proposedBrand ?? '');
 
-        if ($proposedBrand !== '') {
-            $proposedManufacturer = $this->manufacturerResolver->findExisting($proposedBrand);
-
-            if ($proposedManufacturer === null) {
-                $proposedManufacturer = $this->manufacturerResolver->create($proposedBrand, $reporter, $now);
-                $createdManufacturerName = $proposedManufacturer->name;
-            }
+        if ($createsBrand) {
+            $proposedManufacturer = $this->manufacturerResolver->create($proposedBrand, $reporter, $now);
+            $createdManufacturerName = $proposedManufacturer->name;
         }
 
         // Store proposed image with temporary name - proper SEO name is assigned on approval
@@ -114,18 +192,15 @@ readonly final class SubmitPuzzleChangeRequestHandler
             puzzle: $puzzle,
             reporter: $reporter,
             submittedAt: $now,
-            proposedName: $message->proposedName,
+            proposedName: $proposedName,
             proposedManufacturer: $proposedManufacturer,
-            proposedPiecesCount: $message->proposedPiecesCount,
-            proposedEan: self::proposedCodes($message->proposedEans->toStored(), $puzzle->eans()->toStored()),
-            proposedIdentificationNumber: self::proposedCodes($message->proposedBrandCodes->toStored(), $puzzle->brandCodes()->toStored()),
+            proposedPiecesCount: $proposedPiecesCount,
+            proposedEan: $proposedEan,
+            proposedIdentificationNumber: $proposedBrandCodes,
             proposedImage: $proposedImagePath,
             proposedImageRatio: $proposedImageRatio,
-            // Stored as the puzzle would keep them next to the proposed main title (PuzzleNames::cleanedFor())
-            proposedAlternativeNames: $message->proposedAlternativeNames?->cleanedFor($message->proposedName)->toArray(),
-            proposedNameLanguage: $message->proposedAlternativeNames !== null
-                ? LanguageTag::ofMainTitle($message->proposedNameLanguage)
-                : null,
+            proposedAlternativeNames: $proposedAlternativeNames?->toArray(),
+            proposedNameLanguage: $proposedNameLanguage,
             originalName: $puzzle->name,
             originalManufacturerId: $puzzle->manufacturer?->id,
             originalPiecesCount: $puzzle->piecesCount,
@@ -141,14 +216,15 @@ readonly final class SubmitPuzzleChangeRequestHandler
             modelVersion: $message->modelVersion,
             sourceImageFingerprint: $message->sourceImageFingerprint,
             proposedImageUploadMetadata: $proposedImageUploadMetadata,
-            // Stored only when it is news - a puzzle confirmed so already has nothing to approve
-            proposedEanAbsent: $message->proposedEanAbsent && $puzzle->isEanAbsent() === false ? true : null,
+            proposedEanAbsent: $proposedEanAbsent,
             originalEanAbsent: $puzzle->isEanAbsent(),
             proposedArtists: $proposedArtists,
             originalArtists: $originalArtists,
         );
 
         $this->entityManager->persist($changeRequest);
+
+        return $waitsAlready;
     }
 
     /**

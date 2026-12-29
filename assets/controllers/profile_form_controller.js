@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { Modal } from 'bootstrap';
 import { disposeBootstrapInstance } from '../left_page_release.js';
+import { onceGone } from '../question_gone.js';
 
 /*
  * Edit profile (settings/edit_profile.html.twig, docs/features/settings.md): typed text waits for Save, so the page says
@@ -141,7 +142,10 @@ export default class extends Controller {
 
         event.preventDefault();
         const to = event.detail.url;
-        this.ask(() => this.leave(to, 'advance'));
+        this.ask(() => {
+            this.setSaving(true);
+            onceGone(this.dialogTarget, () => window.Turbo.visit(to, { action: 'advance' }));
+        });
     }
 
     // The browser's Back (and Forward) changes the address first and Turbo starts to fetch the other page at once, so the

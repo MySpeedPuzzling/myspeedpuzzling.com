@@ -82,6 +82,33 @@ final class RoundRegistrationTest extends RoundRegistrationTestCase
         self::assertCount($sent, self::getMailerMessages());
     }
 
+    /**
+     * The e-mail lists only what was just added, so it says "now you have" only where that is everything they have
+     */
+    public function testTheEmailAboutAnotherRoundDoesNotReadAsIfTheFirstWereGone(): void
+    {
+        $everything = 'This is what you have at';
+        $added = 'You added to your registration for';
+
+        $this->byRound();
+        $this->choose(self::REGULAR, [self::FIRST]);
+        self::assertStringContainsString($everything, (string) $this->lastMail()->getHtmlBody());
+
+        $this->choose(self::REGULAR, [self::SECOND]);
+        $html = (string) $this->lastMail()->getHtmlBody();
+        self::assertStringContainsString('Second round', $html);
+        self::assertStringContainsString($added, $html);
+        self::assertStringContainsString('did not change', $html);
+        self::assertStringNotContainsString($everything, $html);
+
+        // One given back for another: the new one is everything they have
+        $this->choose(self::ADMIN, [self::FIRST]);
+        $this->choose(self::ADMIN, [self::SECOND], [self::FIRST]);
+        $html = (string) $this->lastMail()->getHtmlBody();
+        self::assertStringContainsString($everything, $html);
+        self::assertStringNotContainsString($added, $html);
+    }
+
     public function testAFullEventMakesSomebodyNewWaitInEveryRound(): void
     {
         $this->byRound(capacity: 1);

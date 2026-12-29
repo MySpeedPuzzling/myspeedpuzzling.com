@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Admin\SuspiciousTimes;
 
+use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
 use SpeedPuzzling\Web\Exceptions\SuspiciousTimeCaseChanged;
 use SpeedPuzzling\Web\Message\TrustSolvingTime;
 use SpeedPuzzling\Web\Security\SuspiciousResultsVoter;
@@ -68,6 +69,11 @@ final class TrustSuspiciousTimeController extends AbstractController
                 seenFingerprint: $request->request->getString('fingerprint'),
                 seenStatus: $seenStatus,
             ));
+        } catch (ModerationItemWithTheTeam $exception) {
+            // Passed to the team since the page was shown ("Not sure") - only an admin decides it now
+            $this->addFlash('warning', $exception->getMessage());
+
+            return $this->redirectToRoute('admin_time_verification', $back);
         } catch (HandlerFailedException $exception) {
             if ($exception->getPrevious() instanceof SuspiciousTimeCaseChanged) {
                 $this->addFlash('warning', 'This case changed meanwhile - nothing was saved. Have a look at it again.');

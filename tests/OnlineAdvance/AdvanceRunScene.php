@@ -58,10 +58,10 @@ final readonly class AdvanceRunScene
     ) {
     }
 
-    public function allow(OnlineAdvanceAccess $access = OnlineAdvanceAccess::Everybody, null|string $from = null, null|int $limit = null): void
+    public function allow(OnlineAdvanceAccess $access = OnlineAdvanceAccess::Everybody, null|string $from = null, null|int $limit = null, int $afterDays = 0): void
     {
         $this->database->executeStatement("UPDATE online_round SET camera_mode = 'required' WHERE round_id = :round", ['round' => self::ROUND]);
-        $this->bus->dispatch(new AllowSolvingInAdvance(self::COMPETITION, self::ROUND, $access, $from, $limit));
+        $this->bus->dispatch(new AllowSolvingInAdvance(self::COMPETITION, self::ROUND, $access, $from, $limit, $afterDays));
     }
 
     /**

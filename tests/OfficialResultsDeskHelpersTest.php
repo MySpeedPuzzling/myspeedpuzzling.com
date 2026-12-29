@@ -529,6 +529,37 @@ final class OfficialResultsDeskHelpersTest extends TestCase
         self::assertSame(1, substr_count($controller, 'data-publish-held'));
     }
 
+    /**
+     * "Also reveal" says how far each puzzle comes out - and the page carries every text the script asks for
+     */
+    public function testAlsoRevealSaysWhatAnotherRoundStillKeeps(): void
+    {
+        $until = '2027-01-16T18:00:00+00:00';
+        $cases = [];
+
+        foreach ([['everywhere', null], ['event', null], ['event', $until], ['name_everywhere', $until], ['event', '9999-12-31T00:00:00+00:00'], ['name_everywhere', '9999-12-31T00:00:00+00:00']] as [$scope, $hiddenUntil]) {
+            $cases[] = ['fn' => 'revealScope', 'puzzle' => ['name' => 'Harbour Lights', 'scope' => $scope, 'hiddenElsewhereUntil' => $hiddenUntil]];
+        }
+
+        $texts = $this->runInNode($cases);
+        self::assertSame([
+            ['key' => 'reveal_scope_everywhere', 'until' => null],
+            ['key' => 'reveal_scope_event', 'until' => null],
+            ['key' => 'reveal_kept_event', 'until' => $until],
+            ['key' => 'reveal_kept_name_everywhere', 'until' => $until],
+            ['key' => 'reveal_kept_event_manual', 'until' => null],
+            ['key' => 'reveal_kept_name_everywhere_manual', 'until' => null],
+        ], $texts);
+
+        $desk = (string) file_get_contents(__DIR__ . '/../templates/official_results/results_desk.html.twig');
+        $controller = (string) file_get_contents(__DIR__ . '/../assets/controllers/results_desk_controller.js');
+        self::assertStringContainsString('const { key, until } = revealScope(puzzle);', $controller);
+
+        foreach (array_column($texts, 'key') as $key) {
+            self::assertStringContainsString($key . ': ', $desk);
+        }
+    }
+
     public function testDeskMomentsCarryTheDateUnlessOnTheRoundsDayToday(): void
     {
         $round = '2027-01-16T18:00:00+01:00';

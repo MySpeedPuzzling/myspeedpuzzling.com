@@ -23,7 +23,7 @@
     's-translated-name': {title: 'The proposed name is a translation', where: 'Change requests', keywords: 'translation translate name title language other names localized'},
     's-partly-right': {title: 'Part of a proposal is right, part is wrong', where: 'Change requests', keywords: 'keep current approve in part'},
     's-changed-since': {title: '“Changed since this was proposed”', where: 'Change requests', keywords: 'warning newer value outdated'},
-    's-several-waiting': {title: 'Several proposals wait for one puzzle', where: 'Change requests', keywords: 'also waiting locked waiting for review'},
+    's-several-waiting': {title: 'Several proposals wait for one puzzle', where: 'Change requests', keywords: 'also waiting another player suggests same field two suggestions taken back'},
     's-no-barcode': {title: 'The box has no barcode at all', where: 'Change requests', keywords: 'ean missing no barcode competition box'},
     's-artists-proposed': {title: 'A player proposes the artists', where: 'Change requests', keywords: 'artist illustrator painter'},
     's-pipeline': {title: 'Filed by “Image pipeline” or “Internal API”', where: 'Change requests', keywords: 'confidence automatic tag analysis'},
@@ -265,8 +265,9 @@
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-several-waiting'].title, id: 's-several-waiting'}} %}
                             {% block body %}
-                                <p>Several requests may wait for one puzzle - one per field. Each one changes only its own fields. On the player's side a field that is already proposed shows <em>“Waiting for review”</em> and cannot be proposed again (names never lock; a waiting merge request locks everything).</p>
-                                <p><strong>Do:</strong> Decide them one by one - “Also waiting for this puzzle” links to the others.</p>
+                                <p>Several requests may wait for one puzzle, also for the same field: players see what waits, not who suggested it, and may still send another value. Beside the proposal you read <em>“Another player suggests”</em> with their value and a link to their request. Each request changes only its own fields. A merge request may wait at the same time: its review lists the suggestions for its puzzles, and merging moves them to the puzzle that stays.</p>
+                                <p>EANs and brand codes add up: approving adds the proposed code, one that came meanwhile stays.</p>
+                                <p><strong>Do:</strong> Compare them, approve the right one and reject the other - the reason “Thank you - another suggestion for this went in.” is ready then. One that asked for the same closes by itself. A player may also take a suggestion back; it is listed as “Taken back”.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-no-barcode'].title, id: 's-no-barcode'}} %}
@@ -539,7 +540,7 @@
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-time-replied'].title, id: 's-time-replied'}} %}
                             {% block body %}
                                 <p>The player answered on the <em>Player replied</em> tab.</p>
-                                <p><strong>Do:</strong> Their answer explains it → {{ include('moderators/_button.html.twig', {look: 'approve', label: 'Looks fine - unmark'}, with_context = false) }}. Still doesn't add up → {{ include('moderators/_button.html.twig', {look: 'attention', label: 'Keep it marked'}, with_context = false) }} with a note they read (required). Be extra kind here.</p>
+                                <p><strong>Do:</strong> Their answer explains it → {{ include('moderators/_button.html.twig', {look: 'approve', label: 'Looks fine - unmark'}, with_context = false) }}. Still doesn't add up → {{ include('moderators/_button.html.twig', {look: 'attention', label: 'Keep it marked'}, with_context = false) }} with a note they read (required). Can't tell → {{ include('moderators/_button.html.twig', {look: 'second', label: 'Not sure'}, with_context = false) }}: the team answers the player, their reply waits until then. Be extra kind here.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-time-import'].title, id: 's-time-import'}} %}
@@ -556,7 +557,7 @@
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-time-hard'].title, id: 's-time-hard'}} %}
                             {% block body %}
-                                <p>Some puzzles are slow for everybody (one colour, a gradient).</p>
+                                <p>Some puzzles are slow for everybody (one colour, a gradient). <em>Others on this puzzle</em> on a slow card shows a few other times and how many times slower than expected each was.</p>
                                 <p><strong>Do:</strong> <em>It is a hard puzzle</em> → set from how many times the expected time it counts as too slow → {{ include('moderators/_button.html.twig', {look: 'first', label: 'Save the threshold'}, with_context = false) }}. Neither? <em>To the N times</em> and decide them one by one.</p>
                             {% endblock %}
                         {% endembed %}
@@ -600,7 +601,7 @@
 
                 <section id="help" class="mg-section">
                     {{ include('_part_head.html.twig', {title: 'When you are not sure'}, with_context = false) }}
-                    <p><strong>Don't guess.</strong> Press {{ include('moderators/_button.html.twig', {look: 'second', label: 'Not sure'}, with_context = false) }} - it is on change requests, picture cards, merge requests, new puzzles and time verification.</p>
+                    <p><strong>Don't guess.</strong> Press {{ include('moderators/_button.html.twig', {look: 'second', label: 'Not sure'}, with_context = false) }} - it is on change requests, picture cards, merge requests, new puzzles and time verification, also when a player replied.</p>
                     <ol>
                         <li>Say what makes it unclear (optional, but it saves us a lot of time): <em>“Both boxes have the same EAN but different pictures.”</em></li>
                         <li>The item stays in its queue, marked <span class="badge bg-dark">With the team</span> and moved to the end. From now on only an admin decides it. The player is told nothing - for them it is simply still waiting.</li>

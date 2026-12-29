@@ -75,6 +75,8 @@ async function boot(html, url, setup) {
     Object.defineProperty(globalThis, 'navigator', { value: window.navigator, configurable: true, writable: true });
     // jsdom decodes no pictures: say they are ready at once
     window.HTMLImageElement.prototype.decode = function () { return Promise.resolve(); };
+    // jsdom lays nothing out, so the ring in a button (assets/button_ring.js) finds no words to stand beside
+    window.Range.prototype.getClientRects = () => [];
     setup?.(window);
 
     const { Application } = await import(stimulusUrl);

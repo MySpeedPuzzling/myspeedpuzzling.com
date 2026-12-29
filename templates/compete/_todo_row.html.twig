@@ -1,15 +1,72 @@
 {#
-    One to-do of Get ready in a camera round (_screen_checklist.html.twig): a circle that becomes a tick, the words, and the
-    one button it needs. It is a copy of a set-up row (data-compete-check): the page paints its level like every copy
-    (compete_controller.js), the to-do says no detail - the camera's trouble is the check line's (_ready_sum.html.twig).
-    Variables: name (camera | emptyMat), number, label.
+    One of the short things of Get ready (_screen_checklist.html.twig) and of the lobby's "Worth a look before the start"
+    (_lobby_setup.html.twig): a circle that becomes a tick and the words; the number is CSS's (compete.scss), it counts
+    what is shown. Which rows a screen has, which one is open and what a tap does: assets/online/ready_todos.js.
+    - camera: the page's own check (`data-compete-check`, painted by compete_controller.js) - it never opens; its trouble is
+      the check line's (_ready_sum.html.twig).
+    - sound, emptyMat, timelapse: one open at a time. Answered = one line and a quiet way to change it.
+    Variables: name (camera | sound | emptyMat | timelapse), place (checklist | lobby - for the ids).
 #}
-<li class="compete-todo" data-compete-check="{{ name }}" data-level="warn">
+{% set body_id = 'compete-todo-' ~ place ~ '-' ~ name %}
+<li class="compete-todo{% if name != 'camera' %} compete-todo--question{% endif %}" data-compete-todo="{{ name }}"{% if name == 'camera' %} data-compete-check="camera"{% endif %} data-level="warn" hidden>
     <span class="compete-todo__mark" aria-hidden="true"><i class="bi bi-check-lg compete-todo__tick"></i></span>
-    <span class="compete-todo__label">{{ number }}. {{ label|trans }}</span>
     {% if name == 'camera' %}
-        <button type="button" class="btn btn-sm btn-outline-secondary compete-todo__action" data-compete-show="cameraSwitch" data-action="compete#switchCamera" hidden><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ 'compete.checklist.camera_switch'|trans }}</button>
-    {% elseif name == 'emptyMat' %}
-        <button type="button" class="btn btn-sm btn-outline-primary compete-todo__action" data-compete-show="emptyMatButton" data-action="compete#takeEmptyMat" hidden><i class="bi bi-camera me-1" aria-hidden="true"></i>{{ 'compete.checklist.empty_mat_button'|trans }}</button>
+        <span class="compete-todo__label">{{ 'compete.checklist.todo_frame'|trans }}</span>
+        <button type="button" class="compete-todo__quiet" data-compete-show="cameraSwitch" data-action="compete#switchCamera" hidden>{{ 'compete.checklist.camera_switch'|trans }}</button>
+    {% else %}
+        <button type="button" class="compete-todo__open" data-todo-part="open" data-todo-act="open" aria-expanded="false" aria-controls="{{ body_id }}">
+            {% if name == 'sound' %}
+                <span class="compete-todo__label">{{ 'compete.checklist.todo_sound'|trans }}</span>
+            {% elseif name == 'emptyMat' %}
+                <span class="compete-todo__label">{{ 'compete.checklist.todo_mat'|trans }} <small class="compete-todo__tag">{{ 'compete.checklist.optional'|trans }}</small></span>
+            {% else %}
+                <span class="compete-todo__label">{{ 'compete.checklist.todo_timelapse'|trans }}</span>
+            {% endif %}
+        </button>
+        {% if name == 'sound' %}
+            <span class="compete-todo__label" data-todo-done="" hidden>{{ 'compete.checklist.sound_done'|trans }}</span>
+            <button type="button" class="compete-todo__quiet" data-todo-part="again" data-todo-act="again" hidden>{{ 'compete.checklist.sound_replay'|trans }}</button>
+        {% elseif name == 'emptyMat' %}
+            <span class="compete-todo__label" data-todo-done="" hidden>{{ 'compete.checklist.todo_mat'|trans }}</span>
+            <button type="button" class="compete-todo__quiet" data-todo-part="again" data-todo-act="again" hidden>{{ 'compete.checklist.mat_again'|trans }}</button>
+        {% else %}
+            <span class="compete-todo__label" data-todo-done="yes" hidden>{{ 'compete.checklist.timelapse_is_yes'|trans }}</span>
+            <span class="compete-todo__label" data-todo-done="no" hidden>{{ 'compete.checklist.timelapse_is_no'|trans }}</span>
+            <button type="button" class="compete-todo__quiet" data-todo-part="again" data-todo-act="again" hidden>{{ 'compete.checklist.change'|trans }}</button>
+        {% endif %}
+        <div class="compete-todo__body" id="{{ body_id }}" data-todo-part="body" hidden>
+            {% if name == 'sound' %}
+                <div data-sound-step="intro">
+                    <p>{{ 'compete.checklist.sound_intro'|trans }}</p>
+                    <button type="button" class="btn btn-outline-primary" data-todo-act="play"><i class="bi bi-volume-up me-1" aria-hidden="true"></i>{{ 'compete.checklist.sound_play'|trans }}</button>
+                </div>
+                <p class="compete-todo__playing" data-sound-step="playing" role="status" hidden><span class="compete-todo__wave" aria-hidden="true"><i></i><i></i><i></i></span>{{ 'compete.checklist.sound_playing'|trans }}</p>
+                <div data-sound-step="question" hidden>
+                    <p>{{ 'compete.checklist.sound_question'|trans }}</p>
+                    <div class="compete-todo__buttons">
+                        <button type="button" class="btn btn-outline-primary" data-todo-act="heard">{{ 'compete.checklist.sound_yes'|trans }}</button>
+                        <button type="button" class="btn btn-outline-secondary" data-todo-act="nothing">{{ 'compete.checklist.sound_no'|trans }}</button>
+                    </div>
+                </div>
+                <div data-sound-step="help" hidden>
+                    <p>{{ 'compete.checklist.sound_try'|trans }}</p>
+                    {{ include('compete/_hearing_help.html.twig', with_context = false) }}
+                    <button type="button" class="btn btn-outline-primary" data-todo-act="play"><i class="bi bi-volume-up me-1" aria-hidden="true"></i>{{ 'compete.checklist.camera_try_again'|trans }}</button>
+                </div>
+            {% elseif name == 'emptyMat' %}
+                <p>{{ 'compete.checklist.mat_why'|trans }}</p>
+                <button type="button" class="btn btn-outline-primary" data-todo-act="photo" hidden><i class="bi bi-camera me-1" aria-hidden="true"></i>{{ 'compete.checklist.empty_mat_button'|trans }}</button>
+            {% else %}
+                <p>{{ 'compete.checklist.timelapse_why'|trans }}</p>
+                <div class="compete-todo__buttons">
+                    <button type="button" class="btn btn-outline-secondary" data-todo-act="timelapse-yes">{{ 'compete.checklist.timelapse_yes'|trans }}</button>
+                    <button type="button" class="btn btn-outline-secondary" data-todo-act="timelapse-no">{{ 'compete.checklist.timelapse_no'|trans }}</button>
+                </div>
+                <div role="status">
+                    <p class="compete-todo__problem" data-timelapse-note="failed" hidden>{{ 'online_timelapse.switch.failed'|trans }}</p>
+                    <p class="compete-todo__problem" data-timelapse-note="not_possible" hidden>{{ 'online_timelapse.switch.not_possible'|trans }}</p>
+                </div>
+            {% endif %}
+        </div>
     {% endif %}
 </li>

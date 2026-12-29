@@ -12,11 +12,6 @@
                 <button type="button" class="btn btn-sm btn-primary" data-compete-show="cameraRetry" data-action="compete#restartCamera" hidden>{{ 'compete.checklist.camera_try_again'|trans }}</button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-compete-show="cameraSwitch" data-action="compete#switchCamera" hidden><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ 'compete.checklist.camera_switch'|trans }}</button>
             </span>
-        {% elseif row.name == 'emptyMat' %}
-            <span class="compete-check-hint">{{ 'compete.checklist.empty_mat_hint'|trans }}</span>
-            <span class="compete-check-actions">
-                <button type="button" class="btn btn-sm btn-outline-primary" data-compete-show="emptyMatButton" data-action="compete#takeEmptyMat" hidden><i class="bi bi-camera me-1" aria-hidden="true"></i>{{ 'compete.checklist.empty_mat_button'|trans }}</button>
-            </span>
         {% endif %}
     </div>
 </li>

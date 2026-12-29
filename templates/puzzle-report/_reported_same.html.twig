@@ -1,0 +1,19 @@
+{#
+    "We are checking whether this is the same puzzle as …" on top of a form of "Suggest a change" while a duplicate report
+    waits (PendingProposalLocks::$reportedSameAs). Not on a form that came back with a reason: that one is the notice then
+    (DESIGN.md "The One Notice Rule").
+
+    Required: puzzles (list of ReportedSamePuzzle), words - the sentence's key, with %puzzles%
+#}
+{% if puzzles is not empty %}
+    {% set links %}
+        {%- for puzzle in puzzles -%}
+            <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" data-turbo-frame="_top">{{ puzzle.puzzleName }}</a>{{ loop.last ? '' : ', ' }}
+        {%- endfor -%}
+    {% endset %}
+    <div class="mb-3">
+        {% embed '_notice.html.twig' with {kind: 'waiting', icon: 'wait', inside: true, testid: 'reported-same', sentence: words, links: links} only %}
+            {% block body %}<p class="text-break">{{ sentence|trans({'%puzzles%': links})|raw }}</p>{% endblock %}
+        {% endembed %}
+    </div>
+{% endif %}

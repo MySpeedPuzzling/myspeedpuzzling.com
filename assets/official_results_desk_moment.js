@@ -5,10 +5,11 @@
  * never reads as if it came in on the 16th.
  *
  * @param {string} iso the moment
- * @param {{now: Date, zone?: string, locale?: string, roundStartsAt?: string|null}} context
+ * @param {{now: Date, zone?: string, locale?: string, roundStartsAt?: string|null, dayOnly?: boolean}} context `dayOnly`: the
+ *        day without the time ("14 Apr"), today too
  * @returns {string}
  */
-export function formatDeskMoment(iso, { now, zone, locale, roundStartsAt = null }) {
+export function formatDeskMoment(iso, { now, zone, locale, roundStartsAt = null, dayOnly = false }) {
     const date = new Date(iso);
 
     if (Number.isNaN(date.getTime())) {
@@ -29,9 +30,9 @@ export function formatDeskMoment(iso, { now, zone, locale, roundStartsAt = null 
     const onRoundDay = roundStart === null || Number.isNaN(roundStart.getTime()) || day(roundStart) === day(date);
     const timeOnly = day(now) === day(date) && onRoundDay;
     const otherYear = day(now).slice(0, 4) !== day(date).slice(0, 4);
-    const options = timeOnly
-        ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
-        : { day: 'numeric', month: 'short', ...(otherYear ? { year: 'numeric' } : {}), hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
+    const time = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
+    const dayOfYear = { day: 'numeric', month: 'short', ...(otherYear ? { year: 'numeric' } : {}) };
+    const options = dayOnly ? dayOfYear : (timeOnly ? time : { ...dayOfYear, ...time });
 
     try {
         // "8 Dec", as every date of the English pages

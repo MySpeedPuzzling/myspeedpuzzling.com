@@ -200,6 +200,7 @@ final readonly class LoungeTables
         }
 
         $solving = $this->loungeAccess->stillSolvingAmong($day, array_values($people));
+        $notFinished = $this->loungeAccess->notFinishedAmong($day, array_values($people));
         $before = $this->loungeAccess->takenBeforeTheirRound($day, $holders);
         $gone = $this->liveVideoVoices->pagesAreGone($presence, $nowMs);
         $roundCallsBackAtMs = $this->roundCallsBackAtMs($day);
@@ -220,6 +221,7 @@ final readonly class LoungeTables
                 $key = $seat->id->toString();
                 $counts = $seat->participant !== null
                     && !isset($solving[strtolower($seat->participant->id->toString())])
+                    && !isset($notFinished[strtolower($seat->participant->id->toString())])
                     && !isset($before[$key])
                     && ($gone[$key] ?? false) === false
                     && (!$seat->isKnocking() || $nowMs - RoundClock::milliseconds($seat->since) < self::KNOCK_MS);

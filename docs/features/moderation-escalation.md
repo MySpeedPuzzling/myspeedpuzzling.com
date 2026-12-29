@@ -18,11 +18,11 @@ Every review a moderator decides (everything moderators reach, `community-modera
 | Picture review (`/admin/puzzle-change-requests/pictures`) | `change_request` | "Not sure - pass it to the team" under each card |
 | Merge requests (`/admin/puzzle-merge-requests/{id}`) | `merge_request` | next to Approve / Reject |
 | New puzzles (`/admin/puzzle-approvals/{puzzleId}`) | `puzzle_approval` (the puzzle id) | next to Approve |
-| Time verification (`/admin/time-verification`) | `time_case` | on a **pending** card (Too fast / Too slow), next to Needs verification / Looks fine |
+| Time verification (`/admin/time-verification`) | `time_case` | on a **pending** card (Too fast / Too slow), next to Needs verification / Looks fine; on a **"Player replied"** card, under Looks fine - unmark / Keep it marked |
 
 Not on: box-text mismatches (made by the image pipeline, admins-only while experimental), the direct puzzle edit (not a
-review), the "Player replied" cards (a marked case - the player's answer is new work for everybody), puzzle cards'
-threshold and import cards' "all" decisions (they leave a case that is with the team out, below).
+review), puzzle cards' threshold and import cards' "all" decisions (they leave a case that is with the team out, below).
+A marked case without an open reply has nothing to decide, so nothing to pass on.
 
 Admins have no "Not sure" (nobody to pass it to - `EscalateModerationItemHandler` refuses).
 
@@ -44,7 +44,7 @@ Admins have no "Not sure" (nobody to pass it to - `EscalateModerationItemHandler
    `ModerationItemWithTheTeam`, a 409 that reaches the controller as itself): `ApprovePuzzleChangeRequest`,
    `RejectPuzzleChangeRequest`, `ApprovePuzzleMergeRequest` (also for every unapproved puzzle of the merge that is with
    the team as a new puzzle), `RejectPuzzleMergeRequest`, `ApprovePuzzle`, `MarkSolvingTimeSuspicious`,
-   `TrustSolvingTime` (pending cases only). `MergeUnapprovedPuzzleController` refuses a moderator too (merging a new
+   `TrustSolvingTime`, `KeepSolvingTimeSuspicious`. `MergeUnapprovedPuzzleController` refuses a moderator too (merging a new
    puzzle decides it), and `DecideImportTimeCases` leaves a case that is with the team out for a moderator (counted with
    the "changed meanwhile" ones). The controllers answer with a flash and the page again. An **admin**, and the
    **internal API** (`MergeDecisionSource::InternalApi` - admin by its token, whoever its reviewer player is), decide
@@ -55,16 +55,23 @@ Admins have no "Not sure" (nobody to pass it to - `EscalateModerationItemHandler
 6. **The player who proposed it is never told** - for them it simply still waits. No notifications either way (Jan's
    default: the "Passed to the team" page is enough; revisit if moderators miss answers).
 
+**A player's reply passed on** (a marked case on "Player replied": "The time is correct" without an answer, or an entry
+that changed): the reply stays open - the player is neither answered nor told - and the time stays marked. The team sees
+the reply and the moderator's note on the case; its answer (Looks fine - unmark / Keep it marked) reaches the player as
+always. The case is locked for moderators on "Needs verification" too, where it is listed as well.
+
 ## "Passed to the team" - `/admin/escalations`
 
 Key menu, for admins and moderators (own access_control rule `^/admin/escalations$` above `^/admin`; handing back,
 `/admin/escalations/{id}/return`, stays admin-only). Two tabs:
 
 - **Waiting for the team** - open escalations whose item still waits, oldest first; for admins "Decide" (the item's
-  page; a time case opens on its own via `/admin/time-verification?case=<id>`) and "Back to moderators".
+  page; a time case opens on its own via `/admin/time-verification?case=<id>` - one with a player's reply as on
+  "Player replied", with both answers) and "Back to moderators".
 - **Answered** - decided or handed back, newest first, with what came of it: the item's own state (approved, rejected,
   already done, needs verification, looks fine, no longer in the queue …), who decided it and their note (a rejection
-  reason, a time decision's note), or the admin's note when handed back. The moderators' way to learn the hard cases.
+  reason, a time decision's note - of a time case what was decided last since it was passed on, from its decision log), or
+  the admin's note when handed back. The moderators' way to learn the hard cases.
 
 The admins' key-menu badge counts what waits (`AdminQueueCounts::$escalations`, a second statement of
 `GetAdminQueueCounts`, admins only).
@@ -76,7 +83,8 @@ item), `escalated_by_id` (SET NULL), `escalated_at`, `note`, `returned_at` / `re
 `return_note`. Rows are kept.
 
 **Open = not handed back. Nothing is written when the item is decided**: every reader checks that the item still waits
-(`GetModerationEscalations` - change/merge request `pending`, new puzzle unapproved, time case `pending`), so a decision,
+(`GetModerationEscalations` - change/merge request `pending`, new puzzle unapproved, time case `pending` or marked with
+the reply it was made on still open), so a decision,
 an outdated request, a merged or deleted puzzle all end an escalation without a write, and no decide handler had to
 change beyond the guard. The guard itself runs only where the item still waits (the handlers check that first). At most
 one open escalation per item (`EscalateModerationItem` is `SerializedByLock` on the item).
@@ -87,6 +95,17 @@ Not a `puzzle_moderation_decision` - passing something on is not a decision; the
 `detected_at`, nothing of the earlier decision carries over) leaves its earlier escalation behind: an escalation of a
 time case counts only while `escalated_at >= detected_at` (`ModerationEscalationRepository::findOpen()`,
 `GetModerationEscalations`; "Answered" says "Raised again since - new work").
+
+**A marked time case** is with the team only for **the reply it was made on**: an open "The time is correct" of the mark
+in force with `responded_at <= escalated_at`, or `player_edited_at <= escalated_at`
+(`GetModerationEscalations::sqlReplyWithTheTeam()`, the same in `ModerationEscalationRepository::findOpen()`). An
+escalation from the time the case was pending, or one whose reply is answered, is `settled`: it locks nothing and shows no
+banner.
+
+**The player replies again meanwhile**: "The time is correct" is sent once per mark, a second one changes nothing; another
+person of the pair/team who replies too is shown on the card - in both cases the team keeps it. The player **fixes** the
+time: the label goes and the case with it ("Corrected by the player"), a new detection is new work. Only an entry changed
+outside the edit form after the passed-on one brings a marked case back to everybody ("Raised again since - new work").
 
 **One case on its own** (`/admin/time-verification?case=<id>`) reads the case by its id, without the queue's filters -
 so a moderator gets it only for a case passed to the team (escalations are never made for a secret puzzle); admins for
@@ -114,7 +133,7 @@ queues and pages - one statement, `countWaitingForTeam()`, `waitingForTeam()`, `
 
 ## Tests
 
-`tests/MessageHandler/ModerationEscalationTest.php` (escalate once, not by an admin, not a decided item; every decide
+`tests/MessageHandler/ModerationEscalationTest.php` (escalate once, not by an admin, not a decided item; a player's reply passed on, answered by the team, handed back; every decide
 message refused for a moderator; admin decides; internal API; hand back), `tests/Controller/Admin/ModerationEscalationControllerTest.php`
 (the pages: change request, merge request + hand back, new puzzle + merge refused, time card + single case view, no
 "Not sure" for admins, moderators cannot hand back), `TimeVerificationImportCardsTest` (an import card leaves the case

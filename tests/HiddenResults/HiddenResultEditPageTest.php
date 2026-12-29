@@ -90,6 +90,7 @@ final class HiddenResultEditPageTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('too fast for the number of pieces', $crawler->filter('[data-testid="hidden-result-edit"]')->text());
         self::assertSame('10', $crawler->filter('input[name="edit_hidden_result_form[timeMinutes]"]')->attr('value'), 'What was typed stays.');
+        self::assertCount(1, $crawler->filter('[data-leave-question-refused-value="true"] [data-testid="hidden-result-edit"]'), 'Not saved: leaving asks.');
         self::assertSame('01:10:00', $this->jsonOf($id)['time']);
     }
 

@@ -16,7 +16,7 @@
     Variables: row (LeagueRow), team (null|LeagueViewTeam), table (LeagueTable), state (null|LeaguePublicTableState), weeks
     (list<LeaguePublicWeek>), running (bool), players (the ids "Jump to my row" looks for, '' = none), row_class, solo,
     noun, side_names, marks (division id => {name, mark}, empty = none shown), usual_id (null|string), season_word,
-    with_card, calm (league/_people.html.twig).
+    with_card, calm (league/_people.html.twig), own (bool, league/_team.html.twig).
 #}
 {%- macro week_name(week, season_word) -%}
     {{- week.label ?? 'league_public.week'|league_trans({'%number%': week.position}) -}}
@@ -78,6 +78,7 @@
     <span class="lg-row-team">
         <span class="lg-name" title="{{ team.name ?? '' }}" data-league-team>{% if solo_person and solo_person.country %}<span class="shadow-custom fi fi-{{ solo_person.country }} me-1" aria-hidden="true"></span>{% endif %}{{ team.name ?? '' }}</span>
         <span class="lg-row-sub">
+            {% if own|default(false) %}{{ include('_label.html.twig', {kind: 'you', label: 'result_row.you'|trans, attributes: {'data-league-you': ''}}, with_context = false) }}{% endif %}
             {% if usual_id and marks[usual_id] is defined %}<abbr class="lg-usual" title="{{ marks[usual_id].name }}" data-league-usual-division><span aria-hidden="true">{{ marks[usual_id].mark }}</span><span class="visually-hidden">({{ marks[usual_id].name }})</span></abbr>{% endif %}
             {% if team is not null and team.groupId is not null and side_names[team.groupId] is defined %}<span class="lg-side" data-league-side>{{ side_names[team.groupId] }}</span>{% endif %}
             {% if table.weeksCounted > 0 %}<span data-league-row-played>{{ 'league_public.phone.played_of'|league_trans({'%played%': row.played, '%count%': table.weeksCounted}) }}</span>{% endif %}

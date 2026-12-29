@@ -9,7 +9,7 @@
     {{ card_open }}
         <h1 style="-webkit-hyphens: none; hyphens: none; font-size: 24px; line-height: 1.25; font-weight: bold; color: #373f50; margin: 0 0 12px 0; Margin: 0 0 12px 0;">{{ 'online_join_link.title'|trans({'%event%': eventName}) }}</h1>
         <p style="-webkit-hyphens: none; hyphens: none; margin: 0 0 12px 0; Margin: 0 0 12px 0; line-height: 1.5;">{{ 'online_join_link.greeting'|trans({'%name%': participantName}) }}</p>
-        <p style="-webkit-hyphens: none; hyphens: none; margin: 0; Margin: 0; line-height: 1.5;">{{ 'online_join_link.intro'|trans({'%round%': roundName, '%time%': zoned_datetime(roundStartsAt, roundTimezone)}) }}</p>
+        <p style="-webkit-hyphens: none; hyphens: none; margin: 0; Margin: 0; line-height: 1.5;">{{ (started|default(false) ? 'online_join_link.intro_started' : 'online_join_link.intro')|trans({'%round%': roundName, '%time%': zoned_datetime(roundStartsAt, roundTimezone)}) }}</p>
     {{ card_close }}
 
     {{ card_open }}

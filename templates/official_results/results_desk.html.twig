@@ -52,6 +52,7 @@
          data-results-desk-nothing-goes-on-value="{{ nothing_goes_on|default(false) ? 'true' : 'false' }}"
          data-results-desk-extra-time-icon-value="{{ own_icon('time', 'line', 'bi')|e('html_attr') }}"
          data-results-desk-extra-time-label-value="{{ include('_label.html.twig', {kind: 'extra_time', attributes: {'data-extra-time': '', title: 'extra_time.tag_title'|trans}}, with_context = false)|e('html_attr') }}"
+         data-results-desk-offline-label-value="{{ include('_label.html.twig', {kind: 'offline', attributes: {'data-solved-offline': '', title: 'solved_offline.help'|trans}}, with_context = false)|e('html_attr') }}"
          data-results-desk-replace-texts-value="{{ include('official_results/_replace_texts.html.twig')|e('html_attr') }}"
          data-results-desk-texts-value="{{ {
              add_result: 'results_desk.table.add_result'|trans,
@@ -143,6 +144,9 @@
              extra_time_mark: 'extra_time.desk_mark'|trans,
              extra_time_unmark: 'extra_time.desk_unmark'|trans,
              extra_time_none: 'extra_time.desk_none'|trans,
+             offline_solved: 'solved_offline.desk_solved'|trans,
+             offline_checked: 'solved_offline.desk_checked'|trans,
+             offline_line: 'solved_offline.desk_line'|trans,
              line_up_not_counted_in: 'line_up.not_counted_in'|trans,
              'line_up.pair.everyone': 'line_up.pair.everyone'|trans,
              'line_up.pair.one_missing': 'line_up.pair.one_missing'|trans,
@@ -248,7 +252,10 @@
              reveal_missed_help: 'competition_toolkit.reveal_missed.help'|trans,
              reveal_missed_loading: 'competition_toolkit.reveal_missed.loading'|trans,
              reveal_missed_failed: 'competition_toolkit.reveal_missed.failed'|trans,
-             reveal_missed_elsewhere: 'competition_toolkit.reveal_missed.hidden_elsewhere'|trans,
+             reveal_kept_event: 'competition.reveal.confirm.only_this_event'|trans,
+             reveal_kept_event_manual: 'competition.reveal.confirm.only_this_event_manual'|trans,
+             reveal_kept_name_everywhere: 'competition.reveal.confirm.name_everywhere_image_elsewhere'|trans,
+             reveal_kept_name_everywhere_manual: 'competition.reveal.confirm.name_everywhere_image_elsewhere_manual'|trans,
              reveal_missed_revealed: 'competition_toolkit.reveal_missed.revealed'|trans,
              reveal_missed_changed: 'competition_toolkit.reveal_missed.changed'|trans,
              reveal_scope_everywhere: 'competition_toolkit.reveal_stopwatch.scope.everywhere'|trans,

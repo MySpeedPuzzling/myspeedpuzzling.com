@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\FormData\CompetitionFormData;
 use SpeedPuzzling\Web\Message\DuplicateCompetition;
 use SpeedPuzzling\Web\Query\GetAdminCompetitions;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Services\EventRoundsSpan;
 use SpeedPuzzling\Web\Value\DuplicateDateShift;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -41,6 +42,7 @@ final class DuplicateCompetitionController extends AbstractController
         private readonly ValidatorInterface $validator,
         private readonly CompetitionRepository $competitionRepository,
         private readonly GetAdminCompetitions $getAdminCompetitions,
+        private readonly EventRoundsSpan $eventRoundsSpan,
         #[Autowire(env: 'INTERNAL_API_REVIEWER_PLAYER_ID')]
         private readonly string $reviewerPlayerId,
     ) {
@@ -60,7 +62,7 @@ final class DuplicateCompetitionController extends AbstractController
         $source = $this->competitionRepository->get($competitionId);
         $input = InternalApiInput::fromRequest($request, self::FIELDS);
 
-        $data = CompetitionFormData::fromCompetition($source);
+        $data = CompetitionFormData::fromCompetition($source, $this->eventRoundsSpan->daysOf($source));
         // An edition belongs to a recurring series - its dates are optional, like the series' own
         $data->isRecurring = $source->series !== null;
 

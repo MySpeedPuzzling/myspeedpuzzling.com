@@ -359,7 +359,7 @@ const scenarios = {
         assert.equal(saysBeeps(storage, { sound: true }), false);
     },
 
-    'options: Get ready lends the switches, the time-lapse, the profile, how to set up and the second device into its sheet; "Try it first" stands beside the link': async () => {
+    'options: Get ready lends the switches, the profile, how to set up and the second device into its sheet; "Try it first" stands beside the link': async () => {
         const page = document.createElement('div');
         page.className = 'compete';
         page.innerHTML = `
@@ -381,7 +381,7 @@ const scenarios = {
         assert.equal(sheet.open, false, 'closed until tapped');
         const body = sheet.querySelector('.compete-sheet__body');
         const order = [...body.querySelectorAll('[data-compete-panel], [data-compete-options-item], .compete-devices, .compete-practice-entry')].map((node) => node.dataset.competePanel ?? node.className);
-        assert.deepEqual(order, ['settings', 'profile', 'timelapse', 'compete-setup', 'compete-camera-seen', 'compete-devices'], 'in the sheet\'s order');
+        assert.deepEqual(order, ['settings', 'profile', 'compete-setup', 'compete-camera-seen', 'compete-devices'], 'in the sheet\'s order');
         assert.equal(element.querySelector('.compete-options__beside #practice-checklist') !== null, true, '"Try it first" beside "More options"');
         assert.equal(page.querySelector('#practice-waiting').parentElement.dataset.competeScreen, 'waiting', 'the lobby\'s practice stays home on Get ready');
 
@@ -422,6 +422,7 @@ const scenarios = {
         assert.equal(page.querySelector('#practice-checklist').parentElement.dataset.competeScreen, 'checklist');
         assert.ok(body.contains(page.querySelector('#practice-waiting')));
         assert.ok(body.contains(page.querySelector('[data-compete-panel="settings"]')));
+        assert.ok(body.contains(page.querySelector('[data-compete-panel="timelapse"]')), 'the answer to the time-lapse is changed here - Get ready asks for it itself');
 
         // The countdown (unmount): closed, everything home where it stood
         open.click();
@@ -1737,7 +1738,7 @@ const scenarios = {
         assert.ok(!/data-scene="?(host|break|wall)/.test(css), 'other scenes keep the page\'s board');
 
         // The host speaking: no pill over the person's own camera while the stage names the speaker
-        const pill = '.compete:has(.compete-live-stage:not([hidden]) .compete-live-stage__caption:not([hidden])) .compete-camera > .compete-voice {';
+        const pill = '.compete:has(.compete-live-stage:not([hidden]) .compete-live-stage__caption:not([hidden])) .compete-speak > .compete-voice {';
         const pillAt = css.indexOf(pill);
         assert.notEqual(pillAt, -1, 'the speaking pill gives way to the stage caption');
         assert.match(css.slice(pillAt, css.indexOf('}', pillAt)), /display:\s*none/);

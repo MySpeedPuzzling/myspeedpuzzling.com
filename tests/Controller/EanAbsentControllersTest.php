@@ -72,7 +72,7 @@ final class EanAbsentControllersTest extends WebTestCase
         self::assertSame(0, $this->changeRequestCount());
     }
 
-    public function testAPlayerProposesItAndTheFieldWaitsLocked(): void
+    public function testAPlayerProposesItAndTheEanStaysOpen(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
@@ -85,20 +85,24 @@ final class EanAbsentControllersTest extends WebTestCase
         self::assertSame(1, $this->changeRequestCount());
         self::assertTrue($this->database()->fetchOne('SELECT proposed_ean_absent FROM puzzle_change_request WHERE puzzle_id = :id', ['id' => self::PUZZLE]));
 
-        // Opened again: the EAN waits for that review, shown locked with what waits - no checkbox, no EAN input
+        // Opened again: it waits under the EAN, which stays open
         $crawler = $browser->request('GET', self::URL);
         self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists(self::FORM . ' input[name="propose_puzzle_changes_form[eanAbsent]"]');
-        self::assertSelectorNotExists(self::FORM . ' input[name="propose_puzzle_changes_form[eans][0]"]');
-        self::assertStringContainsString('Waiting for review: no barcode on the box', $crawler->filter(self::FORM)->text());
+        self::assertStringContainsString('You suggested no barcode on the box, it waits for review.', $crawler->filter('#waiting-ean')->text());
 
-        // A forged EAN for the locked field is refused, nothing more filed
-        $values = $crawler->filter(self::FORM)->form()->getPhpValues();
-        self::assertIsArray($values['propose_puzzle_changes_form']);
-        $values['propose_puzzle_changes_form']['eans'] = ['4005555011897'];
-        $browser->request('POST', self::URL, $values);
+        // The same again files nothing more
+        $form = $crawler->filter(self::FORM)->form();
+        self::checkbox($form, 'propose_puzzle_changes_form[eanAbsent]')->tick();
+        $browser->submit($form);
         self::assertResponseStatusCodeSame(422);
         self::assertSame(1, $this->changeRequestCount());
+
+        // A barcode found after all is filed beside it - the moderator decides between the two
+        $form = $browser->request('GET', self::URL)->filter(self::FORM)->form();
+        $form['propose_puzzle_changes_form[eans][0]'] = '4005555011897';
+        $browser->submit($form);
+        self::assertResponseRedirects();
+        self::assertSame(2, $this->changeRequestCount());
     }
 
     public function testAModeratorApprovesItInTheReviewAndThePuzzleLeavesTheEanList(): void

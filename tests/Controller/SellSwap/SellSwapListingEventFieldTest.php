@@ -89,6 +89,8 @@ final class SellSwapListingEventFieldTest extends WebTestCase
             $form = $window->filter('[data-modal-scrollable] .modal-footer .form-end-main')->form();
             self::assertSame($url, parse_url($form->getUri(), PHP_URL_PATH));
             self::assertTrue($form->has($field), $url);
+            // Asks before a change of something saved is lost; a new offer keeps its note
+            self::assertCount(str_contains($url, '/edit-') ? 1 : 0, $window->filter('[data-modal-scrollable][data-controller="leave-question"]'), $url);
         }
     }
 
@@ -99,6 +101,7 @@ final class SellSwapListingEventFieldTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $options = $crawler->filter('select[name="edit_sell_swap_list_settings_form[shippingCountries][]"]')->attr('data-symfony--ux-autocomplete--autocomplete-tom-select-options-value');
         self::assertStringContainsString('"placeholder":"Suchen"', (string) $options);
+        self::assertCount(1, $crawler->filter('[data-controller="leave-question"] form[name="edit_sell_swap_list_settings_form"]'));
     }
 
     public function testSellerGoingNowhereGetsTheReminderOnly(): void
@@ -161,6 +164,7 @@ final class SellSwapListingEventFieldTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertSame([CompetitionSeriesFixture::EDITION_OFFLINE_1, MarketplaceEventFixture::COMPETITION_SWAP_FAIR], $this->choices($crawler));
         self::assertSame([MarketplaceEventFixture::COMPETITION_SWAP_FAIR], $this->checked($crawler));
+        self::assertCount(1, $crawler->filter('[data-controller="leave-question"] form[name="add_to_sell_swap_list_form"]'));
         self::assertCount(1, $this->eventStatements($browser), 'events + preselection in one query (GetMarketplaceEvents::forListingSeller)');
 
         $modal = $browser->request('GET', self::EDIT_URL, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);

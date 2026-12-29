@@ -5,6 +5,7 @@
 
     Inputs: puzzle (PuzzleOverview), search (null|string), puzzle_statuses, difficulty_data; my_times, tags, offer_counts (all
     optional); position (optional: 1-4 load at once, 1 with fetchpriority=high - only a page's first render passes it);
+    found_in_box (optional: PuzzleBoxView, the box whose name the search found the puzzle by);
     link_brand (optional: false on the brand's own hub, where every card would link the page itself)
 #}
 {% set puzzle_href = path('puzzle_detail', {puzzleId: puzzle.puzzleId}) %}
@@ -52,6 +53,13 @@
                     <small class="d-block" data-matched-code><i class="bi-upc-scan" aria-hidden="true"></i> {{ highlight(matched_code.code, matched_code.marked) }}</small>
                 {% endif %}
             </div>
+
+            {% if found_in_box|default(null) is not null %}
+                {# The other name of the box that was typed, when its main name does not say it #}
+                {% set box_other_name = puzzle_matched_name(found_in_box.alternativeNames, found_in_box.name, search, null) %}
+                <a class="puzzle-row-box" data-turbo-frame="_top" href="{{ path('puzzle_box', {boxId: found_in_box.boxId}) }}">
+                    {{- own_icon('several', 'line', 'bi') }} <span class="visually-hidden">{{ 'puzzle_box.search.found_in'|trans }}</span> <span>{{ highlight(found_in_box.name, search) }}{% if box_other_name is not null %} · <span{% if box_other_name.language is not null %} lang="{{ box_other_name.language }}"{% endif %}>{{ highlight(box_other_name.name, search) }}</span>{% endif %}</span></a>
+            {% endif %}
 
             <div class="puzzle-row-facts puzzle-times-info">
                 {{- include('puzzle/_row_facts.html.twig', {

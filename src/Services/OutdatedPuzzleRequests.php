@@ -5,15 +5,19 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use Psr\Clock\ClockInterface;
+use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Entity\Notification;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\PuzzleChangeRequest;
 use SpeedPuzzling\Web\Entity\PuzzleMergeRequest;
 use SpeedPuzzling\Web\Query\GetCurrentPuzzleIds;
+use SpeedPuzzling\Web\Repository\NotificationRepository;
 use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleMergeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Value\MergeRequestPuzzles;
+use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PuzzleModerationAction;
 use SpeedPuzzling\Web\Value\PuzzleReportOutdatedReason;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
@@ -27,8 +31,10 @@ use SpeedPuzzling\Web\Value\PuzzleReportStatus;
  *
  * What makes a request outdated closes it, in its own transaction: a merge (afterMerge()), a saved puzzle record
  * (afterRecordChange()). closeAll() is the daily safety net for whatever went around them - SQL, a path not wired
- * here. Each closing is a line in the decision log without a decider; the reporter is told nothing - nobody judged
- * the report, and what it asked for happened.
+ * here. Each closing is a line in the decision log without a decider. Who reported a duplicate is told nothing: nobody
+ * judged the report, and what it asked for happened. Who suggested a change finds one quiet line in their notifications
+ * (no push): since several players may suggest the same field at once, theirs may close because another one went in, and
+ * a suggestion that is just gone would look lost.
  */
 readonly final class OutdatedPuzzleRequests
 {
@@ -39,6 +45,7 @@ readonly final class OutdatedPuzzleRequests
         private GetCurrentPuzzleIds $getCurrentPuzzleIds,
         private PuzzleModerationDecisionRecorder $puzzleModerationDecisionRecorder,
         private ClockInterface $clock,
+        private NotificationRepository $notificationRepository,
     ) {
     }
 
@@ -170,6 +177,17 @@ readonly final class OutdatedPuzzleRequests
                 changeRequestId: $request->id,
                 details: ['reason' => PuzzleReportOutdatedReason::AlreadyApplied->value],
             );
+
+            // Not the player the internal API or the image pipeline files as
+            if ($request->isFromPlayer()) {
+                $this->notificationRepository->save(new Notification(
+                    id: Uuid::uuid7(),
+                    player: $request->reporter,
+                    type: NotificationType::PuzzleChangeRequestAlreadyApplied,
+                    notifiedAt: $this->clock->now(),
+                    targetChangeRequest: $request,
+                ));
+            }
 
             $closed++;
         }

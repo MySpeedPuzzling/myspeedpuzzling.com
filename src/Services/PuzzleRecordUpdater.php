@@ -99,6 +99,11 @@ readonly final class PuzzleRecordUpdater
             throw new InvalidPuzzleValues('Leave the EAN empty for a box without a barcode.');
         }
 
+        // A suggestion's codes come next to the ones the puzzle has by now - together they may be too many
+        if ($values->eans->fitsColumn() === false || $values->brandCodes->fitsColumn() === false) {
+            throw new InvalidPuzzleValues('Too many codes for one puzzle - remove some.');
+        }
+
         // Only a growing list can break the cap - a merge may have left more names, editing or removing one must work
         $values->alternativeNames->assertFormLimits(loadedCount: $puzzle->alternativeNames()->count());
 

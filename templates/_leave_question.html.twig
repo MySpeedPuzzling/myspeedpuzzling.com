@@ -1,0 +1,38 @@
+{#
+    "Leave without saving?" for a form that changes something already saved (leave_question_controller.js, DESIGN.md "The
+    Question Rule", docs/design-system/windows.md "Leaving with something not saved"). A form that starts empty keeps its
+    words instead (assets/kept_words.js).
+
+        {% import '_leave_question.html.twig' as leave_question %}
+        <div {{ leave_question.guard(true) }}>            around the form, on its page
+        <div data-modal-size="" {{ leave_question.guard() }}>   the first element of the shared window
+        {{ leave_question.window() }}                     somewhere inside it
+#}
+
+{# page: the form is the page, so the apps' own Back is held too. In a window that Back closes the window.
+   refused: only for a page with several forms - whether it was this one that came back #}
+{% macro guard(page = false, refused = null) -%}
+    {% set holds_back = page and native_bridge_component('leave-guard') -%}
+    data-controller="leave-question{{ holds_back ? ' native-leave-guard' }}"{% if holds_back %} data-action="native-leave-guard:back->leave-question#askBeforeNativeBack"{% endif %}
+    {#- The answer to a sent form is the form again: it was not saved -#}
+    {% if refused ?? app.request.isMethod('POST') %} data-leave-question-refused-value="true"{% endif -%}
+{%- endmacro %}
+
+{% macro window() %}
+    <template data-leave-question-target="question">
+        <div class="modal fade" tabindex="-1" role="alertdialog" aria-labelledby="leave-question-title" aria-describedby="leave-question-text" data-testid="leave-question">
+            <div class="modal-dialog modal-question">
+                <div class="modal-content">
+                    {{ include('_question_window.html.twig', {
+                        id: 'leave-question',
+                        title: 'settings.profile.leave_title'|trans,
+                        texts: ['settings.profile.leave_text'|trans],
+                        yes: {words: 'settings.profile.keep_editing'|trans, attributes: {'data-leave-question-keep': true}},
+                        no: false,
+                        other: {words: 'settings.profile.discard'|trans, danger: true, attributes: {'data-leave-question-discard': true}},
+                    }, with_context = false) }}
+                </div>
+            </div>
+        </div>
+    </template>
+{% endmacro %}

@@ -1,0 +1,38 @@
+{# A time raised as too slow among the others on the same puzzle: one short line with the count, then a few of them from the
+   closest to what was expected of them to the furthest, the raised time in its place. Expects: comparison
+   (SuspiciousTimeComparison). Everything is of the people the reviewer may see. #}
+{% set one = comparison.compared == 1 %}
+{% set others = {solo: one ? 'person' : 'people', duo: one ? 'pair' : 'pairs', team: one ? 'team' : 'teams'}[comparison.puzzlingType.value] %}
+{% set from = constant('SpeedPuzzling\\Web\\Results\\SuspiciousTimeComparison::FAR_SLOWER_FROM')|number_format(1)|replace({'.0': ''}) %}
+<div class="fs-sm" data-testid="slow-comparison">
+    {% if comparison.compared > 0 %}
+        <p class="mb-2">
+            <strong>{{ comparison.farSlower }} of {{ comparison.compared }} other {{ others }}</strong> {{ one or comparison.farSlower == 1 ? 'was' : 'were' }} this slow too, over {{ from }}×
+            {%- if comparison.outOf %} <span class="text-muted">({{ comparison.compared }} of {{ comparison.outOf|plain_number }} looked at)</span>{% endif %}
+        </p>
+        <table class="small-table small-table-tight fs-sm mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">{{ comparison.puzzlingType.value == 'solo' ? 'Player' : 'Saved by' }}</th>
+                    <th scope="col" class="text-end">Time</th>
+                    <th scope="col" class="text-end">{{ comparison.puzzlingType.value == 'solo' ? 'Of expected' : 'Of most' }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for line in comparison.lines %}
+                    <tr{% if line.raised %} class="fw-semibold" data-role="raised-line"{% endif %}>
+                        <td class="tv-times-player text-break">
+                            <a class="name-link" href="{{ path('player_profile', {playerId: line.playerId}) }}">{{ player_display_name(line.playerName, line.playerCode) }}</a>
+                            {% if line.playerPrivate %}<i class="bi bi-lock-fill text-muted ms-1" title="Private profile"></i><span class="visually-hidden">(private profile)</span>{% endif %}
+                            {% if line.raised %}<span class="badge bg-secondary ms-1">This time</span>{% endif %}
+                        </td>
+                        <td class="text-end text-nowrap">{{ line.seconds|puzzlingTime }}</td>
+                        <td class="text-end text-nowrap">{{ line.ratio|number_format(1) }}×</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="mb-0">Nobody else's time here to compare with yet.</p>
+    {% endif %}
+</div>

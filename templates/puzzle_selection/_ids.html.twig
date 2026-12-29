@@ -1,0 +1,2 @@
+{# The ticked puzzles a form carries on, in one field: PHP reads 1,000 fields of a form and drops the rest (PuzzleSelection) #}
+<input type="hidden" name="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzleSelection::FIELD') }}" value="{{ selection.puzzleIds|join(',') }}">

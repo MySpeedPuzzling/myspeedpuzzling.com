@@ -482,6 +482,30 @@ $puzzle-rows-compact-narrow: 312px;
     }
 }
 
+// The box a search found the puzzle by: quiet like the brand, a way on to the box
+.puzzle-row-box {
+    display: flex;
+    align-items: baseline;
+    gap: .3rem;
+    width: fit-content;
+    max-width: 100%;
+    padding-block: .125rem;
+    color: $text-soft;
+    font-size: .8125rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+
+    > span {
+        min-width: 0;
+    }
+
+    &:hover {
+        color: $ink;
+        text-decoration: underline;
+    }
+}
+
 // "Used at 3 competitions": one line, cut rather than wrapped
 .puzzle-row-used-at {
     display: block;

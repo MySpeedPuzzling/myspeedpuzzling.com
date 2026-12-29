@@ -28,6 +28,8 @@ readonly final class SaveOnlineGiveaway implements SerializedByLock
         public bool $repeatWinners,
         public array $excludedParticipantIds,
         public array $prizes,
+        // "Also people who solved it offline"
+        public bool $includeOffline = false,
     ) {
     }
 

@@ -301,7 +301,8 @@ final class SecretPuzzleQueriesTest extends KernelTestCase
         $roundPuzzleId = $this->addSecretPuzzle('Reported Secret', ManufacturerFixture::MANUFACTURER_RAVENSBURGER);
         $secretId = $this->roundPuzzle($roundPuzzleId)->puzzle->id->toString();
         $proposals = self::getContainer()->get(\SpeedPuzzling\Web\Query\GetPendingPuzzleProposals::class);
-        self::assertFalse($proposals->locks(PuzzleFixture::PUZZLE_500_05)->locksAnyField());
+        self::assertFalse($proposals->locks(PuzzleFixture::PUZZLE_500_05)->mergeRequestPending);
+        self::assertSame([], $proposals->locks(PuzzleFixture::PUZZLE_500_05)->reportedSameAs, 'The secret puzzle is named to nobody');
 
         // A player with the secret id reports it as a DUPLICATE of a public puzzle: refused, unseen
         try {
@@ -329,9 +330,10 @@ final class SecretPuzzleQueriesTest extends KernelTestCase
 
         // One filed before it became secret: not on the public puzzle's pages, no badge, no block
         $this->mergeRequestFiledEarlier(PuzzleFixture::PUZZLE_500_05, $secretId);
-        self::assertSame([], $proposals->forPuzzle(PuzzleFixture::PUZZLE_500_05));
+        self::assertSame([], $proposals->forPuzzle(PuzzleFixture::PUZZLE_500_05, null));
         self::assertFalse($proposals->hasPendingForPuzzle(PuzzleFixture::PUZZLE_500_05));
-        self::assertFalse($proposals->locks(PuzzleFixture::PUZZLE_500_05)->locksAnyField());
+        self::assertFalse($proposals->locks(PuzzleFixture::PUZZLE_500_05)->mergeRequestPending);
+        self::assertSame([], $proposals->locks(PuzzleFixture::PUZZLE_500_05)->reportedSameAs, 'The secret puzzle is named to nobody');
     }
 
     private function mergeRequestFiledEarlier(string $sourcePuzzleId, string $duplicateId): string

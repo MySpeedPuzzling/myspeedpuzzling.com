@@ -37,6 +37,7 @@ final class CompetePageVideoTest extends WebTestCase
         'compete-banner--studio',
         'videoAudioTap',
         'compete-voice',
+        'data-hear-',
         'compete-second-offer',
         'compete-camera-seen',
         'compete-others-watch',
@@ -92,8 +93,8 @@ final class CompetePageVideoTest extends WebTestCase
         }
 
         // Everything starts hidden - the page shows what the round's state and the room say. The host speaking: a pill on
-        // the camera preview, a line on the second screen; the studio: its bar and its stage
-        foreach (['othersWatch' => 1, 'videoInvite' => 1, 'videoInviteElsewhere' => 1, 'videoAudioTap' => 1, 'videoSpeaking' => 2, 'videoStudio' => 2, 'videoStudioBack' => 1, 'videoStudioLost' => 1, 'videoStrip' => 1, 'videoWatchLink' => 1] as $part => $count) {
+        // the camera preview and on the lobby's stage, a line on the second screen; the studio: its bar and its stage
+        foreach (['othersWatch' => 1, 'videoInvite' => 1, 'videoInviteElsewhere' => 1, 'videoAudioTap' => 1, 'videoSpeaking' => 3, 'videoStudio' => 2, 'videoStudioBack' => 1, 'videoStudioLost' => 1, 'videoStrip' => 1, 'videoWatchLink' => 1] as $part => $count) {
             $elements = $crawler->filter(sprintf('[data-compete-show="%s"]', $part));
             self::assertCount($count, $elements, $part);
             $elements->each(static function (Crawler $element) use ($part): void {
@@ -102,6 +103,11 @@ final class CompetePageVideoTest extends WebTestCase
         }
 
         self::assertCount(1, $crawler->filter('.compete-camera [data-compete-show="videoSpeaking"]'), 'on the camera preview - nothing moves');
+        self::assertCount(1, $crawler->filter('.compete-lobby-top [data-compete-show="videoSpeaking"]'));
+
+        // "Can't hear?" beside every one of them opens the one help
+        self::assertCount(3, $crawler->filter('[data-hear-open]'));
+        self::assertCount(1, $crawler->filter('dialog[data-hear-help]:not([open])'));
 
         // "On air", Mute and Leave stand above the camera, the screens and every panel - on a phone nobody scrolls for them
         self::assertCount(1, $crawler->filter('.compete-studio-bar [data-compete-field="videoStudioTitle"]'));
@@ -155,7 +161,10 @@ final class CompetePageVideoTest extends WebTestCase
             '/<div class="compete-banner compete-banner--studio-lost".*?<\/div>/s',
             '/<p class="compete-banner compete-banner--studio-elsewhere".*?<\/p>/s',
             '/<button type="button" class="compete-banner compete-banner--wake" data-compete-show="videoAudioTap".*?<\/button>/s',
-            '/<p class="compete-voice[^"]*".*?<\/p>/s',
+            // "… is speaking" with "Can't hear?", and its help
+            '/<div class="compete-speak [^"]*".*?<\/div>/s',
+            '/<div class="compete-sheet-backdrop" data-hear-backdrop hidden><\/div>/',
+            '/<dialog class="compete-hear".*?<\/dialog>/s',
             '/<div class="compete-second-offer".*?<\/div>/s',
             // Get ready: who can see the puzzle camera (venue.md §7)
             '/<p class="compete-camera-seen[^"]*".*?<\/p>/s',

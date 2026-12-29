@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Services\Leagues;
 
+use SpeedPuzzling\Web\Results\League\LeagueView;
+use SpeedPuzzling\Web\Results\League\LeagueWeekCell;
+use SpeedPuzzling\Web\Results\League\LeagueRow;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Value\League\LeagueSideTables;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
@@ -105,6 +108,74 @@ final class LeagueReaderPartsTest extends KernelTestCase
         // Every team stands with its side, and the sides are compared by this table
         self::assertSame(LeagueFixture::LEAGUE_GROUP_NORTH, $view->teams[LeagueFixture::ENTRANT_CORNER_CREW]->groupId);
         self::assertCount(1, $view->result->groupTables);
+    }
+
+    /**
+     * Points by the place in the whole round (moving-divisions.md Part 7) are the ones a table of everybody scored like the
+     * league gives, whoever looks: the same places, the same weeks counted, the same teams waiting
+     */
+    public function testPointsOfTheWholeRoundAreThoseOfATableOfEverybody(): void
+    {
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            "UPDATE league SET rules = rules || '{\"scoring\": {\"key\": \"points_table\", \"params\": {\"table\": [40, 36, 33, 30, 28, 26, 24, 22, 20], \"participationPoints\": 0}}, \"pointsFrom\": \"whole_round\", \"everybody\": {\"key\": \"league_scoring\", \"params\": {}}}' WHERE id = :league",
+            ['league' => LeagueFixture::LEAGUE_PAIRS],
+        );
+        // Week 4: Relaxed at venue B is not published; week 5: nothing of Competitive at venue B is recorded yet
+        $connection->executeStatement('UPDATE competition_round SET results_published_at = NULL WHERE id = :id', ['id' => LeagueFixture::round('b', 'relaxed', 4)]);
+        $connection->executeStatement('UPDATE competition_participant_round SET result_entered_at = NULL WHERE round_id = :id', ['id' => LeagueFixture::round('b', 'competitive', 5)]);
+        $connection->executeStatement('UPDATE competition_team SET result_entered_at = NULL WHERE round_id = :id', ['id' => LeagueFixture::round('b', 'competitive', 5)]);
+        $reader = self::getContainer()->get(LeagueReader::class);
+        $views = [
+            3 => fn (string $part): LeagueView => $reader->publicView(LeagueFixture::LEAGUE_PAIRS, null, asGuest: true, part: $part),
+            5 => fn (string $part): LeagueView => $reader->organiserView(LeagueFixture::LEAGUE_PAIRS, null, part: $part),
+        ];
+
+        foreach ($views as $counted => $view) {
+            $everybody = $view('everybody')->result->tables[0];
+            $divisions = $view('divisions')->result->tables;
+            self::assertCount(2, $divisions);
+            self::assertSame($counted, $everybody->weeksCounted);
+            $ofEverybody = [];
+
+            foreach ($everybody->rows as $row) {
+                $ofEverybody[$row->entrantId] = $row;
+            }
+
+            $rows = 0;
+
+            foreach ($divisions as $table) {
+                self::assertSame($everybody->countedWeekIds, $table->countedWeekIds, 'a week waits for every division');
+
+                foreach ($table->rows as $row) {
+                    $rows++;
+                    $cells = static fn (LeagueRow $of): array => array_map(static fn (LeagueWeekCell $cell): array => [$cell->status, $cell->value], $of->cells);
+                    self::assertSame($cells($ofEverybody[$row->entrantId]), $cells($row));
+                    self::assertSame($ofEverybody[$row->entrantId]->total, $row->total);
+                }
+            }
+
+            self::assertCount($rows, $ofEverybody);
+        }
+
+        // The night that is waited for is named once
+        self::assertSame([LeagueFixture::round('b', 'competitive', 5)], array_column(array_filter($views[5]('divisions')->result->warnings, static fn (LeagueWarning $warning): bool => $warning->kind === LeagueWarningKind::WaitingForNight), 'roundId'));
+
+        // Each side on its own: the whole round is that town's round - its first place gets the first points
+        self::sidesByVenue($connection);
+
+        foreach (['north', 'south'] as $side) {
+            $values = [];
+
+            foreach ($reader->publicView(LeagueFixture::LEAGUE_PAIRS, null, asGuest: true, part: $side)->result->tables as $table) {
+                foreach ($table->rows as $row) {
+                    $values[] = $row->cells[LeagueFixture::week(1)]->value;
+                }
+            }
+
+            rsort($values);
+            self::assertSame([40, 36, 33], array_slice($values, 0, 3), $side);
+        }
     }
 
     public function testSidesThatAreNotComparedHaveNoTableAgainstEachOther(): void

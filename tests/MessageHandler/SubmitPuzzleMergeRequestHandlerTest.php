@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
+use SpeedPuzzling\Web\Message\RejectPuzzleMergeRequest;
+use SpeedPuzzling\Web\Exceptions\PuzzlesReportedAsTheSameAlready;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\SubmitPuzzleMergeRequest;
 use SpeedPuzzling\Web\Repository\PuzzleMergeRequestRepository;
@@ -111,5 +113,44 @@ final class SubmitPuzzleMergeRequestHandlerTest extends KernelTestCase
         self::assertContains(PuzzleFixture::PUZZLE_1000_04, $mergeRequest->reportedDuplicatePuzzleIds);
         self::assertContains(PuzzleFixture::PUZZLE_1000_05, $mergeRequest->reportedDuplicatePuzzleIds);
         self::assertCount(2, $mergeRequest->reportedDuplicatePuzzleIds);
+    }
+
+    public function testExactlyTheseWaitingPuzzlesAreNotFiledAgain(): void
+    {
+        $file = function (string $source, array $duplicates, bool $evenIfReported = false): string {
+            $id = Uuid::uuid7()->toString();
+            /** @var list<string> $duplicates */
+            $this->messageBus->dispatch(new SubmitPuzzleMergeRequest($id, $source, PlayerFixture::PLAYER_REGULAR, $duplicates, evenIfReported: $evenIfReported));
+
+            return $id;
+        };
+
+        $first = $file(PuzzleFixture::PUZZLE_1000_01, [PuzzleFixture::PUZZLE_1000_02]);
+
+        try {
+            $file(PuzzleFixture::PUZZLE_1000_02, [strtoupper(PuzzleFixture::PUZZLE_1000_01)]);
+            self::fail('The same two puzzles were filed twice');
+        } catch (PuzzlesReportedAsTheSameAlready $exception) {
+            self::assertSame($first, $exception->waitingMergeRequestId);
+        }
+
+        // A third puzzle makes it another question - and an automated caller is always answered with its own request
+        $more = $file(PuzzleFixture::PUZZLE_1000_01, [PuzzleFixture::PUZZLE_1000_02, PuzzleFixture::PUZZLE_1000_03]);
+        $automated = $file(PuzzleFixture::PUZZLE_1000_01, [PuzzleFixture::PUZZLE_1000_02], evenIfReported: true);
+
+        foreach ([$first, $more, $automated] as $id) {
+            self::assertSame(PuzzleReportStatus::Pending, $this->mergeRequestRepository->get($id)->status);
+        }
+    }
+
+    public function testADecidedReportStopsNoNewOne(): void
+    {
+        $first = Uuid::uuid7()->toString();
+        $second = Uuid::uuid7()->toString();
+        $this->messageBus->dispatch(new SubmitPuzzleMergeRequest($first, PuzzleFixture::PUZZLE_1000_01, PlayerFixture::PLAYER_REGULAR, [PuzzleFixture::PUZZLE_1000_02]));
+        $this->messageBus->dispatch(new RejectPuzzleMergeRequest($first, PlayerFixture::PLAYER_ADMIN, 'Two different puzzles'));
+        $this->messageBus->dispatch(new SubmitPuzzleMergeRequest($second, PuzzleFixture::PUZZLE_1000_01, PlayerFixture::PLAYER_REGULAR, [PuzzleFixture::PUZZLE_1000_02]));
+
+        self::assertSame(PuzzleReportStatus::Pending, $this->mergeRequestRepository->get($second)->status);
     }
 }

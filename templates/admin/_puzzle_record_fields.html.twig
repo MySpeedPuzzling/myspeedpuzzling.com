@@ -7,15 +7,19 @@
     Required variables: fields (label, widget, help, proposed, current, currentValue, proposedShown,
     proposedValue, original, originalDiffers). A code list (codes: true - the EANs, the brand codes) has one input
     per code (puzzle/_code_input_rows.html.twig, "+ another" on the label line); its current, proposed and original
-    values are lists, shown one code per line. The artists (artists: true) are the artist picker
+    values are lists, shown one code per line; keepsNewer: approving adds the proposed codes to newer ones. The artists (artists: true) are the artist picker
     (puzzle/_artist_picker.html.twig): currentValue / proposedValue are [{value, text}] in order, current /
     proposedShown / original the names joined.
+    Optional: others - field label => list of OtherProposal, what other waiting requests propose for the same field: beside the
+    proposal, under it on a phone.
 #}
 {% import 'admin/_puzzle_macros.html.twig' as macros %}
 
 {% for field in fields %}
     {% set codes = field.codes|default(false) %}
     {% set artists = field.artists|default(false) %}
+    {% set field_others = (others|default({}))[field.label] ?? [] %}
+    {% set column = field_others is empty ? 'col-12 col-sm-6' : 'col-12 col-sm-4' %}
     <div class="border rounded-3 p-3 mb-3 shadow-sm {{ field.proposed ? 'border-2 border-warning' : '' }}"
          data-puzzle-record-target="field"
          data-label="{{ field.label }}"
@@ -49,17 +53,25 @@
 
         {% if field.proposed %}
             <div class="row g-2 small mb-2">
-                <div class="col-12 col-sm-6">
+                <div class="{{ column }}">
                     <div class="text-muted">Current</div>
                     <div class="text-break">{{ codes ? macros.shown_list(field.current) : macros.shown(field.current) }}</div>
                     {% if field.originalDiffers %}
                         <div class="text-muted fst-italic text-break">When proposed: {{ macros.shown(codes ? field.original|join(', ') : field.original) }}</div>
                     {% endif %}
                 </div>
-                <div class="col-12 col-sm-6">
+                <div class="{{ column }}">
                     <div class="text-muted">Proposed by the player</div>
                     <div class="text-break fw-semibold bg-warning bg-opacity-25 rounded px-2 py-1" data-role="proposed-value">{{ codes ? macros.shown_list(field.proposedShown) : macros.shown(field.proposedShown) }}</div>
+                    {% if field.keepsNewer|default(false) %}
+                        <div class="text-muted" data-role="keeps-newer">The codes that came since stay - they are in the field below.</div>
+                    {% endif %}
                 </div>
+                {% if field_others is not empty %}
+                    <div class="{{ column }} d-grid gap-2 align-content-start">
+                        {% for other in field_others %}{{ include('admin/_other_proposal.html.twig', {other: other}, with_context = false) }}{% endfor %}
+                    </div>
+                {% endif %}
             </div>
         {% else %}
             <div class="small text-muted mb-2 text-break d-none" data-role="current-hint">

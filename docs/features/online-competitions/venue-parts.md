@@ -4290,7 +4290,7 @@ is decided; `DuplicatedOnlineRoundTest` fails for a new column until it is in `c
 | `detection_mode`, `unfinished_measure`, `missing_piece_rule` | same | settings of the round |
 | `video_enabled`, `participants_see_each_other`, `studio_enabled`, `recording_enabled` | same | who sees whom |
 | `join_closes` | same | a preference; it counts once the copy has a join link |
-| `advance_access`, `advance_limit` | same | who may solve in advance, as a way - the chosen people are not copied |
+| `advance_access`, `advance_limit`, `advance_after_days` | same | who may solve offline and for how many days after the round, as a way - the chosen people are not copied |
 | `advance_ever_allowed` | worked out: `true` while the copied way allows it | that the first event allowed it once and took it back means nothing where nobody has solved yet |
 | `advance_from` | moved with the date | a day of the first event means nothing in the copy. Moving an event's date with its rounds moves it too (`OnlineRound::moveAdvanceFromBy()`), unless the day has come |
 | `advance_token` | a new one (only for the private link) | the old address stays the first event's |

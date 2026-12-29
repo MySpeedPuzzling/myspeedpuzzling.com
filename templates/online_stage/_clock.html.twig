@@ -71,7 +71,7 @@
         </div>
         <div class="mt-2" role="status" data-online-control-target="presence" {{ clock.state.presenceAvailable ? 'hidden' }}>{{ include('_notice.html.twig', {kind: 'waiting', inside: true, text: 'online_rounds.control.presence_unavailable'|trans}, with_context = false) }}</div>
         {% if clock.reveal is not empty %}
-            <div class="online-control-actions mt-2">
+            <div class="online-control-actions online-stage-clock__reveal mt-2">
                 {{ include('competition_toolkit/_online_control_reveal.html.twig', {reveal: clock.reveal, reveal_hash: clock.reveal_hash, stopwatch_reveal_unboxed: clock.reveal_unboxed, status: status, round: round}, with_context: false) }}
                 {{ include('competition_toolkit/_online_control_test_start.html.twig', {count: clock.reveal|length, status: status}, with_context: false) }}
             </div>

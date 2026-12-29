@@ -1828,7 +1828,7 @@ round has puzzles waiting for it.
 - **A double tap never undoes itself**: "Start in 10 s" and "Cancel the start" stand in one place, so whichever comes rests
   for a second (`online_control_controller.js` `REST_MS`) - in the control room too, and when another host started.
 - **One height on phones** in every phase and language: "Join the stage" and "Mute" below never move in the ten seconds
-  before GO.
+  before GO. "Reveal … at GO" and "Test start" leave their place empty until GO for the same reason.
 
 ### As built: A4 - the Stage and the Lounge video for simple-timer rounds (2026-12-24, branch `online-stage-simple-timer`)
 

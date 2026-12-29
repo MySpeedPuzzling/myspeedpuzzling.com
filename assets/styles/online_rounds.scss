@@ -1196,11 +1196,30 @@ $online-danger: #b92740;
                 margin-inline-end: .375rem;
             }
         }
+
+        // Words of their own line are not torn apart; the longer ones (a start by the clock, the extra time) flow
+        &:is([data-screen='waiting'], [data-screen='running'], [data-screen='ended']) &__limit {
+            display: inline-block;
+        }
     }
 
     @media (max-width: 359.98px) {
         .online-control-clock-digits {
             font-size: 1.75rem;
+        }
+    }
+
+    // "Reveal … at GO" and "Test start" go at the tap that starts, their place stays until GO: "Join the stage" and "Mute"
+    // below never move while a host reaches for them
+    &:is([data-screen='scheduled'], [data-screen='countdown']):not([data-reveal-gone]) &__reveal {
+        > [hidden] {
+            display: block !important;
+            visibility: hidden;
+        }
+
+        // The help under the tick goes with the tick: as tall as it was
+        [data-online-control-reveal-help='real'][hidden] {
+            display: inline !important;
         }
     }
 
@@ -1212,6 +1231,23 @@ $online-danger: #b92740;
     // How fresh it is, only once it is not
     &:not(.is-stale) .online-control-updated {
         display: none;
+    }
+}
+
+// "Test start (the puzzle stays secret)" is longer than a narrow phone in some languages
+[data-online-control-test-start] {
+    max-width: 100%;
+
+    .btn {
+        max-width: 100%;
+        white-space: normal;
+    }
+}
+
+// The counts under it grow a line once the round runs, on a narrow phone: their place is there from the beginning
+@media (max-width: 399.98px) {
+    [data-online-stage-counts] {
+        min-height: 2lh;
     }
 }
 

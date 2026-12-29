@@ -574,6 +574,9 @@ export default class extends Controller {
             return;
         }
 
+        // The Stage page's card then keeps no place for them in the countdown
+        this.element.dataset.revealGone = '1';
+
         for (const element of this.element.querySelectorAll('[data-online-control-reveal], [data-online-control-test-start]')) {
             element.hidden = true;
         }

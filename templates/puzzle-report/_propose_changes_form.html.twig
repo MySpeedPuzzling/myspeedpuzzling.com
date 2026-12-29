@@ -25,7 +25,8 @@
     {% endif %}
 
     {% if answer|default(null) is not null %}
-        <div class="mb-3" role="status">
+        {# Sent from the button at the end of a long form: brought into view, else a phone shows no answer at all #}
+        <div class="mb-3" role="status" data-controller="opens-here">
             {{ include('_notice.html.twig', {kind: 'info', text: answer, inside: true, testid: 'suggestion-answer'}, with_context = false) }}
         </div>
     {% endif %}

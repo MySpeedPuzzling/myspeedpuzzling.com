@@ -305,7 +305,8 @@ final class ProposeChangesControllerTest extends WebTestCase
 
             // Never 200: Turbo throws such an answer to a form away
             self::assertResponseStatusCodeSame(422);
-            self::assertStringContainsString('This is waiting for review already: 1500.', $crawler->filter('#propose-pane')->text());
+            // Brought into view: the button that sent it is at the end of a long form
+            self::assertStringContainsString('This is waiting for review already: 1500.', $crawler->filter('#propose-pane [role="status"][data-controller="opens-here"]')->text());
             self::assertSame('1500', $crawler->filter('input[name="propose_puzzle_changes_form[piecesCount]"]')->attr('value'), 'What was typed stays');
         }
 

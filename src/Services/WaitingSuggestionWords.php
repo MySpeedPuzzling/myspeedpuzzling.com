@@ -103,7 +103,8 @@ readonly final class WaitingSuggestionWords
                 : $this->translator->trans('puzzle_report.waiting.no_artists')],
             default => [
                 ...array_map($this->shown(...), $value->added),
-                ...array_map(fn (string|PuzzleName $removed): string => '- ' . $this->shown($removed), $value->removed),
+                // The minus stays with its code: a line may end between a hyphen and a no-break space, not with the word joiner
+                ...array_map(fn (string|PuzzleName $removed): string => "-\u{2060}\u{00A0}" . $this->shown($removed), $value->removed),
             ],
         };
     }

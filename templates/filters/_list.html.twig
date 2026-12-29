@@ -9,6 +9,8 @@
 
     Inputs:
       - items, insights (puzzle_insights), with_difficulty (insights_with_difficulty)
+      - listed_ids (null|list<string>): the puzzles of the whole list when `items` are only its first rows; rest_is_fetched: every filter
+        stands there then, and the script takes away those the whole list has no use for
       - unit ('puzzles'|'offers')
       - choices (list<{key, icon, label, words, target, param, offered}>): one of a few. `label` and `words` (value: words) are
         translated, `target` is one of collection_filter_controller.js, `param` its name in the address
@@ -20,13 +22,14 @@
 {%- set choices = choices|default([]) -%}
 {%- set price = price ?? null -%}
 {%- set wishlist = wishlist|default(null) -%}
-{%- set count = items|length -%}
+{%- set listed_ids = listed_ids ?? items|map(item => item.puzzleId) -%}
+{%- set count = listed_ids|length -%}
 {%- set switches = wishlist is null ? [] : [
     {key: 'offers', icon: 'offer', label: 'wishlist_availability.filter.offers', value: 'offers', puzzles: wishlist.puzzlesOnMarketplace},
     {key: 'ships', icon: 'ship', label: 'wishlist_availability.filter.ships_to_me', value: 'shipsToMe', puzzles: wishlist.viewerHasCountry ? wishlist.puzzlesShippedToViewer : 0},
-    {key: 'favorites', icon: 'fav', label: 'wishlist_availability.filter.favorites', value: 'favorites', puzzles: wishlist.isOwnList ? items|filter(item => wishlist.lendableOwnersCount(item.puzzleId) > 0)|length : 0},
+    {key: 'favorites', icon: 'fav', label: 'wishlist_availability.filter.favorites', value: 'favorites', puzzles: wishlist.isOwnList ? listed_ids|filter(id => wishlist.lendableOwnersCount(id) > 0)|length : 0},
 ]|filter(switch => switch.puzzles > 0 and switch.puzzles < count) -%}
-{%- set can = list_choices(items, insights, with_difficulty) -%}
+{%- set can = rest_is_fetched|default(false) ? {pieces: true, brand: true, artist: true, difficulty: with_difficulty} : list_choices(items, insights, with_difficulty) -%}
 {%- set sheet_id = 'list-filters' -%}
 
 {%- set pills = [] -%}

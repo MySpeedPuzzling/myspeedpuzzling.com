@@ -1,7 +1,6 @@
 # How the dark look is made
 
-**Not on any page yet.** The sheet is built, nothing links it. Which page may turn, the setting and the first paint's colours come
-with the switch.
+Which page may turn, the choice and the colours of the first paint: [dark-mode.md](../features/dark-mode.md).
 
 - **One sheet over the light one.** `assets/styles/dark.scss` is the whole site compiled once more with other values for the
   [names by job](colours-by-job.md). The page links `dark` after `app`, or it does not: the light page has not one byte more.
@@ -56,3 +55,8 @@ It also asks whether the words can still be read (`assets/build/dark-words.js`):
 and less in the dark turns the run red, in every state, also one no test page shows. What stays on purpose is listed there with its
 reason (`KNOWN`), and a line that is found no longer must go from the list. It does not see a ground that comes from a parent, a
 picture or a custom property, nor a library's own sheet: those need a look at the page.
+
+And it asks whether a box in a box leaves its ground behind (`assets/build/box-grounds.js`): a rule that takes the shadow and the edge or
+the round corners off says `background: none` as well. A ground in the card's colour that never had an edge (`.lb-relax`, a list in a
+window) it cannot see: white on white in the light, a square in the dark. The rule for those: **what has no edge and no shadow has no
+ground**, only what covers something that scrolls has the ground it lies on.

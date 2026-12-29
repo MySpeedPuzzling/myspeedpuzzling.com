@@ -237,15 +237,15 @@ a.xp-avatar-ring:focus-visible {
     margin-bottom: 1.75rem;
 }
 
-// The skill tier and the MSP Rating (player_profile/_standing_card.html.twig): side by side from 768 px, like the two charts
-// under them; the rating alone takes the whole width
+// The skill tier and the MSP Rating (player_profile/_standing_card.html.twig): side by side from 720 px, like the
+// other cards of the statistics page ($pstats-columns-from); the rating alone takes the whole width
 .profile-standing-cards {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
     margin-bottom: 1rem;
 
-    @media (min-width: 768px) {
+    @media (min-width: 720px) {
         grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
     }
 

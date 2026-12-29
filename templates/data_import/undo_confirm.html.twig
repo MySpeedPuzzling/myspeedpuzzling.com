@@ -52,7 +52,7 @@
             <p class="mb-0"><i class="bi bi-arrow-repeat me-1 text-muted" aria-hidden="true"></i>{{ 'data_import.undo.confirm.ready_again'|trans }}</p>
         </div>
 
-        <form action="{{ path('data_import_undo_start', {importId: import.importId}) }}" method="post" class="d-flex flex-column gap-2 mb-3" data-testid="import-undo-form">
+        <form action="{{ path('data_import_undo_start', {importId: import.importId}) }}" method="post" class="two-answers mb-3" data-testid="import-undo-form">
             <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\DataImport\\ImportsHomeController::CSRF_TOKEN_ID')) }}">
             <input type="hidden" name="request_id" value="{{ request_id }}">
             <input type="hidden" name="scope" value="{{ scope }}">

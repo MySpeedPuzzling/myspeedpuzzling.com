@@ -177,7 +177,16 @@ final class NativeSideMenuTest extends WebTestCase
         $showsAndroid = NativeChromeTest::android(...[...self::SHELL, 'nav-drawer', 'side-menu']);
         $older = NativeChromeTest::android(...[...self::SHELL, 'nav-drawer']);
 
-        // As the switches stand in config/services.php: admins first, on both phones, and only in an app that can
+        // As the switches stand in config/services.php: everybody, on both phones, and only in an app that can
+        $browser = $this->browser(PlayerFixture::PLAYER_REGULAR);
+        self::assertSame(['/native/en/side-menu', 'left', 'side-menu'], $this->menuButton($browser, '/en/hub', $shows));
+        self::assertSame(['/native/en/side-menu', 'left', 'side-menu'], $this->menuButton($browser, '/en/hub', $showsAndroid));
+        self::assertSame(['/native/en/menu', 'left', 'drawer'], $this->menuButton($browser, '/en/hub', $older));
+
+        // For admins alone
+        $this->overrideFeatureFlagEnvValue('SIDE_MENU_IOS', 'admins');
+        $this->overrideFeatureFlagEnvValue('SIDE_MENU_ANDROID', 'admins');
+
         foreach ([PlayerFixture::PLAYER_REGULAR => false, PlayerFixture::PLAYER_ADMIN => true] as $player => $isAdmin) {
             $browser = $this->browser($player);
             self::assertSame($isAdmin ? ['/native/en/side-menu', 'left', 'side-menu'] : ['/native/en/menu', 'right', null], $this->menuButton($browser, '/en/hub', $shows));

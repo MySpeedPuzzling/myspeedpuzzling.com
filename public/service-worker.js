@@ -3,7 +3,8 @@
 // the HTML those browsers already stored under images-v6 - the activate handler
 // deletes every cache not carrying the current suffix, and without that bump a
 // signed-out homepage would keep being replayed on existing installs.
-const CACHE_VERSION = 'v7';
+// v8: the offline page got its dark look.
+const CACHE_VERSION = 'v8';
 const STATIC_CACHE = 'static-' + CACHE_VERSION;
 const IMAGES_CACHE = 'images-' + CACHE_VERSION;
 // The live result entry page's offline copy per locale + a record of the files it needs (toolkit C6)

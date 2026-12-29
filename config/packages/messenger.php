@@ -336,9 +336,9 @@ return App::config([
                 // "Your import is done" - never in the worker's turn
                 SendImportAddedEmail::class => 'async',
                 // Events that must run synchronously for immediate UI updates (Turbo Streams)
-                'SpeedPuzzling\Web\Events\PuzzleBorrowed' => 'sync',
-                'SpeedPuzzling\Web\Events\PuzzleAddedToCollection' => 'sync',
-                'SpeedPuzzling\Web\Events\LendingTransferCompleted' => 'sync',
+                'SpeedPuzzling\Web\Events\PuzzlesBorrowed' => 'sync',
+                'SpeedPuzzling\Web\Events\PuzzlesAddedToCollection' => 'sync',
+                'SpeedPuzzling\Web\Events\LendingTransfersCompleted' => 'sync',
                 // Events that must run synchronously for statistics recalculation
                 'SpeedPuzzling\Web\Events\PuzzleSolved' => 'sync',
                 'SpeedPuzzling\Web\Events\PuzzleSolvingTimeModified' => 'sync',

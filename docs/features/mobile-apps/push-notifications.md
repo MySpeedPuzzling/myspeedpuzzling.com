@@ -56,7 +56,10 @@ newsletters, anything promotional.
    for every phone - those are `Refused` (warning, a person looks).
 
 **Bursts**: a per-player limiter (`push_per_player`, 20 per 10 min, sliding window) drops the rest - the bell still has
-them. Pushes collapse per thread: a conversation's messages replace each other on the lock screen (APNs
+them. Several notifications of one kind for one player in one save (somebody lends them a hundred puzzles) are one job, which stops
+once the limit is used up: the same first twenty pushes, without a hundred jobs in front of the sign-in e-mails. The job writes its
+`sent_push` rows and its `DeliverPush` messages in one transaction, so a worker that dies in the middle has sent nothing; one that
+dies after the commit leaves the job to come again, and rows of it pushed already (`SentPushRepository::isAnyPushed()`) end it. Pushes collapse per thread: a conversation's messages replace each other on the lock screen (APNs
 `apns-collapse-id` + `thread-id`, FCM `tag`), followed-player times share one slot.
 
 **Logging**: never a token. Logs carry the device id (our uuid), platform and the provider's reason. Failed deliveries

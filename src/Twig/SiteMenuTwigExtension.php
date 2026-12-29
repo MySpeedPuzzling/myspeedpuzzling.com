@@ -12,7 +12,8 @@ use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
 /**
- * `site_menu_lines('help', 'phone')`: the lines of a group in the computer's More or in the apps' menu (SiteMenuGroup).
+ * `site_menu_lines('help', 'phone')`: the lines of a group in the computer's More, in the apps' menu or in the website's on a phone
+ * (SiteMenuGroup).
  * `native_side_menu_is_on()`: whether this app gets that menu (NativeSideMenu).
  */
 final class SiteMenuTwigExtension extends AbstractExtension

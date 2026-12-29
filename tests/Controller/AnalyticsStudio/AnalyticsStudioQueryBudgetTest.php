@@ -77,9 +77,15 @@ final class AnalyticsStudioQueryBudgetTest extends WebTestCase
             self::assertResponseIsSuccessful();
         }
 
-        $this->startCountingQueries($browser);
-        $browser->request('GET', $url);
-        self::assertResponseIsSuccessful();
+        // A state is kept for 2 real seconds (AnalyticsStudioStateBuilder::TTL_SECONDS), which a slow machine may pass between
+        // two reads: a warm read that had to build it again kept it for the next one
+        $reads = 0;
+
+        do {
+            $this->startCountingQueries($browser);
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+        } while ($warm && ++$reads < 3 && $this->queryCount($browser) > $statements);
 
         self::assertSame($statements, $this->queryCount($browser), $url . "\n" . implode("\n", $this->executedSql($browser)));
     }

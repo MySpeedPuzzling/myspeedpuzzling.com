@@ -12,7 +12,8 @@
         {{ include('_page_head.html.twig', {title: 'messaging.new_message'|trans}, with_context = false) }}
 
         <div class="card">
-            <div class="card-body">
+            <div class="card-body first-message">
+                {{ include('messaging/_first_message_refused.html.twig', {in_window: false}) }}
                 {% if recipient is defined %}
                     <div class="d-flex align-items-center mb-3">
                         {{ include('messaging/_avatar.html.twig', recipient.isHidden ? {hidden: true, size: 40, class: 'me-2'} : {player_id: recipient.playerId, name: recipient.name, avatar: recipient.avatar, country: recipient.country, size: 40, class: 'me-2'}, with_context = false) }}
@@ -26,7 +27,8 @@
                     </div>
                 {% endif %}
 
-                <form method="post">
+                {# In the apps the conversation takes the place of the first message, so Back does not open its address again #}
+                <form method="post"{{ is_native_app() ? ' data-turbo-action="replace"' }}>
                     <div class="field">
                         {{ include('messaging/_first_message_field.html.twig', {rows: 4}) }}
                     </div>

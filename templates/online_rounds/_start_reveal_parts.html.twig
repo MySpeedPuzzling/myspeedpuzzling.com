@@ -1,0 +1,7 @@
+{#-
+    "Reveal … at GO" and "Test start" drawn again for the control room's script, which takes over the words, the question and
+    the list's hash and leaves the tick itself as the host has it (assets/online/secret_puzzles.js takeStartParts()).
+    Variables: reveal (list of StopwatchRevealPuzzle), reveal_hash, status, round
+-#}
+{{ include('competition_toolkit/_online_control_reveal.html.twig', {reveal: reveal, reveal_hash: reveal_hash, status: status, round: round}, with_context: false) }}
+{{ include('competition_toolkit/_online_control_test_start.html.twig', {count: reveal|length, status: status}, with_context: false) }}

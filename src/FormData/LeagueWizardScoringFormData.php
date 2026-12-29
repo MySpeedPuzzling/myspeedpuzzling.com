@@ -17,6 +17,9 @@ final class LeagueWizardScoringFormData
     #[Assert\NotBlank]
     public null|string $scoring = null;
 
+    // Whose place brings the points in a league with divisions (LeagueRulesFormType's answers) - null = not asked
+    public null|string $divisionPoints = null;
+
     #[Assert\Range(min: 1, max: BestNCountPolicy::WEEKS_MAX, notInRangeMessage: 'organizer_form.number_range')]
     public null|int $bestOf = null;
 

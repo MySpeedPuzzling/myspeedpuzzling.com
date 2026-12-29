@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\RejectPuzzleChangeRequest;
 use SpeedPuzzling\Web\Events\GroupSolvingTimeEdited;
 use SpeedPuzzling\Web\MessageHandler\NotifyWhenGroupSolvingTimeEdited;
 use SpeedPuzzling\Web\Query\GetNotifications;
@@ -36,8 +37,9 @@ final class PushComposerTest extends KernelTestCase
     public static function typesAndLocales(): iterable
     {
         foreach (NotificationType::cases() as $type) {
-            if ($type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::PuzzleAnswerHelpful || $type === NotificationType::AdvanceRecordingSent || $type === NotificationType::AdvanceSolveAsked) {
-                // In-app only (testARecordingToCheckIsNeverPushed, testEventCommunityPhotosAreNeverPushed, testAHelpfulMarkIsNeverPushed)
+            if ($type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::PuzzleAnswerHelpful || $type === NotificationType::AdvanceRecordingSent || $type === NotificationType::AdvanceSolveAsked || $type === NotificationType::PuzzleChangeRequestAlreadyApplied) {
+                // In-app only (testARecordingToCheckIsNeverPushed, testEventCommunityPhotosAreNeverPushed, testAHelpfulMarkIsNeverPushed,
+                // testASuggestionThePuzzleHasAlreadyIsNeverPushed)
                 continue;
             }
 
@@ -184,6 +186,27 @@ final class PushComposerTest extends KernelTestCase
         foreach (PushComposer::LOCALES as $locale) {
             self::assertNull($composer->forNotification(self::notification(NotificationType::EventCommunityPhotosAdded), self::ID, $locale));
         }
+    }
+
+    public function testASuggestionThatLostToAnotherOneIsNotCalledRejected(): void
+    {
+        self::bootKernel();
+        $composer = self::getContainer()->get(PushComposer::class);
+        $body = static fn (string $reason): null|string => $composer->forNotification(
+            self::notification(NotificationType::PuzzleChangeRequestRejected, extra: ['changeRequestRejectionReason' => $reason, 'changeRequestPuzzleName' => 'Night Sky']),
+            self::ID,
+            'en',
+        )?->body;
+
+        self::assertSame('Another suggestion was used this time. Thank you! - Night Sky', $body(RejectPuzzleChangeRequest::ANOTHER_WENT_IN));
+        self::assertSame('Your suggested changes were rejected - Night Sky', $body('Wrong number of pieces.'));
+    }
+
+    public function testASuggestionThePuzzleHasAlreadyIsNeverPushed(): void
+    {
+        self::bootKernel();
+
+        self::assertNull(self::getContainer()->get(PushComposer::class)->forNotification(self::notification(NotificationType::PuzzleChangeRequestAlreadyApplied), self::ID, 'en'));
     }
 
     /**

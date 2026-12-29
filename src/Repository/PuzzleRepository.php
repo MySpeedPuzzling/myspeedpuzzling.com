@@ -10,6 +10,7 @@ use Doctrine\ORM\Query;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Entity\Manufacturer;
+use SpeedPuzzling\Web\Doctrine\AmongUuidsFunction;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 
@@ -90,8 +91,8 @@ readonly final class PuzzleRepository
 
         /** @var list<Puzzle> $puzzles */
         $puzzles = $this->entityManager
-            ->createQuery('SELECT puzzle FROM ' . Puzzle::class . ' puzzle WHERE puzzle.id IN (:ids)')
-            ->setParameter('ids', $puzzleIds)
+            ->createQuery('SELECT puzzle FROM ' . Puzzle::class . ' puzzle WHERE AMONG_UUIDS(puzzle.id, :ids) = true')
+            ->setParameter('ids', AmongUuidsFunction::listOf($puzzleIds))
             ->getResult();
 
         $byId = [];
@@ -101,6 +102,23 @@ readonly final class PuzzleRepository
         }
 
         return $byId;
+    }
+
+    /**
+     * findByIds() where every one must be there.
+     *
+     * @param list<string> $puzzleIds
+     * @return list<Puzzle> in their order
+     * @throws PuzzleNotFound
+     */
+    public function getMany(array $puzzleIds): array
+    {
+        $puzzles = $this->findByIds($puzzleIds);
+
+        return array_map(
+            static fn (string $puzzleId): Puzzle => $puzzles[strtolower($puzzleId)] ?? throw new PuzzleNotFound(),
+            $puzzleIds,
+        );
     }
 
     /**

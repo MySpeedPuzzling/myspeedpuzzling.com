@@ -1,0 +1,38 @@
+{#
+    What a host of an online event looks for first, at the top of its Overview: the control room of the round to run now or
+    next, and the join link. Variables: cards (OnlineHostCards), competition (CompetitionEvent), back ({return,
+    return_title}), zone (the time zone the page's rounds are in - a round in another one says its own).
+#}
+{% macro when(item) %}
+    {%- set day = item.today ? 'organizer.today'|trans : (item.round.dayKnown ? item.day|events_date('MMMEd') : week_of(item.round.startsAt, item.round.timezone, 'MMMd')) -%}
+    {{- item.time ? 'event_manage.online_host.when'|trans({'%day%': day, '%time%': event_time_parts(item.time).time}) : day -}}
+{% endmacro %}
+{% set item = cards.round %}
+{% set round = item.round %}
+{% set own_zone = item.time ? timezone_name(round.timezone, round.timezoneAssumed) : null %}
+{% set facts = [
+    round.name,
+    round.minutesLimit is not null ? 'event_manage.round.limit'|trans({'%minutes%': round.minutesLimit}) : null,
+    item.entries > 0 ? ('event_manage.round.entries.' ~ round.category.value)|trans({'%count%': item.entries}) : null,
+    own_zone != zone ? own_zone : null,
+]|filter(fact => fact is not null) %}
+<div class="mng-host" data-online-host>
+    <section class="mng-card" aria-labelledby="host-control-room" data-host-control-room="{{ round.id }}">
+        <h2 class="mng-card-title" id="host-control-room">{{ 'online_rounds.control.title'|trans }}</h2>
+        <p class="mng-host-when" data-host-when>{{ _self.when(item) }}</p>
+        <p class="mng-host-facts">{{ facts|join(', ') }}</p>
+        {% if cards.alsoThatDay is not empty %}
+            <p class="mng-host-also" data-host-also>{{ ('event_manage.online_host.' ~ (item.today ? 'also_today' : 'same_day'))|trans }}
+                {% for other in cards.alsoThatDay %}<a href="{{ path('online_control_room', {roundId: other.round.id}|merge(back)) }}" data-turbo="false">{{ other.time ? other.round.name ~ ', ' ~ event_time_parts(other.time).time : other.round.name }}</a>{% if not loop.last %} {% endif %}{% endfor %}
+            </p>
+        {% endif %}
+        <div class="mng-host-go"><a href="{{ path('online_control_room', {roundId: round.id}|merge(back)) }}" class="btn {{ cards.controlRoomIsMain ? 'btn-primary' : 'btn-outline-primary' }}" data-turbo="false" data-host-open>{{ 'event_manage.online_host.open_control_room'|trans }}</a></div>
+    </section>
+    {{ include('online_rounds/_join_link.html.twig', {
+        competition: {id: competition.id, name: competition.name},
+        link: cards.joinLink,
+        settings_url: path('online_round_settings', {roundId: round.id, _fragment: 'online-join-link'}|merge(back)),
+        return_url: back.return,
+        csrf: csrf_token('submit'),
+    }, with_context: false) }}
+</div>

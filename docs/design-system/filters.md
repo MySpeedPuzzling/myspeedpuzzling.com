@@ -59,7 +59,7 @@ the page renders them with `include()` and hands them on (`FilterPartsGuardTest`
 "Filters" opens all of them, a pill only its own part. `filter_sheet_controller.js` drives both; the row and the sheet stand
 together in one place (`_place.html.twig`, `data-controller="filter-sheet"`).
 
-- **A phone, and the apps at every width:** a sheet from the bottom, "Clear all" and "Show 25 puzzles" at its foot. ×, Escape,
+- **A phone, and the apps at every width:** a sheet from the bottom, at most 640 px wide and then in the middle, "Clear all" and "Show 25 puzzles" at its foot. ×, Escape,
   the page behind it, a pull down and Android's Back close it. No keyboard comes up by itself.
 - **A computer (from 992 px):** a small panel under the pill. The panel hangs under its pill, so the pills keep their
   places while it is open; what was chosen moves to the front once it is closed. The cursor stands in the field of a single opened filter. Escape or a click beside it closes it. So does a click on
@@ -111,7 +111,8 @@ together in one place (`_place.html.twig`, `data-controller="filter-sheet"`).
 
 The count of the list and its sort (`_sort.html.twig`) share the line under the row. A line of the sort can be `locked` (for
 members) or stand under a line (`line_above`). The sort's button shows the order's name
-and says "Sort by: ..." to a screen reader; under 360 px only its icon is left. The search can have the barcode scanner (`scanner`).
+at every width and says "Sort by: ..." to a screen reader. Where it does not fit beside the count and "Clear all" (German at 320 px) it
+stands under them, at the right: a name that only a wide screen shows is lost for everybody else. The search can have the barcode scanner (`scanner`).
 
 ## The search goes to the top on a phone
 

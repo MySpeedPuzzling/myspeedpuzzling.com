@@ -299,7 +299,7 @@ best times side by side. → [puzzles-and-results.md](docs/design-system/puzzles
 
 **The One Button Rule.** One solid coral button per screen, for what most people came to do; the others are white with a grey line and dark
 words, and a way out that changes nothing is plain words. What deletes is white with `coral-ink` words, never solid red. The label says
-what happens, the ends are round, never a shadow. → [buttons.md](docs/design-system/buttons.md)
+what happens, the ends are round, never a shadow. While it works a ring turns beside its words. → [buttons.md](docs/design-system/buttons.md)
 
 **The Focus Rule.** Who uses the keyboard sees where they are: one dark ring with a white gap, the same for everything that can be
 pressed, never after a tap or a click, and nothing moves. No part draws a ring of its own.
@@ -319,6 +319,11 @@ another way is the switch, right over what it changes; the two never look alike.
 **The Top Bar Rule.** On a computer the site's sections are words with an icon, everything of yours is in *Me* and the rest in *More*. Both
 open on hover and on a click, never as a panel from the side, and the open page has its word lit.
 → [top-bar.md](docs/design-system/top-bar.md)
+
+**The Phone Bar Rule.** On a phone the website has the apps' five places at the bottom: Home, Puzzles, Add, Community, Me. The bar never
+moves, only the keyboard takes it away, and what stands at the end of the screen stands above it.
+The ☰ opens the apps' menu in a panel from the left.
+→ [phone-bar.md](docs/design-system/phone-bar.md)
 
 **The Shortcuts Rule.** The places that belong to a tab are one row on its first screen, icon above the word, the most used first; it slides
 sideways. Not where the computer's top bar has them. → [shortcuts.md](docs/design-system/shortcuts.md)
@@ -342,7 +347,8 @@ real links that keep their place from page to page. → [long-lists.md](docs/des
 view. A window's own stylesheet sets no corners, shadow or place. → [windows.md](docs/design-system/windows.md)
 
 **The Question Rule.** Before something is gone the website asks in its own small window: the question as the title, what happens
-as the text, the button says what it does ("Delete", never "OK"). The apps ask with the system's box.
+as the text, the button says what it does ("Delete", never "OK"). The apps ask with the system's box. "Leave without saving?" is the
+page's own window everywhere, and only over something already saved.
 → [windows.md](docs/design-system/windows.md#questions-before-something-is-gone)
 
 **The Message Rule.** What the site says after you did something stands *at the place* when the thing is on the screen; *floats*, short and

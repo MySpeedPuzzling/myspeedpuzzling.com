@@ -25,7 +25,7 @@ Every handler that sells or deletes a listing calls `ListingRequestCloser::listi
 ### What the sale keeps of the listing (AI-92, 2026-12-12)
 
 The listing row is deleted; the `sold_swapped_item` row is the only trace. It is created in one place,
-`MarkPuzzleAsSoldOrSwappedHandler::recordSale()` - reached from the sold dialog and "Mark as sold to {name}"
+`MarkPuzzleAsSoldOrSwappedHandler::recordSales()` - reached from the sold dialog and "Mark as sold to {name}"
 (`MarkPuzzleAsSoldOrSwapped`) and from the bulk action (`MarkPuzzlesAsSoldOrSwapped`). Besides the seller, buyer,
 listing type and `sold_at` it copies from the listing:
 

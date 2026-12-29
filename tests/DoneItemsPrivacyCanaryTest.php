@@ -65,6 +65,9 @@ final class DoneItemsPrivacyCanaryTest extends WebTestCase
             self::assertStringNotContainsString('collection-done', $page, $who);
             self::assertStringNotContainsString('collection-all-done', $page, $who);
             self::assertSame(2, $this->countOnThePage($browser), $who);
+            $fetched = CollectionListAnswers::everything($browser, self::LIST_URL, [self::OPEN, self::FINISHED]);
+            self::assertStringContainsString(self::OPEN, $fetched, 'No canary: ' . $who . ' does not get the list.');
+            self::assertStringNotContainsString(self::FINISHED, $fetched, $who);
             self::assertSame(2, $this->countOnTheCard($browser, self::LIBRARY_URL), $who);
         }
 

@@ -243,6 +243,28 @@ final class LeaguePuzzlePlanPagesTest extends WebTestCase
         }
     }
 
+    public function testANightThatCannotTakeASecretPuzzleSaysWhichNightKeepsItAndUntilWhen(): void
+    {
+        $season = $this->season(['Monday' => ['teams' => ['Amber Owls', 'Birch Street', 'Cloudberry Crew']]], onEveryNight: false);
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement(
+            "UPDATE competition_round_puzzle SET hide_until_round_starts = true, hides_everywhere = false, hide_mode = 'entirely' WHERE puzzle_id = :puzzle AND round_id = :round",
+            ['puzzle' => self::PUZZLES[1], 'round' => $season->rounds['Monday'][1]],
+        );
+        $name = $database->fetchOne('SELECT name FROM puzzle WHERE id = :puzzle', ['puzzle' => self::PUZZLES[1]]);
+        self::assertIsString($name);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->browser->submit($this->browser->request('GET', $this->url($season))->filter('[data-league-plan-make]')->form());
+
+        $this->post($season, 'nights', []);
+        self::assertResponseStatusCodeSame(422);
+        $error = $this->browser->getCrawler()->filter('[data-league-plan-error]')->text();
+        self::assertStringContainsString('“B” is still secret on “Week 1 (Monday)” until', $error);
+        self::assertStringContainsString('October 2026', $error);
+        self::assertStringContainsString('Reveal it there first, or wait until then.', $error);
+        self::assertStringNotContainsString($name, (string) $this->browser->getResponse()->getContent());
+    }
+
     /**
      * @param array<string, mixed> $values
      */

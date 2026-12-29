@@ -4,6 +4,8 @@ export default class extends Controller {
     static targets = ['collection', 'newCollection'];
     static values = {
         systemId: String,
+        // The window comes with its list open. On a touch screen without the focus: that brings the keyboard, which waits for a tap
+        openList: Boolean,
         // Collection with this puzzle => the box it misses something of (docs/features/multi-box/README.md "part 4")
         restOfBox: Object,
     }
@@ -47,6 +49,7 @@ export default class extends Controller {
         // Handle initial value when tomselect initializes
         options.onInitialize = () => {
             this._handleInitialValue();
+            window.setTimeout(() => this._showList());
         };
     }
 
@@ -60,6 +63,34 @@ export default class extends Controller {
 
         // Handle initial value
         this._handleInitialValue();
+    }
+
+    _showList() {
+        const tomselect = this.hasCollectionTarget ? this.collectionTarget.tomselect : null;
+
+        if (!this.openListValue || !tomselect || this.collectionTarget.value) {
+            return;
+        }
+
+        if (!window.matchMedia('(hover: none) and (pointer: coarse)').matches) {
+            tomselect.focus();
+
+            return;
+        }
+
+        // Tom Select gives the field the focus with its list, and the focus brings the keyboard
+        tomselect.focus = () => {};
+        tomselect.refreshOptions(false);
+        tomselect.open();
+        delete tomselect.focus;
+
+        // It takes a tap into a field with an open list for the wish to close it. This first one is the wish to type
+        const typing = (event) => {
+            event.stopPropagation();
+            tomselect.focus();
+        };
+        tomselect.control.addEventListener('click', typing, { capture: true, once: true });
+        tomselect.on('dropdown_close', () => tomselect.control.removeEventListener('click', typing, { capture: true }));
     }
 
     // "Just this puzzle / The whole box" follows the picked collection until the player chooses: where this puzzle is

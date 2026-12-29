@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
+use SpeedPuzzling\Web\Tests\RowMenus;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\FoldAssertions;
@@ -62,6 +63,7 @@ final class CollectionOfATypeTest extends WebTestCase
         $this->database()->update('collection_item', ['copies' => 3], ['id' => CollectionItemFixture::ITEM_17]);
         $crawler = $browser->request('GET', self::PAGE);
         self::assertResponseIsSuccessful();
+        $crawler = RowMenus::opened($crawler);
 
         $card = $crawler->filter('#library-collection-' . PuzzleFixture::PUZZLE_1000_04);
         self::assertCount($marksDone ? 1 : 0, $card->filter('[data-testid="collection-item-done"]'));
@@ -106,7 +108,7 @@ final class CollectionOfATypeTest extends WebTestCase
     public function testMarkedAsDoneItMovesToTheSectionAndBack(): void
     {
         $browser = $this->owner('to_do');
-        $this->post($browser, self::DONE, $this->tokenOf($browser->request('GET', self::PAGE), self::DONE), stream: true);
+        $this->post($browser, self::DONE, $this->tokenOf(RowMenus::opened($browser->request('GET', self::PAGE)), self::DONE), stream: true);
 
         self::assertResponseIsSuccessful();
         $stream = (string) $browser->getResponse()->getContent();

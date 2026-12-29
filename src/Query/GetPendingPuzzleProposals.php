@@ -11,24 +11,29 @@ use SpeedPuzzling\Web\Results\MergePuzzleInfo;
 use SpeedPuzzling\Web\Results\PendingFieldProposal;
 use SpeedPuzzling\Web\Results\PendingProposalLocks;
 use SpeedPuzzling\Web\Results\PendingPuzzleProposal;
+use SpeedPuzzling\Web\Results\ReportedSamePuzzle;
+use SpeedPuzzling\Web\Services\HiddenPlayers;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Value\ChangeRequestArtists;
+use SpeedPuzzling\Web\Value\ProposedFieldValue;
+use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
+use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleProposalChanges;
-use SpeedPuzzling\Web\Value\PuzzleProposalField;
 use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 
 /**
- * The proposals waiting for a moderator on a puzzle. Several change requests may wait at once as long as they change
- * different fields (locks()): a field a pending change request changes is locked for every other proposal - the
- * "Suggest a change" form, the internal API's - until a moderator decides it; a pending merge request locks every
- * field. The names (main title, its language, other names) never lock: they apply as a diff, so several proposals of
- * them may wait next to each other, next to a full proposal or a merge request. A duplicate report waits while any
- * field is locked (PendingProposalLocks::locksAnyField()).
+ * The proposals waiting for a moderator on a puzzle (docs/features/puzzle-approvals.md "Several proposals at once"). Any
+ * number of a player's suggestions may wait, also for one field: the form shows what waits (locks()) and what waits
+ * already is not filed twice. The internal API still waits for each field a pending change request changes
+ * (PendingProposalLocks::heldForAutomationAmong()).
  */
 readonly final class GetPendingPuzzleProposals
 {
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
+        private HiddenPlayers $hiddenPlayers,
+        private PrivateProfileAccess $privateProfileAccess,
     ) {
     }
 
@@ -61,29 +66,40 @@ SQL;
     }
 
     /**
-     * What a new proposal may not change now: every field a pending change request changes (PuzzleProposalChanges -
-     * its proposed value differs from its original; names never lock), every field while a merge request about the
-     * puzzle is pending.
+     * What waits for the puzzle when somebody suggests a change: every field each pending change request changes
+     * (PuzzleProposalChanges - its proposed value differs from its original), and the puzzles a pending merge request says
+     * are the same one.
      */
     public function locks(string $puzzleId): PendingProposalLocks
     {
         // A merge request involving a secret competition puzzle is in no queue until the reveal - it must not block
-        // proposals on a public puzzle meanwhile (forever, with a manual reveal)
+        // proposals on a public puzzle meanwhile (forever, with a manual reveal), nor name the secret one
         $noSecretPuzzle = GetPuzzleMergeRequests::sqlNoSecretPuzzle();
+        // A row per reported puzzle - without a name for this puzzle itself and one that is gone, the request waits anyway
         $mergeQuery = <<<SQL
-SELECT EXISTS (
-    SELECT 1 FROM puzzle_merge_request pmr
-    WHERE pmr.status = 'pending'
-      AND (pmr.source_puzzle_id = :puzzleId OR pmr.reported_duplicate_puzzle_ids::jsonb @> :puzzleIdJson::jsonb)
-      AND {$noSecretPuzzle}
-) as blocks
+SELECT other_p.id, other_p.name
+FROM puzzle_merge_request pmr
+CROSS JOIN LATERAL jsonb_array_elements_text(pmr.reported_duplicate_puzzle_ids::jsonb) WITH ORDINALITY AS reported(puzzle_id, position)
+LEFT JOIN puzzle other_p ON other_p.id = CAST(reported.puzzle_id AS uuid) AND other_p.id <> :puzzleId
+WHERE pmr.status = 'pending'
+  AND (pmr.source_puzzle_id = :puzzleId OR pmr.reported_duplicate_puzzle_ids::jsonb @> :puzzleIdJson::jsonb)
+  AND {$noSecretPuzzle}
+ORDER BY pmr.submitted_at, pmr.id, reported.position
 SQL;
 
-        $mergeRequestPending = $this->database->fetchOne($mergeQuery, [
+        /** @var list<array{id: null|string, name: null|string}> $mergeRows */
+        $mergeRows = $this->database->fetchAllAssociative($mergeQuery, [
             'puzzleId' => $puzzleId,
             'puzzleIdJson' => json_encode([$puzzleId]),
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),
-        ]) === true;
+        ]);
+        $reportedSameAs = [];
+
+        foreach ($mergeRows as $row) {
+            if ($row['id'] !== null && $row['name'] !== null) {
+                $reportedSameAs[$row['id']] ??= new ReportedSamePuzzle($row['id'], $row['name']);
+            }
+        }
 
         $query = <<<SQL
 SELECT
@@ -103,22 +119,27 @@ SELECT
     pcr.proposed_ean_absent,
     pcr.original_ean_absent,
     pcr.proposed_artists,
-    pcr.original_artists
+    pcr.original_artists,
+    pcr.proposed_alternative_names,
+    pcr.original_alternative_names,
+    pcr.proposed_name_language,
+    pcr.original_name_language,
+    pcr.reporter_id,
+    pcr.source
 FROM puzzle_change_request pcr
 LEFT JOIN manufacturer proposed_manufacturer ON proposed_manufacturer.id = pcr.proposed_manufacturer_id
 WHERE pcr.puzzle_id = :puzzleId AND pcr.status = 'pending'
 ORDER BY pcr.submitted_at, pcr.id
 SQL;
 
-        /** @var list<array{id: string, proposed_name: null|string, original_name: string, proposed_manufacturer_id: null|string, original_manufacturer_id: null|string, proposed_manufacturer_name: null|string, proposed_pieces_count: null|int, original_pieces_count: int, proposed_ean: null|string, original_ean: null|string, proposed_identification_number: null|string, original_identification_number: null|string, proposed_image: null|string, proposed_ean_absent: null|bool, original_ean_absent: bool, proposed_artists: null|string, original_artists: null|string}> $rows */
+        /** @var list<array{id: string, proposed_name: null|string, original_name: string, proposed_manufacturer_id: null|string, original_manufacturer_id: null|string, proposed_manufacturer_name: null|string, proposed_pieces_count: null|int, original_pieces_count: int, proposed_ean: null|string, original_ean: null|string, proposed_identification_number: null|string, original_identification_number: null|string, proposed_image: null|string, proposed_ean_absent: null|bool, original_ean_absent: bool, proposed_artists: null|string, original_artists: null|string, proposed_alternative_names: null|string, original_alternative_names: null|string, proposed_name_language: null|string, original_name_language: null|string, reporter_id: string, source: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative($query, ['puzzleId' => $puzzleId]);
 
         $waiting = [];
 
         foreach ($rows as $row) {
-            // The names never lock - they are left out
             $changes = new PuzzleProposalChanges(
-                proposedName: null,
+                proposedName: $row['proposed_name'],
                 originalName: $row['original_name'],
                 proposedManufacturerId: $row['proposed_manufacturer_id'],
                 originalManufacturerId: $row['original_manufacturer_id'],
@@ -129,40 +150,68 @@ SQL;
                 proposedIdentificationNumber: $row['proposed_identification_number'],
                 originalIdentificationNumber: $row['original_identification_number'],
                 proposedImage: $row['proposed_image'],
-                proposedAlternativeNames: null,
-                originalAlternativeNames: null,
-                proposedNameLanguage: null,
-                originalNameLanguage: null,
+                proposedAlternativeNames: $row['proposed_alternative_names'] !== null ? PuzzleNames::fromJson($row['proposed_alternative_names']) : null,
+                originalAlternativeNames: $row['original_alternative_names'] !== null ? PuzzleNames::fromJson($row['original_alternative_names']) : null,
+                proposedNameLanguage: $row['proposed_name_language'],
+                originalNameLanguage: $row['original_name_language'],
                 proposedEanAbsent: $row['proposed_ean_absent'],
                 originalEanAbsent: $row['original_ean_absent'],
                 proposedArtists: ChangeRequestArtists::fromJson($row['proposed_artists']),
                 originalArtists: ChangeRequestArtists::fromJson($row['original_artists']),
             );
 
-            foreach ($changes->lockedFields() as $field) {
-                $waiting[$field->value] ??= new PendingFieldProposal(
-                    changeRequestId: $row['id'],
-                    proposedValue: match ($field) {
-                        PuzzleProposalField::Manufacturer => $row['proposed_manufacturer_name'],
-                        PuzzleProposalField::PiecesCount => $row['proposed_pieces_count'] !== null ? (string) $row['proposed_pieces_count'] : null,
-                        PuzzleProposalField::Ean => $row['proposed_ean'],
-                        PuzzleProposalField::IdentificationNumber => $row['proposed_identification_number'],
-                        PuzzleProposalField::Image => $row['proposed_image'],
-                        // The names as proposed ('' = every artist removed)
-                        PuzzleProposalField::Artists => implode(', ', ChangeRequestArtists::fromJson($row['proposed_artists'])?->names() ?? []),
-                        default => null,
-                    },
-                );
+            // A row of the release before the column was a player's
+            $playerId = $row['source'] === null || $row['source'] === PuzzleChangeRequestSource::Player->value ? $row['reporter_id'] : null;
+
+            foreach ($changes->changedFields() as $field) {
+                $waiting[] = new PendingFieldProposal($row['id'], $playerId, ProposedFieldValue::of($field, $changes, $row['proposed_manufacturer_name']));
             }
         }
 
-        return new PendingProposalLocks($mergeRequestPending, $waiting);
+        return new PendingProposalLocks($mergeRows !== [], $waiting, array_values($reportedSameAs));
     }
 
     /**
+     * What waits for a moderator, for a player: who suggested it follows their profile's setting. A player private to
+     * the viewer is masked (reporterIsMasked), one the viewer may not be shown is not mentioned at all - the suggestion
+     * itself stays on the list, its field waits for everybody. The viewer's own suggestion always names them.
+     *
      * @return array<PendingPuzzleProposal>
      */
-    public function forPuzzle(string $puzzleId): array
+    public function forPuzzle(string $puzzleId, null|string $viewerId): array
+    {
+        $isMasked = "COALESCE({$this->privateProfileAccess->sqlIsPrivate('reporter')} AND reporter.id IS DISTINCT FROM :viewerId::uuid, false)";
+        $isShown = "(true{$this->hiddenPlayers->sqlExclude('reporter.id')})";
+
+        return $this->pendingOf($puzzleId, <<<SQL
+CASE WHEN {$isShown} AND NOT {$isMasked} THEN reporter.name END as reporter_name,
+    CASE WHEN {$isShown} AND NOT {$isMasked} THEN reporter.code END as reporter_code,
+    {$isShown} AND {$isMasked} as reporter_is_masked
+SQL, ['viewerId' => $viewerId]);
+    }
+
+    /**
+     * The same list for who decides about it - everybody by name, whatever their setting. Only behind
+     * PuzzleModerationVoter::PUZZLE_MODERATION_ACCESS.
+     *
+     * @return array<PendingPuzzleProposal>
+     */
+    public function forModerators(string $puzzleId): array
+    {
+        return $this->pendingOf($puzzleId, <<<SQL
+reporter.name as reporter_name,
+    reporter.code as reporter_code,
+    false as reporter_is_masked
+SQL, []);
+    }
+
+    /**
+     * @param string $reporterColumns reporter_name, reporter_code and reporter_is_masked of the `reporter` alias
+     * @param array<string, null|string> $reporterParameters
+     *
+     * @return array<PendingPuzzleProposal>
+     */
+    private function pendingOf(string $puzzleId, string $reporterColumns, array $reporterParameters): array
     {
         // A merge request with a secret competition puzzle in it is nobody's to see before the reveal
         $noSecretPuzzle = GetPuzzleMergeRequests::sqlNoSecretPuzzle();
@@ -171,8 +220,7 @@ SELECT
     pcr.id,
     'change_request' as type,
     pcr.submitted_at,
-    reporter.name as reporter_name,
-    reporter.code as reporter_code,
+    {$reporterColumns},
     CONCAT_WS(', ',
         CASE WHEN pcr.proposed_name IS NOT NULL AND pcr.proposed_name IS DISTINCT FROM pcr.original_name THEN 'Name' END,
         CASE WHEN pcr.proposed_alternative_names IS NOT NULL AND pcr.proposed_name_language IS DISTINCT FROM pcr.original_name_language THEN 'Name language' END,
@@ -196,8 +244,7 @@ SELECT
     pmr.id,
     'merge_request' as type,
     pmr.submitted_at,
-    reporter.name as reporter_name,
-    reporter.code as reporter_code,
+    {$reporterColumns},
     'Merge ' || jsonb_array_length(pmr.reported_duplicate_puzzle_ids::jsonb)::text || ' puzzles' as summary,
     pmr.reported_duplicate_puzzle_ids
 FROM puzzle_merge_request pmr
@@ -213,6 +260,7 @@ SQL;
             'puzzleId' => $puzzleId,
             'puzzleIdJson' => json_encode([$puzzleId]),
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+            ...$reporterParameters,
         ]);
 
         // Collect all puzzle IDs from merge requests to fetch in one query

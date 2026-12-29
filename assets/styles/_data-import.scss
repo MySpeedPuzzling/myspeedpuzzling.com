@@ -71,8 +71,10 @@ html:has(.import-saved-notice) {
     @include list-edge-to-edge('> .list-group-item');
 
     @media (max-width: 575.98px) {
+        --#{$prefix}list-group-bg: #{$row-ground-on-a-phone};
         border-block: 1px solid $border-color;
         border-radius: 0;
+        background: $row-ground-on-a-phone;
         box-shadow: none;
     }
 }

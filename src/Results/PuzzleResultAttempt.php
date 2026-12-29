@@ -80,6 +80,9 @@ readonly final class PuzzleResultAttempt
         // How far behind the best attempt this time is. Null on the best one, on a time that waits for verification and
         // where $deltaToPrevious says the same number
         public null|int $behindBest = null,
+        // The official result of its round, solved offline: recorded with a camera before the round and checked by a host
+        // (docs/features/online-competitions/venue-parts.md §7)
+        public bool $solvedOffline = false,
     ) {
     }
 
@@ -149,6 +152,7 @@ readonly final class PuzzleResultAttempt
             extraPhotos: $this->extraPhotos,
             keptGoingSeconds: $this->keptGoingSeconds,
             behindBest: $behindBest,
+            solvedOffline: $this->solvedOffline,
         );
     }
 }

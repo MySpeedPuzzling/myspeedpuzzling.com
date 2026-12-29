@@ -21,7 +21,7 @@ use SpeedPuzzling\Web\Services\Api\ManagedCompetitionAccess;
                 summary: 'Reveal one secret round puzzle now',
                 description: 'The website\'s "Reveal now" on the round puzzles page - the same action, for the competition\'s organisers only. '
                     . 'Send confirm: true (the website asks "Reveal this puzzle now? Everyone will see it right away."). When another round keeps '
-                    . 'the puzzle hidden everywhere else for longer (held_by_another_round on the puzzle), this reveals it on this round only and '
+                    . 'the puzzle secret for longer (held_by_another_round on the puzzle), nobody sees it until that round reveals it, and this '
                     . 'needs confirm_held_by_another_round: true as well. Without them: 409 and nothing is revealed. A puzzle already revealed '
                     . 'is answered 200 with outcome already_revealed and nothing changes.',
                 responses: [

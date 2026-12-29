@@ -160,6 +160,7 @@ final class ArtistClaimPagesTest extends WebTestCase
 
         $crawler = $browser->request('GET', self::CLARA_EDIT);
         self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-controller="leave-question"]:not([data-leave-question-refused-value]) form[name="artist_profile_form"]'));
 
         // A link that is no web address: 422, nothing saved
         $browser->submit($crawler->filter('[data-artist-edit-submit]')->form(), [

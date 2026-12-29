@@ -23,8 +23,8 @@ final class CompetitionFormDataTest extends KernelTestCase
     public function testYearLongPlaceholderDatesAreRejected(): void
     {
         $data = new CompetitionFormData(
-            name: 'Bucharest Jigsaw Puzzle Championship',
-            location: 'Bucharest',
+            name: 'Maple Harbour Puzzle Season',
+            location: 'Maple Harbour',
             dateFrom: new DateTimeImmutable('2026-01-01'),
             dateTo: new DateTimeImmutable('2026-12-31'),
             isOnline: false,
@@ -77,6 +77,23 @@ final class CompetitionFormDataTest extends KernelTestCase
         self::assertCount(0, $violations);
     }
 
+    /**
+     * A season made by its rounds (a monthly league, February to November) is as long as they are - the limit counts the
+     * days beyond them
+     */
+    public function testASeasonItsRoundsMakeIsAccepted(): void
+    {
+        self::assertNotContains('dateTo', self::violationPaths($this->validator->validate(self::season('2027-11-20', roundsSpanDays: 273))));
+        // Without a round it is only a promise, as every other event
+        self::assertContains('dateTo', self::violationPaths($this->validator->validate(self::season('2027-11-20', roundsSpanDays: 0))));
+    }
+
+    public function testAWrongYearIsRejectedInASeasonToo(): void
+    {
+        self::assertContains('dateTo', self::violationPaths($this->validator->validate(self::season('2028-11-20', roundsSpanDays: 273))));
+        self::assertContains('dateTo', self::violationPaths($this->validator->validate(self::season('2028-02-20', roundsSpanDays: 0))));
+    }
+
     public function testEndDateBeforeStartDateIsRejected(): void
     {
         $data = new CompetitionFormData(
@@ -119,6 +136,18 @@ final class CompetitionFormDataTest extends KernelTestCase
         );
 
         self::assertContains('location', self::violationPaths($this->validator->validate($data)));
+    }
+
+    private static function season(string $lastDay, int $roundsSpanDays): CompetitionFormData
+    {
+        return new CompetitionFormData(
+            name: 'Harbour Puzzle Season',
+            location: 'Harbour Hall',
+            dateFrom: new DateTimeImmutable('2027-02-20'),
+            dateTo: new DateTimeImmutable($lastDay),
+            isOnline: false,
+            roundsSpanDays: $roundsSpanDays,
+        );
     }
 
     /**

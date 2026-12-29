@@ -3,13 +3,13 @@
 {#
     An online event's "Online timing" (docs/features/online-competitions/README.md §5.4, docs/features/organizer-pages.md
     "The online pages", route online_links): its rounds with the one thing to do in each (_timing_round.html.twig), then
-    the event's join link (on or off; it is changed in a round's settings), everybody's personal link
-    (_personal_link.html.twig), the CSV and the printable QR sheet. No QR is drawn here, the page
+    the event's join link (the Overview's card, _join_link.html.twig), everybody's personal link
+    (_personal_link.html.twig), the CSV and the printable QR sheet. No personal link's QR is drawn here, the page
     stays light for hundreds of people. The links are secrets (the page is never cached).
     Variables: competition, event_is_online (EventIsOnline), uses_camera (a round films the puzzle - the intro names the
     camera only then), rounds (list<OnlineTimingRound>), uses_online_timing, links (list of {row: OnlineLinkRow, url}),
     waitlisted_count, missing_count, csrf_token_id,
-    join_link_round (the id of an online round, null = none), joined_count,
+    join_link (OnlineJoinLink), join_link_round (the online round its settings open with) - null without online timing,
     advance_rounds (who may solve a round in advance, venue-parts.md §7),
     venue (the organisation's OnlineVenue, null - its row links the check-ins),
     stage_switches (StageSwitches - the "Stage and spectators" card, null without online timing)
@@ -88,21 +88,17 @@
     {% endif %}
 
     {% if uses_online_timing %}
-        <div class="mng-section mng-card mng-card--list" data-online-join-link-row>
-            <div class="mng-row">
-                <div class="mng-row-main mng-setting">
-                    <div class="mng-setting-name">{{ 'online_rounds.join_link.title'|trans }}</div>
-                    <div class="mng-setting-value">
-                        {{- ('online_rounds.join_link.' ~ (competition.onlineJoinToken ? 'is_on' : 'is_off'))|trans -}}
-                        {%- if competition.onlineJoinToken %}<span class="mng-row-sub">{{ 'online_rounds.join_link.joined'|trans({'%count%': joined_count}) }}</span>{% endif -%}
-                        {%- if join_link_door_note %}<span class="mng-row-sub" data-join-link-door="{{ join_link_door_note }}">{{ ('online_rounds.join_link.' ~ join_link_door_note)|trans }}</span>{% endif -%}
-                    </div>
-                </div>
-                <a href="{{ path('online_round_settings', {roundId: join_link_round, _fragment: 'online-join-link'}|merge(back)) }}" class="mng-quiet">{{ 'organizer.edit'|trans }}<span class="visually-hidden">: {{ 'online_rounds.join_link.title'|trans }}</span></a>
-            </div>
+        <div class="mng-section">
+            {{ include('online_rounds/_join_link.html.twig', {
+                competition: {id: competition_id, name: competition.name},
+                link: join_link,
+                settings_url: path('online_round_settings', {roundId: join_link_round, _fragment: 'online-join-link'}|merge(back)),
+                return_url: back.return,
+                csrf: csrf_token('submit'),
+            }, with_context: false) }}
         </div>
 
-        {{ include('online_rounds/_stage_card.html.twig', {competition_id: competition_id, switches: stage_switches, csrf: csrf_token('submit')}, with_context: false) }}
+        {{ include('online_rounds/_stage_card.html.twig', {competition_id: competition_id, switches: stage_switches, lounge_opens: competition.loungeOpens, csrf: csrf_token('submit')}, with_context: false) }}
 
         <section class="mng-section" data-online-links aria-labelledby="online-links-title"{% if links|length > 8 %} data-controller="organizer-filter"{% endif %}>
             {% embed 'organizer/_section_head.html.twig' with {title: 'online_rounds.links.list_title'|trans, id: 'online-links-title'} %}

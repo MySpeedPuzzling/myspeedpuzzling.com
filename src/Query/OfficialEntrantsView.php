@@ -48,7 +48,7 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  * At most two statements for any number of rounds - one for the solo rounds, one for the pair/team rounds (bringing
  * their members along as JSON); a single round runs one.
  *
- * @phpstan-type Row array{round_id: string, ref: RoundEntryRef, division_id: null|string, round_divisions: null|string, result: RoundEntryResult, missing_pieces: null|int, line_up: null|RoundEntryLineUp, puzzles: null|RoundEntryPuzzles, qualified: bool, team_name: null|string, entrants: list<PublishedRoundEntrant>, participant_ids: list<string>, round_puzzles_count: int, viewer_has_entry: bool, viewer_name: null|string, viewer_country: null|string}
+ * @phpstan-type Row array{round_id: string, ref: RoundEntryRef, division_id: null|string, round_divisions: null|string, result: RoundEntryResult, missing_pieces: null|int, line_up: null|RoundEntryLineUp, puzzles: null|RoundEntryPuzzles, solved_offline: bool, qualified: bool, team_name: null|string, entrants: list<PublishedRoundEntrant>, participant_ids: list<string>, round_puzzles_count: int, viewer_has_entry: bool, viewer_name: null|string, viewer_country: null|string}
  */
 readonly final class OfficialEntrantsView
 {
@@ -179,6 +179,7 @@ readonly final class OfficialEntrantsView
                 division: $divisionOf[$index],
                 divisionRank: $divisionRanks[$index] ?? null,
                 lineUp: $row['line_up'],
+                solvedOffline: $row['solved_offline'],
             );
         }
 
@@ -220,6 +221,7 @@ SELECT
     cpr.result_pieces_placed,
     cpr.result_missing_pieces,
     cpr.result_in_extra_time,
+    cpr.result_solved_offline_at IS NOT NULL AS solved_offline,
     cpr.result_puzzles,
     cpr.qualified_at IS NOT NULL AS qualified,
     cpr.division_id,
@@ -252,7 +254,7 @@ SQL,
         $entries = [];
 
         foreach ($rows as $row) {
-            /** @var array{round_id: string, id: string, result_seconds: null|int, result_pieces_placed: null|int, result_missing_pieces: null|int, result_in_extra_time: bool, result_puzzles: null|string, qualified: bool, division_id: null|string, round_divisions: null|string, participant_id: string, participant_name: string, participant_country: null|string, competition_id: string, names_shown: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool, round_puzzles_count: int|string, viewer_has_entry: bool, viewer_name: null|string, viewer_country: null|string} $row */
+            /** @var array{round_id: string, id: string, result_seconds: null|int, result_pieces_placed: null|int, result_missing_pieces: null|int, result_in_extra_time: bool, solved_offline: bool, result_puzzles: null|string, qualified: bool, division_id: null|string, round_divisions: null|string, participant_id: string, participant_name: string, participant_country: null|string, competition_id: string, names_shown: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool, round_puzzles_count: int|string, viewer_has_entry: bool, viewer_name: null|string, viewer_country: null|string} $row */
             $names = $this->getPublicParticipantNames->forEvent($row['competition_id'], $row['names_shown']);
             $entries[] = [
                 'round_id' => strtolower($row['round_id']),
@@ -263,6 +265,7 @@ SQL,
                 'missing_pieces' => $row['result_seconds'] !== null ? $row['result_missing_pieces'] : null,
                 'line_up' => null,
                 'puzzles' => RoundEntryPuzzles::fromStored($row['result_puzzles']),
+                'solved_offline' => $row['solved_offline'],
                 'qualified' => $row['qualified'],
                 'team_name' => null,
                 'participant_ids' => [strtolower($row['participant_id'])],
@@ -301,6 +304,7 @@ SELECT
     ct.result_pieces_placed,
     ct.result_missing_pieces,
     ct.result_in_extra_time,
+    ct.result_solved_offline_at IS NOT NULL AS solved_offline,
     ct.result_line_up,
     ct.result_puzzles,
     ct.qualified_at IS NOT NULL AS qualified,
@@ -338,7 +342,7 @@ SQL,
         $entries = [];
 
         foreach ($rows as $row) {
-            /** @var array{round_id: string, id: string, name: null|string, competition_id: string, names_shown: null|string, result_seconds: null|int, result_pieces_placed: null|int, result_missing_pieces: null|int, result_in_extra_time: bool, result_line_up: null|string, result_puzzles: null|string, qualified: bool, division_id: null|string, round_divisions: null|string, round_puzzles_count: int|string, members: null|string, viewer_has_entry: bool, viewer_name: null|string, viewer_country: null|string} $row */
+            /** @var array{round_id: string, id: string, name: null|string, competition_id: string, names_shown: null|string, result_seconds: null|int, result_pieces_placed: null|int, result_missing_pieces: null|int, result_in_extra_time: bool, solved_offline: bool, result_line_up: null|string, result_puzzles: null|string, qualified: bool, division_id: null|string, round_divisions: null|string, round_puzzles_count: int|string, members: null|string, viewer_has_entry: bool, viewer_name: null|string, viewer_country: null|string} $row */
             /** @var list<array{participant_id: string, name: string, country: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool}> $members */
             $members = $row['members'] !== null ? json_decode($row['members'], true, flags: JSON_THROW_ON_ERROR) : [];
             $names = $this->getPublicParticipantNames->forEvent($row['competition_id'], $row['names_shown']);
@@ -352,6 +356,7 @@ SQL,
                 'missing_pieces' => $row['result_seconds'] !== null ? $row['result_missing_pieces'] : null,
                 'line_up' => $row['result_line_up'] !== null ? RoundEntryLineUp::tryFrom($row['result_line_up']) : null,
                 'puzzles' => RoundEntryPuzzles::fromStored($row['result_puzzles']),
+                'solved_offline' => $row['solved_offline'],
                 'qualified' => $row['qualified'],
                 'team_name' => $names->teamName($row['name']),
                 'participant_ids' => array_map(static fn (array $member): string => strtolower($member['participant_id']), $members),

@@ -13,6 +13,9 @@ use SpeedPuzzling\Web\Query\GetStoredFileReferences;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
+ * Asks only what a row shows now, on purpose never what the history names (neededByHistoryAmong()): a moderator's edit or
+ * a merge written down before the puzzle became secret must not keep its picture reachable under the guessable name.
+ *
  * A storage problem never fails this handler: the rename is committed already, a stray object is only logged.
  */
 #[AsMessageHandler]
@@ -39,8 +42,9 @@ readonly final class DeleteObsoletePuzzleImageHandler
                 return;
             }
 
-            // Still referenced elsewhere (a change request's snapshot of the puzzle, another puzzle): the guessable name
-            // stays reachable - a person points that reference at the new name, then deletes the object (docs/TODO.md)
+            // Still referenced elsewhere: another puzzle has the same file (its change requests followed to the new name -
+            // SecretPuzzleHides). The guessable name stays reachable - a person gives that puzzle a file of its own, then
+            // deletes the object
             $this->logger->warning('Old guessable picture of a secret puzzle kept - still referenced elsewhere', [
                 'puzzle_id' => $message->puzzleId,
                 'path' => $message->path,

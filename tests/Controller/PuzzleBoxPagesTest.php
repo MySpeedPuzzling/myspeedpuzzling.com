@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\GrantModeratorRole;
 use SpeedPuzzling\Web\Message\SubmitPuzzleMergeRequest;
 use SpeedPuzzling\Web\Message\SuggestPuzzleBox;
@@ -18,6 +19,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\PuzzleBoxSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\PuzzleBoxSuggestionSource;
 use SpeedPuzzling\Web\Value\PuzzleBoxSuggestionStatus;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -226,6 +228,8 @@ final class PuzzleBoxPagesTest extends WebTestCase
     public function testAMergeRequestBecomesABox(): void
     {
         $this->database->executeStatement('DELETE FROM puzzle_change_request');
+        // The fixtures report the same two puzzles - a second report of them would not be filed
+        $this->database->executeStatement("DELETE FROM puzzle_merge_request WHERE status = 'pending'");
         TestingLogin::asPlayer($this->browser, self::MODERATOR);
         $id = '018d0002-0000-7000-8000-0000000000b0';
         $this->messageBus->dispatch(new SubmitPuzzleMergeRequest($id, self::A, PlayerFixture::PLAYER_REGULAR, [self::B]));
@@ -291,6 +295,176 @@ final class PuzzleBoxPagesTest extends WebTestCase
         $page = $this->browser->followRedirect();
         self::assertSame($boxId, $page->filter('input[name="box"]')->attr('value'));
         self::assertCount(1, $page->filter('[data-role="joins-box"]'));
+    }
+
+    /**
+     * Somebody (or the nightly job) said it already: the tab says so, and only what is missing can be ticked
+     */
+    public function testWhatWaitsForAModeratorIsSaidAndNotAskedAgain(): void
+    {
+        $url = '/en/puzzle/' . self::A . '/same-box';
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_PRIVATE);
+        self::assertCount(0, $this->browser->request('GET', $url, server: self::FRAME)->filter('[data-testid="same-box-waiting"], .label-pill'), 'nothing waits');
+
+        $card = $this->suggest(self::A, self::C);
+        $tab = $this->browser->request('GET', $url, ['puzzles' => [self::C]], server: self::FRAME);
+        self::assertStringContainsString('Already suggested. A moderator will check it.', $tab->filter('[data-testid="same-box-waiting"]')->text());
+        self::assertStringNotContainsString('These have the same barcode', $tab->text());
+        self::assertSame([self::C, self::B], $tab->filter('[data-puzzle-id]')->extract(['data-puzzle-id']), 'what waits stands first');
+        self::assertSame('Suggested', $tab->filter('[data-puzzle-id="' . self::C . '"] .label-pill')->text());
+        self::assertSame([self::B], $tab->filter('input[name="puzzles[]"]')->extract(['value']), 'C has nothing to tick, also when the link brings it');
+        self::assertSame([], $this->ticks($tab, true));
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $tab->text(), 'never who said it');
+
+        // What waits does not count as picked, and what is new joins the same card
+        $refused = $this->browser->request('POST', $url, ['_token' => 'csrf-token'], server: self::FRAME);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('at least one other puzzle', $refused->filter('[role="alert"]')->text());
+        self::assertCount(1, $refused->filter('[data-testid="same-box-waiting"]'));
+        $this->browser->request('POST', $url, ['_token' => 'csrf-token', 'puzzles' => [self::B]], server: self::ORIGIN);
+        self::assertResponseRedirects('/en/puzzle/' . self::A);
+        [$joined] = $this->cards()->pending();
+        self::assertSame($card, $joined->id);
+        self::assertEqualsCanonicalizing([self::A, self::B, self::C], $joined->puzzleIds);
+
+        // Said from every puzzle of the card, also one another was merged into meanwhile
+        $this->database->executeStatement('UPDATE puzzle_box_suggestion SET puzzle_ids = CAST(:ids AS jsonb)', ['ids' => json_encode([$merged = Uuid::uuid7()->toString(), self::B], JSON_THROW_ON_ERROR)]);
+        $this->database->executeStatement('INSERT INTO puzzle_redirect (id, old_puzzle_id, survivor_puzzle_id, created_at) VALUES (:id, :old, :survivor, ' . TestClock::SQL_NOW . ')', ['id' => Uuid::uuid7()->toString(), 'old' => $merged, 'survivor' => self::A]);
+        self::assertSame([self::B], $this->browser->request('GET', $url, server: self::FRAME)->filter('[data-puzzle-id]:has(.label-pill)')->extract(['data-puzzle-id']));
+
+        // Answered, everything is as it was
+        $this->database->executeStatement('UPDATE puzzle_box_suggestion SET status = :answer', ['answer' => PuzzleBoxSuggestionStatus::SeparateBoxes->value]);
+        self::assertCount(0, $this->browser->request('GET', $url, server: self::FRAME)->filter('[data-testid="same-box-waiting"], .label-pill'));
+    }
+
+    /**
+     * "It's the same in my box": a voice for the card as it stands, counted once per person
+     */
+    public function testAPlayerAgreesWithWhatWaits(): void
+    {
+        $url = '/en/puzzle/' . self::A . '/same-box';
+        $this->suggest(self::A, self::C);
+        $this->database->executeStatement('UPDATE puzzle_box_suggestion_voice SET source = :nightly, player_id = NULL', ['nightly' => PuzzleBoxSuggestionSource::PuzzleNames->value]);
+        $open = fn (): Crawler => $this->browser->request('GET', $url, server: self::FRAME);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_PRIVATE);
+
+        $tab = $open();
+        self::assertSame('Already suggested. A moderator will check it.', $tab->filter('[data-testid="same-box-waiting"] .notice-title')->text());
+        $button = $tab->filter('button[data-same-box-target="submit"]');
+        self::assertSame(["It's the same in my box", 'Send'], [$button->text(), $button->attr('data-picked')]);
+        $form = $button->form();
+        self::assertSame([self::C], $form->getPhpValues()['shown'] ?? null);
+
+        foreach ([1, 2] as $time) {
+            $this->browser->submit($form);
+            self::assertResponseRedirects('/en/puzzle/' . self::A);
+            [$card] = $this->cards()->pending();
+            self::assertSame(1, $card->players, 'time ' . $time);
+            self::assertEqualsCanonicalizing([self::A, self::C], $card->puzzleIds, 'B was not ticked');
+        }
+
+        // Said: no button until something missing is ticked
+        $tab = $open();
+        self::assertSame('Already suggested, also by you. A moderator will check it.', $tab->filter('[data-testid="same-box-waiting"] .notice-title')->text());
+        $button = $tab->filter('button[data-same-box-target="submit"]');
+        self::assertNotNull($button->attr('hidden'));
+        self::assertSame(['Send', ''], [$button->attr('data-picked'), $button->attr('data-nothing-picked')]);
+
+        // Nobody else said it, and whoever made the card reads it at once
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        self::assertStringNotContainsString('also by you', $open()->text());
+        $this->database->executeStatement('DELETE FROM puzzle_box_suggestion');
+        $this->suggest(self::A, self::B);
+        self::assertStringContainsString('also by you', $open()->text());
+    }
+
+    public function testAModeratorComesToTheWaitingCardWithNothingToAdd(): void
+    {
+        $url = '/en/puzzle/' . self::A . '/same-box';
+        TestingLogin::asPlayer($this->browser, self::MODERATOR);
+        $this->browser->request('POST', $url, ['_token' => 'csrf-token'], server: self::ORIGIN);
+        self::assertResponseStatusCodeSame(422);
+
+        $card = $this->suggest(self::A, self::B);
+        $tab = $this->browser->request('GET', $url, server: self::FRAME);
+        self::assertSame([], $this->ticks($tab, false));
+        self::assertStringContainsString('Tap it and continue.', $tab->filter('[data-testid="same-box-waiting"]')->text());
+        self::assertSame('Continue to the box', $tab->filter('button[data-same-box-target="submit"]:not([hidden]):not([data-picked])')->text());
+        $this->browser->request('POST', $url, ['_token' => 'csrf-token'], server: self::ORIGIN);
+        self::assertStringContainsString('/admin/puzzle-boxes/' . $card, (string) $this->browser->getResponse()->headers->get('Location'));
+        self::assertSame(1, $this->database->fetchOne('SELECT count(*) FROM puzzle_box_suggestion_voice'), 'looking at the card says nothing about it');
+    }
+
+    /**
+     * A card with a secret puzzle waits unseen for the reveal; one whose picture is only hidden is left out of the rest
+     */
+    public function testAWaitingCardNamesNoPuzzleThatIsHidden(): void
+    {
+        $this->suggest(self::A, self::B, self::C);
+        $this->database->executeStatement("UPDATE puzzle SET name = 'Hidden from everybody' WHERE id = :id", ['id' => self::C]);
+        $url = '/en/puzzle/' . self::A . '/same-box';
+        $hide = function (string $column, bool $approved): void {
+            $this->database->executeStatement('UPDATE puzzle SET hide_until = NULL, hide_image_until = NULL, approved = :approved WHERE id = :id', ['approved' => $approved ? 'true' : 'false', 'id' => self::C]);
+            $this->database->executeStatement("UPDATE puzzle SET {$column} = " . TestClock::SQL_NOW . " + INTERVAL '2 days' WHERE id = :id", ['id' => self::C]);
+        };
+
+        foreach ([PlayerFixture::PLAYER_PRIVATE, self::MODERATOR] as $reader) {
+            TestingLogin::asPlayer($this->browser, $reader);
+
+            foreach (['hide_until', 'hide_image_until'] as $column) {
+                foreach ([true, false] as $approved) {
+                    $hide($column, $approved);
+                    $tab = $this->browser->request('GET', $url, server: self::FRAME);
+                    self::assertResponseIsSuccessful();
+                    $html = (string) $this->browser->getResponse()->getContent();
+                    self::assertStringNotContainsString('Hidden from everybody', $html);
+                    self::assertStringNotContainsString(self::C, $html);
+                    self::assertSame([self::B], $tab->filter('[data-puzzle-id]')->extract(['data-puzzle-id']));
+                    self::assertCount($approved ? 1 : 0, $tab->filter('[data-testid="same-box-waiting"]'), $column);
+                    self::assertSame($approved ? [self::B] : [], $tab->filter('input[name="shown[]"]')->extract(['value']));
+
+                    // Unmentioned also in what the button says and does
+                    if ($approved === false) {
+                        self::assertStringNotContainsString('same in my box', $html);
+                        $this->browser->request('POST', $url, ['_token' => 'csrf-token'], server: self::FRAME);
+                        self::assertResponseStatusCodeSame(422);
+                        self::assertStringNotContainsString('uggested', (string) $this->browser->getResponse()->getContent());
+                        self::assertSame(1, $this->database->fetchOne('SELECT count(*) FROM puzzle_box_suggestion_voice'));
+                    }
+                }
+            }
+        }
+
+        // The hidden one's own page does not say what it comes with
+        $hide('hide_image_until', true);
+        $tab = $this->browser->request('GET', '/en/puzzle/' . self::C . '/same-box', server: self::FRAME);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $tab->filter('[data-testid="same-box-waiting"], [data-puzzle-id]'));
+
+        // Nothing left to name: nothing is said either
+        $this->database->executeStatement('UPDATE puzzle_box_suggestion SET puzzle_ids = CAST(:ids AS jsonb)', ['ids' => json_encode([self::A, self::C], JSON_THROW_ON_ERROR)]);
+        self::assertCount(0, $this->browser->request('GET', $url, server: self::FRAME)->filter('[data-testid="same-box-waiting"]'));
+    }
+
+    public function testAModeratorEditsABoxFromItsPage(): void
+    {
+        $boxId = PuzzleBoxSeeding::box($this->messageBus, [self::A, self::B], 'Snow Days');
+        $url = '/en/box/' . $boxId;
+        $button = fn (): Crawler => $this->browser->request('GET', $url)->filter('[data-testid="edit-box"]');
+        self::assertCount(0, $button());
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        self::assertCount(0, $button());
+
+        TestingLogin::asPlayer($this->browser, self::MODERATOR);
+        $link = $button();
+        self::assertSame('Edit box', $link->text());
+        $editor = $this->browser->click($link->link());
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $editor->filter('a[href="' . $url . '"]'), 'the way back');
+
+        // Undone, the box has no page to go back to
+        $this->browser->submitForm('Undo the box');
+        self::assertResponseRedirects('/admin/puzzle-boxes');
     }
 
     public function testAModeratorGivesABoxItsNamesInOtherLanguages(): void

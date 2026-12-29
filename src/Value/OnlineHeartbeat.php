@@ -9,7 +9,7 @@ namespace SpeedPuzzling\Web\Value;
  * `{deviceId, roundId, visible, camera: {ok, w, h, fps}, detector: {ok, fps, mode}, clock: {offsetMs, rttMs},
  * outbox: {events, media}, startedAtMs}` - the detector with `state`, `inferenceMs` and `view` too from a page that runs the finish
  * detection (Phase 2), `startedAtMs` = the start the page holds (null = none) from a page that says so (the control room's
- * "have the start", start-precision.md), `connection` = as what its camera is in the video hall (OnlineVideoConnection) - not telemetry,
+ * "have the start", start-precision.md), `hosts` = whether the device hears the hosts (HOSTS_SOUND), `connection` = as what its camera is in the video hall (OnlineVideoConnection) - not telemetry,
  * it goes beside the device (OnlinePresence::seen()). The device id is required (a non-empty string of at most MAX_DEVICE_ID_LENGTH
  * characters); the rest is telemetry: what has the right type is kept, anything else (or unknown) is dropped - the
  * presence (OnlinePresence) stores only these few fields, never what a phone made up.
@@ -21,6 +21,8 @@ final readonly class OnlineHeartbeat
     // The finish detector on the page (assets/online/compete_detection.js DETECTOR_STATES / VIEWS)
     public const array DETECTOR_STATES = ['off', 'loading', 'ready', 'unsupported', 'error'];
     public const array DETECTOR_VIEWS = ['angled', 'topDown'];
+    // Whether the device hears the hosts (assets/online/hosts_voice.js sound()): `waiting` = for a tap
+    public const array HOSTS_SOUND = ['on', 'silenced', 'waiting'];
 
     /**
      * @param array<string, mixed> $telemetry
@@ -55,6 +57,10 @@ final readonly class OnlineHeartbeat
         $start = array_key_exists('startedAtMs', $body)
             ? ['startedAtMs' => is_int($body['startedAtMs']) && $body['startedAtMs'] > 0 ? $body['startedAtMs'] : null]
             : [];
+        // Only from a page that sends it: an older page does not say
+        $hosts = array_key_exists('hosts', $body)
+            ? ['hosts' => is_string($body['hosts']) && in_array($body['hosts'], self::HOSTS_SOUND, true) ? $body['hosts'] : null]
+            : [];
 
         return new self($deviceId, [
             'deviceId' => $deviceId,
@@ -76,6 +82,7 @@ final readonly class OnlineHeartbeat
                 'media' => self::count($outbox['media'] ?? null),
             ],
             ...$start,
+            ...$hosts,
         ], OnlineVideoConnection::read($body['connection'] ?? null), ($body['cameraOff'] ?? null) === true);
     }
 

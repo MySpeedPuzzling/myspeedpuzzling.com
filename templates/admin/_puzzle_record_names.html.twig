@@ -7,7 +7,8 @@
     alternativeNames: [{name, language}]})
     Optional variables: proposed (the review of a change request: the names the editor starts with - the puzzle's now
     with the proposal applied, same shape as current) and proposed_changes (what the player proposed, one line each:
-    {kind: main_title | main_title_language | added | changed | removed, before, after})
+    {kind: main_title | main_title_language | added | changed | removed, before, after}); others (list of OtherProposal: what
+    other waiting requests propose for the names)
 #}
 {% set proposed = proposed|default(null) %}
 {% set proposed_changes = proposed_changes|default([]) %}
@@ -51,6 +52,12 @@
                     </li>
                 {% endfor %}
             </ul>
+        </div>
+    {% endif %}
+
+    {% if others|default([]) is not empty %}
+        <div class="small mb-3 d-grid gap-2">
+            {% for other in others %}{{ include('admin/_other_proposal.html.twig', {other: other}, with_context = false) }}{% endfor %}
         </div>
     {% endif %}
 

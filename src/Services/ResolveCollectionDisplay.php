@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Query\GetCollectionDisplayMode;
 use SpeedPuzzling\Web\Query\GetPlayerPuzzleTimes;
 use SpeedPuzzling\Web\Results\CollectionDisplay;
 use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Value\CollectionDisplayMode;
 
 /**
  * Shared by the system and custom collection detail pages: reads the viewer's
@@ -26,14 +27,15 @@ readonly final class ResolveCollectionDisplay
 
     /**
      * @param array<string> $puzzleIds the puzzles listed on the page (duplicates are fine)
+     * @param null|CollectionDisplayMode $mode Already known - else the viewer's own choice is read
      */
-    public function forViewer(null|PlayerProfile $viewer, array $puzzleIds): CollectionDisplay
+    public function forViewer(null|PlayerProfile $viewer, array $puzzleIds, null|CollectionDisplayMode $mode = null): CollectionDisplay
     {
         if ($viewer === null) {
             return CollectionDisplay::off();
         }
 
-        $mode = $this->getCollectionDisplayMode->forPlayer($viewer->playerId);
+        $mode ??= $this->getCollectionDisplayMode->forPlayer($viewer->playerId);
 
         if ($mode->showsTimes() === false || $puzzleIds === []) {
             return new CollectionDisplay($mode);

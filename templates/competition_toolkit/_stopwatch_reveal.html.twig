@@ -1,8 +1,8 @@
 {#
     "Reveal the puzzles" on the round stopwatch's control page (docs/features/competitions-management/toolkit/
     A-round-formats.md §4.3) - only for a round with puzzles waiting for the stopwatch start (RoundPuzzleReveal::Stopwatch).
-    Variables: reveal (SecretRevealPreview::byStopwatchStart() - organisers see the names), start_phases, phase, round,
-    stopwatch_reveal_unboxed (optional: puzzle ids whose picture waits for the results - SecretRevealPreview::unboxedPuzzleIds()).
+    Variables: reveal (list of StopwatchRevealPuzzle: "Secret puzzle 1" until everybody knows its name - the page stands on a
+    screen in the hall), start_phases, phase, round.
     In person the box is UNTICKED on every load (round_stopwatch_reveal_controller.js unticks a restored form too): a
     test run reveals nothing, a forgotten tick leaves the puzzles hidden ("Reveal now" fixes it). With online timing
     (the section's `preticked` value: online timing and the page drawn before the start - its hash is of that state) the
@@ -12,10 +12,10 @@
     The round's stopwatch reveal delay (CompetitionRound::$stopwatchRevealDelayMinutes) > 0: the texts say the puzzles
     come out that many minutes after the start; 0 renders exactly what the page said before the delay existed.
 #}
-{% set names = reveal|map(item => item.name)|join(', ') %}
-{% set waits_for_countdown = reveal|filter(item => item.previousRevealsAt is not null) is not empty %}
+{% set names = reveal|map(item => item.name ?? (item.number is null ? 'competition_toolkit.secret_puzzles.title'|trans : 'competition_toolkit.secret_puzzles.title_numbered'|trans({'%number%': item.number})))|join(', ') %}
+{% set waits_for_countdown = reveal|filter(item => item.revealsAt is not null) is not empty %}
 {% set delay = round.stopwatchRevealDelayMinutes %}
-{% set pending_at = (reveal|filter(item => item.previousRevealsAt is not null)|first).previousRevealsAt|default(null) %}
+{% set pending_at = (reveal|filter(item => item.revealsAt is not null)|first).revealsAt|default(null) %}
 <div class="border rounded p-3 mb-3" data-stopwatch-reveal data-stopwatch-when="{{ start_phases|join(' ') }}" {{ phase not in start_phases ? 'hidden' }}>
     <div class="form-check mb-1">
         <input class="form-check-input" type="checkbox" id="round-stopwatch-reveal" data-round-stopwatch-reveal-target="checkbox" data-action="round-stopwatch-reveal#toggle">
@@ -23,7 +23,7 @@
     </div>
     <ul class="small mb-1 ps-4">
         {% for item in reveal %}
-            <li data-stopwatch-reveal-item>{{ item.name }} – <span class="text-muted">{{ ((item.id in stopwatch_reveal_unboxed|default([]) ? 'competition_toolkit.reveal_stopwatch.scope_unboxed.' : 'competition_toolkit.reveal_stopwatch.scope.') ~ item.scope)|trans }}</span></li>
+            <li data-stopwatch-reveal-item>{{ include('competition_toolkit/_secret_puzzle_title.html.twig', {puzzle: item}, with_context: false) }}{% if item.pieces is not null %} · {{ 'event_manage.puzzles.pieces'|trans({'%count%': item.pieces}) }}{% endif %}{% if item.scopeKey is not null %} – <span class="text-muted">{{ item.scopeKey|trans }}</span>{% endif %}</li>
         {% endfor %}
     </ul>
     <div class="form-text mt-0">{{ ('competition_toolkit.reveal_stopwatch.' ~ (delay > 0 ? 'delayed.' : '') ~ (online_timing|default(false) ? 'help_preticked' : 'help'))|trans({'%count%': reveal|length, '%minutes%': delay}) }}</div>

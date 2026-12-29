@@ -488,6 +488,17 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   `0`: the section, the card, the guest view and the rows disappear at once; routing stops; data stays
 - **Remove when:** a few weeks after on for everybody
 
+## The website's bar on a phone (`PHONE_BAR_WEB`)
+
+- **Feature:** the five places at the bottom of the website up to 575.98 px, the header that goes with them, the menu behind its ☰ and the page Me
+  (`docs/design-system/phone-bar.md`)
+- **Flag:** env var → parameter `phoneBarWeb` (`config/services.php`, **no `.env` line**) → `PhoneBar::isOn()`, Twig `phone_bar_is_on()`. Values
+  `nobody` | `admins` | `everybody` (`SideMenuAudience`); any other word = `nobody`
+- **Default: `admins`.** Everybody else keeps the header of before, byte for byte. The address of Me answers whoever asks, only the bar links it
+- **Never**, whatever the switch says: the apps, and the pages of `OnlineEventPages::staysLight()`
+- **Kill switch:** `nobody`; the next page has the header of before
+- **Remove when:** a few weeks after on for everybody, with the old header below 576 px
+
 ## The apps' menu under the page (`SIDE_MENU_IOS`, `SIDE_MENU_ANDROID`)
 
 - **Feature:** the ☰ on the left of a tab's first page that slides the page aside and shows the menu under it
@@ -495,10 +506,10 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **Flags:** one env var per phone → parameters `sideMenuIos` / `sideMenuAndroid` (`config/services.php`, **no `.env`
   line**) → `NativeSideMenu::isOffered()`, Twig `native_side_menu_is_on()`. Values `nobody` | `admins` | `everybody`
   (`SideMenuAudience`); any other word = `nobody`
-- **Default: `admins`** on both phones. Everybody else keeps the ☰ and the menu of before. An app without the name `side-menu` in
-  its user agent (1.3.1 and older) keeps them whatever the switch says, for an admin too. The menu's own addresses answer always, nothing links them
-- **Before `everybody`:** the shortcuts on Puzzles and Community (`docs/design-system/shortcuts.md`) are live: some pages of
-  today's menu are only there (`MOVED` in `NativeSideMenuTest`)
+- **Status: everybody** by default, on both phones, guests too. An app without the name `side-menu` in
+  its user agent (1.3.1 and older) keeps the ☰ and the menu of before whatever the switch says. The menu's own addresses answer always, nothing links them
+- **Goes with it:** the shortcuts on Puzzles and Community (`docs/design-system/shortcuts.md`): some pages of the menu of
+  before are only there (`MOVED` in `NativeSideMenuTest`)
 - **Kill switch:** `nobody`; the next page an app opens has today's ☰ again
 - **Remove when:** no supported version of the apps is older than the first one with the menu
 
@@ -786,12 +797,21 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 ## The dark look (`DARK_MODE`)
 
 - **Feature:** the dark look of the website and of the pages inside the apps, with the choice Automatic / Light / Dark (`docs/features/dark-mode.md`)
-- **Switch:** `PageAppearance::isOffered()` - `DARK_MODE` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`, every page asks it. On top of it the build must have the sheet `dark` and an app must carry the bridge component `appearance`
-- **Status: admins.** Their website follows the device from the first page on, with the message "Dark now follows your device." once and the page "Appearance" in Settings and at the foot; in the apps from 1.4.0
-- **For everybody else, and with `nobody`:** every page is the same as before to the byte, the page "Appearance" and `choose_appearance` answer 404, the apps are told nothing
-- **Kill switch:** `DARK_MODE=nobody` on the server; the next page is light. One admin alone: "Light" on the page "Appearance"
-- **With `everybody`** the privacy policy (section 14) names the cookie `msp_look` by itself, in 6 languages (`legal_text_parts`, passage `dark_look`): move `PrivacyPolicyController::UPDATED_ON` to that day in the same change
+- **Switch:** `PageAppearance::isOffered()` - `DARK_MODE` (`config/services.php`, default `everybody`): `nobody`, `admins` or `everybody`; any other word means `nobody`, every page asks it. On top of it the build must have the sheet `dark` and an app must carry the bridge component `appearance`
+- **Status: everybody**, guests too, since app 1.4.0 came out (Jan, 2026-12-28). The website follows the device from the first page on, with the message "Dark now follows your device." once and the page "Appearance" in Settings and at the foot; in the apps from 1.4.0. An older app gets the same page as before, to the byte
+- **Kill switch:** `DARK_MODE=nobody` on the server; the next page is light, the page "Appearance" and `choose_appearance` answer 404, the apps are told nothing. Only the offline page (`public/offline.html`) does not know the switch and keeps following the device. `admins` keeps it for us alone. One person alone: "Light" on the page "Appearance"
+- **With `everybody`** the privacy policy (section 14) names the cookie `msp_look` by itself, in 6 languages (`legal_text_parts`, passage `dark_look`); `PrivacyPolicyController::UPDATED_ON` is the day it went live
 - **Remove when:** it has been open for everybody for a few weeks; the check for the bridge component goes once `NATIVE_APP_MIN_VERSION_*` is at least 1.4.0
+
+## A big collection's page with a part of its rows (`COLLECTION_WINDOW`)
+
+- **Feature:** the page of a player's **own** collection with 300 puzzles or more comes with its first 50 rows; the list comes as data, the other rows when they are to be seen (`docs/design-system/long-lists.md` "A collection with a part of its rows in the page")
+- **Switch:** `CollectionWindow::rowsOf()` - `COLLECTION_WINDOW` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`. Only the owner's own page asks it: a guest, a visitor and an organization's collection have every row in the page whatever it says
+- **Why 300** (`CollectionWindow::FROM`): a row is about 44 elements and 5 KB, so 300 rows are some 13,000 elements and 1.5 MB, and a phone begins to feel it. Below that the page needs no second request, prints whole, and the browser's own search finds every row
+- **Status: admins** (29 December 2026). The two answers it asks (`collection_list_data`, `collection_list_rows` and the main collection's) are there for whoever may open the page, switch or not
+- **Kill switch:** `COLLECTION_WINDOW=nobody`; the next page has every row again
+- **Before `everybody`:** far rows leave the page again while somebody scrolls, the whole list can be printed, and the search finds the owner's comments and the names of the people a puzzle is lent to (`docs/TODO.md` "Long lists")
+- **Remove when:** it has been open for everybody for a few weeks
 
 ## The streak widget among the members' benefits (`STREAK_WIDGET_PUBLIC`)
 

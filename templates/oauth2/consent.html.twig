@@ -6,7 +6,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="robots" content="noindex, nofollow">
         {{ include('_dark_look.html.twig', {part: 'bars'}) }}{{ include('_dark_look.html.twig', {part: 'first_paint'}) }}{{ encore_entry_link_tags('app') }}{{ include('_dark_look.html.twig', {part: 'sheet'}) }}
-        {{ encore_entry_script_tags('app') }}
+        {{ encore_entry_script_tags('app', attributes = {'data-turbo-eval': 'false'}) }}
     </head>
     <body class="d-flex align-items-center min-vh-100">
         <div class="container py-5">
@@ -55,7 +55,7 @@
                             </div>
 
                             <form method="post">
-                                <div class="d-grid gap-2">
+                                <div class="d-grid gap-2 lone-button mx-auto">
                                     <button type="submit" name="consent" value="approve" class="btn btn-primary btn-lg">
                                         Authorize
                                     </button>

@@ -41,6 +41,17 @@ final class LeagueWizardScoringFormType extends AbstractType
             'choices' => $this->choices(LeagueRules::SCORING, LeagueRules::DEFAULT_SCORING),
         ]);
 
+        /** @var list<string> $divisionPoints */
+        $divisionPoints = $options['division_points'];
+
+        if ($divisionPoints !== []) {
+            $builder->add('divisionPoints', ChoiceType::class, [
+                'label' => 'league_wizard.scoring.division_points.label',
+                'expanded' => true,
+                'choices' => array_combine(array_map(static fn (string $answer): string => 'league_wizard.scoring.division_points.' . $answer, $divisionPoints), $divisionPoints),
+            ]);
+        }
+
         $builder->add('bestOf', IntegerType::class, [
             'label' => 'league_wizard.scoring.best_of',
             'label_translation_parameters' => ['%weeks%' => $weeks],
@@ -76,8 +87,11 @@ final class LeagueWizardScoringFormType extends AbstractType
         $resolver->setDefaults([
             'data_class' => LeagueWizardScoringFormData::class,
             'weeks' => 0,
+            // The answers to "Points for each division" - none for a league without divisions to choose between
+            'division_points' => [],
         ]);
         $resolver->setAllowedTypes('weeks', 'int');
+        $resolver->setAllowedTypes('division_points', 'array');
     }
 
     /**

@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Exceptions\RoundPuzzleFormatRefused;
 use SpeedPuzzling\Web\Exceptions\SecretPuzzlesWouldBeRevealed;
 use SpeedPuzzling\Web\Message\SetCompetitionRoundPuzzles;
+use SpeedPuzzling\Web\Query\GetPuzzlesKeptByRelatedRounds;
 use SpeedPuzzling\Web\Query\IsPuzzleKeptSecret;
 use SpeedPuzzling\Web\Repository\CompetitionRoundPuzzleRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
@@ -35,6 +36,7 @@ readonly final class SetCompetitionRoundPuzzlesHandler
         private SecretPuzzleHides $secretPuzzleHides,
         private SecretRevealPreview $secretRevealPreview,
         private IsPuzzleKeptSecret $isPuzzleKeptSecret,
+        private GetPuzzlesKeptByRelatedRounds $getPuzzlesKeptByRelatedRounds,
         private ClockInterface $clock,
         private RoundStopwatchReveal $roundStopwatchReveal,
         private PickRoundRecords $pickRoundRecords,
@@ -66,9 +68,18 @@ readonly final class SetCompetitionRoundPuzzlesHandler
         }
 
         $puzzlesToAttach = [];
+        $newPuzzleIds = array_values(array_diff($message->puzzleIds, $currentPuzzleIds));
+        $keptByRelatedRounds = $this->getPuzzlesKeptByRelatedRounds->among($newPuzzleIds, $round->id->toString());
 
-        foreach (array_diff($message->puzzleIds, $currentPuzzleIds) as $puzzleId) {
+        foreach ($newPuzzleIds as $puzzleId) {
             $puzzle = $this->puzzleRepository->get($puzzleId);
+            $keptBy = $keptByRelatedRounds[$puzzle->id->toString()] ?? null;
+
+            // Kept secret by another round nearby, maybe on its own pages only: open here, it would be out before that
+            // round lets it out. Said with that round - unless the site keeps the puzzle hidden even longer
+            if ($keptBy !== null && ($keptBy->until === null || $puzzle->isImageHiddenAt($keptBy->until) === false)) {
+                throw new PuzzleIsStillSecret($puzzle->id->toString(), $keptBy->sentence(), $keptBy);
+            }
 
             // A new row is attached unhidden - a hidden puzzle would show on this event page. A placeholder hidden by
             // hand is no round's at all; a competition's secret puzzle is attached on the organiser's page, where its

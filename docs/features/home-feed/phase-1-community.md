@@ -35,7 +35,7 @@ site and the apps are light only; the build adds no `prefers-color-scheme`.
 
 | # | Section | Today | Phase 1 |
 |---|---------|-------|---------|
-| 1 | Header | H1 "Speed Puzzlers", search field, scope chips + "Another country…" select (3 lines) | **One line**: H1 "Community" + scope picker (Android: a chip row under the title); then search per platform |
+| 1 | Header | H1 "Speed Puzzlers", search field, scope chips + "Another country…" select (3 lines) | **One line**: H1 "Community" + scope picker; then search per platform |
 | 2 | Country nudge | "Add your country" (`Players:CountryNudge`) | a notice since 2026-12-24, under the header |
 | 3 | Period switch | - | **Week · Month · Nov · All time** (new), above both 4 and 5 on every platform |
 | 4 | Fact strips | Spotlight numbers | **Fact cards** per scope × period; "Upcoming events →" as a link line under the strip |
@@ -89,15 +89,12 @@ sheet's rows.
 
 ### Android (Material 3 shell, solid bars, system Back closes overlays first)
 
-- **Header**: the H1 "Community"; under it **a scope chip row**: "🌍 World", "🇨🇿 <your country>" (one tap each, as
-  today and in the mockup), "More ▾" (opens the `players_scope` modal), each the shared filter pill; under that
-  **a separate period chip row**
-  (4 single-select filter chips, check on the selected one). Two rows, each its own `role="group"` with an
-  `aria-label`, so the selected period chip is never scrolled off-screen and the two groups never read as one
-  [M3 chips; the proposal's Android mockup].
+- **Header**: the same line as on iOS: the H1 "Community" and one button with the country beside it, which opens the
+  `players_scope` sheet. Until 2026-12-28 a row of chips stood under the title (World, your country, "More"); why it went:
+  `docs/design-system/decisions/controls-and-forms.md` "The country on Community". Under it the period switch.
 - **Search**: the app bar's search icon (global native search), as the mockup - **no in-page row** in shells with the
   `top-bar` component. Shells without `top-bar` (no Search in the bar on this root) get the field-shaped row as on iOS.
-- **Back**: the scope modal is a native modal; system Back closes it.
+- **Back**: the scope sheet is a native bottom sheet; system Back closes it before anything else.
 - **Fact strips / Most active**: as iOS, filled cards (12 dp radius); press states from `_native-app.scss` on link rows
   only - no ripple, no press state on non-link cards.
 
@@ -300,8 +297,7 @@ included). Budget: **+1.5 s at most**, measured as the real command on a product
 - `templates/players/index.html.twig` - the new order; title/H1 keys; the period wrapper; `?period=` as the initially
   shown panel.
 - `PlayersController` - passes `period` (`CommunityPeriod::fromQuery()`); nothing else.
-- `templates/players/_scope_switch.html.twig` → the header's picker (apps: link to `players_scope`; Android: World /
-  your country / More chips; web: dropdown). Scope changes in the apps: **from the tab root a country pushes** (as
+- `templates/players/_scope_switch.html.twig` → the header's picker (apps: link to `players_scope`; web: dropdown). Scope changes in the apps: **from the tab root a country pushes** (as
   today); **from a pushed country screen another country replaces it** (`data-turbo-action="replace"` - only tab roots
   blank on Android) **and World goes back** (recede to the root). A tap inside the `players_scope` modal dismisses it
   and visits on the screen below - the build walks push, replace and recede on both shells; if one doesn't hold, the
@@ -494,7 +490,7 @@ New keys (en drafts; translated in one pass at the end, `.claude/rules/translati
 - `players.most_active.*`: `title`, `title_country` ("Most active in %country%"), `window` (the heading's caption, e.g.
   "last 30 days" / "November" / "all time"), `value` ("{1}1 puzzle|…"), `solo` "Solo", `all` "All", `full_list` **"See
   all"** (never a second "All" next to the Solo/All toggle), `chip.*` (moved from `players.this_week.chip.*`), `empty`.
-- `players.scope.*`: `sheet_title` "Show numbers for", `more` "More", `your_country`, `top`, `all_countries`;
+- `players.scope.*`: `sheet_title` "Show numbers for", `top`, `all_countries`;
   `players.search.native` "Search puzzlers".
 - Words to keep: never "rival"; "puzzlers" in es "puzzleros", fr "puzzleurs".
 
@@ -517,7 +513,7 @@ New keys (en drafts; translated in one pass at the end, `.claude/rules/translati
   `tests/Query/GetMostActivePeopleTest.php` (order, ties, solo vs all, public-only, hidden filtered inside the ranking so
   ranks close up, chips only Week/Month and only from the window).
 - `tests/Controller/PlayersControllerTest.php` extended - header, all four panels present, `?period=` initial panel,
-  iOS markup (search row, no live field), Android top-bar markup (no search row; World/country/More chips), `?search=`
+  iOS markup (search row, no live field), Android top-bar markup (no search row; the same button as iOS), `?search=`
   in the apps still lists; "See all" links carry their own period.
 - `tests/Controller/PlayersScopeControllerTest.php` - World and your country first, the guest guess, `noindex`.
 - `tests/Controller/HubControllerTest.php` - none of the three blocks; feed present.
@@ -637,9 +633,8 @@ platform-native, simpler and reversible options preferred. **For Jan** = built w
     *Why*: real detents, grabber, swipe-down and Back for free; server-served path configuration, no app build; the
     `native_menu` precedent - and the untested offcanvas-under-glass case is avoided.
 21. **Search entry**: see 4.
-22. **One-tap scope**: Android keeps World + your country as chips plus "More ▾"; on iOS World and your country are the
-    sheet's first rows; the web dropdown lists them first. *Why*: the Android mockup and today's one-tap switch; iOS
-    follows its mockup (a pull-down button).
+22. **World and your country first**: they are the first rows of the apps' sheet and of the web dropdown. *Changed
+    2026-12-28*: Android had them as chips under the title; now it has the one button of iOS and the web.
 23. **The Community tab opens on World**. *Why*: as today; the own country is one tap away.
 24. **Scope change from a pushed screen**: see 10.
 25. **Period labels**: Week · Month · the abbreviated month (`LLL`) · All time, short words per locale (table under
@@ -696,8 +691,7 @@ Where the build differs from the plan above, and why:
 - **Cards at 320 px**: the value shrinks (`clamp(1.25rem, 6.8vw, 1.625rem)` below 576 px) and a compact number with
   three digits before its decimal drops the decimal ("515 tis.", "1361万"); German has no short form for thousands and
   prints "514.768". From 768 px the strip's cards are 11 rem wide (four or five showing, one peeking).
-- **Android chip rows wrap** (scope and period): "More" and the selected chip are never scrolled off-screen; a selected
-  chip shows the check in place of its globe/flag (one leading glyph each); outlines `$gray-600` (3:1). Shells without
+- **Android** shells without
   `top-bar` get an M3 pill search bar, not the iOS field.
 - **Moment chips in a Most active row** stay one-line pills (ellipsized, full text in `title` and for screen readers).
 - **Review (store) accounts** are counted as new puzzlers - they have no marker (a handful).

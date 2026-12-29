@@ -13,7 +13,7 @@
                 <meta name="turbo-prefetch" content="false">
 
                 <meta name="robots" content="index, follow">
-                <script>
+                <script data-turbo-eval="false">
         (function () {
             var MAX_HEALS = 2;
             var MAX_REPORTS = 3;
@@ -297,7 +297,7 @@
                 <link rel="alternate" hreflang="de" href="http://localhost/de/veranstaltungen/results-cup/ergebnisse/group-b">
                                     <link rel="alternate" hreflang="x-default" href="http://localhost/en/events/results-cup/results/group-b">
                                     
-        <script src="/build/runtime.js" defer data-turbo-track="reload"></script><script src="/build/vendors-node_modules_hotwired_turbo_dist_turbo_es2017-esm_js-node_modules_symfony_stimulus-br-60558f.js" defer data-turbo-track="reload"></script><script src="/build/app.js" defer data-turbo-track="reload"></script>
+        <script src="/build/runtime.js" defer data-turbo-track="reload" data-turbo-eval="false"></script><script src="/build/vendors-node_modules_hotwired_turbo_dist_turbo_es2017-esm_js-node_modules_symfony_stimulus-br-60558f.js" defer data-turbo-track="reload" data-turbo-eval="false"></script><script src="/build/app.js" defer data-turbo-track="reload" data-turbo-eval="false"></script>
 
         <!-- JSON-LD Structured Data -->
                 <script type="application/ld+json">
@@ -1099,7 +1099,7 @@
 </div>
 </template>
 
-                <div id="toast-container" class="toast-container" role="status" aria-live="polite" data-toast-target="container" data-action="pointerdown->toast#swipeStart click->toast#tapped focusin->toast#focused" data-lost-view="This did not load." data-lost-action="The connection dropped. Check if it worked." data-undo-failed="That could not be undone."></div><template id="floating-message-template"><div class="floating-message is-done" data-kind="done" data-toast-target="message">
+                <div id="toast-container" class="toast-container" role="status" aria-live="polite" data-toast-target="container" data-action="pointerdown->toast#swipeStart click->toast#tapped focusin->toast#focused" data-lost-view="This did not load." data-lost-action="The connection dropped. Check if it worked." data-not-sent="Not sent, no connection." data-not-sent-words="Not sent, no connection. Your words are still here." data-working-text="Loading" data-undo-failed="That could not be undone."></div><template id="floating-message-template"><div class="floating-message is-done" data-kind="done" data-toast-target="message">
     <i class="floating-message-icon bi bi-check-lg" aria-hidden="true"></i>
     <p class="floating-message-text" data-floating-message-text></p>
         <button type="button" class="floating-message-close" aria-label="Close" data-action="toast#close"><i class="bi bi-x-lg" aria-hidden="true"></i></button>

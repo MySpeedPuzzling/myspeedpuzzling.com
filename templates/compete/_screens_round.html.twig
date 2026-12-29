@@ -4,6 +4,9 @@
     moment of the touch itself.
 #}
 <section class="compete-screen compete-screen--waiting" data-compete-screen="waiting" aria-labelledby="compete-waiting-line" hidden>
+    {%~ if video is defined and video is not null %}
+    {{ include('compete/_hosts_row.html.twig', {place: 'lobby'}, with_context = false) }}
+    {%~ endif %}
     {# The lobby's one question is "when does it start?" (2026-12-21): the time to the start is the big number - "4:19",
        "until the start" under it; before a start is scheduled no big zero, only "Waiting for the host to start"
        (compete_controller.js paint(), compete_flow.js lobbyCountdownText()) #}
@@ -19,11 +22,11 @@
     {{ include('compete/_lobby_setup.html.twig') }}
     <p class="compete-limit" data-compete-show="round" data-compete-field="timeLimit"{% if round is null %} hidden{% endif %}>{{ round is not null ? 'compete.page.time_limit'|trans({'%count%': minutes_limit}) : '' }}</p>
     {{ include('compete/_your_round.html.twig', {without_time: true}) }}
-    {#- An organiser of the event (CompetePageController::organiserStopwatchUrl()): the round is started on its stopwatch page -#}
-    {%~ if organiser_stopwatch_url is defined and organiser_stopwatch_url is not null %}
+    {#- An organiser of the event (CompetePageController::organiserStartUrl()): the round is started in its control room -#}
+    {%~ if organiser_start_url is defined and organiser_start_url is not null %}
     <p class="compete-organiser-start small" data-compete-organiser-start>
         <span class="d-block mb-2">{{ 'compete.screen.organiser_start'|trans }}</span>
-        <a href="{{ organiser_stopwatch_url }}" class="btn btn-sm btn-primary" data-compete-round-link="{{ round.id }}"><i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'online_rounds.start_timer'|trans }}</a>
+        <a href="{{ organiser_start_url }}" class="btn btn-sm btn-primary" data-compete-round-link="{{ round.id }}"><i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'online_rounds.start_timer'|trans }}</a>
     </p>
     {%~ endif %}
     {%~ if detection is defined and detection is not null %}
@@ -33,12 +36,21 @@
 </section>
 
 <section class="compete-screen compete-screen--countdown" data-compete-screen="countdown" aria-label="{{ 'compete.screen.get_ready'|trans }}" hidden>
+    {# The puzzle's row and the hosts' stand where they will while puzzling, the number under them: at GO neither moves, so a
+       tap meant for "Sound off" never lands on Finished (tests/compete-layout.mjs) #}
+    {%~ if video is defined and video is not null %}
+    {{ include('compete/_round_puzzle.html.twig', {variant: 'row'}) }}
+    {{ include('compete/_hosts_row.html.twig', {place: 'countdown'}, with_context = false) }}
+    {%~ endif %}
     <div class="compete-countdown" role="timer" data-compete-field="countdown">10</div>
     <p class="compete-clock-caption">{{ 'compete.screen.get_ready'|trans }}</p>
 </section>
 
 <section class="compete-screen compete-screen--running" data-compete-screen="running" aria-labelledby="compete-running-clock" hidden>
     {{ include('compete/_round_puzzle.html.twig', {variant: 'row'}) }}
+    {%~ if video is defined and video is not null %}
+    {{ include('compete/_hosts_row.html.twig', {place: 'running'}, with_context = false) }}
+    {%~ endif %}
     <div class="compete-clock compete-clock--running" id="compete-running-clock" role="timer" data-compete-field="elapsed">00:00:00</div>
     {# The extra time (docs/features/online-competitions/extra-time.md): the same line under the clock - "Time is up · up to
        12:48 more" - while the clock goes on as the total time; nothing above Finished moves #}

@@ -93,7 +93,8 @@ async function run(input) {
         requests.push(target.pathname);
         // A form that saves: its redirect was followed, the answer is the page it leads to, with the message
         if (target.pathname === '/en/save') {
-            const answer = new Response(page('answer', { body: input.answerBody, viewer: input.answerViewer ?? 'p1' }), { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+            const list = '<div>x</div>'.repeat(1000) + `<!--${'x'.repeat(input.answerLength ?? 0)}-->`;
+            const answer = new Response(page('answer', { body: input.answerLength ? input.answerBody.replace('</div><', `</div>${list}<`) : input.answerBody, viewer: input.answerViewer ?? 'p1' }), { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
             // `slowBody`: the head is here, the page itself this much later
             const clone = answer.clone.bind(answer);
             const slow = (response) => {
@@ -110,19 +111,39 @@ async function run(input) {
             answer.clone = () => slow(clone());
             return Object.defineProperties(answer, { redirected: { value: true }, url: { value: `https://msp.test${input.leadsTo}` } });
         }
-        return new Response(page(`${target.pathname} fetched`, { body: input.fetchedBody ?? '' }), { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+        return new Response(page(`${target.pathname} fetched`, { body: input.fetchedBody ?? '', viewer: input.anotherViewer ?? 'p1' }), { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     };
     globalThis.fetch = fetchStub;
     w.fetch = fetchStub;
 
     const Turbo = await import('../node_modules/@hotwired/turbo/dist/turbo.es2017-esm.js');
 
+    const out = {};
     const log = [];
     const text = () => w.document.getElementById('text')?.textContent ?? null;
     let restoration = 0;
     const adapter = {
         visitProposedToLocation(location, options) {
             log.push({ event: 'proposed', path: location.pathname, withResponse: Boolean(options && options.response), action: options && options.action });
+            // Android: the options go to the app as JSON and come back with these three only
+            if (input.throughTheApp) {
+                const sent = JSON.stringify(options);
+                out.sentLength = sent.length;
+                const { action, snapshotHTML, response: carried } = JSON.parse(sent);
+                options = { action: action ?? 'advance', ...(snapshotHTML ? { snapshotHTML } : {}), ...(carried ? { response: { statusCode: carried.statusCode, responseHTML: carried.responseHTML } } : {}) };
+            }
+            out.stored = w.localStorage.getItem('msp-form-message');
+            if (input.neverStarts) {
+                return;
+            }
+            // Another screen comes first: the one under a sheet that closes, or a page a notification opens
+            if (input.first) {
+                setTimeout(() => Turbo.navigator.startVisit(new URL(input.first, location), `r${++restoration}`, { action: 'restore' }), 0);
+            }
+            // The page opened in another web view meanwhile, and said the message there
+            if (input.saidElsewhere) {
+                w.localStorage.removeItem('msp-form-message');
+            }
             // The shell routes the proposal back into this web view (a push or a replace). Android goes back to the screen
             // before when it has that address: the answer is thrown away, the page loaded again
             const goesBack = input.goesBackTo === location.pathname;
@@ -134,7 +155,9 @@ async function run(input) {
             const target = input.wanders ? new URL('/en/hub', location) : location;
             // `asksWithSearch`: iOS asks for the list with the search it was left with
             const asked = (visitOptions) => (visitOptions.action === 'restore' && input.asksWithSearch ? new URL(input.asksWithSearch, target) : target);
-            const start = (visitOptions, after) => setTimeout(() => Turbo.navigator.startVisit(asked(visitOptions), `r${++restoration}`, visitOptions), after);
+            const start = (visitOptions, after) => setTimeout(() => (input.appKeepsAnswer
+                ? shell.visitLocationWithOptionsAndRestorationIdentifier(String(asked(visitOptions)), JSON.stringify(visitOptions), `r${++restoration}`)
+                : Turbo.navigator.startVisit(asked(visitOptions), `r${++restoration}`, visitOptions)), after);
             // iOS begins with the answer, for a screen that never appears, and `iosPopsAfter` ms later goes back without it
             if (goesBack && input.iosPopsAfter !== undefined) {
                 start(options, 0);
@@ -142,7 +165,20 @@ async function run(input) {
             } else if (goesBack && input.searched) {
                 setTimeout(() => Turbo.navigator.startVisit(target, 'list', { action: 'restore' }), 0);
             } else {
-                start(goesBack ? { action: 'restore' } : options, 0);
+                // `startsAfter`: the app is slow, or was left for a while (`hiddenFor`)
+                start(goesBack ? { action: 'restore' } : options, input.startsAfter ?? 0);
+            }
+            if (input.hiddenFor) {
+                const isSeen = (state) => {
+                    Object.defineProperty(w.document, 'visibilityState', { value: state, configurable: true });
+                    w.document.dispatchEvent(new w.Event('visibilitychange'));
+                };
+                isSeen('hidden');
+                setTimeout(() => isSeen('visible'), input.hiddenFor);
+            }
+            // Somebody else signed in in another tab
+            if (input.anotherViewer) {
+                w.localStorage.setItem('msp-page-cache-viewer', input.anotherViewer);
             }
         },
         visitStarted(visit) {
@@ -174,7 +210,34 @@ async function run(input) {
             return false;
         },
     };
-    Turbo.registerAdapter(adapter);
+    // `appKeepsAnswer`: the Android app puts its own lines into Hotwire's script, which registers once the page has loaded. The
+    // parts of Hotwire's class they change, as in Hotwire 1.4.1 (AnswerStaysInPageTest.kt compares them with the library)
+    let shell = adapter;
+    if (input.appKeepsAnswer) {
+        class TurboNative {
+            visitLocationWithOptionsAndRestorationIdentifier(location, optionsJSON, restorationIdentifier) {
+                const options = JSON.parse(optionsJSON);
+                Turbo.navigator.startVisit(location, restorationIdentifier, options);
+            }
+        }
+        Object.assign(TurboNative.prototype, adapter, {
+            visitProposedToLocation(location, options) {
+                if (Turbo.navigator.location?.href !== location.href) {
+                    adapter.visitProposedToLocation.call(this, location, options);
+                    return;
+                }
+                // The page's own address: the app is only told
+                out.sentLength = JSON.stringify(options).length;
+                this.visitLocationWithOptionsAndRestorationIdentifier(location, JSON.stringify(options), Turbo.navigator.restorationIdentifier);
+            },
+        });
+        shell = new TurboNative();
+        w.turboNative = shell;
+        globalThis.Turbo = Turbo;
+        (0, eval)(readFileSync(new URL('../android/app/src/main/assets/js/answer_stays_in_page.js', import.meta.url), 'utf8'));
+    } else if (!input.registersLater) {
+        Turbo.registerAdapter(adapter);
+    }
 
     let module = null;
     if (input.module) {
@@ -186,6 +249,13 @@ async function run(input) {
     }
     if (input.handedMessage) {
         (await import('../assets/native_handed_message.js')).installNativeHandedMessage(Turbo, w);
+    }
+    if (input.keptAnswer) {
+        (await import('../assets/native_kept_answer.js')).installNativeKeptAnswer(Turbo, w);
+    }
+    if (input.registersLater || input.appKeepsAnswer) {
+        Turbo.registerAdapter(shell);
+        Turbo.registerAdapter(shell);
     }
 
     const settle = (ms = 120) => clock.advance(ms);
@@ -210,7 +280,7 @@ async function run(input) {
     const back = (path = '/en/faq') => visit(path, { action: 'restore' });
     const cachedPaths = () => Object.keys(Turbo.session.view.snapshotCache.entries).map((key) => new URL(key).pathname);
 
-    const out = { log, requests };
+    Object.assign(out, { log, requests });
 
     await settle();
 
@@ -237,11 +307,20 @@ async function run(input) {
             await visit('/en/edit', { response: response(page('edit', { body: `<form method="${input.picture ? 'get' : 'post'}" action="/en/save"><button></button></form><div id="toast-container"></div>` })) });
             log.length = 0;
             w.document.querySelector('form').requestSubmit(w.document.querySelector('button'));
-            await until(input.iosPopsAfter === undefined ? ended(0) : () => text().endsWith('fetched'));
+            await until(input.iosPopsAfter === undefined ? ended(0, input.first ? input.leadsTo : undefined) : () => text().endsWith('fetched'), 3000 + (input.startsAfter ?? 0));
             const messages = () => [...w.document.querySelectorAll('main > [data-flash], #toast-container > *')].map((message) => message.textContent);
             out.text = text();
             out.address = `${w.location.pathname}${w.location.search}`;
             out.messages = messages();
+            out.requested = [...requests];
+            out.heldAfterwards = shell.currentVisit?.response?.responseHTML;
+            // The app opens the same page once more, by itself
+            if (input.opensAgain) {
+                await settle(input.neverStarts ?? 2000);
+                await visit(input.leadsTo);
+                out.textAgain = text();
+                out.messagesAgain = messages();
+            }
             await visit('/en/other', { response: response(page('other', { body: '<div id="toast-container"></div>' })) });
             await back(input.leadsTo);
             out.messagesLater = messages();
@@ -292,8 +371,18 @@ async function run(input) {
         // A forward visit to a page with a copy: `no-preview` = never shown as a preview, the page is fetched
         case 'forward-revisit': {
             await leaveFaq();
+            // What a form in another web view of the app left (localStorage is one for all)
+            if (input.stored) {
+                w.localStorage.setItem('msp-form-message', input.stored);
+            }
             log.length = 0;
+            if (input.first) {
+                await visit(input.first);
+                out.messagesFirst = [...w.document.querySelectorAll('main > [data-flash], #toast-container > *')].map((message) => message.textContent);
+            }
             await visit('/en/faq');
+            out.messages = [...w.document.querySelectorAll('main > [data-flash], #toast-container > *')].map((message) => message.textContent);
+            out.storedAfterwards = w.localStorage.getItem('msp-form-message');
             break;
         }
         case 'age-cap': {

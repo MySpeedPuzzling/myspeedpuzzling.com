@@ -91,7 +91,7 @@ function card(c, selectable) {
     };
     const rendered = Object.entries(attributes).filter(([, value]) => value !== null && value !== undefined).map(([key, value]) => `${key}="${escape(value)}"`).join(' ');
 
-    return `<div class="col-12" data-collection-filter-target="item" ${rendered}>${selectable ? `<input type="checkbox" value="${c.id}" data-collection-selection-target="checkbox">` : ''}<span>${escape(c.name)}</span></div>`;
+    return `<div class="col-12" data-collection-filter-target="item" ${rendered}>${selectable ? `<input type="checkbox" value="${c.id}" data-collection-selection-target="checkbox" data-action="click->collection-selection#toggle">` : ''}<span>${escape(c.name)}</span></div>`;
 }
 
 // `urlParam`: the name in the address (collections/_filters.html.twig: param)
@@ -122,6 +122,9 @@ const PLACE = `<div class="filter-place" data-collection-filter-target="place">
 
 // `page`: 'visitor' = "Solved by me" + "Solved by the owner" (marked for ?owner_solved), 'owner' = the owner's own
 // "Solved" marked for it, 'stranger' = "Solved by me" only (may not know the owner's solves)
+// What the bar's form sends: every ticked puzzle in one field (Value\PuzzleSelection)
+const posted = () => [...document.querySelectorAll('[data-collection-selection-target="inputs"] input[name="puzzles"]')].flatMap((input) => input.value.split(','));
+
 async function mount(cards, { sortKey = 'collection-sort:abc', selection = false, flex = true, page = null, place = false, query = '', steps = false, sortOptions = ['', 'oldest', 'name', 'pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest'] } = {}) {
     window.history.replaceState(null, '', `/en/collection/1${query}`);
     document.body.innerHTML = '';
@@ -206,6 +209,32 @@ const seen = () => [...document.querySelectorAll('#list > *')]
     .map(({ item }) => item.dataset.puzzleId ?? item.dataset.name);
 
 const scenarios = {
+    // Where the focus goes after "Remove from" and Undo, and whether its frame is seen: only for who uses the keyboard
+    async undoRing() {
+        const rings = [];
+        const plain = window.HTMLElement.prototype.focus;
+        window.HTMLElement.prototype.focus = function (options) { rings.push([this.closest('[data-puzzle-id]')?.dataset.puzzleId ?? null, options?.focusVisible ?? 'the browser decides', options?.preventScroll === true]); plain.call(this, options); };
+        const walk = async (hand) => {
+            await mount(CARDS);
+            document.querySelectorAll('#list > *').forEach((item) => { item.id = `card-${item.dataset.puzzleId}`; item.insertAdjacentHTML('beforeend', '<a href="#" class="puzzle-row-name">name</a>'); });
+            document.activeElement.blur();
+            rings.length = 0;
+            hand();
+            takeOff('card-p2');
+            await settle();
+            document.activeElement.blur();
+            putBack('card-p2');
+            await settle();
+
+            return [...rings];
+        };
+        const finger = await walk(() => document.body.dispatchEvent(new window.Event('pointerdown', { bubbles: true })));
+        const keys = await walk(() => document.body.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+        window.HTMLElement.prototype.focus = plain;
+
+        return { finger, keys };
+    },
+
     // A card taken off at one tap and put back with Undo (assets/taken_off.js, docs/features/undo.md)
     async undo() {
         window.localStorage.clear();
@@ -236,7 +265,7 @@ const scenarios = {
         facts.off = { seen: seen(), count: count(), focus: focus() };
         document.activeElement.blur();
         facts.answer = await back('p2');
-        facts.back = { seen: seen(), dom: inTheDom(), count: count(), focus: focus(), same: document.getElementById('card-p2') === card, ticked: card.querySelector('input').checked };
+        facts.back = { seen: seen(), dom: inTheDom(), count: count(), focus: focus(), same: document.getElementById('card-p2') === card, ticked: card.querySelector('input').checked, look: card.classList.contains('collection-item-selected') };
         facts.again = [await back('p2'), seen()];
         facts.unknown = await back('p9');
 
@@ -292,6 +321,21 @@ const scenarios = {
         facts.boxApart = seen();
         await back('p4');
         facts.boxAgain = [seen(), inTheDom()];
+
+        // The same with ticks: the whole box, one of it goes, and comes back
+        await start(CARDS, { selection: true });
+        putBox('happy days', ['p4', 'p2']);
+        await settle();
+        const boxTick = () => document.querySelector('[data-collection-selection-target="boxCheckbox"]');
+        const boxState = () => [posted().sort(), boxTick() === null ? 'no box' : boxTick().indeterminate ? 'half' : boxTick().checked];
+        boxTick().click();
+        facts.boxTicks = [boxState()];
+        await off('p4');
+        facts.boxTicks.push(boxState());
+        await back('p4');
+        facts.boxTicks.push(boxState());
+        boxTick().click();
+        facts.boxTicks.push(boxState());
 
         // Long: what was opened stays open
         const many = Array.from({ length: 120 }, (_, index) => ({ id: `n${index + 1}`, name: `puzzle ${index}`, brand: '', pieces: 500, solved: '1', lent: '0', added: null, ean: '', score: '' }));
@@ -355,7 +399,7 @@ const scenarios = {
         facts.unfiltered = seen();
         facts.countAfter = count();
 
-        const picked = () => [...document.querySelectorAll('[data-collection-selection-target="inputs"] input')].map((input) => input.value).sort();
+        const picked = () => posted().sort();
         const boxCheckbox = () => document.querySelector('.collection-box input');
         boxCheckbox().click();
         facts.ticked = picked();
@@ -415,7 +459,7 @@ const scenarios = {
             facts[name] = {
                 seen: seen(),
                 count: document.querySelector('[data-collection-filter-target="visibleCount"]').textContent,
-                all: [...document.querySelectorAll('[data-collection-selection-target="inputs"] input')].map((input) => input.value).sort(),
+                all: posted().sort(),
                 nothing: !document.querySelector('[data-collection-filter-target="noResults"]').classList.contains('hidden'),
             };
             selection.clear();
@@ -670,12 +714,11 @@ const scenarios = {
             const hidden = this.closest('#list > *');
             return hidden !== null && isHidden(hidden) ? [] : [{}];
         };
-        document.querySelectorAll('[data-collection-selection-target="checkbox"]').forEach((box) => { box.dataset.action = 'click->collection-selection#toggle'; });
         putBox('happy days', ['p2', 'p4']);
         await settle();
 
         const click = (id, shiftKey = false) => document.querySelector(`[data-puzzle-id="${id}"] input`).dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, shiftKey }));
-        const picked = () => [...document.querySelectorAll('[data-collection-selection-target="inputs"] input')].map((input) => input.value).sort();
+        const picked = () => posted().sort();
         const selection = application.getControllerForElementAndIdentifier(root(), 'collection-selection');
         click('p3');
         click('p5', true);
@@ -688,8 +731,35 @@ const scenarios = {
         selection.selectAll();
         const all = picked();
         window.Element.prototype.getClientRects = rects;
+        selection.clear();
 
-        return { besideTheBox, overTheBox, all };
+        // Lent and borrowed: one puzzle, a row on each tab
+        const other = document.querySelector('[data-puzzle-id="p5"]').cloneNode(true);
+        document.getElementById('list').append(other);
+        await settle();
+        const twoRows = [];
+        for (const row of [other, document.querySelector('[data-puzzle-id="p5"]')]) {
+            row.querySelector('input').click();
+            twoRows.push([posted(), document.querySelectorAll('#list input:checked').length]);
+        }
+
+        // "Select all" on one tab: the puzzle is meant once, its row on the hidden tab shows the tick as well
+        other.style.display = 'none';
+        window.Element.prototype.getClientRects = function () { return this.style.display === 'none' ? [] : [{}]; };
+        selection.selectAll();
+        const ids = posted();
+        const allOnOneTab = [ids.length === new Set(ids).size, ids.includes('p5'), other.querySelector('input').checked, document.querySelector('[data-collection-selection-target="count"]')?.textContent === String(ids.length)];
+        selection.clear();
+        window.Element.prototype.getClientRects = rects;
+        other.style.display = '';
+
+        // One of the two rows leaves: the other is there and ticked
+        other.querySelector('input').click();
+        other.remove();
+        await settle();
+        const oneRowLeft = [posted(), document.querySelectorAll('#list input:checked').length];
+
+        return { besideTheBox, overTheBox, all, twoRows, allOnOneTab, oneRowLeft };
     },
 
     // The add dialog: "The whole box" follows the picked collection until the player chooses
@@ -840,9 +910,7 @@ const scenarios = {
         await mount(cards, { selection: true });
 
         const box = document.querySelector('[data-collection-selection-target="checkbox"]');
-        box.checked = true;
-        box.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-        box.checked = true;
+        box.click();
         await settle();
 
         let moves = 0;
@@ -896,7 +964,7 @@ const scenarios = {
         await settle();
         const afterRemoval = {
             recounts: updates,
-            selected: document.querySelectorAll('[data-collection-selection-target="inputs"] input').length,
+            selected: posted().length,
             barHidden: document.querySelector('[data-collection-selection-target="bar"]').hidden,
             visibleCount: document.querySelector('[data-collection-filter-target="visibleCount"]').textContent,
         };
@@ -927,7 +995,7 @@ const scenarios = {
             };
         };
         const focus = () => document.activeElement?.dataset?.puzzleId ?? document.activeElement?.dataset?.name ?? null;
-        const picked = () => document.querySelectorAll('[data-collection-selection-target="inputs"] input').length;
+        const picked = () => posted().length;
         const result = {};
 
         await mount(names, { selection: true, steps: true });
@@ -1016,6 +1084,84 @@ const scenarios = {
         result.backToTheFilteredRows = facts();
 
         return result;
+    },
+
+    // Rows of a very long list leave the page while they are out of sight (`data-let-go`) - they are still in the list
+    async letGo() {
+        window.localStorage.clear();
+        const cards = Array.from({ length: 60 }, (_, index) => ({ id: `n${index + 1}`, name: `puzzle ${String(index + 1).padStart(2, '0')}`, brand: 'trefl', pieces: 500, solved: index % 2 === 0 ? '1' : '0', lent: '0' }));
+        await mount(cards, { selection: true, steps: true });
+        putBox('happy days', ['n1', 'n2', 'n3', 'n4']);
+        await settle();
+        const cardOf = (id) => document.querySelector(`[data-puzzle-id="${id}"]`);
+        const letGo = (ids) => ids.forEach((id) => { cardOf(id).dataset.letGo = ''; cardOf(id).remove(); });
+        const selection = () => application.getControllerForElementAndIdentifier(root(), 'collection-selection');
+        const box = () => document.querySelector('.collection-box');
+        const facts = () => ({
+            posted: posted().sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))).join(' '),
+            count: document.querySelector('[data-collection-filter-target="visibleCount"]').textContent,
+            box: box() === null ? 'gone' : (box().classList.contains('is-apart') ? 'apart' : (box().querySelector('input').checked ? 'ticked' : 'there')),
+        });
+        const result = {};
+        // jsdom has no layout: what is hidden has no place, the rest has one
+        const { getClientRects } = window.Element.prototype;
+        window.Element.prototype.getClientRects = function () { return isHidden(this) ? [] : [{}]; };
+
+        box().querySelector('input').click();
+        ['n5', 'n10', 'n11'].forEach((id) => cardOf(id).querySelector('input').click());
+        letGo(['n3', 'n5', 'n40']);
+        await settle();
+        result.away = facts();
+
+        // Back in the page as the server wrote it, without a tick
+        const back = cardOf('n6').cloneNode(true);
+        back.dataset.puzzleId = 'n5';
+        back.dataset.solved = '1';
+        back.dataset.letGo = '';
+        back.querySelector('input').value = 'n5';
+        cardOf('n6').before(back);
+        await settle();
+        delete back.dataset.letGo;
+        result.back = { ...facts(), ticked: back.querySelector('input').checked, look: back.classList.contains('collection-item-selected') };
+
+        // Taken off the list for good
+        cardOf('n10').remove();
+        await settle();
+        result.removed = facts();
+
+        // The filters and "Select all" mean the whole list: n3 is away and solved, n40 away and not
+        pick('solved', '1');
+        result.solved = facts();
+        selection().clear();
+        result.cleared = facts();
+        selection().selectAll();
+        result.allSolved = facts();
+        pick('solved', '');
+        selection().selectAll();
+        result.all = { ...facts(), posted: posted().length, away: ['n3', 'n40'].every((id) => posted().includes(id)) };
+        window.Element.prototype.getClientRects = getClientRects;
+
+        return result;
+    },
+
+    // A brand and a name typed together: only when no row holds what was typed as it is
+    async brandAndName() {
+        window.localStorage.clear();
+        await mount([
+            { id: 'lake', name: 'lake in the hills', brand: 'trefl' },
+            { id: 'cats', name: 'cats', brand: 'trefl' },
+            { id: 'sea', name: 'lake and sea', brand: 'castor land' },
+            { id: 'land', name: 'land cats', brand: 'schmidt' },
+        ].map((c, index) => ({ pieces: 500, solved: 0, lent: 0, added: index, ...c })), { place: true });
+        const found = {};
+
+        for (const words of ['trefl lake', 'Lake tref', 'hills trefl', 'land lake', 'land cats', 'refl lake', 'schmidt lake', 'lake sea']) {
+            document.getElementById('list-search').value = words;
+            controller().typed();
+            found[words] = shown().join(' ');
+        }
+
+        return found;
     },
 
     // A list that is not a flex row (CSS order would do nothing): the cards move at once

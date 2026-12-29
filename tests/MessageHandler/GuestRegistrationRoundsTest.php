@@ -71,6 +71,51 @@ final class GuestRegistrationRoundsTest extends RoundRegistrationTestCase
         self::assertStringNotContainsString('Bank 123/0100', (string) $this->lastMail()->getHtmlBody());
     }
 
+    public function testAnotherRoundAddedByTheLinkKeepsTheFirstPaidAndTheEmailSaysSo(): void
+    {
+        $this->byRound(withoutAccount: true);
+        $row = $this->guest([self::FIRST]);
+        self::assertStringContainsString('This is what you have at', (string) $this->lastMail()->getHtmlBody());
+        $this->organiser($row, RoundRegistrationAction::MarkPaid, self::FIRST);
+
+        $this->messageBus->dispatch(new ChangeGuestRegistration(self::EVENT, $this->registrationOf($row), [self::SECOND]));
+
+        self::assertSame([self::FIRST => 'paid', self::SECOND => 'reserved'], $this->roundsOfRow($row));
+        $html = (string) $this->lastMail()->getHtmlBody();
+        self::assertStringContainsString('You added to your registration for', $html);
+        self::assertStringNotContainsString('This is what you have at', $html);
+        self::assertStringContainsString('Bank 123/0100', $html, 'The new round is still to be paid');
+    }
+
+    /**
+     * Registering again adds nothing by itself: the e-mail names what is not theirs yet and its button ticks it
+     */
+    public function testAskingAgainForAnotherRoundIsAnsweredByALinkThatTicksIt(): void
+    {
+        $this->byRound(withoutAccount: true);
+        $row = $this->guest([self::FIRST]);
+        $again = function (array $rounds): string {
+            $this->forgetMailsTo(self::EMAIL);
+            $this->messageBus->dispatch(new RequestGuestRegistration(self::EVENT, 'gia GREEN', null, self::EMAIL, 'en', $rounds));
+
+            return html_entity_decode((string) $this->lastMail()->getHtmlBody());
+        };
+
+        $html = $again([self::FIRST, self::SECOND]);
+        self::assertStringContainsString('?ticked=' . self::SECOND . '#change-rounds"', $html);
+        self::assertStringContainsString('Not added yet', $html);
+        self::assertStringNotContainsStringIgnoringCase('gia green', $html);
+        self::assertSame([self::FIRST => 'reserved'], $this->roundsOfRow($row));
+
+        // Nothing new
+        self::assertStringNotContainsString('?ticked=', $again([self::FIRST]));
+
+        // The organiser manages it now: the link could not add it
+        $this->database->executeStatement("UPDATE competition_participant SET source = 'manual' WHERE id = ?", [$row]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::assertStringNotContainsString('?ticked=', $again([self::SECOND]));
+    }
+
     /**
      * As a player: the removed row is the organiser's record, and only they put it back
      */

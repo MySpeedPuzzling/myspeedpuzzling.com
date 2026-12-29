@@ -85,9 +85,12 @@ class OnlineLounge
         $this->keptOpen = false;
     }
 
-    public function reopen(): void
+    /**
+     * `$keepOpen` false: it never opened yet (closed ahead of the day's first start), so its hours stay the usual ones
+     */
+    public function reopen(bool $keepOpen = true): void
     {
         $this->closedAt = null;
-        $this->keptOpen = true;
+        $this->keptOpen = $keepOpen;
     }
 }

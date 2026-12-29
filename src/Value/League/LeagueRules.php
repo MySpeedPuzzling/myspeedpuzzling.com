@@ -44,6 +44,9 @@ use SpeedPuzzling\Web\Value\StandingRules;
  * shape is no division params, named in `unreadSettings`; LeagueRulesValidator checks each division's params against the
  * mode, LeagueRulesResolver drops a division that no longer exists.
  *
+ * Points by the place in the whole round (moving-divisions.md Part 7): `pointsFrom` (LeaguePointsFrom) - stored only when
+ * `whole_round`, read leniently; never together with `divisionScoring` (one list for everybody - LeagueRulesValidator).
+ *
  * Pure: fromArray() checks the shape only and keeps keys and params as stored (a strategy removed since is read as the
  * family default by LeagueRulesResolver, with an organiser warning); LeagueRulesValidator checks them against the
  * registered strategies in the handlers that write them.
@@ -63,6 +66,7 @@ final readonly class LeagueRules
     public const string DIVISIONS_FROM = 'divisionsFrom';
     public const string DIVISION_TABLES = 'divisionTables';
     public const string DIVISION_SCORING = 'divisionScoring';
+    public const string POINTS_FROM = 'pointsFrom';
     public const string OVERALL = 'overall';
     public const string SEASON_WORD = 'seasonWord';
     public const string SIDE_TABLES = 'sideTables';
@@ -104,6 +108,7 @@ final readonly class LeagueRules
         public LeagueSeasonWord $seasonWord = LeagueSeasonWord::Week,
         public LeagueSideTables $sideTables = LeagueSideTables::Together,
         public LeagueRuleChoice $everybody = new LeagueRuleChoice(self::DEFAULT_EVERYBODY),
+        public LeaguePointsFrom $pointsFrom = LeaguePointsFrom::Division,
     ) {
         if ($version < 1) {
             throw new InvalidLeagueRules('v', 'v is a whole number from 1.');
@@ -174,6 +179,13 @@ final readonly class LeagueRules
             $unread[] = self::SIDE_TABLES;
         }
 
+        $pointsFrom = $data[self::POINTS_FROM] ?? null;
+        $pointsFromValue = is_string($pointsFrom) ? LeaguePointsFrom::tryFrom($pointsFrom) : null;
+
+        if ($pointsFrom !== null && $pointsFromValue === null) {
+            $unread[] = self::POINTS_FROM;
+        }
+
         $divisionScoring = self::readDivisionScoring($data[self::DIVISION_SCORING] ?? []);
 
         if ($divisionScoring === null) {
@@ -199,11 +211,12 @@ final readonly class LeagueRules
             seasonWord: $seasonWordValue ?? $defaults->seasonWord,
             sideTables: $sideTablesValue ?? $defaults->sideTables,
             everybody: array_key_exists(self::EVERYBODY, $data) ? LeagueRuleChoice::fromArray($data[self::EVERYBODY], self::EVERYBODY) : $defaults->everybody,
+            pointsFrom: $pointsFromValue ?? $defaults->pointsFrom,
         );
     }
 
     /**
-     * @return array{v: int, scoring: array{key: string, params: array<string, mixed>}, count: array{key: string, params: array<string, mixed>}, missedWeek: array{key: string, params: array<string, mixed>}, tieBreaks: list<array{key: string, params: array<string, mixed>}>, sides: array{key: string, params: array<string, mixed>}, awards: list<array{key: string, params: array<string, mixed>}>, penaltySecondsPerPiece: int, penaliseFinishedMissing: bool, order: string, divisionsFrom?: string, divisionTables?: string, divisionScoring?: array<string, array<string, mixed>>, overall?: array{key: string, params: array<string, mixed>}, seasonWord?: string, sideTables?: string, everybody?: array{key: string, params: array<string, mixed>}}
+     * @return array{v: int, scoring: array{key: string, params: array<string, mixed>}, count: array{key: string, params: array<string, mixed>}, missedWeek: array{key: string, params: array<string, mixed>}, tieBreaks: list<array{key: string, params: array<string, mixed>}>, sides: array{key: string, params: array<string, mixed>}, awards: list<array{key: string, params: array<string, mixed>}>, penaltySecondsPerPiece: int, penaliseFinishedMissing: bool, order: string, divisionsFrom?: string, divisionTables?: string, divisionScoring?: array<string, array<string, mixed>>, overall?: array{key: string, params: array<string, mixed>}, seasonWord?: string, sideTables?: string, everybody?: array{key: string, params: array<string, mixed>}, pointsFrom?: string}
      */
     public function toArray(): array
     {
@@ -249,6 +262,10 @@ final readonly class LeagueRules
             $stored[self::EVERYBODY] = $this->everybody->toArray();
         }
 
+        if ($this->pointsFrom !== LeaguePointsFrom::Division) {
+            $stored[self::POINTS_FROM] = $this->pointsFrom->value;
+        }
+
         return $stored;
     }
 
@@ -269,6 +286,14 @@ final readonly class LeagueRules
     public function withDivisionScoring(array $divisionScoring): self
     {
         return clone($this, ['divisionScoring' => $divisionScoring]);
+    }
+
+    /**
+     * The same rules with the points given by the place in the division or in the whole round (moving-divisions.md Part 7).
+     */
+    public function withPointsFrom(LeaguePointsFrom $pointsFrom): self
+    {
+        return clone($this, ['pointsFrom' => $pointsFrom]);
     }
 
     /**
@@ -297,6 +322,7 @@ final readonly class LeagueRules
             'count' => $count,
             'divisionsFrom' => LeagueDivisionsFrom::Team,
             'divisionScoring' => [],
+            'pointsFrom' => LeaguePointsFrom::Division,
             'overall' => new LeagueRuleChoice(self::DEFAULT_OVERALL),
         ]);
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Component;
 
+use Closure;
 use DateTimeImmutable;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetArtists;
@@ -1141,11 +1142,9 @@ final class PlayerSolvedPuzzles
     private function applyFilters(array $puzzles, bool $withTeamFilter): array
     {
         $piecesRange = PiecesRange::parse($this->piecesCountRange);
-        $search = SearchText::fold($this->searchQuery ?? '');
-        // A puzzle comes back once per result - its names are folded once
-        $searchableTexts = [];
+        $matchesSearch = $this->searchMatcher($puzzles);
 
-        return array_filter($puzzles, function (SolvedPuzzle $puzzle) use ($piecesRange, $search, $withTeamFilter, &$searchableTexts): bool {
+        return array_filter($puzzles, function (SolvedPuzzle $puzzle) use ($piecesRange, $matchesSearch, $withTeamFilter): bool {
             // The owner's own fields (free, the owner only)
             if ($this->ownMatches !== null && isset($this->ownMatches[$puzzle->timeId]) === false) {
                 return false;
@@ -1181,7 +1180,7 @@ final class PlayerSolvedPuzzles
             }
 
             // Search: every name of the puzzle and its brand code, folded like what was typed
-            if ($search !== '' && str_contains($searchableTexts[$puzzle->puzzleId] ??= $this->searchableText($puzzle), $search) === false) {
+            if ($matchesSearch($puzzle) === false) {
                 return false;
             }
 
@@ -1209,6 +1208,49 @@ final class PlayerSolvedPuzzles
     }
 
     /**
+     * What was typed stands in one line of a puzzle. Only when no puzzle of the list has it: a brand and a name typed together
+     * ("trefl lake"), either one first, the brand from the start of one of its words - the browser's lists do the same
+     * (`brandAndRest` in assets/list_rows.js)
+     *
+     * @param array<SolvedPuzzle> $puzzles
+     * @return Closure(SolvedPuzzle): bool
+     */
+    private function searchMatcher(array $puzzles): Closure
+    {
+        $search = SearchText::fold($this->searchQuery ?? '');
+
+        if ($search === '') {
+            return static fn (SolvedPuzzle $puzzle): bool => true;
+        }
+
+        // A puzzle comes back once per result - its names are folded once
+        $texts = [];
+        $holds = function (SolvedPuzzle $puzzle, string $words) use (&$texts): bool {
+            return str_contains($texts[$puzzle->puzzleId] ??= $this->searchableText($puzzle), $words);
+        };
+        $asTyped = static fn (SolvedPuzzle $puzzle): bool => $holds($puzzle, $search);
+
+        if (array_any($puzzles, $asTyped)) {
+            return $asTyped;
+        }
+
+        $words = explode(' ', $search);
+        $ways = [];
+
+        for ($index = 1; $index < count($words); $index++) {
+            $first = implode(' ', array_slice($words, 0, $index));
+            $last = implode(' ', array_slice($words, $index));
+            array_push($ways, [$first, $last], [$last, $first]);
+        }
+
+        return static function (SolvedPuzzle $puzzle) use ($ways, $holds): bool {
+            $brand = ' ' . SearchText::fold($puzzle->manufacturerName);
+
+            return array_any($ways, static fn (array $way): bool => str_contains($brand, ' ' . $way[0]) && $holds($puzzle, $way[1]));
+        };
+    }
+
+    /**
      * The tier value, PuzzleSearchCriteria::UNRATED_DIFFICULTY for a puzzle without one yet
      */
     private function difficultyOf(SolvedPuzzle $puzzle): int
@@ -1217,13 +1259,14 @@ final class PlayerSolvedPuzzles
     }
 
     /**
-     * One line per name (main title first), the brand code as printed and each artist's name, each folded
+     * One line per name (main title first), the brand code as printed, the brand and each artist's name, each folded
      * (SearchText) - a typed text never matches across two of them.
      */
     private function searchableText(SolvedPuzzle $puzzle): string
     {
         return PuzzleSearchKeys::names($puzzle->puzzleName, $puzzle->puzzleAlternativeNames)
             . SearchText::fold($puzzle->puzzleIdentificationNumber ?? '') . "\n"
+            . SearchText::fold($puzzle->manufacturerName) . "\n"
             . $this->artistsOf($puzzle)->searchLines();
     }
 

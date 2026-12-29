@@ -29,10 +29,12 @@ final class SiteSearchQueryBudgetTest extends WebTestCase
         // Puzzles, players, artists, brands, organizers, events
         yield 'groups, guest' => ['/en/search/results?q=riverbend', null, 6];
         yield 'groups, player' => ['/en/search/results?q=riverbend', PlayerFixture::PLAYER_WITH_FAVORITES, 8];
-        // A text finding many puzzles: their count is the one statement more
-        yield 'many puzzles, guest' => ['/en/search/results?q=puzzle', null, 7];
+        // A text finding many puzzles: their count and the boxes named like it are one statement more each
+        yield 'many puzzles, guest' => ['/en/search/results?q=puzzle', null, 8];
+        // Two letters find no box
+        yield 'two letters, guest' => ['/en/search/results?q=pu', null, 7];
         // Signed in with puzzles found: which of them the player owns ("You own this") is one statement more
-        yield 'many puzzles, player' => ['/en/search/results?q=puzzle', PlayerFixture::PLAYER_WITH_STRIPE, 10];
+        yield 'many puzzles, player' => ['/en/search/results?q=puzzle', PlayerFixture::PLAYER_WITH_STRIPE, 11];
         // The signed-in overhead and the favourites
         yield 'favourites (nothing typed), player' => ['/en/search/results', PlayerFixture::PLAYER_WITH_FAVORITES, 3];
     }

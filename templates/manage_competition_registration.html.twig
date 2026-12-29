@@ -109,6 +109,7 @@
                                 {{ form_label(form[field]) }}
                                 {{ form_widget(form[field], {attr: {class: 'form-control date-picker', placeholder: ('event_manage.registration_form.' ~ empty)|trans, 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y H:i", "enableTime": true, "time_24hr": true}'}}) }}
                                 {{ form_help(form[field]) }}
+                                {% if field == 'closesAt' and rounds|length > 1 %}{{ include('form/_help.html.twig', {words: 'competition_registration.settings.closes_at_rounds'|trans, class: 'rr-closes-help', attributes: {'data-closes-later-rounds': ''}}, with_context: false) }}{% endif %}
                                 {{ form_errors(form[field]) }}
                             </div>
                         {% endfor %}

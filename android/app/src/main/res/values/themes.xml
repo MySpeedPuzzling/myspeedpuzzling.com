@@ -29,6 +29,41 @@
         <!-- A text button in the top bar ("Sign in" for a guest) in the page's own casing, as on iOS - not CAPS -->
         <item name="actionMenuTextAppearance">@style/MspTheme.ActionMenuText</item>
         <item name="android:actionMenuTextAppearance">@style/MspTheme.ActionMenuText</item>
+        <!-- Android's own windows: a page's choice list, date and time. Without these a chosen line has Android's green dot, and
+             the buttons are words in the light brand coral (2.8:1 on white) -->
+        <item name="android:alertDialogTheme">@style/MspTheme.AndroidDialog</item>
+        <item name="android:datePickerDialogTheme">@style/MspTheme.AndroidPicker</item>
+        <item name="android:timePickerDialogTheme">@style/MspTheme.AndroidPicker</item>
+    </style>
+
+    <!-- A choice list, a date with time: the chosen dot is brand coral, the buttons under it the coral for words -->
+    <style name="MspTheme.AndroidDialog" parent="ThemeOverlay.MaterialComponents.Light.Dialog.Alert.Framework">
+        <item name="android:colorBackgroundFloating">?attr/mspPage</item>
+        <item name="android:colorAccent">?attr/mspCoral</item>
+        <item name="android:textColorPrimary">@color/msp_words</item>
+        <item name="android:textColorSecondary">@color/msp_words_second</item>
+        <item name="android:textColorAlertDialogListItem">@color/msp_words</item>
+        <item name="android:buttonBarButtonStyle">@style/MspTheme.AndroidButton</item>
+    </style>
+
+    <style name="MspTheme.AndroidButton" parent="Widget.MaterialComponents.Button.TextButton.Dialog.Flush">
+        <item name="android:textColor">?attr/mspCoralWords</item>
+    </style>
+
+    <!-- The windows of a date and of a time: the head, the chosen day's circle and the clock's hand are brand coral with white on
+         them (white on coral stays). Android has one colour for the circle and for today's number, so today is brand coral
+         too, 2.8:1 on white. Only the buttons can take the coral for words -->
+    <style name="MspTheme.AndroidPicker" parent="android:ThemeOverlay.Material.Dialog">
+        <item name="android:colorBackground">?attr/mspPage</item>
+        <item name="android:colorAccent">?attr/mspCoral</item>
+        <item name="android:colorControlActivated">?attr/mspCoral</item>
+        <item name="android:buttonBarButtonStyle">@style/MspTheme.AndroidPickerButton</item>
+    </style>
+
+    <!-- The button these two windows take from the app's theme by themselves, only its colour is ours. The one above writes in
+         capitals, and here it says "Clear", "Cancel", "Set" -->
+    <style name="MspTheme.AndroidPickerButton" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textColor">?attr/mspCoralWords</item>
     </style>
 
     <!-- What turns with the look besides our own names: the web view answers the page by isLightTheme, Material's words and
@@ -57,6 +92,19 @@
         <item name="android:textColorAlertDialogListItem">@color/msp_words</item>
         <item name="android:textColorHint">?attr/mspQuiet</item>
         <item name="android:alertDialogTheme">@style/MspDarkLook.AndroidDialog</item>
+        <item name="android:datePickerDialogTheme">@style/MspDarkLook.AndroidPicker</item>
+        <item name="android:timePickerDialogTheme">@style/MspDarkLook.AndroidPicker</item>
+        <item name="android:timePickerStyle">@style/MspDarkLook.AndroidClock</item>
+    </style>
+
+    <!-- The windows of a date and of a time: Android lays a theme of its own over ours for each -->
+    <style name="MspDarkLook.AndroidPicker" parent="android:ThemeOverlay.Material.Dialog">
+        <item name="android:colorBackground">?attr/mspBarLift</item>
+    </style>
+
+    <!-- The clock in a time's window. Android's light one has a face of a fixed light grey (#EEEEEE), whatever the words are -->
+    <style name="MspDarkLook.AndroidClock" parent="android:Widget.Material.Light.TimePicker">
+        <item name="android:numbersBackgroundColor">?attr/mspLine</item>
     </style>
 
     <!-- Android's own dialog (date with time, a page's choice list): a theme of its own, light with our light parent -->

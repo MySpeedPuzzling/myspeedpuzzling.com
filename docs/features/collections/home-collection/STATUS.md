@@ -486,7 +486,7 @@ the tests commit, the docs commit with this record, a review-fixes commit and it
 `docs/features/marketplace/13-sold-and-listing-photos.md`; export `docs/features/data-export.md` section 10.
 
 **What shipped**
-- `SoldCopyLeavesHome::afterSale()` - the one rule of what a sale does at home, called from
+- `SoldCopyLeavesHome::afterSales()` - the one rule of what a sale does at home, called from
   `MarkPuzzleAsSoldOrSwappedHandler::removeEverywhere()` (sold dialog, "Mark as sold to …", bulk). Answers `SaleAtHome`;
   `MarkPuzzleAsSoldOrSwapped` gained `keepInCollection` + `howForBoth`. `HowPuzzleLeft::GivenAway` + `fromListing()`.
 - Sold dialog: copies line / "Also remove it from my collection" switch (hidden 0 + checkbox 1, `role="switch"`) /

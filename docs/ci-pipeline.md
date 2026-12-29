@@ -95,6 +95,19 @@ The slowest test shard grew from ~100 s (early October) to ~980 s (December) whi
   (PR #820's run). Runners vary: one main run had a shard whose same classes ran 1.6-1.9x slower. How to keep it
   that way when writing tests: `.claude/rules/testing.md` (make broad tests cheap - never cut what they catch).
 
+## The competing page measured by a browser (`compete-layout.yml`)
+
+A workflow of its own, for pull requests only and never part of the deploy. It runs when the page's templates, styles,
+translations or the check itself change (any change of `messages.*.yml` counts: a filter cannot look inside a file).
+
+- `compete page rendered` (our image, Postgres): `CompetePageLayoutTest` writes the page in 6 languages to `var/compete-layout/`.
+- `compete page measured` (a plain runner, its own Chrome): `tests/compete-layout.mjs` puts the page into every state of a run on 10
+  screen sizes and fails when Finished is not whole on the first screen, moves, or something covers the clock or the hosts' row.
+
+Two jobs, because our image has no browser. The same on a computer: `bin/worktree phpunit
+tests/Controller/Compete/CompetePageLayoutTest.php && node tests/compete-layout.mjs` (built styles needed; pictures of every
+state with `LAYOUT_PICTURES=<folder>`).
+
 ## PHPStan and PHPCS (measured 2026-10-04)
 
 Measured side by side on the runners (throwaway workflow on `ci/static-analysis-speed`):
@@ -192,13 +205,21 @@ A change to the base image is validated the way myspeedpuzzling.com#235 and
 #237 did it: build the Docker repo branch as its own tag (`workflow_dispatch` on
 the branch), run the app CI inside it, and compare every image generator and the
 upload pipeline pixel by pixel against the current image (temporary
-`ImageParityDumpTest` + `base-image-check.yml`, recoverable from those PRs).
+`ImageParityDumpTest` + `base-image-check.yml`, recoverable from those PRs; the
+newest version, for PostgreSQL 18 and runnable locally, is in #2143).
+
+The PHP extensions come from `mlocati/install-php-extensions`, pinned to a
+version (Docker#6, 2026-12-29). It replaced `docker-php-extension-installer`,
+which is discontinued and knew excimer only from PECL (last release 1.2.6);
+the new one installs from Packagist too. The app has nothing to change for it:
+the Xdebug ini keeps the name the Dockerfile removes.
 
 Rollback: `docker buildx imagetools create -t ghcr.io/myspeedpuzzling/web-base-php85:main
 ghcr.io/myspeedpuzzling/web-base-php85@<previous digest>`, then push to main
 (the next build uses it). Digests: before Docker#2
 `sha256:75d4a8165fdea5ba821601b427f68e9ef0a336f32001392d4793589c31b4e5a6`,
-before Docker#3 `sha256:3ebd588bef8eb04f1c483351623ec67267f739d31f231c7d9e7850d64134f511`.
+before Docker#3 `sha256:3ebd588bef8eb04f1c483351623ec67267f739d31f231c7d9e7850d64134f511`,
+before Docker#6 `sha256:43c58a5cd816b0a8154f26183d993f07bf7448a024ff85fdc1ef1088f82b03fc`.
 
 ## Carried build assets
 

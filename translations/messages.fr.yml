@@ -124,6 +124,9 @@ loading_place:
     failed: "Ceci ne s'est pas chargé."
     again: "Réessayer"
     action_lost: "La connexion a été coupée. Vérifiez si cela a fonctionné."
+sending:
+    not_sent: "Pas envoyé, pas de connexion."
+    not_sent_words_kept: "Pas envoyé, pas de connexion. Votre texte est toujours là."
 "show_less": "Afficher moins"
 "page_head":
   "show_all": "Tout afficher"
@@ -352,7 +355,7 @@ loading_place:
   "pieces_placeholder": "- Pièces -"
   "less_than": "Moins de %count%"
   "more_than": "Plus de %count%"
-  "text_search_placeholder": "Nom ou code du puzzle..."
+  "text_search_placeholder": "Nom, marque ou code..."
   "clear_search": "Effacer la recherche"
   "first_tries": "Premiers essais"
   event: "Événement"
@@ -1429,6 +1432,7 @@ competition_referees:
     "show_all": "{2}Afficher les deux boîtes|[0,Inf[Afficher les %count% boîtes"
   "page":
     "native_title": "Boîte"
+    "edit": "Modifier la boîte"
     "meta_title": "%name% : les puzzles de la boîte"
     "meta_description": "{1}%name% : 1 puzzle dans une seule boîte. Découvrez l'image et les meilleurs temps.|[0,Inf[%name% : %count% puzzles dans une seule boîte. Découvrez chaque image et les meilleurs temps."
     "pieces_each": "%count% pièces chacun"
@@ -1451,6 +1455,12 @@ competition_referees:
     "missing": "Y a-t-il un autre puzzle dans cette boîte ?"
     "same_barcode": "Ceux-ci ont le même code-barres. Touchez ceux qui étaient dans votre boîte."
     "find": "Cherchez les autres puzzles par nom ou scannez leur code-barres."
+    "already_suggested": "Déjà suggéré. Un modérateur va vérifier."
+    "already_suggested_by_you": "Déjà suggéré, aussi par vous. Un modérateur va vérifier."
+    "anything_missing": "Il manque quelque chose ? Touchez-le et envoyez."
+    "anything_missing_moderator": "Il manque quelque chose ? Touchez-le et continuez."
+    "suggested": "Suggéré"
+    "same_in_mine": "C'est pareil dans ma boîte"
     "search": "Autre puzzle ou code-barres"
     "submit": "Envoyer"
     "sent": "Merci ! Un modérateur va relier les puzzles."
@@ -1532,13 +1542,11 @@ competition_referees:
   "title": "Communauté"
 "players":
   "scope":
-    "label": "Afficher les puzzleurs de"
     "world": "Monde"
     "another": "Un autre pays…"
     "show": "Afficher"
     "no_country": "Aucun pays ne correspond"
     "sheet_title": "Chiffres pour"
-    "more": "Plus"
     "top": "Le plus de puzzleurs"
     "all_countries": "Tous les pays"
   "search":
@@ -2052,6 +2060,8 @@ competition_referees:
   "puzzle_report":
     "change_approved": "Vos modifications suggérées ont été approuvées"
     "change_rejected": "Vos modifications suggérées ont été rejetées"
+    "change_already_applied": "Votre suggestion a été fermée : ce puzzle a déjà ces informations. Merci !"
+    "change_lost_to_another": "Cette fois, une autre suggestion a été retenue. Merci !"
     "merge_approved": "Votre signalement de doublon a été approuvé et les puzzles ont été fusionnés"
     "merge_rejected": "Votre signalement de doublon a été rejeté"
   "conversation_request":
@@ -2899,7 +2909,7 @@ competition_referees:
       "compare":
         "title": "Comparez jusqu'à 10 personnes"
         "text": "Au lieu de 2, avec des graphiques, plus de filtres (aussi par 2e ou 3e essai) et des suggestions de puzzleurs à votre rythme."
-        "short": "Jusqu'à 10 personnes"
+        "short": "Côte à côte, avec des graphiques"
       "partner_speed":
         "title": "Un partenaire à votre rythme"
         "text": "La recherche de partenaires trie les gens selon la proximité de leur rythme avec le vôtre."
@@ -3429,7 +3439,7 @@ competition_referees:
         <li><strong>Stripe</strong> (Stripe Payments Europe, Limited, Irlande) – paiements de l'adhésion,</li>
         <li><strong>Functional Software, Inc. (Sentry)</strong> (États-Unis) – rapports d'erreurs,</li>
         <li><strong>Google Ireland Limited</strong> (Google Analytics) – statistiques de fréquentation du site,</li>
-        <li><strong>Cloudflare, Inc.</strong> (États-Unis) – diffusion rapide des images (img.myspeedpuzzling.com) et vérification qu'une inscription à la newsletter sur le site, une inscription à un événement sans compte ou un formulaire d'une compétition en ligne envoyé sans compte (inscription, entrée à l'événement, envoi d'un temps après coup[[timelapse]], demande de puzzle fait à l'avance[[/timelapse]]), vient d'une personne et non d'un robot (Turnstile), et, dans les compétitions en ligne, la vidéo en direct (Cloudflare RealtimeKit, qui la transmet sans l'enregistrer et reçoit un numéro aléatoire à la place de votre nom)[[cloudflare_storage]] et le stockage des photos[[timelapse]] et des timelapses[[/timelapse]] des manches en ligne (Cloudflare R2, dans l'UE)[[/cloudflare_storage]], voir les sections 15 et 22,</li>
+        <li><strong>Cloudflare, Inc.</strong> (États-Unis) – diffusion rapide des images (img.myspeedpuzzling.com) et vérification qu'une inscription à la newsletter sur le site, une inscription à un événement sans compte ou un formulaire d'une compétition en ligne envoyé sans compte (inscription, entrée à l'événement, envoi d'un temps après coup[[timelapse]], demande de puzzle fait hors ligne[[/timelapse]]), vient d'une personne et non d'un robot (Turnstile), et, dans les compétitions en ligne, la vidéo en direct (Cloudflare RealtimeKit, qui la transmet sans l'enregistrer et reçoit un numéro aléatoire à la place de votre nom)[[cloudflare_storage]] et le stockage des photos[[timelapse]] et des timelapses[[/timelapse]] des manches en ligne (Cloudflare R2, dans l'UE)[[/cloudflare_storage]], voir les sections 15 et 22,</li>
         <li><strong>Apple</strong> (Apple Push Notification service) – acheminement des notifications push vers l'application iPhone (section 19),</li>
         <li><strong>Google</strong> (Firebase Cloud Messaging, Google Cloud Pub/Sub) – acheminement des notifications push vers l'application Android (section 19) et des notifications de Google Play sur les abonnements achetés dans celle-ci,</li>
         <li><strong>jsDelivr</strong> (un réseau public pour le code open source) – uniquement lorsque notre propre copie ne peut pas être chargée, le lecteur de codes-barres y télécharge sa bibliothèque de code, et les compétitions en ligne y téléchargent, ainsi que chez Google, les fichiers de détection de la main levée ; votre appareil se connecte alors directement à eux et ils voient son adresse IP.</li>
@@ -3463,7 +3473,7 @@ competition_referees:
                 <li>l'enregistrement d'une adhésion achetée dans l'application (section 6) – pour traiter les remboursements, les litiges et les notifications ultérieures de la boutique,</li>
                 <li>l'enregistrement des bons cadeaux que vous avez achetés (section 6) – pour que les bons restent valables et que les remboursements puissent être traités,</li>
                 <li>l'historique de vos paiements (paiements, factures et reçus), que Stripe, Apple et Google conservent aussi longtemps que l'exige la législation comptable et fiscale,</li>
-                <li>vos inscriptions à des événements, si elles ont des résultats officiels ou ont été créées par les organisateurs (section 21) – elles restent dans l'événement, sans lien avec vous ; leurs photos des compétitions en ligne jusqu'à la fin de la durée de conservation (section 22) ; les copies des e-mails que nous vous avons envoyés jusqu'à la fin de leurs 90 jours (section 23) ; les photos officielles que vous avez publiées pour les organisateurs d'un événement – elles appartiennent à l'événement et y restent, sans lien avec vous. Les photos que vous avez envoyées dans l'onglet « Communauté » des événements sont supprimées avec votre compte. Les messages que vous avez écrits dans les compétitions en ligne, les temps non officiels que vous avez envoyés à leurs organisateurs et les photos des inscriptions à des compétitions en ligne que vous avez ajoutées vous-même et qui n'ont pas de résultats officiels le sont aussi.[[timelapse]] Vos timelapses des compétitions en ligne sont également supprimés, tout comme les images, les vidéos et les notes de ce que vous avez fait à l'avance (pour un duo ou une équipe, avec le compte du capitaine).[[/timelapse]]</li>
+                <li>vos inscriptions à des événements, si elles ont des résultats officiels ou ont été créées par les organisateurs (section 21) – elles restent dans l'événement, sans lien avec vous ; leurs photos des compétitions en ligne jusqu'à la fin de la durée de conservation (section 22) ; les copies des e-mails que nous vous avons envoyés jusqu'à la fin de leurs 90 jours (section 23) ; les photos officielles que vous avez publiées pour les organisateurs d'un événement – elles appartiennent à l'événement et y restent, sans lien avec vous. Les photos que vous avez envoyées dans l'onglet « Communauté » des événements sont supprimées avec votre compte. Les messages que vous avez écrits dans les compétitions en ligne, les temps non officiels que vous avez envoyés à leurs organisateurs et les photos des inscriptions à des compétitions en ligne que vous avez ajoutées vous-même et qui n'ont pas de résultats officiels le sont aussi.[[timelapse]] Vos timelapses des compétitions en ligne sont également supprimés, tout comme les images, les vidéos et les notes de ce que vous avez fait hors ligne (pour un duo ou une équipe, avec le compte du capitaine).[[/timelapse]]</li>
             </ul>
             Nous conservons les trois premiers aussi longtemps qu'ils sont nécessaires à ces fins ou que la loi l'exige.
         </li>
@@ -3520,19 +3530,19 @@ competition_referees:
     <ul>
         <li><strong>Rejoindre par le lien de la compétition</strong> fonctionne sans compte. Vous saisissez votre nom et votre pays, les noms de votre duo ou de votre équipe et – si vous voulez que nous vous envoyions votre lien personnel – une adresse e-mail. Les noms et les résultats sont alors publics comme pour tout autre événement (section 21) ; l'adresse e-mail n'est vue que par les organisateurs et est supprimée 60 jours après le dernier jour de l'événement. Un joueur ayant un compte que vous choisissez comme partenaire n'est relié que s'il accepte. Certains événements ont leur propre page d'entrée : vous saisissez le mot de passe de l'événement et votre nom, et si le nom ne permet pas de savoir qui vous êtes, un organisateur vous fait entrer. Nous conservons avec l'événement les noms saisis à cet endroit (le vôtre, et celui d'un partenaire ou de la personne que vous remplacez), l'heure et la réponse de l'organisateur.</li>
         <li><strong>Des photos comme preuve de votre temps :</strong> avant la manche, la page vous explique les photos et vous confirmez l'avoir lu ; sans cette confirmation, vous ne pouvez pas participer en ligne. La page prend ensuite une petite photo toutes les 30 secondes (toutes les 10 secondes pendant les 3 dernières minutes avant le départ), une de votre tapis vide, une au départ et une à la fin, et chaque fois que vous appuyez sur « Terminé » – ou levez les mains, si l'organisateur utilise la détection de fin – une photo en haute résolution avec les images des 5 secondes avant et après. Les photos montrent votre puzzle et votre table, et peuvent montrer vos mains, votre visage ou votre pièce. Elles sont envoyées directement dans notre stockage[[cloudflare_storage]] chez Cloudflare[[/cloudflare_storage]] (section 13).</li>
-        [[timelapse]]<li><strong>Timelapse</strong>, si la manche en propose un : une courte vidéo de tout votre puzzle, du début à la fin, faite à partir d'une image que votre caméra prend toutes les 3 secondes. C'est un choix à part, distinct des photos ci-dessus : l'interrupteur « Faire mon time-lapse » de la page de la compétition est désactivé tant que vous ne l'activez pas, et ces images ne sont prises que lorsqu'il est activé. Sans lui, il n'y a pas de timelapse et vous participez comme d'habitude. Si vous le désactivez à nouveau, nous supprimons les images et les vidéos déjà faites dans cet événement. Les images montrent la même chose que les photos ci-dessus et sont envoyées directement dans notre stockage[[cloudflare_storage]] chez Cloudflare[[/cloudflare_storage]] ; nous en faisons la vidéo. Vous pouvez regarder et télécharger votre propre timelapse tant que la vidéo existe (voir le tableau ci-dessous) ; personne d'autre ne peut le télécharger. Les autres, organisateurs compris, ne peuvent le regarder que si vous l'autorisez – tant que la vidéo existe – et vous pouvez arrêter de le partager à tout moment. La seule exception est le puzzle fait à l'avance (ci-dessous). Dans un duo ou une équipe, le timelapse montre toutes les personnes de votre table ; celle qui tient le téléphone leur demande donc d'abord.</li>[[/timelapse]]
-        [[timelapse]]<li><strong>Puzzle fait à l'avance</strong>, si l'organisateur l'autorise dans une manche : vous faites le puzzle avant la manche, avec le chronomètre et la caméra de la page de la compétition. La caméra prend une photo de la boîte fermée avec un code à côté, une toutes les quelques secondes pendant que vous faites le puzzle, et une de la fin ; avec les images du puzzle en cours, nous faisons une vidéo timelapse que vous pouvez télécharger. Avant chaque essai, la page vous demande votre consentement ; sans lui, vous ne pouvez pas faire le puzzle à l'avance. Jusqu'à la fin de la manche, vous seul, les organisateurs et l'équipe MySpeedPuzzling pouvez voir votre puzzle fait à l'avance, et votre caméra reste éteinte dans le salon et le studio de l'événement. Si les organisateurs l'acceptent, il devient ensuite un résultat officiel. Comme les images prouvent le résultat d'une manche qui n'a pas encore eu lieu, les jours pendant lesquels nous les gardons comptent à partir de la fin de cette manche (voir le tableau ci-dessous) ; si la manche n'a jamais lieu, ils comptent à partir de sa fin prévue, et les images du puzzle en cours sont gardées 30 jours. Le nom que vous écrivez à l'adresse privée de l'organisateur est supprimé après 12 mois. La note que vous envoyez avec l'enregistrement et la réponse de l'organisateur sont conservées jusqu'à la suppression de votre compte.</li>[[/timelapse]]
+        [[timelapse]]<li><strong>Timelapse</strong>, si la manche en propose un : une courte vidéo de tout votre puzzle, du début à la fin, faite à partir d'une image que votre caméra prend toutes les 3 secondes. C'est un choix à part, distinct des photos ci-dessus : l'interrupteur « Faire mon time-lapse » de la page de la compétition est désactivé tant que vous ne l'activez pas, et ces images ne sont prises que lorsqu'il est activé. Sans lui, il n'y a pas de timelapse et vous participez comme d'habitude. Si vous le désactivez à nouveau, nous supprimons les images et les vidéos déjà faites dans cet événement. Les images montrent la même chose que les photos ci-dessus et sont envoyées directement dans notre stockage[[cloudflare_storage]] chez Cloudflare[[/cloudflare_storage]] ; nous en faisons la vidéo. Vous pouvez regarder et télécharger votre propre timelapse tant que la vidéo existe (voir le tableau ci-dessous) ; personne d'autre ne peut le télécharger. Les autres, organisateurs compris, ne peuvent le regarder que si vous l'autorisez – tant que la vidéo existe – et vous pouvez arrêter de le partager à tout moment. La seule exception est le puzzle fait hors ligne (ci-dessous). Dans un duo ou une équipe, le timelapse montre toutes les personnes de votre table ; celle qui tient le téléphone leur demande donc d'abord.</li>[[/timelapse]]
+        [[timelapse]]<li><strong>Puzzle fait hors ligne</strong>, si l'organisateur l'autorise dans une manche : vous faites le puzzle avant la manche ou dans les jours qui suivent, avec le chronomètre et la caméra de la page de la compétition. La caméra prend une photo de la boîte fermée avec un code à côté, une toutes les quelques secondes pendant que vous faites le puzzle, et une de la fin ; avec les images du puzzle en cours, nous faisons une vidéo timelapse que vous pouvez télécharger. Avant chaque essai, la page vous demande votre consentement ; sans lui, vous ne pouvez pas faire le puzzle hors ligne. Jusqu'à la fin de la manche et tant que les organisateurs ne l'ont pas accepté, vous seul, les organisateurs et l'équipe MySpeedPuzzling pouvez voir votre puzzle fait hors ligne, et votre caméra reste éteinte jusqu'à la fin de la manche dans le salon et le studio de l'événement. Quand les organisateurs l'acceptent, il devient un résultat officiel, avec la mention « Fait hors ligne » partout où il est affiché ; les autres voient donc que vous n'avez pas participé en direct. Comme les images prouvent le résultat d'une manche qui n'a pas encore eu lieu, les jours pendant lesquels nous les gardons comptent à partir de la fin de cette manche (voir le tableau ci-dessous) ; si la manche n'a jamais lieu, ils comptent à partir de sa fin prévue, et les images du puzzle en cours sont gardées 30 jours. Si vous faites le puzzle après la manche, les jours comptent à partir de l'envoi de l'enregistrement ou, si vous ne l'envoyez pas, à partir de la fin de votre temps. Le nom que vous écrivez à l'adresse privée de l'organisateur est supprimé après 12 mois. La note que vous envoyez avec l'enregistrement et la réponse de l'organisateur sont conservées jusqu'à la suppression de votre compte.</li>[[/timelapse]]
         <li><strong>Votre résultat et sa photo sur votre profil</strong> : si vous participez en étant connecté à votre compte, votre résultat est ajouté de lui-même à votre profil dès qu'il est officiel. Vous pouvez désactiver cela pour vous sur la page de la compétition, et un seul interrupteur vaut pour le résultat et sa photo. Tant que l'organisateur garde le puzzle secret, le résultat attend, caché, sur votre profil : personne d'autre ne voit le temps, la photo ni le puzzle, et il apparaît de lui-même quand le puzzle est révélé. Un duo ou une équipe reçoit un seul résultat commun. Il est ajouté avec le compte de l'une des personnes qui le composent, avec les autres, et elle seule décide de la photo. La photo est la photo en haute résolution la plus nette que la caméra prend dans les premières secondes après la fin. Vous la voyez après avoir terminé et pouvez la retirer. Les autres ne la voient que si vous la leur montrez, comme toute photo de vos résultats (section 23) : si « Montrer aux autres » est déjà activé pour vos nouvelles photos, toute personne qui peut voir le résultat voit la photo ; sinon, seuls vous et les autres du résultat l'y voyez jusqu'à ce que vous activiez l'interrupteur, placé à côté de la photo juste après la fin. Vous pouvez le désactiver ou retirer la photo à tout moment ; les photos conservées comme preuve de votre temps restent jusqu'à la fin de leur durée de conservation. Si vous participez en tant qu'invité, rien n'est ajouté à un profil.</li>
         <li><strong>La détection de fin</strong>, si l'organisateur l'active, reconnaît les mains levées dans le téléphone lui-même : l'analyse se fait uniquement sur le téléphone, et seul le moment reconnu nous est envoyé, avec les photos décrites ci-dessus. Elle reconnaît une posture, pas qui vous êtes. Notre propre serveur peut aussi vérifier sur les photos de fin s'il manque des pièces ; le résultat n'est qu'une indication pour les personnes qui contrôlent la manche.</li>
-        <li><strong>Données de la manche :</strong> le moment où votre téléphone était prêt, les appuis et autres moments qu'il signale avec leur heure exacte (y compris quand la page était en arrière-plan ou a perdu la caméra ou la connexion), la qualité de la connexion et de la synchronisation de l'horloge, un identifiant que la page crée pour votre appareil, l'identification de votre navigateur, la taille de l'écran et les réglages de la caméra, et ce que vous indiquez quand le temps est écoulé (pièces restantes ou posées). Ces données sont conservées avec votre inscription à la compétition.</li>
+        <li><strong>Données de la manche :</strong> le moment où votre téléphone était prêt, les appuis et autres moments qu'il signale avec leur heure exacte (y compris quand la page était en arrière-plan ou a perdu la caméra ou la connexion), la qualité de la connexion et de la synchronisation de l'horloge, un identifiant que la page crée pour votre appareil, l'identification de votre navigateur, la taille de l'écran et les réglages de la caméra, et ce que vous indiquez quand le temps est écoulé (pièces restantes ou posées). Ces données sont conservées avec votre inscription à la compétition. Pendant l'événement, les organisateurs voient aussi si la voix des hôtes est audible sur votre page. Cela n'est pas conservé avec votre inscription et est supprimé au bout de quelques heures.</li>
         <li><strong>Vidéo en direct</strong>, si l'organisateur l'active : dès que vous appuyez sur « Je suis prêt(e) », la caméra filmant votre puzzle est envoyée en direct dans la salle vidéo de l'événement, où les organisateurs la regardent dans la salle de contrôle. <strong>Toutes les personnes qui participent à l'événement ce jour-là sont dans la même salle vidéo, y compris celles de ses autres manches.</strong> Nos pages ne leur montrent la caméra filmant votre puzzle que là où l'organisateur l'autorise, mais le service vidéo ne peut pas techniquement empêcher un participant de la recevoir – partez donc du principe que toutes peuvent la voir. Tous les participants entendent la voix de l'animateur. L'animateur peut vous inviter dans le <strong>studio</strong>, où vous parlez avec votre caméra et votre micro devant le public ; vous n'y apparaissez que si vous appuyez sur « Rejoindre », et vous pouvez en partir à tout moment. Les autres vous voient sous le nom avec lequel vous êtes inscrit à l'événement, comme dans les résultats officiels, avec votre pays et votre photo de profil ; en appuyant sur votre nom, ils voient aussi votre rating et votre niveau. Avec un profil privé, ils ne voient rien de votre profil, seulement ce nom et le pays saisi par les organisateurs. Si vous rendez votre profil privé pendant que vous êtes connecté, les autres voient le changement en une minute environ, sans que vous ayez à rejoindre la salle à nouveau ; il en va de même pour le salon. Les noms viennent de nos propres serveurs, la vidéo en direct passe par Cloudflare (section 13). <strong>Nous ne donnons pas votre nom à Cloudflare.</strong> Il reçoit un numéro aléatoire qui vous représente, l'image et le son pendant la durée de l'appel et, comme pour toute connexion, votre adresse IP. La page vidéo lui envoie aussi des statistiques sur l'appel : la qualité de la connexion et des informations sur votre appareil et votre navigateur. Les noms de vos caméras, micros et haut-parleurs ne sont pas envoyés à Cloudflare. Nous supprimons chez Cloudflare l'enregistrement de votre numéro à partir de sept jours après la fin de l'événement, dès qu'il n'y a plus personne dans la salle vidéo. Cloudflare conserve des données sur les appels passés avec ce numéro, comme les heures de votre arrivée et de votre départ : nous ne pouvons pas les supprimer, et Cloudflare n'indique pas combien de temps il les garde. Pour les statistiques d'appel, il indique 6 mois. Si vous regardez le studio sur la page publique de l'événement, votre navigateur se connecte lui aussi à Cloudflare. Cloudflare reçoit alors votre adresse IP et des statistiques sur l'appel, avec un numéro aléatoire créé pour cette visite. Nous n'enregistrons pas ce numéro, nous ne pouvons donc pas le relier à vous, et nous ne le supprimons pas chez Cloudflare. Nous n'enregistrons pas la vidéo en direct et ne la faisons pas enregistrer par Cloudflare ; comme pour tout appel vidéo, un autre participant pourrait toutefois enregistrer son propre écran.</li>
         <li><strong>Salon</strong>, où les participants d'un événement en ligne peuvent se retrouver quand ils ne font pas de puzzle : vous pouvez le rejoindre et allumer votre caméra et votre micro – seulement si vous le souhaitez. Les autres personnes du salon vous voient et vous entendent alors ; comme pour la caméra du puzzle, partez du principe que toutes les personnes de la salle vidéo de l'événement le peuvent. Le salon a un chat écrit, que voient les personnes du salon et les organisateurs. Les animateurs peuvent couper le micro de n'importe qui, éteindre une caméra et faire sortir une personne du salon. Si un organisateur exclut quelqu'un pour le reste de l'événement, nous conservons avec l'événement de qui il s'agissait, quel organisateur l'a fait et quand ; s'il s'agissait de votre compte, cette trace est supprimée avec lui. Aucune image ni aucun son du salon n'est enregistré : il passe en direct par Cloudflare, comme le reste de la vidéo en direct. Le chat est stocké sur nos propres serveurs, pas chez Cloudflare. Avec un profil privé, les autres ne voient là aussi, dans le salon et son chat, que le nom avec lequel vous êtes inscrit.</li>
         <li><strong>Messages :</strong> les organisateurs peuvent écrire à toutes les personnes de l'événement ou à vous seul, et vous pouvez écrire aux organisateurs, même pendant que vous faites le puzzle. Ce que vous leur écrivez n'est vu que par les organisateurs et l'équipe MySpeedPuzzling, avec le moment de l'envoi. Dans le chat du salon, vous pouvez supprimer votre propre message pendant l'événement et signaler celui d'une autre personne. Les organisateurs traitent les signalements ; un message signalé peut aussi parvenir aux administrateurs de MySpeedPuzzling, qui gardent une copie de son texte avec les données de modération (section 18). Nous stockons les messages sur nos propres serveurs et les supprimons 30 jours après leur écriture ; jusque-là, nous gardons aussi le texte d'un message que vous supprimez vous-même, afin qu'un signalement le concernant puisse encore être traité. Si vous supprimez votre compte, nous supprimons aussitôt les messages que vous avez écrits. Nous supprimons également après 30 jours le journal de ce que les organisateurs ont fait dans le salon, par exemple à qui ils ont coupé le micro ou qui ils ont fait sortir, et la trace des personnes qui y ont eu leur caméra allumée.</li>
-        <li><strong>Qui voit quoi :</strong> les photos et les données de la manche ne sont vues que par les organisateurs de la compétition et l'équipe MySpeedPuzzling – jamais publiquement, sauf la photo de fin sur votre profil tant que « Montrer aux autres » est activé pour elle (ci-dessus) ; vous pouvez nous en demander une copie (section 17). Les organisateurs s'en servent pour confirmer les résultats officiels, qui sont ensuite publiés comme ceux de toute autre compétition (section 21). Avant cela, les participants de l'événement voient dans les résultats en direct qui a terminé et en combien de temps. Si l'organisateur a choisi les résultats automatiques, le temps que vous validez devient de lui-même le résultat officiel, et les organisateurs peuvent le corriger. Si l'organisateur autorise les spectateurs, tout le monde peut regarder la scène (les animateurs et les invités qui y sont, jamais la caméra filmant votre puzzle) sur sa page spectateurs.[[timelapse]] C'est vous qui décidez qui d'autre voit votre timelapse, sauf pour un puzzle fait à l'avance, où les organisateurs le regardent (ci-dessus).[[/timelapse]]</li>
+        <li><strong>Qui voit quoi :</strong> les photos et les données de la manche ne sont vues que par les organisateurs de la compétition et l'équipe MySpeedPuzzling – jamais publiquement, sauf la photo de fin sur votre profil tant que « Montrer aux autres » est activé pour elle (ci-dessus) ; vous pouvez nous en demander une copie (section 17). Les organisateurs s'en servent pour confirmer les résultats officiels, qui sont ensuite publiés comme ceux de toute autre compétition (section 21). Avant cela, les participants de l'événement voient dans les résultats en direct qui a terminé et en combien de temps. Si l'organisateur a choisi les résultats automatiques, le temps que vous validez devient de lui-même le résultat officiel, et les organisateurs peuvent le corriger. Si l'organisateur autorise les spectateurs, tout le monde peut regarder la scène (les animateurs et les invités qui y sont, jamais la caméra filmant votre puzzle) sur sa page spectateurs.[[timelapse]] C'est vous qui décidez qui d'autre voit votre timelapse, sauf pour un puzzle fait hors ligne, où les organisateurs le regardent (ci-dessus).[[/timelapse]]</li>
         <li><strong>Résultats non officiels et tirages au sort :</strong> si vous n'avez pas pu participer à une manche, vous pouvez envoyer votre temps aux organisateurs après coup, ou ils le saisissent pour vous. S'ils l'acceptent, la page des résultats de la manche l'affiche sous les résultats officiels, avec votre nom et votre temps ; une photo ou une note que vous y joignez n'est vue que par les organisateurs et l'équipe MySpeedPuzzling. S'ils n'acceptent pas le temps, nous supprimons la photo. Lorsque les organisateurs tirent au sort des prix parmi les personnes de l'événement, la page des résultats et celle de l'événement affichent les noms des gagnants et ce qu'ils ont gagné. Nous ne vous demandons pas d'adresse postale pour cela. Avec un profil privé, un temps que vous avez envoyé vous-même y apparaît sous « Puzzleur masqué », et seuls les organisateurs voient votre nom. Un temps saisi pour vous par les organisateurs et un prix que vous avez gagné sont affichés comme dans les résultats officiels : seulement sous le nom avec lequel vous êtes inscrit, sans lien vers votre profil.</li>
         <li><strong>YouTube :</strong> un organisateur peut retransmettre la diffusion de l'événement (notre page programme, que son propre logiciel retransmet) sur sa propre chaîne YouTube, et notre page « Regarder la diffusion » lit alors ce direct. Ce direct et son enregistrement sur YouTube appartiennent à l'organisateur et relèvent des conditions de YouTube. La caméra filmant votre puzzle ne peut y apparaître qu'après votre accord sur une carte de consentement qui le disait ; un invité ou un commentateur à l'antenne est vu et entendu. « Regarder la diffusion » charge l'image fixe de la vidéo depuis le serveur d'images de YouTube dès son ouverture, avant tout toucher (et se connecte à l'avance à ce serveur pour l'afficher plus vite), ce serveur voit donc votre adresse IP ; le lecteur de YouTube, avec ses scripts et ses cookies, ne se charge qu'après que vous avez touché « Lire la diffusion ».</li>
-        <li><strong>Durée de conservation :</strong> voir le tableau ci-dessous. Les résultats officiels restent. Les photos appartiennent à votre inscription à la compétition. Si vous supprimez votre compte et que l'inscription reste dans l'événement (section 21), ses photos sont conservées pendant ces durées, sauf si vous vous y opposez et que votre opposition l'emporte, ou – pour les photos prises avec votre consentement – si vous le retirez. Les photos d'une inscription que vous avez ajoutée vous-même et qui n'a pas de résultats officiels sont supprimées aussitôt avec votre compte.[[timelapse]] Vos timelapses ne sont pas conservés aussi longtemps : lorsque vous supprimez votre compte, nous supprimons aussitôt leurs images et leurs vidéos. Il en va de même pour un puzzle fait à l'avance : nous supprimons ses images, sa vidéo, votre note et le nom avec lequel vous l'avez demandé ; seul un résultat officiel reste. Les timelapses et les enregistrements d'un duo ou d'une équipe appartiennent à l'inscription de son capitaine : ils sont supprimés avec le compte du capitaine, et un temps accepté par les organisateurs reste pour les autres.[[/timelapse]]</li>
-        <li><strong>Base juridique :</strong> pour les photos, notre intérêt légitime, et celui des organisateurs, à une compétition équitable et au règlement des litiges sur les temps (article 6, paragraphe 1, point f) du RGPD) ; vous pouvez vous y opposer en nous écrivant à <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> (section 17). Les photos prises avant le 4 décembre 2026 l'ont été avec votre consentement (article 6, paragraphe 1, point a) du RGPD), que vous pouvez retirer à tout moment de la même manière ; nous les supprimons alors, et un temps que les organisateurs n'ont pas encore confirmé risque alors de ne pas l'être. Le retrait n'affecte pas ce qui a eu lieu auparavant. Pour la vidéo en direct, les données de la manche, les résultats (y compris les résultats non officiels et les gagnants des tirages au sort) et le journal des organisateurs, notre intérêt légitime, et celui des organisateurs, à une compétition équitable (article 6, paragraphe 1, point f) du RGPD). [[timelapse]]Pour le timelapse et le puzzle fait à l'avance, votre consentement (article 6, paragraphe 1, point a) du RGPD), que vous donnez sur la page de la compétition, séparément des photos ; vous pouvez le retirer à tout moment, en désactivant à nouveau l'interrupteur avant le début de la manche ou en nous écrivant à <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>, et nous supprimons alors les images et la vidéo de votre timelapse ; un puzzle fait à l'avance risque alors de ne pas être accepté. Laisser d'autres personnes le regarder est votre propre choix, que vous pouvez annuler à tout moment. [[/timelapse]]Pour le salon, son chat, les messages aux organisateurs et un temps que vous leur envoyez, la fourniture d'une fonction que vous choisissez d'utiliser (article 6, paragraphe 1, point b) du RGPD). Pour l'ajout de votre résultat et de sa photo à votre profil, la fourniture de cette fonction (article 6, paragraphe 1, point b) du RGPD), comme pour vos autres résultats.</li>
+        <li><strong>Durée de conservation :</strong> voir le tableau ci-dessous. Les résultats officiels restent. Les photos appartiennent à votre inscription à la compétition. Si vous supprimez votre compte et que l'inscription reste dans l'événement (section 21), ses photos sont conservées pendant ces durées, sauf si vous vous y opposez et que votre opposition l'emporte, ou – pour les photos prises avec votre consentement – si vous le retirez. Les photos d'une inscription que vous avez ajoutée vous-même et qui n'a pas de résultats officiels sont supprimées aussitôt avec votre compte.[[timelapse]] Vos timelapses ne sont pas conservés aussi longtemps : lorsque vous supprimez votre compte, nous supprimons aussitôt leurs images et leurs vidéos. Il en va de même pour un puzzle fait hors ligne : nous supprimons ses images, sa vidéo, votre note et le nom avec lequel vous l'avez demandé ; seul un résultat officiel reste. Les timelapses et les enregistrements d'un duo ou d'une équipe appartiennent à l'inscription de son capitaine : ils sont supprimés avec le compte du capitaine, et un temps accepté par les organisateurs reste pour les autres.[[/timelapse]]</li>
+        <li><strong>Base juridique :</strong> pour les photos, notre intérêt légitime, et celui des organisateurs, à une compétition équitable et au règlement des litiges sur les temps (article 6, paragraphe 1, point f) du RGPD) ; vous pouvez vous y opposer en nous écrivant à <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> (section 17). Les photos prises avant le 4 décembre 2026 l'ont été avec votre consentement (article 6, paragraphe 1, point a) du RGPD), que vous pouvez retirer à tout moment de la même manière ; nous les supprimons alors, et un temps que les organisateurs n'ont pas encore confirmé risque alors de ne pas l'être. Le retrait n'affecte pas ce qui a eu lieu auparavant. Pour la vidéo en direct, les données de la manche, les résultats (y compris les résultats non officiels et les gagnants des tirages au sort) et le journal des organisateurs, notre intérêt légitime, et celui des organisateurs, à une compétition équitable (article 6, paragraphe 1, point f) du RGPD). [[timelapse]]Pour le timelapse et le puzzle fait hors ligne, votre consentement (article 6, paragraphe 1, point a) du RGPD), que vous donnez sur la page de la compétition, séparément des photos ; vous pouvez le retirer à tout moment, en désactivant à nouveau l'interrupteur avant le début de la manche ou en nous écrivant à <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>, et nous supprimons alors les images et la vidéo de votre timelapse ; un puzzle fait hors ligne risque alors de ne pas être accepté. Laisser d'autres personnes le regarder est votre propre choix, que vous pouvez annuler à tout moment. [[/timelapse]]Pour le salon, son chat, les messages aux organisateurs et un temps que vous leur envoyez, la fourniture d'une fonction que vous choisissez d'utiliser (article 6, paragraphe 1, point b) du RGPD). Pour l'ajout de votre résultat et de sa photo à votre profil, la fourniture de cette fonction (article 6, paragraphe 1, point b) du RGPD), comme pour vos autres résultats.</li>
     </ul>
     <h3 class="h5">Durée de conservation des données des compétitions en ligne</h3>
     <div class="table-responsive">
@@ -3540,9 +3550,9 @@ competition_referees:
         <thead><tr><th scope="col">Quoi</th><th scope="col">Quand c'est supprimé</th></tr></thead>
         <tbody>
             <tr><td>Petites photos prises toutes les 30 secondes</td><td>30 jours après avoir été prises</td></tr>
-            <tr><td>Toutes les autres photos et les images de fin</td><td>12 mois après avoir été prises[[timelapse]] ; pour un puzzle fait à l'avance, 12 mois après la fin de la manche[[/timelapse]] – pour les litiges et les archives</td></tr>
-            [[timelapse]]<tr><td>Images du timelapse</td><td>7 jours après avoir été prises ; pour un puzzle fait à l'avance, 7 jours après la fin de la manche</td></tr>[[/timelapse]]
-            [[timelapse]]<tr><td>Vidéos de timelapse terminées</td><td>30 jours après la création de la vidéo ; pour un puzzle fait à l'avance, 30 jours après la fin de la manche</td></tr>[[/timelapse]]
+            <tr><td>Toutes les autres photos et les images de fin</td><td>12 mois après avoir été prises[[timelapse]] ; pour un puzzle fait avant la manche, 12 mois après la fin de celle-ci ; pour un puzzle fait après la manche, 12 mois après l'envoi[[/timelapse]] – pour les litiges et les archives</td></tr>
+            [[timelapse]]<tr><td>Images du timelapse</td><td>7 jours après avoir été prises ; pour un puzzle fait avant la manche, 7 jours après la fin de celle-ci ; pour un puzzle fait après la manche, 7 jours après l'envoi</td></tr>[[/timelapse]]
+            [[timelapse]]<tr><td>Vidéos de timelapse terminées</td><td>30 jours après la création de la vidéo ; pour un puzzle fait avant la manche, 30 jours après la fin de celle-ci ; pour un puzzle fait après la manche, 30 jours après l'envoi</td></tr>[[/timelapse]]
             <tr><td>Messages : le chat du salon, les messages aux organisateurs et les leurs</td><td>30 jours après l'écriture du message (un message signalé : section 18)</td></tr>
             <tr><td>Le journal de ce que les organisateurs ont fait dans le salon et la trace des personnes qui y ont eu leur caméra allumée</td><td>30 jours après l'inscription au journal</td></tr>
             <tr><td>Qui un organisateur a exclu pour le reste de l'événement, qui l'a fait et quand</td><td>Conservé avec l'événement ; s'il s'agissait de votre compte, jusqu'à ce que vous le supprimiez</td></tr>
@@ -3738,7 +3748,7 @@ competition_referees:
         <li>votre compte : l'adresse e-mail de connexion, le mot de passe, les méthodes de connexion associées (Google, Microsoft, Apple, Facebook) et le journal de sécurité des connexions,</li>
         <li>votre profil de joueur avec toutes ses informations,</li>
         <li>vos temps en solo, vos collections, votre liste de souhaits, les puzzles proposés à la vente ou à l'échange, vos succès, chronomètres et notifications,</li>
-        [[timelapse]]<li>vos timelapses des compétitions en ligne, les images et les vidéos terminées, ainsi que les images, les vidéos et les notes de ce que vous avez fait à l'avance (ceux d'un duo ou d'une équipe sont supprimés avec le compte du capitaine),</li>[[/timelapse]]
+        [[timelapse]]<li>vos timelapses des compétitions en ligne, les images et les vidéos terminées, ainsi que les images, les vidéos et les notes de ce que vous avez fait hors ligne (ceux d'un duo ou d'une équipe sont supprimés avec le compte du capitaine),</li>[[/timelapse]]
         <li>les messages que vous avez écrits dans les compétitions en ligne, les temps non officiels que vous avez envoyés à leurs organisateurs et les photos des inscriptions à des compétitions en ligne que vous avez ajoutées vous-même et qui n'ont pas de résultats officiels,</li>
         <li>votre adhésion (un abonnement actif acheté sur le site est résilié ; un abonnement acheté dans l'application est facturé par la boutique – résiliez-le là-bas avant de supprimer votre compte) et votre inscription à la newsletter.</li>
     </ul>
@@ -3927,6 +3937,9 @@ competition_referees:
     "people_placeholder": "Cherchez par nom ou #code"
     "preview_name": "Nouvelle collection"
   "items_count": "%count% puzzle|%count% puzzles"
+  "out_of_date":
+    "text": "Cette page n'est plus à jour."
+    "load": "La recharger"
   "membership_required":
     "help_text": "Vous voulez organiser les puzzles en plusieurs collections ?"
     "only_main": "L'ajout à d'autres collections nécessite une adhésion. Ce que vous avez rempli est toujours là : enregistrez à nouveau et le puzzle ira dans « %collection% »."
@@ -4508,23 +4521,37 @@ competition_referees:
     "suggest_change": "Suggérer une modification"
     "suggest_change_description": "Données manquantes/incorrectes ou doublon ?"
   "flash":
-    "changes_submitted": "Vos modifications suggérées ont été soumises pour examen. Merci !"
+    "changes_submitted": "Merci ! Votre suggestion est en attente d'examen."
     "duplicate_reported": "Votre signalement de doublon a été soumis pour examen. Merci !"
+    "duplicate_reported_already": "C'est déjà signalé et nous sommes en train de vérifier. Merci !"
     "secret_puzzle_involved": "Une compétition garde l’un de ces puzzles secret jusqu’à sa révélation – d’ici là, il ne peut être ni signalé ni fusionné."
     "login_required": "Veuillez vous connecter pour suggérer des modifications."
     "no_changes": "Aucune modification n'a été effectuée. Veuillez modifier au moins un champ avant de soumettre."
     "no_valid_duplicates": "Vous ne pouvez pas signaler un puzzle comme doublon de lui-même. Veuillez sélectionner un puzzle différent."
-    "pending_proposal_exists": "Une proposition pour ce puzzle est déjà en attente d'examen."
-    "pending_proposal_fields": "Une autre suggestion pour %fields% attend déjà d'être examinée, votre modification de ce champ n'a donc pas été envoyée. Il affiche ce que le puzzle a maintenant - renvoyez le formulaire pour suggérer le reste."
     "validation_error": "Veuillez corriger les erreurs et réessayer."
-  "locked":
-    "waiting": "En attente d'examen : %value%"
-    "merge_pending": "Un signalement de doublon de ce puzzle attend d'être examiné."
-    "show_pending": "Voir ce qui attend"
+  "reported_same":
+    "propose": "Nous vérifions si ce puzzle est le même que %puzzles%. Vous pouvez proposer des modifications en attendant. Si nous les fusionnons, votre proposition sera conservée."
+    "report": "Nous vérifions déjà si ce puzzle est le même que %puzzles%. Vous en connaissez un autre ? Signalez-le ici."
+  "waiting":
+    "value": "En attente d'examen : %value%"
+    "own_value": "Votre suggestion est en attente d'examen : %value%."
+    "main_title": "%value% (titre principal)"
+    "main_title_language": "%value% (langue du titre principal)"
+    "instead_of": "%new% au lieu de %old%"
+    "remove": "supprimer %value%"
     "new_photo": "une nouvelle photo"
-    "no_codes": "aucun"
     "ean_absent": "pas de code-barres sur la boîte"
     "no_artists": "aucun artiste"
+    "send_yours_too": "Là où quelque chose attend déjà, vous pouvez aussi envoyer votre suggestion : le modérateur verra les deux."
+    "already": "Ceci est déjà en attente d'examen : %value%. Vous n'avez rien de plus à envoyer. Merci !"
+    "rest_filed": "Déjà en attente, donc non renvoyé : %fields%."
+    "too_many": "%count% de vos suggestions pour ce puzzle sont en attente d'examen. Dès qu'un modérateur les aura vues, vous pourrez en envoyer d'autres. Merci de votre aide !"
+    "take_back": "La retirer"
+    "take_back_question": "Retirer votre suggestion ?"
+    "take_back_together": "Vous avez tout envoyé ensemble, tout sera donc retiré : %fields%."
+    "keep": "La garder"
+    "taken_back": "Votre suggestion est retirée."
+    "decided_meanwhile": "Un modérateur vient de se prononcer sur cette suggestion, elle ne peut plus être retirée."
   "form":
     "brand": "Marque"
     "brand_help": "Absente de la liste ou mal orthographiée ? Saisissez le nom correct de la marque pour l'ajouter."
@@ -4571,7 +4598,7 @@ competition_referees:
     "submit_changes": "Soumettre les modifications"
     "submit_duplicate": "Signaler comme doublon"
   "propose_changes":
-    "description": "Suggérez des corrections ou des améliorations aux informations de ce puzzle. Toutes les modifications seront examinées par un administrateur."
+    "description": "Qu'est-ce qui est faux ou manquant ? Un modérateur vérifie chaque suggestion."
   "report_duplicate":
     "description": "Signalez que ce puzzle est un doublon d'un autre puzzle. Un administrateur examinera et fusionnera les entrées si confirmé."
     "max_puzzles_info": "Vous pouvez signaler jusqu'à %max% puzzles comme doublons à la fois."
@@ -4622,11 +4649,21 @@ competition_referees:
   "load_older_messages": "Charger les messages précédents"
   "no_requests": "Vous n'avez aucune demande en attente."
   "pending_notice": "Cette demande de conversation est en attente d'approbation."
-  "pending_request_exists": "Vous avez déjà une demande de message en attente avec cet utilisateur."
   "pending_request_notice": "Ceci est une demande de message."
   "pending_status": "En attente"
   "rate_pending": "Évaluer"
   "rate_transaction": "Évaluer la transaction"
+  "refused":
+    "not_sent": "Votre message n'a pas été envoyé."
+    "they_wrote_first": "%name% vous a déjà écrit. Vous pouvez répondre dans la conversation."
+    "they_wrote_first_sent": "%name% vous a déjà écrit. Votre texte n'est pas perdu : dès que vous acceptez la demande, il se trouve dans le champ du message."
+    "waiting_for_answer": "Votre premier message à %name% attend encore une réponse."
+    "waiting_for_answer_sent": "Votre premier message à %name% attend encore une réponse. Votre texte n'est pas perdu : il se trouve dans le champ du message de la conversation."
+    "open_conversation": "Ouvrir la conversation"
+    "paused": "Votre messagerie est en pause, vous ne pouvez donc pas écrire pour le moment."
+    "offer_gone": "Cette offre n'est plus là."
+    "player_gone": "Ce profil n'est pas disponible."
+    "not_reserved": "Ce puzzle n'est réservé à personne, il n'y a donc personne à qui écrire."
   "read_status": "Lu"
   "report_button": "Envoyer le signalement"
   "report_conversation": "Signaler la conversation"
@@ -5595,8 +5632,8 @@ competition:
       "removed_revealed": "Puzzle retiré de la manche. Révélé maintenant : %puzzles%."
       "round_deleted_revealed": "Manche supprimée. Révélé maintenant : %puzzles%."
       "round_updated_revealed": "Révélé maintenant : %puzzles%."
-      "revealed_held": "« %puzzle% » est révélé sur cette manche – une autre manche le garde masqué partout jusqu’au %time%."
-      "revealed_held_no_time": "« %puzzle% » est révélé sur cette manche – une autre manche le garde masqué partout jusqu’à ce qu’elle le révèle."
+      "revealed_held": "« %puzzle% » est dévoilé ici, mais personne ne le voit encore : une autre manche le garde secret jusqu’au %time%."
+      "revealed_held_no_time": "« %puzzle% » est dévoilé ici, mais personne ne le voit encore : une autre manche le garde secret jusqu’à ce qu’elle le dévoile."
       "kept_everywhere": "« %puzzle% » reste désormais masqué partout jusqu’à ce que cette manche le révèle."
       "keep_everywhere_refused": "Cette manche ne peut pas garder ce puzzle masqué partout : c’est possible seulement pour le puzzle propre à la compétition tant que MySpeedPuzzling le masque encore, et seulement si ce masquage se termine avant que cette manche le révèle."
       "puzzle_hidden_by_hand": "MySpeedPuzzling garde lui-même ce puzzle masqué – il ne peut pas être utilisé dans une manche avant sa publication."
@@ -5610,11 +5647,11 @@ competition:
       "title": "Cela révèle immédiatement des puzzles secrets"
       "removal_intro": "Le retirer révèle immédiatement ces puzzles secrets :"
       "delete_round_intro": "Supprimer cette manche révèle immédiatement ces puzzles secrets :"
-      "only_this_event": "seulement sur cet événement – une autre manche le garde masqué ailleurs jusqu’au %time%"
-      "only_this_event_manual": "seulement sur cet événement – ailleurs il reste masqué jusqu’à ce qu’il soit révélé manuellement"
+      "only_this_event": "une autre manche le garde secret jusqu’au %time%, sur cet événement aussi"
+      "only_this_event_manual": "une autre manche le garde secret jusqu’à ce qu’elle le dévoile, sur cet événement aussi"
       "only_this_event_public_elsewhere": "seulement sur la page de cet événement – ailleurs sur MySpeedPuzzling, il était déjà public"
-      "name_everywhere_image_elsewhere": "son nom partout – ailleurs son image reste masquée jusqu’au %time%"
-      "name_everywhere_image_elsewhere_manual": "son nom partout – ailleurs son image reste masquée jusqu’à ce qu’elle soit révélée manuellement"
+      "name_everywhere_image_elsewhere": "son nom partout – son image reste secrète jusqu’au %time%, sur cet événement aussi"
+      "name_everywhere_image_elsewhere_manual": "son nom partout – son image reste secrète jusqu’à ce qu’une autre manche la dévoile, sur cet événement aussi"
       "checkbox": "Oui, les révéler maintenant"
       "submit_remove": "Retirer et révéler"
       "submit_delete": "Supprimer et révéler"
@@ -6006,6 +6043,7 @@ guest_registration:
         title: "Inscription sans compte"
         have_account: "Vous avez un compte ?"
         sign_in: "Connectez-vous et inscrivez-vous avec"
+        been_here: "Déjà une inscription ici ? Ajoutez ou modifiez des manches avec le bouton de notre e-mail. Pas d'e-mail ? Envoyez de nouveau le même nom et la même adresse."
         mistakes: "À corriger :"
         asking_for: "Vous demandez : %rounds%"
         event_full: "L'événement est complet, vous serez donc sur la liste d'attente. Si l'organisateur vous donne une place, nous vous enverrons un e-mail."
@@ -6108,6 +6146,7 @@ round_registration:
         add_places: "{1}1 place|[0,Inf[%count% places"
         add_waitlists: "{1}1 liste d'attente|[0,Inf[%count% listes d'attente"
         give_up: "Vous rendez : %rounds%"
+        not_saved: "Pas encore enregistré : %rounds%"
         giving_up: "Vous la rendez"
         same_time: "Commence en même temps que %rounds%."
         release_paid_rounds: "Vous avez payé pour %rounds%. La place est libérée ; demandez un remboursement à l'organisateur."
@@ -6133,6 +6172,7 @@ round_registration:
         your_rounds: "Vos manches"
         choose: "Choisir vos manches"
         change: "Modifier vos manches"
+        add_or_change: "Ajouter ou modifier des manches"
         change_name: "Changer de nom"
         on_offer: "{1}1 manche au choix.|[0,Inf[%count% manches au choix."
         with_places: "{0}Toutes sont complètes : vous pouvez rejoindre les listes d'attente.|{1}Il reste des places dans 1 d'entre elles.|[2,Inf[Il reste des places dans %count% d'entre elles."
@@ -6241,6 +6281,7 @@ competition_registration:
     opens_at_help: "Jour et heure dans le fuseau horaire ci-dessous. Laissez vide pour ouvrir les inscriptions immédiatement."
     closes_at: "Clôture des inscriptions"
     closes_at_help: "Jour et heure dans le fuseau horaire ci-dessous. Laissez vide pour clore les inscriptions à la fin du dernier jour de l'événement. Ensuite, les puzzleurs ne peuvent plus s'inscrire eux-mêmes - les personnes de votre liste retrouvent toujours leur nom, et vous pouvez encore ajouter des participants."
+    closes_at_rounds: "Laissez vide si l'on doit pouvoir ajouter des manches plus tard."
     timezone: "Fuseau horaire de ces heures"
     timezone_help: "Présélectionné d'après vos manches ou le pays de l'événement. La page de l'événement affiche les heures dans ce fuseau."
     entry_fee: "Droit d'inscription"
@@ -9530,6 +9571,11 @@ puzzle_names:
   "held_elsewhere": "Un autre puzzle de cette manche reste secret jusqu’à sa révélation (%time%) – il apparaîtra ici, et les temps pourront être enregistrés, ensuite."
   "held_elsewhere_manual": "Un autre puzzle de cette manche reste secret jusqu’à ce que l’organisateur le révèle – il apparaîtra ici, et les temps pourront être enregistrés, ensuite."
   "not_revealed_yet_title": "Pas encore révélé"
+  "kept_by_night":
+    "until": "« %puzzle% » est encore secret pour la soirée « %night% ». Révélation : %time%. Révélez-le d'abord là-bas, ou attendez ce moment. Rien n'a été changé."
+    "reveal": "« %puzzle% » est encore secret pour la soirée « %night% », jusqu'à sa révélation là-bas. Révélez-le d'abord là-bas, puis réessayez. Rien n'a été changé."
+    "results": "« %puzzle% » est encore secret pour la soirée « %night% », jusqu'à la publication des résultats de cette soirée. Publiez-les d'abord, puis réessayez. Rien n'a été changé."
+    "not_yours": "L'un des puzzles est encore secret. Réessayez après sa révélation. Rien n'a été changé."
 api_usage:
     title: "Utilisation de l'API"
     description: "Toutes les requêtes que vos jetons d'accès personnels et vos applications connectées envoient à l'API MySpeedPuzzling, et toutes les requêtes des applications que vous avez enregistrées. Mis à jour toutes les 5 minutes, jours en UTC."
@@ -10505,8 +10551,9 @@ participants_sheet_people:
   row_restore_label: "Restaurer %name%"
   registration_menu_label: "Inscription de %name% : %status%"
   registration_no_actions: "Rien à modifier dans l'inscription de %name%."
+  reg_every_round: "Vaut pour toutes les manches de la personne. Pour une seule manche, choisissez-la d'abord sous « Toutes les manches »."
   reg_markPaid: "Marquer payé"
-  reg_markPaid_help: "Envoie l'e-mail de confirmation de paiement à son compte MySpeedPuzzling, si la ligne est liée à un compte."
+  reg_markPaid_help: "Envoie l'e-mail de confirmation de paiement à son compte MySpeedPuzzling, ou à l'adresse donnée lors de l'inscription sans compte."
   reg_unmarkPaid: "Annuler « payé »"
   reg_unmarkPaid_help: "Pour un paiement marqué par erreur - la personne garde sa place. Aucun e-mail n'est envoyé."
   reg_promote: "Donner une place"
@@ -10636,7 +10683,7 @@ participants_sheet_people:
   paste_count_into: "%count% à placer dans %round%|%count% à placer dans %round%"
   paste_round_done: "%count% personne placée dans %round%.|%count% personnes placées dans %round%."
   paste_count_unsure: "%count% à vérifier|%count% à vérifier"
-  bulk_reg_title_markPaid: "Marquer %count% personne comme ayant payé ?|Marquer %count% personnes comme ayant payé ?"
+  bulk_reg_title_markPaid: "Marquer %count% personne comme ayant payé ?|Marquer %count% personnes comme ayant payé ?"
   bulk_reg_title_checkIn: "Enregistrer l'arrivée de %count% personne ?|Enregistrer l'arrivée de %count% personnes ?"
   bulk_reg_emails: "%count% e-mail de confirmation de paiement est envoyé - à la personne liée à un compte MySpeedPuzzling.|%count% e-mails de confirmation de paiement sont envoyés - un à chaque personne liée à un compte MySpeedPuzzling."
   bulk_reg_skipped: "%count% des personnes sélectionnées est laissée de côté - son inscription ne le permet pas actuellement.|%count% des personnes sélectionnées sont laissées de côté - leur inscription ne le permet pas actuellement."
@@ -10810,6 +10857,7 @@ participants_sheet_people:
     "reason": "Motif : %reason%"
     "next": "Prochaine : %date%"
     "editions": "%count% date|%count% dates"
+    "events": "%count% événement|%count% événements"
     "last": "Dernière : %date%"
     "no_dates": "Pas encore de dates"
     "online": "En ligne"
@@ -11050,6 +11098,8 @@ collection_selection:
     remove_message: "Ils quittent seulement %collection% - vos autres collections les gardent."
     remove_submit: "Retirer 1 puzzle|Retirer %count% puzzles"
     nothing_selected: "Aucun puzzle sélectionné - cochez-en au moins un."
+    too_many_title: "Trop à la fois"
+    too_many: "On peut modifier au plus %max% puzzles à la fois. Rien n'a été modifié - sélectionnez-en moins, puis faites le reste."
     done:
         lent: "1 puzzle prêté à %name%.|%count% puzzles prêtés à %name%."
         already_lent: "1 était déjà prêté.|%count% étaient déjà prêtés."
@@ -12004,7 +12054,7 @@ compete:
         results: "Résultats"
         no_results: "Pas encore de résultats."
         break: "On revient tout de suite"
-        on_air: "Les animateurs parlent."
+        on_air: "Les hôtes parlent."
         empty: "La scène est vide."
         people_on: "Quelqu'un est sur la scène."
         only_you: "Vous êtes la seule personne sur la scène."
@@ -12034,8 +12084,6 @@ compete:
         change: "Modifier mes réglages"
         live_results: "Résultats en direct"
         live_results_help: "Les derniers à avoir terminé et votre place pendant que vous assemblez."
-        hear_talk: "Écouter la scène"
-        hear_talk_help: "Les hôtes et les personnes sur la scène, pendant que vous assemblez. Jamais le salon."
         start_beeps: "Bips avant le départ"
         start_beeps_help: "Trois bips courts et PARTEZ, sur l'appareil qui a le son."
         mic_test: "Tester mon micro"
@@ -12163,7 +12211,9 @@ compete:
         offline_banner: "Hors ligne – tout est conservé sur ce téléphone et sera envoyé dès le retour de la connexion."
     checklist:
         camera_seen: "Quand la vidéo en direct est activée, toute personne qui participe à l'événement ce jour-là peut voir la caméra filmant votre puzzle – notre page ne la montre aux autres que si l'organisateur l'autorise. Elle n'est pas enregistrée."
-        others_watch: "Les personnes qui ont terminé peuvent regarder votre caméra."
+        watched_hosts: "Les hôtes peuvent regarder votre caméra."
+        watched_not_puzzling: "Les hôtes peuvent regarder votre caméra. Les autres participants la voient avant le départ et une fois qu'ils ont eux-mêmes terminé."
+        watched_always: "Les hôtes et les autres participants peuvent regarder votre caméra, aussi pendant qu'ils font leur puzzle."
         title: "Préparez-vous"
         row_camera: "Caméra"
         row_clock: "Horloge"
@@ -12171,7 +12221,6 @@ compete:
         camera_switch: "Changer de caméra"
         camera_try_again: "Réessayer"
         empty_mat_button: "Prendre la photo"
-        empty_mat_hint: "Avant de déballer le puzzle : dirigez la caméra vers votre tapis vide."
         ready: "Je suis prêt(e)"
         setup_title: "Comment s'installer"
         setup_stand: "Téléphone sur un support, en mode paysage, à au moins 30 cm au-dessus de la table et à une distance de 1 à 1,2 m."
@@ -12211,15 +12260,62 @@ compete:
         uploads_refused: "%count% photo a été refusée|%count% photos ont été refusées"
         empty_mat_taken: "Prise"
         empty_mat_take: "Pas encore prise"
-        camera_title: "Installez votre caméra"
         todo_frame: "Tout l'espace de puzzle dans le cadre"
         todo_mat: "Photo de votre tapis vide"
         works: "Caméra, horloge et connexion fonctionnent"
         works_timer: "Horloge et connexion fonctionnent"
         checking: "Vérification de la caméra, de l'horloge et de la connexion…"
         checking_timer: "Vérification de l'horloge et de la connexion…"
-        tip_charger: "Astuce : branchez votre chargeur."
+        tip_charger: "Astuce : branchez votre chargeur et activez « Ne pas déranger », pour qu'aucun appel n'arrête votre caméra."
         row_photos: "Photos"
+        todo_sound: "Vous nous entendez ?"
+        sound_intro: "Voici comment vous entendrez les hôtes."
+        sound_play: "Écouter un son de test"
+        sound_playing: "Lecture du son de test…"
+        sound_question: "Vous l'avez entendu ?"
+        sound_yes: "Je l'entends"
+        sound_no: "Je n'entends rien"
+        sound_try: "Essayez ceci :"
+        sound_done: "Vous nous entendez"
+        sound_replay: "Réécouter"
+        optional: "facultatif"
+        mat_why: "Elle aide l'organisation à vérifier que votre puzzle est complet."
+        mat_again: "Nouvelle photo"
+        todo_timelapse: "Un time-lapse de votre puzzle ?"
+        timelapse_why: "Une photo toutes les 3 secondes devient une courte vidéo. Les autres ne peuvent la regarder que si vous l'autorisez. Nous supprimons les photos après 7 jours, la vidéo après 30."
+        timelapse_yes: "Oui, je veux bien"
+        timelapse_no: "Non merci"
+        timelapse_is_yes: "Time-lapse : oui"
+        timelapse_is_no: "Time-lapse : non"
+        change: "Modifier"
+    hosts:
+        sound_off: "Couper le son"
+        sound_on: "Activer le son"
+        silenced: "Son coupé, les bips restent"
+        tap: "Touchez ici pour entendre les hôtes"
+        hear: "Écouter les hôtes"
+        talking: "Un hôte parle"
+        talking_name: "%name% parle"
+        quiet: "Personne ne parle"
+        not_live: "Aucun hôte n'est en direct"
+        offline: "Pas de connexion"
+        offline_help: "Continuez, « Terminé » fonctionne."
+        lost: "L'hôte a perdu la connexion"
+        lost_name: "%name% a perdu la connexion"
+        lost_solving: "Continuez, votre temps tourne."
+        lost_waiting: "De retour bientôt, restez ici."
+    hearing:
+        cant_hear: "Pas de son ?"
+        try_again: "Réessayer"
+        title: "Vous n'entendez pas les hôtes ?"
+        silent_iphone: "Désactivez le mode silencieux : avec l'interrupteur ou le bouton Action au-dessus des boutons de volume, ou avec la cloche du centre de contrôle."
+        silent_maybe: "Sur un iPhone, désactivez le mode silencieux : avec l'interrupteur ou le bouton Action au-dessus des boutons de volume, ou avec la cloche du centre de contrôle."
+        volume_phone: "Montez le volume avec les boutons sur le côté."
+        volume_computer: "Montez le volume sur l'ordinateur et dans le navigateur."
+        bluetooth: "Des écouteurs Bluetooth sont connectés ? Le son sort alors par là."
+        silent_short: "iPhone : désactivez le mode silencieux."
+        volume_short: "Montez le volume."
+        bluetooth_short: "Un casque est connecté ? Le son est là."
     screen:
         waiting: "En attente de l'organisateur"
         waiting_host: "En attente du départ donné par l'organisateur"
@@ -12236,13 +12332,13 @@ compete:
         status_offline: "Hors ligne"
         status_problem: "Problème de connexion – nouvelle tentative"
         status_pending: "%count% photo à envoyer|%count% photos à envoyer"
-        camera_alert: "La caméra est éteinte – touchez ici pour la rallumer"
+        camera_alert: "La caméra est éteinte – touchez ici"
         camera_back: "Touchez pour rallumer votre caméra"
         clock_alert: "Votre horloge n'est pas encore synchronisée avec la nôtre. Gardez cette page ouverte – Terminé fonctionne comme d'habitude."
         wake_tap: "Touchez ici une fois – pour entendre le départ et garder l'écran allumé"
-        wake_tap_running: "Touchez ici une fois – pour entendre la fin du temps et garder l'écran allumé"
+        wake_tap_running: "Touchez ici : son activé, écran allumé"
         keep_open: "Gardez cette page ouverte et au premier plan jusqu'à la fin."
-        organiser_start: "Vous gérez cet événement : lancez la manche pour tout le monde sur sa page « Chronomètre de manche », puis revenez ici."
+        organiser_start: "Vous gérez cet événement : lancez la manche pour tout le monde dans la Salle de contrôle, puis revenez ici."
     puzzle:
         secret: "Puzzle secret"
         reveal_go: "Révélé au départ"
@@ -12309,11 +12405,11 @@ compete:
         status_unreachable: "Vidéo : serveur injoignable"
         try_again: "Réessayer"
         status_off: "Vidéo coupée"
-        host_speaking: "L'animateur parle"
+        host_speaking: "L'hôte parle"
         host_speaking_name: "%name% parle"
-        audio_tap: "Touchez ici pour entendre l'animateur"
+        audio_tap: "Touchez ici pour activer le son"
         invite_title: "Vous êtes invité(e) au studio"
-        invite_text: "L'animateur aimerait vous parler à l'antenne – avec la caméra qui filme votre puzzle et votre micro. Le studio est public et peut être diffusé sur la chaîne YouTube de l'organisateur."
+        invite_text: "L'hôte aimerait vous parler à l'antenne – avec la caméra qui filme votre puzzle et votre micro. Le studio est public et peut être diffusé sur la chaîne YouTube de l'organisateur."
         invite_join: "Rejoindre"
         invite_decline: "Pas maintenant"
         invite_left: "Encore %time% pour répondre"
@@ -12324,8 +12420,8 @@ compete:
         studio_on_air: "À l'antenne"
         studio_leaving: "Sortie du studio…"
         studio_people: "Au studio : %names%"
-        studio_alone: "En attente de l'animateur…"
-        studio_host: "%name% (animateur)"
+        studio_alone: "En attente de l'hôte…"
+        studio_host: "%name% (hôte)"
         studio_mute: "Couper le micro"
         studio_unmute: "Activer le micro"
         studio_mic_blocked: "Votre micro est coupé – le studio vous voit mais ne vous entend pas."
@@ -12338,7 +12434,7 @@ compete:
         outcome_thanks: "Merci d'être passé(e) au studio !"
         outcome_left: "Vous avez quitté le studio."
         outcome_moved_on: "Le studio est passé à la suite – merci !"
-        outcome_lost: "La connexion au studio a été perdue trop longtemps : vous n'êtes plus à l'antenne. L'animateur peut vous inviter à nouveau."
+        outcome_lost: "La connexion au studio a été perdue trop longtemps : vous n'êtes plus à l'antenne. L'hôte peut vous inviter à nouveau."
         outcome_expired: "L'invitation au studio a expiré."
         outcome_withdrawn: "L'invitation au studio a été retirée."
         outcome_declined: "Vous avez répondu « Pas maintenant » au studio."
@@ -12349,9 +12445,9 @@ compete:
         strip_empty: "Pas encore d'autres caméras."
         hosts_only: "Vous avez fait %round% à l'avance. Jusqu'à la fin de cette manche, seuls les organisateurs voient votre caméra."
         second_offer: "Utiliser comme second écran"
-        second_offer_hint: "Le chronomètre de la manche et l'animateur sur cet appareil – « Terminé » reste sur le téléphone qui filme votre puzzle."
+        second_offer_hint: "Le chronomètre de la manche et l'hôte sur cet appareil – « Terminé » reste sur le téléphone qui filme votre puzzle."
         second_title: "Second écran"
-        second_no_host: "La caméra de l'animateur est coupée."
+        second_no_host: "La caméra de l'hôte est coupée."
         second_note: "« Terminé » reste sur le téléphone qui filme votre puzzle – il enregistre votre appui avec ses photos."
         second_watch: "Regarder le studio"
         second_leave: "Utiliser plutôt cet appareil comme caméra"
@@ -12421,6 +12517,7 @@ online_rounds:
             expired: "La page est restée ouverte trop longtemps. Réessayez."
             no_time: "Ce message n'a pas de temps à utiliser - ouvrez plutôt le bureau des résultats."
             replied: "Envoyé à cette personne uniquement."
+        send_help_count: "Va à %count% personne, avec un son. Reste jusqu'à ce qu'on touche OK. Sans noms.|Va aux %count% personnes, avec un son. Reste jusqu'à ce qu'on touche OK. Sans noms."
     start_timer: "Lancer le chrono"
     # Online timing for all dates of a series (docs/features/online-competitions/venue-parts.md "As built: season")
     season:
@@ -12464,6 +12561,8 @@ online_rounds:
         door_list: "La porte de votre salle ne laisse entrer que les personnes de votre liste : personne ne peut donc s'inscrire avec ce lien."
         door_account: "La porte de votre salle demande un compte MySpeedPuzzling : les invités doivent se connecter avant de s'inscrire."
         is_off: "Désactivé"
+        off_text: "Désactivé. Activez-le et toute personne ayant le lien pourra s'inscrire."
+        hide_qr: "Masquer le code QR"
         is_on: "Activé"
         enable: "Activer"
         disable: "Désactiver"
@@ -12471,6 +12570,7 @@ online_rounds:
         disable_text: "Le lien cesse aussitôt de fonctionner. Tous ceux déjà inscrits gardent leur lien personnel. Le réactiver crée un nouveau lien."
         share: "Partager"
         joined: "{0}Personne ne s'est encore inscrit via le lien.|{1}1 personne s'est inscrite via le lien.|]1,Inf[%count% personnes se sont inscrites via le lien."
+        joined_short: "{0}personne pour l'instant|{1}1 personne inscrite|]1,Inf[%count% personnes inscrites"
         round_open: "Proposer %round% sur le lien d'inscription"
         round_row: "Cette manche sur le lien d'inscription"
         not_offered: "Non proposée"
@@ -12478,6 +12578,7 @@ online_rounds:
         offered_round_end: "Proposée jusqu'à la fin de la manche"
         closed_at_start: "Inscriptions closes depuis le départ de la manche"
         closed_round_end: "Inscriptions closes depuis la fin de la manche"
+        offline_until: "Pour la faire hors ligne, on peut encore s'inscrire jusqu'au %date%"
         closes: "Fin des inscriptions"
         closes_at_start: "Au départ de la manche"
         closes_round_end: "À la fin de la manche (retardataires bienvenus)"
@@ -13168,20 +13269,7 @@ online_rounds:
             page: "Page %page% sur %pages%"
             range: "%from%–%to% sur %total%"
         talk:
-            title: "Parler aux participants"
-            enable: "Activer le micro"
-            starting: "Activation du micro…"
-            hold: "Maintenir pour parler"
-            latch: "Parler en continu"
-            latch_on: "Arrêter de parler"
-            on_air: "À l'antenne – les participants vous entendent"
-            help: "Gardez le doigt sur le bouton ou la touche Espace pendant que vous parlez. Les bips des téléphones font foi – un compte à rebours à la voix arrive en retard."
             others: "%name% parle aux participants"
-            error:
-                mic_denied: "Le navigateur n'a pas autorisé le micro. Autorisez-le à côté de la barre d'adresse, puis réessayez."
-                mic_missing: "Aucun micro n'a été trouvé."
-                mic_failed: "Le micro n'a pas pu être activé – réessayez."
-                not_connected: "La vidéo n'est pas encore connectée – réessayez dans un instant."
         # "Bring to the stage" on a camera tile of the control room (design/stage-and-broadcast.md §10 A3)
         stage:
             bring: "Faire monter sur scène"
@@ -13190,7 +13278,7 @@ online_rounds:
             working: "Un instant…"
             asked: "Invité(e) sur la scène – encore %time% pour répondre"
             on_stage: "Sur la scène"
-            on_stage_hidden: "Sur la scène – personne ne la voit en ce moment (hôtes hors antenne ou pause)"
+            on_stage_hidden: "Sur la scène – personne ne la voit en ce moment"
             full: "La scène est pleine – remerciez d'abord quelqu'un."
             no_camera: "Caméra non prête"
             error:
@@ -13199,8 +13287,10 @@ online_rounds:
                 offline: "Pas de connexion – réessayez une fois en ligne."
                 failed: "Cela n'a pas fonctionné – réessayez."
             link_live: "En direct"
+            link_muted: "Micro coupé"
             link_on_stage: "Sur la scène : %count%"
             link_asked: "Invités : %count%"
+            asked_late: "Pas encore de réponse – encore %time%"
         studio:
             invite: "Inviter au studio"
             invite_again: "Inviter à nouveau"
@@ -13234,6 +13324,19 @@ online_rounds:
                 forbidden: "Vous ne pouvez plus gérer cette manche."
                 offline: "Pas de connexion – réessayez une fois en ligne."
                 failed: "Cela n'a pas fonctionné – réessayez."
+        live:
+            help: "Ouvre la scène dans un nouvel onglet. Passez-y en direct et tout le monde vous entend."
+            help_app: "Ouvre la scène. Passez-y en direct et tout le monde vous entend."
+            help_muted: "Vous mène à la scène. Appuyez-y sur la barre d'espace et parlez."
+            help_muted_tap: "Vous mène à la scène."
+            to_stage: "Vers la scène"
+            open_here: "Ouvrir la scène ici"
+            away: "Votre page de la scène se recharge"
+            elsewhere: "Sur un autre appareil ou dans un autre navigateur"
+            other_tab: "La scène est ouverte dans un autre onglet. Allez dans cet onglet."
+            silenced: "%count% personne a coupé le son|%count% personnes ont coupé le son"
+            waiting_names: "Leur page attend un toucher : %names%"
+            silenced_names: "Ont coupé le son : %names%"
     studio:
         title: "Diffusion publique"
         intro: "Parlez à l'antenne avec ceux qui ont terminé – tous ceux qui regardent la manche en direct voient et entendent cette diffusion. Invitez-les dans le studio depuis la salle de contrôle : ils apparaissent ici dès qu'ils arrivent."
@@ -17212,6 +17315,43 @@ competition_toolkit:
         usual: "Pas de pénalité. Qui a manqué une manche est à la fin, sans place."
         no_show_counts: "une manche manquée compte comme rien de posé"
         now: "Où il en est"
+    secret_puzzles:
+        list: "Puzzles secrets"
+        title: "Puzzle secret"
+        title_numbered: "Puzzle secret %number%"
+        until_go: "Secret jusqu'au départ"
+        until_after_go: "Secret jusqu'à %minutes% min après le départ"
+        until_time: "Secret jusqu'à %time%"
+        held: "Dévoilé ici. Une autre manche le garde encore secret."
+        kept: "Une autre manche le garde encore secret"
+        # Kept by the puzzle itself, by no round (hidden by hand)
+        kept_site: "Encore secret sur tout MySpeedPuzzling"
+        picture_until_go: "Image secrète jusqu'au départ"
+        picture_until_after_go: "Image secrète jusqu'à %minutes% min après le départ"
+        picture_until_time: "Image secrète jusqu'à %time%"
+        picture_held: "Dévoilé ici. Une autre manche garde encore son image secrète."
+        picture_kept: "Une autre manche garde encore son image secrète"
+        picture_kept_site: "Son image est encore secrète sur tout MySpeedPuzzling"
+        picture_until_results: "Image secrète jusqu'à la publication des résultats"
+        revealed_at: "Dévoilé à %time%"
+        scope_kept:
+            all: "personne ne le voit encore, une autre manche le garde secret"
+            picture: "seulement son nom, une autre manche garde encore son image secrète"
+            site: "personne ne le voit encore, il reste secret sur tout MySpeedPuzzling"
+        question:
+            only: "Dévoiler le puzzle secret maintenant ?"
+            numbered: "Dévoiler le puzzle secret %number% maintenant ?"
+            picture: "Dévoiler l'image de « %name% » maintenant ?"
+        text:
+            all: "Tout le monde voit aussitôt son image et son nom, vous aussi. Il ne pourra plus jamais être caché."
+            name: "Tout le monde voit aussitôt son nom, vous aussi. Son image viendra plus tard. Il ne pourra plus jamais être caché."
+            picture: "Tout le monde la voit aussitôt, vous aussi. Elle ne pourra plus jamais être cachée."
+            held: "Une autre manche le garde secret aussi, donc personne ne le voit encore. Il apparaîtra quand cette manche le dévoilera. Impossible de revenir en arrière."
+            held_site: "Il reste secret sur tout MySpeedPuzzling pour l’instant, personne ne le voit donc encore. C’est irréversible."
+        at_start:
+            only: "le puzzle"
+            numbered: "le puzzle secret %number%"
+            several: "{1}%count% puzzle secret|[0,Inf[%count% puzzles secrets"
     reveal_stopwatch:
         checkbox: "[0,1]Révéler le puzzle au démarrage du chronomètre|]1,Inf[Révéler les %count% puzzles au démarrage du chronomètre"
         help: "[0,1]Laissez la case décochée pour un essai - rien n'est alors révélé. Cochez-la pour le vrai départ : le puzzle est dévoilé au départ (après le compte à rebours, si vous en programmez un) et ne peut plus jamais être masqué.|]1,Inf[Laissez la case décochée pour un essai - rien n'est alors révélé. Cochez-la pour le vrai départ : les puzzles sont dévoilés au départ (après le compte à rebours, si vous en programmez un) et ne peuvent plus jamais être masqués."
@@ -17281,7 +17421,6 @@ competition_toolkit:
         help: "Publier les résultats ne révèle à lui seul aucun puzzle masqué. Une fois révélé, un puzzle ne peut plus jamais être masqué."
         loading: "Recherche des puzzles masqués de la manche…"
         failed: "Les puzzles masqués n'ont pas pu être chargés. Publiez maintenant et révélez-les sur la page des puzzles de la manche."
-        hidden_elsewhere: "reste masqué ailleurs sur MySpeedPuzzling jusqu'à %time%"
         revealed: "Résultats publiés, et les puzzles masqués sont révélés."
         changed: "Résultats publiés. Les puzzles masqués ont changé entre-temps, aucun n'a donc été révélé - vérifiez-les sur la page des puzzles de la manche."
     round_format:
@@ -18664,11 +18803,9 @@ event_wizard:
         venue_open_draft: "Une fois l'événement publié, les participants peuvent entrer à partir de %hours% heures avant sa première manche en ligne."
         venue_unapproved: "Personne ne peut encore entrer : un administrateur doit d'abord approuver l'événement. Ensuite, les participants peuvent entrer à partir de %hours% heures avant sa première manche en ligne."
         venue_closed: "L'entrée est encore fermée : aucun mot de passe ne fait entrer personne. Ouvrez-la : les participants pourront entrer à partir de %hours% heures avant la première manche en ligne d'un événement publié."
-        join_link: "Lien d'inscription – partagez-le"
         online_test_run: "Faites un essai"
         online_test_run_note: "Inscrivez-vous via votre propre lien sur un téléphone, démarrez « dans 10 s », appuyez sur « Terminé ». C'est un vrai résultat – nettoyez dans cet ordre : Bureau des résultats → « Aucun résultat », puis réinitialisez le chronomètre, puis retirez votre inscription de test de la feuille des participants."
         online_test_run_note_secret: "Inscrivez-vous via votre propre lien sur un téléphone, appuyez sur « Départ d'essai » (le puzzle reste secret), appuyez sur « Terminé ». C'est un vrai résultat – nettoyez dans cet ordre : Bureau des résultats → « Aucun résultat », puis réinitialisez le chronomètre, puis retirez votre inscription de test de la feuille des participants."
-        start_timer: "Le jour J : lancez la manche dans la Salle de contrôle"
         continue: "Poursuivre la configuration"
         continue_text: "Ce brouillon n'est pas encore terminé - l'assistant vous mène à l'étape suivante."
         link:
@@ -19327,6 +19464,9 @@ event_wizard_evening:
     add_round: "Ajouter une manche"
     secret: "Chaque puzzle reste secret jusqu'à ce que vous lanciez le chronomètre de sa manche."
     defaults: "Chaque manche a le chronométrage en ligne avec résultats automatiques et le lien pour rejoindre. Vous pouvez tout changer plus tard sur la page « %online_timing% »."
+    defaults_list: "Chaque manche a le chronométrage en ligne avec résultats automatiques. Vous pouvez tout changer plus tard sur la page « %online_timing% »."
+    like_last: "Le chronométrage en ligne est réglé comme pour %event% et le lien pour rejoindre est activé. Vous pouvez tout changer plus tard sur la page « %online_timing% »."
+    like_last_list: "Le chronométrage en ligne est réglé comme pour %event%. Vous pouvez tout changer plus tard sur la page « %online_timing% »."
     more: "Plus d'options"
     more_later: "Le logo, les liens et tout le reste se trouvent sur la page de modification de l'événement."
     day_past: "Choisissez aujourd'hui ou un jour suivant."
@@ -19995,6 +20135,7 @@ league:
                     duo: "Le tableau d'une division montre les paires qui y sont maintenant, avec toutes les semaines, où qu'elles aient été jouées."
                     team: "Le tableau d'une division montre les équipes qui y sont maintenant, avec toutes les semaines, où qu'elles aient été jouées."
             division_scoring: "%division% : %rule%"
+            points_whole_round: "Les points sont donnés selon la place dans toute la manche, toutes divisions réunies"
         sides:
             none:
                 name: "Les camps ne sont pas comparés"
@@ -20350,8 +20491,15 @@ league_manage:
         division_scoring:
             label: "Points de chaque division"
             same: "Les mêmes points pour toutes les divisions"
+            same_help: "Chaque division a son propre classement et les points viennent d'une seule liste."
             own: "Chaque division a les siens"
+            own_help: "Chaque division a son propre classement et les points viennent de sa propre liste."
+            whole: "Selon la place dans toute la manche"
+            whole_help: "Tous ceux qui ont joué la manche sont classés ensemble, et cette place rapporte les points d'une seule liste. Chaque division garde son propre tableau."
+            whole_example: "La Division 1 et la Division 2 font le même puzzle : la troisième personne la plus rapide de toutes reçoit les points de la 3e place, quelle que soit sa division."
             now: "chaque division a ses propres points"
+            whole_now: "selon la place dans toute la manche"
+            recalculated: "Quand vous enregistrez, tous les points sont recalculés, y compris pour les manches déjà jouées."
         points_editor:
             place: "Place"
             later: "Places suivantes"
@@ -20783,6 +20931,7 @@ league_manage:
             team: "1 équipe sur %total% a un résultat.|%count% équipes sur %total% ont un résultat."
         publish_missing: "Les autres apparaissent dans le classement dès que leur temps est saisi."
         publish_draft: "L'événement est un brouillon - ses pages de résultats restent masquées. Les joueurs sont prévenus des résultats publiés dès que les organisateurs de l'événement le publient."
+        awards_hint: "Le %date%, c'est la remise des prix. Pour que les gagnants restent une surprise, ne publiez les résultats de la dernière semaine qu'à ce moment-là."
         publish_no_puzzle:
             solo: "%count% personne n’a pas de puzzle choisi.|%count% personnes n’ont pas de puzzle choisi."
             duo: "%count% duo n’a pas de puzzle choisi.|%count% duos n’ont pas de puzzle choisi."
@@ -20864,6 +21013,7 @@ league_public:
     chip:
         substitute_not_counted: "Les soirées avec remplaçant ne comptent pas"
         points_range: "Points %first% → %last%"
+        points_range_whole: "Points %first% → %last% selon la place dans toute la manche"
         min_weeks: "{1}Au moins %count% semaine jouée|[0,Inf[Au moins %count% semaines jouées"
     key:
         missed_scored: "Italique = semaine manquée, comptée selon les règles de la ligue"
@@ -21836,6 +21986,15 @@ league_wizard:
         divisions: "Groupes :"
         sides: "Face à face :"
     scoring:
+        division_points:
+            label: 'Quelle place rapporte les points ?'
+            same: 'La place dans le groupe'
+            same_help: 'Chaque groupe a son propre classement et les points viennent d''une seule liste.'
+            own: 'La place dans le groupe, chaque groupe avec ses propres points'
+            own_help: 'Les listes de points restent telles qu''elles sont sur la page des réglages de la ligue.'
+            whole: 'La place parmi tous'
+            whole_help: 'Tous les groupes de la soirée sont classés ensemble, et cette place rapporte les points. Chaque groupe garde son propre tableau.'
+            whole_example: 'Deux groupes font le même puzzle : la troisième personne la plus rapide de toutes reçoit les points de la 3e place, quel que soit son groupe.'
         title: "Comment les résultats s'additionnent-ils ?"
         scoring: "Comment compte une soirée ?"
         other_ways: "Autres façons de compter"
@@ -22738,7 +22897,6 @@ home_feed:
         puzzles: "{1}%n% puzzle|[0,Inf[%n% puzzles"
         puzzlers: "{1}par %m% puzzleur|[0,Inf[par %m% puzzleurs"
     card:
-        no_picture: "Pas d'image"
         milestone: "%n% puzzles terminés"
         open_result: "Ouvrir le résultat : %puzzle%"
         puzzle_group: "%count% puzzleurs ont terminé %puzzle%"
@@ -23377,6 +23535,10 @@ online_join:
         email_why: "Uniquement pour vous envoyer votre lien personnel – pour ne jamais le perdre."
         submit: "S'inscrire"
         what_next: "Vous recevez tout de suite votre lien personnel vers la compétition."
+    offline:
+        until: "Vous ne pouvez pas être là ? Inscrivez-vous et faites-la hors ligne avec votre caméra jusqu'au %date%."
+        before: "Vous ne pouvez pas être là ? Inscrivez-vous et faites-la hors ligne avec votre caméra avant le début de la manche."
+        after: "Cette manche est terminée. Vous pouvez encore la faire hors ligne avec votre caméra jusqu'au %date%. Vous avez un seul essai."
     error:
         expired: "La page est restée ouverte trop longtemps – veuillez réessayer."
         check_failed: "Nous n'avons pas pu vérifier que vous n'êtes pas un robot. Veuillez réessayer."
@@ -23406,6 +23568,9 @@ online_join:
         joining_closed:
             title: "Les inscriptions sont closes"
             line: "La manche a commencé, les inscriptions sont donc closes. Si vous pensez devoir y être, demandez à l'organisateur."
+        round_over:
+            title: "Cette manche est terminée"
+            line: "Les inscriptions sont closes."
         round_full:
             title: "Cette manche est complète"
             line: "Il ne reste plus de place dans cette manche. Inscrivez-vous sur la page de l'événement pour rejoindre sa liste d'attente, ou adressez-vous à l'organisateur."
@@ -23424,6 +23589,7 @@ online_join:
     sign_in: "Se connecter avec MySpeedPuzzling"
     joined:
         title: "Vous êtes inscrit(e) !"
+        offline: "Vous pouvez faire la manche hors ligne jusqu'au %date%. Vous avez un seul essai."
         waitlisted_title: "Vous êtes en liste d'attente"
         waitlisted_line: "L'événement est complet pour le moment. L'organisateur vous préviendra quand une place se libérera – vous recevrez alors votre lien personnel."
         link_intro: "Voici votre lien personnel vers la compétition. Ouvrez-le sur l'appareil avec lequel vous ferez le puzzle."
@@ -24272,6 +24438,12 @@ event_manage:
         title: "En attente de l'accord d'un administrateur"
         text: "C'est en général fait sous un jour. D'ici là, la page n'est pas dans nos listes, mais toute personne qui a le lien peut déjà l'ouvrir. Vous pouvez continuer à la préparer."
     rejected_because: "La raison : %reason%"
+    online_host:
+        when: "%day%, %time%"
+        also_today: "Aussi aujourd'hui :"
+        same_day: "Le même jour :"
+        open_control_room: "Ouvrir la salle de contrôle"
+        today_rounds: "Les manches d'aujourd'hui"
     overview:
         to_do: "À faire maintenant"
         next: "Prochaine manche"
@@ -24362,7 +24534,7 @@ event_manage:
         sections_none: "Rien pour l'instant. Ajoutez programme, prix, parking…"
         photos: "1 photo officielle|%count% photos officielles"
         photos_none: "Pas encore de photos officielles"
-        online: "Liens personnels, lien pour rejoindre et qui a rejoint"
+        online: "Liens personnels et qui a rejoint"
         displays: "1 écran ou habillage de stream|%count% écrans et habillages de stream"
         toolkit: "Écrans, habillages de stream, classements, badges"
         name_tags: "Badges nominatifs"
@@ -24376,13 +24548,13 @@ event_manage:
         format:
             total:
                 title: "Un résultat pour la manche"
-                text: "Un seul temps à la fin, quel que soit le nombre de puzzles."
+                text: "Tout le monde assemble tous les puzzles et le chrono s'arrête une seule fois, après le dernier. Avec un seul puzzle, c'est simplement son temps."
             all:
                 title: "{0}Assembler tous les puzzles|{1}Assembler le puzzle|]1,Inf[Assembler les %count% puzzles"
                 text: "Le temps de chaque puzzle et l'ordre d'assemblage sont enregistrés."
             pick:
                 title: "En choisir quelques-uns"
-                text: "Chacun choisit lesquels, dans l'ordre qu'il veut."
+                text: "Chacun choisit lesquels. Aussi pour une rotation : six puzzles dans la salle, chaque équipe en assemble un."
         looks: "Apparence"
         rare: "Plus d'options"
         secret: "Puzzles secrets"
@@ -24393,8 +24565,37 @@ event_manage:
         start_unknown_noon: "Pour l’instant, seul le jour est connu ; 12:00 est provisoire. Modifiez l’heure dès que vous l’avez."
         limit_unknown: "La limite de temps n’est pas connue. Vous pouvez laisser ce champ vide."
         outside: "Ce jour est hors de l'événement (%dates%)."
+    copy_puzzles:
+        title: "Copier ces puzzles vers d'autres soirées"
+        intro: "Les soirées que vous cochez reçoivent ces puzzles dans le même ordre, avec les mêmes étiquettes et le même réglage « %solved% ». « Sans boîte » reste tel que chaque soirée l'a."
+        unboxed: "Cette soirée est sans boîte. Aux autres soirées, les images des boîtes sont visibles, sauf si vous y activez « Sans boîte »."
+        which: "Quelles soirées"
+        which_help: "Soirées à venir de %league%."
+        empty: "Pas encore de puzzles"
+        would_replace: "A 1 puzzle. Il serait remplacé.|A %count% puzzles. Ils seraient remplacés."
+        will_replace: "Son puzzle sera remplacé.|Ses %count% puzzles seront remplacés."
+        would_rearrange: "A déjà ces puzzles. Leur ordre, leurs étiquettes et « %solved% » deviendraient les mêmes qu'ici."
+        will_rearrange: "A déjà ces puzzles. Leur ordre, leurs étiquettes et « %solved% » deviendront les mêmes qu'ici."
+        already: "1 autre soirée a déjà exactement ces puzzles.|%count% autres soirées ont déjà exactement ces puzzles."
+        replaced: "1 soirée a déjà des puzzles. Ils seront remplacés, et cela ne s'annule pas en une seule étape.|%count% soirées ont déjà des puzzles. Ils seront remplacés, et cela ne s'annule pas en une seule étape."
+        submit: "{0}Cochez d'abord une soirée|Copier vers 1 soirée|Copier vers %count% soirées"
+        tick_all: "Cocher toutes les soirées vides"
+        untick_all: "Tout décocher"
+        done: "Copié vers 1 soirée.|Copié vers %count% soirées."
+        refused: "Rien n'a été copié"
+        changed: "Quelque chose a changé entre-temps : d'autres puzzles, une soirée déjà commencée ou une soirée avec des résultats. Voici l'état actuel."
+        secret_title: "Ils ne peuvent pas encore être copiés"
+        secret_here: "« %puzzle% » est encore secret pour cette soirée. Révélez-le d'abord, puis copiez les puzzles."
+        secret_elsewhere: "L'un des puzzles est encore secret. Réessayez après sa révélation."
+        secret_there: "« %puzzle% » est encore secret pour la soirée %night% et serait remplacé. Révélez-le d'abord là-bas, ou laissez cette soirée de côté."
+        back: "Retour aux puzzles"
+        none_title: "Aucune soirée où copier"
+        none: "Aucune autre soirée à venir n'a besoin de ces puzzles."
     puzzles:
         empty_title: "Pas encore de puzzle"
+        one_result_hint: "Cette manche a %count% puzzles. Telle qu'elle est réglée, tout le monde les assemble tous. Si chaque équipe n'en assemble que quelques-uns, choisissez « %pick% »."
+        add_picture: "Ajouter une image"
+        picture_after_reveal: "Une image que vous envoyez est vérifiée après la révélation."
         empty: "Ajoutez les puzzles de cette manche. Vous pouvez les garder secrets jusqu'au début."
         all: "Tous :"
         settings: "Comment la manche les utilise"
@@ -24402,7 +24603,6 @@ event_manage:
         shown_already: "Une autre manche montre déjà ce puzzle : il ne peut pas être secret ici."
         reveal_question: "Dévoiler « %name% » maintenant ?"
         reveal_text: "Tout le monde le verra tout de suite, et il ne pourra plus être caché."
-        reveal_text_held: "Il n'est affiché que dans cette manche. Partout ailleurs, une autre manche le garde caché jusqu'à ce qu'elle le dévoile."
         remove: "Retirer de la manche"
         remove_question: "Retirer « %name% » de cette manche ?"
         remove_text: "Le puzzle et les temps que les joueurs y ont ajoutés restent sur MySpeedPuzzling."
@@ -24478,6 +24678,7 @@ series_manage:
         goes: "{0,1}Sa seule date disparaît avec elle, avec ses manches, ses participants et les résultats saisis.|]1,Inf[Ses %count% dates disparaissent avec elle, avec leurs manches, leurs participants et les résultats saisis."
         date: "Supprimer cette date"
     name: "Nom de la série"
+    name_help: "Il apparaît devant le nom de chaque date : choisissez-en un qui convienne à toutes."
 
 # Settings (docs/features/settings.md)
 settings:
@@ -24659,7 +24860,7 @@ settings:
         not_saved: "Pas encore enregistré"
         discard: "Abandonner"
         leave_title: "Quitter sans enregistrer ?"
-        leave_text: "Les modifications de votre profil ne sont pas encore enregistrées."
+        leave_text: "Vos modifications ne sont pas encore enregistrées."
         keep_editing: "Continuer à modifier"
         preview: "Comment les autres vous voient"
     profile_link:
@@ -25527,6 +25728,13 @@ online_moderation:
         chat_closed: "Fermer le chat"
         close: "Fermer le salon"
         reopen: "Rouvrir le salon"
+        not_started: "Le salon ouvre quand la première manche du jour démarre, pas à l'heure prévue."
+        for_finished: "Il accueille alors ceux qui ont terminé."
+        nobody: "Cet événement n'a pas de salon."
+        change_opens: "Modifier son ouverture"
+        keep_closed: "Garder le salon fermé"
+        kept_closed: "Le salon reste fermé aujourd'hui."
+        let_open: "Le laisser ouvrir"
     chat:
         title: "Chat"
         write: "Écrire à tout le salon"
@@ -25871,6 +26079,8 @@ league_round:
             weeks: "Journées"
         list:
             weeks: "1 journée|%count% journées"
+        night:
+            awards_hint: "Le %date%, c'est la remise des prix. Pour que les gagnants restent une surprise, ne publiez les résultats de la dernière journée qu'à ce moment-là."
         overview:
             no_weeks: "Répartissez vos soirées en journées et le tableau commencera ici."
             in_no_week: "1 soirée de vos événements n'est dans aucune journée|%count% soirées de vos événements ne sont dans aucune journée"
@@ -26043,6 +26253,7 @@ online_giveaways:
     remove: "Retirer ce tirage au sort"
     remove_help: "Ses gagnants restent dans l'historique ci-dessous, mais plus personne d'autre ne le voit."
     remove_help_empty: "Personne n'a encore été tiré, il est donc supprimé."
+    offline_on: "Les personnes qui l'ont fait hors ligne peuvent aussi gagner"
     repeat_on: "Les gagnants précédents peuvent gagner à nouveau"
     taken_out: "%count% personne retirée|%count% personnes retirées"
     pieces_left: "%left% sur %count% restant(s)"
@@ -26060,6 +26271,7 @@ online_giveaways:
         who: "Qui peut gagner ?"
         people: "1 personne|%count% personnes"
         hosts_never: "Les organisateurs ne participent jamais au tirage."
+        include_offline: "Aussi les personnes qui l'ont fait hors ligne"
         repeat_winners: "Quelqu'un qui a déjà gagné à cet événement peut gagner à nouveau"
         take_out: "Retirer des personnes de ce tirage"
         create: "Créer le tirage au sort"
@@ -26069,6 +26281,7 @@ online_giveaways:
         count: "Gagnants"
         button: "Tirer au sort"
         pool: "Parmi 1 personne|Parmi %count% personnes"
+        without_offline: "sans 1 personne qui l'a fait hors ligne|sans %count% personnes qui l'ont fait hors ligne"
     winner:
         out: "Cette personne ne participe plus aux tirages au sort. Tirez quelqu'un d'autre à sa place."
         drawn: "Tiré à %time% parmi 1 personne|Tiré à %time% parmi %count% personnes"
@@ -26145,9 +26358,17 @@ online_stage:
     video_unavailable: "La vidéo en direct n'est pas disponible ici, la scène ne montre donc que des diapositives, des résultats et des pauses."
     preview: "Ce que tout le monde voit"
     preview_empty: "La scène est vide. Les pages la montrent dès qu'un hôte ou un invité y est."
-    preview_off_air: "Hors antenne : personne n'entend les animateurs. Diapositives, résultats et pauses restent affichés."
     preview_muted: "Micro coupé"
     results_own_round: "Chaque téléphone affiche les résultats de sa propre manche."
+    clock:
+        ended_by_stop: "Arrêt par « Terminer maintenant »"
+        ended_by_limit: "Arrêt à la limite de temps"
+        extra_ended: "Le temps additionnel est terminé"
+        test_start: "Départ d'essai"
+        secret_at_go: "[0,1]Le puzzle secret est révélé au départ.|]1,Inf[Les %count% puzzles secrets sont révélés au départ."
+        secret_after_go: "[0,1]Le puzzle secret est révélé %minutes% min après le départ.|]1,Inf[Les %count% puzzles secrets sont révélés %minutes% min après le départ."
+        secret_stays: "[0,1]Le puzzle secret reste secret.|]1,Inf[Les %count% puzzles secrets restent secrets."
+        secret_out: "[0,1]Le puzzle secret est révélé.|]1,Inf[Les %count% puzzles secrets sont révélés."
     counts:
         before: "Prêts : %ready% sur %total%"
         running: "En train de résoudre : %solving% · Terminé : %finished% sur %total%"
@@ -26155,9 +26376,6 @@ online_stage:
         of_round: "%round% - %line%"
     fallback: "La caméra de l'intervenant a disparu : la caméra d'un autre animateur s'affiche."
     held: "Retenue jusqu'à ce que la première manche du jour ait commencé."
-    on_air_badge: "Animateurs à l'antenne"
-    people_on_air_badge: "À l'antenne"
-    off_air_badge: "Animateurs hors antenne"
     tabs:
         label: "Scène et diffusion publique"
         stage: "Scène"
@@ -26175,21 +26393,15 @@ online_stage:
         results: "Montrer les résultats"
     controls:
         label: "Commandes de la scène"
-        go_live: "Mettre les animateurs à l'antenne"
-        off_air: "Retirer les animateurs de l'antenne"
         back: "Précédent"
         next: "Suivant"
         slide_off: "Retour à l'appel"
     me:
-        start: "Monter sur scène"
-        public_line: "Dès que vous rejoignez la scène, tout le monde sur scène et dans le salon vous voit et vous entend."
-        join_co_host: "Rejoindre en co-animateur"
-        join_hosts: "Rejoindre les animateurs"
+        start: "Passer en direct"
+        public_line: "Dès que vous êtes en direct, tout le monde sur scène et dans le salon vous voit et vous entend."
         co_host_line: "Un autre animateur est déjà sur scène : vous le rejoignez, côte à côte."
         echo_hint: "Utilisez un casque pour éviter l'écho."
         echo_hint_dismiss: "Compris"
-        join: "Monter sur scène"
-        leave: "Quitter la scène"
         mute: "Couper le micro"
         unmute: "Rétablir le micro"
         camera_off: "Couper la caméra"
@@ -26200,17 +26412,18 @@ online_stage:
         share_needs_computer: "Partager un écran demande un ordinateur. Utilisez des diapositives ou demandez à un autre animateur."
         screen_taken: "Un autre animateur partage déjà un écran."
         share_instead: "Partager le mien à la place"
-        back_on_air: "Revenir à l'antenne"
+        back_on_air: "Repasser en direct"
         back_on_air_muted: "Votre micro revient coupé - réactivez-le quand vous le souhaitez."
         back_on_air_as_it_was: "Votre caméra et votre micro reviennent comme vous les aviez."
         camera_is_off: "Votre caméra est coupée - tout le monde voit vos initiales."
-        left_stage: "Vous avez quitté la scène. La compétition continue."
-        rejoin: "Revenir"
+        left_stage: "La compétition continue."
+        without_camera: "Sans caméra"
+        with_camera: "Avec caméra"
+        camera_stays_off: "Votre caméra reste coupée. Tout le monde voit vos initiales."
     bar:
         label: "Votre caméra et votre micro"
         hide: "Me masquer"
         show: "Me montrer"
-        leave: "Quitter"
         tip_mute: "Couper le micro - personne ne vous entend"
         tip_unmute: "Activer le micro - tout le monde vous entend"
         tip_camera_off: "Couper la caméra - tout le monde voit votre caméra coupée"
@@ -26219,12 +26432,12 @@ online_stage:
         tip_stop_share: "Arrêter de partager votre écran"
         tip_hide: "Vous masquer, vous seul - plus personne ne vous voit ni ne vous entend, la compétition continue"
         tip_show: "Revenir sur scène avec la même caméra et le même micro"
-        tip_join: "Monter sur scène - tout le monde vous voit et vous entend"
-        tip_leave: "Quitter la scène - votre vidéo s'arrête tout de suite, la compétition continue"
-        tip_hang_up: "Raccrocher - votre appel s'arrête tout de suite, la compétition continue"
+        tip_join: "Passer en direct - tout le monde vous voit et vous entend"
         quality_good: "Bonne connexion"
         quality_poor: "Connexion faible - votre image peut se figer chez les autres. Fermez d'autres onglets ou rapprochez-vous du Wi-Fi."
         quality_lost: "Reconnexion…"
+        stop: "Arrêter le direct"
+        tip_stop: "Arrêter le direct - votre vidéo s'arrête tout de suite, la compétition continue"
     devices:
         choose_camera: "Choisir une caméra"
         choose_microphone: "Choisir un micro et un haut-parleur"
@@ -26244,21 +26457,17 @@ online_stage:
         unplugged_microphone: "Micro débranché - %device% prend le relais"
         unplugged_speaker: "Haut-parleur débranché - %device% prend le relais"
         switch_failed: "Cet appareil n'a pas pu démarrer - vous restez sur le précédent."
-        muted_key: "Votre micro est coupé - appuyez sur %key% pour parler"
-        muted_tap: "Votre micro est coupé - touchez le micro pour parler"
+        muted: "Votre micro est coupé"
         camera_lost: "Pas de caméra - touchez la caméra pour réessayer"
         microphone_lost: "Pas de micro - choisissez-en un avec la flèche à côté du micro"
         one_moment: "Un instant…"
-        hold_space: "Maintenez la barre d'espace pour parler"
     guard:
-        title: "Vous êtes à l'antenne."
-        body: "Quitter cette page vous retire de l'antenne."
+        title: "Vous êtes en direct."
+        body: "Si vous quittez cette page, plus personne ne vous voit ni ne vous entend."
         stay: "Rester"
         leave: "Quitter"
-        leave_title: "Quitter ?"
-        leave_body: "Vous ne serez plus à l'antenne."
-        call_title: "Votre appel est ouvert."
-        call_body: "Quitter cette page ferme votre appel."
+        leave_title: "Arrêter le direct ?"
+        leave_body: "Ensuite, plus personne ne vous voit ni ne vous entend. La compétition continue."
     lounge:
         title: "Écouter le salon"
         tap: "Touchez pour entendre"
@@ -26296,12 +26505,14 @@ online_stage:
         duplicate: "La vidéo est ouverte dans un autre onglet"
         failed: "La vidéo n'a pas pu se connecter"
     errors:
-        camera_denied: "Le navigateur n'a pas autorisé la caméra ou le micro."
+        camera_denied: "Le navigateur n'a pas autorisé la caméra ou le micro. Autorisez-les pour cette page et réessayez."
         camera_missing: "Aucune caméra ni aucun micro trouvé."
         camera_failed: "La caméra n'a pas démarré. Réessayez."
         share_failed: "L'écran n'a pas pu être partagé. Réessayez."
         not_connected: "La vidéo n'est pas encore connectée : patientez un instant."
         failed: "Ça n'a pas marché. Réessayez."
+        camera_denied_ios: "Le micro ou la caméra n'est pas autorisé. Ouvrez Réglages, MySpeedPuzzling, Micro."
+        camera_denied_android: "Le micro ou la caméra n'est pas autorisé. Ouvrez Paramètres, Applications, MySpeedPuzzling, Autorisations."
     refusal:
         outdated: "Un autre animateur vient de changer la scène : voici à quoi elle ressemble. Réessayez."
         not_before_start: "Cette diapositive est retenue jusqu'à ce que la première manche du jour ait commencé."
@@ -26330,6 +26541,19 @@ online_stage:
         is_off: "Désactivé"
         turn_on: "Activer"
         turn_off: "Désactiver"
+        lounge:
+            title: "Ouverture du salon"
+            line: "On s'y retrouve par la voix, la caméra et le chat."
+            finished:
+                title: "Pour ceux qui ont terminé"
+                text: "Aussi pour ceux dont le temps est écoulé. Il se ferme pour eux une minute avant leur prochain départ."
+            first_start:
+                title: "Au départ de la première manche"
+                text: "Pour tous ceux qui participent ce jour-là, même entre leurs manches."
+            nobody:
+                title: "Pas de salon"
+                text: "La scène fonctionne comme d'habitude."
+            saved: "Enregistré. Vous pouvez toujours le fermer à la main pendant l'événement."
         spectators:
             title: "Autoriser les spectateurs"
             "on": "Les personnes sans lien personnel peuvent regarder la scène."
@@ -26369,16 +26593,36 @@ online_stage:
             stage_full: "La scène est pleine - remerciez d'abord quelqu'un."
             already_invited: "Cette personne est déjà invitée ou sur la scène."
             other: "Cela n'a pas marché. Réessayez."
+        late: "N'a pas encore répondu"
+    live:
+        label: "Êtes-vous en direct ?"
+        not_live: "Pas en direct"
+        live: "En direct"
+        muted: "En direct, mais micro coupé"
+        lost: "Pas de connexion"
+        nobody_hears: "Personne ne vous entend"
+        asking: "Touchez « Autoriser » si on vous le demande"
+        nobody_sees: "Personne ne vous voit en ce moment"
+        say_something: "Dites quelque chose"
+        nothing_heard: "Nous ne vous entendons pas encore. Le bon micro est-il choisi ?"
+        while_you_hold: "Tout le monde vous entend tant que vous tenez la barre d'espace"
+        may_not_hear: "%count% personne ne vous entend peut-être pas|%count% personnes ne vous entendent peut-être pas"
+        why_not_heard: "Leur page attend un toucher avant de diffuser votre voix."
+        write_to_everybody: "Écrire à tout le monde"
+        hold_space: "ou maintenez la barre d'espace pour parler"
+        still_title: "Toujours en direct ?"
+        still_body: "Personne n'a parlé depuis une minute."
+        stay: "Rester en direct"
 
 # Solving a round in advance (docs/features/online-competitions/venue-parts.md §7)
 online_advance:
     notification:
-        sent: "Quelqu'un a fait %round% (%competition%) à l'avance. Vérifiez l'enregistrement."
-        asked: "Quelqu'un demande à faire %round% (%competition%) à l'avance. Vérifiez le nom indiqué."
+        sent: "Quelqu'un a fait %round% (%competition%) hors ligne. Vérifiez l'enregistrement."
+        asked: "Quelqu'un demande à faire %round% (%competition%) hors ligne. Vérifiez le nom indiqué."
     held: "{1}%count% résultat arrive après la fin.|[0,Inf[%count% résultats arrivent après la fin."
     held_publish: "{1}%count% résultat de plus arrive tout seul une fois la manche terminée.|[0,Inf[%count% résultats de plus arrivent tout seuls une fois la manche terminée."
     unchecked_publish: "{1}%count% enregistrement n'est pas encore vérifié : %names%.|[0,Inf[%count% enregistrements ne sont pas encore vérifiés : %names%."
-    held_problem: "Fait à l'avance, mais pas encore dans les résultats :"
+    held_problem: "Fait hors ligne, mais pas encore dans les résultats :"
     access:
         off: "Personne"
         chosen: "Les personnes que je choisis"
@@ -26390,13 +26634,17 @@ online_advance:
         link: "Ils y écrivent leur nom et vous dites oui. L'adresse ne dit à personne qui participe."
         everybody: "Vous vérifiez vous-même chaque enregistrement."
     settings:
-        title: "Peut être faite à l'avance"
-        intro: "Pour quelqu'un qui ne peut pas venir : cette personne fait la manche chez elle avant l'événement, avec notre chronomètre et sa caméra qui enregistre. Vous vérifiez l'enregistrement. Le résultat compte une fois la manche terminée, et jusque-là seuls les organisateurs sont au courant."
-        no_recording: "Pour faire une manche à l'avance, il faut la caméra sur le puzzle et les enregistrements en timelapse. Cette manche ne peut pas encore être faite à l'avance."
+        title: "Peut être faite hors ligne"
+        intro: "Pour quelqu'un qui ne peut pas venir : cette personne fait la manche chez elle, avec notre chronomètre et sa caméra qui enregistre. Vous vérifiez l'enregistrement. Ce qui est fait avant l'événement compte une fois la manche terminée, et jusque-là seuls les organisateurs sont au courant."
+        no_recording: "Pour faire une manche hors ligne, il faut la caméra sur le puzzle et les enregistrements en timelapse. Cette manche ne peut pas encore être faite hors ligne."
         who: "Qui peut"
         from: "À partir de quel jour"
-        from_help: "Vide = dès maintenant. Cela s'arrête toujours au début de la manche."
+        from_help: "Vide = dès maintenant, jusqu'au début de la manche."
         from_line: "Du %date% jusqu'au début de la manche"
+        after: "Aussi après la manche, pendant combien de jours"
+        after_help: "Vide = pas après la manche. Cela se ferme tout seul. Le puzzle et les résultats peuvent alors être publics. Qui a participé en direct ne peut pas la refaire."
+        after_line: "{1}Aussi %count% jour après la manche|[0,Inf[Aussi %count% jours après la manche"
+        after_until: "%after%, jusqu'au %date%"
         limit: "Combien peuvent commencer"
         limit_help: "Seulement pour l'adresse privée et pour tout le monde : vous vérifiez vous-même chaque enregistrement. Vide = sans limite."
         people: "Les personnes que vous avez choisies"
@@ -26407,35 +26655,40 @@ online_advance:
         renew_text: "L'ancienne cesse de fonctionner. Les personnes que vous avez déjà acceptées gardent leur accès."
         open_runs: "Ouvrir"
     people:
-        title: "Peut faire %round% à l'avance"
+        title: "Peut faire %round% hors ligne"
         help: "Elles le voient sur leur lien personnel. Décocher une case n'arrête jamais quelqu'un qui a déjà commencé."
         nobody: "Personne n'est encore inscrit dans cette manche."
     card:
-        title: "Faire %round% à l'avance"
+        title: "Faire %round% hors ligne"
         open: "Vous pouvez faire cette manche jusqu'à ce qu'elle commence. Vous avez un seul essai."
-        open_button: "Faire à l'avance"
+        open_after: "La manche est terminée, mais vous pouvez encore la faire hors ligne jusqu'au %date%. Vous avez un seul essai."
+        open_button: "Faire hors ligne"
         going: "Votre chronomètre tourne."
         going_button: "Retour au chronomètre"
         sent: "Envoyé. Les organisateurs vont vérifier votre enregistrement."
         accepted: "Accepté. Il compte après l'événement. Merci de garder le puzzle secret jusque-là."
+        accepted_after: "Accepté. Votre résultat devient officiel dans un instant."
         official: "Votre résultat est officiel."
         refused: "Les organisateurs n'ont pas accepté cet enregistrement."
         dropped: "Cet enregistrement ne compte pas. Vous faites la manche en direct."
         see_button: "Voir mon enregistrement"
         solved_title: "Vous avez déjà fait cette manche."
         solved_text: "Votre résultat arrive une fois la manche terminée. Vous pouvez quand même être dans le salon avec les autres."
+        solved_text_after: "Votre résultat arrive dès que les organisateurs acceptent votre enregistrement."
     page:
-        title: "Faire à l'avance"
+        title: "Faire hors ligne"
         back: "Retour à votre page"
         offline: "Pas de connexion. Le chronomètre continue et vos photos attendent sur cet appareil."
         camera_alert: "La caméra est éteinte. Touchez pour la rallumer."
         film_here: "Un autre appareil filme. Touchez pour filmer avec celui-ci."
         prepare_title: "Préparez-vous"
         prepare_text: "Vous faites %round% maintenant, avant l'événement. Ayez devant vous le puzzle que vous avez reçu pour cette manche, encore fermé."
+        prepare_text_after: "Vous faites %round% maintenant, après l'événement. Vous pouvez commencer jusqu'au %date%. Ayez devant vous le puzzle de cette manche, encore fermé."
         rule_one_try: "Vous avez un seul essai."
         rule_clock: "Notre chronomètre mesure votre temps. Il ne s'arrête pas quand vous fermez cette page."
         rule_camera: "La caméra filme tout d'en haut, avec toutes les pièces visibles."
         rule_secret: "Les organisateurs vérifient l'enregistrement. Merci de garder le puzzle secret jusqu'à la fin de l'événement."
+        rule_after: "Les organisateurs vérifient l'enregistrement. Dès qu'ils l'acceptent, votre résultat compte."
         limit: "{1}La limite de temps est de %count% minute.|[0,Inf[La limite de temps est de %count% minutes."
         team: "Vous le faites ensemble, et cet unique enregistrement compte pour toute l'équipe : %team%"
         charger: "Branchez cet appareil à son chargeur et gardez cette page ouverte. L'écran reste allumé."
@@ -26445,7 +26698,8 @@ online_advance:
         back_to_solve: "Revenir à l'essai précédent"
         earlier_lost: "Dès que vous affichez votre code, votre essai précédent ne compte plus."
         earlier_gone: "Votre essai précédent ne compte plus, car un nouvel essai a commencé."
-        consent: "{1}J'accepte que des photos de ma table soient enregistrées et que les organisateurs les regardent. Les photos du puzzle en cours sont supprimées %count% jour après la manche, celles de la boîte et de la fin après 12 mois.|[0,Inf[J'accepte que des photos de ma table soient enregistrées et que les organisateurs les regardent. Les photos du puzzle en cours sont supprimées %count% jours après la manche, celles de la boîte et de la fin après 12 mois."
+        consent: "{1}J'accepte que des photos de ma table soient enregistrées et que les organisateurs les regardent. Les photos du puzzle en cours sont supprimées %count% jour après la manche, celles de la boîte et de la fin après 12 mois. Un résultat accepté porte la mention « Fait hors ligne ».|[0,Inf[J'accepte que des photos de ma table soient enregistrées et que les organisateurs les regardent. Les photos du puzzle en cours sont supprimées %count% jours après la manche, celles de la boîte et de la fin après 12 mois. Un résultat accepté porte la mention « Fait hors ligne »."
+        consent_after: "{1}J'accepte que des photos de ma table soient enregistrées et que les organisateurs les regardent. Les photos du puzzle en cours sont supprimées %count% jour après l'envoi, celles de la boîte et de la fin après 12 mois. Un résultat accepté porte la mention « Fait hors ligne ».|[0,Inf[J'accepte que des photos de ma table soient enregistrées et que les organisateurs les regardent. Les photos du puzzle en cours sont supprimées %count% jours après l'envoi, celles de la boîte et de la fin après 12 mois. Un résultat accepté porte la mention « Fait hors ligne »."
         show_code: "Afficher mon code"
         camera_on: "Allumer la caméra"
         camera_idle: "La caméra est éteinte."
@@ -26483,9 +26737,11 @@ online_advance:
         send_without: "Envoyer maintenant sans les photos manquantes"
         sent_title: "Envoyé"
         sent_text: "Les organisateurs vont le vérifier. Il compte après l'événement. Merci de garder le puzzle secret jusque-là."
+        sent_text_after: "Les organisateurs vont le vérifier. Dès qu'ils l'acceptent, votre résultat compte."
         sent_late: "Les organisateurs vous avaient déjà donné un autre essai. Ils décident si cet enregistrement compte ou si vous recommencez."
         accepted_title: "Accepté"
         accepted_text: "Il compte après l'événement. Merci de garder le puzzle secret jusque-là."
+        accepted_text_after: "Votre résultat devient officiel dans un instant."
         official_title: "Votre résultat est officiel"
         official_text: "La manche est terminée et votre résultat est enregistré."
         refused_title: "Non accepté"
@@ -26497,12 +26753,15 @@ online_advance:
         video_download: "Télécharger"
         video_secret: "Merci de ne le montrer à personne avant la fin de l'événement : on y voit le puzzle."
     problem:
-        not_allowed: "Cette manche ne peut plus être faite à l'avance."
-        no_recording: "L'enregistrement est désactivé en ce moment, la manche ne peut donc pas être faite à l'avance. Demandez aux organisateurs."
-        consent_withdrawn: "Vous avez désactivé l'enregistrement de vos photos pour cet événement. Il est nécessaire pour faire la manche à l'avance."
+        not_allowed: "Cette manche ne peut plus être faite hors ligne."
+        no_recording: "L'enregistrement est désactivé en ce moment, la manche ne peut donc pas être faite hors ligne. Demandez aux organisateurs."
+        consent_withdrawn: "Vous avez désactivé l'enregistrement de vos photos pour cet événement. Il est nécessaire pour faire la manche hors ligne."
         not_yet: "Vous pouvez commencer à partir du %date%."
-        round_started: "La manche a déjà commencé. Elle ne peut plus être faite à l'avance."
-        full: "Il n'y a plus de place pour faire la manche à l'avance. Demandez aux organisateurs."
+        round_started: "La manche a déjà commencé. Elle ne peut plus être faite hors ligne."
+        round_running: "La manche est en cours. Vous pourrez la faire hors ligne quand elle sera terminée."
+        window_over: "Les jours pour faire cette manche hors ligne sont passés."
+        took_part: "Vous avez participé à cette manche en direct, vous ne pouvez donc pas la faire hors ligne."
+        full: "Il n'y a plus de place pour faire la manche hors ligne. Demandez aux organisateurs."
     notice:
         one_try: "Vous avez un seul essai, et il est déjà utilisé."
         has_result: "Vous avez déjà un résultat dans cette manche."
@@ -26515,7 +26774,7 @@ online_advance:
         offline: "Pas de connexion. Réessayez dans un instant."
         refused: "Cela n'a pas fonctionné. Rechargez la page et réessayez."
     ask:
-        title: "Faire une manche à l'avance"
+        title: "Faire une manche hors ligne"
         intro: "Pour les personnes qui l'ont convenu avec les organisateurs. Ils vous confirment, puis votre page s'ouvre."
         name: "Votre nom"
         name_help: "Tel que les organisateurs le connaissent."
@@ -26535,7 +26794,7 @@ online_advance:
         title: "Cette adresse ne fonctionne pas"
         text: "Demandez-en une nouvelle aux organisateurs."
     requests:
-        title: "Veulent la faire à l'avance"
+        title: "Veulent la faire hors ligne"
         help: "Noms écrits à l'adresse privée. Dites qui c'est : la personne reçoit le lien personnel correspondant."
         signed_in: "connecté(e) en tant que %name%"
         who: "Qui est-ce ?"
@@ -26545,12 +26804,13 @@ online_advance:
         "yes": "Accepter"
         "no": "Non"
     hosts:
-        title: "Faites à l'avance"
+        title: "Faites hors ligne"
         intro: "Seuls les organisateurs voient cette page. Les résultats deviennent officiels une fois la manche terminée."
+        intro_after: "Seuls les organisateurs voient cette page. Un résultat devient officiel quand vous l'acceptez."
         not_run_title: "Cette manche n'a pas eu lieu le jour prévu"
         not_run: "Si elle a été reportée, changez sa date. Sinon, les enregistrements seront supprimés à partir du %date%."
         who_may: "Qui peut : %who%"
-        empty_title: "Personne ne l'a encore faite à l'avance"
+        empty_title: "Personne ne l'a encore faite hors ligne"
         empty: "Un enregistrement apparaît ici dès que quelqu'un commence."
         check: "Vérifier l'enregistrement"
         open: "Ouvrir"
@@ -26560,6 +26820,7 @@ online_advance:
         another_given_open: "Un autre essai donné. Si celui-ci est tout de même envoyé, c'est vous qui décidez."
         sent_after_another: "Envoyé après l'autre essai accordé"
         sent_result: "Résultat envoyé : %result%"
+        after_round: "Après la manche"
         not_finished: "Pas terminé"
         pieces_placed: "{0}Aucune pièce posée|{1}%count% pièce posée|]1,Inf[%count% pièces posées"
         pieces_left: "{0}Il ne reste aucune pièce|{1}Il reste %count% pièce|]1,Inf[Il reste %count% pièces"
@@ -26664,12 +26925,12 @@ online_advance:
         renewed: "Il y a une nouvelle adresse privée. L'ancienne ne fonctionne plus."
         settings: "Enregistré."
         settings_invalid: "Rien n'a été enregistré. Vérifiez le jour et le nombre."
-        people: "{0}Personne ne peut faire %round% à l'avance.|{1}%count% personne peut faire %round% à l'avance.|]1,Inf[%count% personnes peuvent faire %round% à l'avance."
+        people: "{0}Personne ne peut faire %round% hors ligne.|{1}%count% personne peut faire %round% hors ligne.|]1,Inf[%count% personnes peuvent faire %round% hors ligne."
         choose_person: "Choisissez d'abord qui c'est."
         request_yes: "Cette personne peut commencer maintenant."
         request_no: "Cette personne voit que vous ne l'avez pas confirmée."
         refused:
-            no_recording: "Pour faire une manche à l'avance, il faut la caméra sur le puzzle et les enregistrements en timelapse. Cette manche ne peut pas être faite à l'avance."
+            no_recording: "Pour faire une manche hors ligne, il faut la caméra sur le puzzle et les enregistrements en timelapse. Cette manche ne peut pas être faite hors ligne."
             not_allowed: "Ce n'est plus possible."
             changed_meanwhile: "Quelque chose a changé entre-temps. Regardez à nouveau."
             still_solving: "Le puzzle est en cours en ce moment, rien n’a donc été modifié."
@@ -26930,6 +27191,12 @@ times_list:
     nobody_yet: "Personne n’a encore de temps. Soyez la première personne."
     nobody_else_yet: "Personne d’autre n’a encore de temps."
 
+solved_offline:
+  label: "Fait hors ligne"
+  help: "Filmé avec une caméra et vérifié par les organisateurs."
+  desk_solved: "Fait le %date%"
+  desk_checked: "Vérifié par %name%"
+  desk_line: "%date%, vérifié par %name%"
 extra_time:
   tag: "Temps additionnel"
   tag_title: "A continué pendant le temps additionnel après la limite"

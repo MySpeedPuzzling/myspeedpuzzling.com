@@ -14,8 +14,7 @@
  * - **The server decides who is heard**: "Microphone" asks (`open`) - the answer is a place or a hand in line; the page
  *   publishes its microphone only while the venue answer lists it (CompeteVideoPage lounge({speak})), and plays only the
  *   voices the server lists (`heard` → the session's setVoices()), only while "Hear the talk" is on (round_settings.js
- *   `hearTalk`, the one key of the device: in the lounge on unless the device said off - its toggle writes the same key;
- *   while solving lounge_talk_panel.js plays them by the switch, off by default). A host's Mute takes the voice off the list: the microphone closes at the next read.
+ *   `hearTalk`: on unless its own toggle said off on this device; never while solving). A host's Mute takes the voice off the list: the microphone closes at the next read.
  * - **"Join the talk"** in the window after Done (result_panel.js): the card says `data-lounge-talk="1"` while one tap may
  *   open the microphone (talkReady() - the Microphone button shown, enabled and off), and the window's tap sends
  *   TALK_EVENT on the card: joinTalk() asks by the same rule again and opens it as the button does - never a `stop`.
@@ -57,7 +56,7 @@ import { ConfirmingReads } from './confirming_reads.js';
 import { awayGap, CAMERAS_WITHOUT_STREAM_MS, CAMERAS_WITHOUT_STREAM_SPREAD_MS, PacedReader, readDelayFor, STALE_ANSWER_MS, trustedUntilMs } from './paced_reader.js';
 import { uuidv7 } from '../uuid_v7.js';
 import { readClock } from './round_state.js';
-import { hearTheTalk, saveSetting } from './round_settings.js';
+import { saveSetting, settingOn } from './round_settings.js';
 import { puzzleCard } from './round_puzzle.js';
 import { createLoungeTables, TABLE_CHAT_SIGNAL, tableSources } from './lounge_tables.js';
 
@@ -1916,7 +1915,7 @@ export function createLoungePanel({
             element = mountElement;
             blockToken = mountElement?.dataset?.competeLoungeBlockToken || null;
             context = panelContext;
-            hear = hearTheTalk(storage, { inLounge: true });
+            hear = settingOn(storage, 'hearTalk');
             hidden = loadHidden(storage);
             parts = build();
             start();

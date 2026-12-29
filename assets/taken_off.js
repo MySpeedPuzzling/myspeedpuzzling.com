@@ -9,6 +9,7 @@
  *
  * Every card is kept by its own id until the page goes: an answer can only ever bring back the card it names.
  */
+import { giveFocus } from './give_focus.js';
 import { whenPageIsReplaced } from './page_replaced.js';
 
 const kept = new Map();
@@ -97,7 +98,7 @@ export function putBack(id) {
     // The Undo goes with its message; a filter chosen since may hide the card
     if (isBusy(document.activeElement) === false) {
         if (isShown(card)) {
-            nameIn(card)?.focus({ preventScroll: true });
+            giveFocus(nameIn(card));
         } else if (isLost(document.activeElement)) {
             focusNear(leaving);
         }
@@ -116,7 +117,7 @@ function focusNear({ card, list, order, container }) {
         container.tabIndex = -1;
     }
 
-    target?.focus({ preventScroll: true });
+    giveFocus(target);
 }
 
 /** The puzzle's name, a person's; a hidden person has no link: the first thing in the row that can be tapped */

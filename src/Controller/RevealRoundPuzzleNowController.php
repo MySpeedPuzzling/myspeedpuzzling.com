@@ -10,11 +10,14 @@ use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
 use SpeedPuzzling\Web\Exceptions\RoundPuzzleAlreadyRevealed;
 use SpeedPuzzling\Web\Message\RevealRoundPuzzleNow;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineControlSecretPuzzles;
 use SpeedPuzzling\Web\Services\OrganizerMoment;
 use SpeedPuzzling\Web\Repository\CompetitionRoundPuzzleRepository;
+use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\OfficialResultsLiveUpdates;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -33,6 +36,8 @@ final class RevealRoundPuzzleNowController extends AbstractController
         private readonly ClockInterface $clock,
         private readonly OrganizerMoment $organizerMoment,
         private readonly OfficialResultsLiveUpdates $officialResultsLiveUpdates,
+        private readonly CompetitionRoundRepository $competitionRoundRepository,
+        private readonly OnlineControlSecretPuzzles $onlineControlSecretPuzzles,
     ) {
     }
 
@@ -58,6 +63,10 @@ final class RevealRoundPuzzleNowController extends AbstractController
         $puzzleName = $roundPuzzle->puzzle->name;
         $this->denyAccessUnlessGranted(CompetitionEditVoter::COMPETITION_EDIT, $round->competition->id->toString());
 
+        if (str_contains((string) $request->headers->get('Accept'), 'application/json')) {
+            return $this->answerControlRoom($request, $roundPuzzleId, $roundId);
+        }
+
         if ($this->isCsrfTokenValid('reveal_round_puzzle_' . $roundPuzzleId, (string) $request->request->get('_token')) === false) {
             $this->addFlash('danger', $this->translator->trans('competition.reveal.flash.invalid'));
         } else {
@@ -72,6 +81,37 @@ final class RevealRoundPuzzleNowController extends AbstractController
         }
 
         return $this->redirectToRoute('manage_round_puzzles', ['roundId' => $roundId], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * The control room asks for JSON: a redirect would load the page again and drop the host's call. Its secret puzzles as they
+     * are now - also when another host was quicker, that is no mistake - and no flash, it would wait there with the name.
+     */
+    private function answerControlRoom(Request $request, string $roundPuzzleId, string $roundId): JsonResponse
+    {
+        if ($this->isCsrfTokenValid('reveal_round_puzzle_' . $roundPuzzleId, $request->request->getString('_token')) === false) {
+            return self::privateJson(['error' => 'invalid_csrf'], Response::HTTP_FORBIDDEN);
+        }
+
+        try {
+            $this->messageBus->dispatch(new RevealRoundPuzzleNow(roundPuzzleId: $roundPuzzleId));
+            $this->officialResultsLiveUpdates->puzzlesRevealed($roundId);
+        } catch (RoundPuzzleAlreadyRevealed) {
+            // The answer shows it
+        }
+
+        return self::privateJson($this->onlineControlSecretPuzzles->answer($this->competitionRoundRepository->get($roundId), $this->clock->now()));
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private static function privateJson(array $data, int $status = Response::HTTP_OK): JsonResponse
+    {
+        $response = new JsonResponse($data, $status);
+        $response->headers->set('Cache-Control', 'private, no-store');
+
+        return $response;
     }
 
     /**

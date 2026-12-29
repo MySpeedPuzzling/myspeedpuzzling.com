@@ -159,6 +159,9 @@ readonly final class DuplicateCompetitionHandler
         // The event's own door of the online venue (venue.md §3 "As built: the door") - null stays the venue's: a stricter
         // door never becomes a looser one by copying
         $copy->changeOnlineDoor($source->onlineDoor());
+        // Never chosen stays never chosen: the copy opens its lounge as the first did (its online rounds are copied, so
+        // OnlineRoundSetUp::presetEvent() is not asked)
+        $copy->changeLoungeOpens($source->onlineLoungeOpens);
 
         $copy->changeRegistrationByRound($source->registrationByRound, $source->registrationDivisionQuestion);
         $copy->changeRegistrationWithoutAccount($source->registrationWithoutAccount);

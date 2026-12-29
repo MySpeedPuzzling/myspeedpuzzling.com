@@ -7,6 +7,7 @@
 // `overscroll-behavior: contain` keeps the finger. Whatever took the finger already (a sheet of ours that is pulled down, a
 // tile that is sorted) did so deeper in the page and is left alone: this listens last and stops nothing.
 import { horizontalScrollerOf } from './native_horizontal_scroll.js';
+import { isSwipeBack } from './sheet_pull.js';
 
 const FIELD = 'input, textarea, select, [contenteditable]';
 const PRESSED = 'button, a[href], label, summary, [role="button"]';
@@ -69,6 +70,11 @@ function listen(modal, win) {
         if (!finger.held && across > along && horizontalScrollerOf(event.target, win) !== null) {
             finger = null;
 
+            return;
+        }
+
+        // The swipe back closes the window: the app has to see it
+        if (isSwipeBack(finger, event.touches[0], win)) {
             return;
         }
 

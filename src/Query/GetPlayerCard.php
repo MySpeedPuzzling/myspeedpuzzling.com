@@ -9,6 +9,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Results\PlayerCard;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
+use SpeedPuzzling\Web\Services\SecretPuzzlesOnLists;
 
 /**
  * The player card's numbers in one statement (docs/features/players-page/README.md): the precomputed
@@ -29,6 +30,7 @@ readonly final class GetPlayerCard
     public function __construct(
         private Connection $database,
         private HiddenPlayers $hiddenPlayers,
+        private SecretPuzzlesOnLists $secretPuzzlesOnLists,
         private ClockInterface $clock,
     ) {
     }
@@ -43,6 +45,8 @@ readonly final class GetPlayerCard
     public function byPlayerId(string $playerId, bool $withActivity, null|string $viewerId = null): PlayerCard
     {
         $notHidden = $this->hiddenPlayers->sqlExclude('p.id');
+        // As the page it leads to counts them for this viewer
+        $offerShown = $this->secretPuzzlesOnLists->sqlOnListOf($playerId, 'ssi.puzzle_id');
         $monthlySolves = $withActivity ? 's.monthly_solves' : 'NULL';
         $bothSolved = '0';
         $parameters = [
@@ -91,7 +95,7 @@ SELECT
     CASE WHEN p.ranking_opted_out THEN NULL ELSE skill.skill_tier END AS skill_tier,
     {$bothSolved} AS both_solved,
     CASE WHEN p.marketplace_banned THEN 0 ELSE (
-        SELECT COUNT(*) FROM sell_swap_list_item ssi WHERE ssi.player_id = p.id
+        SELECT COUNT(*) FROM sell_swap_list_item ssi WHERE ssi.player_id = p.id{$offerShown}
     ) END AS for_sale
 FROM player p
 LEFT JOIN community_player_stats s ON s.player_id = p.id

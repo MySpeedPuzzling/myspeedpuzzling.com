@@ -6,7 +6,7 @@
     (OnlineJoinPartnerSlots), profile (null = guest), viewer_name, known (a guest's participant from this browser's
     cookie, null), joined_rounds (round ids the visitor is entered in), co_puzzlers (player id => label, signed in only),
     countries, values (submitted / prefilled), errors (field => translation key), turnstile_site_key (guests only),
-    page_url, csrf_token_id. The event's and the round's names are the organiser's text - auto-escaped; no puzzle
+    page_url, csrf_token_id, offline (null|AdvanceWindow: the round may be solved offline by whoever joins). The event's and the round's names are the organiser's text - auto-escaped; no puzzle
     information is shown before GO.
 #}
 
@@ -75,6 +75,11 @@
                     <span><i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'event_rounds.minutes'|trans({'%count%': round.minutesLimit}) }}</span>
                 {% endif %}
             </p>
+
+            {# The round is over: this is what joining is for now #}
+            {% if offline is not null and offline.isAfter %}
+                <p role="note" data-join-offline="after">{{ 'online_join.offline.after'|trans({'%date%': offline.lastDay|events_date('yMMMMd')}) }}</p>
+            {% endif %}
 
             {% if errors.form is defined %}
                 <div class="alert alert-danger" role="alert" data-join-error="form">{{ errors.form|trans }}</div>
@@ -151,6 +156,9 @@
                 {{ 'online_join.form.submit'|trans }}
             </button>
             <p class="online-join-why text-center mt-2 mb-0">{{ 'online_join.form.what_next'|trans }}</p>
+            {% if offline is not null and offline.isBefore %}
+                <p class="online-join-why text-center mt-2 mb-0" data-join-offline="before">{{ offline.lastDay is not null ? 'online_join.offline.until'|trans({'%date%': offline.lastDay|events_date('yMMMMd')}) : 'online_join.offline.before'|trans }}</p>
+            {% endif %}
         </form>
     </div>
 {% endblock %}

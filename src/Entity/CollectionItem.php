@@ -17,7 +17,7 @@ use JetBrains\PhpStorm\Immutable;
 use LogicException;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
-use SpeedPuzzling\Web\Events\PuzzleAddedToCollection;
+use SpeedPuzzling\Web\Events\PuzzlesAddedToCollection;
 use SpeedPuzzling\Web\Exceptions\InvalidCopies;
 use SpeedPuzzling\Web\Value\CustomValues;
 use SpeedPuzzling\Web\Value\OpenCollectionItem;
@@ -130,10 +130,9 @@ class CollectionItem implements EntityWithEvents
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $addedAt,
     ) {
-        $this->recordThat(new PuzzleAddedToCollection(
-            $this->id,
+        $this->recordThat(new PuzzlesAddedToCollection(
             $this->player->id->toString(),
-            $this->puzzle->id->toString(),
+            [$this->puzzle->id->toString()],
             $this->countsAsOwned(),
         ));
     }
@@ -362,10 +361,9 @@ class CollectionItem implements EntityWithEvents
         $this->becomeTheOwners();
 
         if ($wasOwned === false && $this->countsAsOwned()) {
-            $this->recordThat(new PuzzleAddedToCollection(
-                $this->id,
+            $this->recordThat(new PuzzlesAddedToCollection(
                 $this->player->id->toString(),
-                $this->puzzle->id->toString(),
+                [$this->puzzle->id->toString()],
                 countsAsOwned: true,
             ));
         }

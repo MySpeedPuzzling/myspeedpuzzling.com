@@ -54,7 +54,7 @@
                 <span>{{ 'onboarding.welcome.start_stopwatch'|trans }}</span>
             </a>
 
-            <a class="btn btn-outline-primary btn-lg onboarding-choice" href="{{ path('finish_profile') }}">
+            <a class="btn btn-outline-primary btn-lg onboarding-choice" href="{{ path('finish_profile', is_native_app() ? {from: 'welcome'} : {}) }}">
                 {{ own_icon('one', 'line', 'bi') }}
                 <span>
                     {{ 'onboarding.welcome.finish_profile'|trans }}

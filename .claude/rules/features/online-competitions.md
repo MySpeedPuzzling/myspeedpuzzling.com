@@ -52,9 +52,9 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   review = `checkFirst()`, `initialFilter()`, `mainConfirmation()` (drawing only). Online timing: one row per round with the one thing to do now - `OnlineRoundPhase` decides it, `OnlineTimingRounds`
   which single row holds the solid button (start buttons coral, the control room's too), `GetOnlineRoundsWaiting` counts what waits
   for a review and who is not entered (the tap / undo / run-start rule of `GetOnlineLiveParticipants` - change both). Where
-  "Start timer" leads is one line: `OnlineRoundStartPage` / `online_start_url()`; with nobody going the participants
+  "Start timer" leads is one line: `OnlineRoundStartPage` / `online_start_url()` = the control room; with nobody going the participants
   sheet is the solid button. A round of today with nobody in it says so (`OnlineTimingRound::$isEmpty`), as does the
-  Round Stopwatch; starting stays possible. The join link is a row above Personal links, changed in a round's settings.
+  Round Stopwatch; starting stays possible. The join link is the Overview's card (`_join_link.html.twig`, `OnlineJoinLinks`).
   Settings: one form, a line each; a refused camera change takes its suggested confirmation back. Round Stopwatch before
   the start: "146 of 150 ready" (`online_ready_controller.js` on the `online_live` answer, every 10 s) in a line that keeps
   its height, so "Start in 10 s" never moves. Time zones of a list of rounds: `rounds_zone()`.
@@ -190,10 +190,14 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
 - **The puzzle at GO** (§3.5): `round.puzzle` / `round.puzzleReveal` (`OnlineRoundPuzzleWire`: state, watch read
   `online_watch_puzzle`, hosts' card `host_puzzle.js`) via `OnlineRoundPuzzle` over `RoundPuzzlesVisibleNow` - held
   back = only its pieces; the hash folds in what is held back + the shown puzzle, `online.puzzle` push.
-- **Starting the round** = `manage_round_stopwatch` by **"Start timer"** (`online_round_tools()`, join-link.md "As
-  built: Start timer where…").
+- **Secret puzzles on the hosts' pages** (join-link.md "As built: the secret puzzles in the control room"): the control room
+  and the Round Stopwatch page never hold a hidden puzzle's name, picture address or puzzle id, not in an attribute or a
+  JSON answer either - only through `RoundSecretPuzzles`; "Reveal now" answers JSON, no reload. A new part or read of these
+  pages goes into `ControlRoomSecretPuzzleCanaryTest`.
+- **Starting the round** = the control room by **"Start timer"** (`online_round_tools()`, join-link.md "As built: Start
+  timer where…"); a round in a hall = its Round Stopwatch. "Control room" of an event (Overview, More, ⋯) = `OnlineRoundToRun`: the running round first, then today's with its start set.
 - **Wizard** (§3.6): the Extras step's "Online timing" row (off by default; Simple timer / Camera;
-  join link on) inside `SaveEventWizardExtras`; "Get ready" rows `JoinLinkItem`, `OnlineTestRunTip`, `StartTimerTip`.
+  join link on) inside `SaveEventWizardExtras`; "Get ready" row `OnlineTestRunTip`. Control room + join link = the Overview's two cards (`OnlineEventHostCards`, organizer-pages.md).
 - **Set-up with a venue** (venue.md §3): wizard = season page = `OnlineRoundSettingsFormData::proposed()` (camera, live video); `VenueAddressItem`
   (passcode only with `ORGANIZATION_EDIT`); waiting count `GetVenueCheckInsWaiting`, live by `online_venue_waiting`, no poll.
 - **A season** (venue-parts.md §10): `series_online_timing`, `OnlineRoundSetUp`, `OnlineRound::copyTo()`. "Duplicate" also copies the event's door and the lounge's

@@ -61,7 +61,7 @@ final class SelectedCollectionPuzzlesControllerTest extends WebTestCase
         ], server: self::FRAME);
 
         self::assertResponseIsSuccessful();
-        self::assertCount(2, $crawler->filter('turbo-frame#modal-frame input[name="puzzleIds[]"]'));
+        self::assertSame(PuzzleFixture::PUZZLE_500_01 . ',' . PuzzleFixture::PUZZLE_500_04, $crawler->filter('turbo-frame#modal-frame input[name="puzzles"]')->attr('value'));
         self::assertSelectorTextContains('.modal-title', 'Move 2 puzzles');
     }
 
@@ -73,10 +73,12 @@ final class SelectedCollectionPuzzlesControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         $content = (string) $browser->getResponse()->getContent();
-        self::assertStringContainsString('target="library-collection-' . PuzzleFixture::PUZZLE_500_01 . '"', $content);
-        self::assertStringContainsString('target="library-collection-' . PuzzleFixture::PUZZLE_500_02 . '"', $content);
+        self::assertMatchesRegularExpression('~action="leave_together" rows="[^"]*library-collection-' . PuzzleFixture::PUZZLE_500_01 . '~', $content);
+        self::assertMatchesRegularExpression('~action="leave_together" rows="[^"]*library-collection-' . PuzzleFixture::PUZZLE_500_02 . '~', $content);
         self::assertStringContainsString('1 puzzle moved to', $content);
         self::assertStringContainsString('1 was already there.', $content);
+        // First the window goes, then what it changed on the page
+        self::assertMatchesRegularExpression('~target="modal-frame".*action="after_window"><template>.*leave_together.*collection-count.*moved to.*</template></turbo-stream>\s*$~s', $content);
         self::assertSame(0, $this->countIn(CollectionFixture::COLLECTION_PUBLIC, PuzzleFixture::PUZZLE_500_01));
         self::assertSame(1, $this->countIn(CollectionFixture::COLLECTION_STRIPE_TREFL, PuzzleFixture::PUZZLE_500_01));
     }

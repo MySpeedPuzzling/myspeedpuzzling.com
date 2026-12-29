@@ -81,7 +81,7 @@ final class ApplyToSelectedListPuzzlesController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $selection = PuzzleSelection::fromRequest($request);
+        $selection = PuzzleSelection::fromRequest($request, $action->maxPuzzles($list));
         $prefix = $action->translationPrefix($list);
 
         if ($selection->puzzleIds === [] || ($action->needsConfirmation() && $request->request->getBoolean('confirm') === false)) {

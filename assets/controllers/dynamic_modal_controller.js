@@ -8,6 +8,9 @@ import { bringsASheet, isPageAsBefore, settleHeight } from '../sheet_pull.js';
 // tapped keeps its pressed look meanwhile (press())
 const LOADING_DELAY_MS = 300;
 
+// A window its button knew says then that it takes longer than usual (_loading.scss `$loading-slow`)
+const SLOW_MS = 10000;
+
 // A click this recent is what started the frame request (focus goes back to it on close)
 const TRIGGER_CLICK_WINDOW_MS = 1000;
 
@@ -30,6 +33,9 @@ const OPTIONS = { focus: false };
  *   When the modal is not open yet and the response takes longer than LOADING_DELAY_MS, the modal
  *   opens with grey shapes (DESIGN.md "The Loading Rule"); after ten seconds words offer "Try again". Form submissions
  *   inside an open modal never show it.
+ *   A button that knows its window (`data-window-waiting="<id of a <template>>"`) opens it at once: the template is the very
+ *   window with shapes where the server's words come, so it has its height from the first frame and nothing in it moves
+ *   when the content takes its place (docs/design-system/windows.md "A window that stands still").
  * - turbo:frame-load opens the modal and applies the size from the first [data-modal-size] element in the content.
  *   Where the shapes stand the content takes their place, with its size, already in the frame in which Turbo puts it in:
  *   turbo:frame-load comes two frames later, and until then both would stand below each other. Not yet on the pages of
@@ -85,6 +91,10 @@ export default class extends Controller {
 
     // The URL the frame is loading - Try again requests it once more
     requestedUrl = null;
+
+    // The form and the button that asked for a window the button knows: Try again sends it once more. Only for such a one, it
+    // opens a window and changes nothing
+    requestedForm = null;
 
     // Element that opened the modal - gets focus back when it closes
     trigger = null;
@@ -208,6 +218,10 @@ export default class extends Controller {
         this.requestedUrl = url && method === 'GET' && !this.externalForm ? String(url) : null;
         this.element.setAttribute('aria-busy', 'true');
 
+        if (!this.externalForm) {
+            this.requestedForm = null;
+        }
+
         // Navigation or form submission inside the already open modal - no shapes, keep the trigger. One that only finishes
         // opening to close again is not open any more: it stays for whatever the new link brings (stayOpen())
         if (this.isOpen() && !this.isClosingNext()) {
@@ -218,8 +232,64 @@ export default class extends Controller {
         this.press();
 
         clearTimeout(this.loadingTimer);
+        this.drawWaitingWindow();
+
+        if (this.waitingWindow !== null) {
+            this.requestedForm = this.externalForm ? { form: this.externalForm, button: this.trigger } : null;
+            this.showLoading();
+
+            return;
+        }
+
+        this.requestedForm = null;
+
         this.loadingTimer = setTimeout(this.showLoading, LOADING_DELAY_MS);
     };
+
+    waitingWindow = null;
+    titleSpeaks = false;
+
+    /** The window its button knows already, with shapes in it */
+    drawWaitingWindow() {
+        this.removeWaitingWindow();
+
+        const id = this.trigger?.dataset?.windowWaiting;
+        const template = id ? document.querySelector(`template#${id}`) : null;
+
+        if (template === null || !this.hasLoadingTarget) {
+            return;
+        }
+
+        this.waitingWindow = template.content.firstElementChild.cloneNode(true);
+        this.loadingTarget.append(this.waitingWindow);
+        this.loadingTarget.classList.add('has-own-window');
+        this.slowTimer = setTimeout(() => this.showSlow(), SLOW_MS);
+    }
+
+    /** "This takes longer than usual" in the empty room, Try again in the place of the main button, as wide as that was */
+    showSlow() {
+        const soon = [...this.waitingWindow.querySelectorAll('[data-window-soon]')];
+        const width = Math.max(...soon.map((part) => part.offsetWidth));
+
+        soon.forEach((part) => { part.hidden = true; });
+        this.waitingWindow.querySelectorAll('[data-window-slow]').forEach((part) => {
+            part.hidden = false;
+
+            if (part.matches('button')) {
+                part.style.minWidth = `${width}px`;
+            }
+        });
+    }
+
+    removeWaitingWindow() {
+        clearTimeout(this.slowTimer);
+        this.waitingWindow?.remove();
+        this.waitingWindow = null;
+
+        if (this.hasLoadingTarget) {
+            this.loadingTarget.classList.remove('has-own-window');
+        }
+    }
 
     externalForm = null;
 
@@ -277,7 +347,7 @@ export default class extends Controller {
         // offer Try again - closing would look like the tap did nothing. Without a URL to repeat: close.
         // While the old window still closes its content is in the frame, but nobody submitted that.
         if (this.frameTarget.innerHTML.trim() === '' || this.transition === 'hiding' || this.isClosingNext()) {
-            if (this.requestedUrl && this.hasErrorTarget) {
+            if ((this.requestedUrl || this.requestedForm) && this.hasErrorTarget) {
                 this.showError();
             } else {
                 this.close();
@@ -314,6 +384,17 @@ export default class extends Controller {
     }
 
     retry() {
+        if (this.requestedForm?.form.isConnected) {
+            const { form, button } = this.requestedForm;
+            this.hideError();
+            this.drawWaitingWindow();
+            this.loadingTarget.hidden = false;
+            this.focusDialog();
+            // Turbo drops the request still on its way
+            form.requestSubmit(button);
+            return;
+        }
+
         if (!this.requestedUrl) {
             this.close();
             return;
@@ -373,6 +454,7 @@ export default class extends Controller {
 
     handleFrameLoad = () => {
         const wasLoading = this.isLoading();
+        this.titleSpeaks = this.waitingWindow !== null;
         this.stopLoading();
 
         if (!this.pendingOpen) {
@@ -489,7 +571,11 @@ export default class extends Controller {
         }
 
         this.claimHistory();
-        this.focusDialog();
+
+        // With a mouse a window its button knows is ready to type in already, its list open: the focus stays there
+        if (!this.titleSpeaks || !this.frameTarget.contains(document.activeElement)) {
+            this.focusDialog();
+        }
     };
 
     handleHide = (event) => {
@@ -506,6 +592,11 @@ export default class extends Controller {
         // Closed while it was loading (a tap beside it never comes through close()): the late content is not wanted
         if (this.isLoading()) {
             this.pendingOpen = false;
+        }
+
+        // It stays: what is in it asks first (leave_question_controller.js)
+        if (event.defaultPrevented) {
+            return;
         }
 
         this.transition = 'hiding';
@@ -584,8 +675,8 @@ export default class extends Controller {
             return;
         }
 
-        this.setSize(this.expectedSize());
-        this.setLayout(null, this.expectedSheet());
+        this.setSize(this.waitingWindow === null ? this.expectedSize() : this.waitingWindow.dataset.modalSize);
+        this.setLayout(this.waitingWindow, this.waitingWindow === null ? this.expectedSheet() : undefined);
         this.element.removeAttribute('aria-labelledby');
         this.element.setAttribute('aria-busy', 'true');
         // Only a link can be asked for again
@@ -613,6 +704,8 @@ export default class extends Controller {
             this.loadingTarget.hidden = true;
             this.loadingTarget.classList.remove('d-none');
         }
+
+        this.removeWaitingWindow();
     }
 
     isFailed() {
@@ -664,7 +757,7 @@ export default class extends Controller {
 
             // Shapes swapped for the content, or the content re-rendered (form with errors):
             // when the focused element was replaced, bring focus back into the dialog
-            if (this.transition === null && !this.element.contains(document.activeElement)) {
+            if (this.transition === null && (!this.element.contains(document.activeElement) || (this.titleSpeaks && document.activeElement === this.element))) {
                 this.focusDialog();
             }
 
@@ -844,8 +937,14 @@ export default class extends Controller {
 
     focusDialog() {
         // The dialog itself (tabindex="-1", labelled by the title) - screen readers announce it,
-        // the next Tab reaches the close button
-        giveFocus(this.element);
+        // the next Tab reaches the close button. Open before its words were there: the title says them now
+        const title = this.titleSpeaks ? this.frameTarget.querySelector('.modal-title') : null;
+
+        if (title !== null) {
+            title.tabIndex = -1;
+        }
+
+        giveFocus(title ?? this.element);
     }
 
     findTrigger() {

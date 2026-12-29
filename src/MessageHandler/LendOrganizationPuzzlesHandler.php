@@ -9,8 +9,8 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Entity\LentPuzzle;
 use SpeedPuzzling\Web\Entity\LentPuzzleTransfer;
-use SpeedPuzzling\Web\Events\LendingTransferCompleted;
-use SpeedPuzzling\Web\Events\PuzzleBorrowed;
+use SpeedPuzzling\Web\Events\LendingTransfersCompleted;
+use SpeedPuzzling\Web\Events\PuzzlesBorrowed;
 use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
 use SpeedPuzzling\Web\Exceptions\OrganizationCollectionNotPossible;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
@@ -28,6 +28,7 @@ use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\Doctrine\IdLock;
 use SpeedPuzzling\Web\Services\OrganizationCollections\ClubLoanLock;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
+use SpeedPuzzling\Web\Value\LendingTransfer;
 use SpeedPuzzling\Web\Value\TransferType;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -117,6 +118,8 @@ readonly final class LendOrganizationPuzzlesHandler
             $lending[] = [$puzzle, $loan];
         }
 
+        $transfers = [];
+
         foreach ($lending as [$puzzle, $loan]) {
             $type = TransferType::InitialLend;
             $previousHolder = null;
@@ -156,7 +159,7 @@ readonly final class LendOrganizationPuzzlesHandler
             );
             $this->lentPuzzleTransferRepository->save($transfer);
 
-            $this->messageBus->dispatch(new LendingTransferCompleted(
+            $transfers[] = new LendingTransfer(
                 $transfer->id,
                 $puzzle->id,
                 $type,
@@ -165,11 +168,16 @@ readonly final class LendOrganizationPuzzlesHandler
                 $borrower?->id,
                 null,
                 $organization->id,
-            ));
+            );
+        }
 
-            if ($borrower !== null) {
-                $this->messageBus->dispatch(new PuzzleBorrowed($borrower->id->toString(), $puzzle->id->toString()));
-            }
+        $this->messageBus->dispatch(new LendingTransfersCompleted($transfers));
+
+        if ($borrower !== null) {
+            $this->messageBus->dispatch(new PuzzlesBorrowed(
+                $borrower->id->toString(),
+                array_map(static fn (LendingTransfer $transfer): string => $transfer->puzzleId->toString(), $transfers),
+            ));
         }
     }
 

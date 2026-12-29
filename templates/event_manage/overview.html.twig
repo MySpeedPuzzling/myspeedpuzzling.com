@@ -3,7 +3,8 @@
 {#
     An event's home for its organiser (ManageCompetitionController): the round to work on now, what is left to get ready,
     then what is set up. Variables: competition (CompetitionEvent), rounds (list<EventRound>), now (LeagueNightsNow), setup
-    (EventSetupFacts), get_ready (GetReadyChecklist, null once the event is over), get_ready_published, wizard_continue.
+    (EventSetupFacts), get_ready (GetReadyChecklist, null once the event is over), get_ready_published, wizard_continue,
+    host_cards (OnlineHostCards of an online event with online timing, else null).
 #}
 
 {% set competition_id = competition.id %}
@@ -12,7 +13,8 @@
 {% set page_title = 'event_manage.tabs.overview'|trans %}
 {# A rejected event: the one thing to do is in its notice #}
 {% set rejected = competition.seriesId is null and competition.rejectedAt is not null %}
-{# One solid button: going on in the wizard, else today's round, else the first thing to get ready, else publishing #}
+{# One solid button: going on in the wizard, else today's round (online: its control room, in the host's cards), else the
+   first thing to get ready, else publishing. Online, before its day: the next round's control room #}
 {% set get_ready = rejected ? null : get_ready %}
 {% set ready_waits = get_ready and get_ready.rows|filter(row => row.done is same as(false) and row.route is not null) is not empty %}
 {% set publish_next = competition.isDraft and not rejected and not wizard_continue and now.main is null and not ready_waits %}
@@ -31,6 +33,13 @@
 
     {{ include('event_manage/_rounds_outside.html.twig', {head: head, rounds: rounds}, with_context: false) }}
 
+    {# The host's cards and who arrives - below "To do now" while results wait and no round of today is left to play #}
+    {% set host_part %}
+    {% if host_cards %}
+        {% set host_zone = rounds_zone(rounds) %}
+        {{ include('event_manage/_online_host.html.twig', {cards: host_cards, competition: competition, back: back, zone: host_zone.name|default(null)}, with_context: false) }}
+    {% endif %}
+
     {# On the day, or while somebody waits there: who arrives at the organisation's online venue, live (docs/features/online-competitions/venue.md §3) #}
     {% if setup.hasOnlineVenue and head.isOnline and (setup.checkInsWaiting > 0 or rounds|filter(item => item.today) is not empty) and is_granted('ONLINE_ROUNDS_MANAGE', competition.id) %}
         {% set check_ins_now %}<span role="status" data-online-venue-waiting-target="text">{{ include('online_venue/_waiting_now.html.twig', {count: setup.checkInsWaiting}, with_context: false)|trim|raw }}</span>{% endset %}
@@ -38,6 +47,9 @@
             <ul class="mng-list">{{ include('event_manage/_link_row.html.twig', {icon: 'bi-person-check', label: 'online_venue.attendance.title', value: check_ins_now, url: path('online_venue_attendance', {competitionId: competition.id}), attr: 'data-venue-attendance-link'}, with_context: false) }}</ul>
         </div>
     {% endif %}
+    {% endset %}
+    {% set work_first = host_cards and host_cards.workFirst %}
+    {% if not work_first %}{{ host_part }}{% endif %}
 
     {# Today's or the oldest that waits, the others that wait, then the next one to come #}
     {% set waiting = rounds|filter(item => item.state and (item.state.needsWork or (item.today and item.state.value != 'published'))) %}
@@ -45,17 +57,19 @@
     {% set shown = main ? [main] : [] %}
     {% for item in waiting %}{% if item.round.id not in shown|map(s => s.round.id) %}{% set shown = shown|merge([item]) %}{% endif %}{% endfor %}
     {% if now.next and now.next.round.id not in shown|map(s => s.round.id) %}{% set shown = shown|merge([now.next]) %}{% endif %}
-    {% if now.main is null and get_ready and ready_waits %}{{ include('event_wizard/_get_ready.html.twig', {checklist: get_ready, published: get_ready_published, started: started, is_main: not wizard_continue and not rejected}, with_context: false) }}{% endif %}
+    {% if now.main is null and get_ready and ready_waits %}{{ include('event_wizard/_get_ready.html.twig', {checklist: get_ready, published: get_ready_published, started: started, is_main: not wizard_continue and not rejected and not (host_cards and host_cards.controlRoomIsMain)}, with_context: false) }}{% endif %}
 
     {# While the wizard goes on, the checklist above says what its round misses #}
     {% if shown is not empty and not wizard_continue %}
         {% set zone = rounds_zone(shown) %}
         {% set zone_help %}{{ include('event_manage/_zone_help.html.twig', {zone: zone}, with_context: false) }}{% endset %}
-        {{ include('organizer/_section_head.html.twig', {title: (waiting is empty ? 'event_manage.overview.next' : 'event_manage.overview.to_do')|trans, help: zone_help}, with_context: false) }}
+        {# Today's rounds with nothing to do in their rows: the control room is in the host's card #}
+        {% set only_today = host_cards and waiting is not empty and shown|filter(item => not item.today or item.state.value|default('') == 'entered' or item.round.id not in host_cards.roundIds) is empty %}
+        {{ include('organizer/_section_head.html.twig', {title: (only_today ? 'event_manage.online_host.today_rounds' : (waiting is empty ? 'event_manage.overview.next' : 'event_manage.overview.to_do'))|trans, help: zone_help}, with_context: false) }}
         <div class="mng-card mng-card--list" data-event-now>
             <ul class="mng-list">
                 {% for item in shown|slice(0, 4) %}
-                    {{ include('event_manage/_round.html.twig', {item: item, competition: competition, is_main: not wizard_continue and not rejected and now.main and now.main.round.id == item.round.id, back: back, zone: zone.name|default, screens: setup.displays > 0}, with_context: false) }}
+                    {{ include('event_manage/_round.html.twig', {item: item, competition: competition, is_main: not wizard_continue and not rejected and now.main and now.main.round.id == item.round.id, back: back, zone: zone.name|default, screens: setup.displays > 0, on_cards: host_cards ? host_cards.roundIds : []}, with_context: false) }}
                 {% endfor %}
             </ul>
             {% if rounds|length > shown|slice(0, 4)|length %}<div class="mng-card-foot"><a href="{{ path('manage_competition_rounds', {competitionId: competition.id}) }}" class="mng-quiet">{{ 'event_manage.overview.all_rounds'|trans({'%count%': rounds|length}) }}<i class="bi bi-chevron-right" aria-hidden="true"></i></a></div>{% endif %}
@@ -70,6 +84,8 @@
             {% block actions %}<a href="{{ path('competition_results_overview', {competitionId: competition.id}) }}" class="btn btn-outline-secondary">{{ 'event_manage.overview.results'|trans }}</a>{% endblock %}
         {% endembed %}
     {% endif %}
+
+    {% if work_first %}{{ host_part }}{% endif %}
 
     {% if get_ready and not (now.main is null and ready_waits) %}{{ include('event_wizard/_get_ready.html.twig', {checklist: get_ready, published: get_ready_published, started: started, is_main: false}, with_context: false) }}{% endif %}
 

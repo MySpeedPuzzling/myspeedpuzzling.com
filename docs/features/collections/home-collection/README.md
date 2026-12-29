@@ -66,7 +66,7 @@ The sale's price is shown from `sold_swapped_item` (the entry links to it) - no 
 
 #### As built (S5, 2026-12-06)
 
-- **The one rule** is `Services\PreviouslyOwned\SoldCopyLeavesHome::afterSale()`, called by
+- **The one rule** is `Services\PreviouslyOwned\SoldCopyLeavesHome::afterSales()`, called by
   `MarkPuzzleAsSoldOrSwappedHandler::removeEverywhere()` for the sold dialog, "Mark as sold to …" (chat, listing
   request) and each listing of the bulk action - inside the handler's transaction, after the sale is recorded and the
   listing (with its public photos) is gone. It answers `Results\PreviouslyOwned\SaleAtHome` (`not_owned` /

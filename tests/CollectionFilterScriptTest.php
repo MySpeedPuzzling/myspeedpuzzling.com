@@ -204,6 +204,11 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame(['p3', 'p5'], $range['besideTheBox']);
         self::assertSame(['p1', 'p2', 'p3', 'p4'], $range['overTheBox']);
         self::assertSame(['p1', 'p2', 'p3', 'p4', 'p5'], $range['all']);
+        // A puzzle on both tabs of lend/borrow: ticked once, both rows show it, and either one unticks it
+        self::assertSame([[['p5'], 2], [[], 0]], $range['twoRows']);
+        // "Select all" on one tab: counted and sent once, ticked on both
+        self::assertSame([true, true, true, true], $range['allOnOneTab']);
+        self::assertSame([['p5'], 1], $range['oneRowLeft']);
 
         // Where this puzzle is already the rest of the box is meant, elsewhere this puzzle alone
         self::assertSame(['box-1', '', 'box-1', ''], $choice['answers']);
@@ -335,6 +340,14 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame(['shown' => [], 'count' => '0', 'focus' => 'Lent out', 'said' => 'All back.', 'grey' => 0, 'inTheBox' => null], $facts['noneLeft']);
     }
 
+    public function testTheFrameOfTheFocusAfterUndoIsForTheKeyboard(): void
+    {
+        ['undoRing' => $facts] = $this->scenarios(['undoRing']);
+
+        self::assertSame([['p3', false, true], ['p2', false, true]], $facts['finger'], 'No black frame on the next name for a finger.');
+        self::assertSame([['p3', 'the browser decides', true], ['p2', 'the browser decides', true]], $facts['keys']);
+    }
+
     /**
      * assets/taken_off.js (docs/features/undo.md): the card that left at one tap comes back as it was, where it belongs
      * under the filter and the sort of the moment, and nothing else on the list moves.
@@ -347,7 +360,10 @@ final class CollectionFilterScriptTest extends TestCase
         // The focus never falls to the top of the page: on the next card's menu, then on the card that is back
         self::assertSame(['seen' => ['p1', 'p3', 'p4', 'p5'], 'count' => '4', 'focus' => 'p3'], $facts['off']);
         self::assertTrue($facts['answer']);
-        self::assertSame(['seen' => $all, 'dom' => $all, 'count' => '5', 'focus' => 'p2', 'same' => true, 'ticked' => false], $facts['back']);
+        self::assertSame(['seen' => $all, 'dom' => $all, 'count' => '5', 'focus' => 'p2', 'same' => true, 'ticked' => false, 'look' => false], $facts['back']);
+
+        // A ticked box whose puzzle goes is off the page, the rest stays ticked; back, it is half ticked and can be ticked whole
+        self::assertSame([[['p2', 'p4'], true], [['p2'], 'no box'], [['p2'], 'half'], [['p2', 'p4'], true]], $facts['boxTicks']);
 
         // Twice, or never taken off: nothing
         self::assertSame([true, $all], $facts['again']);
@@ -374,6 +390,41 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame(['without' => [100, 'n101'], 'back' => [100, 'n100', 'n70']], $facts['steps']);
         self::assertTrue($facts['samePage'], 'Only the address was corrected: the page is still there, and so is its Undo.');
         self::assertFalse($facts['otherPage'], 'Nothing is kept for another page.');
+    }
+
+    /**
+     * A very long list lets rows go while they are out of sight: ticks, boxes, counts and "Select all" still know them.
+     */
+    public function testARowThatIsNotInThePageIsStillInTheList(): void
+    {
+        ['letGo' => $facts] = $this->scenarios(['letGo']);
+
+        self::assertSame(['posted' => 'n1 n2 n3 n4 n5 n10 n11', 'count' => '60', 'box' => 'ticked'], $facts['away']);
+        self::assertSame(['posted' => 'n1 n2 n3 n4 n5 n10 n11', 'count' => '60', 'box' => 'ticked', 'ticked' => true, 'look' => true], $facts['back']);
+        self::assertSame(['posted' => 'n1 n2 n3 n4 n5 n11', 'count' => '59', 'box' => 'ticked'], $facts['removed']);
+
+        // n2 and n4 of the box are not solved: it comes apart, what is ticked stays ticked
+        self::assertSame(['posted' => 'n1 n2 n3 n4 n5 n11', 'count' => '30', 'box' => 'apart'], $facts['solved']);
+        self::assertSame(['posted' => '', 'count' => '30', 'box' => 'apart'], $facts['cleared']);
+        self::assertSame(implode(' ', array_map(static fn (int $n): string => 'n' . $n, range(1, 59, 2))), is_array($facts['allSolved']) ? $facts['allSolved']['posted'] ?? null : null);
+        self::assertSame(['posted' => 59, 'count' => '59', 'box' => 'ticked', 'away' => true], $facts['all']);
+    }
+
+    /**
+     * "trefl lake" finds the lake of Trefl; whatever a row holds as it was typed ("land cats") finds that and nothing more
+     */
+    public function testABrandAndANameTypedTogetherFindThePuzzle(): void
+    {
+        self::assertSame([
+            'trefl lake' => 'lake',
+            'Lake tref' => 'lake',
+            'hills trefl' => 'lake',
+            'land lake' => 'sea',
+            'land cats' => 'land',
+            'refl lake' => '',
+            'schmidt lake' => '',
+            'lake sea' => '',
+        ], $this->scenarios(['brandAndName'])['brandAndName']);
     }
 
     /**

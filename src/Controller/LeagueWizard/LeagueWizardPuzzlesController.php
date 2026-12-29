@@ -32,7 +32,9 @@ use SpeedPuzzling\Web\Services\EventWizard\ReviewReturn;
 use SpeedPuzzling\Web\Services\EventWizard\WizardAnswers;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardPages;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
+use SpeedPuzzling\Web\Services\SecretPuzzleKeptMessage;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\League\LeagueWizardRoundPuzzles;
@@ -86,6 +88,8 @@ final class LeagueWizardPuzzlesController extends AbstractController
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
         private readonly TranslatorInterface $translator,
         private readonly WizardAnswers $wizardAnswers,
+        private readonly SecretPuzzleKeptMessage $secretPuzzleKeptMessage,
+        private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
     }
 
@@ -167,11 +171,14 @@ final class LeagueWizardPuzzlesController extends AbstractController
                     $this->leagueLiveUpdates->changed($state->leagueId);
                 } catch (HandlerFailedException | HttpExceptionInterface $failure) {
                     $format = EventWizardRefusal::find($failure, RoundPuzzleFormatRefused::class);
+                    $keptBy = EventWizardRefusal::find($failure, PuzzleIsStillSecret::class)?->keptBy;
 
                     if ($format !== null) {
                         $form->addError(new FormError($this->translator->trans($format->translationKey(), $format->translationParameters())));
                     } elseif (EventWizardRefusal::find($failure, SecretPuzzlesWouldBeRevealed::class) !== null) {
                         $form->addError(new FormError($this->translator->trans('league_wizard.puzzles.refused_secret')));
+                    } elseif ($keptBy !== null) {
+                        $form->addError(new FormError($this->secretPuzzleKeptMessage->forViewer($keptBy, $this->retrieveLoggedUserProfile->getProfile()?->playerId)));
                     } elseif (self::isRefusal($failure)) {
                         $form->addError(new FormError($this->translator->trans('league_wizard.puzzles.refused')));
                     } else {

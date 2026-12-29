@@ -10,6 +10,8 @@
     {%- if full and official.division is not null %}{{ include('round_results/_division_overall.html.twig') }}{% endif -%}
     {#- In the extra time after the limit (online-competitions/extra-time.md): ranked after the others of its kind -#}
     {%- if entry.result.inExtraTime %}{{ include('_label.html.twig', {kind: 'extra_time', attributes: {'data-official-extra-time': '', title: 'extra_time.tag_title'|trans}}, with_context = false) }}{% endif -%}
+    {#- Recorded with a camera before the round and checked (online-competitions/venue-parts.md §7): a fact, the place is as ever -#}
+    {%- if entry.solvedOffline %}{{ include('_label.html.twig', {kind: 'offline', attributes: {'data-official-offline': '', title: 'solved_offline.help'|trans}}, with_context = false) }}{% endif -%}
     {%- if full and entry.qualified -%}
         {%- set qualified -%}<span aria-hidden="true">{{ 'round_results.official.qualified_short'|trans }}</span><span class="visually-hidden">{{ 'official_results.qualified'|trans }}</span>{%- endset -%}
         {{ include('_label.html.twig', {label: qualified, attributes: {title: 'official_results.qualified'|trans, 'data-official-qualified': ''}}, with_context = false) }}

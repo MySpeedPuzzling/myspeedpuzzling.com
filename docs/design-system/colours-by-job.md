@@ -26,6 +26,7 @@ Ask what the place is.
 | rows from edge to edge on a phone, a card on a computer | `@include row-ground` | white |
 | a bar that sticks while you scroll | the ground it lies on, mostly `$page` | white |
 | a grey tile, a chip, a row under the mouse | `$fill` | `$gray-200` |
+| the same where nothing may show through: the round × on the corner of a photo | `$fill-solid` | `$gray-200` |
 | locked, switched off | `$off` | `$gray-200` |
 | the empty part of a bar | `$track` | `$gray-300` |
 | a shape while loading | `$shape-bar` | `$gray-300` |

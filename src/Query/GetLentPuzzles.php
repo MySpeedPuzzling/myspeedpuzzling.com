@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\LentPuzzleOverview;
+use SpeedPuzzling\Web\Services\SecretPuzzlesOnLists;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 
@@ -16,6 +17,7 @@ readonly final class GetLentPuzzles
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
+        private SecretPuzzlesOnLists $secretPuzzlesOnLists,
     ) {
     }
 
@@ -24,6 +26,7 @@ readonly final class GetLentPuzzles
      */
     public function byOwnerId(string $ownerId): array
     {
+        $shown = $this->secretPuzzlesOnLists->sqlOnListOf($ownerId, 'lp.puzzle_id');
         $query = <<<SQL
 SELECT
     lp.id as lent_puzzle_id,
@@ -45,7 +48,7 @@ FROM lent_puzzle lp
 JOIN puzzle p ON lp.puzzle_id = p.id
 LEFT JOIN manufacturer m ON p.manufacturer_id = m.id
 LEFT JOIN player holder ON lp.current_holder_player_id = holder.id
-WHERE lp.owner_player_id = :ownerId
+WHERE lp.owner_player_id = :ownerId{$shown}
 ORDER BY lp.lent_at DESC
 SQL;
 
@@ -93,10 +96,11 @@ SQL;
 
     public function countByOwnerId(string $ownerId): int
     {
+        $shown = $this->secretPuzzlesOnLists->sqlOnListOf($ownerId, 'lent_puzzle.puzzle_id');
         $query = <<<SQL
 SELECT COUNT(*) as item_count
 FROM lent_puzzle
-WHERE owner_player_id = :ownerId
+WHERE owner_player_id = :ownerId{$shown}
 SQL;
 
         $result = $this->database

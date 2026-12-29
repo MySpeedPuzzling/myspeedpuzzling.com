@@ -62,6 +62,7 @@ $primary-on-dark:       #ffb3b3 !default;
 $success-on-dark:       #7fe3b8 !default;
 // The icon of a notice on its round plate (_notice.scss): never for words
 $primary-tint:          #ffeded !default;
+$phone-bar-lit-line:    #f2a19e !default; // the edge of the lit place in the website's bar on a phone
 $info-ink:              #0f65bd !default;
 $info-tint:             #e8f2ff !default;
 $warning-ink:           #aa4d0e !default;
@@ -366,6 +367,9 @@ $input-btn-font-size-lg:            ($font-size-base * 1.0625) !default;
 
 
 // Buttons
+
+// A button that stands alone, from 576px on: as wide as the buttons of the sign-in pages, and it grows with the letters
+$lone-button-width:                 28rem !default;
 
 $btn-padding-x:                     1.375rem !default;
 $btn-padding-x-sm:                  1rem !default;
@@ -845,6 +849,7 @@ $code-font-size:                      .875em !default;
 $pre-color:                           word-darken($text, 5%) !default;
 $pre-bg:                              $fill-old !default;
 $kbd-bg:                              $toast-old !default;
+$kbd-color:                           $white !default;
 
 $pre-line-numbers-border-width:       $border-width !default;
 $pre-line-numbers-border-color:       word-darken($border-color, 3%) !default;

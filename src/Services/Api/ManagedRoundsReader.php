@@ -147,8 +147,8 @@ readonly final class ManagedRoundsReader
     }
 
     /**
-     * Where the round puzzles page asks "Reveal this puzzle on this round now? Another round keeps it hidden everywhere
-     * else …" instead of the plain question (templates/manage_round_puzzles.html.twig) - the API asks for
+     * Where the round puzzles page says "Another round keeps it secret too, so nobody sees it yet …" in its question
+     * (templates/event_manage/_round_puzzle.html.twig) - the API asks for
      * confirm_held_by_another_round there.
      */
     public static function heldByAnotherRound(RoundPuzzleForManagement $puzzle): bool

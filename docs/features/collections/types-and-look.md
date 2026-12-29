@@ -101,7 +101,7 @@ As built (1b part A):
   would give the finished ones away. Only a list that keeps Done hides them - switched to another type, everything is
   simply in the list again.
 - A list of awaited puzzles (`CollectionType::finishesWhenGotten()`: Ordered, Wishlist) finishes an item with
-  `PuzzleAddedToCollection` of any own collection (`FinishAwaitedWhenAddedToCollection`), an imported "owned" row too -
+  `PuzzlesAddedToCollection` of any own collection (`FinishAwaitedWhenAddedToCollection`), an imported "owned" row too -
   undone with the import (`Services\AwaitedPuzzles`). "It arrived" for a puzzle that is at home already (a second copy)
   finishes the item and adds nothing. Without a membership it arrives in the main collection.
 - Merged puzzles: finished on either = finished.
@@ -319,7 +319,7 @@ As built, with the choices of step 4 (2026-12-17):
   `ChangeCollectionViewerLevel`. The owner's own messages and the add-result handlers know nothing of other people.
 - **What an add does** belongs to the owner: the item is theirs (`collection_item.player_id`), it may take the puzzle off
   their wishlist and finish an Ordered or Wishlist item, as their own add would. On a "My puzzles" collection the puzzle
-  is the owner's like any other (Unsolved, Insights, Puzzle Picker, borrowing). `PuzzleAddedToCollection` has only those two
+  is the owner's like any other (Unsolved, Insights, Puzzle Picker, borrowing). `PuzzlesAddedToCollection` has only those two
   listeners; no XP, badge, karma or feed card hangs on it, and nothing lands in the library of the person who added. The
   owner's "Getting started" tick counts only what they added themselves.
 - **Already there:** nothing changes, a second person never overwrites anything. Two people at once: the second waits for the

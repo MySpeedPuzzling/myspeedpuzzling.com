@@ -116,8 +116,8 @@ change" like the brand or the codes (`PuzzleProposalField::Artists`, `selectedFi
   artists, never required, no warning. A hidden `artistsShown` = 1 next to it (`ArtistPickerType::addShownMarker()`):
   a form posted without it - rendered before the field existed - proposes no artists, never "remove them all" (the same
   marker guards the change request review, which got the field in P2 too - `PuzzleRecordFormType` option
-  `artists_shown_marker`; the direct edit had it since P1 and has no marker). Locked while a pending proposal changes the artists: read-only with
-  "Waiting for review: <names>" (`puzzle_report.locked.no_artists` for "remove all"), nothing sent.
+  `artists_shown_marker`; the direct edit had it since P1 and has no marker). While a pending proposal changes the artists,
+  "Waiting for review: <names>" stands under the open picker (`puzzle_report.waiting.no_artists` for "remove all").
 - **Review**: the "Artists" card of the record form (`with_artists` on the change request review now too), prefilled
   with the proposal (`PuzzleChangeRequestOverview::reviewArtists()`), marked Proposed / Your edit / Kept by
   `puzzle_record_controller.js` (`data-proposed` = `[{value, text}]`). The overview reads the stored lists through
@@ -154,7 +154,7 @@ internal API `POST /internal-api/puzzles` `artists`, the quiet line on the puzzl
 longer offered + import column ignored, docs.
 
 ### P2 - "Suggest a change"
-`PuzzleProposalField::Artists` (locks while pending), `PuzzleChangeRequest` proposed/original artists (jsonb
+`PuzzleProposalField::Artists` (holds the internal API while pending), `PuzzleChangeRequest` proposed/original artists (jsonb
 `[{id|null, name}]` - a new name stays a name until approval; the approving handler creates it through
 `ArtistResolver`, so a rejected proposal leaves nothing behind), `PuzzleProposalChanges`, `GetPendingPuzzleProposals`,
 `nothingLeftToApply`, `PuzzleChangeRequestOverview`, review card, `ApprovePuzzleChangeRequestHandler` (`reviewedValues`

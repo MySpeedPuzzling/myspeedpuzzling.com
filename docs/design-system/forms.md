@@ -78,7 +78,7 @@ and its answers. A list of rows: every wrong row says what is missing in it, als
 
 A field stands in `<div class="field">`. What belongs to a switch: `<div class="field-inside">` right after it; to one answer of
 several: `field-inside field-inside--chosen` right after its circle, shown while it is chosen (no script). A text to copy:
-`form-control field-readonly` and `readonly`. A page that uses these parts uses them for all its fields (`FormFieldMarkupTest`).
+`form-control field-readonly` and `readonly`; one of several lines (`<textarea>`) also `is-whole-text`, as tall as its words. A page that uses these parts uses them for all its fields (`FormFieldMarkupTest`).
 
 A switch that gives a result a pill (1st try, Unboxed) shows that pill before its words: `result_pill: 'first_try'` in `form_row`,
 `pill` in `form/_choice.html.twig`. It is the shared `_result_pill.html.twig` in full colour, on or off alike, and a part of the label:
@@ -124,8 +124,9 @@ names the forms without big marks, so a new one is a decision.
 
 Its buttons are the family's (44px, 48 on Android, round ends).
 
-On a phone the main button takes the whole width, Cancel stands below, Delete after a line; a computer has one row on the right, Delete
-alone on the left. The place of Cancel only ever leads away and changes nothing: another answer that sends or saves ("I solved them
+On a phone the main button takes the whole width, Cancel stands below, Delete after a line. Anything wider has one row on the right,
+Delete alone on the left: a page from 576 px (a small tablet, a phone on its side), a window from 768, and so do the pages of online
+events until after 28 February. The place of Cancel only ever leads away and changes nothing: another answer that sends or saves ("I solved them
 alone") is the `second`, under the main button or left of it.
 
 On a page nothing stays: the end comes after the last field, never a bar over the page. Two exceptions: Back and Continue in "Add an

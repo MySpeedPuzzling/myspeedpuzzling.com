@@ -1,7 +1,7 @@
 {# "Awaiting verification" - the first section of "Review your results" (docs/features/suspicious-time-review.md,
    "Where they see it"): the player's results a moderator marked, the reasons chosen for them, the moderator's note,
    and what they can do - fix it in the edit form, say the time is correct (once per mark) or leave it as it is.
-   Then the moderators' answers to their replies of the last 30 days.
+   Then the moderators' answers to their replies of the last 30 days, under a heading of their own when nothing waits.
    Expects suspicious_times and answered_suspicious_times (list<PlayerSuspiciousTime>) and player_id.
    Neutral wording: nothing here says "suspicious". #}
 {%- macro time_line(item) -%}
@@ -15,9 +15,8 @@
     {% set csrf = csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ReviewResults\\ReviewResultsController::CSRF_TOKEN_ID')) %}
 
     <section id="awaiting-verification" data-testid="awaiting-verification">
-        {{ include('_part_head.html.twig', {title: 'suspicious_time.review.title'|trans, class: 'mt-4'}, with_context = false) }}
-
         {% if suspicious_times is not empty %}
+            {{ include('_part_head.html.twig', {title: 'suspicious_time.review.title'|trans, class: 'mt-4'}, with_context = false) }}
             <p class="text-muted fs-sm">{{ 'suspicious_time.review.intro'|trans }}</p>
         {% endif %}
 
@@ -118,7 +117,8 @@
         {% endfor %}
 
         {% if answered_suspicious_times is not empty %}
-            {{ include('_part_head.html.twig', {title: 'suspicious_time.review.answered_title'|trans, level: 3, class: 'mt-3'}, with_context = false) }}
+            {# Nothing waits any more: the answers are the section, "Awaiting verification" would say that something does #}
+            {{ include('_part_head.html.twig', {title: 'suspicious_time.review.answered_title'|trans, level: suspicious_times is empty ? 2 : 3, class: suspicious_times is empty ? 'mt-4' : 'mt-3'}, with_context = false) }}
 
             {% for item in answered_suspicious_times %}
                 <div class="card card-body mb-2 py-2 fs-sm" data-testid="suspicious-time-answered" data-time-id="{{ item.timeId }}">

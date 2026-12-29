@@ -1,7 +1,8 @@
 /**
- * Solving in advance on the personal link (docs/features/online-competitions/venue-parts.md §7): a card per round this
- * person may solve before it starts, leading to the page of the recording - and, on the day, "You have solved this round
- * already" in the place of "You are not entered" (the state's `solvedInAdvance`: no entry of the live round).
+ * Solving offline on the personal link (docs/features/online-competitions/venue-parts.md §7): a card per round this
+ * person may solve before it starts or in the days after it, leading to the page of the recording - and, on the day, "You
+ * have solved this round already" in the place of "You are not entered" (the state's `solvedInAdvance`: no entry of the
+ * live round).
  *
  * The cards come with the page (`data-compete-advance-cards`), for whoever may only: without them this panel draws
  * nothing, asks nothing and the page has no word of it. With them they are read again when the page opens and when it comes
@@ -19,7 +20,7 @@ export const CARDS_URL_ATTRIBUTE = 'data-compete-advance-cards-url';
 // Something may come of it without this page being told (sent from another device, checked, made official)
 const MOVING = ['going', 'sent', 'accepted'];
 export const READ_AGAIN_MS = 30000;
-const STATUSES = ['open', 'going', 'sent', 'accepted', 'official', 'refused', 'dropped'];
+const STATUSES = ['open', 'going', 'sent', 'accepted', 'official', 'refused', 'dropped', 'over'];
 
 /**
  * The cards of the page, each checked - anything else is dropped
@@ -92,14 +93,16 @@ export function createAdvancePanel({ fetch: request = (...args) => globalThis.fe
 
     const root = () => element?.closest?.('.compete') ?? null;
 
-    const textOf = (status) => ({
-        open: context.t('advance_open'),
+    // `after`: the round is over, nothing is kept secret and nothing waited for
+    const textOf = (status, after, until) => ({
+        open: after ? context.t('advance_open_after', { date: until ?? '' }) : context.t('advance_open'),
         going: context.t('advance_going'),
         sent: context.t('advance_sent'),
-        accepted: context.t('advance_accepted'),
+        accepted: after ? context.t('advance_accepted_after') : context.t('advance_accepted'),
         official: context.t('advance_official'),
         refused: context.t('advance_refused'),
         dropped: context.t('advance_dropped'),
+        over: context.t('advance_over'),
     })[status];
 
     const buttonOf = (status) => (status === 'open' ? context.t('advance_open_button') : (status === 'going' ? context.t('advance_going_button') : context.t('advance_see_button')));
@@ -120,20 +123,38 @@ export function createAdvancePanel({ fetch: request = (...args) => globalThis.fe
         // try, official) - the box stands only for "sent" and "accepted", or where no card is of the round
         const own = cards.find((card) => card.round === roundId);
 
+        // The round is over and this person has not solved it (yet): nothing to thank for, no result to keep (compete.scss)
+        if (own?.status === 'over' || (own?.after === true && ['open', 'going'].includes(own.status))) {
+            root()?.setAttribute('data-still-to-solve', '1');
+        } else {
+            root()?.removeAttribute('data-still-to-solve');
+        }
+
         if (solved && (own === undefined ? !cards.some((card) => card.status === 'going') : ['sent', 'accepted'].includes(own.status))) {
             const box = doc.createElement('section');
             box.className = 'compete-advance-card';
-            box.append(part(doc, 'h1', 'compete-title', context.t('advance_solved_title')), part(doc, 'p', '', context.t('advance_solved_text')));
+            box.append(part(doc, 'h1', 'compete-title', context.t('advance_solved_title')), part(doc, 'p', '', own?.after === true ? context.t('advance_solved_text_after') : context.t('advance_solved_text')));
             nodes.push(box);
         }
 
         for (const card of cards) {
             const box = doc.createElement('section');
             box.className = 'compete-advance-card';
+
+            // The days have passed: said of the round this page is about, and nothing to open
+            if (card.status === 'over') {
+                if (card === own) {
+                    box.append(part(doc, 'h1', 'compete-title', context.t('advance_over_title')), part(doc, 'p', '', textOf(card.status)));
+                    nodes.push(box);
+                }
+
+                continue;
+            }
+
             const link = part(doc, 'a', card.status === 'open' || card.status === 'going' ? 'btn btn-primary' : 'btn btn-outline-primary', buttonOf(card.status));
             link.setAttribute('href', card.url);
             link.setAttribute('data-turbo', 'false');
-            box.append(part(doc, 'h2', '', context.t('advance_title', { round: card.name })), part(doc, 'p', '', textOf(card.status)), link);
+            box.append(part(doc, 'h2', '', context.t('advance_title', { round: card.name })), part(doc, 'p', '', textOf(card.status, card.after === true, card.until)), link);
             nodes.push(box);
         }
 
@@ -229,6 +250,7 @@ export function createAdvancePanel({ fetch: request = (...args) => globalThis.fe
             }
 
             root()?.removeAttribute('data-solved-in-advance');
+            root()?.removeAttribute('data-still-to-solve');
             element?.replaceChildren();
             element = null;
             context = null;

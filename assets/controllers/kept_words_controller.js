@@ -10,6 +10,9 @@ import { clearOldWords, forgetWords, keepWords, keptWords } from '../kept_words.
  *
  * Sending takes the words away at once; only a clear no brings them back. A page left before the answer came may have sent
  * them, and the same message twice is worse than one typed again.
+ *
+ * A form that came back refused holds its words (`refusedAt`: the place they were written for): they are kept again, under
+ * the field's place of now - a first message to somebody who has a conversation with the player goes on in that one.
  */
 export default class extends Controller {
     static values = {
@@ -17,6 +20,7 @@ export default class extends Controller {
         place: String,
         // Names of the form's fields that belong to the words
         also: Array,
+        refusedAt: String,
     };
 
     connect() {
@@ -32,6 +36,7 @@ export default class extends Controller {
         this.form?.addEventListener('submit', this.boundForget);
         this.form?.addEventListener('turbo:submit-end', this.boundAnswer);
 
+        this.takeOver();
         this.putBack();
     }
 
@@ -40,6 +45,17 @@ export default class extends Controller {
         this.element.removeEventListener('kept-words:changed', this.boundKeep);
         this.form?.removeEventListener('submit', this.boundForget);
         this.form?.removeEventListener('turbo:submit-end', this.boundAnswer);
+    }
+
+    takeOver() {
+        if (!this.hasRefusedAtValue) {
+            return;
+        }
+
+        forgetWords(this.playerValue, this.refusedAtValue);
+        this.keep();
+        // Once: the page comes back from Turbo's cache with Back, when the words may have been sent over there
+        this.element.removeAttribute('data-kept-words-refused-at-value');
     }
 
     keep() {

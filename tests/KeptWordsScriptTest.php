@@ -72,6 +72,17 @@ final class KeptWordsScriptTest extends TestCase
     }
 
     /**
+     * Refused, because the two have a conversation: the words wait in that one, and only until they were sent
+     */
+    public function testARefusedFirstMessageGoesOnInTheConversation(): void
+    {
+        self::assertSame('Is it complete?', self::$facts['refusedForm']);
+        self::assertSame('Is it complete?', self::$facts['goesOnThere']);
+        self::assertSame('', self::$facts['backAfterSending'], 'Back to the refused form does not keep them again');
+        self::assertSame('', self::$facts['firstPlace'], 'Not in two places');
+    }
+
+    /**
      * Feedback: the words name the page they were written on; its pictures do not come back, one line says so
      */
     public function testFeedbackKeepsItsWordsAndAsksForThePicturesAgain(): void

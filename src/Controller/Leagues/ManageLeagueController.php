@@ -99,6 +99,7 @@ final class ManageLeagueController extends AbstractController
             'tables' => $this->leaguePublicTablesBuilder->build($tablesView),
             'nights' => $nights,
             'now' => LeagueNightsNow::of($nights),
+            'awards_night' => LeagueNightsNow::awardsNight($nights),
             'partners_to_link' => count($partners),
             'nights_in_no_week' => count($inNoWeek),
             'managed_by' => LeagueHomeTeam::people($this->getLeagueHomeTeams->ofLeague($leagueId, $playerId)),

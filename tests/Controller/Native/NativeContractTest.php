@@ -38,6 +38,8 @@ final class NativeContractTest extends WebTestCase
         'open_externally' => [true],
         'form_result' => [true],
         'add_form' => [true],
+        // Read by Hotwire itself: the address is compared by its path only (NativePathConfiguration::FORM_LEADS_TO_ROUTES)
+        'query_string_presentation' => ['replace'],
         // The navigation drawer (native-chrome.md "Navigation drawer"): Android's menu as a side sheet, MspWebSideSheetFragment
         'uri' => ['hotwire://fragment/web', 'hotwire://fragment/web/modal/sheet', 'hotwire://fragment/search', 'hotwire://fragment/web/modal/drawer'],
         // The native search screen (docs/features/site-search.md): Android's search fragment falls back to the web one

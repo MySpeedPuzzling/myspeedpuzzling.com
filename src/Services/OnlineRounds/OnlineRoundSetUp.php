@@ -6,8 +6,10 @@ namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
 use DateTimeImmutable;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineRound;
+use SpeedPuzzling\Web\Entity\OnlineStageSettings;
 use SpeedPuzzling\Web\Entity\Organization;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\OnlineCameraModeLocked;
@@ -16,10 +18,13 @@ use SpeedPuzzling\Web\Exceptions\OnlineExtraTimeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingNotAvailable;
 use SpeedPuzzling\Web\Message\UpdateOnlineRoundSettings;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
+use SpeedPuzzling\Web\Value\LoungeOpens;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineTimingAvailability;
+use SpeedPuzzling\Web\Value\StageSwitches;
 
 /**
  * The rules of turning online timing on for a round and of changing its settings (docs/features/online-competitions/) -
@@ -33,6 +38,7 @@ readonly final class OnlineRoundSetUp
         private OnlineRoundRepository $onlineRoundRepository,
         private OnlineVenueRepository $onlineVenueRepository,
         private OnlineRoundEndSafetyNet $onlineRoundEndSafetyNet,
+        private OnlineStageSettingsRepository $onlineStageSettingsRepository,
     ) {
     }
 
@@ -43,6 +49,29 @@ readonly final class OnlineRoundSetUp
     public function hasVenue(null|Organization $organization): bool
     {
         return $organization !== null && $this->onlineVenueRepository->findOfOrganization($organization->id->toString()) !== null;
+    }
+
+    /**
+     * The presets of an event whose online timing is turned on for the first time - called before its first round's turnOn().
+     * An event that has an online round (`$hasOnlineRounds`), or has chosen (`$hasStageSettings` for the stage's switches), keeps
+     * what it has.
+     */
+    public function presetEvent(Competition $competition, bool $hasOnlineRounds, bool $hasStageSettings, Player $by, DateTimeImmutable $now): void
+    {
+        if ($hasOnlineRounds) {
+            return;
+        }
+
+        if ($competition->onlineLoungeOpens === null) {
+            $competition->changeLoungeOpens(LoungeOpens::Finished);
+        }
+
+        // "Screen share on the stage": only a host can share, so it is there when they need it
+        if ($hasStageSettings === false) {
+            $stage = new OnlineStageSettings(Uuid::uuid7(), $competition, $now);
+            $stage->change(new StageSwitches(stageScreenShare: true), $by, $now);
+            $this->onlineStageSettingsRepository->save($stage);
+        }
     }
 
     /**

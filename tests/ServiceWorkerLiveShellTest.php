@@ -33,15 +33,15 @@ use Symfony\Component\Process\Process;
  * prune after a deploy keeps the copy's files, and the scanner's decoder is cache-first.
  *
  * The one exception to ServiceWorkerBehaviourTest's "no document is ever answered from a cache": the data-free copy
- * under `live-shell-v7`, for live entry URLs only, and only when the network did not answer.
+ * under `live-shell-v8`, for live entry URLs only, and only when the network did not answer.
  */
 final class ServiceWorkerLiveShellTest extends TestCase
 {
     private const string ROUND = '018d0020-0000-0000-0000-000000000101';
     private const string COMPETITION = '018d0020-0000-0000-0000-000000000c01';
     private const string PARTICIPANT = '018d0020-0000-0000-0000-0000000000f1';
-    private const string STATIC = 'static-v7';
-    private const string SHELLS = 'live-shell-v7';
+    private const string STATIC = 'static-v8';
+    private const string SHELLS = 'live-shell-v8';
     private const array ASSETS = ['/build/runtime.111.js', '/build/live_entry.222.js', '/build/app.333.css', '/fonts/rubik/rubik-latin.woff2'];
     private const array SCANNER = [
         '/barcode-scanner/zbar-wasm-0.9.15/barcode-detector-polyfill.js',
@@ -344,7 +344,7 @@ final class ServiceWorkerLiveShellTest extends TestCase
     {
         $prepareEn = ['message' => ['type' => 'live-shell:prepare', 'locale' => 'en']];
         $prepareCs = ['message' => ['type' => 'live-shell:prepare', 'locale' => 'cs']];
-        $offlinePage = ['static-v7' => ['/offline.html' => 'OFFLINE']];
+        $offlinePage = ['static-v8' => ['/offline.html' => 'OFFLINE']];
         $round = '/en/live-results/' . self::ROUND;
 
         return [
@@ -402,8 +402,8 @@ final class ServiceWorkerLiveShellTest extends TestCase
                 ...array_map(static fn (string $path): array => ['navigate' => $path], self::OTHER_PAGES),
             ]],
             ['name' => 'prune', 'entrypoints' => ['entrypoints' => ['app' => ['js' => ['/build/new.js']]]], 'caches' => [
-                'static-v7' => ['/offline.html' => 'OFFLINE', '/fonts/rubik/rubik-latin.woff2' => 'font', '/build/new.js' => 'new', '/build/old-live.js' => 'old', '/build/old-app.css' => 'old', '/build/stale.js' => 'stale'],
-                'live-shell-v7' => ['/__live-shell/en.json' => ['locale' => 'en', 'assets' => ['/build/old-live.js', '/build/old-app.css'], 'storedAt' => 1]],
+                'static-v8' => ['/offline.html' => 'OFFLINE', '/fonts/rubik/rubik-latin.woff2' => 'font', '/build/new.js' => 'new', '/build/old-live.js' => 'old', '/build/old-app.css' => 'old', '/build/stale.js' => 'stale'],
+                'live-shell-v8' => ['/__live-shell/en.json' => ['locale' => 'en', 'assets' => ['/build/old-live.js', '/build/old-app.css'], 'storedAt' => 1]],
             ], 'steps' => [['prune' => true]]],
             ['name' => 'scanner files', 'network' => self::network(), 'steps' => [
                 ['fetch' => '/barcode-scanner/zbar-wasm-0.9.15/zbar.wasm', 'mode' => 'cors', 'destination' => ''],

@@ -15,7 +15,7 @@ readonly final class PuzzleBoxCard
 {
     /**
      * @param list<string> $puzzleIds As they are now
-     * @param list<PuzzleBoxSuggestionSource> $sources
+     * @param list<PuzzleBoxSuggestionSource> $sources Those that hold for the puzzles as they are now (PuzzleBoxEvidence)
      */
     public function __construct(
         public string $id,

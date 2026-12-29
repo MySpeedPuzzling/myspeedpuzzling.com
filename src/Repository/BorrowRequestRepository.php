@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Repository;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Doctrine\AmongUuidsFunction;
 use SpeedPuzzling\Web\Entity\BorrowRequest;
 use SpeedPuzzling\Web\Entity\BorrowRequestItem;
 use SpeedPuzzling\Web\Exceptions\BorrowRequestNotFound;
@@ -126,12 +127,13 @@ readonly final class BorrowRequestRepository
     }
 
     /**
-     * The open asks (waiting or yes) of this asker for this puzzle at this organization - closed as lent when the club
-     * lends the box to them.
+     * The open asks (waiting or yes) of this asker for these puzzles at this organization - closed as lent when the club
+     * lends the boxes to them.
      *
+     * @param list<string> $puzzleIds
      * @return list<BorrowRequestItem>
      */
-    public function openItemsForOrganization(string $askerId, string $organizationId, string $puzzleId): array
+    public function openItemsForOrganization(string $askerId, string $organizationId, array $puzzleIds): array
     {
         /** @var list<BorrowRequestItem> */
         return $this->entityManager->createQueryBuilder()
@@ -139,23 +141,24 @@ readonly final class BorrowRequestRepository
             ->from(BorrowRequestItem::class, 'item')
             ->where('item.asker = :askerId')
             ->andWhere('item.organization = :organizationId')
-            ->andWhere('item.puzzle = :puzzleId')
+            ->andWhere('AMONG_UUIDS(IDENTITY(item.puzzle), :puzzleIds) = true')
             ->andWhere('item.status IN (:open)')
             ->setParameter('askerId', $askerId)
             ->setParameter('organizationId', $organizationId)
-            ->setParameter('puzzleId', $puzzleId)
+            ->setParameter('puzzleIds', AmongUuidsFunction::listOf($puzzleIds))
             ->setParameter('open', [BorrowRequestItemStatus::Waiting, BorrowRequestItemStatus::Yes])
             ->getQuery()
             ->getResult();
     }
 
     /**
-     * The open asks (waiting or yes) of this asker for this puzzle at this owner - closed as lent when the box changes
+     * The open asks (waiting or yes) of this asker for these puzzles at this owner - closed as lent when the boxes change
      * hands.
      *
+     * @param list<string> $puzzleIds
      * @return list<BorrowRequestItem>
      */
-    public function openItemsFor(string $askerId, string $ownerId, string $puzzleId): array
+    public function openItemsFor(string $askerId, string $ownerId, array $puzzleIds): array
     {
         /** @var list<BorrowRequestItem> */
         return $this->entityManager->createQueryBuilder()
@@ -163,11 +166,11 @@ readonly final class BorrowRequestRepository
             ->from(BorrowRequestItem::class, 'item')
             ->where('item.asker = :askerId')
             ->andWhere('item.owner = :ownerId')
-            ->andWhere('item.puzzle = :puzzleId')
+            ->andWhere('AMONG_UUIDS(IDENTITY(item.puzzle), :puzzleIds) = true')
             ->andWhere('item.status IN (:open)')
             ->setParameter('askerId', $askerId)
             ->setParameter('ownerId', $ownerId)
-            ->setParameter('puzzleId', $puzzleId)
+            ->setParameter('puzzleIds', AmongUuidsFunction::listOf($puzzleIds))
             ->setParameter('open', [BorrowRequestItemStatus::Waiting, BorrowRequestItemStatus::Yes])
             ->getQuery()
             ->getResult();

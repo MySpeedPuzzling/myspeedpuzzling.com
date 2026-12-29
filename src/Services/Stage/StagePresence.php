@@ -24,7 +24,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
  * hosts (or one host's two pages) beating at once never overwrite each other and a day's presence never runs out while
  * anybody beats.
  *
- * @phpstan-type HostPresence array{seenMs: int, camera: bool, microphone: bool, screen: bool, away: bool, goneAtMs: int}
+ * @phpstan-type HostPresence array{seenMs: int, camera: bool, microphone: bool, muted: null|bool, screen: bool, away: bool, goneAtMs: int}
  */
 final readonly class StagePresence
 {
@@ -57,10 +57,13 @@ final readonly class StagePresence
      * `$device` = the page's own id (one per browser tab, kept across a reload): one field per player **and** page, so
      * one host on two devices - the laptop with the camera, the phone without - never overwrites one page's beat with
      * the other's (a speaker flapping at every beat, and every flap a signal to every phone). An old page sends none.
+     *
+     * `$muted` = the host muted themselves (their microphone stays on the stage): for the hosts' own sign "Live, but muted"
+     * (StageHostView `me.sign`) alone, never in an answer to a participant. Null = the page does not say.
      */
-    public function beat(string $competitionId, string $day, string $playerId, bool $camera, bool $screen, int $nowMs, bool $microphone = false, null|string $tab = null, string $device = ''): void
+    public function beat(string $competitionId, string $day, string $playerId, bool $camera, bool $screen, int $nowMs, bool $microphone = false, null|string $tab = null, string $device = '', null|bool $muted = null): void
     {
-        $this->write($competitionId, $day, self::field($playerId, $device), ['camera' => $camera, 'microphone' => $microphone, 'screen' => $screen, 'left' => false, 'away' => false, 'tab' => $tab], $nowMs);
+        $this->write($competitionId, $day, self::field($playerId, $device), ['camera' => $camera, 'microphone' => $microphone, 'muted' => $muted, 'screen' => $screen, 'left' => false, 'away' => false, 'tab' => $tab], $nowMs);
     }
 
     /**
@@ -164,6 +167,7 @@ final readonly class StagePresence
                 'camera' => ($beat['camera'] ?? false) === true || ($before['camera'] ?? false),
                 // Pages of the release before say nothing of it: as before, only their camera puts them on the stage
                 'microphone' => ($beat['microphone'] ?? false) === true || ($before['microphone'] ?? false),
+                'muted' => self::mutedTogether($beat, $before),
                 'screen' => ($beat['screen'] ?? false) === true || ($before['screen'] ?? false),
                 'away' => $away && ($before['away'] ?? true),
                 'goneAtMs' => max($goneAtMs, $before['goneAtMs'] ?? 0),
@@ -175,6 +179,35 @@ final readonly class StagePresence
         return $present;
     }
 
+    /**
+     * Whether the host's own microphone is off, over all their pages: one open microphone is enough to be heard. A page
+     * that went (away) sends nothing: it only counts while no other page of the host is there. Null = no microphone there,
+     * or a page of the release before, which does not say it
+     *
+     * @param array<string, mixed> $beat
+     * @param null|HostPresence $before
+     */
+    private static function mutedTogether(array $beat, null|array $before): null|bool
+    {
+        $muted = ($beat['microphone'] ?? false) === true && is_bool($beat['muted'] ?? null) ? $beat['muted'] : null;
+
+        $away = ($beat['away'] ?? false) === true;
+
+        if ($before !== null && $before['away'] !== $away) {
+            return $before['away'] ? $muted : $before['muted'];
+        }
+
+        if ($before === null || $before['microphone'] === false) {
+            return $muted;
+        }
+
+        if (($beat['microphone'] ?? false) !== true) {
+            return $before['muted'];
+        }
+
+        return $muted === false || $before['muted'] === false ? false : ($muted === null || $before['muted'] === null ? null : true);
+    }
+
     private static function field(string $playerId, string $device): string
     {
         $playerId = strtolower($playerId);
@@ -184,7 +217,7 @@ final readonly class StagePresence
     }
 
     /**
-     * @param array{camera: bool, microphone: bool, screen: bool, left: bool, away: bool, tab: null|string} $data
+     * @param array{camera: bool, microphone: bool, muted?: null|bool, screen: bool, left: bool, away: bool, tab: null|string} $data
      */
     private function write(string $competitionId, string $day, string $field, array $data, int $nowMs): void
     {

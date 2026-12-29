@@ -681,7 +681,7 @@ final class HtmlEscapingCanaryTest extends WebTestCase
     {
         $browser = self::createClient();
         $connection = self::getContainer()->get(Connection::class);
-        $connection->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $connection->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 11:30:00', stopwatch_stopped_at = '2026-10-14 11:40:00' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         $connection->executeStatement("UPDATE competition_round SET starts_at = '2026-10-01 10:00:00' WHERE competition_id = :competition AND id <> :id", ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         $round = self::getContainer()->get(\SpeedPuzzling\Web\Repository\CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         $scope = \SpeedPuzzling\Web\Value\LiveVideoScope::hall($round)->value;
@@ -1145,6 +1145,7 @@ final class HtmlEscapingCanaryTest extends WebTestCase
                     'competitionName' => $payload('competitionName', 'Cup'),
                     'rounds' => [new RegistrationEmailRound($payload('round', 'Evening'), new \DateTimeImmutable('2027-01-15 18:00:00'), 'Europe/Prague', true, true, null)],
                     'onlyWaiting' => false,
+                    'keepsOthers' => $field !== 'entryFeeText',
                     'withPayment' => true,
                     'eventUrl' => 'https://example.com/event',
                     'entryFeeText' => $payload('entryFeeText', '10 EUR'),
@@ -1165,11 +1166,14 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             ]];
         }
 
-        yield 'guest registration, already' => ['emails/guest_registration_already.html.twig', [
-            'locale' => 'en',
-            'eventName' => self::PAYLOAD,
-            'linkUrl' => 'https://example.com/registration/x',
-        ]];
+        foreach (['eventName', 'eventName, more rounds', 'round'] as $field) {
+            yield "guest registration, already - $field" => ['emails/guest_registration_already.html.twig', [
+                'locale' => 'en',
+                'eventName' => $field === 'round' ? 'Cup' : self::PAYLOAD,
+                'linkUrl' => 'https://example.com/registration/x',
+                'rounds' => $field === 'eventName' ? [] : [new RegistrationEmailRound($field === 'round' ? self::PAYLOAD : 'Evening', new \DateTimeImmutable('2027-01-15 18:00:00'), 'Europe/Prague', true, true, null)],
+            ]];
+        }
 
         foreach (['two_factor_on', 'two_factor_off'] as $key) {
             yield $key => ['emails/two_factor_changed.html.twig', [
@@ -1434,5 +1438,25 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $browser->request('GET', BroadcastWatchScene::STATE);
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString('<', (string) $browser->getResponse()->getContent(), 'the state is JSON, its text escaped');
+    }
+
+    /**
+     * "We are checking whether this is the same puzzle as …" on both forms of "Suggest a change" (printed with raw)
+     */
+    public function testThePuzzleReportedAsTheSameOneOnTheFormsOfSuggestAChange(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE puzzle SET name = :name WHERE id = :id',
+            ['name' => 'Puzzle ' . self::PAYLOAD, 'id' => PuzzleFixture::PUZZLE_500_01],
+        );
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_02 . '/suggest-change');
+        self::assertResponseIsSuccessful();
+        self::assertCount(2, $crawler->filter('[data-testid="reported-same"]'), 'The forms do not name the other puzzle - no canary.');
+        $content = (string) $browser->getResponse()->getContent();
+        $this->assertEscaped($content, 'the forms of "Suggest a change"');
+        self::assertStringContainsString('Puzzle ' . self::ESCAPED, $content);
     }
 }

@@ -352,6 +352,7 @@ final class AwaitingVerificationTest extends WebTestCase
         self::assertCount(0, $card->filter('[data-testid="suspicious-time-correct"]'));
         self::assertCount(1, $card->filter('[data-testid="suspicious-time-fix"]'));
         self::assertCount(0, $crawler->filter('[data-testid="suspicious-time-answered"]'));
+        self::assertSame(['Awaiting verification'], $crawler->filter('#awaiting-verification .part-title')->each(static fn (Crawler $title): string => $title->text()));
 
         // Trusted: the time counts again, the answer is listed for 30 days
         $this->database($browser)->executeStatement("UPDATE suspicious_time_notice SET answer = 'trusted', answer_note = NULL WHERE id = :id", ['id' => SuspiciousTimesFixture::NOTICE_MARKED]);
@@ -363,6 +364,9 @@ final class AwaitingVerificationTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-testid="suspicious-time"]'));
         $answered = $crawler->filter('[data-testid="suspicious-time-answered"]');
         self::assertCount(1, $answered);
+        // Nothing waits any more, so no heading says that something does
+        self::assertSame(['Checked by a moderator'], $crawler->filter('#awaiting-verification h2')->each(static fn (Crawler $title): string => $title->text()));
+        self::assertCount(1, $crawler->filter('#awaiting-verification .part-title'));
         self::assertStringContainsString('Silent Pier', $answered->text());
         self::assertStringContainsString('A moderator checked it: your time counts again.', $answered->text());
         self::assertCount(0, $crawler->filter('[data-testid="review-results-empty"]'));

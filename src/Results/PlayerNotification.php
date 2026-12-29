@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Value\PartnerKind;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\Puzzler;
 use SpeedPuzzling\Web\Value\TransferType;
+use SpeedPuzzling\Web\Message\RejectPuzzleChangeRequest;
 
 readonly final class PlayerNotification
 {
@@ -434,6 +435,16 @@ readonly final class PlayerNotification
     public function isChangeRequestNotification(): bool
     {
         return $this->changeRequestId !== null;
+    }
+
+    /**
+     * Rejected with the ready reason that another suggestion went in: nobody was wrong, so it is not called "rejected". A
+     * reason the moderator changed is theirs, and stays a rejection with that reason.
+     */
+    public function lostToAnotherSuggestion(): bool
+    {
+        return $this->notificationType === NotificationType::PuzzleChangeRequestRejected
+            && trim($this->changeRequestRejectionReason ?? '') === RejectPuzzleChangeRequest::ANOTHER_WENT_IN;
     }
 
     public function isMergeRequestNotification(): bool

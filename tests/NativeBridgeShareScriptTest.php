@@ -38,6 +38,14 @@ final class NativeBridgeShareScriptTest extends TestCase
         self::assertSame([null, null, null, 'https://myspeedpuzzling.test/en/puzzle/1?return=/en/hub'], $facts['links']);
     }
 
+    public function testMessagesKeepTheirOrderAndLeaveAtOnceOnceTheLibraryIsThere(): void
+    {
+        $facts = $this->facts();
+
+        self::assertSame(0, $facts['whileWaiting']);
+        self::assertSame(['first', 'second', 'third'], $facts['order']);
+    }
+
     public function testNothingGoesToAComponentTheShellDoesNotHave(): void
     {
         $facts = $this->facts();

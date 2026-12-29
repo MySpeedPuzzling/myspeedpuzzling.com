@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\AnalyticsStudio;
 
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -89,8 +90,10 @@ final class AnalyticsStudioLinksTest extends WebTestCase
      */
     private function page(KernelBrowser $browser, string $url): array
     {
-        // Once to warm what a first request loads, then counted
+        // Once to warm what a first request loads, then counted. The control room's board is kept for 2 real seconds only
+        // (OnlineBoard::TTL_SECONDS): on a slow machine one view found it and the other did not. Read anew by both
         $browser->request('GET', $url);
+        self::getContainer()->get(OnlineBoard::class)->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         $this->startCountingQueries($browser);
         $crawler = $browser->request('GET', $url);
         self::assertResponseIsSuccessful($url);

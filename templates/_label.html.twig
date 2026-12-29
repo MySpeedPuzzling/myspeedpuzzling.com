@@ -13,6 +13,7 @@
                 waiting | draft | done | closed | private | ships | partner | event | new | you
                 live: it is happening now, with the red dot
                 extra_time: a result in an online round's extra time after the limit
+                offline: a result recorded with a camera before the round and checked by the organiser, only its words
                 count | unread: the number beside a word - grey is only a number, coral waits for you
                 left out: a plain fact, only its words
     label       the words; needed where the kind has none of its own (see `words` below)
@@ -43,6 +44,7 @@
     borrowed: 'status.borrowed',
     offer: 'status.for_sale',
     extra_time: 'extra_time.tag',
+    offline: 'solved_offline.label',
 }[kind]|default(null) -%}
 {%- if kind in ['count', 'unread'] -%}
     {%- set look = 'label-count' ~ (kind == 'unread' ? ' label-count--unread') -%}
@@ -64,7 +66,7 @@
         <i class="{{ icon starts with 'bi ' ? icon : 'bi ' ~ icon }}"{% if icon_color|default(null) %} style="color: {{ icon_color }}"{% endif %} aria-hidden="true"></i>
     {%- elseif kind == 'live' -%}
         <span class="live-dot" aria-hidden="true"></span>
-    {%- elseif kind not in ['fact', 'free', 'new', 'you', 'count', 'unread'] -%}
+    {%- elseif kind not in ['fact', 'free', 'new', 'you', 'count', 'unread', 'offline'] -%}
         {{ own_icon({
             sell: 'price',
             swap: 'swap',

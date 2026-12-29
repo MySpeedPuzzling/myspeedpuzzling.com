@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use SpeedPuzzling\Web\Controller\Native\NativeHistoricalLocationController;
 use SpeedPuzzling\Web\Exceptions\PlayerAvatarUnreadable;
 use SpeedPuzzling\Web\FormData\EditProfileFormData;
 use SpeedPuzzling\Web\FormType\EditProfileFormType;
 use SpeedPuzzling\Web\Message\EditProfile;
+use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
@@ -30,6 +32,7 @@ final class FinishProfileController extends AbstractController
         readonly private MessageBusInterface $messageBus,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private TranslatorInterface $translator,
+        readonly private PlatformDetector $platformDetector,
     ) {
     }
 
@@ -52,6 +55,10 @@ final class FinishProfileController extends AbstractController
             return $this->redirectToRoute('my_profile');
         }
 
+        // The apps go back to where the form was opened: Home would be laid over it, and Back would show the form. After signing up
+        // that is the page with the choices, so there Home comes as on the website, in place of the form
+        $goesBack = $this->platformDetector->isNativeApp() && $request->query->getString('from') !== 'welcome';
+
         // No year of birth here: we do not ask for age at sign-up (privacy policy, section 20) - it lives in Edit profile only
         $form = $this->createForm(EditProfileFormType::class, EditProfileFormData::fromPlayerProfile($player), [
             'birth_year' => false,
@@ -66,7 +73,7 @@ final class FinishProfileController extends AbstractController
 
                 $this->addFlash('success', $this->translator->trans('flashes.profile_saved'));
 
-                return $this->redirectToRoute('hub');
+                return $goesBack ? $this->redirect(NativeHistoricalLocationController::RECEDE) : $this->redirectToRoute('hub');
             } catch (PlayerAvatarUnreadable) {
                 // Nothing is saved; what was typed stays in the form
                 $form->get('avatar')->addError(new FormError($this->translator->trans('settings.photo.error_unreadable')));
@@ -76,6 +83,7 @@ final class FinishProfileController extends AbstractController
         return $this->render('onboarding/finish_profile.html.twig', [
             'player' => $player,
             'form' => $form,
+            'goes_back' => $goesBack,
         ]);
     }
 }

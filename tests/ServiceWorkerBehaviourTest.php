@@ -23,7 +23,7 @@ use Symfony\Component\Process\Process;
  * refresh replayed the copy stored by the previous one.
  *
  * One exception, on purpose (competition toolkit C6, R-review-and-plan.md §2.7): a live result entry URL whose network
- * request failed gets the data-free offline copy `live-shell-v7` stored for it - never a copy of the real page, and
+ * request failed gets the data-free offline copy `live-shell-v8` stored for it - never a copy of the real page, and
  * never while the network answers (the live entry scenarios below are fresh documents like any other).
  * ServiceWorkerLiveShellTest pins the copy itself.
  *
@@ -411,6 +411,8 @@ final class ServiceWorkerBehaviourTest extends TestCase
             ['name' => 'Turbo Drive visit', 'expect' => 'fresh-document', 'path' => '/en/hub', 'mode' => 'same-origin', 'destination' => '', 'accept' => self::TURBO_VISIT_ACCEPT],
             ['name' => 'Turbo Frame load', 'expect' => 'fresh-document', 'path' => '/en/hub', 'mode' => 'cors', 'destination' => '', 'accept' => self::TURBO_VISIT_ACCEPT],
             ['name' => 'fetch() asking for HTML', 'expect' => 'fresh-document', 'path' => '/en/first-try-check', 'mode' => 'cors', 'destination' => '', 'accept' => 'text/html'],
+            ['name' => "a collection's list as data", 'expect' => 'fresh-document', 'path' => '/en/collection-list/018d0008-0000-0000-0000-000000000001/data.json', 'mode' => 'cors', 'destination' => '', 'accept' => 'application/json', 'networkContentType' => 'application/json'],
+            ['name' => "a collection's rows", 'expect' => 'fresh-document', 'path' => '/en/main-collection-list/018d0000-0000-0000-0000-000000000005/rows?ids=018d0003-0000-0000-0000-000000000001', 'mode' => 'cors', 'destination' => '', 'accept' => '*/*'],
             ['name' => 'Turbo Drive visit while offline', 'expect' => 'not-intercepted', 'path' => '/en/hub', 'mode' => 'cors', 'destination' => '', 'accept' => self::TURBO_VISIT_ACCEPT, 'offline' => true],
             ['name' => 'navigation to a URL that looks like an image', 'expect' => 'fresh-document', 'path' => '/en/result-image/abc.png', 'mode' => 'navigate', 'destination' => 'document', 'accept' => self::CHROME_NAVIGATION_ACCEPT],
             ['name' => 'navigation with an image-only Accept header', 'expect' => 'fresh-document', 'path' => '/en/hub', 'mode' => 'navigate', 'destination' => 'document', 'accept' => self::CHROME_IMAGE_ACCEPT],

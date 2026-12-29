@@ -8,6 +8,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Collection;
+use SpeedPuzzling\Web\Doctrine\AmongUuidsFunction;
 use SpeedPuzzling\Web\Entity\CollectionItem;
 use SpeedPuzzling\Web\Entity\CopyPhoto;
 use SpeedPuzzling\Web\Entity\Player;
@@ -89,11 +90,11 @@ readonly final class CopyPhotoRepository
         $photos = $this->entityManager->createQueryBuilder()
             ->select('photo')
             ->from(CopyPhoto::class, 'photo')
-            ->where('photo.collectionItem IN (:items)')
-            ->setParameter('items', array_values(array_unique(array_map(
+            ->where('AMONG_UUIDS(IDENTITY(photo.collectionItem), :items) = true')
+            ->setParameter('items', AmongUuidsFunction::listOf(array_unique(array_map(
                 static fn (CollectionItem $item): string => $item->id->toString(),
                 $items,
-            ))), ArrayParameterType::STRING)
+            ))))
             ->orderBy('photo.position', 'ASC')
             ->addOrderBy('photo.id', 'ASC')
             ->getQuery()

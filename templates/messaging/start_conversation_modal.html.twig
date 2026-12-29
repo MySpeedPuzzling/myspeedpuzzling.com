@@ -7,6 +7,7 @@
     </div>
 
     <div class="modal-body">
+        {{ include('messaging/_first_message_refused.html.twig', {in_window: true}) }}
         <div class="d-flex align-items-center mb-3">
             {{ include('messaging/_avatar.html.twig', recipient.isHidden ? {hidden: true, size: 40, class: 'me-2'} : {player_id: recipient.playerId, name: recipient.name, avatar: recipient.avatar, country: recipient.country, size: 40, class: 'me-2'}, with_context = false) }}
             <strong>{{ recipient.name }}</strong>

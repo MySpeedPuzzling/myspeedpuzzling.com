@@ -12,6 +12,7 @@
 
     // Soft radial blobs (no filter: only transforms animate, nothing re-rasterises per frame). Each blob is an ellipse
     // sized to the card - wide on a desktop bar, rounder on a phone - so the colour fills any shape of card.
+    // The card looks the same in the dark: $accent would turn pale there and the words on it with it.
     &__lava {
         position: absolute;
         inset: 0;
@@ -28,7 +29,7 @@
 
         span:nth-child(1) { left: -25%; top: -90%; background: radial-gradient(closest-side, rgba($primary, .78), rgba($primary, 0)); }
         span:nth-child(2) { left: 18%; top: -60%; background: radial-gradient(closest-side, rgba(143, 59, 118, .85), rgba(143, 59, 118, 0)); animation-duration: 23s; animation-delay: -6s; }
-        span:nth-child(3) { right: -22%; top: -100%; background: radial-gradient(closest-side, rgba($accent, .9), rgba($accent, 0)); animation-duration: 27s; animation-delay: -12s; }
+        span:nth-child(3) { right: -22%; top: -100%; background: radial-gradient(closest-side, rgba(#4e54c8, .9), rgba(#4e54c8, 0)); animation-duration: 27s; animation-delay: -12s; }
         span:nth-child(4) { left: 48%; top: -40%; width: 45%; background: radial-gradient(closest-side, rgba($primary, .55), rgba($primary, 0)); animation-duration: 31s; animation-delay: -3s; }
     }
 

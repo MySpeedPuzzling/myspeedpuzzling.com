@@ -52,7 +52,7 @@ processes payments. Every write runs under `CompetitionParticipantsLock` (`Seria
 - Somebody who goes on with another row takes their own choices along (`moveOwnChoices()`) or gives them back
   (`releaseOwnChoices()`) in the same handler.
 - The page's rules live in `round_choice_controller.js` (`RoundChoiceScriptTest`): the place filter never hides a ticked round
-  or one being given back, the bar says what the button does and holds the question about a paid round. Words on these pages:
+  or one being given back, the bar says what the button does ("Not saved yet: …" once registered) and holds the question about a paid round; leaving after a tick of their own asks (`_leave_question.html.twig`), ticks from an e-mail's link are no change, a first choice asks nothing. Words on these pages:
   "places", never "spots".
 
 ## "Allow registration without an account" (`competition.registration_without_account`, off by default)

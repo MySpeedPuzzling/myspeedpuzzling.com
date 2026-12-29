@@ -24,7 +24,8 @@ use SpeedPuzzling\Web\Value\StageSwitches;
  *   Broadcast has a YouTube link);
  * - `broadcastEnabled` + `broadcastEnabledAt`: "Broadcast" and since when it is on - the Live wall of the program page
  *   shows only cameras whose round consent was given later (the broadcast line was on the consent card then);
- * - `stageScreenShare`: "Screen share on the stage" - off = no Share on the Stage (StageActPolicy);
+ * - `stageScreenShare`: "Screen share on the stage" - off = no Share on the Stage (StageActPolicy); on for an event new to
+ *   online timing (OnlineRoundSetUp::presetEvent());
  * - `programTokenHash` / `programTokenCreatedAt`: the program page's link for OBS - only the hash of its 32 random bytes,
  *   made by RegenerateProgramToken while the Broadcast is on, gone when it is turned off;
  * - `youtubeUrl`: the organiser's YouTube watch link (never a stream key) - it makes "Watch the broadcast" exist;

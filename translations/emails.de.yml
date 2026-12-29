@@ -179,7 +179,10 @@ guest_registration:
         preheader: "Dein Link, um die Anmeldung anzusehen, zu ändern oder zu stornieren."
         title: "Du bist schon angemeldet"
         content: "<p>Jemand - hoffentlich du - wollte sich noch einmal für <strong>%event%</strong> anmelden. Du bist schon angemeldet, es hat sich also nichts geändert.</p>"
+        content_rounds: "<p>Jemand - hoffentlich du - wollte sich noch einmal für <strong>%event%</strong> anmelden. Du bist schon angemeldet. Noch nicht dabei:</p>"
+        how_to_add: "Der Button öffnet deine Anmeldung, dort ist das schon angekreuzt. Hinzugefügt wird erst etwas, wenn du dort auf „Speichern“ tippst."
         button: "Anmeldung ansehen oder ändern"
+        button_rounds: "Runden hinzufügen oder ändern"
         not_you: "Warst du das nicht? Dann musst du nichts tun."
     privacy: "So gehen wir mit deinen Daten um: <a href=\"%privacyUrl%\">unsere Datenschutzerklärung</a>."
     keep: "Bewahre diese E-Mail auf: Über den Button kannst du ändern oder stornieren."
@@ -193,6 +196,8 @@ competition_registration:
     rounds:
         preheader: "Deine Runden bei %competitionName%."
         chosen: "<p>Das hast du jetzt bei <strong>%competitionName%</strong>:</p>"
+        added: "<p>Zu deiner Anmeldung für <strong>%competitionName%</strong> ist dazugekommen:</p>"
+        others_stay: "An deinen anderen Runden hat sich nichts geändert. Über den Button unten siehst du alle."
         promoted: "<p>Gute Nachrichten! Der Veranstalter von <strong>%competitionName%</strong> hat dir einen Platz gegeben:</p>"
         paid: "<p>Der Veranstalter von <strong>%competitionName%</strong> hat deine Zahlung bestätigt für:</p>"
     reserved:
@@ -718,6 +723,7 @@ online_join_link:
     title: "Du bist dabei: %event%"
     greeting: "Hallo %name%,"
     intro: "Du hast dich für %round% angemeldet, Start: %time%. Öffne deinen persönlichen Link auf dem Gerät, mit dem du puzzelst."
+    intro_started: "Du hast dich für %round% angemeldet. Öffne deinen persönlichen Link auf dem Gerät, mit dem du puzzelst."
     button: "Meine Wettbewerbsseite öffnen"
     keep_private: "Dieser Link gehört nur dir – wer ihn hat, kann in deinem Namen teilnehmen. Bitte gib ihn nicht weiter."
     why: "Du bekommst diese E-Mail, weil du diese Adresse bei der Anmeldung zu %event% angegeben hast."

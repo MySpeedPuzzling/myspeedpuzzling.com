@@ -153,13 +153,13 @@
         </div>
         <form action="{{ decide }}" method="post" data-import-answer class="mt-2">
             {{ _self.hidden(card, csrf, flow, done) }}
-            <button type="submit" name="action" value="unlisted" class="btn btn-outline-primary w-100 text-wrap" style="min-height: 44px;" data-testid="import-chooser-unlisted">
+            <button type="submit" name="action" value="unlisted" class="btn btn-outline-primary w-100 lone-button text-wrap" style="min-height: 44px;" data-testid="import-chooser-unlisted">
                 {{ own_icon('unlisted', 'line', 'bi me-1') }}{{ 'data_import.puzzles.chooser.unlisted'|trans }}
             </button>
             <div class="mt-1 mb-2">
                 {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.unlisted'|trans, more: 'data_import.explain.unlisted_more'|trans, testid: 'import-explain-unlisted'}, with_context = false) }}
             </div>
-            <button type="submit" name="action" value="left_out" class="btn btn-outline-secondary w-100 text-wrap" style="min-height: 44px;" data-testid="import-chooser-leave-out">
+            <button type="submit" name="action" value="left_out" class="btn btn-outline-secondary w-100 lone-button text-wrap" style="min-height: 44px;" data-testid="import-chooser-leave-out">
                 <i class="bi bi-dash-circle me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.chooser.leave_out'|trans }}
             </button>
             <p class="fs-sm text-muted mt-1 mb-0">{{ 'data_import.puzzles.chooser.leave_out_hint'|trans }}</p>
@@ -169,7 +169,7 @@
     <div class="d-flex flex-wrap gap-2 mb-2">
         {% if flow is not null %}
             {# "Later": the next puzzle - nothing is saved, this one still waits #}
-            <a href="{{ path('data_import_puzzle_next', {importId: import.importId, group: flow, after: card.importPuzzleId, done: done}|merge(last is not null ? {last: last} : {})) }}" class="btn btn-outline-primary flex-grow-1 d-flex align-items-center justify-content-center" style="min-height: 44px;" rel="nofollow" data-testid="import-chooser-skip">
+            <a href="{{ path('data_import_puzzle_next', {importId: import.importId, group: flow, after: card.importPuzzleId, done: done}|merge(last is not null ? {last: last} : {})) }}" class="btn btn-outline-primary flex-grow-1 lone-button d-flex align-items-center justify-content-center" style="min-height: 44px;" rel="nofollow" data-testid="import-chooser-skip">
                 {{ 'data_import.puzzles.chooser.skip'|trans }}<i class="bi bi-chevron-right ms-1" aria-hidden="true"></i>
             </a>
         {% endif %}

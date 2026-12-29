@@ -31,7 +31,7 @@
                     <p class="text-muted small">{{ 'puzzle_selection.add_to_collection_wishlist_help'|trans }}</p>
                 {% endif %}
 
-                {{ include('form/_end.html.twig', {main: 'puzzle_selection.add_to_collection_submit'|trans({'%count%': selection.puzzleIds|length}), main_attributes: {'data-loading-text': 'forms.saving'|trans}, cancel: {attributes: {'data-bs-dismiss': 'modal'}}, form: form}, with_context: false) }}
+                {{ include('form/_end.html.twig', {main: 'puzzle_selection.add_to_collection_submit'|trans({'%count%': selection.puzzleIds|length}), cancel: {attributes: {'data-bs-dismiss': 'modal'}}, form: form}, with_context: false) }}
             {{ form_end(form, {render_rest: false}) }}
         {% endif %}
     </div>

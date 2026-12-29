@@ -374,6 +374,7 @@ export default class extends Controller {
         this.pull = new SheetPull(dialog, {
             active: () => this.isOpen() && this.isSheet(),
             close: () => this.close({ slides: true }),
+            dim: () => scrim,
         });
     }
 

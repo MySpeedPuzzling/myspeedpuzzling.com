@@ -274,6 +274,9 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
         data-compete-video-value='${attribute({ urls: { token: '/video-token', people: '/people', studioAnswer: '/studio' } })}'>
         <script type="application/json" data-compete-target="initialState">${JSON.stringify(state())}</script>
         <p data-compete-target="notice" hidden></p>
+        <button data-compete-show="wakeTap" data-action="compete#wakeUp" hidden></button>
+        <button data-compete-show="hostsTap" data-action="compete#wakeUp" hidden></button>
+        <p data-compete-show="hostsVoice" hidden><span data-compete-field="hostsLine"></span><button data-action="compete#silenceHosts"></button></p>
         <button data-compete-show="cameraAlert" data-action="compete#restartCamera" hidden><span data-compete-show="cameraAlertOff">The camera is off</span><span data-compete-show="cameraAlertBack" hidden>Tap to turn your camera back on</span></button>
         <div data-compete-target="cameraBox" hidden><video data-compete-target="video"></video></div>
         <button data-compete-target="readyButton"></button><input data-compete-target="piecesInput"><p data-compete-target="piecesError" hidden></p>
@@ -594,6 +597,72 @@ const scenarios = {
         fire('pointerup');
         assert.equal(context.state, 'running');
         await page.close();
+    },
+
+    async 'loaded again in the middle of a run while a host talks: one tap on "Tap here" brings the beeps, the host and the screen lock - nothing asks a second time'() {
+        const camera = fakeCamera();
+        const contexts = [];
+        const Before = globalThis.AudioContext;
+        // A browser before the first tap of the page: every context stands still
+        let activated = false;
+        const node = () => ({ connect: (to) => to ?? node(), disconnect() {}, start() {}, stop() {}, gain: { value: 1, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {} }, frequency: { value: 0, setValueAtTime() {} } });
+        globalThis.AudioContext = w.AudioContext = class {
+            state = 'suspended';
+            currentTime = 0;
+            sampleRate = 48000;
+            destination = {};
+            constructor() { contexts.push(this); }
+            resume() { this.state = activated ? 'running' : this.state; return Promise.resolve(); }
+            close() { this.state = 'closed'; return Promise.resolve(); }
+            createBuffer() { return {}; }
+            createBufferSource = node;
+            createGain = node;
+            createOscillator = node;
+            createAnalyser = node;
+            createDynamicsCompressor = node;
+            createMediaStreamSource = node;
+            createMediaElementSource = node;
+        };
+        const locks = [];
+        Object.defineProperty(globalThis.navigator, 'wakeLock', { configurable: true, value: { request: async () => { locks.push(activated); if (!activated) { throw new DOMException('no', 'NotAllowedError'); } return { released: false, addEventListener() {}, removeEventListener() {}, release: async () => {} }; } } });
+
+        try {
+            const page = await openPage({ phone: aPhone({ ready: true, team: null, video: true }) });
+            assert.equal(page.screen(), 'running');
+            // Ida talks: her voice as the video hall hands it out
+            const { videoPage } = page.controller;
+            const snapshot = videoPage.video.snapshot.bind(videoPage.video);
+            videoPage.video.snapshot = () => ({ ...snapshot(), hall: 'connected', talking: ['Ida'], speaking: ['Ida'] });
+            await pass(3000);
+            const shown = (part) => !page.element.querySelector(`[data-compete-show="${part}"]`).hidden;
+            assert.deepEqual([shown('wakeTap'), shown('hostsTap'), shown('hostsVoice')], [true, false, false], 'one request at a time');
+
+            globalThis.KeyboardEvent ??= w.KeyboardEvent;
+            globalThis.MouseEvent ??= w.MouseEvent;
+            const banner = page.element.querySelector('[data-compete-show="wakeTap"]');
+            const states = [];
+            activated = true;
+            banner.dispatchEvent(new w.MouseEvent('pointerdown', { bubbles: true, cancelable: true }));
+            banner.dispatchEvent(new w.MouseEvent('pointerup', { bubbles: true, cancelable: true }));
+            banner.click();
+            activated = false;
+
+            for (let i = 0; i < 40; i++) {
+                await pass(100);
+                states.push(shown('hostsTap'));
+            }
+
+            assert.ok(!states.includes(true), 'the row never asks after the banner did');
+            assert.deepEqual([shown('wakeTap'), shown('hostsVoice')], [false, true]);
+            assert.ok(contexts.length >= 2, 'the beeps\' context and the voices\'');
+            assert.deepEqual([...new Set(contexts.map((context) => context.state))], ['running']);
+            assert.equal(locks.at(-1), true, 'the screen stays on');
+            await page.close();
+        } finally {
+            globalThis.AudioContext = w.AudioContext = Before;
+            delete globalThis.navigator.wakeLock;
+            camera.remove();
+        }
     },
 
     async 'Finished counts a completed tap, at its touch: a touch alone or a scroll begun on it records nothing; a keyboard counts now; the practice too'() {

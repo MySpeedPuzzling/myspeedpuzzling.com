@@ -8828,7 +8828,7 @@ free_trial:
     topbar_badge: "Test"
     confirm_first:
         button: "Bestätige zuerst deine E-Mail-Adresse"
-        note: "Danach startest du den kostenlosen Test mit einem Tippen."
+        note: "Sobald deine E-Mail-Adresse bestätigt ist, startest du den kostenlosen Test mit einem Tippen."
     offer:
         title: "Teste die Mitgliedschaft %days% Tage kostenlos"
         reassurance: "Keine Karte. Nichts zu kündigen. Endet von selbst."

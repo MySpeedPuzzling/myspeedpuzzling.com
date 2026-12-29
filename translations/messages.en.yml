@@ -9337,7 +9337,7 @@ free_trial:
     topbar_badge: "Trial"
     confirm_first:
         button: "Confirm your e-mail first"
-        note: "Then the free trial is one tap away."
+        note: "Once your e-mail is confirmed, the free trial is one tap away."
     offer:
         title: "Try membership free for %days% days"
         reassurance: "No card. Nothing to cancel. It ends by itself."

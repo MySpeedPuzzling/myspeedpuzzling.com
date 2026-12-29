@@ -8900,7 +8900,7 @@ free_trial:
     topbar_badge: "Essai"
     confirm_first:
         button: "Confirmez d'abord votre e-mail"
-        note: "L'essai gratuit est ensuite à portée de main."
+        note: "Une fois votre adresse e-mail confirmée, l'essai gratuit est à portée d'un clic."
     offer:
         title: "Essayez l'adhésion gratuitement pendant %days% jours"
         reassurance: "Sans carte. Rien à résilier. Il se termine tout seul."

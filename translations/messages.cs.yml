@@ -8908,7 +8908,7 @@ free_trial:
     topbar_badge: "Zkouška"
     confirm_first:
         button: "Nejdřív potvrď svůj e-mail"
-        note: "Zkušební období pak spustíš jedním klepnutím."
+        note: "Jakmile e-mail potvrdíš, zkušební období spustíš jedním klepnutím."
     offer:
         title: "Vyzkoušej členství na %days% dní zdarma"
         reassurance: "Bez karty. Nic se neruší. Skončí samo."

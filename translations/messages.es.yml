@@ -8829,7 +8829,7 @@ free_trial:
     topbar_badge: "Prueba"
     confirm_first:
         button: "Primero confirma tu correo"
-        note: "Después, la prueba gratuita está a un toque."
+        note: "Cuando confirmes tu correo, la prueba gratuita está a un toque."
     offer:
         title: "Prueba la membresía gratis durante %days% días"
         reassurance: "Sin tarjeta. Nada que cancelar. Termina sola."

@@ -17,7 +17,7 @@ const SAMPLE_EVERY_MS = 5000;
 const LAG_EVERY_MS = 100;
 // A round takes a regular picture every 30 s
 const PHOTO_EVERY_MS = 30000;
-const PICTURES_WAIT_MS = 60000;
+const PICTURES_WAIT_MS = 120000;
 // The made-up voice buzzes for the whole run: heard, but bearable
 const VOICE_VOLUME = 0.1;
 const BIG = { width: 1280, height: 720 };
@@ -121,7 +121,12 @@ export default class extends Controller {
             const { run } = await this.api.ask({ do: 'look', run: saved.log.runId });
 
             if (run === null) {
-                localStorage.removeItem(SAVED);
+                // Closed meanwhile: what was measured until then is still worth reading
+                this.finished = true;
+                this.plan = plan;
+                this.log = new MeasurementLog({ plan, saved: saved.log });
+                this.log.tell('Cut short', 'the run was closed before its end');
+                this.showResult();
 
                 return;
             }

@@ -35,6 +35,7 @@ use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\OrganizationEditVoter;
 use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
 use SpeedPuzzling\Web\Services\EventLogos\EventLogoInheritance;
+use SpeedPuzzling\Web\Services\EventRoundsSpan;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardAccess;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardDefaults;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardRefusal;
@@ -109,6 +110,7 @@ final class EventWizardBasicsController extends AbstractController
         private readonly GetManagedSeries $getManagedSeries,
         private readonly WizardAnswers $wizardAnswers,
         private readonly EventLogoInheritance $eventLogoInheritance,
+        private readonly EventRoundsSpan $eventRoundsSpan,
     ) {
     }
 
@@ -137,7 +139,7 @@ final class EventWizardBasicsController extends AbstractController
 
             $competition = $this->competitionRepository->get($competitionId);
             $round = $progress->state?->singleRoundId !== null ? $this->competitionRoundRepository->get($progress->state->singleRoundId) : null;
-            $formData = CompetitionFormData::fromCompetition($competition);
+            $formData = CompetitionFormData::fromCompetition($competition, $this->eventRoundsSpan->daysOf($competition));
             $organizationChoices = $this->organizationChoices($player->playerId, $formData->organizationId);
             $organizationName = null;
         } else {

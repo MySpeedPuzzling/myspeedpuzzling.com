@@ -15,7 +15,8 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 #[Assert\Callback('validateDates')]
 final class CompetitionFormData
 {
-    // A season (a weekly league of 6-12 weeks, its weeks = rounds) fits, a placeholder year does not
+    // The days an event may last beyond those its rounds span ($roundsSpanDays): a season typed before its rounds exist
+    // fits, a placeholder year or a wrong year does not
     private const int MAX_DURATION_DAYS = 92;
 
     public function __construct(
@@ -63,6 +64,8 @@ final class CompetitionFormData
         // "Use the series' logo instead" (edit forms, `remove_logo_field`): the own logo goes, the inherited one shows
         // (EventLogo) - a new logo chosen in the same save wins
         public bool $removeLogo = false,
+        // The days between its first and its last round (EventRoundsSpan) - 0 for an event without rounds
+        public int $roundsSpanDays = 0,
     ) {
     }
 
@@ -113,16 +116,24 @@ final class CompetitionFormData
 
         // Placeholder ranges like 1.1.–31.12. ("sometime this year") must not
         // enter the system — they would show as a live event the entire year.
-        if ($this->dateFrom->diff($this->dateTo)->days > self::MAX_DURATION_DAYS) {
-            $context->buildViolation('competition_duration_too_long', ['%limit%' => self::MAX_DURATION_DAYS])
+        // Rounds that span months (a league's event, or a copy of one) are no placeholder: they make it as long as they
+        // are. Lengths are compared, not days - the rounds may move with the dates in the same save
+        $limit = $this->roundsSpanDays + self::MAX_DURATION_DAYS;
+
+        if ($this->dateFrom->diff($this->dateTo)->days > $limit) {
+            $context->buildViolation('competition_duration_too_long', ['%limit%' => $limit])
                 ->atPath('dateTo')
                 ->addViolation();
         }
     }
 
-    public static function fromCompetition(Competition $competition): self
+    /**
+     * @param int $roundsSpanDays EventRoundsSpan::daysOf() the event
+     */
+    public static function fromCompetition(Competition $competition, int $roundsSpanDays): self
     {
         $data = new self();
+        $data->roundsSpanDays = $roundsSpanDays;
         $data->name = $competition->name;
         $data->shortcut = $competition->shortcut;
         $data->description = $competition->description;

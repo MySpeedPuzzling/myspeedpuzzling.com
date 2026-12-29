@@ -162,6 +162,13 @@ JSON list of every round inside the same single statement).
   the last round (one opening round of a 14-month event): while it runs it is *ongoing*. It counts as "upcoming" in
   the summary, the chips and the country counts (something is on there), but is not an upcoming *date* in the month
   headers. "Manage events" shows it as Live.
+- **The lists that read the declared days only** - the add-time picker, its series option and API v1's `status` - follow
+  the same idea for an event of a whole season (`SeasonRoundDays`: declared for more than 31 days, its rounds more than
+  31 days apart - a league's event, February to November): live on its rounds' days, between them dated by its last
+  round (picker) or its next one (API v1). Before 2026-12-29 it stood there as live for all those months.
+- **How long an event may be** (`CompetitionFormData`: event form, event wizard, internal API): 92 days plus the days
+  between its first and last round (`EventRoundsSpan`). The limit is there for placeholder dates ("sometime this year")
+  and a wrong year; an event whose rounds span a season is as long as they are.
 
 **"Today" is today in the occurrence's own zone** - the zone its days are in (`OccurrenceDates::zone()`: its first
 round's zone, else the event's or the series' country zone, else the assumed one - exactly the zone that dates its

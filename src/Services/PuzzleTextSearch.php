@@ -358,8 +358,8 @@ readonly final class PuzzleTextSearch
 
     /**
      * Every word is in a name, the brand, the piece count, a code or an artist of the puzzle - and at least one of them
-     * is the brand, the piece count or a code. Words that are only in its names in another order find nothing more
-     * than before: "rome (italy)" is no search for "Romeo (Italy)".
+     * is the brand, the piece count or a code. Words that are only in its names in another order are no match:
+     * "rome (italy)" is no search for "Romeo (Italy)". PuzzleSearchFallback tries them when nothing was found at all.
      *
      * The second half asks the brand of the few puzzles left by its primary key, not all the brands once more.
      *

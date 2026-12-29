@@ -719,6 +719,17 @@
   }
 }
 
+// "No matches for … Showing results for …" above the puzzles: on a phone the rows bring most of the room under it
+// themselves. 14px to the first picture and name, not less: so far reaches the finger area of the line's link, which lies
+// over the row's empty edge
+.puzzle-search-repair .status-line {
+  @include media-breakpoint-down(lg) {
+    position: relative;
+    z-index: 1;
+    margin-bottom: .125rem;
+  }
+}
+
 // Boxes a search found by their name, above their puzzles (components/PuzzleSearch.html.twig): the same card
 .puzzle-search-boxes {
   .collection-box > .card {

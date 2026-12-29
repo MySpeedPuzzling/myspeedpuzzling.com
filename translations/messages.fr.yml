@@ -27112,6 +27112,10 @@ puzzle_card:
     fastest_team: "Équipe la plus rapide"
     open_picture: "Ouvrir l'image de %name% en taille réelle"
 
+# A typed text found nothing, a typing mistake in it was repaired (_search_repair_line.html.twig)
+search_repair:
+    line: "Aucun résultat pour « %typed% ». Voici les résultats pour « %corrected% »."
+
 # A list with nothing in it (templates/_nothing_here.html.twig)
 nothing_here:
     solved:

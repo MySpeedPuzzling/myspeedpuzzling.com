@@ -39,7 +39,8 @@ final class SearchQueryRecorder
     /**
      * The site search's answer for a non-empty text. A search for people is left out: the Players type asked for or
      * answered (the Community page's "Search puzzlers" - asked for even when the text found no player and the answer
-     * fell back to All) and a player code (`#ABC123`).
+     * fell back to All) and a player code (`#ABC123`). A text that found something only after its typing mistake was
+     * repaired found nothing itself: 0.
      */
     public function siteSearch(SiteSearchResults $results, string $requestedType): void
     {
@@ -51,7 +52,7 @@ final class SearchQueryRecorder
             return;
         }
 
-        $this->record(SearchSurface::SiteSearch, $results->query, array_sum($results->counts));
+        $this->record(SearchSurface::SiteSearch, $results->query, $results->correctedQuery !== null ? 0 : array_sum($results->counts));
     }
 
     public function record(SearchSurface $surface, string $query, null|int $resultCount): void

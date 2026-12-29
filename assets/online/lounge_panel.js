@@ -540,6 +540,11 @@ export function createLoungePanel({
         }
     };
     const emptyTilesText = (name) => {
+        // Said once: the camera's own line, right above, says why nobody is seen yet
+        if (ownCamera() === 'waits') {
+            return '';
+        }
+
         switch (name) {
             case 'speaker': return context.t('lounge_tiles_empty_speaker');
             case 'wall': return context.t('lounge_tiles_empty_wall');

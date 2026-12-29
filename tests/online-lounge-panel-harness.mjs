@@ -1245,6 +1245,7 @@ const scenarios = {
         assert.equal(element.find(byClass('compete-lounge__camera')).hidden, true);
         assert.equal(element.find(byClass('compete-lounge__mic')).hidden, false, 'the microphone is theirs');
         assert.equal(element.find(byClass('compete-lounge__camera-line')).textContent, 'lounge_camera_waits');
+        assert.equal(element.find(byClass('compete-lounge__tiles-empty')).textContent, '', 'one line, never "No cameras in the lounge yet" beside it');
         assert.deepEqual(log.camera, []);
         panel.unmount();
     },

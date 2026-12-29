@@ -57,7 +57,13 @@
         <item name="android:colorBackground">?attr/mspPage</item>
         <item name="android:colorAccent">?attr/mspCoral</item>
         <item name="android:colorControlActivated">?attr/mspCoral</item>
-        <item name="android:buttonBarButtonStyle">@style/MspTheme.AndroidButton</item>
+        <item name="android:buttonBarButtonStyle">@style/MspTheme.AndroidPickerButton</item>
+    </style>
+
+    <!-- The button these two windows take from the app's theme by themselves, only its colour is ours. The one above writes in
+         capitals, and here it says "Clear", "Cancel", "Set" -->
+    <style name="MspTheme.AndroidPickerButton" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textColor">?attr/mspCoralWords</item>
     </style>
 
     <!-- What turns with the look besides our own names: the web view answers the page by isLightTheme, Material's words and

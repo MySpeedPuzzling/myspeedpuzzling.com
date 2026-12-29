@@ -1120,6 +1120,12 @@ loading_place:
     "missing": "¿Hay otro puzzle en esta caja?"
     "same_barcode": "Estos tienen el mismo código de barras. Toca los que venían en tu caja."
     "find": "Busca los otros puzzles por nombre o escanea su código de barras."
+    "already_suggested": "Ya está sugerido. Un moderador lo revisará."
+    "already_suggested_by_you": "Ya está sugerido, también por ti. Un moderador lo revisará."
+    "anything_missing": "¿Falta algo? Tócalo y envíalo."
+    "anything_missing_moderator": "¿Falta algo? Tócalo y continúa."
+    "suggested": "Sugerido"
+    "same_in_mine": "En mi caja es igual"
     "search": "Otro puzzle o código de barras"
     "submit": "Enviar"
     "sent": "¡Gracias! Un moderador vinculará los puzzles."
@@ -3451,7 +3457,7 @@ badges:
         <li><strong>Unirse con el enlace de la competición</strong> funciona sin cuenta. Escribes tu nombre y tu país, los nombres de tu pareja o equipo y, si quieres que te enviemos tu enlace personal, un correo electrónico. Los nombres y los resultados son públicos como en cualquier otro evento (sección 21); el correo solo lo ven los organizadores y se borra 60 días después del último día del evento. Un jugador con cuenta al que elijas como compañero solo queda vinculado si acepta. Algunos eventos tienen su propia página de entrada: escribes la contraseña del evento y tu nombre, y si el nombre no aclara quién eres, un organizador te deja entrar. Guardamos con el evento los nombres que se escriben allí (el tuyo y el de un compañero o el de la persona a la que sustituyes), la hora y la respuesta del organizador.</li>
         <li><strong>Fotos como prueba de tu tiempo:</strong> antes de la ronda, la página te explica las fotos y confirmas que lo has leído; sin esa confirmación no puedes participar online. Después, la página toma una foto pequeña cada 30 segundos (cada 10 segundos en los 3 últimos minutos antes del inicio), una de tu tapete vacío, una al inicio y otra al final, y cada vez que tocas «Terminado» – o levantas las manos, si el organizador usa la detección del final – una foto a tamaño completo con los fotogramas de los 5 segundos de antes y de después. Las fotos muestran tu puzzle y tu mesa, y pueden mostrar tus manos, tu cara o tu habitación. Se suben directamente a nuestro almacenamiento[[cloudflare_storage]] en Cloudflare[[/cloudflare_storage]] (sección 13).</li>
         [[timelapse]]<li><strong>Time-lapse</strong>, si la ronda lo ofrece: un vídeo corto de tu puzzle de principio a fin, hecho con una imagen que tu cámara toma cada 3 segundos. Es una elección aparte, separada de las fotos anteriores: el interruptor «Hacer mi timelapse» de la página de la competición está desactivado hasta que tú lo actives, y esas imágenes solo se toman mientras está activado. Sin él no hay time-lapse y participas como siempre. Si lo vuelves a desactivar, borramos las imágenes y los vídeos que ya se hicieron en ese evento. Las imágenes muestran lo mismo que las fotos anteriores y se suben directamente a nuestro almacenamiento[[cloudflare_storage]] en Cloudflare[[/cloudflare_storage]]; con ellas hacemos el vídeo. Puedes ver y descargar tu propio time-lapse mientras exista el vídeo (mira la tabla de abajo); nadie más puede descargarlo. Los demás, también los organizadores, solo pueden verlo si lo permites – mientras exista el vídeo – y puedes dejar de compartirlo en cualquier momento. La única excepción es resolver el puzzle por adelantado (más abajo). En una pareja o un equipo, el time-lapse muestra a todos los de tu mesa, así que quien lleva el móvil pregunta antes a los demás.</li>[[/timelapse]]
-        [[timelapse]]<li><strong>Resolver el puzzle por adelantado</strong>, si el organizador lo permite en una ronda: haces el puzzle antes de la ronda, con el reloj y la cámara de la página de la competición. La cámara toma una foto de la caja cerrada con un código al lado, una cada pocos segundos mientras haces el puzzle y otra del final; con las imágenes de mientras haces el puzzle hacemos un vídeo time-lapse, que puedes descargar. Antes de cada intento, la página te pide tu consentimiento; sin él no puedes resolver el puzzle por adelantado. Hasta que termina la ronda, solo tú, los organizadores y el equipo de MySpeedPuzzling pueden ver tu puzzle, y tu cámara permanece apagada en la sala común y en el estudio del evento. Si los organizadores lo aceptan, se convierte después en un resultado oficial. Como las imágenes prueban el resultado de una ronda que aún no se ha celebrado, los días que las conservamos cuentan desde el final de esa ronda (consulta la tabla de abajo); si la ronda no llega a celebrarse, cuentan desde su final previsto y las imágenes de mientras haces el puzzle se guardan 30 días. El nombre que escribes en la dirección privada del organizador se borra a los 12 meses. La nota que envías con la grabación y la respuesta del organizador se guardan hasta que elimines tu cuenta.</li>[[/timelapse]]
+        [[timelapse]]<li><strong>Resolver el puzzle por adelantado</strong>, si el organizador lo permite en una ronda: haces el puzzle antes de la ronda, con el reloj y la cámara de la página de la competición. La cámara toma una foto de la caja cerrada con un código al lado, una cada pocos segundos mientras haces el puzzle y otra del final; con las imágenes de mientras haces el puzzle hacemos un vídeo time-lapse, que puedes descargar. Antes de cada intento, la página te pide tu consentimiento; sin él no puedes resolver el puzzle por adelantado. Hasta que termina la ronda, solo tú, los organizadores y el equipo de MySpeedPuzzling pueden ver tu puzzle, y tu cámara permanece apagada en la sala común y en el estudio del evento. Si los organizadores lo aceptan, se convierte después en un resultado oficial, con la marca «Hecho offline» allí donde se muestra, así que los demás ven que no participaste en directo. Como las imágenes prueban el resultado de una ronda que aún no se ha celebrado, los días que las conservamos cuentan desde el final de esa ronda (consulta la tabla de abajo); si la ronda no llega a celebrarse, cuentan desde su final previsto y las imágenes de mientras haces el puzzle se guardan 30 días. El nombre que escribes en la dirección privada del organizador se borra a los 12 meses. La nota que envías con la grabación y la respuesta del organizador se guardan hasta que elimines tu cuenta.</li>[[/timelapse]]
         <li><strong>Tu resultado y su foto en tu perfil</strong>: si participas con tu sesión iniciada, tu resultado se añade solo a tu perfil en cuanto es oficial. Puedes desactivarlo para ti en la página de la competición, y un mismo interruptor vale para el resultado y su foto. Mientras el organizador mantenga el puzzle en secreto, el resultado espera oculto en tu perfil: nadie más ve el tiempo, la foto ni el puzzle, y aparece solo cuando se revela el puzzle. Una pareja o un equipo recibe un único resultado compartido. Se añade con la cuenta de una de las personas que lo forman, junto con las demás, y solo ella decide sobre la foto. La foto es la foto a tamaño completo más nítida que toma la cámara en los primeros segundos después de terminar. La ves al terminar y puedes quitarla. Los demás la ven solo si se la muestras, como cualquier foto de tus resultados (sección 23): si «Mostrar a los demás» ya está activado para tus fotos nuevas, la ve cualquiera que pueda ver el resultado; si no, allí solo la ven tú y los demás del resultado hasta que actives el interruptor, que está junto a la foto justo al terminar. Puedes desactivarlo o quitar la foto en cualquier momento; las fotos guardadas como prueba de tu tiempo se quedan hasta que termina su plazo. Si participas como invitado, no se añade nada a ningún perfil.</li>
         <li><strong>La detección del final</strong>, si el organizador la activa, reconoce las manos levantadas en el propio teléfono: el análisis se hace solo en el teléfono, y solo se nos envía el momento que reconoció, junto con las fotos descritas arriba. Reconoce una postura, no quién eres. Nuestro propio servidor también puede revisar las fotos del final para ver si faltan piezas; el resultado solo sirve de orientación a las personas que revisan la ronda.</li>
         <li><strong>Datos de la ronda:</strong> cuándo estuvo listo tu teléfono, los toques y otros momentos que comunica con su hora exacta (también cuando la página estaba en segundo plano o perdió la cámara o la conexión), la calidad de la conexión y de la sincronización del reloj, un identificador que la página crea para tu dispositivo, la identificación de tu navegador, el tamaño de la pantalla y los ajustes de la cámara, y lo que indicas cuando se acaba el tiempo (piezas que faltan o piezas colocadas). Estos datos se conservan con tu entrada en la competición.</li>
@@ -5936,6 +5942,7 @@ guest_registration:
         title: "Inscripción sin cuenta"
         have_account: "¿Tienes cuenta?"
         sign_in: "Inicia sesión e inscríbete con ella"
+        been_here: "¿Ya te inscribiste aquí? Añade o cambia rondas con el botón de nuestro correo. ¿No lo tienes? Envía otra vez el mismo nombre y la misma dirección."
         mistakes: "Corrige esto:"
         asking_for: "Pides: %rounds%"
         event_full: "El evento está completo, así que estarás en la lista de espera. Si la organización te da una plaza, te escribiremos un correo."
@@ -5993,6 +6000,7 @@ guest_registration:
         cancel_forgets: "Quitamos tu dirección de correo de la inscripción y este enlace deja de funcionar."
         ends: "Sin ninguna ronda, tu inscripción termina. Quitamos tu dirección de correo y este enlace deja de funcionar."
         ends_button: "Cancelar mi inscripción"
+        not_saved: "Aún sin guardar: %rounds%"
     flash:
         forgotten: "La solicitud se ha borrado. No hay ninguna inscripción."
         cancelled: "Tu inscripción está cancelada. Hemos quitado de ella tu dirección de correo."
@@ -6063,6 +6071,7 @@ round_registration:
         your_rounds: "Tus rondas"
         choose: "Elegir rondas"
         change: "Cambiar rondas"
+        add_or_change: "Añadir o cambiar rondas"
         change_name: "Cambiar nombre"
         on_offer: "{1}Hay 1 ronda para elegir.|[0,Inf[Hay %count% rondas para elegir."
         with_places: "{0}Todas están completas: puedes apuntarte a las listas de espera.|{1}En 1 de ellas quedan plazas.|[2,Inf[En %count% de ellas quedan plazas."
@@ -6171,6 +6180,7 @@ competition_registration:
     opens_at_help: "Día y hora en la zona horaria de abajo. Déjalo vacío para abrir la inscripción de inmediato."
     closes_at: "La inscripción se cierra"
     closes_at_help: "Día y hora en la zona horaria de abajo. Déjalo vacío para cerrar la inscripción al final del último día del evento. Después, los puzzleros ya no pueden inscribirse por su cuenta: las personas de tu lista aún pueden encontrar su nombre y tú puedes seguir añadiendo participantes."
+    closes_at_rounds: "Déjalo vacío si la gente debe poder añadir rondas más adelante."
     timezone: "Zona horaria de estas horas"
     timezone_help: "Preseleccionada a partir de tus rondas o del país del evento. La página del evento muestra las horas en esta zona."
     entry_fee: "Cuota de inscripción"
@@ -10424,8 +10434,9 @@ participants_sheet_people:
   row_restore_label: "Restaurar a %name%"
   registration_menu_label: "Inscripción de %name%: %status%"
   registration_no_actions: "Nada que cambiar en la inscripción de %name%."
+  reg_every_round: "Vale para todas las rondas que tiene. Si es solo para una, elígela antes en «Cualquier ronda»."
   reg_markPaid: "Marcar como pagado"
-  reg_markPaid_help: "Envía el correo de confirmación de pago a su cuenta de MySpeedPuzzling, si la fila está vinculada a una."
+  reg_markPaid_help: "Envía el correo de confirmación de pago a su cuenta de MySpeedPuzzling, o a la dirección que dio al inscribirse sin cuenta."
   reg_unmarkPaid: "Quitar «pagado»"
   reg_unmarkPaid_help: "Para un pago marcado por error: conserva su plaza. No se envía ningún correo."
   reg_promote: "Dar plaza"
@@ -20069,6 +20080,7 @@ league:
                     duo: "La tabla de una división muestra a las parejas que están en ella ahora, con todas las semanas, se jugaran donde se jugaran."
                     team: "La tabla de una división muestra a los equipos que están en ella ahora, con todas las semanas, se jugaran donde se jugaran."
             division_scoring: "%division%: %rule%"
+            points_whole_round: "Los puntos se dan por el puesto en toda la ronda, con todas las divisiones juntas"
         sides:
             none:
                 name: "Los bandos no se comparan"
@@ -20424,8 +20436,15 @@ league_manage:
         division_scoring:
             label: "Puntos de cada división"
             same: "Los mismos puntos para todas las divisiones"
+            same_help: "Cada división tiene su propia clasificación y los puntos salen de una sola lista."
             own: "Cada división tiene los suyos"
+            own_help: "Cada división tiene su propia clasificación y los puntos salen de su propia lista."
+            whole: "Por el puesto en toda la ronda"
+            whole_help: "Todos los que jugaron la ronda se clasifican juntos y ese puesto da los puntos de una sola lista. Cada división conserva su propia tabla."
+            whole_example: "La División 1 y la División 2 hacen el mismo puzzle: quien sea el tercero más rápido de todos recibe los puntos del 3.er puesto, sea cual sea su división."
             now: "cada división tiene sus propios puntos"
+            whole_now: "por el puesto en toda la ronda"
+            recalculated: "Al guardar se vuelven a calcular todos los puntos, también los de las rondas ya jugadas."
         points_editor:
             place: "Puesto"
             later: "Puestos siguientes"
@@ -20938,6 +20957,7 @@ league_public:
     chip:
         substitute_not_counted: "Las noches con suplente no cuentan"
         points_range: "Puntos %first% → %last%"
+        points_range_whole: "Puntos %first% → %last% por el puesto en toda la ronda"
         min_weeks: "{1}Al menos %count% semana jugada|[0,Inf[Al menos %count% semanas jugadas"
     key:
         missed_scored: "Cursiva = semana perdida, puntuada según las reglas de la liga"
@@ -21910,6 +21930,15 @@ league_wizard:
         divisions: "Grupos:"
         sides: "Enfrentados:"
     scoring:
+        division_points:
+            label: '¿Qué puesto da los puntos?'
+            same: 'El puesto en el grupo'
+            same_help: 'Cada grupo tiene su propia clasificación y los puntos salen de una sola lista.'
+            own: 'El puesto en el grupo, cada grupo con sus propios puntos'
+            own_help: 'Las listas de puntos se quedan como están en la página de ajustes de la liga.'
+            whole: 'El puesto entre todos'
+            whole_help: 'Todos los grupos de la noche se clasifican juntos y ese puesto da los puntos. Cada grupo conserva su propia tabla.'
+            whole_example: 'Dos grupos hacen el mismo puzzle: quien sea el tercero más rápido de todos recibe los puntos del 3.er puesto, sea cual sea su grupo.'
         title: "¿Cómo suman los resultados?"
         scoring: "¿Cómo cuenta una noche?"
         other_ways: "Otras formas de puntuar"
@@ -26129,6 +26158,7 @@ online_giveaways:
     remove: "Eliminar este sorteo"
     remove_help: "Sus ganadores quedan en el historial de abajo, pero nadie más lo verá."
     remove_help_empty: "Aún no se ha sacado a nadie, así que se borra."
+    offline_on: "También pueden ganar quienes lo hicieron offline"
     repeat_on: "Los ganadores anteriores pueden volver a ganar"
     taken_out: "%count% persona fuera|%count% personas fuera"
     pieces_left: "quedan %left% de %count%"
@@ -26146,6 +26176,7 @@ online_giveaways:
         who: "¿Quién puede ganar?"
         people: "1 persona|%count% personas"
         hosts_never: "Los organizadores nunca entran en el sorteo."
+        include_offline: "También quienes lo hicieron offline"
         repeat_winners: "Quien ya ganó en este evento puede volver a ganar"
         take_out: "Sacar a personas de este sorteo"
         create: "Crear el sorteo"
@@ -26155,6 +26186,7 @@ online_giveaways:
         count: "Ganadores"
         button: "Sortear"
         pool: "Entre 1 persona|Entre %count% personas"
+        without_offline: "sin 1 persona que lo hizo offline|sin %count% personas que lo hicieron offline"
     winner:
         out: "Esta persona ya no participa en los sorteos. Sortea a otra persona en su lugar."
         drawn: "Sacado a las %time% entre 1 persona|Sacado a las %time% entre %count% personas"
@@ -26544,7 +26576,7 @@ online_advance:
         back_to_solve: "Volver al intento anterior"
         earlier_lost: "En cuanto muestres tu código, tu intento anterior dejará de contar."
         earlier_gone: "Tu intento anterior ya no cuenta, porque ha empezado uno nuevo."
-        consent: "{1}Acepto que se graben las fotos de mi mesa y que los organizadores las vean. Las fotos de mientras hago el puzzle se borran %count% día después de la ronda; las de la caja y del final, a los 12 meses.|[0,Inf[Acepto que se graben las fotos de mi mesa y que los organizadores las vean. Las fotos de mientras hago el puzzle se borran %count% días después de la ronda; las de la caja y del final, a los 12 meses."
+        consent: "{1}Acepto que se graben las fotos de mi mesa y que los organizadores las vean. Las fotos de mientras hago el puzzle se borran %count% día después de la ronda; las de la caja y del final, a los 12 meses. Un resultado aceptado lleva la marca «Hecho offline».|[0,Inf[Acepto que se graben las fotos de mi mesa y que los organizadores las vean. Las fotos de mientras hago el puzzle se borran %count% días después de la ronda; las de la caja y del final, a los 12 meses. Un resultado aceptado lleva la marca «Hecho offline»."
         show_code: "Mostrar mi código"
         camera_on: "Encender la cámara"
         camera_idle: "La cámara está apagada."
@@ -27029,6 +27061,12 @@ times_list:
     nobody_yet: "Nadie tiene un tiempo todavía. Puedes ser la primera persona."
     nobody_else_yet: "Nadie más tiene un tiempo todavía."
 
+solved_offline:
+  label: "Hecho offline"
+  help: "Grabado con una cámara y revisado por los organizadores."
+  desk_solved: "Hecho el %date%"
+  desk_checked: "Revisado por %name%"
+  desk_line: "%date%, revisado por %name%"
 extra_time:
   tag: "Tiempo extra"
   tag_title: "Siguió montando en el tiempo extra después del límite"

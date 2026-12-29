@@ -12,3 +12,8 @@ export function somebodyIsBusy() {
         || document.querySelector(BUSY) !== null
         || document.activeElement?.matches(TYPING) === true;
 }
+
+/** The same, or our last message ("Saved", with its Undo) is still there: what speaks by itself never talks over it */
+export function hasToWaitItsTurn() {
+    return somebodyIsBusy() || document.querySelector('[data-toast-target~="message"]') !== null;
+}

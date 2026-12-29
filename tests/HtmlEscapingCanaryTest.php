@@ -1145,7 +1145,7 @@ final class HtmlEscapingCanaryTest extends WebTestCase
                     'competitionName' => $payload('competitionName', 'Cup'),
                     'rounds' => [new RegistrationEmailRound($payload('round', 'Evening'), new \DateTimeImmutable('2027-01-15 18:00:00'), 'Europe/Prague', true, true, null)],
                     'onlyWaiting' => false,
-                    'keepsOthers' => $field === 'round',
+                    'keepsOthers' => $field !== 'entryFeeText',
                     'withPayment' => true,
                     'eventUrl' => 'https://example.com/event',
                     'entryFeeText' => $payload('entryFeeText', '10 EUR'),
@@ -1166,11 +1166,14 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             ]];
         }
 
-        yield 'guest registration, already' => ['emails/guest_registration_already.html.twig', [
-            'locale' => 'en',
-            'eventName' => self::PAYLOAD,
-            'linkUrl' => 'https://example.com/registration/x',
-        ]];
+        foreach (['eventName', 'eventName, more rounds', 'round'] as $field) {
+            yield "guest registration, already - $field" => ['emails/guest_registration_already.html.twig', [
+                'locale' => 'en',
+                'eventName' => $field === 'round' ? 'Cup' : self::PAYLOAD,
+                'linkUrl' => 'https://example.com/registration/x',
+                'rounds' => $field === 'eventName' ? [] : [new RegistrationEmailRound($field === 'round' ? self::PAYLOAD : 'Evening', new \DateTimeImmutable('2027-01-15 18:00:00'), 'Europe/Prague', true, true, null)],
+            ]];
+        }
 
         foreach (['two_factor_on', 'two_factor_off'] as $key) {
             yield $key => ['emails/two_factor_changed.html.twig', [

@@ -162,6 +162,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What we learned:** designers agreeing with each other is not his look at the page. For a new panel of long choices in a
   card, show him both.
 
+### Points for each division in a league's settings (29 December, being built)
+
+- **What:** three answers one under another, as the other rules of that page, each with one line that says what it does; the
+  third (the place in the whole round) has a short example. In the league wizard the same question is option cards.
+- **The problem:** three short names next to each other do not say what happens to the points.
+- **Why this one:** ours: nobody has to try them to know. Another answer than the saved one says at once, before the save, that
+  all points are calculated again - only in a league that has played.
+- **Turned down:** both at once (points by the whole round and by the division): one league, one answer.
+
 ### Your series in the event wizard (`wser`, 26 December, live)
 
 - **What:** each series stays a small card. **Why this one:** ours, following his choice of the option cards above.

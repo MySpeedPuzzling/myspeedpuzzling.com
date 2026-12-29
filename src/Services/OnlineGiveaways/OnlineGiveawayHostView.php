@@ -9,8 +9,10 @@ use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\OnlineGiveaway;
 use SpeedPuzzling\Web\Entity\OnlineGiveawayPrize;
 use SpeedPuzzling\Web\Entity\OnlineGiveawayWinner;
+use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Query\GetOnlineGiveawayPool;
 use SpeedPuzzling\Web\Repository\OnlineGiveawayRepository;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\OnlineGiveawayPoolPerson;
 
 /**
@@ -26,15 +28,18 @@ final readonly class OnlineGiveawayHostView
         private OnlineGiveawayRepository $giveawayRepository,
         private GetOnlineGiveawayPool $getOnlineGiveawayPool,
         private OnlineGiveawayDrawing $drawing,
+        private OnlineRoundRepository $onlineRoundRepository,
         private ClockInterface $clock,
     ) {
     }
 
     /**
      * @return array{
-     *     giveaways: list<array{giveaway: OnlineGiveaway, prizes: list<array{prize: OnlineGiveawayPrize, left: int}>, winners: list<array{winner: OnlineGiveawayWinner, mayChoose: bool, waitingFor: int, out: bool}>, poolCount: int, piecesLeft: int}>,
+     *     giveaways: list<array{giveaway: OnlineGiveaway, prizes: list<array{prize: OnlineGiveawayPrize, left: int}>, winners: list<array{winner: OnlineGiveawayWinner, mayChoose: bool, waitingFor: int, out: bool}>, poolCount: int, offlineLeftOut: int, piecesLeft: int}>,
      *     people: list<OnlineGiveawayPoolPerson>,
      *     counts: array<string, int>,
+     *     countsWithOffline: array<string, int>,
+     *     offlineAsked: bool,
      * }
      */
     public function of(Competition $competition): array
@@ -73,6 +78,7 @@ final readonly class OnlineGiveawayHostView
                     'out' => isset($out[$winner->participant->id->toString()]),
                 ], $winners),
                 'poolCount' => count($this->drawing->poolOf($people, $giveaway, $winners)),
+                'offlineLeftOut' => $this->drawing->offlineLeftOut($people, $giveaway, $winners),
                 'piecesLeft' => array_sum(array_map(static fn (array $prize): int => $prize['left'], $prizes)),
             ];
         }
@@ -81,6 +87,9 @@ final readonly class OnlineGiveawayHostView
             'giveaways' => $giveaways,
             'people' => $people,
             'counts' => OnlineGiveawayPoolRule::counts($people),
+            'countsWithOffline' => OnlineGiveawayPoolRule::counts($people, includeOffline: true),
+            // The question makes sense only in an event with a round that could be solved offline
+            'offlineAsked' => array_any($this->onlineRoundRepository->ofCompetition($competitionId), static fn (OnlineRound $onlineRound): bool => $onlineRound->advanceEverAllowed),
         ];
     }
 }

@@ -34,7 +34,7 @@ previous one, no targeting, marked as "displayed" by any HTML response - even wi
 6. first enum case with no impression yet whose rule says yes
 7. the page carries the marker; nothing is used up yet
 8. in the browser: the page stayed **visible for 2 seconds** (`SETTLED_MS`), no Turbo visit under way, no preview, no other
-   window or menu open, nobody typing (looked at again every second)
+   window or menu open, nobody typing, no message of ours still there ("Thank you!") - looked at again every second
 9. **claim** - the server checks 4-6 once more, renders the modal, then claims it
 
 A page that fails 1-3 or never gets through 8 does not use the modal up - it waits for the next page that can take it.

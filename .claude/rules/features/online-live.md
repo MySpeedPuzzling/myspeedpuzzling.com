@@ -371,4 +371,6 @@ changing behaviour; update both when behaviour changes.
   off in the venue until that round has ended, whoever looks; others see somebody whose camera is off** - a new place that lists
   cameras asks `AdvanceCamera` (RealtimeKit refuses no viewer: our answers and pages are the rule), a new way into a line-up sends
   `SignalOnlineEventPeopleChanged` (`AdvanceCameraOff`); after the end only their own tap turns it on. Nobody is taken out of a
-  running solve (`AdvanceRunGoing`); another try counts from its code on.
+  running solve (`AdvanceRunGoing`); another try counts from its code on. A released result carries `result_solved_offline_at`
+  (label "Solved offline", never ranked by, set only by the release); giveaways leave people who only solved offline out
+  unless ticked (§6).

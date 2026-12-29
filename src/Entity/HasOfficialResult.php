@@ -50,6 +50,13 @@ trait HasOfficialResult
     #[Column(options: ['default' => false])]
     public bool $resultInExtraTime = false;
 
+    // Solved offline - recorded with a camera before the round and checked by a host (AdvanceRunRelease): when that solve
+    // began, null = solved in the round. Only next to a finished or unfinished result (recordResult() clears it with any
+    // other), a correction keeps it. A fact beside the result: never ranked by (docs/features/online-competitions/venue-parts.md §7)
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $resultSolvedOfflineAt = null;
+
     // When the result was last changed - also when it was cleared
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
@@ -96,6 +103,7 @@ trait HasOfficialResult
         $this->resultMissingPieces = $result->isFinished() ? $this->resultMissingPieces : null;
         // In extra time belongs to a ranked result only - none or did not start drops it, a correction keeps it (extra-time.md)
         $this->resultInExtraTime = $result->isRanked() && $this->resultInExtraTime;
+        $this->resultSolvedOfflineAt = $result->isRanked() ? $this->resultSolvedOfflineAt : null;
         $this->resultEnteredBy = $enteredBy;
         $this->resultEnteredAt = $enteredAt;
     }
@@ -114,6 +122,14 @@ trait HasOfficialResult
     public function recordExtraTime(bool $inExtraTime): void
     {
         $this->resultInExtraTime = $inExtraTime;
+    }
+
+    /**
+     * The result standing is a solve recorded offline (AdvanceRunRelease, right after it wrote the result)
+     */
+    public function markSolvedOffline(DateTimeImmutable $solvedAt): void
+    {
+        $this->resultSolvedOfflineAt = $this->officialResult()->isRanked() ? $solvedAt : null;
     }
 
     public function officialPuzzles(): null|RoundEntryPuzzles

@@ -81,6 +81,8 @@ export default class extends Controller {
         extraTimeIcon: String,
         // The shared label "Extra time" (templates/_label.html.twig, kind extra_time), drawn by the server for a result's row
         extraTimeLabel: String,
+        // "Solved offline" (kind offline), beside the name of whoever recorded the round before it
+        offlineLabel: String,
         onlineTiming: Boolean,
         // Nobody goes on from this round (an online event without steps or a later round of its category - the page)
         nothingGoesOn: Boolean,
@@ -271,7 +273,7 @@ export default class extends Controller {
 
             // An answer or an update that arrives late must not undo a newer result
             if (current !== undefined && current.enteredAt && incoming.enteredAt && Date.parse(incoming.enteredAt) < Date.parse(current.enteredAt)) {
-                merged = { ...incoming, result: current.result, inExtraTime: current.inExtraTime === true, enteredAt: current.enteredAt, enteredBy: current.enteredBy, enteredAutomatically: current.enteredAutomatically === true, ...('puzzles' in current ? { puzzles: current.puzzles } : {}) };
+                merged = { ...incoming, result: current.result, inExtraTime: current.inExtraTime === true, solvedOfflineAt: current.solvedOfflineAt, enteredAt: current.enteredAt, enteredBy: current.enteredBy, enteredAutomatically: current.enteredAutomatically === true, ...('puzzles' in current ? { puzzles: current.puzzles } : {}) };
             }
 
             if (current !== undefined && fromLiveUpdate) {
@@ -586,7 +588,8 @@ export default class extends Controller {
 
         cells.push(`<td class="is-entrant">${this.entrantHtml(entry)}${division}</td>`);
         // "Entered" is a column from 992 px - below it, it stands under the result (real events L1)
-        const entered = this.enteredHtml(this.entries.get(entry.ref));
+        const offline = this.solvedOffline(entry);
+        const entered = offline ? '' : this.enteredHtml(this.entries.get(entry.ref));
         cells.push(`<td class="is-result">
             <button type="button" class="btn btn-sm btn-link text-reset text-decoration-none text-nowrap results-desk-cell results-desk-result" data-action="results-desk#editResult" data-ref="${ref}" data-focus-key="result:${ref}" aria-label="${escapeHtml(this.t('edit_result_label', { name }))}"><span class="results-desk-edit${entry.result === null ? ' is-empty' : ''}">${entry.result === null ? escapeHtml(this.t('add_result')) : this.formatResultHtml(entry.result, this.shown(entry, MISSING_PIECES), this.entryPieces(entry))}</span>${this.extraTimeHtml(entry)}</button>
             ${this.leagueSavedHtml(entry)}
@@ -598,7 +601,7 @@ export default class extends Controller {
             ${this.pending.get(entry.ref, EXTRA_TIME) !== null ? this.cellState(entry, EXTRA_TIME) : ''}
             ${entered !== '' ? `<div class="results-desk-entered">${entered}</div>` : ''}
         </td>`);
-        cells.push(`<td class="is-entered">${entered}</td>`);
+        cells.push(`<td class="is-entered">${offline ? this.offlineHtml(entry) : entered}</td>`);
         cells.push(`<td class="is-qualified" data-qualified-cell${this.showsQualified() ? '' : ' hidden'}>
             <label class="results-desk-check">
                 <span class="results-desk-phone">${escapeHtml(this.t('qualified_yes'))}</span>
@@ -749,7 +752,8 @@ export default class extends Controller {
         // A named pair/team lists its members with their flags - no second set before its name (spws-demo-ux-leftovers.md §7)
         const membersFlagged = entry.kind !== 'person' && entry.name !== null && (entry.members ?? []).length > 0;
         const flags = membersFlagged ? '' : this.flagsHtml(entry.countries ?? []);
-        const lines = [`<div class="results-desk-name">${flags !== '' ? `${flags} ` : ''}${escapeHtml(entry.displayName ?? '')}</div>`];
+        const offline = this.solvedOffline(entry);
+        const lines = [`<div class="results-desk-name">${flags !== '' ? `${flags} ` : ''}${escapeHtml(entry.displayName ?? '')}${offline ? ` ${this.offlineLabelValue}` : ''}</div>`];
 
         if (entry.kind === 'person') {
             if (entry.playerCode) {
@@ -765,7 +769,26 @@ export default class extends Controller {
             lines.push(`<div class="results-desk-partner">${escapeHtml(this.t('partner_missing'))}</div>`);
         }
 
+        if (offline) {
+            // Where the column "Entered" has no room
+            const checked = entry.enteredBy?.name ?? '';
+            const day = this.formatDay(entry.solvedOfflineAt);
+            lines.push(`<div class="results-desk-offline">${escapeHtml(checked === '' ? this.t('offline_solved', { date: day }) : this.t('offline_line', { date: day, name: checked }))}</div>`);
+        }
+
         return lines.join('');
+    }
+
+    /** Recorded with a camera before the round and checked by a host (venue-parts.md §7) - as long as its result stands */
+    solvedOffline(entry) {
+        return typeof entry.solvedOfflineAt === 'string' && rankedResult(this.shown(entry, RESULT));
+    }
+
+    /** "Entered" of a solve recorded offline: its day and who checked it - the moment it came in says nothing */
+    offlineHtml(entry) {
+        const checked = entry.enteredBy?.name ?? '';
+
+        return `${escapeHtml(this.t('offline_solved', { date: this.formatDay(entry.solvedOfflineAt) }))}${checked === '' ? '' : `<small>${escapeHtml(this.t('offline_checked', { name: checked }))}</small>`}`;
     }
 
     /**
@@ -1176,6 +1199,11 @@ export default class extends Controller {
             locale: this.localeValue,
             roundStartsAt: this.round.startsAt ?? null,
         });
+    }
+
+    /** The day alone, in the round's zone: "14 Apr" */
+    formatDay(iso) {
+        return formatDeskMoment(iso, { now: new Date(), zone: this.round.timezone, locale: this.localeValue, dayOnly: true }).replace(/ /g, '\u00a0');
     }
 
     renderCounts() {

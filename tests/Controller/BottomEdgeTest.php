@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
-use SpeedPuzzling\Web\Tests\BottomSheetEdgeTest;
 use SpeedPuzzling\Web\Tests\Controller\Native\NativeChromeTest;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
@@ -15,7 +14,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * Which page has `.bottom-edge`, the strip behind the iPhone app's glass menu and Safari's bar (_window.scss). What it looks
- * like: {@see BottomSheetEdgeTest}
+ * like: tests/BottomSheetEdgeTest.php
  */
 final class BottomEdgeTest extends WebTestCase
 {

@@ -346,7 +346,20 @@ export class RowsWindow {
 
         const at = card?.getBoundingClientRect().top;
 
-        this.edge = card === null ? null : { card, record: this.shown.find((record) => this.of.cardOf(record) === card), top: at, at: at + window.scrollY, listAt: top + window.scrollY };
+        this.edge = card === null ? null : { card, record: this.shown.find((record) => this.of.cardOf(record) === card), top: at, at: at + window.scrollY, listAt: top + window.scrollY, scroll: Math.min(window.scrollY, this.endOfPage) };
+    }
+
+    get endOfPage() {
+        const { scrollHeight, clientHeight } = document.documentElement;
+
+        return scrollHeight - clientHeight;
+    }
+
+    /** A page that gets shorter while somebody is at its end is moved back by the browser, before anybody here is asked: by so much */
+    get movedBack() {
+        const { scrollY } = window;
+
+        return scrollY >= this.endOfPage - 1 ? Math.max(0, this.edge.scroll - scrollY) : 0;
     }
 
     keepEdge() {
@@ -373,11 +386,14 @@ export class RowsWindow {
         this.makeUpFor(by);
     }
 
-    /** The row at the edge stands `by` pixels too low on the page: the empty place above it takes them, else the page moves along */
+    /**
+     * The row at the edge stands `by` pixels too low on the page: the empty place above it takes them, else the page moves along -
+     * except for what the browser has moved it already
+     */
     makeUpFor(by) {
         if (Math.abs(by) < .5) return;
 
-        const { edge } = this;
+        const { edge, movedBack } = this;
         let place = edge.card.previousElementSibling;
 
         while (place !== null && place.dataset.emptyPlace === undefined) place = place.previousElementSibling;
@@ -386,9 +402,13 @@ export class RowsWindow {
 
         if (this.moves && place !== null && height - by >= 0) {
             place.style.height = `${height - by}px`;
+
+            if (movedBack > 0) window.scrollBy({ top: movedBack, behavior: 'instant' });
         } else {
-            window.scrollBy({ top: by, behavior: 'instant' });
-            this.edge = { ...edge, at: edge.at + by };
+            if (movedBack + by !== 0) window.scrollBy({ top: movedBack + by, behavior: 'instant' });
+
+            // Where the page belongs, also when it is too short for that now: the next correction in the same moment counts from here
+            this.edge = { ...edge, at: edge.at + by, scroll: movedBack > 0 ? edge.scroll + by : window.scrollY };
         }
     }
 

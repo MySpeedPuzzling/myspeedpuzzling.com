@@ -32,7 +32,9 @@ const inThePage = async () => {
     const numberOf = (card) => Number(card.dataset.puzzleId.slice(-12));
     const nameOf = (number) => `puzzle ${String(TOTAL - number).padStart(4, '0')}`;
     // Rows are not equally high, and a guess of the ones that were never here is wrong
-    const row = (number) => `<div class="item" id="library-collection-${idOf(number)}" data-puzzle-id="${idOf(number)}" data-search="${nameOf(number)}" data-name="${nameOf(number)}" data-pieces-count="500" style="height:${90 + number * 37 % 80}px"><a href="#" class="puzzle-row-name">${number} ${nameOf(number)}</a></div>`;
+    const usual = (number) => 90 + number * 37 % 80;
+    let heightOf = usual;
+    const row = (number) => `<div class="item" id="library-collection-${idOf(number)}" data-puzzle-id="${idOf(number)}" data-search="${nameOf(number)}" data-name="${nameOf(number)}" data-pieces-count="500" style="height:${heightOf(number)}px"><a href="#" class="puzzle-row-name">${number} ${nameOf(number)}</a></div>`;
     const all = Array.from({ length: TOTAL }, (_, index) => index + 1);
     const pause = (time) => new Promise((resolve) => { setTimeout(resolve, time); });
     const frames = async (count) => { for (let i = 0; i < count; i++) await new Promise((resolve) => { requestAnimationFrame(resolve); }); };
@@ -81,7 +83,7 @@ const inThePage = async () => {
             <div data-part="waits" hidden>Waits</div><p data-part="outOfDate" hidden></p>
             <div data-part="end" data-step='{"message":"Show %count% more","locale":"en"}' data-count="%shown% of %total%" data-all-came="All" style="height:150px">
                 <a href="?part=2"><span data-show-more-label></span><span class="d-none" data-show-more-wheel></span></a><span data-show-more-count></span><button type="button" data-show-more-all>Show all</button></div></div></main>
-            <footer style="height:1200px">Foot</footer>`;
+            <footer data-part="foot" style="height:1200px">Foot</footer>`;
         it = list(document.querySelector('main'));
         it.far = new FarRows(it, { rows: part('rows'), end: part('end'), waits: part('waits'), outOfDate: part('outOfDate') }, { data: '/data.json', rows: '/rows' });
         it.far.ask();
@@ -124,6 +126,39 @@ const inThePage = async () => {
             const first = atTop();
             window.scrollBy(0, at !== null ? at - top : (number - numberOf(first ?? cards().at(-1))) * 128);
             await still();
+        }
+    };
+    /** The list ends the page, as in the apps, and its last rows are of another height than the average */
+    const endsThePage = async (height) => {
+        part('foot').style.height = '20px';
+        heightOf = (number) => (number > 850 ? height : usual(number));
+        await more(Infinity);
+        await still();
+    };
+    const pageEnd = () => document.documentElement.scrollHeight - document.documentElement.clientHeight;
+    const isAtTheEnd = (what) => {
+        if (Math.abs(window.scrollY - pageEnd()) > 2) throw new Error(`${what}: the page stands at ${Math.round(window.scrollY)}, its end is ${pageEnd()}`);
+    };
+    const toTheEnd = async () => {
+        for (let i = 0; i < 20 && (window.scrollY < pageEnd() - 1 || i === 0); i++) {
+            window.scrollTo(0, pageEnd());
+            await still();
+        }
+    };
+    /** From the first row that is seen on, frame by frame: no row on the screen goes anywhere while nobody scrolls */
+    const nothingMoves = async (what, until) => {
+        let before = new Map();
+        let over = false;
+        until().then(() => { over = true; });
+
+        for (let last = 0; last < 3; last += over ? 1 : 0) {
+            await frames(1);
+            const now = new Map(cards().map((card) => [numberOf(card), card.getBoundingClientRect()]).filter(([, { bottom, top }]) => bottom > 0 && top < window.innerHeight).map(([number, { top }]) => [number, top]));
+            before.forEach((top, number) => {
+                const to = topOf(number);
+                if (to !== null && Math.abs(to - top) > 2) throw new Error(`${what}: row ${number} went from ${Math.round(top)} to ${Math.round(to)}`);
+            });
+            before = now;
         }
     };
     const late = () => { part('late').hidden = false; };
@@ -184,6 +219,78 @@ const inThePage = async () => {
         async rowAboveGrows() { await more(Infinity); await toRow(400); await keeps('A row above the screen grows', () => { const card = cards().find((one) => numberOf(one) === 390); card.style.height = '400px'; }); },
         async rowAboveGoes() { await more(Infinity); await toRow(400); await keeps('A row above the screen goes', async () => { cards().find((one) => numberOf(one) === 390).remove(); it.far.changed(); }); },
         async rowBelowGoes() { await more(Infinity); await toRow(400); await keeps('A row below goes', async () => { cards().find((one) => numberOf(one) === 410).remove(); it.far.changed(); }); },
+        // Its last rows were never here: when their heights are known the page gets shorter or longer, and at its end the browser
+        // moves it back by itself
+        async endReachedForTheFirstTime() {
+            for (const height of [60, 200]) {
+                await open();
+                await endsThePage(height);
+                for (let i = 0; i < 3; i++) { window.scrollBy(0, 50000); await frames(2); }
+                await nothingMoves(`The end, its rows ${height} px high`, still);
+                if (topOf(TOTAL) === null) throw new Error('the last row is not here');
+                if (height === 60) isAtTheEnd('The end');
+            }
+        },
+        // The empty place takes the difference while the page moves: the browser may have pulled the page back before that
+        async endWhileItMoves() {
+            await endsThePage(60);
+            await toTheEnd();
+            window.scrollBy(0, -3);
+            await frames(2);
+            await keeps('A row above goes at the end while the page moves', async () => { cards().find((one) => numberOf(one) === 970).remove(); it.far.changed(); });
+            window.scrollBy(0, 3);
+            await frames(2);
+            await keeps('A row above gets lower at the end while the page moves', () => { cards().find((one) => numberOf(one) === 971).style.height = '20px'; });
+        },
+        async changesAtTheEnd() {
+            await endsThePage(60);
+            late();
+            await toTheEnd();
+            await keeps('Something above the list goes, at the end', () => { part('late').hidden = true; });
+            isAtTheEnd('Something above the list goes');
+            await keeps('A row above goes, at the end', async () => { cards().find((one) => numberOf(one) === 970).remove(); it.far.changed(); });
+            isAtTheEnd('A row above goes');
+            await keeps('Both at once, at the end', async () => { part('filters').style.height = '120px'; cards().find((one) => numberOf(one) === 971).style.height = '20px'; });
+            isAtTheEnd('Both at once');
+            await keeps('A row above grows, at the end', () => { cards().find((one) => numberOf(one) === 972).style.height = '300px'; });
+            await keeps('Something above the list comes, at the end', late);
+        },
+        async rowsGoTogetherAtTheEnd() {
+            await endsThePage(60);
+            await toTheEnd();
+            await keeps('Rows above go together, at the end', () => { leaveTogether([960, 965, 970].map((number) => document.getElementById(`library-collection-${idOf(number)}`))); it.far.changed(); });
+            isAtTheEnd('Rows above go together');
+            const id = `library-collection-${idOf(975)}`;
+            await keeps('Taken off above, at the end', () => { takeOff(id); it.far.changed(); });
+            await keeps('Undo above, at the end', () => { document.addEventListener('msp:put-back', () => { it.far.adopt(); it.apply(); }, { once: true }); putBack(id); });
+        },
+        // Fewer rows than the screen has room for: the page is not left standing past them, and there is nothing to make up for
+        async shortListFromTheEnd() {
+            await endsThePage(60);
+            await toTheEnd();
+            await search('puzzle 012');
+            await still();
+            if (it.far.rows().filter(({ hidden }) => !hidden).length !== 10) throw new Error('not the ten rows');
+            await search('puzzle 0123');
+            await still();
+            const only = cards()[0].getBoundingClientRect();
+            if (cards().length !== 1 || only.top < 0 || only.bottom > window.innerHeight) throw new Error(`the only row stands at ${only.top}`);
+            const { scrollY } = window;
+            await keeps('Something above a short list goes and comes', async () => { part('filters').hidden = true; await frames(2); part('filters').hidden = false; });
+            if (Math.abs(window.scrollY - scrollY) > 2) throw new Error(`the page went from ${scrollY} to ${window.scrollY}`);
+            await search('');
+            await still();
+            if (cards().length < 5) throw new Error('the list did not come back');
+        },
+        // The first row at the edge: nothing above it but the page's head
+        async changesAtTheTop() {
+            await more(Infinity);
+            await toRow(1, -5);
+            await keeps('Something above the list comes, at its first row', late);
+            await keeps('It goes again', () => { part('late').hidden = true; });
+            await toRow(2, -5);
+            await keeps('The first row gets lower', () => { cards()[0].style.height = '40px'; });
+        },
         // The list begins on the screen: whatever is chosen, the page stays where it is
         async chosenAtTheTop() {
             await more(Infinity);
@@ -226,6 +333,7 @@ const inThePage = async () => {
         window.addEventListener('error', heard);
         window.addEventListener('unhandledrejection', heard);
         try {
+            heightOf = usual;
             await open();
             await scenarios[name]();
         } catch (error) {

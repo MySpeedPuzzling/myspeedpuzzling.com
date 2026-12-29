@@ -72,8 +72,9 @@ words above the list are the same code as on a page with every row (`collection_
   - While the list begins above the screen only this script holds the place, the browser's own scroll anchoring is off for the page
     (`scroll_anchoring.js`): at the end of the first 50 rows it held on to the button under them, and "Show all" went past every new
     row. So what changes above the list is made up for here as well. Whoever else keeps a place on the page asks there too, and leaves a
-    list with `data-keeps-place` alone. `node tests/far-rows-browser.mjs` measures it in a real browser: run it after every change of
-    these scripts.
+    list with `data-keeps-place` alone. At the end of the page the browser moves it back by itself when it gets shorter: that much is
+    not moved again (`RowsWindow::movedBack`). `node tests/far-rows-browser.mjs` measures all of it in a real browser: run it after
+    every change of these scripts.
   - Rows go and come by whole lines: two stand beside each other on a computer.
   - The row with the focus or an open menu stays, with its neighbours, so Tab goes on from there. A tick is an id; Shift and a tap tick
     the rows between also when they are not in the page.

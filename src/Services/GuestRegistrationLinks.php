@@ -18,6 +18,9 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  */
 readonly final class GuestRegistrationLinks
 {
+    /** The rounds to tick in the link's address, with a dot between them */
+    public const string TICKED = 'ticked';
+
     public function __construct(
         #[Autowire(param: 'kernel.secret')]
         #[SensitiveParameter]
@@ -29,13 +32,19 @@ readonly final class GuestRegistrationLinks
     /**
      * For an e-mail that is about to be sent. After a change of the site's secret the links sent before still open; from the
      * next e-mail on, its link does instead.
+     *
+     * @param list<string> $roundIds opens "Add or change rounds" with these ticked - only ticked, the person still saves
      */
-    public function of(GuestRegistration $registration, string $locale): string
+    public function of(GuestRegistration $registration, string $locale, array $roundIds = []): string
     {
         $token = $this->tokenOf($registration);
         $registration->openWith(self::hash($token));
 
-        return $this->urlGenerator->generate('guest_registration_link', ['token' => $token, '_locale' => $locale], UrlGeneratorInterface::ABSOLUTE_URL);
+        return $this->urlGenerator->generate('guest_registration_link', [
+            'token' => $token,
+            '_locale' => $locale,
+            ...($roundIds === [] ? [] : [self::TICKED => implode('.', $roundIds), '_fragment' => 'change-rounds']),
+        ], UrlGeneratorInterface::ABSOLUTE_URL);
     }
 
     public static function hash(#[SensitiveParameter] string $token): string

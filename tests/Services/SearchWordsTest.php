@@ -9,6 +9,7 @@ use Psr\Log\NullLogger;
 use SpeedPuzzling\Web\Query\GetSearchWords;
 use SpeedPuzzling\Web\Services\AfterResponse;
 use SpeedPuzzling\Web\Services\SearchWords;
+use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -27,6 +28,11 @@ final class SearchWordsTest extends KernelTestCase
         $this->rename(PuzzleFixture::PUZZLE_500_04, 'dingoly', set: "hide_image_until = '2999-01-01'");
         $this->rename(PuzzleFixture::PUZZLE_500_05, 'bilbyly', set: "hide_until = '2020-01-01', hide_image_until = '2020-01-01'");
         $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement("INSERT INTO manufacturer (id, name, approved) VALUES ('019b0002-0000-7000-8000-0000000000a1', 'Emuly', true)");
+        $connection->executeStatement("UPDATE puzzle SET manufacturer_id = '019b0002-0000-7000-8000-0000000000a1' WHERE id = :id", ['id' => PuzzleFixture::PUZZLE_500_03]);
+        $connection->executeStatement("UPDATE artist SET name_key = 'koalaly' WHERE id = :id", ['id' => ArtistFixture::ARTIST_ONDREJ]);
+        $connection->executeStatement("UPDATE artist SET other_name_keys = 'kiwily' WHERE id = :id", ['id' => ArtistFixture::ARTIST_CLARA]);
+        $connection->executeStatement('INSERT INTO puzzle_artist (artist_id, puzzle_id, position) VALUES (:artist, :puzzle, 0)', ['artist' => ArtistFixture::ARTIST_ONDREJ, 'puzzle' => PuzzleFixture::PUZZLE_500_04]);
         $connection->executeStatement("UPDATE manufacturer SET name = 'Größe & Söhne' WHERE id = :id", ['id' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER]);
 
         $words = self::getContainer()->get(GetSearchWords::class)->all();
@@ -36,9 +42,12 @@ final class SearchWordsTest extends KernelTestCase
         self::assertSame(1, $words->puzzlesWith('spiderquokkas'));
         self::assertSame(1, $words->puzzlesWith('bilbyly'));
         self::assertGreaterThan(0, $words->puzzlesWith('grosse'));
+        self::assertSame(1, $words->puzzlesWith('kiwily'));
+        self::assertSame(1, $words->puzzlesWith('brushwood'));
         self::assertFalse($words->knows('rb77'));
 
-        foreach (['wombatly', 'numbatly', 'dingoly'] as $secret) {
+        // A brand and an artist of a hidden puzzle only
+        foreach (['wombatly', 'numbatly', 'dingoly', 'emuly', 'koalaly'] as $secret) {
             self::assertFalse($words->knows($secret), $secret);
         }
     }

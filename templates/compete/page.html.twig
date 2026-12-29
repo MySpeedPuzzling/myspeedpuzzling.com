@@ -80,7 +80,8 @@
                 <span class="compete-status" aria-live="off">
                     <span class="compete-status-item compete-status-camera" data-compete-field="statusCamera"></span>
                     <span class="compete-status-item compete-status-connection" data-compete-field="statusConnection"></span>
-                    <span class="compete-status-item compete-status-pending" data-compete-field="statusPending"></span>
+                    {# On a phone "↑ 12", the words for a screen reader: they would be cut and take the event's name its room #}
+                    <span class="compete-status-item compete-status-pending" data-compete-show="statusPending" hidden><span class="compete-status-pending__words" data-compete-field="statusPending"></span><span class="compete-status-pending__short" aria-hidden="true">↑ <span data-compete-field="statusPendingCount"></span></span></span>
                 </span>
                 {%~ if video is not null %}
                 <span class="compete-video-status" data-compete-field="videoStatus" aria-live="off"></span>

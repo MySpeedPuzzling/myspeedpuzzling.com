@@ -443,11 +443,15 @@ default - most people never heard them and nobody knew why.
   with a friend is heard by them.
 - **Finished is whole on the first screen and never moves** - at 320x460, 360x560 and 667x331 too, in every state of the row, with
   every puzzle, after a reload, before and after the first hour. The camera's picture gives way, never the button; on a phone
-  held sideways the time left stands beside the clock, the extra time's longer line in two short ones. While puzzling the
-  page's head keeps the height of its fullest form (photos to send, "Video on"), and banners hang over it, one at a time, taking no
-  height. The clock's form follows the round's limit, never the time (12:34 up to an hour, 00:12:34 in a longer round), so it
+  held sideways the time left stands beside the clock, the extra time's longer line in two short ones. From the countdown on the
+  page's head keeps the height of its fullest form (photos to send - on a phone "↑ 12" -, "Video on"), and banners hang over it, one
+  at a time, taking no height. The clock's form follows the round's limit, never the time (12:34 up to an hour, 00:12:34 in a longer round), so it
   does not change size at the first hour. Measured by a real browser: `tests/compete-layout.mjs` on the pages of
   `CompetePageLayoutTest` (6 languages, 10 sizes). Run both before changing anything on the running screen.
+- **In the countdown the row stands above the number, where it will stand while puzzling** (under the puzzle's row, a secret one as
+  "Secret puzzle"), and does not move at GO: under the number it stood where Finished appears, so a late tap on "Sound off" would
+  have been a finish. The number takes what is left. The same check compares both places. After the round the row is there only once
+  a host was live; with the round still to solve offline only while a voice is heard.
 - Tests: `online-host-voices-harness.mjs` (who hears whom), `online-lounge-panel-harness.mjs` (the reads),
   `online-compete-video-harness.mjs` ("the row …"), `online-compete-page-harness.mjs` (the one tap on the real controller),
   `ApiStageControllerTest`, `BlocklistCanaryTest`, `DraftCanaryTest`.

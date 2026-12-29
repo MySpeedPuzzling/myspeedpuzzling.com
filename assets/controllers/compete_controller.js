@@ -4060,7 +4060,9 @@ export default class extends Controller {
         // The simple timer has no camera to report
         this.setField('statusCamera', !this.withCamera() ? '' : (this.camera.status === 'live' ? this.t('status_camera_ok') : this.t('status_camera_off')));
         this.setField('statusConnection', this.t(`status_${connection}`));
+        this.setShown('statusPending', pending > 0);
         this.setField('statusPending', pending > 0 ? this.tc('status_pending', pending) : '');
+        this.setField('statusPendingCount', pending > 0 ? String(pending) : '');
         this.setData('camera', this.camera.status);
         this.setData('connection', connection);
     }

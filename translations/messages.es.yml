@@ -12317,7 +12317,7 @@ compete:
         status_offline: "Sin conexión"
         status_problem: "Problema de conexión: reintentando"
         status_pending: "1 foto por enviar|%count% fotos por enviar"
-        camera_alert: "La cámara está apagada: toca aquí para volver a encenderla"
+        camera_alert: "La cámara está apagada: toca aquí"
         camera_back: "Toca para volver a encender tu cámara"
         clock_alert: "Tu reloj aún no está sincronizado con el nuestro. Deja esta página abierta: Terminado funciona como siempre."
         wake_tap: "Toca aquí una vez: así oirás la salida y la pantalla no se apagará"

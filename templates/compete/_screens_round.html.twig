@@ -36,11 +36,14 @@
 </section>
 
 <section class="compete-screen compete-screen--countdown" data-compete-screen="countdown" aria-label="{{ 'compete.screen.get_ready'|trans }}" hidden>
-    <div class="compete-countdown" role="timer" data-compete-field="countdown">10</div>
-    <p class="compete-clock-caption">{{ 'compete.screen.get_ready'|trans }}</p>
+    {# The puzzle's row and the hosts' stand where they will while puzzling, the number under them: at GO neither moves, so a
+       tap meant for "Sound off" never lands on Finished (tests/compete-layout.mjs) #}
     {%~ if video is defined and video is not null %}
+    {{ include('compete/_round_puzzle.html.twig', {variant: 'row'}) }}
     {{ include('compete/_hosts_row.html.twig', {place: 'countdown'}, with_context = false) }}
     {%~ endif %}
+    <div class="compete-countdown" role="timer" data-compete-field="countdown">10</div>
+    <p class="compete-clock-caption">{{ 'compete.screen.get_ready'|trans }}</p>
 </section>
 
 <section class="compete-screen compete-screen--running" data-compete-screen="running" aria-labelledby="compete-running-clock" hidden>

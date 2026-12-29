@@ -163,6 +163,8 @@ final class CompetePageVideoTest extends WebTestCase
             '/<div class="compete-banner compete-banner--studio-lost".*?<\/div>/s',
             '/<p class="compete-banner compete-banner--studio-elsewhere".*?<\/p>/s',
             '/<button type="button" class="compete-banner compete-banner--wake" data-compete-show="videoAudioTap".*?<\/button>/s',
+            // The countdown keeps the puzzle's row above the hosts', so that one stands still at GO
+            '/data-compete-screen="countdown"[^>]*>\K\s*<div class="compete-puzzle .*?\n<\/div>/s',
             // The hosts' row with "Can't hear?", and its help
             '/<div class="compete-hosts compete-hosts--.*?\n<\/div>/s',
             '/<div class="compete-sheet-backdrop" data-hear-backdrop hidden><\/div>/',

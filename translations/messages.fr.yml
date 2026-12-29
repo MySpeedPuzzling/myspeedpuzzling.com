@@ -12312,7 +12312,7 @@ compete:
         status_offline: "Hors ligne"
         status_problem: "Problème de connexion – nouvelle tentative"
         status_pending: "%count% photo à envoyer|%count% photos à envoyer"
-        camera_alert: "La caméra est éteinte – touchez ici pour la rallumer"
+        camera_alert: "La caméra est éteinte – touchez ici"
         camera_back: "Touchez pour rallumer votre caméra"
         clock_alert: "Votre horloge n'est pas encore synchronisée avec la nôtre. Gardez cette page ouverte – Terminé fonctionne comme d'habitude."
         wake_tap: "Touchez ici une fois – pour entendre le départ et garder l'écran allumé"

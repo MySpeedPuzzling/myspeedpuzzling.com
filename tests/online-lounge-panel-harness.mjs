@@ -2439,7 +2439,13 @@ const scenarios = {
         }
 
         // The tokens the lounge uses pass AA on what they stand on, in both schemes
-        const tokens = (body) => Object.fromEntries([...body.matchAll(/--compete-([a-z-]+):\s*(#[0-9a-f]{6}|#[0-9a-f]{3})\b/gi)].map(([, name, value]) => [name, value.length === 4 ? `#${[...value.slice(1)].map((c) => c + c).join('')}` : value]));
+        // (one that names another token - `--compete-ok: var(--compete-go)` - has that one's colour of the same scheme)
+        const tokens = (body) => {
+            const own = Object.fromEntries([...body.matchAll(/--compete-([a-z-]+):\s*(#[0-9a-f]{6}|#[0-9a-f]{3})\b/gi)].map(([, name, value]) => [name, value.length === 4 ? `#${[...value.slice(1)].map((c) => c + c).join('')}` : value]));
+            const named = [...body.matchAll(/--compete-([a-z-]+):\s*var\(--compete-([a-z-]+)\)/gi)].map(([, name, other]) => [name, own[other]]);
+
+            return { ...own, ...Object.fromEntries(named) };
+        };
         const light = tokens(rules.find((rule) => rule.selectors.includes('.compete') && rule.body.includes('--compete-surface')).body);
         const dark = tokens(css.slice(css.indexOf('@media (prefers-color-scheme: dark)')).match(/\.compete\s*\{([^{}]*)/)[1]);
         const luminance = (hex) => {

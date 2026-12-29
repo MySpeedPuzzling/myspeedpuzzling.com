@@ -334,8 +334,26 @@ html:has(.compete) body {
     white-space: nowrap;
 }
 
-.compete-status-item:empty {
+.compete-status-item:empty,
+.compete-status-item[hidden],
+.compete-status-pending__short {
     display: none;
+}
+
+// Seen by nobody, read by a screen reader
+@media (max-width: 30rem) {
+    .compete-status-pending__short {
+        display: inline;
+    }
+
+    .compete-status-pending__words {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
 }
 
 .compete:not([data-camera='live']) .compete-status-camera,
@@ -370,11 +388,11 @@ html:has(.compete) body {
     color: var(--compete-warn);
 }
 
-// While puzzling the head keeps the height of its fullest form (the name, the status, the video): "3 photos to send" or
+// From the countdown on the head keeps the height of its fullest form (the name, the status, the video): "3 photos to send" or
 // "Video on" coming and going never moves Finished. A banner takes no height either: it hangs over the head, so Finished neither moves nor leaves the first
 // screen when one comes ("Tap here once" after a reload in the middle of a run) and the clock and the hosts' row stay free.
 // One at a time - what needs a tap first, then the connection
-.compete[data-screen='running'] {
+.compete:is([data-screen='countdown'], [data-screen='running']) {
     --compete-head: 4.15rem;
 
     position: relative;
@@ -446,14 +464,14 @@ html:has(.compete) body {
 
 // Over the page's head: one line, on the narrowest phones two. The long sentences are smaller there
 @media (max-width: 24rem) {
-    .compete[data-screen='running'] .compete-banner--wake {
+    .compete:is([data-screen='countdown'], [data-screen='running']) .compete-banner--wake {
         padding-inline: 0.5rem;
         font-size: 0.9375rem;
     }
 }
 
 @media (max-width: 61.99rem) {
-    .compete[data-screen='running'] .compete-banner--offline {
+    .compete:is([data-screen='countdown'], [data-screen='running']) .compete-banner--offline {
         padding: 0.375rem 0.75rem;
         font-size: 0.8125rem;
         line-height: 1.3;
@@ -462,21 +480,35 @@ html:has(.compete) body {
 }
 
 @media (max-width: 22rem) {
-    .compete[data-screen='running'] .compete-banner--offline {
+    .compete:is([data-screen='countdown'], [data-screen='running']) .compete-banner--offline {
         padding-block: 0.25rem;
         font-size: 0.75rem;
     }
 }
 
 @media (orientation: landscape) and (max-height: 34rem) {
-    .compete[data-screen='running'] {
+    .compete:is([data-screen='countdown'], [data-screen='running']) {
         --compete-head: 3.75rem;
     }
 
-    .compete[data-screen='running'] .compete-banner--camera {
+    .compete:is([data-screen='countdown'], [data-screen='running']) .compete-banner--camera {
         padding-block: 0.5rem;
         font-size: 1rem;
         line-height: 1.3;
+    }
+}
+
+// Before GO it says more ("so you hear the start"): the lines closer, so it still ends with the head
+@media (max-width: 61.99rem) {
+    .compete[data-screen='countdown'] .compete-banner--wake {
+        padding-block: 0.25rem;
+        line-height: 1.3;
+    }
+}
+
+@media (max-width: 22rem) {
+    .compete[data-screen='countdown'] .compete-banner--wake {
+        font-size: 0.8125rem;
     }
 }
 
@@ -1454,8 +1486,17 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
 }
 
 .compete[data-go='1'] .compete-countdown {
+    // One word in one line: of the room beside a camera, and as wide as the language needs
+    --compete-go-size: calc(34vw * var(--compete-go-words, 1));
+
     color: var(--compete-go);
-    font-size: min(34vw, 40vh);
+    font-size: min(var(--compete-go-size), 40vh);
+    white-space: nowrap;
+}
+
+// "スタート！": five full-width letters
+.compete:lang(ja) {
+    --compete-go-words: 0.48;
 }
 
 // ---- the Finished button: big, hit without looking; the moment is the touch itself
@@ -1700,14 +1741,38 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
 // With the hosts' row as well the picture gives way, never the button: what is left of the screen's height once everything
 // under the picture has its place
 @media (orientation: portrait) and (max-width: 61.99rem) {
-    .compete[data-screen='running']:has(.compete-hosts--running) .compete-camera {
+    .compete:is([data-screen='countdown'], [data-screen='running']):has(.compete-hosts--running) .compete-camera {
         max-height: clamp(3.5rem, 100dvh - var(--compete-under-camera, 29rem) - env(safe-area-inset-top) - env(safe-area-inset-bottom), 24vh);
     }
 }
 
 @media (orientation: portrait) and (max-width: 61.99rem) and (max-height: 33.99rem) {
-    .compete[data-screen='running'] {
+    .compete:is([data-screen='countdown'], [data-screen='running']) {
         --compete-under-camera: 24rem;
+    }
+}
+
+// The countdown above it all the same: what stands over the number has the places it keeps while puzzling, the number takes
+// what is left
+.compete:has(.compete-hosts--countdown) .compete-screen--countdown {
+    gap: 0.5rem;
+    padding-top: 0.625rem;
+    padding-bottom: 1rem;
+}
+
+@media (orientation: portrait) and (max-width: 61.99rem) {
+    .compete:has(.compete-hosts--countdown) .compete-screen--countdown .compete-countdown {
+        font-size: min(60vw, 26vh);
+    }
+
+    .compete[data-go='1']:has(.compete-hosts--countdown) .compete-screen--countdown .compete-countdown {
+        font-size: min(var(--compete-go-size), 26vh);
+    }
+}
+
+@media (orientation: portrait) and (max-width: 61.99rem) and (max-height: 33.99rem) {
+    .compete:has(.compete-hosts--countdown) .compete-screen--countdown {
+        gap: 0.25rem;
     }
 }
 
@@ -1752,7 +1817,9 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     }
 
     .compete[data-go='1'] .compete-countdown {
-        font-size: min(22vw, 44vh);
+        --compete-go-size: calc(22vw * var(--compete-go-words, 1));
+
+        font-size: min(var(--compete-go-size), 44vh);
     }
 
     .compete-finish {
@@ -1779,6 +1846,19 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
         }
     }
 
+    .compete:has(.compete-hosts--countdown):not([data-detected='1']):not([data-finish='small']) .compete-screen--countdown {
+        gap: 0.25rem 0.75rem;
+        padding-top: 0.5rem;
+    }
+
+    .compete:has(.compete-hosts--countdown) .compete-screen--countdown .compete-countdown {
+        font-size: min(40vw, 34vh);
+    }
+
+    .compete[data-go='1']:has(.compete-hosts--countdown) .compete-screen--countdown .compete-countdown {
+        font-size: min(var(--compete-go-size), 34vh);
+    }
+
     // And with the hosts' row: the time left beside the clock (under it when both have no room in one line)
     .compete .compete-screen--running:has(.compete-hosts--running) {
         flex-flow: row wrap;
@@ -1789,6 +1869,12 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
         > :not(.compete-clock, .compete-clock-caption, .compete-not-finished) {
             flex-basis: 100%;
         }
+    }
+
+    // Their line is as high as the clock in every state, whatever stands beside it: "Time is up" moves nothing
+    .compete:not([data-detected='1']):not([data-finish='small']) .compete-screen--running:has(.compete-hosts--running) .compete-clock-caption {
+        line-height: 1;
+        margin-block: -0.25rem;
     }
 
     .compete[data-clock='long']:not([data-detected='1']):not([data-finish='small']) .compete-screen--running:has(.compete-hosts--running) {
@@ -1811,6 +1897,17 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
         text-align: start;
         white-space: normal;
     }
+
+    // The narrowest: still two lines beside a long clock
+    @media (max-width: 40rem) {
+        .compete[data-clock='long'][data-extra='on']:not([data-detected='1']):not([data-finish='small']) .compete-screen--running:has(.compete-hosts--running) {
+            column-gap: 0.5rem;
+
+            .compete-clock-caption {
+                font-size: 0.75rem;
+            }
+        }
+    }
 }
 
 // ---- wide screens (a laptop, a tablet): side by side as well
@@ -1831,6 +1928,10 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     .compete-screens {
         flex: 1;
         min-width: 0;
+    }
+
+    .compete[data-go='1'] .compete-countdown {
+        --compete-go-size: calc(19vw * var(--compete-go-words, 1));
     }
 
     .compete-clock {
@@ -1858,12 +1959,20 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     color: var(--compete-warn);
 }
 
-// "Try again" next to "can't reach the server" - small, in the bar, never in the way of the round's buttons
+// "Try again" next to "can't reach the server" - small, in the bar, never in the way of the round's buttons. A thumb hits it
+// anywhere in the head above it
 .compete-video-retry {
+    position: relative;
     padding: 0 0.25rem;
     font-size: 0.75rem;
     color: var(--compete-warn);
     vertical-align: baseline;
+
+    &::after {
+        content: '';
+        position: absolute;
+        inset: -1.75rem -0.5rem -0.125rem;
+    }
 }
 
 // The hosts' voices in one row (_hosts_row.html.twig, hosts_voice.js): who talks, "?" and "Sound off", or the one thing to
@@ -2057,7 +2166,7 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
 }
 
 // "No connection" stands in the row then
-.compete[data-screen='running'][data-hosts='offline'] .compete-banner--offline[data-compete-show='offline'] {
+.compete:is([data-screen='countdown'], [data-screen='running'])[data-hosts='offline'] .compete-banner--offline[data-compete-show='offline'] {
     display: none;
 }
 
@@ -2784,8 +2893,8 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     max-height: 62vh;
 }
 
-// Finished has to fit under the picture
-.compete[data-device-mode='camera'][data-screen='running'] .compete-camera {
+// Finished has to fit under the picture; the hosts' row stands still at GO
+.compete[data-device-mode='camera']:is([data-screen='countdown'], [data-screen='running']) .compete-camera {
     max-height: 45vh;
 }
 
@@ -5111,8 +5220,12 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
 .compete[data-still-to-solve='1'] .compete-screen--after {
     > .compete-title,
     > [data-compete-show='afterVerifying'],
-    > .compete-hosts,
     > .compete-sign-in {
         display: none;
     }
+}
+
+// The hosts' row only while a voice is heard, so there is always a way to silence it
+.compete[data-still-to-solve='1']:not([data-hosts='talking']) .compete-main > .compete-hosts--after {
+    display: none;
 }

@@ -6,7 +6,7 @@
 // tests/Controller/Compete/CompetePageLayoutTest.php && node tests/compete-layout.mjs
 //
 // Chrome by --remote-debugging-pipe: no package, no port. Prints {scenario: "ok" | error} and fails on any error;
-// LAYOUT_PICTURES=<folder> keeps a picture of every scenario too.
+// LAYOUT_PICTURES=<folder> keeps a picture of every scenario too (LAYOUT_LOCALES=en,de for some languages).
 
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -103,7 +103,7 @@ const inPage = async (run, ...args) => {
 
 // ---- the page in a state of the solve - what the controller paints (compete_controller.js, compete_video_page.js)
 
-async function paint({ screen = 'running', camera = true, puzzle = true, clock = '12:34', limit = 60, hosts = 'none', banner = null, name = 'Ida' }) {
+async function paint({ screen = 'running', camera = true, puzzle = true, clock = '12:34', limit = 60, hosts = 'none', banner = null, name = 'Ida', digit = '3', stillToSolve = false }) {
     const { clockText, shortClock } = await import('/assets/online/compete_flow.js');
     const { chooseTranslation } = await import('/assets/translation_choice.js');
     const root = document.querySelector('.compete');
@@ -119,6 +119,7 @@ async function paint({ screen = 'running', camera = true, puzzle = true, clock =
 
     Object.assign(root.dataset, {
         screen, camera: camera ? 'live' : 'off', cameraMode: camera ? 'required' : 'none', puzzle: puzzle ? '1' : '0',
+        go: screen === 'countdown' && digit === '0' ? '1' : '0', stillToSolve: stillToSolve ? '1' : '0',
         clock: shortClock(limitMs) ? 'short' : 'long', extra: extra ? 'on' : 'off', connection: hosts === 'offline' || banner === 'offline' ? 'offline' : 'online', hosts,
     });
     root.querySelectorAll('[data-compete-screen]').forEach((node) => { node.hidden = node.dataset.competeScreen !== screen; });
@@ -129,19 +130,22 @@ async function paint({ screen = 'running', camera = true, puzzle = true, clock =
         card.querySelector('[data-puzzle-card="name"]').textContent = 'A quite long name of a puzzle with 500 pieces of many colours';
         card.querySelector('[data-puzzle-card="meta"]').textContent = 'Ravensburger · 500';
     });
+    field('countdown', digit === '0' ? texts.go : digit);
     field('elapsed', clockText(elapsedMs, { limitMs }));
     field('remaining', extra ? fill(texts.extra_left, { time: clockText(12 * 60_000, { limitMs }) }) : fill(texts.left, { time: clockText(limitMs - elapsedMs, { limitMs, ceil: true }) }));
     show('extraTime', extra);
     field('statusCamera', camera ? texts.status_camera_ok : '');
     field('statusConnection', hosts === 'offline' || banner === 'offline' ? texts.status_offline : texts.status_online);
     // The head's fullest and emptiest form: photos on their way, the video that a simple timer joins only when asked
+    show('statusPending', camera && banner !== 'reload');
+    field('statusPendingCount', '12');
     field('statusPending', camera && banner !== 'reload' ? fill(chooseTranslation(texts.status_pending.message, 12, texts.status_pending.locale), { count: '12' }) : '');
     field('videoStatus', camera || !['none', 'hear'].includes(hosts) ? texts.video_status_live : '');
     show('keepOpen', true);
 
     show('wakeTap', banner === 'reload');
-    show('wakeTapStart', false);
-    show('wakeTapTimeUp', true);
+    show('wakeTapStart', screen === 'countdown');
+    show('wakeTapTimeUp', screen !== 'countdown');
     show('offline', hosts === 'offline' || banner === 'offline');
     show('videoRetry', hosts === 'lost');
     show('cameraAlert', banner === 'camera');
@@ -172,12 +176,22 @@ function measure() {
     };
     // How many lines the words stand in
     const lines = (selector) => {
+        // Without the icon before them
         const words = document.createRange();
-        words.selectNodeContents(document.querySelector(selector));
+        words.selectNode(document.querySelector(selector).lastChild);
 
         return new Set([...words.getClientRects()].map(({ top }) => Math.round(top))).size;
     };
-    const running = '[data-compete-screen="running"]';
+    const running = `[data-compete-screen="${root.dataset.screen}"]`;
+    // Everything of the row to tap, and what a thumb hits in the head
+    const taps = [...document.querySelectorAll(`${running} .compete-hosts button`)].filter((node) => node.getClientRects().length > 0).map((node) => {
+        const { top, bottom, left, right } = node.getBoundingClientRect();
+
+        return { text: node.textContent.trim(), top, bottom, left, right };
+    });
+    const retry = document.querySelector('.compete-video-retry');
+    const retryBox = retry.getClientRects().length > 0 ? retry.getBoundingClientRect() : null;
+    const retryHit = retryBox === null ? null : [...Array(160).keys()].filter((y) => document.elementFromPoint((retryBox.left + retryBox.right) / 2, y) === retry).length;
     const cut = [...document.querySelectorAll(`${running} .compete-hosts *`)]
         .filter((node) => node.childElementCount === 0 && node.getClientRects().length > 0 && (node.scrollWidth > node.clientWidth + 1 || node.scrollHeight > node.clientHeight + 2) && getComputedStyle(node).display !== 'inline')
         .map((node) => node.textContent);
@@ -186,19 +200,25 @@ function measure() {
         height: window.innerHeight,
         width: window.innerWidth,
         page: document.documentElement.scrollWidth,
+        taps,
+        retryHit,
+        number: rect(`${running} .compete-countdown`),
+        caption: rect(`${running} .compete-clock-caption`),
+        after: rect('.compete-hosts--after'),
         finish: rect(`${running} .compete-finish`),
         clock: rect(`${running} .compete-clock`),
         row: rect(`${running} .compete-hosts`),
         help: rect(`${running} .compete-hosts__help`),
         off: rect(`${running} .compete-hosts__switch`),
         asked: lines('.compete-banner--wake [data-compete-show="wakeTapTimeUp"]'),
+        cameraAsked: lines('.compete-banner--camera [data-compete-show="cameraAlertOff"]'),
         banners: Math.max(0, ...[...document.querySelectorAll('.compete-banner')].filter((node) => node.getClientRects().length > 0).map((node) => node.getBoundingClientRect().bottom)),
         font: document.fonts.check('16px Rubik') && getComputedStyle(root).fontFamily.includes('Rubik'),
         camera: rect('.compete-camera'),
         cut,
         // The bar's words: only the photos to send may be cut
         head: [...document.querySelectorAll('.compete-status-camera, .compete-status-connection, .compete-video-status, .compete-video-retry')]
-            .filter((node) => node.getClientRects().length > 0 && (node.scrollWidth > node.clientWidth + 1 || node.getBoundingClientRect().bottom > document.querySelector('.compete-bar').getBoundingClientRect().bottom)).map((node) => node.textContent),
+            .filter((node) => node.getClientRects().length > 0 && ((node.scrollWidth > node.clientWidth + 1 && !node.matches('button')) || node.getBoundingClientRect().bottom > document.querySelector('.compete-bar').getBoundingClientRect().bottom)).map((node) => node.textContent),
     };
 }
 
@@ -244,7 +264,7 @@ const INSETS = { '390x844': { top: 47, bottom: 34 }, '844x390': { bottom: 21, le
 const HOSTS = ['none', 'talking', 'quiet', 'silenced', 'tap', 'lost', 'offline'];
 // [time, the round's limit in minutes]: a short round and its extra time, a longer round before and after its first hour
 const CLOCKS = [['12:34', 60], ['59:59', 60], ['59:59', 80], ['1:00:00', 80], ['1:02:34', 80], ['1:02:34', 55], ['1:32:34', 80]];
-const LOCALES = ['en', 'de', 'fr', 'es', 'cs', 'ja'];
+const LOCALES = (process.env.LAYOUT_LOCALES ?? 'en,de,fr,es,cs,ja').split(',');
 const results = {};
 const px = (value) => Math.round(value * 10) / 10;
 const check = (scenario, problems) => { results[scenario] = problems.length === 0 ? 'ok' : problems.join(' | '); };
@@ -266,7 +286,7 @@ try {
         const loaded = once('Page.loadEventFired');
         await send('Page.navigate', { url: `${ORIGIN}/page/${locale}` });
         await loaded;
-        await inPage(`async () => { ${paint}; ${measure}; ${help}; Object.assign(window, { paint, measure, help }); await document.fonts.ready; }`);
+        await inPage(`async () => { ${paint}; ${measure}; ${help}; Object.assign(window, { paint, measure, help }); document.head.insertAdjacentHTML('beforeend', '<style>*, *::before, *::after { transition: none !important; animation: none !important; }</style>'); await document.fonts.ready; }`);
 
         for (const [width, height] of SIZES) {
             await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 1000 });
@@ -279,6 +299,8 @@ try {
 
                 let rest = null;
                 let partOfRest = null;
+                // The same round before and after its limit: "Time is up" moves nothing either
+                const places = new Map();
 
                 for (const [clock, limit] of CLOCKS) {
                     const part = `${limit} ${clock.split(':').reduce((sum, value) => sum * 60 + Number(value), 0) >= limit * 60}`;
@@ -334,7 +356,26 @@ try {
                             problems.push(`${state}: cut: ${at.cut.join(' / ')}`);
                         }
 
+                        // "Try again" in the head: a thumb's height
+                        if (at.retryHit !== null && at.retryHit < 44) {
+                            problems.push(`${state}: "Try again" is hit on ${at.retryHit} px`);
+                        }
+
+                        if (banner === 'camera' && at.cameraAsked > (width < 600 && height > width ? 2 : 1)) {
+                            problems.push(`${state}: the camera banner stands in ${at.cameraAsked} lines`);
+                        }
+
                         rest ??= at;
+
+                        if (px(places.get(limit) ?? at.finish.top) !== px(at.finish.top)) {
+                            problems.push(`${state}: Finished moves from ${px(places.get(limit))} to ${px(at.finish.top)} with the time`);
+                        }
+
+                        places.set(limit, places.get(limit) ?? at.finish.top);
+
+                        if (px(at.row.top) !== px(rest.row.top)) {
+                            problems.push(`${state}: the row moves from ${px(rest.row.top)} to ${px(at.row.top)}`);
+                        }
 
                         if (px(at.finish.top) !== px(rest.finish.top) || px(at.clock.top) !== px(rest.clock.top)) {
                             problems.push(`${state}: Finished moves from ${px(rest.finish.top)} to ${px(at.finish.top)}`);
@@ -347,6 +388,68 @@ try {
                 }
 
                 check(`${where}: Finished is whole and stands still`, problems);
+
+                // The countdown and GO: the row stands where it will while puzzling, so a tap meant for it never lands on
+                // Finished - and the number is whole under it
+                const start = [];
+                await inPage('(input) => window.paint(input)', { camera, puzzle, hosts: 'talking' });
+                const solving = await inPage('() => window.measure()');
+                await picture(`${where} start 2 just after`);
+
+                for (const digit of ['10', '3', '0']) {
+                    for (const [hosts, banner] of [...(camera ? HOSTS : [...HOSTS, 'hear']).map((state) => [state, null]), ['none', 'reload'], ['talking', 'clock']]) {
+                        const state = `${digit === '0' ? 'GO' : digit} ${hosts}${banner === null ? '' : ` + ${banner}`}`;
+                        await inPage('(input) => window.paint(input)', { screen: 'countdown', camera, puzzle, hosts, banner, digit });
+                        const at = await inPage('() => window.measure()');
+
+                        if (at.row === null || px(at.row.top) !== px(solving.row.top) || px(at.row.height) !== px(solving.row.height)) {
+                            start.push(`${state}: the row stands at ${px(at.row?.top ?? 0)}, while puzzling at ${px(solving.row.top)}`);
+                        }
+
+                        for (const tap of at.taps) {
+                            if (tap.bottom > solving.finish.top && tap.top < solving.finish.bottom && tap.right > solving.finish.left && tap.left < solving.finish.right) {
+                                start.push(`${state}: "${tap.text}" stands where Finished comes`);
+                            }
+                        }
+
+                        if (['talking', 'silenced', 'tap', 'hear'].includes(hosts) && at.taps.length === 0) {
+                            start.push(`${state}: nothing to tap`);
+                        }
+
+                        if (at.number.top < at.row.bottom - 0.5 || at.caption.bottom > at.height - (insets.bottom ?? 0) || at.number.left < 0 || at.number.right > at.width) {
+                            start.push(`${state}: the number from ${px(at.number.top)}, its words to ${px(at.caption.bottom)} of ${at.height}`);
+                        }
+
+                        if (at.banners > at.row.top + 0.5) {
+                            start.push(`${state}: the banner ends at ${px(at.banners)}, the row begins at ${px(at.row.top)}`);
+                        }
+
+                        if (at.page > at.width || at.cut.length > 0 || at.head.length > 0) {
+                            start.push(`${state}: ${at.page} px wide, cut: ${[...at.cut, ...at.head].join(' / ')}`);
+                        }
+
+                        if (digit !== '10' || hosts === 'talking') {
+                            await picture(`${where} start ${digit === '0' ? '1 GO' : digit === '3' ? '0' : digit} ${hosts} ${banner ?? ''}`);
+                        }
+                    }
+                }
+
+                check(`${where}: the hosts' row stands still at GO`, start);
+
+                // After the round without a host heard ("This round is over"), or with the round still to solve offline: no row, not
+                // even an empty one - but while a voice is heard it is there to silence it
+                const over = [];
+
+                for (const [hosts, stillToSolve] of [['none', false], ['none', true], ['quiet', true], ['silenced', true], ['talking', true]]) {
+                    await inPage('(input) => window.paint(input)', { screen: 'after', camera, puzzle, hosts, stillToSolve });
+                    const { after } = await inPage('() => window.measure()');
+
+                    if (hosts === 'talking' ? after === null : after !== null) {
+                        over.push(`${hosts}${stillToSolve ? ', still to solve' : ''}: the row takes ${px(after?.height ?? 0)} px`);
+                    }
+                }
+
+                check(`${where}: no empty row after the round`, over);
             }
 
             // "?" while puzzling: the buttons of both steps in view, Finished free

@@ -12317,7 +12317,7 @@ compete:
         status_offline: "Offline"
         status_problem: "Verbindungsproblem – neuer Versuch läuft"
         status_pending: "1 Foto zu senden|%count% Fotos zu senden"
-        camera_alert: "Die Kamera ist aus – tippe hier, um sie wieder einzuschalten"
+        camera_alert: "Kamera ist aus – hier tippen"
         camera_back: "Tippe, um deine Kamera wieder einzuschalten"
         clock_alert: "Deine Uhr ist noch nicht mit unserer abgeglichen. Lass diese Seite offen – Fertig funktioniert wie immer."
         wake_tap: "Tippe einmal hier – damit du den Start hörst und der Bildschirm an bleibt"

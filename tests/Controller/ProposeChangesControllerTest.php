@@ -340,7 +340,7 @@ final class ProposeChangesControllerTest extends WebTestCase
 
         // Their own reads as theirs, with the way back; the other one's has none
         $crawler = $browser->request('GET', self::URL);
-        self::assertStringContainsString('You suggested Moja <b>nazwa</b> (Polish), it waits for review.', $crawler->filter('#waiting-names [data-testid="own-waiting-value"]')->text());
+        self::assertStringContainsString('Your suggestion waits for review: Moja <b>nazwa</b> (Polish).', $crawler->filter('#waiting-names [data-testid="own-waiting-value"]')->text());
         self::assertSame('take-back-' . $own, $crawler->filter('#waiting-names button')->attr('form'));
         self::assertCount(0, $crawler->filter('#waiting-piecesCount button[type="submit"]'));
 
@@ -426,7 +426,7 @@ final class ProposeChangesControllerTest extends WebTestCase
             self::assertSame('_top', $notice->filter('a')->attr('data-turbo-frame'));
             self::assertCount(2, $crawler->filter('[data-testid="own-waiting-value"]'), 'Their picture and their name wait');
             self::assertCount(0, $crawler->filter('[data-testid="waiting-value"]'));
-            self::assertStringContainsString('You suggested a new photo', $crawler->filter('#waiting-image')->text());
+            self::assertStringContainsString('Your suggestion waits for review: a new photo', $crawler->filter('#waiting-image')->text());
         }
 
         // The wish it was built for: another name while the report waits - and the pieces in the same go
@@ -550,7 +550,7 @@ final class ProposeChangesControllerTest extends WebTestCase
         // Waiting for review now, and the picker stays
         $crawler = $browser->request('GET', $url);
         self::assertSelectorExists('select[name="propose_puzzle_changes_form[artists][]"]');
-        self::assertStringContainsString('You suggested Milo Inkwell, Hana Vodovková, it waits for review.', $crawler->filter('#waiting-artists')->text());
+        self::assertStringContainsString('Your suggestion waits for review: Milo Inkwell, Hana Vodovková.', $crawler->filter('#waiting-artists')->text());
     }
 
     public function testAFormWithoutTheArtistsFieldProposesNoArtists(): void
@@ -646,7 +646,7 @@ final class ProposeChangesControllerTest extends WebTestCase
 
         // It waits for its review, as their own
         $browser->request('GET', self::URL);
-        self::assertSelectorTextContains('#waiting-image', 'You suggested a new photo, it waits for review.');
+        self::assertSelectorTextContains('#waiting-image', 'Your suggestion waits for review: a new photo.');
     }
 
     private function boxPhoto(): string

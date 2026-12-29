@@ -135,7 +135,7 @@ readonly final class WaitingSuggestionWords
     {
         return [
             ...array_map($this->shown(...), $value->added),
-            ...array_map(fn (string|PuzzleName $removed): string => $this->translator->trans('puzzle_report.waiting.without', ['%value%' => $this->shown($removed)]), $value->removed),
+            ...array_map(fn (string|PuzzleName $removed): string => $this->translator->trans('puzzle_report.waiting.remove', ['%value%' => $this->shown($removed)]), $value->removed),
         ];
     }
 

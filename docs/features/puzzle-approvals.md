@@ -138,7 +138,8 @@ proposable field is a new case there + a line in `PuzzleProposalChanges`).
 - **Every field of "Suggest a change" stays open.** Under it stands what waits (`GetPendingPuzzleProposals::locks()` →
   `PendingProposalLocks::$waiting` → `WaitingSuggestionWords`, `puzzle-report/_waiting_values.html.twig`): "Waiting for
   review: 1500", never who; of codes and names only what comes and what goes, in words, never a minus: "19432-A instead of
-  19432" when one code goes and one comes, else what comes and then "without 19432" for each that goes; a photo only as "a new photo" - nobody approved it yet. Two lines at most until "Show more".
+  19432" when one code goes and one comes, else what comes and then "remove 19432" for each that goes; a photo only as
+  "a new photo" - nobody approved it yet. Two lines at most until "Show more".
 - **The same value is not filed twice** (`PuzzleProposalChanges::alreadyWaiting()`, in the handler under the puzzle's
   lock): codes and names count as the same when each of them comes or goes in some waiting request, a photo never is.
   Nothing else suggested: `SuggestionWaitsAlready`, the form comes back (422) with what was typed and a thank-you. Partly:
@@ -154,7 +155,9 @@ proposable field is a new case there + a line in `PuzzleProposalChanges`).
   phone (`OtherProposal::besides()`, `admin/_other_proposal.html.twig`; "The same player also suggests" when it is one
   person): codes as "+ code" / "- code" in both, so they compare; pictures small beside each other, a tap opens them big.
   A card of the picture queue says when another picture waits for the puzzle. When one went in, the next one's rejection
-  has "Thank you - another suggestion for this went in." ready.
+  has "Thank you - another suggestion for this went in." ready (`RejectPuzzleChangeRequest::ANOTHER_WENT_IN`). With exactly that
+  reason the bell and the push say "Another suggestion was used this time. Thank you!", grey, not "rejected"
+  (`PlayerNotification::lostToAnotherSuggestion()`); a reason the moderator changed stays a rejection with that reason.
 - **The internal API keeps one at a time per field** (`PendingProposalLocks::heldForAutomationAmong()`): `409
   pending_proposal` with the refused `fields`, never for the names - an automated caller comes again.
 - **A duplicate report and a suggestion never wait for each other** (since 2026-12; a player could not add a name because

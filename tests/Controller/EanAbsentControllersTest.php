@@ -88,7 +88,7 @@ final class EanAbsentControllersTest extends WebTestCase
         // Opened again: it waits under the EAN, which stays open
         $crawler = $browser->request('GET', self::URL);
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('You suggested no barcode on the box, it waits for review.', $crawler->filter('#waiting-ean')->text());
+        self::assertStringContainsString('Your suggestion waits for review: no barcode on the box.', $crawler->filter('#waiting-ean')->text());
 
         // The same again files nothing more
         $form = $crawler->filter(self::FORM)->form();

@@ -1261,7 +1261,7 @@ const scenarios = {
 
             return () => { told = null; };
         };
-        const { element, panel, timers } = await mounted({ video, venues: [venue({ voices: [ID(1)] }), venue()] });
+        const { element, panel, timers } = await mounted({ video, names: { [ID(1)]: 'Anna', [ID(2)]: 'Ben', [ID(3)]: 'Cora' }, venues: [venue({ voices: [ID(1)] }), venue()] });
         const line = element.find(byClass('compete-lounge__talking'));
         const talk = (...lounge) => told({ stage: new Set(), lounge });
         assert.deepEqual(asked, { lounge: true });
@@ -1273,6 +1273,27 @@ const scenarios = {
         assert.equal(line.textContent, '', 'nobody named');
         talk({ identity: 'p:9', id: ID(9), name: 'Raw Name' }, { identity: 'p:1', id: ID(1), name: 'Raw Name' });
         assert.equal(line.textContent, 'lounge_speaking_now Anna');
+        // One line: whole names as far as they fit, "+1" for the rest - whom a screen reader hears by name
+        const names = element.find(byClass('compete-lounge__talking-names'));
+        const more = element.find(byClass('compete-lounge__talking-more'));
+        const rest = line.children.find((node) => node.className === 'visually-hidden');
+        const said = () => [names.textContent, more.textContent, rest.textContent];
+        let room = 27;
+        Object.defineProperty(names, 'scrollWidth', { get: () => names.textContent.length });
+        Object.defineProperty(names, 'clientWidth', { get: () => room });
+        const three = [{ identity: 'p:1', id: ID(1), name: '' }, { identity: 'p:2', id: ID(2), name: '' }, { identity: 'p:3', id: ID(3), name: '' }];
+        talk(...three);
+        assert.deepEqual(said(), ['lounge_speaking_now Anna', '+2', ', Ben, Cora']);
+        assert.equal(more.getAttribute('aria-hidden'), 'true');
+        room = 30;
+        talk(...three);
+        assert.deepEqual(said(), ['lounge_speaking_now Anna, Ben', '+1', ', Cora']);
+        room = 5;
+        talk(three[0], three[1]);
+        assert.deepEqual(said(), ['lounge_speaking_now Anna', '+1', ', Ben'], 'the first one always');
+        room = 100;
+        talk(...three);
+        assert.deepEqual(said(), ['lounge_speaking_now Anna, Ben, Cora', '', '']);
         talk();
         assert.deepEqual([line.hidden, line.textContent], [false, '']);
         element.find(byClass('compete-lounge__hear')).click();

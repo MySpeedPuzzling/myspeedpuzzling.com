@@ -3745,8 +3745,8 @@ is over for everybody - its clock runs, the extra time too, or its start is less
   sees" name them in a small pill under the picture (`stageLayout()` `heard`, `stage_heard.js`): the microphone, the name, a
   green ring while they speak, a crossed microphone while muted. Never a big tile with initials: it would take half of the
   picture for two letters (decided 2026-12-29). One's own name is not among them, nor somebody the page has no name for;
-- the lounge names whoever talks there in one quiet line, "Speaking: Nora" (every voice of the lounge, seen or not): its place is
-  kept while somebody else's microphone is open. Both follow `onVoices()` (`compete_video_runtime.js`), which redraws nothing
+- the lounge names whoever talks there in one quiet line, "Speaking: Nora" (every voice of the lounge, seen or not; names
+  that do not fit are counted, "+1", never cut away unsaid): its place is kept while somebody else's microphone is open. Both follow `onVoices()` (`compete_video_runtime.js`), which redraws nothing
   else; the lounge's voices are measured only while its panel is there, never during a solve.
 The control room keeps every camera, voices stay everywhere. The Broadcast keeps what its director shows (`forProgram()`, its
 own consent) - whoever streams such a round live shows the puzzle.

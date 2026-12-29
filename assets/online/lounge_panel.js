@@ -399,6 +399,9 @@ export function createLoungePanel({
     let offVoices = null;
     let voicesWatched = null;
     let talkers = [];
+    let talkingNow = [];
+    // The line's room changes with the phone turned or the window's size
+    let talkingSize = null;
     let answer = null;
     // When the read behind `answer` started (now()) - the video publishes the microphone only for a read after its join
     let answerAsOfMs = null;
@@ -740,13 +743,18 @@ export function createLoungePanel({
         // hears the person, not their name at every sentence
         const talking = make('p', 'small compete-lounge__talking');
         talking.hidden = true;
+        const talkingNames = make('span', 'compete-lounge__talking-names');
+        const talkingMore = make('span', 'compete-lounge__talking-more');
+        talkingMore.setAttribute('aria-hidden', 'true');
+        const talkingRest = make('span', 'visually-hidden');
+        talking.append(talkingNames, talkingMore, talkingRest);
 
         card.append(title, line, voice, cameraAsk, cameraNote, talking, cameras, tables.element, openChat, box);
         element.replaceChildren(card);
 
         return {
             card, line, voice, mic, hand, hearSwitch, videoLine, retry, openChat, box, list, text, counter, send, refusal, outside,
-            camera, cameraNote, cameraAsk, cameraAskYes, talking, cameras, tabs, tabButtons, grid, empty, pager, previous, pageText, next,
+            camera, cameraNote, cameraAsk, cameraAskYes, talking, talkingNames, talkingMore, talkingRest, cameras, tabs, tabButtons, grid, empty, pager, previous, pageText, next,
         };
     };
 
@@ -798,7 +806,27 @@ export function createLoungePanel({
             .map(({ id }) => people?.personById?.(String(id).toLowerCase())?.name)
             .filter((name) => typeof name === 'string' && name !== '');
         parts.talking.hidden = parts.voice.hidden || !hear || tableOfVideo() !== null || (!open && names.length === 0);
-        parts.talking.textContent = parts.talking.hidden || names.length === 0 ? '' : `${context.t('lounge_speaking_now')} ${names.join(', ')}`;
+        talkingNow = parts.talking.hidden ? [] : names;
+        fitTalking();
+    };
+
+    // One line: as many whole names as fit, then "+1" for the rest - never a name cut away unsaid; a screen reader gets
+    // them all. A single name wider than the line is the one that ends with "…"
+    const fitTalking = () => {
+        if (parts === null) {
+            return;
+        }
+
+        const { talkingNames, talkingMore, talkingRest } = parts;
+        let shown = talkingNow.length;
+
+        do {
+            const rest = talkingNow.slice(shown);
+            talkingNames.textContent = shown === 0 ? '' : `${context.t('lounge_speaking_now')} ${talkingNow.slice(0, shown).join(', ')}`;
+            talkingMore.textContent = rest.length === 0 ? '' : `+${rest.length}`;
+            talkingRest.textContent = rest.length === 0 ? '' : `, ${rest.join(', ')}`;
+            shown -= 1;
+        } while (shown > 0 && talkingNames.scrollWidth > talkingNames.clientWidth);
     };
 
     const listenToPeople = () => {
@@ -1956,6 +1984,9 @@ export function createLoungePanel({
         offVoices = null;
         voicesWatched = null;
         talkers = [];
+        talkingNow = [];
+        talkingSize?.disconnect();
+        talkingSize = null;
         people = null;
 
         if (tilesTimer !== null) {
@@ -1982,6 +2013,12 @@ export function createLoungePanel({
             hidden = loadHidden(storage);
             parts = build();
             start();
+
+            if (typeof globalThis.ResizeObserver === 'function') {
+                talkingSize = new globalThis.ResizeObserver(() => fitTalking());
+                talkingSize.observe(parts.talking);
+            }
+
             draw();
         },
 

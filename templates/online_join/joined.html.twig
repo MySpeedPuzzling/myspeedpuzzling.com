@@ -40,12 +40,15 @@
                 {% elseif joined.isOfflineOver %}
                     <p data-joined-offline="over">{{ 'online_join.state.round_over.title'|trans }}</p>
                 {% endif %}
-                <p class="mb-3">{{ 'online_join.joined.link_intro'|trans }}</p>
+                {# Nothing is left to puzzle: no other device to open it on #}
+                {% if not joined.isOfflineOver %}<p class="mb-3">{{ 'online_join.joined.link_intro'|trans }}</p>{% endif %}
                 <a href="{{ joined.competeUrl }}" class="btn btn-primary online-join-submit" data-turbo="false" data-joined-open>
                     <i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'online_join.joined.open'|trans }}
                 </a>
-                <div class="online-join-qr" aria-hidden="true">{{ joined.qrSvg|raw }}</div>
-                <p class="small text-muted mb-2">{{ 'online_join.joined.qr_hint'|trans }}</p>
+                {% if not joined.isOfflineOver %}
+                    <div class="online-join-qr" aria-hidden="true">{{ joined.qrSvg|raw }}</div>
+                    <p class="small text-muted mb-2">{{ 'online_join.joined.qr_hint'|trans }}</p>
+                {% endif %}
                 <div class="d-flex justify-content-center gap-2 flex-wrap" data-controller="online-join-copy" data-online-join-copy-url-value="{{ joined.competeUrl }}" data-online-join-copy-copied-value="{{ 'online_join.copied'|trans }}">
                     <button type="button" class="btn btn-outline-secondary btn-sm" data-action="online-join-copy#copy" data-online-join-copy-target="label">
                         <i class="bi bi-clipboard me-1" aria-hidden="true"></i>{{ 'online_join.copy'|trans }}

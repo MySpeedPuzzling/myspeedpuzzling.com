@@ -252,11 +252,16 @@ final class SolveAfterTheRoundTest extends WebTestCase
         self::assertNotSame('', $until);
 
         // "You're in!" names the last day beside the round's own past one; the day after it only says that the round is over
-        $line = $this->browser->request('GET', '/en/join/' . $token)->filter('[data-joined-offline]');
-        self::assertSame('Solve it offline until ' . $until . '. You have one try.', trim($line->text()));
+        $page = $this->browser->request('GET', '/en/join/' . $token);
+        self::assertSame('Solve it offline until ' . $until . '. You have one try.', trim($page->filter('[data-joined-offline]')->text()));
+        self::assertCount(1, $page->filter('.online-join-qr'));
         $this->scene->roundRan(9 * self::DAY);
         self::assertSame(['over', null], [$this->card($joined)['status'] ?? null, $this->card($joined)['until'] ?? null]);
-        self::assertSame('This round is over', trim($this->browser->request('GET', '/en/join/' . $token)->filter('[data-joined-offline]')->text()));
+        $page = $this->browser->request('GET', '/en/join/' . $token);
+        self::assertSame('This round is over', trim($page->filter('[data-joined-offline]')->text()));
+        self::assertCount(1, $page->filter('[data-joined-open]'), 'their page stays a tap away');
+        self::assertCount(0, $page->filter('.online-join-qr'), 'nothing to puzzle: no phone to scan it with');
+        self::assertStringNotContainsString("you'll puzzle with", $page->filter('[data-online-joined]')->text());
     }
 
     /**

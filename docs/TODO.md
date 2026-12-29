@@ -4276,8 +4276,8 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 - [ ] A long collection holds every row on the page: a list whose page does not grow with the collection or with the scrolling
 - [ ] With it: right after a note was added in "Your copy" the row's "Remove from …" does not ask first, only after a reload
       (nothing is lost, the server refuses)
-- [ ] Lend, Return, Sold, Reserve and "off the sell/swap list" still save once per puzzle, so at most 500 at once: one save and
-      one event for all like Copy, with exactly the same notifications
+- [ ] Sold, Reserve, Unreserve and "off the sell/swap list": send the live messages of the chats after the commit, then more than
+      500 at once can be allowed
 
 ## Lists behind ⋯ (DESIGN.md "The List Rule", `assets/action_list.js`, 2026-12-24)
 

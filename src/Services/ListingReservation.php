@@ -22,14 +22,33 @@ readonly final class ListingReservation
     ) {
     }
 
-    public function reserve(SellSwapListItem $item, null|UuidInterface $reservedForPlayerId): void
+    /**
+     * @param list<SellSwapListItem> $items
+     */
+    public function reserve(array $items, null|UuidInterface $reservedForPlayerId): void
     {
-        $item->markAsReserved($this->clock->now(), $reservedForPlayerId);
+        foreach ($items as $item) {
+            $item->markAsReserved($this->clock->now(), $reservedForPlayerId);
+        }
 
-        $this->systemMessageSender->sendToAllConversations(
-            $item,
+        $this->systemMessageSender->sendAboutListings(
+            $items,
             SystemMessageType::ListingReserved,
             $reservedForPlayerId,
         );
+    }
+
+    /**
+     * Free again, and its conversations are told.
+     *
+     * @param list<SellSwapListItem> $items
+     */
+    public function release(array $items): void
+    {
+        foreach ($items as $item) {
+            $item->removeReservation();
+        }
+
+        $this->systemMessageSender->sendAboutListings($items, SystemMessageType::ListingReservationRemoved);
     }
 }

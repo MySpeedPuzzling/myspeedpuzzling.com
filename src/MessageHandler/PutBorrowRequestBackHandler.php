@@ -74,8 +74,8 @@ readonly final class PutBorrowRequestBackHandler
         $puzzleId = $item->puzzle->id->toString();
 
         return match (true) {
-            $item->organization !== null => $this->borrowRequestRepository->openItemsForOrganization($askerId, $item->organization->id->toString(), $puzzleId) !== [],
-            $item->owner !== null => $this->borrowRequestRepository->openItemsFor($askerId, $item->owner->id->toString(), $puzzleId) !== [],
+            $item->organization !== null => $this->borrowRequestRepository->openItemsForOrganization($askerId, $item->organization->id->toString(), [$puzzleId]) !== [],
+            $item->owner !== null => $this->borrowRequestRepository->openItemsFor($askerId, $item->owner->id->toString(), [$puzzleId]) !== [],
             default => false,
         };
     }

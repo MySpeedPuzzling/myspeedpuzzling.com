@@ -159,6 +159,12 @@ final class OnlineControlRoomScriptTest extends WebTestCase
             'unknown' => ['00:15:00', 'Start scheduled', '', '151px', ''],
             'reads' => true,
         ], $results['stageSecret']);
+        // [reads while hidden, the hidden tab drew the time by itself, the time the moment it is seen]
+        self::assertSame([
+            'pushed' => [0, false, '00:01:35'],
+            'unpushed' => [1, false, '00:01:35'],
+            'controlRoom' => [0, false, '00:01:35'],
+        ], $results['stageHidden']);
 
         // Opened during the countdown: its own cancel gives the tick back with the hash of the round after the cancel,
         // and the ticked start sends that one (the page's own would be refused - the puzzle kept secret by accident). A

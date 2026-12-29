@@ -14,6 +14,8 @@
  * - sending(kind): what the others get now - the beat says it (StagePresence); `published()` = a publication of a
  *   live track (an ended or platform-muted one sends nothing: the beat must never say otherwise);
  * - watch(): a track's `ended` drops its publication, `mute` / `unmute` reach onChange (`camera_muted`…);
+ * - letCameraGo() / cameraBack(): the platform took only the camera of a hidden page (a tablet, a computer): the microphone
+ *   goes on, the camera counts as off until the page is in front again;
  * - pause() / resume(): away on a hidden page while the platform holds the camera (cameraStoppedByPlatform()) - the
  *   microphone stopped, then a new one muted as it was, the camera again when the platform did not give it back;
  * - useDevice(kind, id): another camera / microphone in the same publication, never off the air (call_devices.js);
@@ -98,6 +100,8 @@ export class HostPublisher {
         // The host turned the camera off (the track kept, disabled) / hides from the stage (the track sent to nobody)
         this.cameraOff = false;
         this.cameraHeld = false;
+        // A hidden page whose camera the platform took, the microphone going on (host_away.js, a tablet or a computer)
+        this.cameraTaken = false;
         // Away on a hidden page: the microphone was stopped by us (pause()) - resume() takes a new one
         this.pausedMic = null;
         // resume() under way (one at a time)
@@ -172,7 +176,7 @@ export class HostPublisher {
         }
 
         if (kind === 'camera') {
-            return this.cameraIsOn() && !this.cameraHeld && this.published('camera') && this.local.camera.muted !== true;
+            return this.cameraIsOn() && !this.cameraHeld && !this.cameraTaken && this.published('camera') && this.local.camera.muted !== true;
         }
 
         return this.published(kind);
@@ -196,6 +200,7 @@ export class HostPublisher {
             this.watch('microphone', this.local.microphone.track);
             this.micMuted = muted;
             this.cameraOff = !camera;
+            this.cameraTaken = false;
             this.pausedMic = null;
             await this.publish();
 
@@ -222,7 +227,7 @@ export class HostPublisher {
             }
 
             // Off, or hidden from the stage: published only once it is wanted - nothing goes out first
-            if (kind === 'camera' && (this.cameraOff || this.cameraHeld)) {
+            if (kind === 'camera' && (this.cameraOff || this.cameraHeld || this.cameraTaken)) {
                 continue;
             }
 
@@ -652,6 +657,60 @@ export class HostPublisher {
         await this.followCamera();
     }
 
+    /** The platform took the camera of a hidden page and the microphone goes on: the camera counts as off, no black picture */
+    async letCameraGo() {
+        this.cameraTaken = true;
+        await this.followCamera();
+    }
+
+    /**
+     * The page is in front again: the camera as the platform gave it back, else taken anew (`fresh`; not where the browser
+     * would ask the host without a tap). Not to be had: off, and the bar's Camera button opens one. The microphone is never touched
+     */
+    async cameraBack({ fresh = true } = {}) {
+        this.cameraTaken = false;
+        const before = this.local.camera;
+
+        if (!this.cameraStoppedByPlatform()) {
+            await this.followCamera();
+
+            return;
+        }
+
+        const changed = () => this.local.camera !== before || this.cameraTaken || this.cameraOff || this.paused;
+        let track = null;
+        let error = null;
+
+        if (fresh) {
+            try {
+                track = (await this.open({ camera: true })).getVideoTracks()[0] ?? null;
+            } catch (e) {
+                error = cameraError(e) === 'camera_denied' ? 'camera_denied' : 'camera_failed';
+            }
+        }
+
+        // Hidden again, switched or left while the device was asked: nothing of it is kept
+        if (changed()) {
+            track?.stop();
+
+            return;
+        }
+
+        if (track !== null) {
+            await this.replaceCamera(track);
+            await this.followCamera();
+
+            return;
+        }
+
+        before.track.stop?.();
+        await this.lose('camera', before);
+
+        if (error !== null) {
+            this.onError(error);
+        }
+    }
+
     /**
      * The camera's publication follows what is wanted - muted (the SDK's disableVideo), unmuted, published the first
      * time; the track itself is disabled only while the camera is off (the light goes off, the preview shows nothing)
@@ -663,7 +722,7 @@ export class HostPublisher {
             return;
         }
 
-        const wanted = !this.cameraOff && !this.cameraHeld && !this.paused;
+        const wanted = !this.cameraOff && !this.cameraHeld && !this.cameraTaken && !this.paused;
         const publication = local.publication;
 
         if (!wanted && publication && local.muted !== true) {
@@ -756,6 +815,7 @@ export class HostPublisher {
     /** The page goes: every track with it */
     close() {
         this.pausedMic = null;
+        this.cameraTaken = false;
 
         for (const kind of KINDS) {
             this.local[kind]?.track?.stop?.();

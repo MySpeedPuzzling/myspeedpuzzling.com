@@ -358,6 +358,11 @@ final class OnlineStageEndpointsTest extends WebTestCase
 
             return [is_array($answer['me'] ?? null) ? $answer['me']['sign'] ?? null : null, $answer['mayNotHear'] ?? null];
         };
+        $seen = function () use ($browser): mixed {
+            $me = $this->json($browser)['me'] ?? null;
+
+            return is_array($me) ? $me['camera'] ?? null : null;
+        };
         $beat = fn (bool $camera, bool $microphone, null|bool $muted, string $act = 'beat') => $this->post($browser, ['act' => $act, 'day' => self::DAY, 'camera' => $camera, 'microphone' => $microphone, 'screen' => false] + ($muted === null ? [] : ['muted' => $muted]));
 
         [$sign, $waiting] = $state();
@@ -367,6 +372,10 @@ final class OnlineStageEndpointsTest extends WebTestCase
         self::assertSame('off', $state()[0], 'camera and microphone on, but not on the Stage');
         $this->post($browser, ['act' => 'join', 'day' => self::DAY, 'version' => 0]);
         self::assertSame('live', $state()[0]);
+        self::assertTrue($seen());
+        $beat(false, true, false);
+        self::assertSame('live', $state()[0], 'a tablet behind the control room: heard');
+        self::assertFalse($seen(), 'and not seen');
         $beat(true, true, true);
         self::assertSame('muted', $state()[0]);
         $beat(true, true, null);

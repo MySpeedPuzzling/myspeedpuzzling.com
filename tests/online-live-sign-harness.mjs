@@ -475,8 +475,8 @@ const scenarios = {
             return [name, made];
         }));
         room.door = { knows: true, isOpen: () => true };
-        const says = (sign) => {
-            room.stage = sign === undefined ? null : { sign };
+        const says = (sign, more = {}) => {
+            room.stage = sign === undefined ? null : { sign, ...more };
             room.renderLive();
 
             return [room.panel.live.dataset.sign, room.panel.liveWord.textContent, room.panel.liveLine.textContent, room.panel.liveOpenWord.textContent, room.panel.liveHelp.textContent];
@@ -490,6 +490,9 @@ const scenarios = {
         assert.equal(says('muted').at(-1), 'video_live_help_muted_tap');
         globalThis.window = before;
         assert.deepEqual(says('live'), ['live', 'video_live_live', '', 'video_live_open_live', '']);
+        // A tablet behind this page, or a host without a camera: heard, not seen
+        assert.deepEqual(says('live', { cameraOff: true }).slice(0, 3), ['live', 'video_live_live', 'video_live_line_camera_off']);
+        assert.equal(says('muted', { cameraOff: true })[2], 'video_live_line_nobody', 'that nobody hears them comes first');
         assert.deepEqual(says('away'), ['away', 'video_live_away', 'video_live_line_away', 'video_live_open_away', '']);
         // Live on the host's phone: no "Unmute" here that would unmute nothing
         room.door.isOpen = () => false;
@@ -702,6 +705,38 @@ const pageScenarios = {
             assert.deepEqual([page.part('startOther').textContent, page.part('startLine').textContent], ['With camera', 'Your camera stays off. Everybody sees your initials.']);
             await page.tap('start');
             assert.deepEqual(page.asked, [{ camera: false, microphone: true }]);
+        });
+    },
+
+    async 'a tablet, the control room in front: the microphone goes on and the sign stays "Live", only the camera counts as off'() {
+        await withPage({}, async (page) => {
+            await liveHost(page);
+            const doc = page.window.document;
+            const camera = page.controller.publisher.track('camera');
+            let shown = 'visible';
+            Object.defineProperty(doc, 'visibilityState', { configurable: true, get: () => shown });
+            const turn = async (state) => {
+                shown = state;
+                doc.dispatchEvent(new page.window.Event('visibilitychange'));
+                await settle();
+            };
+            const said = () => { const { act, camera: seen, microphone, muted } = page.server.beats.at(-1); return [act, seen, microphone, muted]; };
+            assert.deepEqual(said(), ['beat', true, true, false]);
+
+            await turn('hidden');
+            camera.muted = true;
+            camera.dispatchEvent(new page.window.Event('mute'));
+            await settle();
+            assert.deepEqual(said(), ['beat', false, true, false], 'told at once, not with the next beat');
+            assert.deepEqual([page.sign()[0], page.heard.muted, page.controller.publisher.paused], ['live', false, false]);
+
+            // In front again, the camera given back by the platform
+            camera.muted = false;
+            await turn('visible');
+            page.controller.awayWatch.clearTimer(page.controller.awayWatch.timer);
+            await page.controller.awayWatch.cameraBack();
+            await settle();
+            assert.deepEqual([said(), page.sign()[0], page.solid()], [['beat', true, true, false], 'live', []]);
         });
     },
 

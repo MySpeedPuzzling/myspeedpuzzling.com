@@ -719,6 +719,46 @@ if (pages.stage) {
     results.stageSecret = steps;
 }
 
+// The Stage behind another tab: a start pushed meanwhile stands right in the very task the tab is seen again (a hidden tab
+// is drawn rarely); a page the push does not reach goes on reading, any other hidden page reads nothing
+if (pages.stage) {
+    const steps = {};
+
+    for (const [name, html, pushed] of [['pushed', pages.stage, true], ['unpushed', pages.stage, false], ['controlRoom', pages.reveal, false]]) {
+        const page = await open(html);
+        const { controller, window } = page;
+        const doc = window.document;
+        const start = (Math.floor(Date.now() / 1000) - 60) * 1000;
+        let now = start - 5000;
+        let shown = 'visible';
+        let reads = 0;
+        const waits = [];
+        controller.clock.serverNow = () => now;
+        controller.events.isLive = () => pushed;
+        controller.poll = async () => { reads += 1; return 'ok'; };
+        window.clearInterval(controller.renderTimer);
+        window.setTimeout = (task, ms) => { waits.push([task, ms]); return waits.length; };
+        Object.defineProperty(doc, 'visibilityState', { configurable: true, get: () => shown });
+        const turn = (state) => {
+            shown = state;
+            doc.dispatchEvent(new window.Event('visibilitychange'));
+        };
+        const clockNow = () => doc.querySelector('[data-online-control-target="clock"]').textContent;
+        turn('hidden');
+        controller.scheduleNextPoll(2500);
+        waits.at(-1)[0]();
+        const hiddenReads = reads;
+        controller.received(clock(page, 'running', start));
+        now = start + 95_000;
+        const before = clockNow();
+        turn('visible');
+        steps[name] = [hiddenReads, before === clockNow(), clockNow()];
+        page.stop();
+    }
+
+    results.stageHidden = steps;
+}
+
 results.errors = errors;
 // ---------------------------------------------------------------- the secret puzzles above the start
 

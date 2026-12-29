@@ -176,6 +176,8 @@ export default class extends Controller {
 
         this.onVisibility = () => {
             if (document.visibilityState === 'visible') {
+                // A hidden tab is drawn rarely (browsers slow its timers down): right before it is seen, not a tick later
+                this.render();
                 this.clock.check();
                 this.poll();
                 this.puzzle?.resume();
@@ -298,13 +300,21 @@ export default class extends Controller {
 
         if (!this.closed) {
             this.pollTimer = window.setTimeout(() => {
-                if (document.visibilityState === 'visible') {
+                if (document.visibilityState === 'visible' || this.readsWhileHidden()) {
                     this.poll();
                 } else {
                     this.scheduleNextPoll(POLL_MS);
                 }
             }, ms);
         }
+    }
+
+    /**
+     * The hosts' Stage behind the control room, on a page the push does not reach: nobody would tell it of a start, and the
+     * host coming back would find "Not started" over a running round. Everywhere else a hidden page reads nothing
+     */
+    readsWhileHidden() {
+        return this.onStage && !this.events.isLive();
     }
 
     /**

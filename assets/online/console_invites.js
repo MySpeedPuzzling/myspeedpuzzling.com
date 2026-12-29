@@ -234,6 +234,8 @@ export function stageSnapshot(data) {
         live: data.live === true,
         // What this host is now (StageHostView `me.sign`): off, live, muted, away
         sign: typeof data.me?.sign === 'string' ? data.me.sign : null,
+        // Nobody gets their picture - only when the server says so
+        cameraOff: data.me?.camera === false,
         // The phones show the stage's people now: a scene that has them (the preview's, as every page draws it)
         shown: SCENES_WITH_PEOPLE.includes(data.stage?.scene),
         max: Number.isInteger(data.maxGuests) && data.maxGuests > 0 ? data.maxGuests : 4,

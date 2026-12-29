@@ -1667,6 +1667,56 @@ const scenarios = {
         assert.deepEqual([publisher.cameraIsOn(), publisher.sending('camera'), session.published.at(-1).options.source], [true, true, SOURCE_CAMERA]);
     },
 
+    'the host publisher, a tablet\'s hidden page: letCameraGo() leaves the microphone alone, cameraBack() takes a new camera only if still held': async () => {
+        const session = fakeHostSession();
+        const media = fakeMedia();
+        const errors = [];
+        const publisher = new HostPublisher({ media, session: () => session, onError: (key) => errors.push(key) });
+        await publisher.start();
+        const [camera, microphone] = [publisher.track('camera'), publisher.track('microphone')];
+        const voice = () => [publisher.track('microphone') === microphone, microphone.stopped, session.published[1].muted, publisher.sending('microphone'), session.unpublished.includes(microphone)];
+        const open = [true, false, false, true, false];
+
+        // No black picture for the others while the platform holds the camera; the voice goes on
+        camera.platformMute();
+        await publisher.letCameraGo();
+        assert.deepEqual([publisher.sending('camera'), session.published[0].muted, publisher.paused, voice()], [false, true, false, open]);
+        // Given back while the page still is hidden: nothing goes out before the page is in front
+        camera.platformUnmute();
+        assert.equal(publisher.sending('camera'), false);
+
+        await publisher.cameraBack();
+        assert.deepEqual([publisher.sending('camera'), session.published[0].muted, publisher.track('camera') === camera, media.asked.length, voice()], [true, false, true, 1, open]);
+
+        // Still held: a new camera, asked for alone
+        camera.platformMute();
+        await publisher.letCameraGo();
+        await publisher.cameraBack();
+        assert.deepEqual([media.asked.length, media.asked.at(-1).audio, camera.stopped, publisher.sending('camera'), voice()], [2, false, true, true, open]);
+
+        // Not to be had, or the browser would ask without a tap: off as the bar shows it, its button takes a new one - the voice goes on
+        for (const [fresh, fail, said] of [[true, 'NotAllowedError', ['camera_denied']], [false, null, []]]) {
+            errors.length = 0;
+            const held = publisher.track('camera');
+            held.platformMute();
+            await publisher.letCameraGo();
+            publisher.media = fakeMedia(fail === null ? {} : { fail });
+            await publisher.cameraBack({ fresh });
+            assert.deepEqual([publisher.media.asked.length, held.stopped, publisher.cameraIsOn(), publisher.sending('camera'), errors, voice()], [fresh ? 1 : 0, true, false, false, said, open]);
+            publisher.media = media;
+            await publisher.camera(true);
+            assert.equal(publisher.sending('camera'), true, 'the Camera button');
+        }
+
+        // The host stopped while the camera was asked for: it is let go at once
+        publisher.track('camera').platformMute();
+        await publisher.letCameraGo();
+        const back = publisher.cameraBack();
+        publisher.close();
+        await back;
+        assert.deepEqual([publisher.has('camera'), media.given.filter((track) => !track.stopped)], [false, []]);
+    },
+
     'the host publisher away: pause() stops the microphone (not only mutes it), resume() takes a new one muted as it was and the camera only if still held': async () => {
         const session = fakeHostSession();
         const media = fakeMedia();

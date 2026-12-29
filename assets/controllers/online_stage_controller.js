@@ -228,6 +228,11 @@ export default class extends Controller {
                 this.beat();
                 this.render();
             },
+            // A tablet: the platform took the camera of the hidden page (or gave it back), the microphone goes on
+            onCamera: () => {
+                this.beat({ hiding: document.visibilityState === 'hidden' });
+                this.render();
+            },
             onNeedsTap: (error) => {
                 if (error !== null) {
                     this.showError(`error_${error}`);
@@ -501,7 +506,8 @@ export default class extends Controller {
         };
     }
 
-    beat() {
+    /** `hiding`: sent the way a leaving page sends - the browser may put a hidden page to sleep */
+    beat({ hiding = false } = {}) {
         // Asked to leave, the page on its way: the interval's next beat would put the host back on the stage after `left`
         if (!this.videoValue || this.state === null || this.guard?.leaving === true) {
             return;
@@ -519,7 +525,15 @@ export default class extends Controller {
         this.wentAway = false;
 
         // `muted`: the control room's sign says it (StageHostView `me.sign`)
-        const told = this.post({ act: 'beat', camera, microphone, screen, muted: this.isMuted(), device: this.device });
+        const report = { act: 'beat', camera, microphone, screen, muted: this.isMuted() };
+
+        if (hiding) {
+            this.sendAsPageGoes(report);
+
+            return;
+        }
+
+        const told = this.post({ ...report, device: this.device });
 
         // The report that makes the stage live (the server derives `live` from it, a join alone does not): its answer is a
         // bare "ok" and the microphone stays closed until the page has read it - read now, not with the next poll (a page
@@ -1325,7 +1339,7 @@ export default class extends Controller {
 
         // Every change of the host's own buttons: a reload brings it back (stage_memory.js)
         // (not while away: the platform's hold on the camera is no choice of the host)
-        if (started && !this.awayWatch.away) {
+        if (started && !this.awayWatch.away && !this.awayWatch.cameraGone) {
             remember(undefined, { day: this.dayValue, camera: this.publisher.cameraIsOn(), muted: this.selfMuted === true, hidden: this.hidden }, Date.now());
         }
     }

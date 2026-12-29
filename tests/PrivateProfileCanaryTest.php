@@ -2119,12 +2119,14 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, self::STRANGERS['member']);
         self::assertStringNotContainsString(PuzzleFixture::PUZZLE_3000, $this->get($browser, $collectionUrl));
+        self::assertSame('', CollectionListAnswers::everything($browser, $collectionUrl, [PuzzleFixture::PUZZLE_3000]));
         $ownLibrary = $this->get($browser, '/en/puzzle-library/' . self::STRANGERS['member']);
         self::assertStringNotContainsString('library-shared-with-you-section', $ownLibrary);
         self::assertStringNotContainsString(self::OWNER_NAME, $ownLibrary);
 
         TestingLogin::asPlayer($browser, self::FRIEND);
         self::assertStringContainsString(PuzzleFixture::PUZZLE_3000, $this->get($browser, $collectionUrl), 'No canary: the chosen friend does not see her shared collection.');
+        self::assertStringContainsString(PuzzleFixture::PUZZLE_3000, CollectionListAnswers::everything($browser, $collectionUrl, [PuzzleFixture::PUZZLE_3000]));
         $ownLibrary = $this->get($browser, '/en/puzzle-library/' . self::FRIEND);
         self::assertStringContainsString('library-shared-with-you-section', $ownLibrary);
         self::assertStringContainsString(self::OWNER_NAME, $ownLibrary);
@@ -2152,17 +2154,19 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 TestingLogin::asPlayer($browser, $viewer);
             }
 
-            $content = $this->get($browser, $url);
+            $content = $this->get($browser, $url) . CollectionListAnswers::everything($browser, $url, [PuzzleFixture::PUZZLE_1000_03]);
             // The collection itself is public - only her solves are not
             self::assertStringContainsString(PuzzleFixture::PUZZLE_1000_03, $content, 'No canary: her collection is not shown.');
             self::assertStringNotContainsString('data-owner-solved', $content, $viewer ?? 'guest');
             self::assertStringNotContainsString('collection-owner-solved', $content, $viewer ?? 'guest');
             self::assertStringNotContainsString('ownerSolvedChip', $content, $viewer ?? 'guest');
+            self::assertStringNotContainsString('"ownerSolved"', $content, $viewer ?? 'guest');
         }
 
         $browser->restart();
         TestingLogin::asPlayer($browser, self::FRIEND);
         $content = $this->get($browser, $url);
+        self::assertStringContainsString('"ownerSolved":"', CollectionListAnswers::everything($browser, $url, [PuzzleFixture::PUZZLE_1000_03]), 'No canary: nor in the data of the list.');
         self::assertMatchesRegularExpression('/data-puzzle-id="' . PuzzleFixture::PUZZLE_1000_03 . '"[^>]*data-owner-solved="1"/s', $content, 'No canary: the friend does not get her solves.');
         self::assertStringContainsString('collection-owner-solved', $content);
     }

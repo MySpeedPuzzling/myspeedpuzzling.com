@@ -866,11 +866,15 @@ final class BlocklistCanaryTest extends WebTestCase
             $browser->restart();
             TestingLogin::asPlayer($browser, $viewer);
             $browser->request('GET', $url);
+            $page = (string) $browser->getResponse()->getContent();
 
-            return (string) $browser->getResponse()->getContent();
+            // ... and what the page fetches: the same yes or no
+            return $page . CollectionListAnswers::everything($browser, $url, [PuzzleFixture::PUZZLE_500_01]);
         };
 
-        self::assertStringContainsString('data-owner-solved="1"', $solvesShownTo(self::BLOCKER), 'No canary: the viewer does not get her solves before any block.');
+        $content = $solvesShownTo(self::BLOCKER);
+        self::assertStringContainsString('data-owner-solved="1"', $content, 'No canary: the viewer does not get her solves before any block.');
+        self::assertStringContainsString('"ownerSolved":"', $content, 'No canary: nor in the data of the list.');
 
         // She blocks the viewer: her public collection still opens for them, her solves do not
         $connection->executeStatement(
@@ -880,7 +884,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $content = $solvesShownTo(self::BLOCKER);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('data-collection-filter-target="item"', $content, 'No canary: her collection is not shown to the viewer she blocked.');
-        foreach (['data-owner-solved', 'collection-owner-solved', 'ownerSolvedChip'] as $needle) {
+        foreach (['data-owner-solved', 'collection-owner-solved', 'ownerSolvedChip', '"ownerSolved"'] as $needle) {
             self::assertStringNotContainsString($needle, $content, 'The owner blocked the viewer: ' . $needle);
         }
         self::assertStringContainsString('data-owner-solved="1"', $solvesShownTo(self::BYSTANDER));
@@ -892,6 +896,7 @@ final class BlocklistCanaryTest extends WebTestCase
         // (the test environment's error page quotes this test's source - the status is the proof)
         $solvesShownTo(self::BLOCKER);
         self::assertResponseStatusCodeSame(404);
+        self::assertSame('', CollectionListAnswers::everything($browser, $url, [PuzzleFixture::PUZZLE_500_01]));
     }
 
     /**
@@ -921,12 +926,14 @@ final class BlocklistCanaryTest extends WebTestCase
         $browser->request('GET', $url);
         self::assertResponseIsSuccessful();
         self::assertMatchesRegularExpression(sprintf($card, '1'), (string) $browser->getResponse()->getContent(), 'No canary: the bystander does not see the team solve.');
+        self::assertMatchesRegularExpression(sprintf($card, '1'), CollectionListAnswers::everything($browser, $url, [PuzzleFixture::PUZZLE_1000_03]));
 
         $browser->restart();
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $browser->request('GET', $url);
         self::assertResponseIsSuccessful();
         self::assertMatchesRegularExpression(sprintf($card, '0'), (string) $browser->getResponse()->getContent());
+        self::assertMatchesRegularExpression(sprintf($card, '0'), CollectionListAnswers::everything($browser, $url, [PuzzleFixture::PUZZLE_1000_03]));
     }
 
     /**

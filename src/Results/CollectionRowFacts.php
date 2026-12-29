@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Results;
+
+/**
+ * What the rows of a collection say beside their puzzles, to this viewer (Services\ResolveCollectionRows). The rows and the
+ * list's data (Services\CollectionListData) both read it here.
+ */
+readonly final class CollectionRowFacts
+{
+    /**
+     * @param list<PuzzleBoxView> $fullBoxes
+     * @param null|non-empty-array<string, true> $ownerSolved
+     * @param null|non-empty-array<string, PlayerPuzzleTimes> $practiceTimes
+     * @param array<string, ClubLoan> $clubLoans
+     * @param list<string> $clubLent
+     */
+    public function __construct(
+        public bool $isOwn,
+        // The organization's team, and a librarian of this very collection (O23): add, remove, lend, take back, edit the look
+        public bool $isTeam,
+        public bool $looksAfter,
+        // Anybody else signed in asks the club to lend (O14)
+        public bool $asksClub,
+        // Boxes with every puzzle here: one card each (docs/features/multi-box/README.md "As built: part 4")
+        public array $fullBoxes,
+        // The owner's lists: the badges on every card, and the owner's own menu. None on an organization's collection (O13)
+        public UserPuzzleStatuses $ownerStatuses,
+        // A signed-in visitor's own lists: the wishlist heart that stands in for the owner's menu
+        public null|UserPuzzleStatuses $viewerStatuses,
+        // The owner's solves for somebody who may know them (CollectionOwnerSolves), null for everybody else and when there are none
+        public null|array $ownerSolved,
+        // A Practice list, for its owner - null also when nothing of it was ever tried
+        public null|array $practiceTimes,
+        // Offers, who could lend and the own asks, for the owner of a Wishlist collection alone
+        public null|WishlistAvailability $wishlistAvailability,
+        // Who has what since when, and the note: for whoever records the return, never for a member or a guest (O24)
+        public array $clubLoans,
+        // What the club has lent out now: shown as lent out, not askable (O14)
+        public array $clubLent,
+    ) {
+    }
+
+    /**
+     * "Solved" is the viewer's own: the owner's on their page, a visitor's on somebody else's, null for a guest
+     */
+    public function solvedStatuses(): null|UserPuzzleStatuses
+    {
+        return $this->isOwn ? $this->ownerStatuses : $this->viewerStatuses;
+    }
+
+    /**
+     * The puzzles that are lent out, null = this viewer is not told
+     *
+     * @return null|array<string, true>
+     */
+    public function lent(): null|array
+    {
+        return match (true) {
+            $this->looksAfter => array_fill_keys(array_keys($this->clubLoans), true),
+            $this->isOwn => array_fill_keys($this->ownerStatuses->lent, true),
+            $this->asksClub => array_fill_keys($this->clubLent, true),
+            default => null,
+        };
+    }
+
+    /**
+     * How many of a box are lent out - said to whoever lends them, never to somebody who asks
+     */
+    public function lentInBox(PuzzleBoxView $box): null|int
+    {
+        return $this->isOwn || $this->looksAfter
+            ? count(array_intersect_key(array_fill_keys($box->puzzleIds(), true), $this->lent() ?? []))
+            : null;
+    }
+}

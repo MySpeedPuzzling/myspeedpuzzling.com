@@ -80,6 +80,10 @@ final class CopyPhotosPrivacyCanaryTest extends WebTestCase
 
             self::assertResponseIsSuccessful($page);
             $this->assertCarriesNoPhoto((string) $browser->getInternalResponse()->getContent(), $secrets, $page);
+
+            if (CollectionListAnswers::areFetchedBy($page)) {
+                $this->assertCarriesNoPhoto(CollectionListAnswers::everything($browser, $page, [PuzzleFixture::PUZZLE_500_01]), $secrets, 'what it fetches: ' . $page);
+            }
         }
 
         // The section of the owner's copy is not there for anybody else
@@ -146,6 +150,10 @@ final class CopyPhotosPrivacyCanaryTest extends WebTestCase
 
             self::assertResponseIsSuccessful($page);
             $this->assertCarriesNoPhoto((string) $browser->getInternalResponse()->getContent(), $secrets, $page);
+
+            if (CollectionListAnswers::areFetchedBy($page)) {
+                $this->assertCarriesNoPhoto(CollectionListAnswers::everything($browser, $page, [PuzzleFixture::PUZZLE_500_01]), $secrets, 'what it fetches: ' . $page);
+            }
         }
 
         // What the canary looks for is really there where the owner may see it - otherwise it would prove nothing

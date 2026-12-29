@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\CollectionItemOverview;
+use SpeedPuzzling\Web\Results\CollectionListEntry;
 use SpeedPuzzling\Web\Services\SecretPuzzlesOnLists;
 use SpeedPuzzling\Web\Value\OpenCollectionItem;
 use SpeedPuzzling\Web\Value\OwnedCollectionItem;
@@ -27,10 +28,15 @@ readonly final class GetCollectionItems
      * What is on the list now (OpenCollectionItem) - the page for everybody, the API, the labels. The finished ones are
      * the owner's alone: GetDoneCollectionItems.
      *
+     * @param null|list<string> $puzzleIds Only these of its puzzles - one that is not on the list is left out
      * @return array<CollectionItemOverview>
      */
-    public function byCollectionAndPlayer(null|string $collectionId, string $playerId): array
+    public function byCollectionAndPlayer(null|string $collectionId, string $playerId, null|array $puzzleIds = null): array
     {
+        if ($puzzleIds === []) {
+            return [];
+        }
+
         $collectionCondition = $collectionId === null
             ? 'ci.collection_id IS NULL'
             : 'ci.collection_id = :collectionId';
@@ -38,6 +44,12 @@ readonly final class GetCollectionItems
         $params = ['playerId' => $playerId, 'now' => $this->clock->now()->format('Y-m-d H:i:s')];
         if ($collectionId !== null) {
             $params['collectionId'] = $collectionId;
+        }
+
+        $these = '';
+        if ($puzzleIds !== null) {
+            $these = ' AND ci.puzzle_id = ANY(:puzzleIds::uuid[])';
+            $params['puzzleIds'] = '{' . implode(',', $puzzleIds) . '}';
         }
 
         $open = OpenCollectionItem::condition('ci');
@@ -66,7 +78,7 @@ SELECT
 FROM collection_item ci
 JOIN puzzle p ON ci.puzzle_id = p.id
 LEFT JOIN manufacturer m ON p.manufacturer_id = m.id
-WHERE ci.player_id = :playerId AND {$collectionCondition} AND {$open}{$shown}
+WHERE ci.player_id = :playerId AND {$collectionCondition} AND {$open}{$shown}{$these}
 ORDER BY {$addedAt} DESC, ci.id DESC
 SQL;
 
@@ -112,6 +124,78 @@ SQL;
                 addedBySomeoneElse: $row['added_by_someone_else'],
             );
         }, $data);
+    }
+
+    /**
+     * The same list as byCollectionAndPlayer(), in the same order, with what a search, a filter and an order need of each puzzle
+     * and nothing else (Services\CollectionListData) - never the comment, which is said on the row alone.
+     *
+     * @return list<CollectionListEntry>
+     */
+    public function entriesOf(null|string $collectionId, string $playerId): array
+    {
+        $codes = PuzzleSecrecy::sqlCodes('p', 'search_codes');
+        $ean = PuzzleSecrecy::sqlCodes('p', 'ean');
+
+        /** @var list<array{puzzle_id: string, puzzle_name: string, search_names: null|string, search_codes: null|string, ean: null|string, pieces_count: int, manufacturer_name: null|string}> $rows */
+        $rows = $this->list($collectionId, $playerId, <<<SQL
+p.id AS puzzle_id, p.name AS puzzle_name, p.search_names, {$codes}, {$ean}, p.pieces_count, m.name AS manufacturer_name
+SQL, 'JOIN puzzle p ON ci.puzzle_id = p.id LEFT JOIN manufacturer m ON p.manufacturer_id = m.id', ['now' => $this->clock->now()->format('Y-m-d H:i:s')]);
+
+        return array_map(static fn (array $row): CollectionListEntry => new CollectionListEntry(
+            puzzleId: $row['puzzle_id'],
+            name: $row['puzzle_name'],
+            searchNames: $row['search_names'] ?? '',
+            searchCodes: $row['search_codes'] ?? '',
+            piecesCount: $row['pieces_count'],
+            brandName: $row['manufacturer_name'],
+            ean: $row['ean'],
+        ), $rows);
+    }
+
+    /**
+     * The puzzles of byCollectionAndPlayer(), in the same order
+     *
+     * @return list<string>
+     */
+    public function puzzleIdsOf(null|string $collectionId, string $playerId): array
+    {
+        return array_map(
+            static fn (array $row): string => is_string($row['puzzle_id']) ? $row['puzzle_id'] : '',
+            $this->list($collectionId, $playerId, 'ci.puzzle_id'),
+        );
+    }
+
+    /**
+     * @param array<string, string> $params
+     * @return list<array<string, mixed>>
+     */
+    private function list(null|string $collectionId, string $playerId, string $columns, string $joins = '', array $params = []): array
+    {
+        $params['playerId'] = $playerId;
+        $collectionCondition = 'ci.collection_id IS NULL';
+
+        if ($collectionId !== null) {
+            $collectionCondition = 'ci.collection_id = :collectionId';
+            $params['collectionId'] = $collectionId;
+        }
+
+        $open = OpenCollectionItem::condition('ci');
+        $addedAt = self::sqlAddedAt('ci');
+        $shown = $this->secretPuzzlesOnLists->sqlInCollections('ci', $playerId);
+
+        return $this->database
+            ->executeQuery(
+                <<<SQL
+SELECT {$columns}
+FROM collection_item ci
+{$joins}
+WHERE ci.player_id = :playerId AND {$collectionCondition} AND {$open}{$shown}
+ORDER BY {$addedAt} DESC, ci.id DESC
+SQL,
+                $params,
+            )
+            ->fetchAllAssociative();
     }
 
     /**

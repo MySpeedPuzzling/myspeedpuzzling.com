@@ -10,19 +10,10 @@
     <twig:PlayerHeader player="{{ player }}" tab="library" />
 {% endif %}
 
-{# The holder's own page: never an organization's collection - there the holder is one of the team (O3) #}
-{% set own_collection_page = logged_user.profile is not null and logged_user.profile.playerId == collection.playerId and organization is null %}
-{% set is_team = is_team|default(false) %}
-{# The team, or a librarian of this very collection (O23) #}
-{% set looks_after = looks_after|default(false) %}
-{% set can_select = own_collection_page and logged_user.profile.activeMembership %}
-{# "Add to event…" is free: an owner with an event to add to ticks puzzles without a membership, with that as the only action
-   (docs/features/collections/event-collections.md) #}
-{# The owner's Wishlist collection alone (ResolveWishlistAvailability) #}
-{% set wishlist_availability = wishlist_availability|default(null) %}
-{# Asking favorites to lend is free as well (docs/features/wishlist-availability.md): the owner of a Wishlist collection #}
-{% set can_ask = wishlist_availability is not null and wishlist_availability.owners is not empty %}
-{% set can_tick = can_select or offers_events|default(false) or can_ask %}
+{# own_collection_page: the holder's own page, never an organization's collection - there the holder is one of the team (O3).
+   looks_after: the team, or a librarian of this very collection (O23). can_tick: a member (every action), an owner with an event
+   to add to ("Add to event…" is free, docs/features/collections/event-collections.md), the owner of a Wishlist collection whom
+   favorites could lend to (free as well, docs/features/wishlist-availability.md) - all from Services\ResolveCollectionRows #}
 <div data-controller="collection-filter{{ can_tick ? ' collection-selection' }}"
      data-collection-filter-sort-key-value="collection-sort:{{ collection.collectionId ?? ('main:' ~ collection.playerId) }}"
      {% if can_tick %}
@@ -181,48 +172,8 @@
     {% if items is empty %}
         {{ include('collections/_empty_state.html.twig', {own_collection: own_collection_page, at_home: collection.countsAsOwned, all_done: own_collection_page and has_done_items|default(false) ? collection.type : null}) }}
     {% else %}
-        {% set box_of = {} %}
-        {% for box in full_boxes %}
-            {% for id in box.puzzleIds %}{% set box_of = box_of|merge({(id): box}) %}{% endfor %}
-        {% endfor %}
-        {% set boxes_shown = [] %}
         <div class="row puzzle-rows mb-3{{ items|length > constant('SpeedPuzzling\\Web\\Value\\ShowAll::ROWS_IN_THE_PAGE') ? ' rows-in-steps' }}">
-            {% for item in items %}
-                {% set box = box_of[item.puzzleId] ?? null %}
-                {% if box is not null and box.boxId not in boxes_shown %}
-                    {% set boxes_shown = boxes_shown|merge([box.boxId]) %}
-                    {# `lent`: on an organization's collection its loans, never the holder's own lists (organization-collections.md O13) #}
-                    {{ include('collections/_box_card.html.twig', {
-                        box: box,
-                        solved_statuses: own_collection_page ? puzzle_statuses : viewer_puzzle_statuses|default(null),
-                        lent: looks_after ? box.puzzleIds|filter(id => club_loans[id] is defined)|length : (own_collection_page ? box.puzzleIds|filter(id => id in puzzle_statuses.lent)|length : null),
-                        selectable: can_tick,
-                    }, with_context = false) }}
-                {% endif %}
-                {{ include('_puzzle_library_item.html.twig', {
-                    item: item,
-                    in_box: box is not null,
-                    page_context: 'collection',
-                    selectable: can_tick,
-                    collection: collection,
-                    puzzle_statuses: puzzle_statuses,
-                    logged_user: logged_user,
-                    isOwnProfile: own_collection_page,
-                    team_lends: looks_after ? organization : null,
-                    asks_club: asks_club|default(false) ? organization : null,
-                    viewer_puzzle_statuses: viewer_puzzle_statuses,
-                    borrowable: borrowable|default(null),
-                    owner_solved: owner_solved|default(null),
-                    practice_times: practice_times|default(null),
-                    owner_name: organization is null ? player_display_name(player.playerName, player.code) : null,
-                    who_added: who_added|default({}),
-                    adds_here: adds_here|default(false),
-                    removes_any: removes_any|default(false),
-                    source_collection_id: collection.collectionId ?? '__system_collection__',
-                    currentCollectionId: collection.collectionId ?? '__system_collection__',
-                    menus: menus,
-                }) }}
-            {% endfor %}
+            {{ include('collections/_rows.html.twig') }}
         </div>
         {{ include('_rows_in_steps.html.twig', {total: items|length}, with_context = false) }}
 

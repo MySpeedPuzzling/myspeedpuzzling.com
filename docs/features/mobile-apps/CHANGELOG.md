@@ -29,12 +29,15 @@ request moves its item from here to the version's lines below when it merges; a 
 - **1.4.1:** the page beside the open menu is easier to tell from it (both; Jan's pick, 2026-12-28): light dimmed 45 % instead of 30 %, dark
   dimmed 50 % with a fine light line along the rounded side, and the menu's own ground `#1c243a` instead of `#0b1020`, behind the clock too.
   The site gives that ground only to this version and newer ones
-- **1.4.1, to look into:** the Android app ran out of memory while a very large message went between the page and the app (Sentry ANDROID-10)
 - **Later:** a scanner that reads several codes in a row inside the apps
 
 ## 1.4.1 - planned for about 2027-01-01, both stores
 
-Opened on 2026-12-29, the day 1.4.0 came out. No change in the apps yet; what is meant to go in: "Planned versions" above.
+Opened on 2026-12-29, the day 1.4.0 came out. What else is meant to go in: "Planned versions" above.
+
+- The page a form leads to stays in the web view instead of going through the app as text, so saving into a very long
+  collection no longer fills the app's memory and ends it (Sentry ANDROID-10). The website does the same for every installed
+  version since 2026-12-29 *(Android)* - [native-chrome.md](native-chrome.md) "The answer stays in the page"
 
 ## 1.4.0 - public 2026-12-29 in both stores: App Store build 1842, Google Play build 2158
 

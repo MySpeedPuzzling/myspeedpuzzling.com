@@ -193,6 +193,8 @@ competition_registration:
     rounds:
         preheader: "Your rounds at %competitionName%."
         chosen: "<p>This is what you have at <strong>%competitionName%</strong> now:</p>"
+        added: "<p>You added to your registration for <strong>%competitionName%</strong>:</p>"
+        others_stay: "Your other rounds did not change. The button below shows all of them."
         promoted: "<p>Good news! The organiser of <strong>%competitionName%</strong> gave you a spot:</p>"
         paid: "<p>The organiser of <strong>%competitionName%</strong> confirmed your payment for:</p>"
     reserved:

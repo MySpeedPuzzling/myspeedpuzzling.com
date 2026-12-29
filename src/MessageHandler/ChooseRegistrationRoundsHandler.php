@@ -119,7 +119,7 @@ readonly final class ChooseRegistrationRoundsHandler
         }
 
         if ($plan->added !== []) {
-            $this->registrationMailer->sendRounds($participant, $plan->added, $this->roundRegistrations->owes($participant));
+            $this->registrationMailer->sendRounds($participant, $plan, $this->roundRegistrations->owes($participant));
         }
 
         if ($plan->placed() !== [] || $plan->cancelledRoundIds !== []) {

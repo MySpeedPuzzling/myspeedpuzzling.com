@@ -193,6 +193,8 @@ competition_registration:
     rounds:
         preheader: "%competitionName%のあなたのラウンドです。"
         chosen: "<p><strong>%competitionName%</strong>の登録内容です：</p>"
+        added: "<p><strong>%competitionName%</strong>の登録に次のラウンドを追加しました：</p>"
+        others_stay: "ほかのラウンドに変更はありません。すべてのラウンドは下のボタンから確認できます。"
         promoted: "<p>お知らせです。<strong>%competitionName%</strong>の主催者があなたに枠を割り当てました：</p>"
         paid: "<p><strong>%competitionName%</strong>の主催者が、次のラウンドの支払いを確認しました：</p>"
     reserved:

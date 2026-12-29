@@ -26,6 +26,8 @@ readonly final class RoundChoicePlan
         // Rounds ahead they have a place in afterwards, and rounds they wait for
         public int $placesCount = 0,
         public int $waitsCount = 0,
+        // Rounds they had before stay theirs beside the added ones - over or ahead, a place or a wait
+        public bool $keepsOthers = false,
     ) {
     }
 

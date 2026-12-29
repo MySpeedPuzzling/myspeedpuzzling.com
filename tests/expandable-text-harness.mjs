@@ -45,15 +45,39 @@ const application = Application.start();
 application.register('expandable-text', ExpandableText);
 await new Promise((resolve) => setTimeout(resolve, 20));
 
-const onConnect = order.length;
+const shown = () => toggles.map((toggle) => !toggle.hidden);
 const deliver = () => observers.forEach((observer) => observer.callback([...observer.targets].map((target) => ({ target })), observer));
-deliver();
 const first = order.splice(0);
-const shown = toggles.map((toggle) => !toggle.hidden);
+const atFirst = shown();
 deliver();
-const again = order.splice(0);
+const observed = order.splice(0);
+
+// Back: Turbo puts the page in at once and scrolls to its old place in the next steps, before any picture is drawn
+const page = document.body;
+const next = document.createElement('body');
+next.append(...[...page.children].map((element) => element.cloneNode(true)));
+const cloned = [...next.querySelectorAll('[data-expandable-text-target="toggle"]')];
+next.querySelectorAll('em').forEach((text, at) => {
+    Object.defineProperty(text, 'scrollHeight', { get: () => { order.push('read'); return texts[at].height; } });
+    Object.defineProperty(text, 'clientHeight', { get: () => 60 });
+});
+cloned.forEach((toggle) => {
+    toggle.hidden = false;
+    new MutationObserver(() => order.push('change')).observe(toggle, { attributes: true });
+});
+page.replaceWith(next);
+await null;
+const whenThePlaceIsSet = cloned.map((toggle) => !toggle.hidden);
+const readsOnBack = order.filter((step) => step === 'read').length;
+await new Promise((resolve) => setTimeout(resolve, 20));
+
+// The phone is turned: a text that fitted is cut now
+order.splice(0);
+texts[0].height = 90;
+deliver();
+const turned = cloned.map((toggle) => !toggle.hidden);
 document.querySelector('[data-controller]').remove();
 await new Promise((resolve) => setTimeout(resolve, 20));
 
-process.stdout.write(JSON.stringify({ observers: observers.length, onConnect, first, shown, again, left: observers.reduce((sum, observer) => sum + observer.targets.size, 0) }));
+process.stdout.write(JSON.stringify({ observers: observers.length, first, atFirst, observed, whenThePlaceIsSet, readsOnBack, turned, left: observers.reduce((sum, observer) => sum + observer.targets.size, 0) }));
 process.exit(0);

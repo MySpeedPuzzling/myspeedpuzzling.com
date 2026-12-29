@@ -14,7 +14,7 @@ use Symfony\Component\Process\Process;
  */
 final class ExpandableTextScriptTest extends TestCase
 {
-    public function testAllHeightsAreReadBeforeAnythingChanges(): void
+    public function testAllHeightsAreReadBeforeAnythingChangesAndBothBeforeThePagesPlaceIsSet(): void
     {
         $node = new ExecutableFinder()->find('node');
         self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
@@ -26,12 +26,17 @@ final class ExpandableTextScriptTest extends TestCase
         $process->mustRun();
         $facts = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
+        $cutOrOpen = [false, true, true, false];
         self::assertSame([
             'observers' => 1,
-            'onConnect' => 0,
+            // At once with the page, not with its first picture: Back sets the page's place in between, and a list with many
+            // "Show more" still to go stood on another row (2026-12-29)
             'first' => ['read', 'read', 'read', 'change', 'change'],
-            'shown' => [false, true, true, false],
-            'again' => ['read', 'read', 'read'],
+            'atFirst' => $cutOrOpen,
+            'observed' => ['read', 'read', 'read'],
+            'whenThePlaceIsSet' => $cutOrOpen,
+            'readsOnBack' => 3,
+            'turned' => [true, true, true, false],
             'left' => 3,
         ], $facts);
     }

@@ -79,6 +79,7 @@ export default class extends Controller {
             this.run = run;
             await this.join();
             await this.waitForPictures();
+            await this.cameraMoves();
             this.plan = measurementPlan(run.mode, this.settings);
             this.log = new MeasurementLog({ runId: run.id, plan: this.plan, startedAtMs: Date.now() });
             await this.describeDevice();
@@ -223,6 +224,17 @@ export default class extends Controller {
         }
     }
 
+    /** A camera that gives one picture and then stands still would spoil the whole run: better said now */
+    async cameraMoves() {
+        const pictures = () => this.videoTarget.getVideoPlaybackQuality?.().totalVideoFrames ?? null;
+        const before = pictures();
+        await new Promise((resolve) => { setTimeout(resolve, 2000); });
+
+        if (before !== null && pictures() - before < 10) {
+            throw new Error('The camera stands still. Close other programs that use it and start again.');
+        }
+    }
+
     /** One after another: the last word must not be overtaken by an earlier one */
     beat(says) {
         this.beating = (this.beating ?? Promise.resolve()).then(() => this.sayBeat(says));
@@ -363,6 +375,15 @@ export default class extends Controller {
             // The result is on its way already, nothing may come after it
             return;
         }
+
+        // The preview is where the proof pictures come from: when it stands still, they are worth nothing, whatever is sent
+        const shown = this.videoTarget.getVideoPlaybackQuality?.().totalVideoFrames ?? null;
+
+        if (shown !== null && this.shownBefore && shown - this.shownBefore.frames < (at - this.shownBefore.at) / 1000 && document.visibilityState === 'visible') {
+            this.log.event('the camera of the proof pictures stood still', at - this.shownBefore.at);
+        }
+
+        this.shownBefore = shown === null ? null : { frames: shown, at };
 
         this.log.sample(at, {
             groups,

@@ -79,7 +79,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why it was taken back:** a faint list looks as if the page had not finished loading. Drawn shapes may stand only for something that is
   still on its way, and an empty list never has drawn rows or frames, anywhere.
 - **Why this one:** ours: it looks least like loading (grey rows start at the left, this stands in the middle), it says what will be here, and
-  people know it from other apps. The button stays in view, because the icon steps aside while the keyboard is open.
+  people know it from other apps. The button stays in view above the keyboard: in the iPhone app the icon steps aside for it.
 - **Turned down:** on 29 December only the words and the button (bare for somebody new, and somebody else's list is one lonely
   sentence), and from the left with the icon beside the words (closer to the shape of a row). On 23 December a short white card
   (ours), and a big icon in the middle (the most room, the button could end up under the keyboard).

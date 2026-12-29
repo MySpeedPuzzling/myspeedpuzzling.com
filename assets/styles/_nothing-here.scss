@@ -104,9 +104,19 @@
     }
 }
 
-// While the keyboard is open the icon steps aside, so the button stays above it. The iPhone app says so by a class
-// (native_keyboard_fields_controller.js), and the icon glides; Android's page gets low by itself
-@mixin nothing-here-above-the-keyboard {
+@media (prefers-reduced-motion: no-preference) {
+    .platform-ios {
+        .nothing-here,
+        .nothing-here-icon {
+            transition: padding .2s ease-out, margin .2s ease-out, grid-template-rows .2s ease-out, opacity .2s ease-out;
+        }
+    }
+}
+
+// While the keyboard is open in the iPhone app (the class: native_keyboard_fields_controller.js) the icon steps aside, so the button
+// stays above it. Never by the page's height: the Android app makes the page lower than it stays for a moment while the
+// keyboard comes, and the icon would go and come back. There is room for it above Android's keyboard
+html.native-keyboard-up {
     .nothing-here {
         padding-top: .75rem;
     }
@@ -119,24 +129,5 @@
 
     .nothing-here-button {
         margin-top: .625rem;
-    }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-    .platform-ios {
-        .nothing-here,
-        .nothing-here-icon {
-            transition: padding .2s ease-out, margin .2s ease-out, grid-template-rows .2s ease-out, opacity .2s ease-out;
-        }
-    }
-}
-
-html.native-keyboard-up {
-    @include nothing-here-above-the-keyboard;
-}
-
-@media (max-height: 420px) {
-    .platform-android {
-        @include nothing-here-above-the-keyboard;
     }
 }

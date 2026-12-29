@@ -17,7 +17,8 @@ the page. No card, no frame.
   `puzzle`, `time`, `team`, `event`, `offer` or `photo`. It has a filling: `unsolved`, `unlisted` and `insights` are plain lines, their pages take
   `puzzle` and `time`.
 - The icon is 44px, the sentence 18px. In a window or as one of several parts of a page (`small`): 32px and 16px.
-- While the keyboard is open the icon steps aside: under a search field the iPhone app leaves about 100px above the keyboard.
+- While the keyboard is open in the iPhone app the icon steps aside: under a search field it leaves about 100px above the keyboard. On Android
+  it stays: the button is in view with it, and the page's height is no sign there, it changes twice while the keyboard comes.
 - The words invite ("Which puzzle would you love to have?"), they never say "empty".
 - Somebody else's list says one sentence, no button.
 

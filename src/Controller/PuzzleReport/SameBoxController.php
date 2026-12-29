@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Query\GetPuzzleBoxSuggestions;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\SearchPuzzle;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
+use SpeedPuzzling\Web\Results\WaitingPuzzleBox;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
@@ -99,13 +100,15 @@ final class SameBoxController extends AbstractController
             }
         }
 
-        $waiting = $this->waiting($puzzle, $known);
+        $card = $this->getPuzzleBoxSuggestions->waitingWith($puzzle->puzzleId, $this->retrieveLoggedUserProfile->getProfile()?->playerId);
+        $waiting = $this->waiting($puzzle, $card, $known);
 
         return $this->render('puzzle-report/same_box.html.twig', [
             'puzzle' => $puzzle,
             'puzzle_id' => $puzzle->puzzleId,
             'boxes' => $boxes,
             'waiting' => $waiting,
+            'said_by_reader' => $card !== null && $card->saidByReader,
             'candidates' => $this->candidates($puzzle, $picked, [...$known, ...array_map(static fn (PuzzleOverview $other): string => $other->puzzleId, $waiting)]),
             'picked' => $picked,
             'error' => $error,
@@ -120,8 +123,15 @@ final class SameBoxController extends AbstractController
     {
         $player = $this->retrieveLoggedUserProfile->getProfile() ?? throw $this->createAccessDeniedException();
         $isModerator = $this->isGranted(PuzzleModerationVoter::PUZZLE_MODERATION_ACCESS);
-        // Nothing to add to what waits: a moderator goes on to that card
-        $suggestionId = $isModerator && $picked === [] ? $this->getPuzzleBoxSuggestions->waitingWith($puzzleId)?->suggestionId : null;
+        $suggestionId = null;
+
+        // Nothing to add to what waits: a moderator goes on to that card, a player says that it is the same in their box
+        if ($picked === [] && $isModerator) {
+            $suggestionId = $this->getPuzzleBoxSuggestions->waitingWith($puzzleId, $player->playerId)?->suggestionId;
+        } elseif ($picked === []) {
+            $picked = SubmittedPuzzleBox::shownPuzzleIds($request);
+        }
+
         $suggestionId ??= $this->messageBus->dispatch(new SuggestPuzzleBox($player->playerId, [$puzzleId, ...$picked], asModerator: $isModerator))->last(HandledStamp::class)?->getResult();
 
         if ($isModerator) {
@@ -152,7 +162,7 @@ final class SameBoxController extends AbstractController
      * @param list<string> $known
      * @return list<PuzzleOverview>
      */
-    private function waiting(PuzzleOverview $puzzle, array $known): array
+    private function waiting(PuzzleOverview $puzzle, null|WaitingPuzzleBox $card, array $known): array
     {
         $now = $this->clock->now();
         $isHidden = static fn (PuzzleOverview $one): bool => $one->hideUntil > $now || $one->hideImageUntil > $now;
@@ -161,7 +171,7 @@ final class SameBoxController extends AbstractController
             return [];
         }
 
-        $others = array_values(array_diff($this->getPuzzleBoxSuggestions->waitingWith($puzzle->puzzleId)->puzzleIds ?? [], $known));
+        $others = array_values(array_diff($card->puzzleIds ?? [], $known));
         $waiting = array_filter($this->getPuzzleOverview->byIds($others), static fn (PuzzleOverview $other): bool => $isHidden($other) === false);
         uasort($waiting, self::sameBrandFirst($puzzle));
 

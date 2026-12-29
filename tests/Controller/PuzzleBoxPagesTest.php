@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\PuzzleBoxSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\PuzzleBoxSuggestionSource;
 use SpeedPuzzling\Web\Value\PuzzleBoxSuggestionStatus;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -334,6 +335,47 @@ final class PuzzleBoxPagesTest extends WebTestCase
         self::assertCount(0, $this->browser->request('GET', $url, server: self::FRAME)->filter('[data-testid="same-box-waiting"], .label-pill'));
     }
 
+    /**
+     * "It's the same in my box": a voice for the card as it stands, counted once per person
+     */
+    public function testAPlayerAgreesWithWhatWaits(): void
+    {
+        $url = '/en/puzzle/' . self::A . '/same-box';
+        $this->suggest(self::A, self::C);
+        $this->database->executeStatement('UPDATE puzzle_box_suggestion_voice SET source = :nightly, player_id = NULL', ['nightly' => PuzzleBoxSuggestionSource::PuzzleNames->value]);
+        $open = fn (): Crawler => $this->browser->request('GET', $url, server: self::FRAME);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_PRIVATE);
+
+        $tab = $open();
+        self::assertSame('Already suggested. A moderator will check it.', $tab->filter('[data-testid="same-box-waiting"] .notice-title')->text());
+        $button = $tab->filter('button[data-same-box-target="submit"]');
+        self::assertSame(["It's the same in my box", 'Send'], [$button->text(), $button->attr('data-picked')]);
+        $form = $button->form();
+        self::assertSame([self::C], $form->getPhpValues()['shown'] ?? null);
+
+        foreach ([1, 2] as $time) {
+            $this->browser->submit($form);
+            self::assertResponseRedirects('/en/puzzle/' . self::A);
+            [$card] = $this->cards()->pending();
+            self::assertSame(1, $card->players, 'time ' . $time);
+            self::assertEqualsCanonicalizing([self::A, self::C], $card->puzzleIds, 'B was not ticked');
+        }
+
+        // Said: no button until something missing is ticked
+        $tab = $open();
+        self::assertSame('Already suggested, also by you. A moderator will check it.', $tab->filter('[data-testid="same-box-waiting"] .notice-title')->text());
+        $button = $tab->filter('button[data-same-box-target="submit"]');
+        self::assertNotNull($button->attr('hidden'));
+        self::assertSame(['Send', ''], [$button->attr('data-picked'), $button->attr('data-nothing-picked')]);
+
+        // Nobody else said it, and whoever made the card reads it at once
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        self::assertStringNotContainsString('also by you', $open()->text());
+        $this->database->executeStatement('DELETE FROM puzzle_box_suggestion');
+        $this->suggest(self::A, self::B);
+        self::assertStringContainsString('also by you', $open()->text());
+    }
+
     public function testAModeratorComesToTheWaitingCardWithNothingToAdd(): void
     {
         $url = '/en/puzzle/' . self::A . '/same-box';
@@ -342,7 +384,10 @@ final class PuzzleBoxPagesTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
 
         $card = $this->suggest(self::A, self::B);
-        self::assertSame([], $this->ticks($this->browser->request('GET', $url, server: self::FRAME), false));
+        $tab = $this->browser->request('GET', $url, server: self::FRAME);
+        self::assertSame([], $this->ticks($tab, false));
+        self::assertStringContainsString('Tap it and continue.', $tab->filter('[data-testid="same-box-waiting"]')->text());
+        self::assertSame('Continue to the box', $tab->filter('button[data-same-box-target="submit"]:not([hidden]):not([data-picked])')->text());
         $this->browser->request('POST', $url, ['_token' => 'csrf-token'], server: self::ORIGIN);
         self::assertStringContainsString('/admin/puzzle-boxes/' . $card, (string) $this->browser->getResponse()->headers->get('Location'));
         self::assertSame(1, $this->database->fetchOne('SELECT count(*) FROM puzzle_box_suggestion_voice'), 'looking at the card says nothing about it');
@@ -374,6 +419,16 @@ final class PuzzleBoxPagesTest extends WebTestCase
                     self::assertStringNotContainsString(self::C, $html);
                     self::assertSame([self::B], $tab->filter('[data-puzzle-id]')->extract(['data-puzzle-id']));
                     self::assertCount($approved ? 1 : 0, $tab->filter('[data-testid="same-box-waiting"]'), $column);
+                    self::assertSame($approved ? [self::B] : [], $tab->filter('input[name="shown[]"]')->extract(['value']));
+
+                    // Unmentioned also in what the button says and does
+                    if ($approved === false) {
+                        self::assertStringNotContainsString('same in my box', $html);
+                        $this->browser->request('POST', $url, ['_token' => 'csrf-token'], server: self::FRAME);
+                        self::assertResponseStatusCodeSame(422);
+                        self::assertStringNotContainsString('uggested', (string) $this->browser->getResponse()->getContent());
+                        self::assertSame(1, $this->database->fetchOne('SELECT count(*) FROM puzzle_box_suggestion_voice'));
+                    }
                 }
             }
         }

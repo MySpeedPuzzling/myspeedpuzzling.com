@@ -87,13 +87,17 @@ SQL;
      * What the next suggestion about this puzzle would join (PuzzleBoxSuggestions), null = nothing waits. A card written
      * before another puzzle was merged into this one is about this one too.
      */
-    public function waitingWith(string $puzzleId): null|WaitingPuzzleBox
+    public function waitingWith(string $puzzleId, null|string $readerId): null|WaitingPuzzleBox
     {
         $puzzleId = strtolower($puzzleId);
         $noSecretPuzzle = self::sqlNoSecretPuzzle();
-        /** @var array<string, string> $rows */
-        $rows = $this->database->fetchAllKeyValue(<<<SQL
-SELECT suggestion.id, suggestion.puzzle_ids
+        /** @var list<array{id: string, puzzle_ids: string, said_by_reader: bool}> $rows */
+        $rows = $this->database->fetchAllAssociative(<<<SQL
+SELECT suggestion.id, suggestion.puzzle_ids, EXISTS (
+    SELECT 1
+    FROM puzzle_box_suggestion_voice voice
+    WHERE voice.suggestion_id = suggestion.id AND voice.player_id = :readerId::uuid AND voice.source IN ('player', 'duplicate_report')
+) AS said_by_reader
 FROM puzzle_box_suggestion suggestion
 WHERE suggestion.status = :pending
     AND suggestion.puzzle_ids @> ANY (ARRAY(
@@ -103,17 +107,18 @@ WHERE suggestion.status = :pending
     ))
     AND {$noSecretPuzzle}
 ORDER BY suggestion.suggested_at, suggestion.id
-SQL, ['pending' => PuzzleBoxSuggestionStatus::Pending->value, 'puzzleId' => $puzzleId, 'now' => $this->now()]);
+SQL, ['pending' => PuzzleBoxSuggestionStatus::Pending->value, 'puzzleId' => $puzzleId, 'readerId' => $readerId, 'now' => $this->now()]);
 
         if ($rows === []) {
             return null;
         }
 
-        $reported = array_merge(...array_map(self::puzzleIds(...), array_values($rows)));
+        $reported = array_merge(...array_map(static fn (array $row): array => self::puzzleIds($row['puzzle_ids']), $rows));
 
         return new WaitingPuzzleBox(
-            array_key_first($rows),
+            $rows[0]['id'],
             MergeRequestPuzzles::resolve($reported, $this->getCurrentPuzzleIds->of($reported))->currentIds(),
+            array_all($rows, static fn (array $row): bool => $row['said_by_reader']),
         );
     }
 

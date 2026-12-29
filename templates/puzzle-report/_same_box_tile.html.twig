@@ -1,7 +1,7 @@
 {#
     A puzzle to tick (the whole tile is the checkbox) - the "Same box" tab, its search, the moderators' box pages.
     Parameters: puzzle (PuzzleOverview), checked, labels (the moderators' number + "all as one" fields), label, whole,
-    may_be_whole, input_name, suggested (it waits for a moderator: a picture with a label, nothing to tick or to send).
+    may_be_whole, input_name, suggested (it waits for a moderator: a picture with a label, nothing to tick; it is sent as `shown[]`).
 #}
 {% set labels = labels|default(false) %}
 {% set suggested = suggested|default(false) %}
@@ -14,7 +14,7 @@
         </span>
         <span class="same-box-name">{{ puzzle.puzzleName }}</span>
         <span class="same-box-facts">{{ puzzle.manufacturerName }} · {{ puzzle.piecesCount }}</span>
-        {% if suggested %}{{ include('_label.html.twig', {kind: 'waiting', label: 'puzzle_box.same_box.suggested'|trans, class: 'mt-1'}, with_context = false) }}{% endif %}
+        {% if suggested %}<input type="hidden" name="shown[]" value="{{ puzzle.puzzleId }}">{{ include('_label.html.twig', {kind: 'waiting', label: 'puzzle_box.same_box.suggested'|trans, class: 'mt-1'}, with_context = false) }}{% endif %}
     </{{ suggested ? 'div' : 'label' }}>
     {% if labels %}
         <div class="same-box-fields">

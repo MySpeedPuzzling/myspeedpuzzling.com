@@ -15,6 +15,7 @@ readonly final class WaitingPuzzleBox
     public function __construct(
         public string $suggestionId,
         public array $puzzleIds,
+        public bool $saidByReader,
     ) {
     }
 }

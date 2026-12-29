@@ -17,7 +17,7 @@
     <input type="hidden" name="_token" value="{{ csrf_token('puzzle_same_box') }}">
     <h2 class="part-title mb-1">{{ (boxes is empty ? 'puzzle_box.same_box.question' : 'puzzle_box.same_box.missing')|trans }}</h2>
     {% if waiting is not empty %}
-        <div class="mt-2 mb-3">{{ include('_notice.html.twig', {kind: 'info', inside: true, title: 'puzzle_box.same_box.already_suggested'|trans, text: 'puzzle_box.same_box.anything_missing'|trans, testid: 'same-box-waiting'}, with_context = false) }}</div>
+        <div class="mt-2 mb-3">{{ include('_notice.html.twig', {kind: 'info', inside: true, title: (said_by_reader ? 'puzzle_box.same_box.already_suggested_by_you' : 'puzzle_box.same_box.already_suggested')|trans, text: (moderator ? 'puzzle_box.same_box.anything_missing_moderator' : 'puzzle_box.same_box.anything_missing')|trans, testid: 'same-box-waiting'}, with_context = false) }}</div>
     {% else %}
         <p class="small text-muted mb-3">{{ (candidates is empty ? 'puzzle_box.same_box.find' : 'puzzle_box.same_box.same_barcode')|trans }}</p>
     {% endif %}
@@ -35,8 +35,17 @@
 
     {{ include('puzzle-report/_same_box_search.html.twig') }}
 
+    {# While a card waits, a player with nothing ticked says "the same in my box", once - same-box#sayWhatIsSent changes it #}
+    {% set send = 'puzzle_box.same_box.submit'|trans %}
+    {% set waits_for_player = waiting is not empty and not moderator %}
+    {% set nothing_picked = said_by_reader ? '' : 'puzzle_box.same_box.same_in_mine'|trans %}
+    {% set sends_picked = not waits_for_player or candidates|filter(candidate => candidate.puzzleId in picked) is not empty %}
     {{ include('form/_end.html.twig', {
-        main: moderator ? 'Continue to the box' : 'puzzle_box.same_box.submit'|trans,
-        main_attributes: {'data-same-box-target': 'submit'},
+        main: moderator ? 'Continue to the box' : (sends_picked ? send : nothing_picked),
+        main_attributes: {'data-same-box-target': 'submit'}|merge(waits_for_player ? {
+            'data-picked': send,
+            'data-nothing-picked': nothing_picked,
+            hidden: not sends_picked and said_by_reader,
+        } : {}),
     }, with_context = false) }}
 </form>

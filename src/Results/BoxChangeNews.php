@@ -52,23 +52,23 @@ readonly final class BoxChangeNews
     }
 
     /**
-     * @return list<array{key: string, values: array<string, int|string>}> Of notifications.puzzle_box_change.part.*
+     * @return list<array{key: string, parameters: array<string, int|string>}> Of notifications.puzzle_box_change.part.*
      */
     public function wentInParts(): array
     {
         $parts = [];
 
         if ($this->wentIn?->name !== null) {
-            $parts[] = ['key' => 'name', 'values' => ['%name%' => $this->wentIn->name]];
+            $parts[] = ['key' => 'name', 'parameters' => ['%name%' => $this->wentIn->name]];
         }
 
         if ($this->wentIn?->otherNames !== null) {
-            $parts[] = ['key' => 'other_names', 'values' => []];
+            $parts[] = ['key' => 'other_names', 'parameters' => []];
         }
 
         foreach (['puzzles_count' => $this->wentIn?->puzzlesCount, 'added' => count($this->wentIn->added ?? []), 'removed' => count($this->wentIn->removed ?? [])] as $key => $count) {
             if ($count !== null && $count > 0) {
-                $parts[] = ['key' => $key, 'values' => ['%count%' => $count]];
+                $parts[] = ['key' => $key, 'parameters' => ['%count%' => $count]];
             }
         }
 

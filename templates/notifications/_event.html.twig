@@ -74,7 +74,7 @@
     {%- set text -%}
         {{ ('notifications.puzzle_box_change.' ~ outcome)|trans }}
         <span class="ntf-about">{% if n.boxChange.boxId is not null %}{{ m.go(path('puzzle_box', {boxId: n.boxChange.boxId}), n.boxChange.name) }}{% else %}{{ n.boxChange.name }}{% endif %}</span>
-        {%- if outcome == 'approved_with_changes' %} {{ 'notifications.puzzle_box_change.went_in'|trans({'%parts%': n.boxChange.wentInParts|map(part => ('notifications.puzzle_box_change.part.' ~ part.key)|trans(part.values))|join(', ')}) }}{% endif -%}
+        {%- if outcome == 'approved_with_changes' %} {{ 'notifications.puzzle_box_change.went_in'|trans({'%parts%': n.boxChange.wentInParts|map(part => ('notifications.puzzle_box_change.part.' ~ part.key)|trans(part.parameters))|join(', ')}) }}{% endif -%}
     {%- endset -%}
     {%- set quote = outcome == 'declined' ? n.boxChange.reason : null -%}
 {%- elseif n.isRatingNotification -%}

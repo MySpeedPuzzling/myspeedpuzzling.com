@@ -101,7 +101,10 @@ export default class extends Controller {
         const view = window.visualViewport;
         const end = view ? Math.min(bottom, view.offsetTop + view.height) : bottom;
 
-        if (found.getBoundingClientRect().bottom > end) {
+        const first = found.getBoundingClientRect();
+
+        // Half of it is enough to see that something was found (the Android app leaves more room): nothing moves then
+        if (end - first.top < (first.bottom - first.top) / 2) {
             box.scrollTop += Math.max(0, field.getBoundingClientRect().top - top - 8);
         }
     }

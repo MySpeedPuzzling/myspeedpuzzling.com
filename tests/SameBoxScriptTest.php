@@ -36,8 +36,9 @@ final class SameBoxScriptTest extends TestCase
         $moved = static fn (array $strip): mixed => ScriptHarnessProcess::run(self::HARNESS, ['strip' => $strip]);
 
         self::assertSame(103, $moved(['seen' => [101, 266], 'field' => [212, 256], 'result' => [272, 460]]), 'an iPhone: the field goes to the top');
-        self::assertSame(103, $moved(['seen' => [101, 700], 'field' => [212, 256], 'result' => [272, 460], 'view' => 400]), 'a keyboard over the window');
+        self::assertSame(103, $moved(['seen' => [101, 700], 'field' => [212, 256], 'result' => [272, 460], 'view' => 330]), 'a keyboard over the window');
         self::assertSame(0, $moved(['seen' => [101, 700], 'field' => [212, 256], 'result' => [272, 460]]), 'in sight: nothing moves');
+        self::assertSame(0, $moved(['seen' => [101, 382], 'field' => [199, 243], 'result' => [259, 391]]), 'an Android phone: most of it is in sight');
         self::assertSame(0, $moved(['seen' => [101, 266], 'field' => [105, 149], 'result' => [165, 353]]), 'at the top already');
     }
 

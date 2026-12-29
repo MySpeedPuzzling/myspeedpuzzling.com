@@ -23,7 +23,7 @@ final readonly class NotificationsSitting
     private const int WRITE_SECONDS = 300;
 
     /**
-     * @param array<string, int> $rows how many notifications each list of the page ("all", "you") was opened to
+     * @param array<string, int> $rows how many notifications each list of the page ("you", "times") was opened to
      */
     private function __construct(
         private string $playerId,
@@ -65,6 +65,11 @@ final readonly class NotificationsSitting
     public function rowsOf(string $list, int $arrived, int $atLeast): int
     {
         return isset($this->rows[$list]) ? min(KeptRows::UP_TO, max($atLeast, $this->rows[$list]) + $arrived) : $atLeast;
+    }
+
+    public function hasOpened(NotificationList $list): bool
+    {
+        return isset($this->rows[$list->value]);
     }
 
     /**

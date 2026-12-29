@@ -75,14 +75,16 @@ final readonly class PushComposer
 
     /**
      * $playerName and $playerCode are both null for a private player - "a puzzler"
+     *
+     * @param bool $withThem the reader is one of the pair/team: the row is in the bell, not in the list of followed times
      */
-    public function forFollowedTime(null|string $playerName, null|string $playerCode, string $puzzleName, null|string $locale): PushMessage
+    public function forFollowedTime(null|string $playerName, null|string $playerCode, string $puzzleName, null|string $locale, bool $withThem = false): PushMessage
     {
         return $this->localeSwitcher->runWithLocale(self::locale($locale), fn (): PushMessage => new PushMessage(
             category: PushCategory::Followed,
             title: $this->trans('native_app.push.title.followed'),
             body: self::shorten($this->trans('native_app.push.followed_time', ['%player%' => $this->nameOrCode($playerName, $playerCode), '%puzzle%' => $puzzleName])),
-            path: $this->path('notifications'),
+            path: $this->path($withThem ? 'notifications' : 'notifications_followed_times'),
             // One slot on the lock screen for all of them - a busy evening of followed players is one push, replaced
             threadId: 'followed-times',
         ));
@@ -94,9 +96,10 @@ final readonly class PushComposer
         $notifications = $this->path('notifications');
 
         [$body, $path] = match ($type) {
-            NotificationType::SubscribedPlayerAddedTime => [
+            NotificationType::SubscribedPlayerAddedTime,
+            NotificationType::TimeAddedWithYou => [
                 $this->trans('native_app.push.followed_time', ['%player%' => $actor, '%puzzle%' => $n->puzzleName ?? '']),
-                $notifications,
+                $this->path($type === NotificationType::TimeAddedWithYou ? 'notifications' : 'notifications_followed_times'),
             ],
             NotificationType::GroupSolvingTimeEdited => [
                 $actor . ' ' . $this->trans('notifications.group_time_edited') . ' ' . ($n->puzzleName ?? ''),

@@ -341,6 +341,10 @@
 .box-choice-option {
   min-height: 3.75rem;
   padding: .5rem 0;
+
+  .box-choice-text > b {
+    color: $ink;
+  }
 }
 
 // Big marks with a picture: the circle at the middle of the picture, the words as strong as any other answer
@@ -370,11 +374,19 @@
     background: none;
 
     > span {
+      display: grid;
+      place-items: center;
       width: 100%;
       height: 1.3125rem;
       background: $fill center / cover no-repeat;
+      font-size: .75rem;
     }
   }
+}
+
+// Like the empty card on the box's page
+.box-choice-no-picture {
+  color: $quiet;
 }
 
 .box-choice-text {

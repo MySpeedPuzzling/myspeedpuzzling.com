@@ -42,6 +42,7 @@ use Twig\Environment;
 use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
 use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
 use SpeedPuzzling\Web\Value\RegistrationEmailRound;
+use SpeedPuzzling\Web\Value\RegistrationQuestions;
 
 /**
  * Text a person typed must never reach a page or an e-mail as markup. The risky spot is a translation printed with
@@ -411,6 +412,22 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         self::assertStringContainsString('Puzzle ' . self::ESCAPED, $content, 'The reactions row does not name its puzzle - no canary.');
         self::assertStringNotContainsString('want this puzzle', $content, 'The reactions row mentions the wants.');
         self::assertStringNotContainsString('wants this puzzle', $content, 'The reactions row mentions the wants.');
+
+        // A time PLAYER_REGULAR (payload-named) added with the reader, and the bell's line with their face
+        foreach (['TimeAddedWithYou', 'SubscribedPlayerAddedTime'] as $type) {
+            $connection->executeStatement(
+                'INSERT INTO notification (id, type, notified_at, player_id, target_solving_time_id) VALUES (:id, :type, ' . TestClock::SQL_NOW . ', :player, :time)',
+                ['id' => Uuid::uuid7()->toString(), 'type' => $type, 'player' => PlayerFixture::PLAYER_WITH_FAVORITES, 'time' => PuzzleSolvingTimeFixture::TIME_01],
+            );
+        }
+        $connection->executeStatement(
+            'UPDATE puzzle SET name = :name WHERE id = (SELECT puzzle_id FROM puzzle_solving_time WHERE id = :time)',
+            ['name' => 'Puzzle ' . self::PAYLOAD, 'time' => PuzzleSolvingTimeFixture::TIME_01],
+        );
+        $crawler = $browser->request('GET', '/en/notifications');
+        self::assertCount(1, $crawler->filter('.ntf-row[data-type="TimeAddedWithYou"]'), 'No row of the added time - no canary.');
+        self::assertGreaterThan(0, $crawler->filter('.ntf-times-line .lb-avatar')->count(), 'No line with a face - no canary.');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the added time and the line for the times');
 
         // "Faster than you": PLAYER_REGULAR's (payload-named) finish beats PLAYER_WITH_STRIPE's earlier best
         /** @var string $puzzle */
@@ -1150,6 +1167,24 @@ final class HtmlEscapingCanaryTest extends WebTestCase
                     'eventUrl' => 'https://example.com/event',
                     'entryFeeText' => $payload('entryFeeText', '10 EUR'),
                     'paymentInstructions' => $payload('paymentInstructions', 'At the door'),
+                ]];
+            }
+        }
+
+        // The organiser's own words about the data (registration.md "Who gets my data?"), a link that is none included
+        foreach (['reserved', 'waitlisted', 'rounds'] as $kind) {
+            foreach (['text' => self::PAYLOAD, 'link' => 'https://example.com/' . self::PAYLOAD] as $what => $words) {
+                yield "registration, privacy $what - $kind" => ["emails/competition_registration_$kind.html.twig", [
+                    'competitionName' => 'Cup',
+                    'rounds' => [new RegistrationEmailRound('Evening', new \DateTimeImmutable('2027-01-15 18:00:00'), 'Europe/Prague', true, true, null)],
+                    'onlyWaiting' => false,
+                    'keepsOthers' => false,
+                    'withPayment' => false,
+                    'waitlistPosition' => null,
+                    'eventUrl' => 'https://example.com/event',
+                    'entryFeeText' => null,
+                    'paymentInstructions' => null,
+                    'privacyQuestions' => new RegistrationQuestions($words),
                 ]];
             }
         }

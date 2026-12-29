@@ -50,7 +50,7 @@ final class NativeSnapshotPolicyTest extends KernelTestCase
         // Messages list is B since 2026-12-06 (docs/TODO.md, proposal section 6): the tapped conversation reads at once and
         // the list is refreshed in place - the chat itself stays C
         self::assertTrue(NativeSnapshotPolicy::refreshes('conversations_list'));
-        foreach (['notifications', 'notifications_dropdown', 'conversation_detail', 'conversations_list_tab', 'puzzle_add', 'edit_time', 'stopwatch', 'round_stopwatch', 'compete_page', 'competitor_page', 'live_results', 'online_studio', 'online_live', 'public_standing_table', 'membership', 'native_tab'] as $route) {
+        foreach (['notifications', 'notifications_followed_times', 'notifications_dropdown', 'conversation_detail', 'conversations_list_tab', 'puzzle_add', 'edit_time', 'stopwatch', 'round_stopwatch', 'compete_page', 'competitor_page', 'live_results', 'online_studio', 'online_live', 'public_standing_table', 'membership', 'native_tab'] as $route) {
             self::assertFalse(NativeSnapshotPolicy::refreshes($route), $route);
         }
     }
@@ -129,7 +129,7 @@ final class NativeSnapshotPolicyTest extends KernelTestCase
         }
 
         // The pages Jan named (2026-12-05): notifications, the chat, the add form, the stopwatch, live pages
-        foreach (['notifications', 'notifications_dropdown', 'conversation_detail', 'puzzle_add', 'edit_time', 'stopwatch', 'round_stopwatch', 'compete_page', 'competitor_page', 'live_results', 'online_studio', 'online_live', 'public_standing_table', 'hub', 'recent_activity'] as $route) {
+        foreach (['notifications', 'notifications_followed_times', 'notifications_dropdown', 'conversation_detail', 'puzzle_add', 'edit_time', 'stopwatch', 'round_stopwatch', 'compete_page', 'competitor_page', 'live_results', 'online_studio', 'online_live', 'public_standing_table', 'hub', 'recent_activity'] as $route) {
             self::assertFalse(NativeSnapshotPolicy::isInstant($route), $route);
         }
     }

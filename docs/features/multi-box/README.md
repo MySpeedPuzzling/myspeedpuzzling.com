@@ -1,7 +1,7 @@
 # Multi-box: one box, several puzzles
 
 Status: approved by Jan 2026-12-22 (design page: https://claude.ai/artifact/7khYfHLN5ZaTEAWfDFrVi4, private).
-Built in five parts; "As built" below says which exist.
+Built in parts; "As built" below says which exist.
 
 A box in a shop can hold several puzzles: Ravensburger "Happy Days No6" is 4 x 500 pieces under one barcode, an advent
 calendar 24 small ones. **A box of a few is the usual case, the calendar the rare one** - design for the small box first.
@@ -38,10 +38,11 @@ Background and the merge that started it: `docs/features/wasgij-and-multipacks.m
 | `puzzle_box_item` | box, puzzle, position, `label`, `whole_as_one`; one row per box and puzzle |
 | `puzzle_box_separation` + `_item` | the answer "separate boxes" and the puzzles it is about |
 | `puzzle_box_suggestion` + `_voice` | a card for the moderators: the puzzles (JSON list, read through merges like a merge request), its answer, and who or what said so |
+| `puzzle_box_change_request` | "Suggest a change" of a box ("part 8"): the names, the number, puzzles that belong in or do not, what the names and the number were, the answer and what went in |
 
 The brand and brand code are not on the box - they are its puzzles', and a merged brand would leave a copy stale.
 Every change goes into `puzzle_moderation_decision` with the whole box in `details` (`box_confirmed`, `box_edited`,
-`box_split`, `box_deleted`, `boxes_separate`). Karma counts it like the same work on a puzzle, for whoever suggested the box
+`box_split`, `box_deleted`, `boxes_separate`, `box_change_declined`). Karma counts it like the same work on a puzzle, for whoever suggested the box
 first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
 
 ## As built: part 1, boxes exist (2026-12-22)
@@ -225,8 +226,8 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
 - **Like a puzzle's, with the puzzle's own parts:** `alternative_names` and `name_language` on `puzzle_box` (both nullable),
   `PuzzleNames`, the editor `puzzle/_names_editor.html.twig`, "Also known as" (`puzzle/_other_names.html.twig`). `BoxNamesForm`
   puts the editor's one form field (`names`) on the moderators' card and box editor.
-- **Who:** moderators, where a box is made or changed. A player suggests which puzzles share a box, never its name, so there is
-  nothing new to suggest.
+- **Who:** moderators, where a box is made or changed. A player suggests a name with
+  "Suggest a change" ("part 8").
 - **Where they show:** the name in the reader's language under the main one (box page, the box's card in a collection and in the
   search), all of them at the end of the box page, the page's title with the name in the page's language.
 - **The search:** `name_key` holds every name folded, one per line, and each without its punctuation
@@ -239,6 +240,70 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
 - **`alternativeNames: null` in a message = leave them, and the language, as they are** (a new puzzle that joins its box). The log
   keeps both with the rest of the box. A split leaves them with the old box: they are the names of the whole.
 - Tests: `PuzzleBoxHandlersTest`, `PuzzleBoxPagesTest`, `Component/PuzzleSearchBoxesTest`, `CollectionFilterScriptTest`.
+
+## As built: part 8, a player suggests a change of a box (2026-12-29)
+
+**Step 1 of 3: the write side, nothing to see yet.** Step 2 is the moderators' list, form and the bell, step 3 the player's window.
+
+- **What can be suggested**, any of it at once: the names (main name, its language, other names), the number of puzzles, a puzzle
+  that belongs in (with its label), one that does not. **Not the brand** - a box has none, it shows that of its puzzles, so it is
+  suggested at the puzzle - and not the picture, which comes with a suggestion for a puzzle inside.
+- **A table of its own.** A card of `puzzle_box_suggestion` asks one thing and is joined with every other card that shares a
+  puzzle; a `puzzle_change_request` belongs to exactly one puzzle. No foreign key to the box or its puzzles: the row outlives a
+  box that was undone, and a puzzle merged meanwhile is read as the one that stayed (`PuzzleBoxChangeRequests::proposalsOf()`).
+- **One rule for everything**, `PuzzleBoxProposal::leftFor(PuzzleBoxState)`: what of a suggestion is news to this box. It decides what
+  is filed, what drops out while it waits, when it is closed, and what went in. The other names are a diff against what the
+  player had in front of them, so a name added meanwhile stays.
+- **Sending** (`SubmitPuzzleBoxChangeRequest`): what waits already is not filed again, from whoever it is
+  (`PuzzleBoxChangeWaitsAlready` when that is all of it), also when a card "Is this one box?" holds the puzzle with one of this
+  box; the names count as one part. Different things wait side by side, five per person and box (`TooManyWaitingPuzzleBoxChanges`),
+  no limit for moderators. **Ask `PuzzleBoxChangeRequests::hasRoomFor()` before the window is offered**, so nobody fills it in for
+  nothing.
+- **Approving** (`ApprovePuzzleBoxChangeRequest`) is `EditPuzzleBox` with the suggestion's id in its log row. Decided as a whole, but
+  the moderator may change a part or leave it out first; with nothing of it in the box it is refused before anything is saved.
+  `went_in` keeps the values the box got and `withChanges`: whoever suggested it is told what went in, never that their words were
+  taken as they wrote them. Declining needs a reason and has its own log row.
+- **It closes by itself** in the transaction that leaves nothing to do: an edit, a split (it stays with the box that keeps the
+  address), a merge = `already_applied`; the box undone = `box_gone`; taken back = `withdrawn`. The daily
+  `myspeedpuzzling:close-outdated-puzzle-requests` checks them too, without a warning: after a reveal nobody else does.
+  A suggestion a merge closed stays closed when that merge is reverted.
+- **Secret puzzles:** one that is secret cannot be added (404, for its organisers 409), one inside the box that "does not belong" gets
+  the answer of any puzzle that is not in the box. While the box or the suggestion holds a secret one, nobody decides it and
+  nothing closes it. The number is never compared aloud then: "the box says 5 already" would tell there is one more.
+- Tests: `PuzzleBoxChangeRequestHandlersTest`, `Value/PuzzleBoxProposalTest`, `PuzzleBoxKarmaTest`.
+
+## As built: part 9, a whole box is lent, borrowed and returned (2026-12-29)
+
+- **The windows of lending and borrowing ask "Just this puzzle / The whole box"**, the collection's own question ("part 4"), only
+  for a puzzle whose box has another one that can go. "Just this puzzle" is picked, today's way does not change.
+- **A loan stays one row per puzzle.** The box goes through the batch messages (`LendPuzzlesToPlayer`, `BorrowPuzzlesFromPlayer`)
+  with the puzzles that can go; the box itself is remembered nowhere. Each puzzle is returned or passed on alone as before.
+- **What stays out is named with the reason**, in the window and in the message after it (`WholeBoxLending`, `BoxLoan`): lent out
+  already, borrowed, and when lending also "not in your collection". More than five names are counted. The choice says how many go:
+  "The whole box, 2 of 3 puzzles" (`puzzle_box.some`, with fixed spaces: the number never stands alone at the end of a line). A
+  puzzle without a picture shows the outline piece, as on the box's page - in every window with this question.
+- **The window's buttons stand in its foot**: with the question it is taller than a small phone. The controller asks for the boxes
+  once and hands them to the form's component (`askedBoxLoans`).
+- **Borrowing tells nothing of the owner.** The window knows the borrower's own things only. One puzzle that its owner has lent to
+  somebody goes on from there and nobody is told; a box takes nothing from anybody, so it leaves the puzzle out and names it with one
+  neutral reason, "cannot be borrowed right now" (`BoxLoan::UNAVAILABLE`), only after the owner was named. An owner without the puzzle, with a private profile or
+  who blocks the borrower: saved and answered like for one puzzle, without a name.
+- **Nothing is saved instead:** a box that was undone while the window was open, or whose puzzles are all away, answers 422 with a
+  sentence. The one puzzle is never lent in its place.
+- **The box's page** has "Lend the box" while one of its puzzles is at home (`can_lend`, from the statuses it reads anyway). The
+  window opened there (`context=box`) has nothing to choose. Without a membership the button opens the members' window.
+- **"Return all 3 from the box"** stands under "Return" while two or more puzzles of one box are lent by the same person to the same
+  person (`UserPuzzleStatuses::$loansTogether`, read in the statement of the statuses). A typed name is the same person however it is
+  written in capitals and spaces. Two people with parts of one box: each puzzle has the one line for who holds it, a single loan has
+  none. While somebody else has other puzzles of the box (or they belong to somebody else), the line and the message after it name the
+  person, "2 from the box returned by Zoe": "All 2 from the box returned to me" would read as if the whole box came back. With one
+  person there is no name (`LoansTogether::$person`; in a long list the placeholder `LOAN_WITH`). `ReturnLoansOfBox` carries how many the button named: another number now = nothing is returned and the
+  page says so. One transaction, all or none. It asks first only when one of the loans has a note (`docs/features/undo.md`).
+- A puzzle in two boxes comes back with the bigger group.
+- **After a whole box the page is drawn again** (`collections/_refresh_stream.html.twig`): any of its cards may have changed.
+- A secret puzzle is in no box shown, so it is neither named nor lent with it (`GetPuzzleBoxes`).
+- Not here: passing on a whole box, offering one for sale.
+- Tests: `Controller/LendWholeBoxTest`.
 
 ## Checked after the release (2026-12-23)
 

@@ -23,6 +23,7 @@ final class StateChangingGetRoutesTest extends KernelTestCase
      */
     private const array REVIEWED_GET_SIDE_EFFECTS = [
         'notifications' => 'marks the notifications read on view - idempotent, never on a prefetch (PrefetchRequest)',
+        'notifications_followed_times' => 'marks the followed puzzlers\' times read on view - idempotent, never on a prefetch (PrefetchRequest)',
         'notifications_dropdown' => 'marks the notifications read when the bell opens (a frame) - idempotent, never on a prefetch (PrefetchRequest)',
         'conversation_detail' => 'marks the messages read on view - idempotent, never on a prefetch (PrefetchRequest)',
         'hub' => 'retires the finished getting-started card on its last render - idempotent',

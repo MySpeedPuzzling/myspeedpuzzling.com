@@ -163,6 +163,7 @@ competition_registration:
     entry_fee: "Startovné (určuje organizátor):"
     payment_instructions: "Jak zaplatit - pokyny od organizátora:"
     no_payment_processing: "MySpeedPuzzling nezpracovává platby. Platíš přímo organizátorovi tak, jak popisuje - s čímkoli kolem poplatku se prosím obrať na něj."
+    privacy_text: "Od organizátorů této události o tvých údajích:"
     event_page_button: "Otevřít stránku události"
     your_registration_button: "Zobrazit nebo změnit registraci"
     rounds:

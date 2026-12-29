@@ -404,6 +404,7 @@
                         {%- if menu.loanId is not null %} data-loan="{{ menu.loanId }}"{% endif %}
                         {%- if menu.personId is not null %} data-person="{{ menu.personId }}"{% endif %}
                         {%- if menu.reservedFor is not null %} data-reserved-for="{{ menu.reservedFor }}"{% endif %}
+                        {%- if menu.loanWith is not null %} data-loan-with="{{ menu.loanWith }}"{% endif %}
                         {%- if menu.shortName is not null %} data-short-name="{{ menu.shortName }}"{% endif %}
                         {%- if item.image is null %} data-no-picture{% endif %}>
                         {%- if '|' in menu.lines %}<div class="puzzle-dropdown-actions-{{ item.puzzleId }}" style="display: contents;"></div>{% endif -%}

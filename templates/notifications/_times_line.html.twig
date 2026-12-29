@@ -1,0 +1,31 @@
+{#
+    The times of the puzzlers the reader follows as one line among the news about them (docs/features/notifications.md "The
+    line"), the way to their own list. Not a .ntf-row: it is no notification, the place of the page is never kept at it.
+    Closing the dropdown is having seen it (`forgetMarks()`): what is `data-only-new` goes, the words turn into those of a
+    line without anything new.
+      - times (FollowedTimesLine), url
+#}
+{%- set is_new = times.new > 0 -%}
+{%- set plain = 'notifications.times.line'|trans -%}
+<section class="ntf-section ntf-times" data-testid="notifications-times-line">
+    {%- if is_new %}<h2 class="ntf-heading is-new" data-only-new>{{ 'notifications.times.title'|trans }}</h2>{% endif -%}
+    <a class="ntf-times-line{{ times.isUnseen ? ' is-new' }}" href="{{ url }}" rel="nofollow" data-turbo-prefetch="false"{% if is_new %} data-new{% endif %}>
+        <span class="ntf-times-who" aria-hidden="true">
+            {%- for person in times.people -%}
+                {{ include('_player_avatar.html.twig', {player_id: person.playerId, name: person.name, avatar: person.avatar, country_code: null, size: 'ntf'}, with_context = false) }}
+            {%- else -%}
+                <span class="ntf-icon">{{ own_icon('time', 'line', 'bi') }}</span>
+            {%- endfor -%}
+        </span>
+        <span class="ntf-times-words">
+            {%- if times.isUnseen %}<span class="visually-hidden" data-new-word>{{ 'new_badge'|trans }}: </span>{% endif -%}
+            {%- if is_new -%}
+                <b data-new-heading="{{ plain }}">{{ 'notifications.times.new'|trans({'%count%': times.new, '%number%': times.isCapped ? (times.new - 1) ~ '+' : times.new}) }}</b>
+                <small data-only-new>{{ 'notifications.times.from'|trans }}</small>
+            {%- else -%}
+                <b>{{ plain }}</b>
+            {%- endif -%}
+        </span>
+        <i class="bi bi-chevron-right ntf-times-go" aria-hidden="true"></i>
+    </a>
+</section>

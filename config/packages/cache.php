@@ -129,6 +129,10 @@ return App::config([
                 'online_watch_spectators' => [
                     'adapters' => ['cache.adapter.redis'],
                 ],
+                // The call's measuring page (CallMeasurementRuns): its one open run and who is there, hours at most
+                'call_measurement_cache' => [
+                    'adapters' => ['cache.adapter.redis'],
+                ],
                 // A RealtimeKit call that failed a moment ago (RealtimeKitPause): not asked again for a few seconds
                 'live_video_pause' => [
                     'adapters' => ['cache.adapter.redis'],

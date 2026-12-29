@@ -1414,6 +1414,7 @@ competition_referees:
   "title": "{1}%count% puzzle dans cette boîte|[0,Inf[%count% puzzles dans cette boîte"
   "position": "%number% sur %count%"
   "count": "{1}%count% puzzle|[0,Inf[%count% puzzles"
+  "some": "%going% puzzles sur %count%"
   "whole_as_one": "Tous en une seule image"
   "solved": "Terminé"
   "choice":
@@ -1421,6 +1422,8 @@ competition_referees:
     "want": "Que souhaitez-vous ?"
     "just_this": "Seulement ce puzzle"
     "whole": "La boîte entière"
+    "lend": "Que prêtez-vous ?"
+    "borrow": "Qu'avez-vous emprunté ?"
   "in_collection":
     "one_by_one": "Afficher un par un"
     "as_one": "Afficher comme une boîte"
@@ -1438,6 +1441,7 @@ competition_referees:
     "pieces_each": "%count% pièces chacun"
     "progress": "%solved% sur %count% terminés"
     "add": "Ajouter la boîte à la collection"
+    "lend": "Prêter la boîte"
     "missing": "Nous connaissons %known% des %total% puzzles de cette boîte."
     "add_missing": "Ajouter un puzzle manquant"
     "picture": "Photo de la boîte %name%"
@@ -2024,6 +2028,7 @@ competition_referees:
 "notifications":
   "settings": "Réglages des notifications"
   "title": "Notifications"
+  "time_added_with_you": "%name% a ajouté votre résultat commun pour %puzzle%"
   "group_time_edited": "a modifié votre résultat commun pour"
   "group_time_edited_now": "le temps est désormais"
   "no_notifications": "Vos notifications seront ici. Suivez des puzzleurs et leurs nouveaux temps seront ici."
@@ -2037,11 +2042,14 @@ competition_referees:
     "today": "Aujourd'hui"
     "this_week": "Cette semaine"
     "earlier": "Plus tôt"
-  "filter":
-    "label": "Quelles notifications afficher"
-    "all": "Toutes"
-    "about_you": "À propos de vous"
-    "nothing_about_you": "Rien à propos de vous pour l'instant. Vous trouverez ici les applaudissements, les commentaires et les nouvelles de vos puzzles."
+  "nothing_about_you": "Rien à propos de vous pour l'instant. Vous trouverez ici les applaudissements, les commentaires et les nouvelles de vos puzzles."
+  "times":
+    "page": "Temps"
+    "title": "Nouveaux temps"
+    "line": "Temps des personnes que vous suivez"
+    "new": "%number% nouveau temps|%number% nouveaux temps"
+    "from": "Des personnes que vous suivez"
+    "empty": "Pas encore de temps des personnes que vous suivez."
   "fold":
     "puzzles": "%count% puzzle|%count% puzzles"
     "show": "%player% : afficher le puzzle|%player% : afficher les %count% puzzles"
@@ -3516,6 +3524,7 @@ competition_referees:
     <ul>
         <li><strong>Participants :</strong> vous pouvez rejoindre un événement vous-même, ou les organisateurs vous ajoutent – même si vous n'avez pas de compte chez nous, par exemple à partir de leur liste d'inscriptions. Ils saisissent votre nom et votre pays, les manches, duos ou équipes dont vous faites partie, votre table et l'état de votre inscription (inscrit, sur liste d'attente, payé selon la confirmation de l'organisateur, enregistré sur place). Nous ne traitons jamais de frais d'inscription.</li>
         <li><strong>Inscription sans compte :</strong> si les organisateurs le permettent, vous pouvez vous inscrire avec votre nom et votre adresse e-mail ; le pays est facultatif. Nous vous envoyons un lien, et l'inscription est faite une fois que vous l'avez ouvert et confirmé. Une demande que personne ne confirme dans les 24 heures est supprimée. Nous utilisons l'adresse uniquement pour les e-mails sur cette inscription (y compris l'invitation des organisateurs à la relier à un compte), pour vous reconnaître comme la même personne lorsque l'événement compte pour une ligue ou un classement (l'adresse n'y est jamais affichée) et, si vous avez un compte avec la même adresse vérifiée, pour vous y proposer de relier les deux. Les organisateurs de l'événement voient l'adresse, et nous pouvons la voir en tant qu'exploitant du site ; personne d'autre. Dès que vous avez une place, votre nom et votre pays figurent dans la liste publique des participants de l'événement ; tant que vous en attendez une, non. Toute personne qui a le lien peut voir, modifier et annuler l'inscription, ou la relier à un compte. Le lien ne la modifie plus dès que les organisateurs la reprennent, qu'elle a un résultat ou qu'un compte la gère. Si vous annulez, nous retirons aussitôt votre adresse de l'inscription ; les organisateurs voient encore votre nom, votre pays et la date d'un éventuel paiement. Sinon, nous retirons l'adresse 60 jours après le dernier jour de l'événement. Si l'événement n'a plus de date, nous la retirons 12 mois après votre confirmation, ou 60 jours après sa dernière manche si c'est plus tard. Dans tous les cas, nous conservons pendant 90 jours les copies des e-mails que nous vous avons envoyés, avec votre adresse (section 23). Si vous signalez l'e-mail avec le lien comme spam, nous gardons l'adresse sur une liste pour ne plus lui envoyer de tels e-mails.</li>
+        <li><strong>Ce que les organisateurs peuvent aussi demander :</strong> les organisateurs peuvent ajouter leur propre texte sur ce qu'ils font de vos données et vous demander de cocher que vous l'avez lu, lors d'une inscription avec ou sans compte ; nous enregistrons quand vous l'avez coché.</li>
         <li><strong>Public :</strong> une fois l'événement publié, ses participants (nom, pays et manches) et les résultats officiels de ses manches sont affichés sur les pages de l'événement, et les organisateurs peuvent aussi les montrer sur des écrans sur place et dans les incrustations de leur propre diffusion. Les pages d'analyse publiques de l'événement, conçues pour les commentateurs, peuvent aussi montrer les statistiques, le classement et les temps prévus d'un participant – jamais pour un profil privé, et sans temps prévus si vous les avez désactivés dans vos paramètres.</li>
         <li><strong>Ligues :</strong> un organisateur peut réunir des événements en une ligue. Une fois publiée, sa page montre à tous les équipes, leurs membres et le classement, et le même tableau peut être affiché sur d'autres sites.</li>
         <li><strong>Seuls les organisateurs voient :</strong> leur note privée sur un participant et l'adresse e-mail qu'ils saisissent pour un participant. Nous utilisons cette adresse uniquement pour inviter la personne à relier l'inscription à un compte MySpeedPuzzling – au plus une fois par jour, avec un lien pour refuser les invitations suivantes pour cet événement – et pour reconnaître la même personne lorsque l'événement compte pour une ligue ou un classement (l'adresse n'y est jamais affichée). Nous la supprimons automatiquement 60 jours après le dernier jour de l'événement (les copies des invitations envoyées sont conservées 90 jours, section 23). Lorsque vous demandez à être relié à une inscription, les organisateurs voient votre nom public et votre code de joueur, même si votre profil est privé.</li>
@@ -4318,6 +4327,22 @@ competition_referees:
       "passed_to_you": "%from% vous l'a transmis"
       "returned": "Rendu par %from%"
       "returned_by_you": "Vous l'avez rendu à %to%"
+  "box":
+    "all_returned": "{2}Les deux de la boîte revenus chez moi|[0,Inf[Les %count% de la boîte revenus chez moi"
+    "return_all": "{2}Retourner les deux de la boîte|[0,Inf[Retourner les %count% de la boîte"
+    "returned_by": "%count% de la boîte rendus par %name%"
+    "return_to": "Retourner à %name% %count% puzzles de la boîte"
+    "done_by": "1 puzzle rendu par %name%.|%count% puzzles rendus par %name%."
+    "done_to": "1 puzzle rendu à %name%.|%count% puzzles rendus à %name%."
+    "borrowed": "{1}1 puzzle marqué comme emprunté.|[0,Inf[%count% puzzles marqués comme empruntés."
+    "without_lent": "Non inclus, déjà prêté : %puzzles%."
+    "without_borrowed": "Non inclus, déjà emprunté : %puzzles%."
+    "without_not_owned": "Non inclus, pas dans votre collection : %puzzles%."
+    "without_unavailable": "Non inclus, impossible à emprunter pour le moment : %puzzles%."
+    "nothing": "Aucun puzzle de cette boîte ne peut être prêté pour le moment."
+    "changed": "Rien n'a été enregistré. Les puzzles de cette boîte sont déjà prêtés, ou la boîte a changé. Veuillez vérifier."
+    "not_borrowed": "Rien n'a été enregistré. Les puzzles de cette boîte ne peuvent pas être empruntés pour le moment, ou la boîte a changé. Veuillez vérifier."
+    "not_returned": "Rien n'a été retourné. L'un de ces puzzles a déjà été rendu ou transmis."
 "status":
   "borrowed": "Emprunté"
   "collection": "Dans la collection"
@@ -6056,8 +6081,6 @@ guest_registration:
         what_next: "Vous n'avez pas encore de place : elle compte dès que vous confirmez par le lien de notre e-mail. Le lien fonctionne pendant %hours% heures."
         submit: "M'envoyer le lien"
         check_waits: "Une rapide vérification vous attend sous les manches."
-        privacy: "Comment nous traitons vos données :"
-        privacy_link: "politique de confidentialité"
         too_many: "Trop d'essais. Réessayez dans quelques minutes."
         expired: "Le formulaire a expiré - réessayez."
     sent:
@@ -6114,6 +6137,34 @@ guest_registration:
         not_yours: "Cette inscription ne peut plus être modifiée par ce lien."
         ask_organiser: "L'organisateur gère maintenant cette inscription. Pour la modifier ou l'annuler, écrivez-lui."
         ends_registration: "Sans manche, votre inscription prend fin. Confirmez-le ci-dessous si c'est ce que vous voulez."
+
+# What a registration to an event says about the data, and the organiser's own text (registration.md "Who gets my data?")
+registration_privacy:
+    settings:
+        title: "Confidentialité"
+        help: "Le formulaire sans compte dit déjà qui reçoit les données, où elles sont publiques et quand nous les supprimons. N'ajoutez votre propre texte que si vous en faites davantage, par exemple si vous tenez votre propre liste."
+        text: "Votre propre texte de confidentialité ou un lien vers celui-ci"
+        text_help: "Affiché dans le formulaire d'inscription et dans l'e-mail envoyé après l'inscription."
+        tick: "Les gens cochent qu'ils l'ont lu"
+        tick_help: "Sans cette case cochée, personne ne peut s'inscrire. Laissez désactivé si votre texte n'est là que pour information."
+    who:
+        title: "Qui reçoit mes données ?"
+        organisers: "<strong>Les organisateurs</strong> reçoivent ce que vous écrivez ici, pour organiser cet événement."
+        organisers_account: "<strong>Les organisateurs</strong> voient votre nom, votre pays, votre profil et vos manches, pour organiser cet événement."
+        everybody: "<strong>Tout le monde</strong> peut voir votre nom, votre pays et vos manches sur la page de l'événement dès que vous avez une place, et plus tard vos résultats. Jamais votre adresse e-mail."
+        everybody_after_event: "<strong>Tout le monde</strong> peut voir votre nom, votre pays et vos manches sur la page de l'événement dès que vous avez une place, et plus tard vos résultats. Après l'événement, votre nom y est raccourci (par exemple « Anne M. »). Jamais votre adresse e-mail."
+        everybody_always: "<strong>Tout le monde</strong> peut voir votre nom raccourci (par exemple « Anne M. »), votre pays et vos manches sur la page de l'événement dès que vous avez une place, et plus tard vos résultats. Jamais votre adresse e-mail."
+        everybody_always_account: "<strong>Tout le monde</strong> peut voir votre nom raccourci (par exemple « Anne M. »), votre pays et vos manches sur la page de l'événement dès que vous avez une place, et plus tard vos résultats. Votre profil figure à côté, sauf s'il est privé. Jamais votre adresse e-mail."
+        site: "<strong>MySpeedPuzzling</strong> enregistre votre inscription et envoie les e-mails à son sujet. Nous en retirons votre adresse e-mail 60 jours après l'événement, ou aussitôt si vous annulez. Les copies des e-mails sont conservées 90 jours."
+        site_account: "<strong>MySpeedPuzzling</strong> enregistre votre inscription et envoie les e-mails à son sujet. Les copies des e-mails sont conservées 90 jours."
+        contact: "Pour faire modifier ou supprimer quelque chose, écrivez aux organisateurs ou à %email%."
+        policy: "En savoir plus dans notre politique de confidentialité"
+        own_text: "De la part des organisateurs de cet événement :"
+    tick: "J'ai lu ce que les organisateurs de cet événement font de mes données"
+    read_it: "À lire :"
+    read_it_above: "Lire le texte"
+    refusal:
+        privacy_not_ticked: "Cochez que vous l'avez lu."
 
 round_registration:
     category:
@@ -11615,12 +11666,13 @@ karma:
         change_request: "Votre modification suggérée a été acceptée"
         merge_request: "Votre signalement de doublon a abouti à une fusion"
         direct_edit: "Vous avez corrigé un puzzle"
-        box_suggestion: "Votre suggestion de puzzles dans une même boîte a été confirmée"
+        box_suggestion: "Votre suggestion sur une boîte de plusieurs puzzles a été acceptée"
         box_decision:
             box_confirmed: "Vous avez confirmé quels puzzles sont dans la même boîte"
             box_edited: "Vous avez modifié une boîte de plusieurs puzzles"
             box_split: "Vous avez séparé une boîte en deux"
             boxes_separate: "Vous avez confirmé que des puzzles sont dans des boîtes séparées"
+            box_change_declined: "Vous avez refusé une modification suggérée d'une boîte"
         duplicate_puzzle: "Fusionné avec un puzzle ajouté plus tôt"
         decision:
             change_request_approved: "Vous avez accepté une modification suggérée"
@@ -13507,6 +13559,7 @@ event_duplicate:
     comes_along: "Ce qui est copié"
     comes_details: "Les détails, le contenu de la page, l'équipe et les réglages des inscriptions et des noms."
     check_again: "Vérifiez le lien d'inscription, les frais et le texte de paiement : ils sont copiés tels quels."
+    check_privacy: "Relisez votre texte de confidentialité : il est copié tel quel."
     add_again: "À ajouter de nouveau"
     again_people: "Les participants, les puzzles avec la façon dont chacun est dévoilé, et les résultats."
     again_rest: "Les arbitres, les photos, le plan des tables et le lien vers des résultats sur un autre site."

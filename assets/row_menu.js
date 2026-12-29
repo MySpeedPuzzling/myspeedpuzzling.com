@@ -6,9 +6,9 @@
  *
  * What a person typed goes in as text or as the value of an attribute, never as HTML.
  */
-const PLACEHOLDER = /00000000-0000-7000-8000-0000000000a[1-5]|~puzzle-name~|~reserved-for~/g;
+const PLACEHOLDER = /00000000-0000-7000-8000-0000000000a[1-5]|~puzzle-name~|~reserved-for~|~loan-with~/g;
 const ADDRESSES = ['href', 'action'];
-const NOTES = ['lines', 'item', 'offer', 'loan', 'person', 'reserved-for', 'short-name', 'no-picture'];
+const NOTES = ['lines', 'item', 'offer', 'loan', 'person', 'reserved-for', 'loan-with', 'short-name', 'no-picture'];
 
 /**
  * @param {HTMLElement} menu The `<ul class="action-list" data-lines>` of a row, or a list that has its lines
@@ -27,7 +27,7 @@ export function fillRowMenu(menu) {
 
     const row = menu.closest('[data-puzzle-id]');
     const name = row.querySelector('.puzzle-row-name').textContent;
-    const { item, offer, loan, person, reservedFor, shortName = name } = menu.dataset;
+    const { item, offer, loan, person, reservedFor, loanWith, shortName = name } = menu.dataset;
     const values = {
         '00000000-0000-7000-8000-0000000000a1': row.dataset.puzzleId,
         '00000000-0000-7000-8000-0000000000a2': item,
@@ -36,6 +36,7 @@ export function fillRowMenu(menu) {
         '00000000-0000-7000-8000-0000000000a5': person,
         '~puzzle-name~': name,
         '~reserved-for~': reservedFor,
+        '~loan-with~': loanWith,
     };
     const linesOf = (numbers) => {
         const lines = document.createDocumentFragment();

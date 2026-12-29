@@ -1,0 +1,189 @@
+/* stimulusFetch: 'lazy' */
+import { Controller } from '@hotwired/stimulus';
+import { hookPeers, limitSending, readPeers } from '../online/call_measurement_peers.js';
+import { madeUpPicture, madeUpVoice } from '../online/call_measurement_pictures.js';
+import { MeasurementApi, joinMeasurement } from '../online/call_measurement_room.js';
+import { SOURCE_CAMERA, SOURCE_MICROPHONE } from '../online/live_session.js';
+
+const LOOK_EVERY_MS = 5000;
+// Every connected person costs: without the phone everybody leaves
+const PHONE_GONE_MS = 180000;
+const AT_MOST_MS = 110 * 60000;
+
+/**
+ * The computer of the call's measuring page (/admin/call/pictures): waits for a phone's run, joins it as one host with a
+ * voice and nine puzzlers with made-up pictures, and watches the phone's camera as a host would. Leaves by itself.
+ */
+export default class extends Controller {
+    static targets = ['line', 'judge', 'result'];
+
+    static values = { url: String, csrfToken: String, pictures: Number };
+
+    connect() {
+        this.api = new MeasurementApi({ url: this.urlValue, csrfToken: this.csrfTokenValue, from: 'pictures' });
+        this.people = [];
+        this.over = new Set();
+        this.readBefore = new Map();
+        this.timer = setInterval(() => this.look(), LOOK_EVERY_MS);
+        this.look();
+    }
+
+    disconnect() {
+        clearInterval(this.timer);
+        this.leave();
+    }
+
+    async look() {
+        if (this.busy) {
+            return;
+        }
+
+        this.busy = true;
+
+        try {
+            await (this.run ? this.goOn() : this.waitForRun());
+        } catch (e) {
+            this.say(`Trouble: ${e.message}`);
+        } finally {
+            this.busy = false;
+        }
+    }
+
+    async waitForRun() {
+        const { run } = await this.api.ask({ do: 'look' });
+
+        if (run === null || this.over.has(run.id)) {
+            this.say('Waiting for a phone at /admin/call');
+
+            return;
+        }
+
+        this.run = run;
+        this.joinedAt = Date.now();
+        this.phoneSeenAt = Date.now();
+        this.hook = hookPeers();
+        this.audioContext ??= new AudioContext();
+        await this.audioContext.resume();
+
+        // One after another: each one's connections are told apart by when they were made
+        for (let index = 0; index <= this.picturesValue; index += 1) {
+            this.say(`Joining as ${index + 1} of ${this.picturesValue + 1}`);
+            await this.joinAs(index);
+        }
+    }
+
+    async joinAs(index) {
+        const isHost = index === 0;
+        const { key } = await this.api.ask({ do: 'key', run: this.run.id, as: isHost ? 'host' : 'picture' });
+        const before = this.hook.peers.length;
+        const session = await joinMeasurement({ key, codec: this.run.codec, puzzleCamera: !isHost, audioContext: this.audioContext });
+        const picture = isHost
+            ? madeUpPicture({ width: 1280, height: 720, fps: 24, seed: 1 })
+            : madeUpPicture({ width: 640, height: 360, fps: 20, seed: index + 1 });
+        const person = { identity: key.identity, session, picture, isHost, voice: null };
+        this.people.push(person);
+        await session.publish(picture.track, { source: SOURCE_CAMERA });
+        person.peers = this.hook.peers.slice(before);
+
+        if (isHost) {
+            person.voice = madeUpVoice(this.audioContext);
+            await session.publish(person.voice.track, { source: SOURCE_MICROPHONE });
+            session.onParticipants((list) => {
+                this.participants = list;
+                this.watchPhone();
+            });
+        } else {
+            // Only the small size is ever asked of them - the computer is spared the other
+            await limitSending(person.peers, { smallLayerOnly: true });
+        }
+    }
+
+    async goOn() {
+        const { judge, source } = await this.readHost();
+        const { run, other } = await this.api.ask({
+            do: 'beat',
+            run: this.run.id,
+            says: { identities: this.people.map((person) => person.identity), judge, source },
+        });
+
+        if (other !== null) {
+            this.phoneSeenAt = Date.now();
+            this.phone = other.identity ?? null;
+            this.watchPhone();
+        }
+
+        const connected = ((Date.now() - this.joinedAt) / 60000) * (this.people.length + 1);
+        this.say(`Step of the phone: ${other?.step ?? 'not there'}. Minutes used, all people together: about ${Math.ceil(connected)}`);
+        this.judgeTarget.textContent = judge === null ? '' : `The phone's camera here: ${judge.fps.toFixed(1)} a second, ${judge.size}`;
+
+        if (typeof other?.result === 'string') {
+            this.resultTarget.textContent = other.result;
+        }
+
+        if (run === null || other?.step === 'finished' || Date.now() - this.phoneSeenAt > PHONE_GONE_MS || Date.now() - this.joinedAt > AT_MOST_MS) {
+            this.over.add(this.run.id);
+            this.leave();
+            this.say(`Left the run. Minutes used, all people together: about ${Math.ceil(connected)}`);
+        }
+    }
+
+    watchPhone() {
+        for (const entry of this.participants ?? []) {
+            if (entry.identity === this.phone && entry.camera) {
+                entry.camera.setSubscribed(true);
+                entry.camera.setVideoDimensions({ width: 1280, height: 720 });
+            }
+        }
+    }
+
+    /**
+     * How the phone's camera arrives at a host (only the host's connections receive a picture, and only that one), and what
+     * this computer really sends as the big picture
+     */
+    async readHost() {
+        const host = this.people.find((person) => person.isHost);
+
+        if (!host?.peers) {
+            return { judge: null, source: null };
+        }
+
+        const { groups } = await readPeers(host.peers);
+        const at = Date.now();
+        const read = (group, counter) => {
+            if (group === undefined) {
+                return null;
+            }
+
+            const before = this.readBefore.get(group.id);
+            const frames = group.counters[counter];
+            this.readBefore.set(group.id, { frames, at });
+
+            return before === undefined ? null : { fps: Math.max(0, (frames - before.frames) / ((at - before.at) / 1000)), size: group.values.size };
+        };
+
+        return {
+            judge: read(groups.find(({ kind }) => kind === 'received'), 'framesDecoded'),
+            // The SDK keeps spare senders that never sent anything
+            source: read(groups.find(({ kind, counters }) => kind === 'camera' && counters.framesLarge > 0), 'framesLarge'),
+        };
+    }
+
+    leave() {
+        for (const person of this.people.splice(0)) {
+            person.picture.stop();
+            person.voice?.stop();
+            person.session.leave().catch(() => {});
+        }
+
+        this.hook?.restore();
+        this.hook = null;
+        this.run = null;
+        this.participants = [];
+        this.phone = null;
+        this.readBefore = new Map();
+    }
+
+    say(text) {
+        this.lineTarget.textContent = text;
+    }
+}

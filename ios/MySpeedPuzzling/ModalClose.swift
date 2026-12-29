@@ -78,6 +78,7 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
         LostPage.logger.debug("appears \(DiagnosticsScrubber.pathTemplate(of: self.initialVisitableURL), privacy: .public): \(self.holdAtAppear?.rawValue ?? "-", privacy: .public), reason \(String(describing: self.appearReason), privacy: .public)")
         super.viewWillAppear(animated)
         pageLook.wear()
+        pageLook.coverOldPicture()
         // A sheet's page never runs under its bar (GlassTopBar): the path configuration decided it when the screen was
         // made, this catches a page of the default context shown inside a sheet's stack
         if isPresentedStack, edgesForExtendedLayout.contains(.top) {

@@ -2,8 +2,7 @@
     The list under its headings (docs/features/notifications.md "The headings"), the same on the page and in the dropdown.
       - sections (list<NotificationListSection>), look (NotificationLook)
       - position_offset (int): rows before these - the first rows load their pictures eagerly
-      - only_about_you (bool): the page's "About you" - then "Today" instead of "For you", everything is for you
-      - surface (string): `bell` / `notifications`, for the ids - both lists can be on one page
+      - times (null|FollowedTimesLine), times_url: the line for the followed puzzlers' times, right under "New for you"
 #}
 {%- set finishes = [] -%}
 {%- for section in sections -%}
@@ -14,10 +13,13 @@
 {#- Applause and comments of the finishes: one statement each for the whole list -#}
 {%- set social = result_social_for(finishes) -%}
 {%- set position = position_offset -%}
+{%- if times is not null and sections[0].section.value != 'for_you' -%}
+    {{- include('notifications/_times_line.html.twig', {times: times, url: times_url}, with_context = false) -}}
+{%- endif -%}
 {%- for section in sections -%}
     {%- set name = section.section.value -%}
     {#- What the heading says without marks: the reader closed the list, or everything here was seen before -#}
-    {%- set seen = name == 'new_finishes' ? look.daysOf(section.groups[0].first.notifiedAt).value : (name == 'for_you' and only_about_you ? 'today' : name) -%}
+    {%- set seen = name == 'new_finishes' ? look.daysOf(section.groups[0].first.notifiedAt).value : name -%}
     <section class="ntf-section{{ section.continued ? ' is-continued' }}">
         {%- if not section.continued -%}
             <h2 class="ntf-heading{{ section.hasNew ? ' is-new' }}"{% if section.hasNew %} data-new-heading="{{ ('notifications.sections.' ~ seen)|trans }}"{% endif %}>
@@ -37,4 +39,7 @@
             {%- endfor -%}
         </ul>
     </section>
+    {%- if times is not null and name == 'for_you' -%}
+        {{- include('notifications/_times_line.html.twig', {times: times, url: times_url}, with_context = false) -}}
+    {%- endif -%}
 {%- endfor -%}

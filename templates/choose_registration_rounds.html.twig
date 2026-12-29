@@ -20,6 +20,8 @@
 
         {% if refusal %}
             <div role="alert" data-round-refusal>{{ include('_notice.html.twig', {kind: 'problem', text: refusal|trans}, with_context = false) }}</div>
+        {% elseif missing is not empty %}
+            {{ include('_registration_mistakes.html.twig', {errors: missing, fields: {privacy: 'registration-privacy-read'}}, with_context: false) }}
         {% elseif not registration.isOpen %}
             <div role="status">{{ include('_notice.html.twig', {kind: 'info', icon: 'cal', text: 'round_registration.page.only_give_back'|trans}, with_context = false) }}</div>
         {% elseif event_full %}
@@ -40,6 +42,8 @@
         {% import '_leave_question.html.twig' as leave_question %}
         <div{% if registration.isRegistered %} {{ leave_question.guard(true) }}{% endif %}>
         <form method="post" action="{{ path('choose_registration_rounds', {competitionId: competition.id}) }}"
+              {% if questions and questions.asksForPrivacyTick %}novalidate{% endif %}
+
               data-controller="round-choice"
               data-action="change->round-choice#update"
               {{ include('_registration_rounds_controller.html.twig', {
@@ -58,6 +62,9 @@
                 division_id: division_id,
             }, with_context: false) }}
 
+            {% if questions and questions.saysSomething and registration.isOpen %}
+                {{ include('_registration_privacy.html.twig', {questions: questions, guest: false, ticked: answers.privacyTicked, error: missing.privacy is defined ? missing.privacy|trans : null, names: competition.participantNames}, with_context: false) }}
+            {% endif %}
             <div class="rr-bar-ground" aria-hidden="true"></div>
             <div class="rr-bar">
                 {{ include('_registration_rounds_paid_question.html.twig', {choice: choice}, with_context: false) }}

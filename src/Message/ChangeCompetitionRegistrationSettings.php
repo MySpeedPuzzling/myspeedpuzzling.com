@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Message;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
 use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
+use SpeedPuzzling\Web\Value\RegistrationQuestions;
 use SpeedPuzzling\Web\Value\RoundChoiceSettings;
 
 /**
@@ -34,6 +35,8 @@ readonly final class ChangeCompetitionRegistrationSettings implements Serialized
         public null|RoundChoiceSettings $roundChoice = null,
         // "Allow registration without an account" (registration.md "Without an account") - null = left as it is
         public null|bool $withoutAccount = null,
+        // What the registration asks and says (registration.md "Who gets my data?") - null = left as it is
+        public null|RegistrationQuestions $questions = null,
     ) {
     }
 

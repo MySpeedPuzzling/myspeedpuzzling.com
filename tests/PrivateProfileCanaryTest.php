@@ -4439,6 +4439,48 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * The bell's two lists (docs/features/notifications.md): neither the row of a time added with the reader, the line's
+     * faces nor the list behind it gives her away to anybody but her friend.
+     */
+    public function testTheBellAndTheListOfTimesGiveHerAwayToNobody(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $time = self::insertFeedTime(self::getContainer(), self::OWNER, PuzzleFixture::PUZZLE_1500_01, 2500, 30);
+        $readers = [self::FRIEND, ...array_values(self::STRANGERS)];
+
+        foreach ($readers as $reader) {
+            $connection->executeStatement('DELETE FROM notification WHERE player_id = :id', ['id' => $reader]);
+
+            foreach (['TimeAddedWithYou', 'SubscribedPlayerAddedTime'] as $type) {
+                $connection->executeStatement(
+                    'INSERT INTO notification (id, type, notified_at, player_id, target_solving_time_id) VALUES (:id, :type, ' . TestClock::SQL_NOW . ', :player, :time)',
+                    ['id' => Uuid::uuid7()->toString(), 'type' => $type, 'player' => $reader, 'time' => $time],
+                );
+            }
+        }
+
+        foreach ($readers as $reader) {
+            TestingLogin::asPlayer($browser, $reader);
+            $bell = $browser->request('GET', '/en/notifications');
+            self::assertCount(1, $bell->filter('.ntf-row[data-type="TimeAddedWithYou"]'), 'No row - it is no canary.');
+            self::assertStringContainsString('1 new time', $bell->filter('.ntf-times-line')->text(), 'No line - it is no canary.');
+            $lists = $bell->filter('.ntf-page')->outerHtml() . $browser->request('GET', '/en/notifications/times')->filter('.ntf-list')->outerHtml();
+
+            if ($reader === self::FRIEND) {
+                self::assertStringContainsString(self::OWNER_NAME, $lists, 'Her friend does not see her - it is no canary.');
+
+                continue;
+            }
+
+            self::assertCount(0, $bell->filter('.ntf-times-line .lb-avatar'), 'The line shows her face.');
+            self::assertStringNotContainsString(self::OWNER_NAME, $lists);
+            self::assertStringNotContainsString(self::OWNER, $lists);
+            self::assertStringNotContainsStringIgnoringCase('player2', $lists);
+        }
+    }
+
+    /**
      * The "Someone was faster than you" bell row (docs/features/home-feed/phase-3-reactions-share.md "FasterThanYou")
      * names the finisher in a place nobody is revealed in: written while she was public, it goes from every bell once
      * she turns private - her friend's included - and once she opts out of rankings (the feed card's rule).

@@ -198,6 +198,13 @@ the open app, a choice on the page Appearance and a new start after it. No light
   A sheet's stack gets the look of its own page, because it would otherwise take the window's.
 - **The wait** before a silent page counts as light is 1.5 s after it has rendered (`PageLook.wait`), a guess until it is measured in
   our own shell.
+- **Nothing painted before the change is shown after it** (1.4.1; filmed on 27.2: Back showed the old look for 1.8 s, a tab for 0.2 s):
+  - Hotwire keeps a picture of every page further down a stack and shows it on Back. `PageLook.wear` throws it away when the look of its
+    screen changes, and only then: without it Back waits on the empty ground, 0.2 to 0.4 s in the walk.
+  - A tab in no window keeps its old painting until WebKit has painted it anew. The ground covers it that long (`coverOldPicture`).
+  - The phone may turn while the app is away. Changes in the background are passed over, because iOS turns the scene for its two
+    pictures of the app, so the look is asked again when the app comes back. While it opens, iOS shows its own picture for about half a
+    second, still in the old look: not ours to change without telling those turns apart.
 - **The ground a page is awaited on** is the palette's page colour instead of the system's white or black (`paintGround`).
 - **The web view is clear only until its page is there** (`pageCoversGround`), and its scroll view never gets a colour of ours: with one,
   a grey page such as Settings had white strips above and below, under the glass bars.

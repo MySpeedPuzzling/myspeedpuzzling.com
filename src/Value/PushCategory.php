@@ -132,7 +132,8 @@ enum PushCategory: string
             NotificationType::ModeratorRoleRevoked,
             NotificationType::ModeratorInvitationReceived => self::Catalogue,
 
-            NotificationType::SubscribedPlayerAddedTime => self::Followed,
+            NotificationType::SubscribedPlayerAddedTime,
+            NotificationType::TimeAddedWithYou => self::Followed,
 
             NotificationType::ResultReactions => self::Reactions,
             NotificationType::FasterThanYou => self::Faster,

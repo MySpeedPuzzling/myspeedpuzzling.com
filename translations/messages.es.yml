@@ -1083,6 +1083,7 @@ sending:
   "title": "{1}%count% puzzle en esta caja|[0,Inf[%count% puzzles en esta caja"
   "position": "%number% de %count%"
   "count": "{1}%count% puzzle|[0,Inf[%count% puzzles"
+  "some": "%going% de %count% puzzles"
   "whole_as_one": "Todos como una sola imagen"
   "solved": "Resuelto"
   "choice":
@@ -1090,6 +1091,8 @@ sending:
     "want": "¿Qué quieres?"
     "just_this": "Solo este puzzle"
     "whole": "La caja entera"
+    "lend": "¿Qué prestas?"
+    "borrow": "¿Qué tomaste prestado?"
   "in_collection":
     "one_by_one": "Mostrar uno por uno"
     "as_one": "Mostrar como caja"
@@ -1107,6 +1110,7 @@ sending:
     "pieces_each": "%count% piezas cada uno"
     "progress": "%solved% de %count% resueltos"
     "add": "Añadir la caja a la colección"
+    "lend": "Prestar la caja"
     "missing": "Conocemos %known% de los %total% puzzles de esta caja."
     "add_missing": "Añadir un puzzle que falta"
     "picture": "Foto de la caja %name%"
@@ -1980,6 +1984,7 @@ competition_referees:
 "notifications":
   "settings": "Ajustes de notificaciones"
   "title": "Notificaciones"
+  "time_added_with_you": "%name% añadió tu resultado compartido de %puzzle%"
   "group_time_edited": "editó tu resultado compartido de"
   "group_time_edited_now": "el tiempo ahora es"
   "no_notifications": "Aquí estarán tus notificaciones. Sigue a puzzleros y sus nuevos tiempos estarán aquí."
@@ -1993,11 +1998,14 @@ competition_referees:
     "today": "Hoy"
     "this_week": "Esta semana"
     "earlier": "Anteriores"
-  "filter":
-    "label": "Qué notificaciones mostrar"
-    "all": "Todas"
-    "about_you": "Sobre ti"
-    "nothing_about_you": "Todavía no hay nada sobre ti. Aquí verás los aplausos, los comentarios y los avisos sobre tus puzzles."
+  "nothing_about_you": "Todavía no hay nada sobre ti. Aquí verás los aplausos, los comentarios y los avisos sobre tus puzzles."
+  "times":
+    "page": "Tiempos"
+    "title": "Tiempos nuevos"
+    "line": "Tiempos de la gente que sigues"
+    "new": "%number% tiempo nuevo|%number% tiempos nuevos"
+    "from": "De la gente que sigues"
+    "empty": "Todavía no hay tiempos de la gente que sigues."
   "fold":
     "puzzles": "%count% puzzle|%count% puzzles"
     "show": "%player%: ver el puzzle|%player%: ver los %count% puzzles"
@@ -3446,6 +3454,7 @@ badges:
     <ul>
         <li><strong>Participantes:</strong> puedes apuntarte tú a un evento, o te añaden los organizadores – también si no tienes cuenta con nosotros, por ejemplo desde su lista de inscripciones. Introducen tu nombre y tu país, las rondas, parejas o equipos en los que estás, tu mesa y el estado de tu inscripción (inscrito, en lista de espera, pagado según lo confirme el organizador, registrado a la llegada). Nunca tramitamos cuotas de inscripción.</li>
         <li><strong>Inscripción sin cuenta:</strong> si los organizadores lo permiten, puedes inscribirte con tu nombre y tu dirección de correo; el país es opcional. Te enviamos un enlace y la inscripción vale cuando lo abres y confirmas. Una solicitud que nadie confirma en 24 horas se borra. Usamos la dirección solo para los correos sobre esta inscripción (también la invitación de los organizadores a conectarla a una cuenta), para reconocer que eres la misma persona cuando el evento cuenta para una liga o clasificación (la dirección nunca se muestra allí) y, si tienes una cuenta con la misma dirección verificada, para ofrecerte en ella la conexión. Ven la dirección los organizadores del evento, y también podemos verla nosotros como operador del sitio; nadie más. Cuando tienes plaza, tu nombre y tu país aparecen en la lista pública de participantes del evento; mientras solo la esperas, no. Quien tenga el enlace puede ver, cambiar y cancelar la inscripción, o conectarla a una cuenta. El enlace ya no la cambia cuando los organizadores se hacen cargo de ella, tiene un resultado o la gestiona una cuenta. Si la cancelas, quitamos tu dirección de la inscripción de inmediato; los organizadores siguen viendo tu nombre, tu país y la fecha de un pago, si lo hubo. Si no, quitamos la dirección 60 días después del último día del evento. Si el evento ya no tiene fecha, la quitamos 12 meses después de tu confirmación, o 60 días después de su última ronda si es más tarde. En todos los casos guardamos durante 90 días copias de los correos que te enviamos, con tu dirección en ellos (sección 23). Si marcas como spam el correo con el enlace, guardamos la dirección en una lista para no enviarle más correos de ese tipo.</li>
+        <li><strong>Qué más pueden pedir los organizadores:</strong> los organizadores pueden añadir su propio texto sobre lo que hacen con tus datos y pedirte que marques que lo has leído, cuando te inscribes con o sin cuenta; guardamos cuándo lo marcaste.</li>
         <li><strong>Público:</strong> una vez publicado el evento, sus participantes (nombre, país y rondas) y los resultados oficiales de sus rondas se muestran en las páginas del evento, y los organizadores pueden mostrarlos también en pantallas en el lugar y en los gráficos de su propia retransmisión. Las páginas públicas de análisis del evento, pensadas para los comentaristas, pueden mostrar además las estadísticas, la puntuación y los tiempos previstos de un participante – nunca de un perfil privado, y sin tiempos previstos si los has desactivado en tu configuración.</li>
         <li><strong>Ligas:</strong> un organizador puede unir eventos en una liga. Una vez publicada, su página muestra a todos los equipos, sus miembros y la clasificación, y la misma tabla se puede mostrar en otros sitios web.</li>
         <li><strong>Solo los organizadores ven:</strong> su nota privada sobre un participante y la dirección de correo que introduzcan para un participante. Usamos esa dirección solo para invitar a la persona a vincular la entrada con una cuenta de MySpeedPuzzling – como mucho una vez al día, con un enlace para rechazar más invitaciones a ese evento – y para reconocer a la misma persona cuando el evento cuenta para una liga o clasificación (la dirección nunca se muestra allí). La borramos automáticamente 60 días después del último día del evento (las copias de las invitaciones enviadas se conservan 90 días, sección 23). Cuando pides que te vinculen a una entrada, los organizadores ven tu nombre público y tu código de jugador, aunque tu perfil sea privado.</li>
@@ -4248,6 +4257,22 @@ badges:
       "passed_to_you": "%from% te lo pasó"
       "returned": "Devuelto por %from%"
       "returned_by_you": "Lo devolviste a %to%"
+  "box":
+    "all_returned": "{2}Me devolvieron los dos de la caja|[0,Inf[Me devolvieron los %count% de la caja"
+    "return_all": "{2}Devolver los dos de la caja|[0,Inf[Devolver los %count% de la caja"
+    "returned_by": "%name% me devolvió %count% de la caja"
+    "return_to": "Devolver %count% de la caja a %name%"
+    "done_by": "%name% devolvió 1 puzzle.|%name% devolvió %count% puzzles."
+    "done_to": "1 puzzle devuelto a %name%.|%count% puzzles devueltos a %name%."
+    "borrowed": "{1}1 puzzle marcado como tomado prestado.|[0,Inf[%count% puzzles marcados como tomados prestados."
+    "without_lent": "No se incluye, ya está prestado: %puzzles%."
+    "without_borrowed": "No se incluye, ya lo tienes prestado: %puzzles%."
+    "without_not_owned": "No se incluye, no está en tu colección: %puzzles%."
+    "without_unavailable": "No se incluye, ahora no se puede tomar prestado: %puzzles%."
+    "nothing": "Ahora no se puede prestar ningún puzzle de esta caja."
+    "changed": "No se guardó nada. Los puzzles de esta caja ya están prestados o la caja ha cambiado. Échale otro vistazo."
+    "not_borrowed": "No se guardó nada. Los puzzles de esta caja no se pueden tomar prestados ahora o la caja ha cambiado. Échale otro vistazo."
+    "not_returned": "No se devolvió nada. Uno de estos puzzles ya se devolvió o se pasó a otra persona."
 "status":
   "borrowed": "Prestado"
   "collection": "En colección"
@@ -5986,8 +6011,6 @@ guest_registration:
         what_next: "Todavía no estás en la lista: tu plaza cuenta cuando confirmes con el enlace de nuestro correo. El enlace funciona durante %hours% horas."
         submit: "Enviarme el enlace"
         check_waits: "Debajo de las rondas te espera una comprobación rápida."
-        privacy: "Cómo tratamos tus datos:"
-        privacy_link: "política de privacidad"
         too_many: "Demasiados intentos. Inténtalo de nuevo en unos minutos."
         expired: "El formulario ha caducado; inténtalo de nuevo."
     sent:
@@ -6044,6 +6067,34 @@ guest_registration:
         not_yours: "Esta inscripción ya no se puede cambiar con este enlace."
         ask_organiser: "Ahora la organización gestiona esta inscripción. Para cambiarla o cancelarla, escríbele."
         ends_registration: "Sin ninguna ronda, tu inscripción termina. Confírmalo abajo si es lo que quieres."
+
+# What a registration to an event says about the data, and the organiser's own text (registration.md "Who gets my data?")
+registration_privacy:
+    settings:
+        title: "Privacidad"
+        help: "El formulario sin cuenta ya dice quién recibe los datos, dónde son públicos y cuándo los borramos. Añade tu propio texto solo si haces algo más con ellos, por ejemplo, si llevas tu propia lista."
+        text: "Tu propio texto de privacidad o un enlace a él"
+        text_help: "Aparece en el formulario de inscripción y en el correo que recibe la gente una vez inscrita."
+        tick: "La gente marca que lo ha leído"
+        tick_help: "Sin marcarlo, nadie puede inscribirse. Déjalo desactivado si tu texto es solo informativo."
+    who:
+        title: "¿Quién recibe mis datos?"
+        organisers: "<strong>La organización</strong> recibe lo que escribes aquí para llevar a cabo este evento."
+        organisers_account: "<strong>La organización</strong> ve tu nombre, tu país, tu perfil y tus rondas para llevar a cabo este evento."
+        everybody: "<strong>Todo el mundo</strong> puede ver tu nombre, tu país y tus rondas en la página del evento cuando tengas plaza y, más adelante, tus resultados. Nunca tu dirección de correo."
+        everybody_after_event: "<strong>Todo el mundo</strong> puede ver tu nombre, tu país y tus rondas en la página del evento cuando tengas plaza y, más adelante, tus resultados. Después del evento, tu nombre se acorta allí (por ejemplo, «Ana G.»). Nunca tu dirección de correo."
+        everybody_always: "<strong>Todo el mundo</strong> puede ver tu nombre acortado (por ejemplo, «Ana G.»), tu país y tus rondas en la página del evento cuando tengas plaza y, más adelante, tus resultados. Nunca tu dirección de correo."
+        everybody_always_account: "<strong>Todo el mundo</strong> puede ver tu nombre acortado (por ejemplo, «Ana G.»), tu país y tus rondas en la página del evento cuando tengas plaza y, más adelante, tus resultados. Al lado aparece tu perfil, salvo que sea privado. Nunca tu dirección de correo."
+        site: "<strong>MySpeedPuzzling</strong> guarda tu inscripción y envía los correos sobre ella. Quitamos de ella tu dirección de correo 60 días después del evento, o de inmediato si cancelas. Las copias de los correos se guardan 90 días."
+        site_account: "<strong>MySpeedPuzzling</strong> guarda tu inscripción y envía los correos sobre ella. Las copias de los correos se guardan 90 días."
+        contact: "Si quieres cambiar o borrar algo, escribe a la organización o a %email%."
+        policy: "Más en nuestra política de privacidad"
+        own_text: "De la organización de este evento:"
+    tick: "He leído lo que la organización de este evento hace con mis datos"
+    read_it: "Léelo:"
+    read_it_above: "Leerlo"
+    refusal:
+        privacy_not_ticked: "Marca que lo has leído."
 
 round_registration:
     category:
@@ -11620,12 +11671,13 @@ karma:
         change_request: "Se aceptó tu cambio sugerido"
         merge_request: "Se fusionó tu reporte de duplicado"
         direct_edit: "Editaste un puzzle"
-        box_suggestion: "Se confirmó tu sugerencia de que unos puzzles vienen en la misma caja"
+        box_suggestion: "Se aceptó tu sugerencia sobre una caja con varios puzzles"
         box_decision:
             box_confirmed: "Confirmaste qué puzzles vienen en la misma caja"
             box_edited: "Editaste una caja con varios puzzles"
             box_split: "Dividiste una caja en dos"
             boxes_separate: "Confirmaste que unos puzzles vienen en cajas separadas"
+            box_change_declined: "Rechazaste un cambio sugerido de una caja"
         duplicate_puzzle: "Fusionado con un puzzle añadido antes"
         decision:
             change_request_approved: "Aceptaste un cambio sugerido"
@@ -13512,6 +13564,7 @@ event_duplicate:
     comes_along: "Qué se copia"
     comes_details: "Los detalles, el contenido de la página, el equipo y los ajustes de inscripción y de nombres."
     check_again: "Revisa el enlace de inscripción, la cuota y el texto de pago: se copian tal como estaban."
+    check_privacy: "Vuelve a leer tu texto de privacidad: se copia tal como estaba."
     add_again: "Lo añades de nuevo"
     again_people: "Los participantes, los puzzles con la forma en que se revela cada uno y los resultados."
     again_rest: "Los árbitros, las fotos, el plano de las mesas y el enlace a resultados en otra web."

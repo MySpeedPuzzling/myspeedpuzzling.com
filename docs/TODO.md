@@ -4,6 +4,13 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Web base image (`docs/ci-pipeline.md` "Base image", 2026-12-29)
+
+- [ ] Move from Debian 12 to Debian 13 soon: libheif with security updates from Debian instead of our own build, ImageMagick 7
+  (compare every generated image and upload) - the plan is in #2157, separately from PHP 8.6 (#479)
+- [ ] Until then look at libheif's security advisories now and then, nothing reports a new version:
+  <https://github.com/strukturag/libheif/security/advisories>
+
 ## Get ready of an online round (`docs/features/online-competitions/venue-parts.md` §2 "As built: four short things", 2026-12-29)
 
 - [ ] The round that shows cameras while people puzzle (`settings.callsWhilePuzzling`): ask again whoever agreed before it was on, before the
@@ -13,6 +20,12 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] On a computer the dashed frame of Get ready stands around the whole camera column, not around the picture in it
 - [ ] A phone held sideways while puzzling: the own camera's picture stands in the middle of the whole page's height (`.compete-camera` stretches beside the panels under Finished), so most of what is on the screen is black - keep it as high as the screen (seen in the walk of #2104)
 
+## A player suggests a change of a box (`docs/features/multi-box/README.md` "part 8", 2026-12-29)
+
+- [ ] Every approved merge reads all waiting suggestions and, for each box that has one, the box and its places (about three
+  statements a box, `PuzzleBoxChangeRequests::afterMerge()`). Fine for dozens; from about 300 boxes with a waiting suggestion on
+  (an estimate, not measured) look first for the boxes and suggestions that hold one of the merged puzzles.
+
 ## Suggestions and duplicate reports together (`docs/features/puzzle-approvals.md` "Several proposals at once", 2026-12-29)
 
 - [ ] The internal API files a second report of puzzles whose report waits already (`SubmitPuzzleMergeRequest::$evenIfReported`,
@@ -20,6 +33,11 @@ that would otherwise be forgotten. Newest section on top.
 - [x] The bell says "Your suggested changes were rejected" in red above the ready reason "Thank you - another suggestion for this
   went in.": hard on somebody who did nothing wrong. With that reason the calm grey look: "Another suggestion was used this time.
   Thank you!"
+
+## Lending a whole box (`docs/features/multi-box/README.md` "part 9", 2026-12-29)
+
+- [ ] Both apps: the window of lending with "The whole box" picked and the keyboard open, a refused form keeps the pick; "Return all"
+  in the list behind the three dots, with a note the phone's own box asks first
 
 ## Boxes in the puzzle search (`docs/features/multi-box/README.md` "part 6", 2026-12-28)
 
@@ -51,6 +69,13 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] In a phone's browser at 200 % the header is wider than the screen, so the whole page scrolls sideways
 - [ ] Letters twice as large on a phone: a window's buttons over the whole width, one under the other, as with normal letters. Every
       window with a form's end in its foot (`form/_end.html.twig`).
+
+## The bell: news first, one line for the times (`docs/features/notifications.md` "Two lists", 2026-12-28)
+- [ ] A pair or team partner who follows nobody in the result is not told that a time was added with them - who is told did
+      not change here.
+- [ ] Walk in the iPhone app (Android done 2026-12-29): tap the line, then Back - the list stands at the same height, the dot is
+      gone, nothing jumps; also with a long list, where the line stands far down.
+- [ ] Later step, not decided: those times only in Home. Needs first how often the line and its page are opened.
 
 ## Add form - Back finds what was typed (`.claude/rules/features/add-form.md` "Back keeps what was typed", 2026-12-27)
 
@@ -1031,10 +1056,6 @@ Shown 2026-12-12 evening to 2026-12-15. Production steps (prediction-history.md 
 - [ ] The apps: the filters as a native sheet (today the in-page Bootstrap sheet, fullscreen on phones) - part of
       "Modals and sheets: one approach per kind of screen" below
 - [ ] Compare filter from D5 (members: this period next to another one or another line-up) - agreed 2026-12-11, not built
-- [ ] Two columns, tablets and computers: "Records" as one row over the whole width under both cards, its four facts beside each
-      other, but only when "Personal bests" is on the page and has a hole under it. Without it (all time) "Records" stands beside
-      "How the puzzles were solved", as today. A long name in "Most solved puzzle" may take two lines at 744 px, never be cut (the
-      designer's proposal 2026-12-29, waits for Jan's yes)
 - [ ] Remove `statistics_page_is_new()` (three uses) and `insights_page_is_new()` (four uses), i.e. `NewPageBadgeTwigExtension`, after 2027-01-11
 
 ## Modals and sheets: one approach per kind of screen (Jan 2026-12-12)
@@ -2986,6 +3007,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       optional daily digest.
 - [ ] Payment deadline / automatic release of unpaid spots; a response deadline for a spot offered from the waitlist.
 - [ ] A verified e-mail before registering (throwaway accounts can fill a capacity).
+- [ ] "Who gets my data?": only the moment of the tick is kept, not which version of the organiser's text it was - add it if the
+      lawyer's answers ask for it.
 - [ ] Check-in tolerant of venue Wi-Fi (client-side search, optimistic taps) - it is a Live component today.
 - [ ] Event JSON-LD `offers` pointing at the event page with availability (sold out / waitlist) while managed.
 - [ ] Series edition cards: an internal "Register" button for a managed edition (the external link is hidden).

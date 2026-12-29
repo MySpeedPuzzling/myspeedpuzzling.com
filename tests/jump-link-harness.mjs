@@ -1,4 +1,4 @@
-// jump_link_controller.js `glide` with the real Stimulus in jsdom, for tests/JumpLinkScriptTest.php: taps the links of a
+// jump_link_controller.js `glide` and `jump` with the real Stimulus in jsdom, for tests/JumpLinkScriptTest.php: taps the links of a
 // page one after another and prints for each: was the tap taken from the browser and Turbo, the address, the history's
 // length and what Turbo's history was told.
 
@@ -23,7 +23,9 @@ const { window } = new JSDOM(`<!DOCTYPE html><body>
     <div data-controller="jump-link" data-action="click->jump-link#glide">
         <a id="held" href="#other">x</a> <a id="missing" href="#nowhere">x</a> <a id="away" href="/elsewhere">x</a>
     </div>
-    <section id="place"></section><section id="other"></section></body>`, { url: 'https://example.test/page' });
+    <section id="place"></section><section id="other"></section>
+    <a id="toFold" href="#words" data-controller="jump-link" data-action="jump-link#jump">x</a>
+    <details id="outer"><summary>a</summary><details id="inner"><summary>b</summary><p id="words"></p></details></details></body>`, { url: 'https://example.test/page' });
 
 for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent']) {
     Object.defineProperty(globalThis, name, { value: name === 'window' ? window : window[name], configurable: true, writable: true });
@@ -50,5 +52,10 @@ for (const [name, selector, init] of [['own', '#own b'], ['held', '#held'], ['mi
     window.document.querySelector(selector).dispatchEvent(click);
     facts[name].push(window.location.hash, window.history.length - before, globalThis.told);
 }
+
+// `jump` to words in a closed fold opens it and every fold around it
+window.Element.prototype.scrollIntoView = () => {};
+window.document.querySelector('#toFold').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+facts.folds = [window.document.querySelector('#outer').open, window.document.querySelector('#inner').open, window.location.hash];
 
 process.stdout.write(JSON.stringify(facts));

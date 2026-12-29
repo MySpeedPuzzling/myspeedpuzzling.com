@@ -84,6 +84,12 @@ readonly final class EventRegistration
         return $this->playerStatus !== null;
     }
 
+    /** Nothing of theirs at the event yet, where people choose their rounds no round: only then RegistrationQuestions are asked */
+    public function isFirstTime(): bool
+    {
+        return $this->isRegistered() === false || $this->choice?->mine === [];
+    }
+
     public function isWaitlisted(): bool
     {
         return $this->playerStatus === RegistrationStatus::Waitlisted;

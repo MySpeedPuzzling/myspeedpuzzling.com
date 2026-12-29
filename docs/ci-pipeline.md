@@ -206,20 +206,35 @@ A change to the base image is validated the way myspeedpuzzling.com#235 and
 the branch), run the app CI inside it, and compare every image generator and the
 upload pipeline pixel by pixel against the current image (temporary
 `ImageParityDumpTest` + `base-image-check.yml`, recoverable from those PRs; the
-newest version, for PostgreSQL 18 and runnable locally, is in #2143).
+newest version, for PostgreSQL 18 and with a tiled 48 MP HEIC, is in #2152).
 
-The PHP extensions come from `mlocati/install-php-extensions`, pinned to a
-version (Docker#6, 2026-12-29). It replaced `docker-php-extension-installer`,
+The PHP extensions come from `mlocati/install-php-extensions`, pinned by digest;
+Dependabot proposes new versions in the Docker repo (Docker#6 and #7,
+2026-12-29) - run the image's workflow on its branch before merging, pull
+requests do not build it. It replaced `docker-php-extension-installer`,
 which is discontinued and knew excimer only from PECL (last release 1.2.6);
 the new one installs from Packagist too. The app has nothing to change for it:
-the Xdebug ini keeps the name the Dockerfile removes.
+the Xdebug ini keeps the name the Dockerfile removes. The extensions themselves
+have no pinned version.
+
+libheif, which decodes the HEIC and AVIF photos people upload, is compiled from
+a pinned version and commit: 1.23.7 since Docker#8 (2026-12-29; 1.20.2 before it
+had published security holes, one critical). Nothing reminds of a new version, so
+look at its security advisories now and then:
+<https://github.com/strukturag/libheif/security/advisories>.
+
+The daily rebuild runs without the build cache (Docker#9), so Debian's fixes
+arrive within a day; before, it changed nothing until FrankenPHP published a new
+base image.
 
 Rollback: `docker buildx imagetools create -t ghcr.io/myspeedpuzzling/web-base-php85:main
 ghcr.io/myspeedpuzzling/web-base-php85@<previous digest>`, then push to main
 (the next build uses it). Digests: before Docker#2
 `sha256:75d4a8165fdea5ba821601b427f68e9ef0a336f32001392d4793589c31b4e5a6`,
 before Docker#3 `sha256:3ebd588bef8eb04f1c483351623ec67267f739d31f231c7d9e7850d64134f511`,
-before Docker#6 `sha256:43c58a5cd816b0a8154f26183d993f07bf7448a024ff85fdc1ef1088f82b03fc`.
+before Docker#6 `sha256:43c58a5cd816b0a8154f26183d993f07bf7448a024ff85fdc1ef1088f82b03fc`,
+before Docker#8 `sha256:99187cf9931c90b38204682597b7d148de9fa88ddbac52a31039c44df22aca1d`
+(that one has the old libheif with the security holes - only for an emergency).
 
 ## Carried build assets
 

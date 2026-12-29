@@ -29,6 +29,7 @@ final class RowMenus
                 PuzzleRowMenus::LOAN => $menu->attr('data-loan'),
                 PuzzleRowMenus::PERSON => $menu->attr('data-person'),
                 PuzzleRowMenus::RESERVED_FOR => $menu->attr('data-reserved-for'),
+                PuzzleRowMenus::LOAN_WITH => $menu->attr('data-loan-with'),
                 PuzzleRowMenus::NAME => $row->filter('.puzzle-row-name')->text(),
             ];
         });

@@ -1425,6 +1425,7 @@ competition_referees:
   "title": "{1}%count% puzzle v této krabici|{2,3,4}%count% puzzle v této krabici|[0,Inf[%count% puzzlí v této krabici"
   "position": "%number% z %count%"
   "count": "{1}%count% puzzle|{2,3,4}%count% puzzle|[0,Inf[%count% puzzlí"
+  "some": "%going% z %count% puzzlí"
   "whole_as_one": "Všechny jako jeden obrázek"
   "solved": "Složeno"
   "choice":
@@ -1432,6 +1433,8 @@ competition_referees:
     "want": "Co si přeješ?"
     "just_this": "Jen tohle puzzle"
     "whole": "Celou krabici"
+    "lend": "Co půjčuješ?"
+    "borrow": "Co máš půjčené?"
   "in_collection":
     "one_by_one": "Zobrazit jednotlivě"
     "as_one": "Zobrazit jako krabici"
@@ -1449,6 +1452,7 @@ competition_referees:
     "pieces_each": "každé má %count% dílků"
     "progress": "%solved% z %count% složeno"
     "add": "Přidat krabici do sbírky"
+    "lend": "Půjčit krabici"
     "missing": "Z celkových %total% puzzlí v téhle krabici známe %known%."
     "add_missing": "Přidat chybějící puzzle"
     "picture": "Fotka krabice %name%"
@@ -2028,6 +2032,7 @@ competition_referees:
 "notifications":
   "settings": "Nastavení notifikací"
   "title": "Notifikace"
+  "time_added_with_you": "%name% přidal(a) váš společný výsledek u %puzzle%"
   "group_time_edited": "upravil(a) váš společný výsledek u"
   "group_time_edited_now": "čas je nyní"
   "no_notifications": "Tady budou tvoje oznámení. Sleduj puzzlery a jejich nové časy budou tady."
@@ -2041,11 +2046,14 @@ competition_referees:
     "today": "Dnes"
     "this_week": "Tento týden"
     "earlier": "Dříve"
-  "filter":
-    "label": "Které notifikace zobrazit"
-    "all": "Vše"
-    "about_you": "O tobě"
-    "nothing_about_you": "Zatím tu o tobě nic není. Najdeš tu potlesk, komentáře a zprávy kolem tvého skládání."
+  "nothing_about_you": "Zatím tu o tobě nic není. Najdeš tu potlesk, komentáře a zprávy kolem tvého skládání."
+  "times":
+    "page": "Časy"
+    "title": "Nové časy"
+    "line": "Časy lidí, které sleduješ"
+    "new": "%number% nový čas|%number% nové časy|%number% nových časů"
+    "from": "Od lidí, které sleduješ"
+    "empty": "Zatím tu nejsou žádné časy lidí, které sleduješ."
   "fold":
     "puzzles": "%count% puzzle|%count% puzzle|%count% puzzlí"
     "show": "%player%: zobrazit puzzle|%player%: zobrazit všechna %count% puzzle|%player%: zobrazit všech %count% puzzlí"
@@ -3524,6 +3532,7 @@ recap_progress:
     <ul>
         <li><strong>Účastníci:</strong> k akci se můžete přihlásit sami, nebo vás přidají organizátoři – i když u nás účet nemáte, například ze svého seznamu přihlášek. Zadávají vaše jméno a zemi, kola, dvojice nebo týmy, ve kterých jste, váš stůl a stav vaší registrace (registrován, na čekací listině, zaplaceno – podle potvrzení organizátora, odbaven na místě). Startovné nikdy nezpracováváme.</li>
         <li><strong>Registrace bez účtu:</strong> pokud to organizátoři dovolí, můžete se zaregistrovat jménem a e-mailovou adresou; země je nepovinná. Pošleme vám odkaz a zaregistrováni jste, až ho otevřete a registraci potvrdíte. Žádost, kterou nikdo do 24 hodin nepotvrdí, smažeme. Adresu používáme jen pro e-maily o této registraci (také pro pozvánku organizátorů k jejímu propojení s účtem), k tomu, abychom poznali, že jde o stejnou osobu, když se akce počítá do ligy nebo žebříčku (adresa se tam nikdy nezobrazuje), a pokud máte účet se stejnou ověřenou adresou, abychom vám v něm propojení nabídli. Adresu vidí organizátoři akce a můžeme ji vidět i my jako provozovatel webu; nikdo jiný. Jakmile máte místo, jsou vaše jméno a země ve veřejném seznamu účastníků akce; dokud na místo jen čekáte, nejsou v něm. Kdo má odkaz, může registraci vidět, změnit a zrušit, nebo ji propojit s účtem. Odkazem už ji nejde změnit, když zápis převezmou organizátoři, když má výsledek nebo když ji spravuje účet. Když registraci zrušíte, adresu z ní hned odebereme; organizátoři dál vidí vaše jméno, zemi a datum případné platby. Jinak adresu odebereme 60 dní po posledním dni akce. Pokud akce už nemá datum, odebereme ji 12 měsíců po vašem potvrzení, nebo 60 dní po jejím posledním kole, pokud je to později. Kopie e-mailů, které jsme vám poslali a ve kterých je vaše adresa, uchováváme ve všech případech 90 dní (oddíl 23). Pokud e-mail s odkazem označíte jako spam, necháme si adresu na seznamu, abychom na ni takové e-maily už neposílali.</li>
+        <li><strong>Na co se organizátoři mohou ještě ptát:</strong> organizátoři mohou přidat vlastní text o tom, co s vašimi údaji dělají, a při registraci s účtem i bez něj vás nechat zaškrtnout, že jste ho četli; ukládáme, kdy jste to zaškrtli.</li>
         <li><strong>Veřejné:</strong> jakmile je akce zveřejněná, zobrazují se na jejích stránkách její účastníci (jméno, země a kola) a oficiální výsledky jejích kol; organizátoři je mohou ukazovat i na obrazovkách na místě a v grafice svého vlastního přenosu. Veřejné analytické stránky akce, určené pro komentátory, mohou ukazovat také statistiky, hodnocení a předpokládané časy účastníka – nikdy u soukromého profilu a předpokládané časy ne, pokud jste si je v nastavení vypnuli.</li>
         <li><strong>Ligy:</strong> organizátor může akce spojit do ligy. Jakmile je zveřejněná, její stránka ukazuje všem týmy, jejich členy a pořadí a stejná tabulka se může zobrazovat i na jiných webech.</li>
         <li><strong>Jen organizátoři vidí:</strong> svou soukromou poznámku k účastníkovi a e-mailovou adresu, kterou k účastníkovi zadají. Tu používáme jen k tomu, abychom dotyčného pozvali k propojení záznamu s účtem na MySpeedPuzzling – nejvýše jednou denně, s odkazem, kterým další pozvánky k této akci odmítne – a abychom poznali, že jde o stejnou osobu, když se akce počítá do ligy nebo žebříčku (adresa se tam nikdy nezobrazuje). Automaticky ji smažeme 60 dní po posledním dni akce (kopie odeslaných pozvánek uchováváme 90 dní, bod 23). Když požádáte o propojení se záznamem, organizátoři uvidí vaše veřejné jméno a hráčský kód, i když máte soukromý profil.</li>
@@ -4167,6 +4176,22 @@ recap_progress:
       "passed_to_you": "%from% ti předal(a)"
       "returned": "Vráceno od %from%"
       "returned_by_you": "Vráceno vlastníkovi: %to%"
+  "box":
+    "all_returned": "{2}Obě z krabice se mi vrátila|{3,4}Všechna %count% z krabice se mi vrátila|[0,Inf[Všech %count% z krabice se mi vrátilo"
+    "return_all": "{2}Vrátit obě z krabice|{3,4}Vrátit všechna %count% z krabice|[0,Inf[Vrátit všech %count% z krabice"
+    "returned_by": "%name%: %count% z krabice zpátky u mě"
+    "return_to": "Vrátit %count% z krabice vlastníkovi: %name%"
+    "done_by": "%name%: 1 puzzle vráceno.|%name%: %count% puzzle vrácena.|%name%: %count% puzzlí vráceno."
+    "done_to": "1 puzzle vráceno vlastníkovi: %name%.|%count% puzzle vrácena vlastníkovi: %name%.|%count% puzzlí vráceno vlastníkovi: %name%."
+    "borrowed": "{1}1 puzzle označeno jako vypůjčené.|{2,3,4}%count% puzzle označena jako vypůjčená.|[0,Inf[%count% puzzlí označeno jako vypůjčená."
+    "without_lent": "Vynecháno, už půjčené: %puzzles%."
+    "without_borrowed": "Vynecháno, už vypůjčené: %puzzles%."
+    "without_not_owned": "Vynecháno, není ve tvé sbírce: %puzzles%."
+    "without_unavailable": "Vynecháno, teď nejde vypůjčit: %puzzles%."
+    "nothing": "Z této krabice teď nejde půjčit žádné puzzle."
+    "changed": "Nic se neuložilo. Puzzle z této krabice už jsou půjčená, nebo se krabice změnila. Podívej se na to prosím znovu."
+    "not_borrowed": "Nic se neuložilo. Puzzle z této krabice si teď nejde vypůjčit, nebo se krabice změnila. Podívej se na to prosím znovu."
+    "not_returned": "Nic se nevrátilo. Některé z těchto puzzlí už bylo vráceno nebo předáno dál."
 "wish_list":
   "meta":
     "title": "Seznam přání"
@@ -6065,8 +6090,6 @@ guest_registration:
         what_next: "Ještě nemáš registraci: místo platí, až ji potvrdíš odkazem v našem e-mailu. Odkaz funguje %hours% hodin."
         submit: "Poslat mi odkaz"
         check_waits: "Pod seznamem kol čeká rychlá kontrola."
-        privacy: "Jak zacházíme s tvými údaji:"
-        privacy_link: "zásady ochrany osobních údajů"
         too_many: "Příliš mnoho pokusů. Zkus to prosím za pár minut."
         expired: "Platnost formuláře vypršela - zkus to prosím znovu."
     sent:
@@ -6123,6 +6146,34 @@ guest_registration:
         not_yours: "Tuto registraci už tímto odkazem nejde změnit."
         ask_organiser: "Tuto registraci teď spravuje organizátor. Pokud ji chceš změnit nebo zrušit, napiš mu prosím."
         ends_registration: "Bez kola tvoje registrace končí. Pokud to chceš, potvrď to níže."
+
+# What a registration to an event says about the data, and the organiser's own text (registration.md "Who gets my data?")
+registration_privacy:
+    settings:
+        title: "Ochrana údajů"
+        help: "Formulář bez účtu už říká, kdo údaje dostane, kde jsou veřejné a kdy je mažeme. Vlastní text přidej jen tehdy, když s nimi děláš něco navíc, třeba si vedeš vlastní seznam."
+        text: "Tvůj vlastní text o ochraně údajů nebo odkaz na něj"
+        text_help: "Zobrazí se v registračním formuláři a v e-mailu, který lidé dostanou po registraci."
+        tick: "Lidé zaškrtnou, že ho četli"
+        tick_help: "Bez zaškrtnutí se nikdo nezaregistruje. Nech vypnuté, pokud je tvůj text jen pro informaci."
+    who:
+        title: "Kdo dostane moje údaje?"
+        organisers: "<strong>Organizátoři</strong> dostanou to, co tu vyplníš, aby mohli událost uspořádat."
+        organisers_account: "<strong>Organizátoři</strong> vidí tvoje jméno, zemi, profil a kola, aby mohli událost uspořádat."
+        everybody: "<strong>Všichni</strong> uvidí na stránce události tvoje jméno, zemi a kola, jakmile budeš mít místo, a později i tvoje výsledky. Nikdy tvou e-mailovou adresu."
+        everybody_after_event: "<strong>Všichni</strong> uvidí na stránce události tvoje jméno, zemi a kola, jakmile budeš mít místo, a později i tvoje výsledky. Po události se tam tvoje jméno zkrátí (třeba „Anna N.“). Nikdy tvou e-mailovou adresu."
+        everybody_always: "<strong>Všichni</strong> uvidí na stránce události tvoje zkrácené jméno (třeba „Anna N.“), zemi a kola, jakmile budeš mít místo, a později i tvoje výsledky. Nikdy tvou e-mailovou adresu."
+        everybody_always_account: "<strong>Všichni</strong> uvidí na stránce události tvoje zkrácené jméno (třeba „Anna N.“), zemi a kola, jakmile budeš mít místo, a později i tvoje výsledky. Vedle něj bude tvůj profil, pokud není soukromý. Nikdy tvou e-mailovou adresu."
+        site: "<strong>MySpeedPuzzling</strong> ukládá tvou registraci a posílá e-maily, které se jí týkají. Tvou e-mailovou adresu z ní odebereme 60 dní po události, nebo hned, když registraci zrušíš. Kopie e-mailů uchováváme 90 dní."
+        site_account: "<strong>MySpeedPuzzling</strong> ukládá tvou registraci a posílá e-maily, které se jí týkají. Kopie e-mailů uchováváme 90 dní."
+        contact: "Když chceš něco změnit nebo smazat, napiš organizátorům nebo na %email%."
+        policy: "Více v našich zásadách ochrany osobních údajů"
+        own_text: "Od organizátorů této události:"
+    tick: "Mám přečtené, co organizátoři této události dělají s mými údaji"
+    read_it: "Přečti si:"
+    read_it_above: "Přečíst si to"
+    refusal:
+        privacy_not_ticked: "Zaškrtni prosím, že to máš přečtené."
 
 round_registration:
     category:
@@ -11619,12 +11670,13 @@ karma:
         change_request: "Tvoje navržená změna byla přijata"
         merge_request: "Tvůj nahlášený duplikát byl sloučen"
         direct_edit: "Úprava puzzle"
-        box_suggestion: "Tvůj návrh, že puzzle jsou v jedné krabici, byl potvrzen"
+        box_suggestion: "Tvůj návrh ke krabici s několika puzzle byl přijat"
         box_decision:
             box_confirmed: "Potvrzení, že puzzle jsou v jedné krabici"
             box_edited: "Úprava krabice s několika puzzle"
             box_split: "Rozdělení krabice na dvě"
             boxes_separate: "Potvrzení, že puzzle jsou v samostatných krabicích"
+            box_change_declined: "Odmítnutí navržené změny krabice"
         duplicate_puzzle: "Sloučeno do dříve přidaného puzzle"
         decision:
             change_request_approved: "Přijetí navržené změny"
@@ -13511,6 +13563,7 @@ event_duplicate:
     comes_along: "Co se zkopíruje"
     comes_details: "Podrobnosti, obsah stránky, tým a nastavení registrace i jmen."
     check_again: "Zkontroluj odkaz na registraci, startovné a text k platbě – zkopírují se tak, jak byly."
+    check_privacy: "Přečti si znovu svůj text o ochraně údajů – zkopíruje se tak, jak byl."
     add_again: "Přidáš znovu"
     again_people: "Lidi, puzzle i to, jak se každé odhalí, a výsledky."
     again_rest: "Rozhodčí, fotky, plán stolů a odkaz na výsledky na jiném webu."

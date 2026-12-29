@@ -191,6 +191,7 @@ competition_registration:
     entry_fee: "Droit d'inscription (fixé par l'organisateur) :"
     payment_instructions: "Comment payer - instructions de l'organisateur :"
     no_payment_processing: "MySpeedPuzzling ne traite pas les paiements. Vous payez directement l'organisateur, selon ses indications - adressez-vous à lui pour toute question concernant le droit d'inscription."
+    privacy_text: "De la part des organisateurs de cet événement, au sujet de vos données :"
     event_page_button: "Ouvrir la page de l'événement"
     your_registration_button: "Voir ou modifier mon inscription"
     rounds:

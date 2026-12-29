@@ -171,7 +171,7 @@ final class EmptyListsTest extends WebTestCase
             '/en/puzzle/' . $puzzle . '/photos' => ['result-photos-empty', 'No photos yet.', []],
             '/en/share-my-photos' => ['photo-wall-preview-empty', 'No photos yet.', []],
             '/en/activity-calendar/' . $id . '?year=2016&month=2' => ['calendar-month-empty', 'No puzzles in the calendar this month.', []],
-            '/en/notifications?filter=you' => ['notifications-empty-filter', 'Nothing about you yet. Applause, comments and messages about your puzzling will be here.', []],
+            '/en/notifications/times' => ['notifications-times-empty', 'No times from people you follow yet. Find puzzlers', ['/en/puzzlers']],
             '/en/notifications-dropdown' => ['bell-empty', 'Your notifications will be here. Follow puzzlers to see their new times here. Find puzzlers', ['/en/puzzlers']],
             ] as $page => [$testId, $words, $links]
         ) {

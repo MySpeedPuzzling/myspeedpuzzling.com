@@ -18,6 +18,7 @@ admins see the karma surfaces; the review queues and admin pages show it always.
 | A moderator's direct edit (`puzzle_edited`) | editor | same |
 | A moderator's decision in the time verification queue (since 2026-12-15): needs verification, looks fine, unmark, keep marked; "a hard puzzle" (slow threshold) once per moderator and puzzle; an import decided by its card = 1 per moderator | decider | `suspicious_time_decision` |
 | A suggested box with several puzzles that a moderator confirmed (since 2026-12-28) | the **first** person who suggested it | `puzzle_box_suggestion.status = 'one_box'` + its earliest voice, dated `decided_at` |
+| An approved change of such a box (since 2026-12-29) | whoever suggested it, once per box and only without the row above for that box | `puzzle_box_change_request.status = 'approved'`, dated `decided_at` |
 | A moderator's answer about a box: confirmed, edited, split, "separate boxes" (since 2026-12-28) | decider | `puzzle_moderation_decision` `box_*`, `boxes_separate` |
 | A moderator deciding their own proposal, puzzle or box | - | **1 in total**: the proposal when it counts (approved), else the decision |
 
@@ -42,6 +43,12 @@ like the same work on a puzzle, backwards too - everything is read from the sugg
 - **Only a person's suggestion counts** (voices `player` and `duplicate_report`): nothing for what the nightly job found, for a
   card made of puzzles left out of another box, and for an answer other than "one box". Several people suggested it: the
   first one.
+- **A suggested change counts once per person and box** (2026-12-29): the first approved one, and only for somebody without karma
+  for suggesting that box - stricter than for puzzles, where every accepted suggestion counts. Every confirmed box suggestion
+  counts as before, also two that ended in one box; one confirmed after a change takes the place of the change.
+- **What a suggested change leaves** (`puzzle_box_change_request`): approved it is the `box_edited` it led to, whose
+  `details.changeRequestId` names it - never guessed from the time. Declined it is `box_change_declined`, a decision like any
+  other. Done already, taken back or the box gone: nothing for anybody.
 - **No limit on edits**, like direct edits of a puzzle. An edit saved without a change writes no row, so it earns nothing.
 - **One press = 1, though it can write two rows.** The picture sent with a box is saved right after it as a `box_edited` of
   its own (only `image` differs from `details.before`, the same person's row of the same box at most 30 seconds before); a
@@ -49,7 +56,7 @@ like the same work on a puzzle, backwards too - everything is read from the sugg
   rows carry no mark for it, so it is recognised by that.
 - **Suggested and decided by the same person = 1**, like every own proposal. The suggestion belongs to the answer's row, never to
   the picture's, which may carry the same second (until 2026-12-29 such a box counted twice).
-- **A box undone** (`box_deleted`): undoing earns nothing. The suggester loses the point whoever undid it; the moderator
+- **A box undone** (`box_deleted`): undoing earns nothing. Whoever suggested it or a change of it loses the point whoever undid it; the moderator
   who undid it loses all they earned on that box themselves (also for a split, when either of its two boxes goes); what
   another moderator decided about it stays - it was their work.
 - A suggestion is tied to its box by the decision written in the same transaction. Confirmed onto a box that was there

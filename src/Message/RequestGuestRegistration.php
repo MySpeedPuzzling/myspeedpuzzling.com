@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Message;
 
 use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
 use SpeedPuzzling\Web\Value\ParticipantEmail;
+use SpeedPuzzling\Web\Value\RegistrationAnswers;
 
 /**
  * Somebody without an account asks to be registered (docs/features/competitions-management/registration.md "Without an
@@ -23,6 +24,7 @@ readonly final class RequestGuestRegistration implements SerializedByLock
         /** @var list<string> only where people choose their rounds */
         public array $roundIds = [],
         public null|string $divisionId = null,
+        public RegistrationAnswers $answers = new RegistrationAnswers(),
     ) {
     }
 

@@ -45,6 +45,9 @@ Design of record, Jan's six decisions and "As built": `docs/features/multi-box/R
 - **Suggestions** go through `SuggestPuzzleBox` (one card per connected group, `PuzzleBoxSuggestions`), answers through
   `ConfirmPuzzleBoxSuggestion`, `AnswerPuzzleBoxesSeparate`, `AnswerPuzzlesAreTheSame`. An answered group never comes back
   for players and the nightly job; a moderator may ask again (`asModerator`).
+- **A suggested change of a box** (`PuzzleBoxChangeRequest`, README "part 8") is compared with a box only through
+  `PuzzleBoxProposal::leftFor()`. Whatever changes a box or its places calls `PuzzleBoxChangeRequests::afterBoxChange()`. Never show
+  a player the stored number (`original.puzzlesCount`) or decide one while a puzzle is secret (`assertNothingSecret()`).
 - **An answer is only about what was on the page**: the forms send `shown[]`, a puzzle or box that came meanwhile =
   `PuzzleBoxChangedMeanwhile`. A merge request is closed only when the answer covers all of its puzzles
   (`MergeRequestAnsweredByBox`). A box is never filled with two puzzles of a card that is with the team.
@@ -65,6 +68,11 @@ Design of record, Jan's six decisions and "As built": `docs/features/multi-box/R
   card (`collections/_box_card.html.twig`) and **every puzzle keeps its own card** behind it (class `collection-in-box`, never
   `style.display`, which the filters own): whatever counts, filters or selects on a collection page asks the puzzles' cards.
   Each box decides for itself (`syncBoxes()`, `is-apart`): one card only while all of its puzzles pass the filters.
+- **Lending, borrowing, returning** (README "part 9"): a loan is always of one puzzle, the box is remembered nowhere. `WholeBoxLending`
+  says which puzzles go and names the others (`BoxLoan::$leftOut`); a box that cannot go is refused, never one puzzle instead.
+  Of the person it is borrowed from nothing is told that one puzzle does not tell: `BoxLoan::UNAVAILABLE`, never a reason or a name.
+  "Return all 3 from the box" = `UserPuzzleStatuses::$loansTogether`, the same two people only, all or none;
+  it names the person only while other puzzles of the box are with somebody else (`LoansTogether::$person`).
 - **The puzzle search**: `GetPuzzleBoxes::named()` = the boxes the search finds puzzles by - keep it and
   `PuzzleTextSearch::boxTest()` alike. The line of a row, the cards above the first page (README "part 6").
 - **Names in other languages** use the puzzle's parts (`PuzzleNames`, `_names_editor`, `_other_names`; README "part 7"). The name

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
+use SpeedPuzzling\Web\Exceptions\RegistrationAnswersMissing;
 use SpeedPuzzling\Web\Exceptions\RegistrationNotOpen;
 use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
 use SpeedPuzzling\Web\Message\JoinCompetition;
@@ -56,6 +57,7 @@ readonly final class JoinCompetitionHandler
     /**
      * @throws CompetitionNotFound
      * @throws CompetitionParticipantNotFound
+     * @throws RegistrationAnswersMissing
      * @throws RegistrationNotOpen
      * @throws RoundRegistrationRefused
      */
@@ -92,6 +94,10 @@ readonly final class JoinCompetitionHandler
             throw new RoundRegistrationRefused(RoundRegistrationRefusal::NoRound);
         }
 
+        if ($competition->registrationManaged) {
+            RegistrationAnswersMissing::check($competition->registrationQuestions(), $message->answers);
+        }
+
         // A new spot of a managed event: decided before anything changes
         $spot = $competition->registrationManaged ? $this->eventSpots->forSomebodyNew($competition, $this->clock->now()) : null;
 
@@ -100,6 +106,7 @@ readonly final class JoinCompetitionHandler
         if ($spot !== null) {
             // A registration made again after cancelling starts fresh - at the end of the waitlist, not paid
             $participant->register($spot->status, $this->clock->now());
+            $participant->answerRegistration($competition->registrationQuestions()->asked($message->answers), $this->clock->now());
             $this->registrationMailer->send($participant, $spot->email(), $spot->waitlistPosition);
         }
 

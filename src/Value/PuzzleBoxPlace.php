@@ -21,6 +21,25 @@ readonly final class PuzzleBoxPlace
     }
 
     /**
+     * Places kept as `[{puzzleId, label}]` - "all as one" is a moderator's word and never among them.
+     *
+     * @return list<self>
+     */
+    public static function fromStored(mixed $rows): array
+    {
+        $places = [];
+
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            if (is_array($row) && is_string($row['puzzleId'] ?? null)) {
+                $label = $row['label'] ?? null;
+                $places[] = new self($row['puzzleId'], is_string($label) ? $label : null);
+            }
+        }
+
+        return $places;
+    }
+
+    /**
      * How many puzzles these are in the box - "Day 4" twice is one day the catalogue has twice, all as one is none.
      *
      * @param list<self> $places

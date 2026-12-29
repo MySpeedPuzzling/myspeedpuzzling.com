@@ -18,6 +18,8 @@ readonly final class PuzzleRowMenu
         public null|string $loanId,
         public null|string $personId,
         public null|string $reservedFor,
+        /** Who is on the other side of the loans that come back together, where the line says it */
+        public null|string $loanWith,
         /** The name as a question says it, when that is not the whole one */
         public null|string $shortName,
     ) {

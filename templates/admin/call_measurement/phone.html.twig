@@ -1,0 +1,67 @@
+{% extends 'base.html.twig' %}
+
+{# The filming phone of the call's measuring page (feature_flags.md "ONLINE_CALL_MEASUREMENT"). English only, linked nowhere. #}
+{% block title %}Call measurement{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+    <div {{ stimulus_controller('call-measurement-phone', {url: path('admin_call_measurement_run'), csrfToken: csrf_token('official_results'), detector: detector_assets}) }} data-turbo="false">
+        <h1 class="h4">Call measurement</h1>
+        <div class="mb-3" role="alert" data-call-measurement-phone-target="error" hidden>
+            {% embed '_notice.html.twig' with {kind: 'problem'} only %}
+                {% block body %}<p data-call-measurement-phone-target="errorText"></p>{% endblock %}
+            {% endembed %}
+        </div>
+
+        <form data-call-measurement-phone-target="setup" data-action="call-measurement-phone#start">
+            <p>Unplug the phone, put it on its stand above the table, brightness at half. Open <strong>/admin/call/pictures</strong> on a computer first. Nothing filmed here is kept.</p>
+            <button type="submit" class="btn btn-primary btn-lg w-100 mb-3">Start</button>
+            <div class="mb-2">
+                <label class="form-label" for="measurement-mode">Length</label>
+                <select class="form-select" id="measurement-mode" data-call-measurement-phone-target="mode">
+                    <option value="short">All steps, 24 minutes</option>
+                    <option value="long">One hour</option>
+                    <option value="quick">Quick try, 3 minutes</option>
+                </select>
+            </div>
+            <div class="mb-2">
+                <label class="form-label" for="measurement-codec">Video format</label>
+                <select class="form-select" id="measurement-codec" data-call-measurement-phone-target="codec">
+                    <option value="VP8">VP8 (as in a round)</option>
+                    <option value="H264">H.264</option>
+                </select>
+            </div>
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" id="measurement-detection" checked data-call-measurement-phone-target="detection">
+                <label class="form-check-label" for="measurement-detection">Hands-up detection</label>
+            </div>
+            <div class="mb-2">
+                <label class="form-label" for="measurement-battery">Battery now, in % (an iPhone does not tell it)</label>
+                <input class="form-control" type="number" min="1" max="100" id="measurement-battery" data-call-measurement-phone-target="battery">
+            </div>
+        </form>
+
+        <div data-call-measurement-phone-target="running" hidden>
+            <p class="mb-1" data-call-measurement-phone-target="line"></p>
+            <p class="fw-bold" data-call-measurement-phone-target="step"></p>
+            <video class="w-100 mb-2" muted playsinline autoplay data-call-measurement-phone-target="video"></video>
+            <div class="call-measurement-pictures" data-call-measurement-phone-target="pictures"></div>
+        </div>
+
+        <div data-call-measurement-phone-target="result" hidden>
+            <div class="mb-2">
+                <label class="form-label" for="measurement-battery-after">Battery now, in %</label>
+                <input class="form-control" type="number" min="1" max="100" id="measurement-battery-after" data-call-measurement-phone-target="batteryAfter" data-action="change->call-measurement-phone#retell">
+            </div>
+            <button type="button" class="btn btn-primary btn-lg w-100 mb-2" data-action="call-measurement-phone#copy">Copy the result</button>
+            <p data-call-measurement-phone-target="copied" hidden>Copied.</p>
+            <textarea class="form-control font-monospace fs-xs" rows="24" readonly aria-label="Result" data-call-measurement-phone-target="text"></textarea>
+            <button type="button" class="btn btn-outline-secondary mt-3" data-action="call-measurement-phone#again">New run</button>
+        </div>
+    </div>
+    <style>
+        .call-measurement-pictures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+        .call-measurement-pictures video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+        .call-measurement-pictures video.is-big { grid-column: 1 / -1; order: -1; }
+    </style>
+{% endblock %}

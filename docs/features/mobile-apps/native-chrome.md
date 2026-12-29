@@ -1972,7 +1972,7 @@ answer away and loads the page again. The change is there, the message is not. A
 starts two at once (`NavigationHierarchyController.navigate`): one with the answer, for a screen that never appears, then
 the pop's restore visit without it.
 
-`assets/native_handed_message.js`, in the apps only and for every form: the answer of a redirected form is kept for the
+`assets/native_handed_message.js`, in the iPhone app and for every form (Android: "The answer stays in the page" below): the answer of a redirected form is kept for the
 next visit. A visit that brings no answer of its own, to exactly that address and begun within 5 s, is that second load: the
 page gets the answer's messages (the floating ones and the notices above the content, with their Undo), when it was rendered
 for the same viewer (`data-msp-viewer`: signed out or another account in between, nothing is said). A visit with the answer
@@ -1981,6 +1981,37 @@ nothing is said on another page or twice. Going back asks for a list with the se
 leads to it without them: for a visit back the same path is enough. On the server nothing changed: it cannot know which answer a shell shows.
 Pin: `NativePageCacheScriptTest::testAMessageAfterAFormReachesThePageThatComesBack` and `…ReachesASearchedList`, on the real Turbo.
 Not covered: a form with `data-turbo="false"` (the app loads its answer itself).
+
+## The answer stays in the page (Android, 2026-12-29)
+
+A player with more than 1,500 puzzles in one collection got "isn't responding" each time a puzzle was added to it, then the
+app ended. The form leads to the collection. Turbo follows that redirect itself and holds the new page as text when it asks
+the app to open it (`visitProposedToLocation(location, { response: { responseHTML } })`). Hotwire Android 1.4.1 takes the text
+over its message channel as JSON inside JSON, turns it into objects, writes it as JSON twice more and hands it back to the page
+in `evaluateJavascript` - all on the main thread. **It never reads it.** With 1,600 puzzles the page is 21 MB of text, and the
+copies are more than the 192 to 256 MB an app may use. Reproduced on the emulator with 1.3.1 and 1.4.0
+(`OutOfMemoryError` in Gson, and "Input dispatching timed out" before it).
+
+`assets/native_kept_answer.js`, in the Android app only, for every proposal that brings an answer (a form, a redirect Turbo
+follows, a Turbo frame that becomes a page): the app is asked without the text, and the one visit it starts for that address
+gets the status and the text back in `navigator.startVisit`. **What crosses is the same few words whatever the page's size.**
+It wraps the adapter, not `navigator.proposeVisit`, because a redirect on an ordinary visit goes to the adapter directly.
+
+- **The text is held once and let go at once**: when the page it belongs to is shown, by any other visit or proposal, or 10 s
+  after the proposal. The 10 s count only while the page can be seen: whoever saves and leaves the app finds the page on the
+  return. A page longer than 5 million characters is not held at all, the app's visit loads it again.
+- **It falls back to loading the page**, never to sending the form again: too late, too long, another address, another
+  person's page loaded in between (`msp-page-cache-viewer`), an app started anew.
+- **The message of the form is said once**: by the text itself, or on the page loaded instead. For that only the messages are
+  kept (up to 10 minutes), read from both ends of the text: the list between them may be megabytes. A visit back to the
+  screen before says it as described in "A message after a form"; on Android this script does it, so no second copy of the
+  text is made for it.
+- **Not on the iPhone**: Hotwire iOS 1.3.1 carries the text too, but reads it (a cold boot shows it with `loadHTMLString`, and
+  `redirected` decides whether a sheet closes), so the same script would break something there.
+- An app version does not matter: the repair is in the page, nothing in `android/` changed.
+- Pins: `NativePageCacheScriptTest::testThePageAFormLeadsToDoesNotGoThroughTheApp`, `…testWithoutTheKeptPageTheVisitLoadsIt`
+  and `…testAMessageReachesThePageAndroidGoesBackTo`.
+- Not cured by it: how long a very long page takes to draw. Lists have to stay bounded on the server.
 
 ## Navigation timing (2026-12-05)
 

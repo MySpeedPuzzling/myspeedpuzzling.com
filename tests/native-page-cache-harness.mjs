@@ -93,7 +93,8 @@ async function run(input) {
         requests.push(target.pathname);
         // A form that saves: its redirect was followed, the answer is the page it leads to, with the message
         if (target.pathname === '/en/save') {
-            const answer = new Response(page('answer', { body: input.answerBody, viewer: input.answerViewer ?? 'p1' }), { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+            const list = '<div>x</div>'.repeat(1000) + `<!--${'x'.repeat(input.answerLength ?? 0)}-->`;
+            const answer = new Response(page('answer', { body: input.answerLength ? input.answerBody.replace('</div><', `</div>${list}<`) : input.answerBody, viewer: input.answerViewer ?? 'p1' }), { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
             // `slowBody`: the head is here, the page itself this much later
             const clone = answer.clone.bind(answer);
             const slow = (response) => {
@@ -117,12 +118,23 @@ async function run(input) {
 
     const Turbo = await import('../node_modules/@hotwired/turbo/dist/turbo.es2017-esm.js');
 
+    const out = {};
     const log = [];
     const text = () => w.document.getElementById('text')?.textContent ?? null;
     let restoration = 0;
     const adapter = {
         visitProposedToLocation(location, options) {
             log.push({ event: 'proposed', path: location.pathname, withResponse: Boolean(options && options.response), action: options && options.action });
+            // Android: the options go to the app as JSON and come back with these three only
+            if (input.throughTheApp) {
+                const sent = JSON.stringify(options);
+                out.sentLength = sent.length;
+                const { action, snapshotHTML, response: carried } = JSON.parse(sent);
+                options = { action: action ?? 'advance', ...(snapshotHTML ? { snapshotHTML } : {}), ...(carried ? { response: { statusCode: carried.statusCode, responseHTML: carried.responseHTML } } : {}) };
+            }
+            if (input.neverStarts) {
+                return;
+            }
             // The shell routes the proposal back into this web view (a push or a replace). Android goes back to the screen
             // before when it has that address: the answer is thrown away, the page loaded again
             const goesBack = input.goesBackTo === location.pathname;
@@ -142,7 +154,20 @@ async function run(input) {
             } else if (goesBack && input.searched) {
                 setTimeout(() => Turbo.navigator.startVisit(target, 'list', { action: 'restore' }), 0);
             } else {
-                start(goesBack ? { action: 'restore' } : options, 0);
+                // `startsAfter`: the app is slow, or was left for a while (`hiddenFor`)
+                start(goesBack ? { action: 'restore' } : options, input.startsAfter ?? 0);
+            }
+            if (input.hiddenFor) {
+                const isSeen = (state) => {
+                    Object.defineProperty(w.document, 'visibilityState', { value: state, configurable: true });
+                    w.document.dispatchEvent(new w.Event('visibilitychange'));
+                };
+                isSeen('hidden');
+                setTimeout(() => isSeen('visible'), input.hiddenFor);
+            }
+            // Somebody else signed in in another tab
+            if (input.anotherViewer) {
+                w.localStorage.setItem('msp-page-cache-viewer', input.anotherViewer);
             }
         },
         visitStarted(visit) {
@@ -174,7 +199,9 @@ async function run(input) {
             return false;
         },
     };
-    Turbo.registerAdapter(adapter);
+    if (!input.registersLater) {
+        Turbo.registerAdapter(adapter);
+    }
 
     let module = null;
     if (input.module) {
@@ -186,6 +213,13 @@ async function run(input) {
     }
     if (input.handedMessage) {
         (await import('../assets/native_handed_message.js')).installNativeHandedMessage(Turbo, w);
+    }
+    if (input.keptAnswer) {
+        (await import('../assets/native_kept_answer.js')).installNativeKeptAnswer(Turbo, w);
+    }
+    if (input.registersLater) {
+        Turbo.registerAdapter(adapter);
+        Turbo.registerAdapter(adapter);
     }
 
     const settle = (ms = 120) => clock.advance(ms);
@@ -210,7 +244,7 @@ async function run(input) {
     const back = (path = '/en/faq') => visit(path, { action: 'restore' });
     const cachedPaths = () => Object.keys(Turbo.session.view.snapshotCache.entries).map((key) => new URL(key).pathname);
 
-    const out = { log, requests };
+    Object.assign(out, { log, requests });
 
     await settle();
 
@@ -237,11 +271,20 @@ async function run(input) {
             await visit('/en/edit', { response: response(page('edit', { body: `<form method="${input.picture ? 'get' : 'post'}" action="/en/save"><button></button></form><div id="toast-container"></div>` })) });
             log.length = 0;
             w.document.querySelector('form').requestSubmit(w.document.querySelector('button'));
-            await until(input.iosPopsAfter === undefined ? ended(0) : () => text().endsWith('fetched'));
+            await until(input.iosPopsAfter === undefined ? ended(0) : () => text().endsWith('fetched'), 3000 + (input.startsAfter ?? 0));
             const messages = () => [...w.document.querySelectorAll('main > [data-flash], #toast-container > *')].map((message) => message.textContent);
             out.text = text();
             out.address = `${w.location.pathname}${w.location.search}`;
             out.messages = messages();
+            out.requested = [...requests];
+            out.heldAfterwards = adapter.currentVisit?.response?.responseHTML;
+            // The app opens the same page once more, by itself
+            if (input.opensAgain) {
+                await settle(input.neverStarts ?? 2000);
+                await visit(input.leadsTo);
+                out.textAgain = text();
+                out.messagesAgain = messages();
+            }
             await visit('/en/other', { response: response(page('other', { body: '<div id="toast-container"></div>' })) });
             await back(input.leadsTo);
             out.messagesLater = messages();

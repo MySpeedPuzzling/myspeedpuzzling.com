@@ -53,6 +53,7 @@ SELECT
     ssli.reserved,
     ssli.reserved_for_player_id,
     COALESCE(rp.name, '#' || UPPER(rp.code)) as reserved_for_player_name,
+    ssli.reserved_for_name,
     ssli.published_on_marketplace,
     p.id as puzzle_id,
     p.name as puzzle_name,
@@ -96,6 +97,7 @@ SELECT
     ssli.reserved,
     ssli.reserved_for_player_id,
     COALESCE(rp.name, '#' || UPPER(rp.code)) as reserved_for_player_name,
+    ssli.reserved_for_name,
     ssli.published_on_marketplace,
     p.id as puzzle_id,
     p.name as puzzle_name,
@@ -376,6 +378,7 @@ SQL;
          *     reserved: bool,
          *     reserved_for_player_id: string|null,
          *     reserved_for_player_name: string|null,
+         *     reserved_for_name: string|null,
          *     published_on_marketplace: bool,
          *     puzzle_id: string,
          *     puzzle_name: string,
@@ -415,6 +418,7 @@ SQL;
             publishedOnMarketplace: (bool) $row['published_on_marketplace'],
             photoPaths: self::photoPaths($row['photo_paths']),
             box: $box,
+            reservedForName: $row['reserved_for_name'],
         );
     }
 

@@ -191,7 +191,7 @@ final class MarkAsReservedController extends AbstractController
 
                 // For marketplace page, replace the card with updated data
                 if ($context === 'marketplace') {
-                    $marketplaceItem = $this->getMarketplaceListings->byItemId($itemId);
+                    $marketplaceItem = $this->getMarketplaceListings->byItemId($itemId, $loggedPlayer->playerId);
 
                     return new Response(
                         $this->renderView('sell-swap/_mark_reserved_stream.html.twig', [

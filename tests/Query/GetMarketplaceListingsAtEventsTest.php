@@ -226,8 +226,8 @@ final class GetMarketplaceListingsAtEventsTest extends KernelTestCase
 
     public function testTheListingStreamOfAReservationKeepsItsLabel(): void
     {
-        self::assertSame(self::FAIR, $this->query->byItemId(SellSwapListItemFixture::SELLSWAP_01)->bringingTo?->competitionId);
-        self::assertNull($this->query->byItemId(SellSwapListItemFixture::SELLSWAP_07)->bringingTo);
+        self::assertSame(self::FAIR, $this->query->byItemId(SellSwapListItemFixture::SELLSWAP_01, PlayerFixture::PLAYER_REGULAR)->bringingTo?->competitionId);
+        self::assertNull($this->query->byItemId(SellSwapListItemFixture::SELLSWAP_07, PlayerFixture::PLAYER_REGULAR)->bringingTo);
     }
 
     public function testABlockedSellerStaysHiddenUnderTheEvent(): void

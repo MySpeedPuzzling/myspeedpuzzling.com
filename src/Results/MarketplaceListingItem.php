@@ -53,6 +53,8 @@ readonly final class MarketplaceListingItem
         // How many photos the seller shows on the listing (docs/features/collections/home-collection/README.md "On a listing")
         public int $photoCount = 0,
         public null|OfferedBox $box = null,
+        // Somebody without an account the seller wrote down - for the seller's eyes only
+        public null|string $reservedForName = null,
     ) {
     }
 }

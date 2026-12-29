@@ -41,6 +41,8 @@ readonly final class SellSwapListItemOverview
         public bool $publishedOnMarketplace = true,
         public array $photoPaths = [],
         public null|OfferedBox $box = null,
+        // Somebody without an account the seller wrote down - for the seller's eyes only
+        public null|string $reservedForName = null,
     ) {
     }
 }

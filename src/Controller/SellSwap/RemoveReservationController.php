@@ -106,7 +106,7 @@ final class RemoveReservationController extends AbstractController
 
             // For marketplace page, replace the card with updated data
             if ($context === 'marketplace') {
-                $marketplaceItem = $this->getMarketplaceListings->byItemId($itemId);
+                $marketplaceItem = $this->getMarketplaceListings->byItemId($itemId, $loggedPlayer->playerId);
 
                 return new Response(
                     $this->renderView('sell-swap/_remove_reservation_stream.html.twig', [

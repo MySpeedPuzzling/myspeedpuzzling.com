@@ -13,6 +13,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Entity\CollectionItem;
 use SpeedPuzzling\Web\Entity\CopyPhoto;
+use SpeedPuzzling\Web\Message\MarkListingAsReserved;
 use SpeedPuzzling\Web\Message\MarkPuzzleAsSoldOrSwapped;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
@@ -179,7 +180,14 @@ final class PuzzleLibraryExportBuilderTest extends KernelTestCase
 
     public function testSellSwapCarriesTheListCurrencyAndEveryEventMark(): void
     {
+        $reserve = static fn (string $offer, string $for): object => self::getContainer()->get(MessageBusInterface::class)->dispatch(new MarkListingAsReserved($offer, PlayerFixture::PLAYER_WITH_STRIPE, $for));
+        $reserve(SellSwapListItemFixture::SELLSWAP_01, 'Neighbour from the club');
+        $reserve(SellSwapListItemFixture::SELLSWAP_02, '#player1');
         $document = $this->build(PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $keptFor = array_column($this->section($document, 'sell_swap')->rows, 'reserved_for_name', 'sell_swap_item_id');
+        self::assertSame('Neighbour from the club', $keptFor[SellSwapListItemFixture::SELLSWAP_01]);
+        self::assertSame(PlayerFixture::PLAYER_REGULAR_NAME, $keptFor[SellSwapListItemFixture::SELLSWAP_02]);
 
         foreach ($this->section($document, 'sell_swap')->rows as $row) {
             self::assertSame($row['price'] === null ? null : 'GBP', $row['currency']);

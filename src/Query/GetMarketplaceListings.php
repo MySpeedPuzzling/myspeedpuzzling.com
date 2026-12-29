@@ -66,6 +66,7 @@ use SpeedPuzzling\Web\Value\WishedPuzzle;
  *     seller_average_rating: string|null,
  *     reserved_for_player_id: string|null,
  *     reserved_for_player_name: string|null,
+ *     reserved_for_name?: string|null,
  *     bringing?: bool,
  *     on_viewer_wishlist?: bool,
  *     photo_count?: int|string,
@@ -245,6 +246,7 @@ JOIN player pl ON ssli.player_id = pl.id';
         // The page first (filters, order, limit), then its rows' labels - never computed for rows off the page
         $page = <<<SQL
 SELECT {$columns},
+    CASE WHEN ssli.player_id = :reservationsOf THEN ssli.reserved_for_name END AS reserved_for_name,
     {$bringing} AS bringing{$matchScore}{$difficultyScore}
 {$from}
 LEFT JOIN player rp ON ssli.reserved_for_player_id = rp.id{$joins}
@@ -276,6 +278,8 @@ SQL;
             ...$params,
             ...$labelParams,
             ...($viewerId !== null ? ['viewerWishlistId' => $viewerId] : []),
+            // Whom a seller wrote down is read on their own offers alone
+            'reservationsOf' => $viewerId,
             'limit' => $limit,
             'offset' => $offset,
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),
@@ -290,7 +294,7 @@ SQL;
         return array_map(static fn (array $row): MarketplaceListingItem => self::hydrate($row, $boxes), $rows);
     }
 
-    public function byItemId(string $itemId): MarketplaceListingItem
+    public function byItemId(string $itemId, string $viewerId): MarketplaceListingItem
     {
         $notHidden = $this->hiddenPlayers->sqlExclude('pl.id');
         $columns = self::COLUMNS . $this->sellerIsPrivate();
@@ -302,7 +306,8 @@ SQL;
         $query = <<<SQL
 {$with}SELECT page.*{$labelColumns}{$photoCount}
 FROM (
-SELECT {$columns}
+SELECT {$columns},
+    CASE WHEN ssli.player_id = :reservationsOf THEN ssli.reserved_for_name END AS reserved_for_name
 {$from}
 LEFT JOIN player rp ON ssli.reserved_for_player_id = rp.id
 WHERE ssli.id = :itemId
@@ -313,6 +318,7 @@ SQL;
         $row = $this->database
             ->executeQuery($query, [
                 'itemId' => $itemId,
+                'reservationsOf' => $viewerId,
                 'now' => $this->clock->now()->format('Y-m-d H:i:s'),
                 ...$labelParams,
             ])
@@ -925,6 +931,7 @@ SQL;
             bringing: (bool) ($row['bringing'] ?? false),
             onViewerWishlist: (bool) ($row['on_viewer_wishlist'] ?? false),
             photoCount: (int) ($row['photo_count'] ?? 0),
+            reservedForName: $row['reserved_for_name'] ?? null,
             bringingTo: self::eventLabel($row, 'bringing_to'),
             sellerGoesTo: self::eventLabel($row, 'seller_goes_to'),
             box: $box,

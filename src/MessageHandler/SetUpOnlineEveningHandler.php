@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Message\SetUpOnlineEvening;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineSettingsLikeEvent;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -19,6 +22,9 @@ readonly final class SetUpOnlineEveningHandler
     public function __construct(
         private MessageBusInterface $messageBus,
         private CompetitionRepository $competitionRepository,
+        private PlayerRepository $playerRepository,
+        private OnlineSettingsLikeEvent $onlineSettingsLikeEvent,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -48,6 +54,15 @@ readonly final class SetUpOnlineEveningHandler
         }
 
         $this->messageBus->dispatch($message->onlineTiming);
+
+        if ($message->likeCompetitionId !== null) {
+            $this->onlineSettingsLikeEvent->apply(
+                source: $this->competitionRepository->get($message->likeCompetitionId),
+                new: $this->competitionRepository->get($message->competitionId),
+                by: $this->playerRepository->get($message->competition->playerId),
+                now: $this->clock->now(),
+            );
+        }
 
         foreach ([$message->publish, $message->publishIntoSeries, $message->moveToSeries] as $ending) {
             if ($ending !== null) {

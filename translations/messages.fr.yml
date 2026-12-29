@@ -19426,6 +19426,7 @@ event_wizard_evening:
     add_round: "Ajouter une manche"
     secret: "Chaque puzzle reste secret jusqu'à ce que vous lanciez le chronomètre de sa manche."
     defaults: "Chaque manche a le chronométrage en ligne avec résultats automatiques et le lien pour rejoindre. Vous pouvez tout changer plus tard sur la page « %online_timing% »."
+    like_last: "Le chronométrage en ligne est réglé comme pour %event% et le lien pour rejoindre est activé. Vous pouvez tout changer plus tard sur la page « %online_timing% »."
     more: "Plus d'options"
     more_later: "Le logo, les liens et tout le reste se trouvent sur la page de modification de l'événement."
     day_past: "Choisissez aujourd'hui ou un jour suivant."

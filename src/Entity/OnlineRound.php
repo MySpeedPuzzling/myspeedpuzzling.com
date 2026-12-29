@@ -215,24 +215,38 @@ class OnlineRound
             round: $round,
             enabledAt: $now,
             enabledBy: $by,
-            detectionMode: $this->detectionMode,
-            videoEnabled: $this->videoEnabled,
-            participantsSeeEachOther: $this->participantsSeeEachOther,
-            studioEnabled: $this->studioEnabled,
-            recordingEnabled: $this->recordingEnabled,
-            unfinishedMeasure: $this->unfinishedMeasure,
-            missingPieceRule: $this->missingPieceRule,
         );
         $copy->changeTimingMode($this->cameraMode, $this->confirmation);
-        // Offered once the copy has a join link of its own (EnableOnlineJoin)
-        $copy->changeJoining(false, $this->joinCloses);
-        $copy->changePublishing($this->publishesItself);
-        $copy->changeReadyStep($this->asksReady);
-        $copy->changeUnofficialDays($this->unofficialDays);
-        $copy->changeExtraTime($this->extraMinutes);
-        $copy->changeAdvanceSolving($this->advanceAccess, $shift->apply($this->advanceFrom), $this->advanceLimit, $this->advanceAfterDays);
+        // Not offered by a join link: the copy has none of its own yet (EnableOnlineJoin)
+        $copy->takeSettingsOf($this, $shift);
 
         return $copy;
+    }
+
+    /**
+     * Every setting of another round but how people take part (the camera mode) and whether the join link offers it: those
+     * stay this round's. What only a camera round has (live video, finish detection…) and how the taps become results come
+     * from a round with the same camera mode - another one says nothing about them.
+     */
+    public function takeSettingsOf(self $other, DuplicateDateShift $shift): void
+    {
+        $camera = $other->cameraMode === $this->cameraMode ? $other : $this;
+        $this->changeSettings(
+            detectionMode: $camera->detectionMode,
+            videoEnabled: $camera->videoEnabled,
+            participantsSeeEachOther: $camera->participantsSeeEachOther,
+            studioEnabled: $camera->studioEnabled,
+            recordingEnabled: $camera->recordingEnabled,
+            unfinishedMeasure: $other->unfinishedMeasure,
+            missingPieceRule: $other->missingPieceRule,
+            confirmation: $camera->confirmation,
+        );
+        $this->changeJoining($this->joinOpen, $other->joinCloses);
+        $this->changePublishing($other->publishesItself);
+        $this->changeReadyStep($other->asksReady);
+        $this->changeUnofficialDays($other->unofficialDays);
+        $this->changeExtraTime($other->extraMinutes);
+        $this->changeAdvanceSolving($other->advanceAccess, $shift->apply($other->advanceFrom), $other->advanceLimit, $other->advanceAfterDays);
     }
 
     /**

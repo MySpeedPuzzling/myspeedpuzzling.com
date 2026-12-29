@@ -24,12 +24,12 @@
 {% set puzzles = count > 1
     ? 'competition_toolkit.secret_puzzles.at_start.several'|trans({'%count%': count})
     : (first.name ?? (first.number is null ? 'competition_toolkit.secret_puzzles.at_start.only'|trans : 'competition_toolkit.secret_puzzles.at_start.numbered'|trans({'%number%': first.number}))) %}
-{#- Where each one comes out: once when they share it, else per puzzle -#}
+{#- Where they come out, where there is something to say: once when they share it, else per puzzle -#}
 {% set scopes = [] %}
-{% for item in reveal %}
-    {% set scopes = scopes|merge([{name: include('competition_toolkit/_secret_puzzle_title.html.twig', {puzzle: item}, with_context: false), scope: (item.isKept ? 'competition_toolkit.secret_puzzles.scope_kept.all' : (item.isPictureKept ? 'competition_toolkit.secret_puzzles.scope_kept.picture' : (item.unboxed ? 'competition_toolkit.reveal_stopwatch.scope_unboxed.' : 'competition_toolkit.reveal_stopwatch.scope.') ~ item.scope))|trans}]) %}
+{% for item in reveal|filter(item => item.scopeKey is not null) %}
+    {% set scopes = scopes|merge([{name: include('competition_toolkit/_secret_puzzle_title.html.twig', {puzzle: item}, with_context: false), scope: item.scopeKey|trans}]) %}
 {% endfor %}
-{% set one_scope = scopes|reduce((carry, row) => carry is same as(null) or carry == row.scope ? row.scope : false, null) %}
+{% set one_scope = scopes|length == count ? scopes|reduce((carry, row) => carry is same as(null) or carry == row.scope ? row.scope : false, null) : false %}
 <div class="online-control-reveal" data-online-control-when="waiting" data-online-control-reveal {{ status != 'waiting' ? 'hidden' }}>
     <div class="form-check mb-0">
         <input class="form-check-input" type="checkbox" id="online-control-reveal" autocomplete="off"
@@ -46,7 +46,7 @@
     <p class="online-control-reveal-help" id="online-control-reveal-help">
         <span data-online-control-reveal-help="real" data-online-control-reveal-part="help"{{ status != 'waiting' ? ' hidden' }}>
             {{ (delay > 0 ? 'competition_toolkit.reveal_stopwatch.control.help_delayed' : 'competition_toolkit.reveal_stopwatch.control.help')|trans({'%count%': count, '%minutes%': delay}) }}
-            <span class="text-muted">{% if one_scope is not same as(false) %}{{ one_scope|first|upper ~ one_scope|slice(1) }}.{% else %}{% for row in scopes %}{{ row.name }} – {{ row.scope }}{{ loop.last ? '.' : '; ' }}{% endfor %}{% endif %}</span>
+            {% if scopes is not empty %}<span class="text-muted">{% if one_scope is not same as(false) %}{{ one_scope|first|upper ~ one_scope|slice(1) }}.{% else %}{% for row in scopes %}{{ row.name }} – {{ row.scope }}{{ loop.last ? '.' : '; ' }}{% endfor %}{% endif %}</span>{% endif %}
         </span>
         <span data-online-control-reveal-help="test" data-online-control-reveal-part="help-test" hidden>{{ 'competition_toolkit.reveal_stopwatch.control.help_test_run'|trans({'%count%': count}) }}</span>
     </p>

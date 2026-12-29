@@ -36,6 +36,8 @@ readonly final class RoundSecretPuzzle
         // ... but its name / its picture stay hidden then: another round keeps them, or an unboxed picture its results
         public bool $nameStaysHidden,
         public bool $pictureStaysHidden,
+        // Hidden by the puzzle's own hide, not by another round (a placeholder hidden by hand)
+        public bool $isKeptBySite,
     ) {
     }
 

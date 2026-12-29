@@ -17223,16 +17223,20 @@ competition_toolkit:
         until_time: "Secret jusqu'à %time%"
         held: "Dévoilé ici. Une autre manche le garde encore secret."
         kept: "Une autre manche le garde encore secret"
+        # Kept by the puzzle itself, by no round (hidden by hand)
+        kept_site: "Encore secret sur tout MySpeedPuzzling"
         picture_until_go: "Image secrète jusqu'au départ"
         picture_until_after_go: "Image secrète jusqu'à %minutes% min après le départ"
         picture_until_time: "Image secrète jusqu'à %time%"
         picture_held: "Dévoilé ici. Une autre manche garde encore son image secrète."
         picture_kept: "Une autre manche garde encore son image secrète"
+        picture_kept_site: "Son image est encore secrète sur tout MySpeedPuzzling"
         picture_until_results: "Image secrète jusqu'à la publication des résultats"
         revealed_at: "Dévoilé à %time%"
         scope_kept:
             all: "personne ne le voit encore, une autre manche le garde secret"
             picture: "seulement son nom, une autre manche garde encore son image secrète"
+            site: "personne ne le voit encore, il reste secret sur tout MySpeedPuzzling"
         question:
             only: "Dévoiler le puzzle secret maintenant ?"
             numbered: "Dévoiler le puzzle secret %number% maintenant ?"
@@ -17242,6 +17246,7 @@ competition_toolkit:
             name: "Tout le monde voit aussitôt son nom, vous aussi. Son image viendra plus tard. Il ne pourra plus jamais être caché."
             picture: "Tout le monde la voit aussitôt, vous aussi. Elle ne pourra plus jamais être cachée."
             held: "Une autre manche le garde secret aussi, donc personne ne le voit encore. Il apparaîtra quand cette manche le dévoilera. Impossible de revenir en arrière."
+            held_site: "Il reste secret sur tout MySpeedPuzzling pour l’instant, personne ne le voit donc encore. C’est irréversible."
         at_start:
             only: "le puzzle"
             numbered: "le puzzle secret %number%"

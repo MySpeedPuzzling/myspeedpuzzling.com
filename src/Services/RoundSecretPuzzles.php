@@ -86,6 +86,7 @@ readonly final class RoundSecretPuzzles
                     scope: $item['scope'],
                     isKept: $puzzle->nameStaysHidden || ($puzzle->isPictureOnly() && $isPictureKept),
                     isPictureKept: $isPictureKept,
+                    isKeptBySite: $puzzle->isKeptBySite,
                     unboxed: $isUnboxed,
                     revealsAt: $item['previousRevealsAt'],
                 );
@@ -101,7 +102,7 @@ readonly final class RoundSecretPuzzles
         $hiddenHere = $row->isHiddenAt($now);
         $pictureWaits = $row->isUnboxed() && $row->round->resultsFirstPublishedAt === null;
         $isHidden = $visible === null || $visible->imageHidden;
-        [$nameHeld, $pictureHeld] = $isHidden ? $this->heldElsewhere($row, $now) : [false, false];
+        [$nameHeld, $pictureHeld, $anotherRoundKeeps] = $isHidden ? $this->heldElsewhere($row, $now) : [false, false, false];
         // A picture that would stay back anyway is all there is to let out
         $nothingToReveal = $visible !== null && $pictureWaits;
         $waitsFor = null;
@@ -127,6 +128,7 @@ readonly final class RoundSecretPuzzles
             canBeRevealed: $hiddenHere && $nothingToReveal === false,
             nameStaysHidden: $nameHeld,
             pictureStaysHidden: $pictureHeld || $pictureWaits,
+            isKeptBySite: $isHidden && $anotherRoundKeeps === false,
         );
     }
 
@@ -159,18 +161,23 @@ readonly final class RoundSecretPuzzles
 
     /**
      * Whether its name / its picture stay hidden once this round lets it out - on this event's pages too, for the public rule
-     * follows the puzzle's own hide everywhere.
+     * follows the puzzle's own hide everywhere - and whether another round is what keeps it.
      *
-     * @return array{bool, bool}
+     * @return array{bool, bool, bool}
      */
     private function heldElsewhere(CompetitionRoundPuzzle $row, DateTimeImmutable $now): array
     {
-        $others = $row->hidesEverywhere ? $this->secretPuzzleHides->hideOf($row->puzzle, [$row->id->toString()]) : [
+        $rounds = $this->secretPuzzleHides->hideOf($row->puzzle, [$row->id->toString()]);
+        $hide = $row->hidesEverywhere ? $rounds : [
             'hiddenUntil' => $row->puzzle->hideUntil,
             'imageHiddenUntil' => $row->puzzle->hideImageUntil,
         ];
-        $name = $others !== null && $others['hiddenUntil'] !== null && $others['hiddenUntil'] > $now;
+        $name = $hide !== null && $hide['hiddenUntil'] !== null && $hide['hiddenUntil'] > $now;
 
-        return [$name, $name || ($others !== null && $others['imageHiddenUntil'] !== null && $others['imageHiddenUntil'] > $now)];
+        return [
+            $name,
+            $name || ($hide !== null && $hide['imageHiddenUntil'] !== null && $hide['imageHiddenUntil'] > $now),
+            $rounds !== null && $rounds['imageHiddenUntil'] > $now,
+        ];
     }
 }

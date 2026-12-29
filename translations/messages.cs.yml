@@ -17226,16 +17226,20 @@ competition_toolkit:
         until_time: "Tajné do %time%"
         held: "Tady odhaleno. Jiné kolo ho stále tají."
         kept: "Jiné kolo ho stále tají"
+        # Kept by the puzzle itself, by no round (hidden by hand)
+        kept_site: "Zatím tajné na celém MySpeedPuzzling"
         picture_until_go: "Obrázek tajný do startu"
         picture_until_after_go: "Obrázek tajný ještě %minutes% min po startu"
         picture_until_time: "Obrázek tajný do %time%"
         picture_held: "Tady odhaleno. Jiné kolo stále tají jeho obrázek."
         picture_kept: "Jiné kolo stále tají jeho obrázek"
+        picture_kept_site: "Jeho obrázek je zatím tajný na celém MySpeedPuzzling"
         picture_until_results: "Obrázek tajný do zveřejnění výsledků"
         revealed_at: "Odhaleno v %time%"
         scope_kept:
             all: "zatím ho nikdo nevidí, jiné kolo ho stále tají"
             picture: "jen jeho název, obrázek stále tají jiné kolo"
+            site: "zatím ho nikdo nevidí, zůstává tajné na celém MySpeedPuzzling"
         question:
             only: "Odhalit tajné puzzle teď?"
             numbered: "Odhalit tajné puzzle %number% teď?"
@@ -17245,6 +17249,7 @@ competition_toolkit:
             name: "Všichni hned uvidí jeho název, ty taky. Obrázek přijde později. Už nikdy ho nepůjde skrýt."
             picture: "Všichni ho hned uvidí, ty taky. Už nikdy ho nepůjde skrýt."
             held: "Tají ho i jiné kolo, takže ho zatím nikdo neuvidí. Ukáže se, až ho odhalí i to kolo. Vzít zpět to nepůjde."
+            held_site: "Zatím zůstává tajné na celém MySpeedPuzzling, takže ho ještě nikdo neuvidí. Nejde to vzít zpět."
         at_start:
             only: "puzzle"
             numbered: "tajné puzzle %number%"

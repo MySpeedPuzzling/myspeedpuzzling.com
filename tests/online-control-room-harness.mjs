@@ -457,7 +457,7 @@ if (pages.stopwatch) {
     const startInTen = doc.querySelector('form[data-stopwatch-reveal-start] input[name="countdown"]').form;
     const testStart = doc.querySelector('form[data-stopwatch-test-start]');
     const sentOf = (fields) => ({ countdown: fields.countdown ?? null, reveal: fields.reveal ?? null, hash: typeof fields.reveal_hash === 'string' });
-    const steps = { beforeConnect: { checked: beforeConnect }, loaded: { checked: box.checked, suffix: startInTen.querySelector('[data-stopwatch-reveal-suffix]') !== null } };
+    const steps = { beforeConnect: { checked: beforeConnect }, loaded: { checked: box.checked, suffix: startInTen.querySelector('[data-stopwatch-reveal-suffix]') !== null, button: [...startInTen.querySelector('button').children].map((part) => part.textContent.trim()) } };
     steps.startInTen = sentOf(submit(startInTen));
     steps.testStart = sentOf(submit(testStart));
     box.click();

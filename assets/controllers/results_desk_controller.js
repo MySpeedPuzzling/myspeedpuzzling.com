@@ -19,7 +19,7 @@ import {
 import { chooseTranslation } from '../translation_choice.js';
 import { deskEntryFromQuery, deskRecordChips, deskTimeFromQuery, editorOutcome, editorRows, ownTimesLine, pickFormat, puzzleOptions, recordChips, recordText } from '../official_results_desk_puzzles.js';
 import { plannedPuzzle, recordOrPlanned } from '../planned_puzzles.js';
-import { heldRefs, missingAtPublish } from '../official_results_desk_publish.js';
+import { heldRefs, missingAtPublish, revealScope } from '../official_results_desk_publish.js';
 import { convertTyped, MISSING, PLACED, piecesMode, typedPieces } from '../official_results_missing.js';
 import { entryPieces, leagueTimes, looksMissing, shownCount } from '../official_results_desk_unfinished.js';
 import { FIELD as MISSING_PIECES, missingOf, missingPiecesChange, parseMissingPieces, withMissing } from '../official_results_finished_missing.js';
@@ -3127,11 +3127,8 @@ export default class extends Controller {
         }
 
         const items = puzzles.map((puzzle) => {
-            // Another round keeps it longer: nobody sees it on this event either. A manual reveal is stored as the year 9999
-            const until = puzzle.hiddenElsewhereUntil;
-            const scope = typeof until !== 'string'
-                ? this.t(`reveal_scope_${puzzle.scope}`)
-                : this.t(`reveal_kept_${puzzle.scope}${until.startsWith('9999') ? '_manual' : ''}`, { time: this.formatTime(until) });
+            const { key, until } = revealScope(puzzle);
+            const scope = this.t(key, until === null ? {} : { time: this.formatTime(until) });
 
             return `<li data-reveal-missed-item>${escapeHtml(puzzle.name)} – <span class="text-body-secondary">${escapeHtml(scope)}</span></li>`;
         });

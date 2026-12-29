@@ -34,3 +34,20 @@ export function heldRefs(json) {
         return [];
     }
 }
+
+/**
+ * How far a puzzle of "Also reveal" comes out: the text's key and the moment it names. What another round keeps longer
+ * nobody sees on this event either; a manual reveal still to come is stored as the year 9999 - no moment to name.
+ *
+ * @param {{scope: string, hiddenElsewhereUntil: string|null}} puzzle  an item of official_results_missed_reveal
+ * @returns {{key: string, until: string|null}}
+ */
+export function revealScope({ scope, hiddenElsewhereUntil: until }) {
+    if (typeof until !== 'string') {
+        return { key: `reveal_scope_${scope}`, until: null };
+    }
+
+    return until.startsWith('9999')
+        ? { key: `reveal_kept_${scope}_manual`, until: null }
+        : { key: `reveal_kept_${scope}`, until };
+}

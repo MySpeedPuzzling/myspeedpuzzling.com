@@ -173,8 +173,30 @@ final class ControlRoomSecretPuzzleCanaryTest extends WebTestCase
         self::assertStringContainsString('Another round keeps it secret too, so nobody sees it yet.', (string) $page->filter('[data-secret-puzzle] button')->attr('data-reveal-question'));
 
         $answer = $this->reveal($secret)['puzzles'];
-        self::assertStringContainsString('Revealed here. Another round still keeps it secret.', $answer);
+        $row = trim(new Crawler($answer)->filter('[data-secret-puzzle] .mng-row-main')->text());
+        self::assertSame('Secret puzzle Revealed here. Another round still keeps it secret.', $row);
+        self::assertStringNotContainsString('<button', $answer);
         $this->nothingOf([$secret]);
+    }
+
+    /**
+     * Hidden by hand after it was added to the round: no other round is to blame, and none is named.
+     */
+    public function testAPuzzleHiddenByHandBlamesNoOtherRound(): void
+    {
+        $secret = $this->secret('Quokkavale', RoundPuzzleReveal::Manual);
+        $this->reveal($secret);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $row = $entityManager->find(CompetitionRoundPuzzle::class, $secret['id']);
+        self::assertNotNull($row);
+        $row->puzzle->hideUntil = TestClock::now()->modify('+3 days');
+        $row->puzzle->hideImageUntil = $row->puzzle->hideUntil;
+        $entityManager->flush();
+        $entityManager->clear();
+
+        $text = $this->nothingOf([$secret])->filter('[data-secret-puzzle]')->text();
+        self::assertStringContainsString('Still secret on all of MySpeedPuzzling', $text);
+        self::assertStringNotContainsString('nother round', $text);
     }
 
     /**

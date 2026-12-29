@@ -98,7 +98,7 @@ final class OnlineRevealTickTextsTest extends KernelTestCase
                 self::assertMatchesRegularExpression('/[?？]$/u', $translator->trans($prefix . 'question.' . $question, locale: $locale), $locale);
             }
 
-            foreach (['all', 'name', 'picture', 'held'] as $text) {
+            foreach (['all', 'name', 'picture', 'held', 'held_site'] as $text) {
                 self::assertDoesNotMatchRegularExpression('/[?？]/u', $translator->trans($prefix . 'text.' . $text, locale: $locale), $locale);
             }
         }

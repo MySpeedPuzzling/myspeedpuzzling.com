@@ -17227,16 +17227,20 @@ competition_toolkit:
         until_time: "Geheim bis %time%"
         held: "Hier enthüllt. Eine andere Runde hält es noch geheim."
         kept: "Eine andere Runde hält es noch geheim"
+        # Kept by the puzzle itself, by no round (hidden by hand)
+        kept_site: "Noch auf ganz MySpeedPuzzling geheim"
         picture_until_go: "Bild geheim bis zum Start"
         picture_until_after_go: "Bild geheim bis %minutes% Min. nach dem Start"
         picture_until_time: "Bild geheim bis %time%"
         picture_held: "Hier enthüllt. Eine andere Runde hält sein Bild noch geheim."
         picture_kept: "Eine andere Runde hält sein Bild noch geheim"
+        picture_kept_site: "Sein Bild ist noch auf ganz MySpeedPuzzling geheim"
         picture_until_results: "Bild geheim, bis die Ergebnisse veröffentlicht sind"
         revealed_at: "Um %time% enthüllt"
         scope_kept:
             all: "noch sieht es niemand, eine andere Runde hält es noch geheim"
             picture: "nur sein Name, sein Bild hält eine andere Runde noch geheim"
+            site: "noch sieht es niemand, es bleibt auf ganz MySpeedPuzzling geheim"
         question:
             only: "Das geheime Puzzle jetzt enthüllen?"
             numbered: "Geheimes Puzzle %number% jetzt enthüllen?"
@@ -17246,6 +17250,7 @@ competition_toolkit:
             name: "Alle sehen sofort seinen Namen, du auch. Sein Bild kommt später. Er lässt sich nie wieder verbergen."
             picture: "Alle sehen es sofort, du auch. Es lässt sich nie wieder verbergen."
             held: "Eine andere Runde hält es auch geheim, also sieht es noch niemand. Es erscheint, sobald jene Runde es enthüllt. Das lässt sich nicht zurücknehmen."
+            held_site: "Es bleibt vorerst auf ganz MySpeedPuzzling geheim, noch sieht es also niemand. Das lässt sich nicht zurücknehmen."
         at_start:
             only: "Das Puzzle"
             numbered: "Geheimes Puzzle %number%"

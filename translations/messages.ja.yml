@@ -17219,16 +17219,20 @@ competition_toolkit:
         until_time: "%time%まで非公開"
         held: "ここでは公開済みです。別のラウンドがまだ非公開にしています。"
         kept: "別のラウンドがまだ非公開にしています"
+        # Kept by the puzzle itself, by no round (hidden by hand)
+        kept_site: "MySpeedPuzzling全体でまだ非公開です"
         picture_until_go: "絵柄は開始まで非公開"
         picture_until_after_go: "絵柄は開始%minutes%分後まで非公開"
         picture_until_time: "絵柄は%time%まで非公開"
         picture_held: "ここでは公開済みです。別のラウンドが絵柄をまだ非公開にしています。"
         picture_kept: "別のラウンドが絵柄をまだ非公開にしています"
+        picture_kept_site: "絵柄はMySpeedPuzzling全体でまだ非公開です"
         picture_until_results: "絵柄は結果の公開まで非公開"
         revealed_at: "%time%に公開済み"
         scope_kept:
             all: "まだ誰にも見えません（別のラウンドが非公開にしています）"
             picture: "名前のみ（絵柄は別のラウンドがまだ非公開にしています）"
+            site: "まだ誰にも見えません（MySpeedPuzzling全体で非公開のままです）"
         question:
             only: "非公開のパズルを今すぐ公開しますか？"
             numbered: "非公開のパズル%number%を今すぐ公開しますか？"
@@ -17238,6 +17242,7 @@ competition_toolkit:
             name: "名前がすぐに全員に表示され、あなたにも見えます。絵柄は後で公開されます。二度と非公開に戻せません。"
             picture: "すぐに全員に表示され、あなたにも見えます。二度と非公開に戻せません。"
             held: "別のラウンドも非公開にしているため、まだ誰にも見えません。そのラウンドが公開すると表示されます。この操作は取り消せません。"
+            held_site: "今のところMySpeedPuzzling全体で非公開のままなので、まだ誰にも見えません。この操作は取り消せません。"
         at_start:
             only: "パズル"
             numbered: "非公開のパズル%number%"

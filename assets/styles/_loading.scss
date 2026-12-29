@@ -29,6 +29,17 @@ $loading-slow: 10s;
     &.ls-asked-again .ls-shapes { animation-delay: 0s; }
 }
 
+// Room for many rows, higher than the screen: the shapes and the words stand where somebody looks, not at its upper edge
+.ls-far > .ls {
+    position: sticky;
+    top: var(--header-height, 0px);
+    // The words at their lower edge stand above whatever lies on the end of the screen
+    max-height: calc(100vh - var(--header-height, 0px) - 7rem);
+    overflow-y: clip;
+
+    > .ls-slow { right: 0; bottom: 0; left: 0; }
+}
+
 // A window somebody opened (the bell, a player's card): the shapes stand in it from the start
 .ls-now .ls-shapes {
     visibility: visible;
@@ -129,6 +140,12 @@ $loading-slow: 10s;
     text-underline-offset: 3px;
 
     .platform-android & { min-height: 48px; }
+
+    // A button has its words in the middle by itself
+    @at-root a#{&} {
+        display: inline-flex;
+        align-items: center;
+    }
 }
 
 // After "Try again" the focus waits here; it is no control, so no ring

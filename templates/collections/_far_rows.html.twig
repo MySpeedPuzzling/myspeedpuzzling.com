@@ -5,7 +5,7 @@
 
     Input: again_url - the page itself
 #}
-<div class="ls-on" hidden data-controller="loading-place" data-collection-filter-target="waits" data-action="loading-place:again->collection-filter#askAgain">
+<div class="ls-on ls-far" hidden data-controller="loading-place" data-collection-filter-target="waits" data-action="loading-place:again->collection-filter#askAgain">
     {{ include('_loading.html.twig', {shapes: include('puzzle/_rows_waiting.html.twig', with_context = false)}, with_context = false) }}
 </div>
 <p class="ls-words" role="status" hidden data-collection-filter-target="outOfDate">{{ 'collections.out_of_date.text'|trans }} <a class="ls-again" href="{{ again_url }}" data-turbo-action="replace">{{ 'collections.out_of_date.load'|trans }}</a></p>

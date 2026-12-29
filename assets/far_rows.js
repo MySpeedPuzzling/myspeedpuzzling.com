@@ -25,6 +25,12 @@ const AT_ONCE = 100;
 // Rows that left the page and may be back with the next letter typed
 const ON_THE_SHELF = 200;
 
+// Also the browser's own Back and Forward, and the apps' (no `turbo:before-visit` there)
+const LEAVING = ['turbo:visit', 'popstate', 'pagehide'];
+const HANDS = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+// Rows that are new in the page still grow: the "More" of a long comment comes once it was measured
+const STILL_GROWING = 1500;
+
 // One answer is several streams, each with its own frame
 const AFTER_THE_LAST_STREAM = 100;
 
@@ -57,8 +63,7 @@ export class FarRows {
         }, { rootMargin: '100% 0px' });
 
         document.addEventListener('turbo:before-stream-render', this.onStream);
-        document.addEventListener('turbo:before-visit', this.onLeave);
-        window.addEventListener('pagehide', this.onLeave);
+        LEAVING.forEach((name) => window.addEventListener(name, this.onLeave));
     }
 
     get known() {
@@ -71,8 +76,8 @@ export class FarRows {
         window.clearTimeout(this.renewal);
         this.onNear.disconnect();
         document.removeEventListener('turbo:before-stream-render', this.onStream);
-        document.removeEventListener('turbo:before-visit', this.onLeave);
-        window.removeEventListener('pagehide', this.onLeave);
+        LEAVING.forEach((name) => window.removeEventListener(name, this.onLeave));
+        this.letPlaceGo();
         this.state = 'left';
     }
 
@@ -81,6 +86,8 @@ export class FarRows {
     /** Every connect asks: a page out of a copy may be older than the list */
     async ask() {
         this.state = 'asking';
+        this.placeKey = this.keyOfPlace();
+        this.findPlace();
         this.hideAll();
         this.waitForList();
 
@@ -105,7 +112,7 @@ export class FarRows {
         this.isBehind = false;
 
         // Back: as many rows as were shown
-        this.extent = this.steps.limit === Infinity ? this.keptPlace()?.extent ?? ROWS_IN_A_STEP : this.steps.limit;
+        this.extent = this.steps.limit === Infinity ? this.kept?.extent ?? ROWS_IN_A_STEP : this.steps.limit;
         this.list.listIsKnown();
     }
 
@@ -152,7 +159,7 @@ export class FarRows {
         const chosen = this.list.isAnythingChosen();
         const here = rows.hidden ? 0 : rows.offsetHeight;
         // Hidden rows have no height: the one before counts
-        const height = this.height = Math.max(here, this.height ?? this.keptPlace()?.height ?? 0);
+        const height = this.height = Math.max(here, this.height ?? this.kept?.height ?? 0);
 
         this.places.outOfDate.hidden = true;
         rows.setAttribute('aria-busy', 'true');
@@ -474,6 +481,8 @@ export class FarRows {
         }
 
         this.list.showChosen();
+        this.placeKey = this.keyOfPlace();
+        this.backToPlace();
     }
 
     comeNearer() {
@@ -600,25 +609,76 @@ export class FarRows {
 
     // ---- Back ----
 
-    get placeKey() {
+    keyOfPlace() {
         return `msp-far-rows:${session.restorationIdentifier}:${location.pathname}${location.search}`;
     }
 
+    // When this is called the address may already be the next page's: the key is the one of the rows that are here
     keepPlace() {
-        if (!this.known || this.places.rows.hidden) return;
+        const { rows, end, waits } = this.places;
+
+        if (!this.known || rows.hidden || !rows.isConnected) return;
+
+        const { top } = rows.getBoundingClientRect();
+        const bottom = Math.max(...[rows, end, waits].filter(({ hidden }) => !hidden).map((part) => part.getBoundingClientRect().bottom));
+        // The row at the upper edge, not the pixel: rows above it may be higher or lower next time
+        const row = top >= 0 ? undefined : [...rows.children].find((card) => card.getBoundingClientRect().bottom > 0);
 
         try {
-            sessionStorage.setItem(this.placeKey, JSON.stringify({ extent: this.extent, height: this.places.rows.offsetHeight }));
+            sessionStorage.setItem(this.placeKey, JSON.stringify({
+                extent: this.extent,
+                height: Math.round(bottom - top),
+                ...(row === undefined ? {} : { row: row.id || row.dataset.boxId, top: row.getBoundingClientRect().top }),
+            }));
         } catch {
             // Blocked storage: Back shows the first rows
         }
     }
 
-    keptPlace() {
+    findPlace() {
         try {
-            return JSON.parse(sessionStorage.getItem(this.placeKey));
+            this.kept = JSON.parse(sessionStorage.getItem(this.placeKey));
         } catch {
-            return null;
+            this.kept = null;
         }
+
+        this.letPlaceGo();
+        this.place = this.kept?.row === undefined ? null : this.kept;
+
+        // Whoever moves the page meanwhile keeps what they moved to
+        if (this.place !== null) {
+            this.onHand = () => this.letPlaceGo();
+            HANDS.forEach((name) => window.addEventListener(name, this.onHand, { passive: true }));
+        }
+    }
+
+    backToPlace() {
+        if (!this.place) return;
+
+        this.putInPlace();
+
+        if (this.onGrowth !== undefined) return;
+
+        // Heard before anything is painted. A ResizeObserver on the list would be in one round with the rows' own ones
+        // (expandable_text_controller.js) and end in "loop completed with undelivered notifications"
+        this.onGrowth = new MutationObserver(() => this.putInPlace());
+        this.onGrowth.observe(this.places.rows, { subtree: true, childList: true, attributes: true });
+        this.placed = window.setTimeout(() => this.letPlaceGo(), STILL_GROWING);
+    }
+
+    putInPlace() {
+        const { row, top } = this.place;
+        const card = [...this.places.rows.children].find(({ id, dataset }) => (id || dataset.boxId) === row);
+        const by = card === undefined ? 0 : card.getBoundingClientRect().top - top;
+
+        if (Math.abs(by) >= 1) window.scrollBy({ top: by, behavior: 'instant' });
+    }
+
+    letPlaceGo() {
+        this.place = null;
+        window.clearTimeout(this.placed);
+        this.onGrowth?.disconnect();
+        this.onGrowth = undefined;
+        HANDS.forEach((name) => window.removeEventListener(name, this.onHand));
     }
 }

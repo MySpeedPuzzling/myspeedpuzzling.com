@@ -182,6 +182,17 @@ final class FarRowsScriptTest extends TestCase
         self::assertSame(['1..150 (150)', '150 of 400', ''], [self::at($facts, 'after', 'rows'), self::at($facts, 'after', 'end'), self::at($facts, 'after', 'height')]);
     }
 
+    public function testBackPutsTheRowBackNotThePixel(): void
+    {
+        $facts = $this->scenario('place');
+        $row = 'library-collection-01a00000-0000-7000-8000-000000000031';
+
+        self::assertSame([['msp-far-rows:visit-1:/en/collection/1', ['extent' => 50, 'height' => 5080, 'row' => $row, 'top' => -40]]], $facts['kept'], "The browser's own Back: kept under the list's address.");
+        // 30 rows above it, each 5 and then 7 px higher than before
+        self::assertSame([3540 + 30 * 5, 3540 + 30 * 7], $facts['back']);
+        self::assertSame([3540, 3540], $facts['moved'], 'Somebody moved the page meanwhile: it stays there.');
+    }
+
     /**
      * @param array<string, mixed> $facts
      */

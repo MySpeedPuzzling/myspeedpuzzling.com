@@ -479,6 +479,49 @@ const scenarios = {
         return { has: here().includes(5), count: state().count, isPutBack: putBack(card) };
     },
 
+    // Left with the browser's own Back or Forward: the address is the next page's already. The row at the upper edge is kept,
+    // and rows above it that are higher the next time do not move it - unless somebody moved the page meanwhile
+    async place() {
+        const HEIGHT = 100;
+        let grown = 0;
+        let scrolled = 0;
+        const lay = () => {
+            const rows = part('rows');
+            rows.getBoundingClientRect = () => ({ top: 500 - scrolled, bottom: 500 - scrolled + rows.children.length * (HEIGHT + grown) });
+            [...rows.children].forEach((card) => { card.getBoundingClientRect = () => { const at = [...rows.children].indexOf(card); return { top: 500 - scrolled + at * (HEIGHT + grown), bottom: 500 - scrolled + (at + 1) * (HEIGHT + grown) }; }; });
+            part('end').getBoundingClientRect = () => ({ bottom: 500 - scrolled + rows.children.length * (HEIGHT + grown) + 80 });
+        };
+        window.scrollBy = ({ top }) => { scrolled += top; };
+        makeList(400);
+        await page();
+        await settle();
+        lay();
+        scrolled = 500 + 30 * HEIGHT + 40;
+        window.history.pushState(null, '', '/en/faq');
+        window.dispatchEvent(new window.PopStateEvent('popstate'));
+        const visit = { ...sessionStorage };
+        const back = async (hand) => {
+            makeList(400);
+            answers.takes = 20;
+            await page({ visit });
+            lay();
+            grown = 0;
+            scrolled = 3540;
+            hand?.();
+            grown = 5;
+            await settle();
+            const settled = scrolled;
+            // The "More" of a long comment
+            grown = 7;
+            part('rows').firstElementChild.classList.add('is-cut');
+            await settle();
+
+            return [settled, scrolled];
+        };
+
+        return { kept: Object.entries(visit).filter(([key]) => key.startsWith('msp-far-rows')).map(([key, value]) => [key, JSON.parse(value)]), back: await back(), moved: await back(() => window.dispatchEvent(new Event('wheel'))) };
+    },
+
     // The second before the grey shapes begins anew with "Try again"
     async lateShapes() {
         makeList(400);

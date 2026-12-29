@@ -82,7 +82,11 @@ words above the list are the same code as on a page with every row (`collection_
   answer came) the page is loaded again. Moving ticked puzzles has no Undo; lending them or marking them as solved loads the page again.
 - **"Display"** is part of the rows' address: rows that come later are drawn like those that are there, also when it was changed in
   another window since.
-- **Back** has the page as high as it was before its rows are there, then as many rows as were open.
+- **Back** has the page as high as it was before its rows are there, then as many rows as were open, and the row that stood at the
+  upper edge stands there again. The row, not the pixel: rows above it still grow after they came (the "More" of a long comment),
+  which Safari does not make up for. Whoever scrolls or types meanwhile is left where they are. The place is kept at every way out
+  (`turbo:visit`, `popstate`, `pagehide`) under the list's own address: with the browser's Back the address is the next page's by then.
+- **The grey shapes stand where somebody looks** (`.ls-far`): the room they wait in can be many screens high.
 - **The lines behind ⋯** of every answer go into the page's `row-menu-lines` once each (`takeMenuLines()`).
 
 Tests: `CollectionWindowTest` (who gets it, what the page says), `FarRowsScriptTest` (the script).

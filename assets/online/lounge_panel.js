@@ -395,6 +395,10 @@ export function createLoungePanel({
     let offPeople = null;
     let offStage = null;
     let stageWatched = null;
+    // Whose voice of the lounge is loud now ("Speaking: …", listenToVoices())
+    let offVoices = null;
+    let voicesWatched = null;
+    let talkers = [];
     let answer = null;
     // When the read behind `answer` started (now()) - the video publishes the microphone only for a read after its join
     let answerAsOfMs = null;
@@ -732,12 +736,17 @@ export function createLoungePanel({
             timers: tileTimers,
         });
 
-        card.append(title, line, voice, cameraAsk, cameraNote, cameras, tables.element, openChat, box);
+        // Who talks in the lounge now, also somebody whose camera nobody sees: words only, no status role - a screen reader
+        // hears the person, not their name at every sentence
+        const talking = make('p', 'compete-lounge__talking');
+        talking.hidden = true;
+
+        card.append(title, line, voice, cameraAsk, cameraNote, talking, cameras, tables.element, openChat, box);
         element.replaceChildren(card);
 
         return {
             card, line, voice, mic, hand, hearSwitch, videoLine, retry, openChat, box, list, text, counter, send, refusal, outside,
-            camera, cameraNote, cameraAsk, cameraAskYes, cameras, tabs, tabButtons, grid, empty, pager, previous, pageText, next,
+            camera, cameraNote, cameraAsk, cameraAskYes, talking, cameras, tabs, tabButtons, grid, empty, pager, previous, pageText, next,
         };
     };
 
@@ -758,6 +767,37 @@ export function createLoungePanel({
         }
 
         return videoPage?.standsOnStage?.() === true;
+    };
+
+    const listenToVoices = () => {
+        const videoPage = context.video?.() ?? null;
+
+        if (videoPage !== voicesWatched) {
+            offVoices?.();
+            talkers = [];
+            voicesWatched = videoPage;
+            offVoices = videoPage?.onVoices?.(({ lounge }) => {
+                talkers = Array.isArray(lounge) ? lounge : [];
+                drawTalking();
+            }, { lounge: true }) ?? null;
+        }
+    };
+
+    // The line's place is kept while somebody else's microphone is open: nothing under it moves with the voices
+    const drawTalking = () => {
+        if (parts === null) {
+            return;
+        }
+
+        const me = String(context.participantId ?? '').toLowerCase();
+        const open = (answer?.lounge?.voices ?? []).some((id) => String(id).toLowerCase() !== me);
+        const names = talkers
+            // "Hide this person" (this device) hides their name here too
+            .filter(({ id }) => id === null || !hidden.has(String(id).toLowerCase()))
+            .map(({ id, name }) => (id === null ? null : people?.personById?.(String(id).toLowerCase())?.name) || name)
+            .filter((name) => typeof name === 'string' && name !== '');
+        parts.talking.hidden = parts.voice.hidden || !hear || tableOfVideo() !== null || (!open && names.length === 0);
+        parts.talking.textContent = parts.talking.hidden || names.length === 0 ? '' : `${context.t('lounge_speaking_now')} ${names.join(', ')}`;
     };
 
     const listenToPeople = () => {
@@ -1489,6 +1529,7 @@ export function createLoungePanel({
         // server says - the line is the failure with Try again alone, the button never looks on
         const micRefused = video === 'mic_refused';
         const standing = onStage();
+        listenToVoices();
 
         let line = '';
 
@@ -1630,6 +1671,7 @@ export function createLoungePanel({
         parts.cameraAskYes.disabled = busy || down;
         parts.camera.hidden = parts.camera.hidden || talkingAsk;
         parts.tabs.hidden = atTable || camera === 'waits';
+        drawTalking();
         confirmCameras();
         drawTiles(inside && !down);
 
@@ -1909,6 +1951,10 @@ export function createLoungePanel({
         offStage?.();
         offStage = null;
         stageWatched = null;
+        offVoices?.();
+        offVoices = null;
+        voicesWatched = null;
+        talkers = [];
         people = null;
 
         if (tilesTimer !== null) {

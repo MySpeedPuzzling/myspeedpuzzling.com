@@ -2139,6 +2139,49 @@ $online-danger: #b92740;
     object-fit: cover;
 }
 
+// The guests everybody hears and nobody sees (stage_heard.js), as the phones name them - in reach at the box's lower edge
+// also when what it shows is higher than the box
+.online-stage__heard {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0.375rem;
+}
+
+.online-stage__heard[hidden] {
+    display: none;
+}
+
+.online-stage__heard-person {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0.125rem 0.5rem;
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: #fff;
+    color: #2b3445;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.online-stage__heard-person.is-speaking {
+    border-color: #4fd18b;
+}
+
+.online-stage__heard-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 // A host's camera in the preview (online_stage_controller.js hostTile()): their name, a crossed microphone while they are
 // muted - so two hosts see each other's state - and a ring while they speak, drawn over the picture (nothing moves)
 .online-stage-preview-host {

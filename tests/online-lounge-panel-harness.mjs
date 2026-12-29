@@ -1251,6 +1251,35 @@ const scenarios = {
         panel.unmount();
     },
 
+    'who talks in the lounge is named in one line, also whoever has no camera there; its place stays while a microphone is open': async () => {
+        const video = fakeVideo();
+        let told = null;
+        let asked = null;
+        video.onVoices = (listener, options) => {
+            told = listener;
+            asked = options;
+
+            return () => { told = null; };
+        };
+        const { element, panel, timers } = await mounted({ video, venues: [venue({ voices: [ID(1)] }), venue()] });
+        const line = element.find(byClass('compete-lounge__talking'));
+        const talk = (...lounge) => told({ stage: new Set(), lounge });
+        assert.deepEqual(asked, { lounge: true });
+        assert.deepEqual([line.hidden, line.textContent], [false, ''], 'the place is kept, nobody talks');
+        talk({ identity: 'p:1', id: ID(1), name: 'name of the room' }, { identity: 'p:2', id: null, name: 'Cora' }, { identity: 'p:3', id: null, name: '' });
+        assert.equal(line.textContent, 'lounge_speaking_now Anna, Cora', 'the names this page knows them by');
+        talk();
+        assert.deepEqual([line.hidden, line.textContent], [false, '']);
+        element.find(byClass('compete-lounge__hear')).click();
+        assert.equal(line.hidden, true, 'the talk muted: no line');
+        element.find(byClass('compete-lounge__hear')).click();
+        panel.received({ type: 'online.venue', roundId: 'r1' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(line.hidden, true, 'no microphone open: no empty place');
+        panel.unmount();
+        assert.equal(told, null);
+    },
+
     'their round without the box picture is not over: a guest on the stage reads it too, and no "You" as if the lounge saw them': async () => {
         const track = { kind: 'video', readyState: 'live' };
         const video = Object.assign(fakeVideo(), { standsOnStage: () => true, onStageStanding: () => () => {}, ownLoungePicture: () => ({ track, mirrored: true }) });

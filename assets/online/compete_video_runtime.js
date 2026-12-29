@@ -84,6 +84,8 @@ export function framesOf(element) {
 // The events this module listens to on the room itself
 const CONNECTION_QUALITY_CHANGED = 'connectionQualityChanged';
 const AUDIO_PLAYBACK_CHANGED = 'audioPlaybackChanged';
+// A lounge voice among the voices measured (followVoices()) - never mistaken for one of the stage
+const LOUNGE_VOICE = 'lounge ';
 
 /**
  * A device's connection to one room of the round: the token of `compete_api_video_token`, joinRoom(), tried again
@@ -461,6 +463,12 @@ export class ParticipantVideo {
         // The names behind the voices followed, and who was told to be speaking last (followStageVoices(), markSpeaking())
         this.voiceNames = new Map();
         this.toldSpeaking = '';
+        // Who is told whose voice is loud (onVoices()); the lounge's voices are measured only while somebody asks for them
+        this.voiceListeners = new Set();
+        this.stageTalkers = new Set();
+        this.loungeTalkers = [];
+        this.toldTalkers = '';
+        this.voicesFollowed = [[], [], []];
         // The stage's voices of the last answer (voicesJustNow()), and the hosts met here (stageHosts())
         this.lastVoices = null;
         this.hostNames = new Map();
@@ -1138,6 +1146,7 @@ export class ParticipantVideo {
         // session reports the microphone of nobody else
         const heard = new Set();
         const guests = [];
+        const talkers = [];
 
         for (const person of hall.people.voices ?? []) {
             // A guest on the stage is heard with the stage, as its hosts - by the stage's own list (while solving too: no
@@ -1154,10 +1163,7 @@ export class ParticipantVideo {
             wanted.add(key);
             heard.add(key);
 
-            if (onAir) {
-                guests.push(person);
-            }
-
+            (onAir ? guests : talkers).push(person);
             hall.loungeMics.set(key, person.microphone);
             this.ensureAudio(hall, key, person.microphone, session);
         }
@@ -1171,7 +1177,7 @@ export class ParticipantVideo {
         }
 
         this.dropUnwanted(hall, wanted);
-        this.followStageVoices(voices, guests);
+        this.followVoices(voices, guests, talkers);
         this.syncVolume(hall, true);
     }
 
@@ -1196,8 +1202,12 @@ export class ParticipantVideo {
      * call is marked on their stage tile (host_voices.js hostPerson()); the second of one host's two microphones or a muted
      * one is nobody speaking. Whether the person silenced them is another matter: the level is of the voice as it came, not
      * as it plays. Nothing is measured while nobody is received.
+     *
+     * `talkers` = the lounge's voices heard here: never a word of the stage's ("Ida is talking"), only for a listener that
+     * asked for them (onVoices() `lounge`) - nobody measures them during a solve.
      */
-    followStageVoices(voices, guests = []) {
+    followVoices(voices, guests = [], talkers = []) {
+        this.voicesFollowed = [voices, guests, talkers];
         const list = [];
         this.voiceNames = new Map();
 
@@ -1221,6 +1231,16 @@ export class ParticipantVideo {
             add(guest.identity, guest);
         }
 
+        if ([...this.voiceListeners].some(({ lounge }) => lounge)) {
+            for (const { identity, microphone } of talkers) {
+                const track = microphone?.track?.mediaStreamTrack ?? null;
+
+                if (track && microphone.isMuted !== true) {
+                    list.push({ key: `${LOUNGE_VOICE}${identity}`, track });
+                }
+            }
+        }
+
         if (list.length === 0 && this.voiceActivity === null) {
             return;
         }
@@ -1231,7 +1251,8 @@ export class ParticipantVideo {
     }
 
     markSpeaking() {
-        const speaking = this.voiceActivity?.speaking() ?? new Set();
+        const loud = [...(this.voiceActivity?.speaking() ?? [])];
+        const speaking = new Set(loud.filter((key) => !key.startsWith(LOUNGE_VOICE)));
 
         for (const [key, tile] of this.hall.tiles) {
             if (key.endsWith(':stage-camera')) {
@@ -1240,11 +1261,49 @@ export class ParticipantVideo {
         }
 
         const now = [...speaking].sort().join(' ');
+        const talkers = this.voicesFollowed[2].filter(({ identity }) => loud.includes(`${LOUNGE_VOICE}${identity}`));
+        const all = JSON.stringify([now, talkers.map(({ identity }) => identity)]);
+
+        if (all !== this.toldTalkers) {
+            this.toldTalkers = all;
+            this.stageTalkers = speaking;
+            this.loungeTalkers = talkers.map(({ identity, id, name }) => ({ identity, id: id ?? null, name: name || '' }));
+            this.voiceListeners.forEach((one) => this.tellVoices(one));
+        }
 
         // The page's words follow (snapshot().talking)
         if (now !== this.toldSpeaking) {
             this.toldSpeaking = now;
             this.onChange();
+        }
+    }
+
+    /**
+     * Told at once and with every change whose voice is loud: `{stage: Set of video ids, lounge: [{identity, id, name}]}` -
+     * the pills of the Stage's heard guests, the lounge's "Speaking:" line. `lounge: true` = the lounge's voices are
+     * measured too while this listener is there. Returns the function that ends it.
+     */
+    onVoices(listener, { lounge = false } = {}) {
+        const one = { listener, lounge };
+        this.voiceListeners.add(one);
+        this.tellVoices(one);
+
+        if (lounge) {
+            this.followVoices(...this.voicesFollowed);
+        }
+
+        return () => {
+            if (this.voiceListeners.delete(one) && lounge && !this.closed) {
+                this.followVoices(...this.voicesFollowed);
+            }
+        };
+    }
+
+    tellVoices({ listener }) {
+        try {
+            listener({ stage: this.stageTalkers, lounge: this.loungeTalkers });
+        } catch (e) {
+            // A panel's listener never breaks the video
         }
     }
 

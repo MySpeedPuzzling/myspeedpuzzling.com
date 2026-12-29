@@ -22,6 +22,8 @@
  *                    //   neither moves when the other joins again or speaks; who speaks is the page's ring, not the layout)
  *   tiles,           // [{key, video, guest?}] - the smaller cameras beside the main part (hosts', then the spotlight's
  *                    //   guests - `guest: true`), the main one never twice, never one without a picture
+ *   heard,           // [{key, id, video}] - the spotlight's guests without a picture (`cameraOff`): heard, never a tile - the
+ *                    //   page names them in a small pill (stage_heard.js). None on a break or without the video (no voices)
  *   puzzles,         // [{key, video}] - Live only: the puzzle cameras of people still solving, at most `puzzleSlots`
  *   videos,          // {cameras: [ids], screen: id|null} - what the page's video should receive for this layout
  *   line,            // null | 'video_down' - "Video can't be reached. Slides and messages still work."
@@ -134,7 +136,7 @@ export const LAYOUTS = ['call', 'presentation'];
 const layoutOf = (stage) => (LAYOUTS.includes(stage?.layout) ? stage.layout : null);
 
 export function stageLayout({ stage = null, video = null, wall = [], puzzleSlots = LIVE_PUZZLES_PHONE } = {}) {
-    const empty = { show: false, scene: null, layout: null, empty: false, main: null, tiles: [], puzzles: [], videos: { cameras: [], screen: null }, line: null, logo: null };
+    const empty = { show: false, scene: null, layout: null, empty: false, main: null, tiles: [], heard: [], puzzles: [], videos: { cameras: [], screen: null }, line: null, logo: null };
 
     if (stage === null || typeof stage !== 'object') {
         return empty;
@@ -194,10 +196,14 @@ export function stageLayout({ stage = null, video = null, wall = [], puzzleSlots
     // The break shows no cameras, the pair has both hosts in the main part; elsewhere every visible camera but the main one
     // People on the stage (§3): the spotlight's guests beside the hosts, at most MAX_GUESTS - the server lists only who
     // stands there now (nobody solving) and only while on air. One whose table nobody may see yet (`cameraOff`) is heard only
-    const guests = (Array.isArray(stage.spotlight) ? stage.spotlight : [])
-        .map(refOf)
-        .filter((ref) => ref !== null && ref.kind === 'participant' && visible(ref) && !ref.noPicture)
-        .slice(0, MAX_GUESTS);
+    const spotlight = (Array.isArray(stage.spotlight) ? stage.spotlight : [])
+        .map((value) => ({ ref: refOf(value), id: typeof value?.id === 'string' ? value.id.toLowerCase() : null }))
+        .filter(({ ref }) => ref !== null && ref.kind === 'participant' && visible(ref));
+    const guests = spotlight.filter(({ ref }) => !ref.noPicture).map(({ ref }) => ref).slice(0, MAX_GUESTS);
+    const heard = scene === 'break' || !videoWorks ? [] : spotlight
+        .filter(({ ref }) => ref.noPicture)
+        .slice(0, MAX_GUESTS)
+        .map(({ ref, id }) => ({ key: `${ref.kind}:${ref.video}`, id, video: ref.video }));
     const tiles = scene === 'break' ? [] : [
         ...(main.kind === 'pair' ? [] : cameras.filter((ref) => ref.video !== mainVideo && !ref.noPicture).slice(0, MAX_TILES)),
         ...guests.filter((ref) => ref.video !== mainVideo),
@@ -214,6 +220,7 @@ export function stageLayout({ stage = null, video = null, wall = [], puzzleSlots
             empty: false,
             main: main.kind === 'video' || main.kind === 'pair' ? { kind: 'logo' } : main,
             tiles: [],
+            heard: [],
             puzzles: [],
             videos: { cameras: [], screen: null },
             line: video?.noPart === true ? null : 'video_down',
@@ -237,6 +244,7 @@ export function stageLayout({ stage = null, video = null, wall = [], puzzleSlots
         empty: false,
         main,
         tiles,
+        heard,
         puzzles,
         videos: { cameras: videoCameras, screen: main.kind === 'video' && main.screen ? main.video : null },
         line: null,

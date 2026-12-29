@@ -78,6 +78,8 @@ class MspApplication : Application() {
             BridgeComponentFactory("tab-links", ::TabLinksCapability), // = TabLinksCapability.NAME
             // A long press on a link: Open, Copy link, Share (LinkMenuComponent.kt, native-chrome.md "Link menu")
             BridgeComponentFactory("link-menu", ::LinkMenuComponent), // = LinkMenuComponent.NAME
+            // The lists behind ⋯ as Google's sheet (ActionListComponent.kt, action-lists.md "In the apps")
+            BridgeComponentFactory("action-list", ::ActionListComponent), // = ActionListComponent.NAME
             // A long press on a picture of the site: Share, Save, Copy image (ImageMenuComponent.kt, native-chrome.md "Image menu")
             BridgeComponentFactory("image-menu", ::ImageMenuComponent), // = ImageMenuComponent.NAME
             // A result's share sheet: Copy image, Save image (ImageActionsComponent.kt, native-chrome.md "Image actions")

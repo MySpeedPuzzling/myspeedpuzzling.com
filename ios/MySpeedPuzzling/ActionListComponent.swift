@@ -55,7 +55,8 @@ struct ActionList: Decodable {
     let lines: [Line]
 
     /// Pure (ActionListTests): the page's lines as a menu, its groups parted by lines. Apple's menu has no place at a line's end,
-    /// so what stands there is said under the words
+    /// so "New" stands under the words, and the lock of a line for members on its icon, as on the page's scan button -
+    /// said in words to who hears the menu
     func menu(chosen: @escaping (Int) -> Void) -> UIMenu {
         var groups: [[UIAction]] = []
         var last: Int?
@@ -64,11 +65,11 @@ struct ActionList: Decodable {
             var attributes: UIMenuElement.Attributes = []
             if line.danger { attributes.insert(.destructive) }
             if line.off { attributes.insert(.disabled) }
-            let small = [line.note, line.members, line.end].compactMap { $0 }.joined(separator: " · ")
+            let small = [line.note, UIAccessibility.isVoiceOverRunning ? line.members : nil, line.end].compactMap { $0 }.joined(separator: " · ")
             let action = UIAction(
                 title: line.label,
                 subtitle: small.isEmpty ? nil : small,
-                image: Self.picture(line.icon),
+                image: line.members == nil ? Self.picture(line.icon) : Self.locked(Self.picture(line.icon)),
                 attributes: attributes,
                 state: line.chosen ? .on : .off
             ) { _ in chosen(index) }
@@ -80,6 +81,20 @@ struct ActionList: Decodable {
 
         guard groups.count > 1 else { return UIMenu(children: groups.first ?? []) }
         return UIMenu(children: groups.map { UIMenu(options: .displayInline, children: $0) })
+    }
+
+    /// The icon with a small lock at its corner, the icon cut out around it
+    private static func locked(_ icon: UIImage?) -> UIImage? {
+        guard let icon, let lock = UIImage(systemName: "lock.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 8, weight: .bold)) else { return icon }
+        let place = CGRect(x: icon.size.width - lock.size.width + 1, y: 0, width: lock.size.width, height: lock.size.height)
+
+        return UIGraphicsImageRenderer(size: CGSize(width: icon.size.width + 1, height: icon.size.height)).image { context in
+            icon.draw(at: .zero)
+            context.cgContext.setBlendMode(.clear)
+            context.cgContext.fillEllipse(in: place.insetBy(dx: -2, dy: -2))
+            context.cgContext.setBlendMode(.normal)
+            lock.draw(in: place)
+        }.withRenderingMode(.alwaysTemplate)
     }
 
     private static func picture(_ address: String?) -> UIImage? {

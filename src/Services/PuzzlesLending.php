@@ -59,7 +59,8 @@ readonly final class PuzzlesLending
         $puzzleIds = array_keys($byId);
         $lentAlready = match (true) {
             $owner !== null => $this->lentPuzzleRepository->findByOwnerAndPuzzles($owner, $puzzleIds),
-            $ownerName !== null => $this->lentPuzzleRepository->findByOwnerNameAndPuzzles($ownerName, $puzzleIds),
+            // The same loan written down again. Somebody else's from the same name is not this one
+            $ownerName !== null && $borrower !== null => $this->lentPuzzleRepository->findByOwnerNameHeldBy($borrower, $ownerName, $puzzleIds),
             default => [],
         };
         $now = $this->clock->now();

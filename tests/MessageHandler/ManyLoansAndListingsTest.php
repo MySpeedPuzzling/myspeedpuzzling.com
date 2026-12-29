@@ -144,7 +144,7 @@ final class ManyLoansAndListingsTest extends KernelTestCase
             $this->assertAsRecorded('borrowed from ' . $name, $atOnce);
         }
 
-        // Lent to somebody else as far as anybody knew
+        // Lent to somebody else as far as anybody knew. Klara's Grandma is not the one of Boris: hers stays with her
         $this->lent('Dunes', $this->olga, $this->tina);
         $this->lent('Elms', null, $this->klara, ownerName: 'Grandma');
 

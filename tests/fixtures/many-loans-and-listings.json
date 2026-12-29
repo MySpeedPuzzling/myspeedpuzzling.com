@@ -124,11 +124,12 @@
   "borrowed from the one before": {
     "loans": [
       "Dunes of Olga at Boris 2026-09-01 10:00:00",
-      "Elms of Grandma at Boris 2026-09-01 10:00:00"
+      "Elms of Grandma at Boris 2026-10-14 12:00:00",
+      "Elms of Grandma at Klara 2026-09-01 10:00:00"
     ],
     "transfers": [
       "Dunes pass from Tina to Boris owner Olga 2026-10-14 12:00:00 loan open",
-      "Elms pass from Klara to Boris owner Grandma 2026-10-14 12:00:00 loan open"
+      "Elms initial_lend from - to Boris owner Grandma 2026-10-14 12:00:00 loan open"
     ],
     "borrow asks": [
       "Boris asked Olga for Attic waiting",
@@ -139,7 +140,6 @@
       "Boris wishes Bakery"
     ],
     "notifications": [
-      "Klara PuzzlePassedFromYou Elms from - 2026-10-14 12:00:00 unread",
       "Olga YourPuzzleWasPassed Dunes from - 2026-10-14 12:00:00 unread",
       "Tina PuzzlePassedFromYou Dunes from - 2026-10-14 12:00:00 unread"
     ]

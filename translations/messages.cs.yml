@@ -3977,6 +3977,10 @@ recap_progress:
   remove_confirm_button: "Odebrat"
   "remove": "Odebrat"
   "items_count": "%count% puzzle|%count% puzzle|%count% puzzlí"
+  "print_list":
+    "button": "Vytisknout seznam"
+    "empty": "Žádné puzzle k vytištění."
+    "on_this_page": "Tady se vytiskne jen část puzzlí. Všechny vytiskneš přes ⋯ a „Vytisknout seznam“."
   "out_of_date":
     "text": "Tahle stránka už není aktuální."
     "load": "Načíst znovu"

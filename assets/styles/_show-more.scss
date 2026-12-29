@@ -79,6 +79,13 @@
     }
 }
 
+// The room of rows that are not in the page (assets/rows_window.js) is no use on paper
+@media print {
+    [data-empty-place] {
+        display: none;
+    }
+}
+
 // The rest of a short list, here already (_show_rest.html.twig): a line like a fold's, the arrow right behind the words
 .show-rest {
     display: flex;

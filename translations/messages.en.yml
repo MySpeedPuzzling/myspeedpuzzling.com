@@ -4519,6 +4519,10 @@ collections:
     remove_confirm_button: "Remove"
     remove: "Remove"
     items_count: "%count% puzzle|%count% puzzles"
+    print_list:
+        button: "Print the list"
+        empty: "No puzzles to print."
+        on_this_page: "Only some of the puzzles are printed here. To print them all: ⋯, then “Print the list”."
     out_of_date:
         text: "This page is out of date."
         load: "Load it again"

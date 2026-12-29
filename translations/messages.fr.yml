@@ -3963,6 +3963,10 @@ competition_referees:
     "people_placeholder": "Cherchez par nom ou #code"
     "preview_name": "Nouvelle collection"
   "items_count": "%count% puzzle|%count% puzzles"
+  "print_list":
+    "button": "Imprimer la liste"
+    "empty": "Aucun puzzle à imprimer."
+    "on_this_page": "Seule une partie des puzzles est imprimée ici. Pour les imprimer tous : ⋯, puis « Imprimer la liste »."
   "out_of_date":
     "text": "Cette page n'est plus à jour."
     "load": "La recharger"

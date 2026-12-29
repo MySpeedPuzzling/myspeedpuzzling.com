@@ -153,6 +153,7 @@ final readonly class NativePathConfiguration
         'puzzled_story',
         'puzzled_public',
         'collection_labels',
+        'collection_print',
         'league_puzzle_plan_print',
         'organizer_guide',
     ];

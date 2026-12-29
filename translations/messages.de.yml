@@ -3907,6 +3907,10 @@ badges:
   remove_confirm_button: "Entfernen"
   "remove": "Entfernen"
   "items_count": "%count% Puzzle|%count% Puzzles"
+  "print_list":
+    "button": "Liste drucken"
+    "empty": "Keine Puzzles zum Drucken."
+    "on_this_page": "Hier wird nur ein Teil der Puzzles gedruckt. Alle druckst du über ⋯ und „Liste drucken“."
   "out_of_date":
     "text": "Diese Seite ist nicht mehr aktuell."
     "load": "Neu laden"

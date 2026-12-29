@@ -450,6 +450,11 @@ export class FarRows {
         return !this.list.sortsBoxesApart && members.every((record) => record !== undefined && !record.hidden);
     }
 
+    /** The puzzles that fit, in the order of the moment - those of a closed box too */
+    get fitting() {
+        return this.ordered.filter(({ puzzles, hidden }) => puzzles === undefined && !hidden).map(({ id }) => id);
+    }
+
     isHere(record) {
         return record.card !== null || this.shelf.has(record.id);
     }
@@ -472,11 +477,12 @@ export class FarRows {
         const together = new Set(boxes.filter((box) => this.isTogether(box)));
 
         this.together = together;
-        this.lines = linesOf(inOrder(
+        this.ordered = inOrder(
             this.rows().map((row) => ({ row, data: row.data, position: row.position })),
             boxes.map((box) => ({ row: box, puzzles: box.puzzles, name: box.name, isApart: !together.has(box) })),
             this.list.sortBy,
-        ), together);
+        );
+        this.lines = linesOf(this.ordered, together);
 
         const all = this.lines.flatMap(({ cards }) => cards);
         const shown = this.lines.slice(0, this.steps.limit).flatMap(({ cards }) => cards);

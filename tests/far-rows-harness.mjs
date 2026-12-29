@@ -201,6 +201,7 @@ async function page({ search = '', storage = {}, visit = {}, isHiddenByThePage =
     const first = puzzles.slice(0, 50).map((puzzle) => (box !== null && puzzle.number === 2 ? boxCard() : '') + row(puzzle)).join('');
     const template = document.createElement('template');
     template.innerHTML = `<div data-controller="collection-filter collection-selection" data-collection-filter-sort-key-value="sort" data-collection-filter-data-url-value="/en/collection-list/1/data.json" data-collection-filter-rows-url-value="/en/collection-list/1/rows?display=off">
+        <form id="print" data-action="submit->collection-filter#listToPrint"><input type="hidden" name="puzzles"></form>
         <div class="filter-place"><input id="list-search" data-collection-filter-target="search" data-action="input->collection-filter#typed">
             <span data-collection-filter-target="visibleCount" ${words('%count% puzzle|%count% puzzles')}>${puzzles.length} puzzles</span></div>
         <select data-collection-filter-target="manufacturer" data-action="change->collection-filter#filter"><option value="">Any</option></select>
@@ -471,6 +472,31 @@ const scenarios = {
         }
 
         return { before, after: [await found('shelf'), await found('cellar'), await found('attic')], count: state().count };
+    },
+
+    // "Print the list": the puzzles of the moment in their order, also those that are not in the page and those in a closed box
+    async print() {
+        makeList(400, true);
+        await page();
+        const asked = () => {
+            $('#print').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+            const { value } = $('#print input');
+
+            return value === '' || value === 'none' ? value : value.split(',').map(numberOf);
+        };
+        const early = asked();
+        await settle();
+        const plain = asked();
+        click('[data-sort="name"]');
+        await settle();
+        const byName = asked();
+        type('ravensburger');
+        await settle();
+        const filtered = asked();
+        type('no such puzzle');
+        await settle();
+
+        return { early, plain, byName: [byName.length, new Set(byName).size, byName.slice(0, 4)], filtered: [filtered.length, filtered.every((number) => number % 2 === 0)], nothing: asked() };
     },
 
     // An answer that was on its way while a row changed may be older than the change

@@ -3880,6 +3880,10 @@ badges:
     "people_placeholder": "名前または#コードで検索"
     "preview_name": "新しいコレクション"
   "items_count": "%count%個のパズル"
+  "print_list":
+    "button": "リストを印刷"
+    "empty": "印刷するパズルがありません。"
+    "on_this_page": "ここではパズルの一部だけが印刷されます。すべて印刷するには、⋯ から「リストを印刷」を選んでください。"
   "out_of_date":
     "text": "このページは最新ではありません。"
     "load": "もう一度読み込む"

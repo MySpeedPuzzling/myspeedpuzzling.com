@@ -3893,6 +3893,10 @@ badges:
     "people_placeholder": "Busca por nombre o #código"
     "preview_name": "Nueva colección"
   "items_count": "%count% puzzle|%count% puzzles"
+  "print_list":
+    "button": "Imprimir la lista"
+    "empty": "No hay puzzles que imprimir."
+    "on_this_page": "Aquí solo se imprime una parte de los puzzles. Para imprimirlos todos: ⋯ y «Imprimir la lista»."
   "out_of_date":
     "text": "Esta página ya no está al día."
     "load": "Cargarla de nuevo"

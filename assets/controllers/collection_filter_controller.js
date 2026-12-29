@@ -614,6 +614,12 @@ export default class extends Controller {
         if (this.far?.known) Object.entries(this.narrowing).forEach(([key, narrows]) => this.pills.offer(key, narrows));
     }
 
+    // "Print the list" opens a page of its own, which knows neither the search nor the order: the puzzles go along. While the list
+    // is not known, and when nothing is chosen, the whole list is printed
+    listToPrint(event) {
+        event.currentTarget.elements.namedItem('puzzles').value = this.far?.known && this.isAnythingChosen() ? this.far.fitting.join(',') || 'none' : '';
+    }
+
     // ---- The order ----
 
     get sortBy() {

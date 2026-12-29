@@ -53,14 +53,14 @@ function wordsOf(rows) {
 }
 
 /**
- * @param {Element|null} list
- * @param {{taken?: function(object): void, streamLive?: function(): boolean, fetchImpl?: function, timers?: object,
+ * @param {Element|null} list null on a page that shows no rows, only "Reveal … at GO" (the hosts' Stage page): `url` then
+ * @param {{url?: null|string, taken?: function(object): void, streamLive?: function(): boolean, fetchImpl?: function, timers?: object,
  *   now?: function(): number, random?: function(): number}} [options] `taken`: after each answer that counts
  * @returns {null|{start(): void, signal(): void, resume(): void, stop(): void, take(object): void, hold(): void, release(): void}}
  *   null for a round without secret puzzles
  */
-export function createSecretPuzzles(list, { taken = () => {}, streamLive = () => false, fetchImpl = null, timers = null, now = () => Date.now(), random = Math.random } = {}) {
-    if (list === null) {
+export function createSecretPuzzles(list, { url = list?.dataset.url ?? null, taken = () => {}, streamLive = () => false, fetchImpl = null, timers = null, now = () => Date.now(), random = Math.random } = {}) {
+    if (url === null) {
         return null;
     }
 
@@ -87,7 +87,11 @@ export function createSecretPuzzles(list, { taken = () => {}, streamLive = () =>
         }
 
         takenAtMs = answer.serverNowMs;
-        draw(answer.puzzles);
+
+        if (list !== null) {
+            draw(answer.puzzles);
+        }
+
         taken(answer);
 
         clockTimers.clear(revealTimer);
@@ -127,7 +131,7 @@ export function createSecretPuzzles(list, { taken = () => {}, streamLive = () =>
 
     const reader = new PacedReader({
         load: async () => {
-            const response = await load(list.dataset.url);
+            const response = await load(url);
 
             return response?.ok ? response.json() : null;
         },

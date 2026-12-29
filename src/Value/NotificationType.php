@@ -23,6 +23,9 @@ enum NotificationType: string
     // Puzzle report notifications
     case PuzzleChangeRequestApproved = 'PuzzleChangeRequestApproved';
     case PuzzleChangeRequestRejected = 'PuzzleChangeRequestRejected';
+    // The puzzle has everything it proposed already - another suggestion, an edit or a merge (OutdatedPuzzleRequests);
+    // in-app only, nobody judged it
+    case PuzzleChangeRequestAlreadyApplied = 'PuzzleChangeRequestAlreadyApplied';
     case PuzzleMergeRequestApproved = 'PuzzleMergeRequestApproved';
     case PuzzleMergeRequestRejected = 'PuzzleMergeRequestRejected';
 

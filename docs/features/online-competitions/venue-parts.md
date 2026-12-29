@@ -447,7 +447,8 @@ Full screen on a phone, a wide panel on a computer, as soon as Done was tapped. 
 1. The time, "3rd place so far", the undo with its seconds. Then "Final" or "Waiting for the organiser" (`waitsForHost`).
 2. The photo with its controls and the profile switch (part B).
 3. The time-lapse: "Being made, about 4 minutes" → Watch, Download, "Let others watch" (part G).
-4. Live results, the full list.
+4. Live results, the full list - a long name wraps here; in the running screen's box of fixed height it keeps one line, so
+   the own row is never pushed out of it.
 5. "Join the talk": opens the lounge and asks for the microphone there. "Go to the lounge" without it. Built 2026-12-23
    (§2 "As built: screens", "Window after Done").
 
@@ -1839,6 +1840,36 @@ Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §1
 - **Extra time on the Stage's results** (`stage_results.js`): a board row marked `inExtraTime` carries the shared
   "Extra time" tag (`extra_time.tag`), on the phones and in the hosts' preview, and the rows keep the official
   ranking's four groups (`official_results_ranking.js` `compareResults()`) - the board's places unchanged.
+
+### As built: the start on the Stage (2026-12-29, branch `online-stage-start`)
+
+A host on air with one tablet does not leave the Stage page to start the round: a hidden page loses its camera, and with it
+the microphone (`host_away.js`). `online_stage/_clock.html.twig` stands over the call: the round's clock, its state, how many
+phones hold the start, "Start in 10 s" and in its place "Cancel the start", with "Reveal … at GO" and "Test start" where the
+round has puzzles waiting for it.
+
+- **One start logic**: the control room's own controller (`online_control_controller.js`) without its `grid` target, the same
+  routes, the same partials. "Start at", "End now", the people and the review stay in the control room.
+- **Which round** (`LoungeDay::roundToStart()`): the one running (extra time too), else the next to start, else the last.
+  The counts and the messages keep `roundNow()`, the round just played - after its end the two may differ. On a day of
+  several rounds the others are links in the card.
+- **A frame of its own** (`online-stage-clock`): another round changes the card only, the host stays on air. The frame is
+  rendered without a clock too - an answer without it would load the whole page.
+- **Nobody in the page nor in its poll**: hosts share this page on a screen, and the control room's list says who solved in
+  advance (§7 "The secret"). The card reads its own answer, `event_round_clock` (`OnlineLiveState::forClock()`): the clock and
+  how many phones hold the start, numbers only - "Not yet: names" stays in the control room.
+- **A double tap never undoes itself**: "Start in 10 s" and "Cancel the start" stand in one place, so whichever comes rests
+  for a second (`online_control_controller.js` `REST_MS`) - in the control room too, and when another host started.
+- **One height on phones** in every phase and language: "Join the stage" and "Mute" below never move in the ten seconds
+  before GO.
+- **A secret puzzle around GO**: the page names it no earlier than a puzzler's page does - "Reveal … at GO" comes from
+  `OnlineControlSecretPuzzles` as in the control room, its list read again on a reveal elsewhere (`secret_puzzles.js`, here
+  without rows). From the tap until ten seconds after GO its place keeps its height and says one line: revealed at GO /
+  stays secret / is revealed - in the ten seconds on both sides of GO nothing below moves. `event_round_clock` says it as
+  numbers (`secretAtStart`: how many, and their moment - null = a test start), so a start from the control room reads the
+  same; a test start is marked "Test start" beside the state for as long as its clock runs.
+- **"Counting down" from the tap**: a start is stored in whole seconds, so ten seconds begin at up to eleven; the card says ten
+  (`stage_clock.js countingDown()`). "Start scheduled" is a start planned at a time.
 
 ### As built: A4 - the Stage and the Lounge video for simple-timer rounds (2026-12-24, branch `online-stage-simple-timer`)
 
@@ -3379,7 +3410,7 @@ over.
 
 ### Who sees what
 
-- **Hosts** switch it on per round ("Can be solved in advance", with an earliest day) and choose **who may** (Jan,
+- **Hosts** switch it on per round ("Can be solved offline", with an earliest day) and choose **who may** (Jan,
   2026-12-17):
 
   | Who may | What it means |
@@ -3393,7 +3424,7 @@ over.
   one participant. Beside the last two choices stands what they cost: "You check every
   recording yourself", and an optional limit of how many may start. Narrowing the choice later never takes away a run that
   has started.
-- **The person who may** sees the card "Solve in advance, until the round starts" on their personal link. Anybody else sees
+- **The person who may** sees the card "Solve … offline" on their personal link. Anybody else sees
   nothing, also not that it exists.
 - **Hosts** find recordings at `online_advance_runs`, `/en/online-rounds/{roundId}/advance`: to check, accepted (held until
   the end), solving right now, not sent, official, not accepted, does not count; and an in-app notification when one is sent.
@@ -3710,6 +3741,40 @@ order do not change: whether such results take a place is the organiser's open q
 - The person is told before they start (consent, privacy text) that the mark is public.
 
 Tests: `SolvedOfflineMarkTest`, `AdvanceDeskScriptTest`, `AdvanceRunSecrecyTest`.
+
+### "Also after the round" (2026-12-29, branch `online-offline-after-round`)
+
+The same way - own page, code, camera, a host's check, the release, the mark - is open again once the round is over, for as many
+days as its hosts give: "Also after the round, for how many days" on the round's card "Can be solved offline"
+(`online_round.advance_after_days`, 0 = no = every round's default; a duplicated round takes it along). It was called "in
+advance" everywhere; what a person or a host reads is now "offline", because it is no longer only before.
+
+- **When** is one rule, `AdvanceWindow`: while the round waits, and from its end **for everybody** (the extra time too) to the end
+  of the last day, by the event's days. Never while it counts down or runs. It shuts by itself. A solve begun on the last day may
+  be finished and sent.
+- **Who**: whom the hosts let before the round, by the same choice, limit and permissions. Not whoever was in it while it ran
+  (`LiveOnlineEntry::tookPartCondition()`: ready, the start seen, Done, the pieces - for a pair or team anybody of them) and not
+  whoever has a result (`AdvanceSolving::whatTheyHaveOf()`). A link that was only opened, or a round missed, is no taking part.
+  Still one try; before and after count together.
+- **The join link** (`OnlineJoinController`, `JoinOnlineRoundHandler`; only with "Everybody in this round" and as long as somebody
+  may still start): before the round one quiet line under the button; after it the form with "This round is over. You can still
+  solve it offline … until …" in the place of "Joining has closed". Who joins then is entered in the round like anybody, so an
+  entry without a result stays on the desk when they never solve it. A managed registration that has closed stays closed: the
+  page offers nothing, the handler refuses a form sent past it (`registration_closed`) - without a closing time it closes at the
+  end of the event's last day. After the last day the link says "This round is over" (`round_over`; "The round has started"
+  only while it runs). The round's row of the join link in the settings says until when it still takes offline solvers.
+- **The last day is named** wherever a person comes back to: the card of the personal page, "You're in!" of a late joiner, the
+  hosts' setting. The day after, whoever never began reads "This round is over" there (`AdvanceCards`: `over`,
+  `AdvanceSolving::hasMissedTheDaysAfter()`), not "Thank you!".
+- **Nothing is secret any more**, so the page does not ask for it, and an accepted result is official at once. The puzzle and the
+  results may be public when somebody starts: that is what the hosts choose with the days, the card says so.
+- **The hosts** see "After the round" on such a recording in the same lists. "Let them solve it live" is not offered
+  (`DropAdvanceRunHandler` refuses it), nor the warning that they cannot be in the live round.
+- **The pictures' days count from the end of the solve** (the sending, or its time limit when it was never sent), not from the round's
+  end (`GetAdvanceMediaPastRetention`): one sent on the last day would lose them before a host has looked. Consent and privacy
+  text say so.
+
+Tests: `SolveAfterTheRoundTest`, `online-advance-harness.mjs`.
 
 ## 8. Part K - an organisation's ranking
 
@@ -4261,7 +4326,7 @@ is decided; `DuplicatedOnlineRoundTest` fails for a new column until it is in `c
 | `detection_mode`, `unfinished_measure`, `missing_piece_rule` | same | settings of the round |
 | `video_enabled`, `participants_see_each_other`, `studio_enabled`, `recording_enabled` | same | who sees whom |
 | `join_closes` | same | a preference; it counts once the copy has a join link |
-| `advance_access`, `advance_limit` | same | who may solve in advance, as a way - the chosen people are not copied |
+| `advance_access`, `advance_limit`, `advance_after_days` | same | who may solve offline and for how many days after the round, as a way - the chosen people are not copied |
 | `advance_ever_allowed` | worked out: `true` while the copied way allows it | that the first event allowed it once and took it back means nothing where nobody has solved yet |
 | `advance_from` | moved with the date | a day of the first event means nothing in the copy. Moving an event's date with its rounds moves it too (`OnlineRound::moveAdvanceFromBy()`), unless the day has come |
 | `advance_token` | a new one (only for the private link) | the old address stays the first event's |

@@ -13,6 +13,21 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   a phone and called "Stopwatch". Why round and not the gently rounded ones: reason not recorded.
 - **Turned down:** gently rounded corners; a second button on pale coral (warmer, louder).
 
+### A button while it works (`sending`, 28 December, being built)
+
+- **What:** after .4 s a ring turns in the pressed button, in the place of its icon or left of the words. The words stay, a second press
+  does nothing. Without a connection the page says that nothing was sent, and that your words are still here.
+  [buttons.md](../buttons.md#while-it-works)
+- **The problem:** Send and Save only went pale, so on a slow line nobody knew if the tap had counted. Six sign-in buttons changed their
+  words, twenty more were meant to and never did.
+- **Why this one:** Jan's pick. It comes only when it takes longer than a blink, it works for every button and in every language, and the
+  button keeps its width.
+- **The ring stands left of the words, not in their place,** ours: what was pressed can still be read. Only a small button and one with
+  only an icon give their place to it, there is no room beside them.
+- **Saving a result keeps its words:** they say how far the photos are, which a ring cannot.
+- **Turned down:** other words ("Sending…"): every button needs its own in six languages, and the button changes its width. Only pale, as
+  before.
+
 ### Registration on an event page (`regb`, 26 December, live)
 
 - **What:** "Registration" at the top and the button in the card are both coral; once you are in, the top one is white with a
@@ -451,6 +466,19 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours: always in view, easy to hit, and German fits.
 - **Turned down:** side by side (tight in German); on top as in Apple's own apps (the keyboard never covers them, but they
   are far from the thumb).
+
+### A window that stands still (29 December, being built)
+
+- **What:** "Move to…" opens with the tap at its final height, its list open and without the keyboard on a touch screen; the rows
+  leave once the window has gone; the bar and the message share one place. How: [windows.md](../windows.md#a-window-that-stands-still).
+- **The problem:** on a phone with a long list the window came up in two steps, the header behind it jumped with the keyboard,
+  the list lay over the button, and rows, bar and message changed while the window was still closing.
+- **Why this one:** decided while repairing it, Jan has not picked it from drawings. What moves without a touch makes people tap
+  the wrong thing. The list is what the window is for, so
+  it is there at once; most people have few collections and never need the keyboard. After ten seconds "Try again" stands where the
+  coral button was: a window with only the × would be a dead end.
+- **Turned down:** the grey shapes of any window (another height, so it jumped when the content came); the keyboard at once (half
+  of the screen gone before anybody wants to type); a list that lies over the buttons.
 
 ### The computer's top bar with two menus, More and Me (`menu`, 27 December)
 

@@ -63,7 +63,7 @@
              data-action="keydown@document->picture-review#key turbo:submit-start->picture-review#submitted turbo:submit-end->picture-review#settled">
             {% for request in proposals %}
                 <div class="col">
-                    {{ include('admin/_picture_proposal_card.html.twig', {request: request, grid: grid, escalation: escalations[request.id] ?? null}) }}
+                    {{ include('admin/_picture_proposal_card.html.twig', {request: request, grid: grid, escalation: escalations[request.id] ?? null, another_picture_waits: request.puzzleId in several_pictures}) }}
                 </div>
             {% endfor %}
         </div>

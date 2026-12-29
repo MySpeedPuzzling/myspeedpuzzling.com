@@ -19,11 +19,10 @@ use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseSettings;
 use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
 use SpeedPuzzling\Web\Value\OnlineEntryHolder;
-use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
 
 /**
- * Who may solve a round in advance, and what stands in the way now (docs/features/online-competitions/venue-parts.md §7) -
+ * Who may solve a round offline, and what stands in the way now (docs/features/online-competitions/venue-parts.md §7) -
  * the one place that decides it. Whoever may not gets the answer of something that does not exist (the callers' 404).
  */
 readonly final class AdvanceSolving
@@ -105,7 +104,53 @@ readonly final class AdvanceSolving
             return true;
         }
 
-        return $this->isAllowed($onlineRound, $participant) && RoundClock::fromRound($onlineRound->round, $this->clock->now())->isWaiting();
+        $window = AdvanceWindow::of($onlineRound, $this->clock->now());
+
+        return $window->isOpen()
+            && $this->isAllowed($onlineRound, $participant)
+            && ($window->isAfter === false || $this->whatTheyHaveOf($onlineRound, $participant) === null);
+    }
+
+    /**
+     * Whoever comes by the join link once the round is over may still solve it offline: the hosts let everybody of the round,
+     * and offer the round on the link (OnlineJoinController, JoinOnlineRoundHandler)
+     */
+    public function takesJoinersAfterTheRound(OnlineRound $onlineRound): bool
+    {
+        return $onlineRound->joinOpen && $this->windowForJoiners($onlineRound)?->isAfter === true;
+    }
+
+    /**
+     * What the join page may say of solving the round offline - null: nothing (not everybody may, nothing can be recorded, no
+     * more may start, or not at this time)
+     */
+    public function windowForJoiners(OnlineRound $onlineRound): null|AdvanceWindow
+    {
+        if ($onlineRound->advanceAccess !== OnlineAdvanceAccess::Everybody || $this->isRecordingPossible($onlineRound) === false) {
+            return null;
+        }
+
+        $window = AdvanceWindow::of($onlineRound, $this->clock->now());
+
+        if ($window->isOpen() === false) {
+            return null;
+        }
+
+        return $onlineRound->advanceLimit !== null && $this->getOnlineAdvanceRounds->startedEntries($onlineRound->round->id->toString()) >= $onlineRound->advanceLimit
+            ? null
+            : $window;
+    }
+
+    /**
+     * They might have solved it on one of the days after the round and never began - whoever was in the round or has a result of
+     * it missed nothing
+     */
+    public function hasMissedTheDaysAfter(OnlineRound $onlineRound, CompetitionParticipant $participant): bool
+    {
+        return AdvanceWindow::of($onlineRound, $this->clock->now())->isOver
+            && $this->isAllowed($onlineRound, $participant)
+            && $this->runOf($onlineRound->round->id->toString(), $participant)?->startedAtMs === null
+            && $this->whatTheyHaveOf($onlineRound, $participant) === null;
     }
 
     /**
@@ -159,11 +204,21 @@ readonly final class AdvanceSolving
             return OnlineAdvanceRefused::CONSENT_WITHDRAWN;
         }
 
-        if (RoundClock::fromRound($round, $now)->isWaiting() === false) {
-            return OnlineAdvanceRefused::ROUND_STARTED;
+        $window = AdvanceWindow::of($onlineRound, $now);
+
+        if ($window->isOpen() === false) {
+            return $window->isOver ? OnlineAdvanceRefused::WINDOW_OVER : OnlineAdvanceRefused::ROUND_STARTED;
         }
 
-        if ($onlineRound->advanceFrom !== null && $now->setTimezone(new DateTimeZone($round->displayTimezone()))->format('Y-m-d') < $onlineRound->advanceFrom->format('Y-m-d')) {
+        if ($window->isAfter) {
+            $has = $this->whatTheyHaveOf($onlineRound, $participant);
+
+            if ($has !== null) {
+                return $has;
+            }
+        }
+
+        if ($window->isBefore && $onlineRound->advanceFrom !== null && $now->setTimezone(new DateTimeZone($round->displayTimezone()))->format('Y-m-d') < $onlineRound->advanceFrom->format('Y-m-d')) {
             return OnlineAdvanceRefused::NOT_YET;
         }
 
@@ -177,6 +232,26 @@ readonly final class AdvanceSolving
         }
 
         return null;
+    }
+
+    /**
+     * After the round: whoever was in it while it ran, or has a result of it, does not solve it once more
+     *
+     * @return null|OnlineAdvanceRefused::TOOK_PART|OnlineAdvanceRefused::HAS_RESULT
+     */
+    private function whatTheyHaveOf(OnlineRound $onlineRound, CompetitionParticipant $participant): null|string
+    {
+        $roundId = $onlineRound->round->id->toString();
+        $onlineEntry = $this->onlineEntryOf($roundId, $participant);
+
+        if ($onlineEntry !== null && $this->getOnlineAdvanceRounds->tookPartLive($onlineEntry->id->toString())) {
+            return OnlineAdvanceRefused::TOOK_PART;
+        }
+
+        $memberRound = $this->participantRoundRepository->findOfParticipantInRound($participant->id->toString(), $roundId);
+        $holder = $memberRound === null ? null : OnlineEntryHolder::teamOf($memberRound) ?? $memberRound;
+
+        return $holder === null || $holder->officialResult()->isNone() ? null : OnlineAdvanceRefused::HAS_RESULT;
     }
 
     private function onlineEntryOf(string $roundId, CompetitionParticipant $participant): null|OnlineEntry

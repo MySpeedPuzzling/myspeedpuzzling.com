@@ -725,6 +725,29 @@ final class SecretPuzzleRoutesTest extends WebTestCase
     }
 
     /**
+     * "Take it back" of the player's own waiting suggestion, sent before the puzzle became a competition's secret: only the
+     * secret stands in the way, and nothing is taken back.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('hideModes')]
+    public function testASuggestionOfASecretPuzzleIsNotTakenBack(PuzzleHideMode $hideMode): void
+    {
+        $browser = self::createClient();
+        $puzzleId = $this->secretPuzzle($hideMode);
+        $own = $this->pictureProposal($puzzleId, PlayerFixture::PLAYER_PRIVATE);
+        // Another one of theirs, where the page with the button opens: its token is good for both
+        $this->pictureProposal(PuzzleFixture::PUZZLE_500_05, PlayerFixture::PLAYER_PRIVATE);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_PRIVATE);
+        $token = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_05 . '/suggest-change')
+            ->filter('#take-back-forms input[name="_token"]')->attr('value');
+
+        $browser->request('POST', str_replace(['{id}', '{changeRequestId}'], [$puzzleId, $own], '/en/puzzle/{id}/suggest-change/{changeRequestId}/take-back'), ['_token' => $token]);
+
+        self::assertResponseStatusCodeSame(404);
+        self::assertStringNotContainsString(self::SECRET_NAME, (string) $browser->getResponse()->getContent());
+        self::assertSame('pending', self::getContainer()->get(Connection::class)->fetchOne('SELECT status FROM puzzle_change_request WHERE id = ?', [$own]));
+    }
+
+    /**
      * "Scan barcode" on Puzzles needing improvement (LinkScannedBarcodeController) - a secret puzzle gets no code and
      * the answer names nothing of it
      */
@@ -1061,11 +1084,11 @@ final class SecretPuzzleRoutesTest extends WebTestCase
     /**
      * A pending proposal of a new picture (an artwork crop) of the puzzle - nothing is decided with it here.
      */
-    private function pictureProposal(string $puzzleId): string
+    private function pictureProposal(string $puzzleId, string $reporterId = PlayerFixture::PLAYER_ADMIN): string
     {
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $puzzle = $entityManager->find(Puzzle::class, $puzzleId);
-        $reporter = $entityManager->find(Player::class, PlayerFixture::PLAYER_ADMIN);
+        $reporter = $entityManager->find(Player::class, $reporterId);
         self::assertNotNull($puzzle);
         self::assertNotNull($reporter);
         $id = Uuid::uuid7();

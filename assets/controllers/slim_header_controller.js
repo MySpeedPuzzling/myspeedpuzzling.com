@@ -13,6 +13,8 @@ const HIGH_ENOUGH = '(min-height: 26em)';
  *   and what is docked under it turn grey together (_native-app.scss). In a low window nothing stays and the height is 0.
  * - From 992 px `is-stuck` makes it the thin bar once it has scrolled away. It keeps its height in the page, so nothing under
  *   it moves; going back it takes its own place when that place is as low as the bar, so there is no moment without either.
+ * - While a window is open it stays or scrolls away as it did before (`is-kept`): in the Android app the keyboard makes the
+ *   page lower than 26em, and the header behind the window went and came back with every tap into a field.
  *
  * `--compact-bar-height` on <html> is the height of what stands there, as compact_bar_controller.js publishes it: "Jump to me",
  * anchors and the lists' own sticky parts land below it.
@@ -25,11 +27,25 @@ export default class extends Controller {
         this.highEnough = window.matchMedia(HIGH_ENOUGH);
         this.arrange = () => this.watch();
         this.arrived = () => this.element.classList.remove('is-arriving');
+        this.kept = null;
+        this.keep = () => {
+            this.kept ??= this.highEnough.matches;
+            this.element.classList.toggle('is-kept', this.kept);
+        };
+        this.letGo = () => {
+            if (document.querySelector('.modal.show') === null) {
+                this.kept = null;
+                this.element.classList.remove('is-kept');
+                this.arrange();
+            }
+        };
 
         this.arrived();
         this.rowTarget.addEventListener('animationend', this.arrived);
         window.addEventListener('resize', this.arrange, { passive: true });
         this.highEnough.addEventListener?.('change', this.arrange);
+        document.addEventListener('show.bs.modal', this.keep);
+        document.addEventListener('hidden.bs.modal', this.letGo);
 
         if (typeof ResizeObserver !== 'undefined') {
             // The letters may arrive later, or grow with the browser's own setting
@@ -46,6 +62,9 @@ export default class extends Controller {
         this.rowTarget.removeEventListener('animationend', this.arrived);
         window.removeEventListener('resize', this.arrange);
         this.highEnough.removeEventListener?.('change', this.arrange);
+        document.removeEventListener('show.bs.modal', this.keep);
+        document.removeEventListener('hidden.bs.modal', this.letGo);
+        this.element.classList.remove('is-kept');
 
         // Turbo keeps <html> between pages - the next one may have no header
         document.documentElement.style.removeProperty('--compact-bar-height');
@@ -89,7 +108,7 @@ export default class extends Controller {
     }
 
     stays() {
-        return this.computer.matches || this.highEnough.matches;
+        return this.computer.matches || (this.kept ?? this.highEnough.matches);
     }
 
     look(element, line, tell) {

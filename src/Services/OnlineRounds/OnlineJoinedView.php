@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Results\OnlineJoinedPartner;
 use SpeedPuzzling\Web\Results\OnlineJoinedState;
 use SpeedPuzzling\Web\Services\NameTagQrCode;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCards;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -23,6 +24,7 @@ readonly final class OnlineJoinedView
         private CompetitionParticipantRoundRepository $participantRoundRepository,
         private NameTagQrCode $qrCode,
         private UrlGeneratorInterface $urlGenerator,
+        private AdvanceCards $advanceCards,
     ) {
     }
 
@@ -62,6 +64,8 @@ readonly final class OnlineJoinedView
             }
         }
 
+        $offline = $token === null ? null : array_find($this->advanceCards->of($participant, $token), static fn (array $card): bool => $card['round'] === $roundId);
+
         return new OnlineJoinedState(
             name: $participant->name,
             round: $entry->round,
@@ -71,6 +75,8 @@ readonly final class OnlineJoinedView
             emailGiven: $participant->email !== null,
             teamName: $entry->team?->name,
             partners: $partners,
+            offlineUntil: $offline !== null && $offline['status'] === 'open' ? $offline['until'] : null,
+            isOfflineOver: $offline !== null && $offline['status'] === 'over',
         );
     }
 }

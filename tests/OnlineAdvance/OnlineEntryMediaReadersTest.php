@@ -140,6 +140,7 @@ final class OnlineEntryMediaReadersTest extends TestCase
         'MessageHandler/SendAdvanceRunHandler.php' => self::WRITE,
         'MessageHandler/StartAdvanceRunHandler.php' => self::WRITE,
         'Query/GetEventsOfAdvanceRun.php' => 'In which events a lounge has to know, and where a camera of theirs goes or comes back (SignalAdvanceRunMovedHandler).',
+        'Query/GetAdvanceMediaPastRetention.php' => 'Which pictures of a run have outlived their days - the prune asks, nobody sees it.',
         'Query/GetOnlineAdvanceRounds.php' => self::OWN,
         'Query/GetOnlinePeople.php' => 'directory(): `advance` and `filmingUntilMs` stay on the server (LoungeAccess, LoungeVenue). What others are sent changes only with a camera that is on in the lounge (AdvanceRunInLoungeTest).',
         'Query/OnlineAdvanceSolvers.php' => 'The SQL of the two above.',

@@ -196,4 +196,16 @@
         video_stage_link_asked: 'online_rounds.console.stage.link_asked'|trans,
     }) -%}
 {%- endif -%}
+{# The clock on the Stage page (online_stage/_clock.html.twig): the time stands large beside the words already #}
+{%- if on_stage ?? false %}
+    {%- set texts = texts|merge({
+        ended_by_stop: 'online_stage.clock.ended_by_stop'|trans,
+        ended_by_limit: 'online_stage.clock.ended_by_limit'|trans,
+        extra_ended: 'online_stage.clock.extra_ended'|trans,
+        secret_at_go: browser_translation('online_stage.clock.secret_at_go'),
+        secret_after_go: browser_translation('online_stage.clock.secret_after_go'),
+        secret_stays: browser_translation('online_stage.clock.secret_stays'),
+        secret_out: browser_translation('online_stage.clock.secret_out'),
+    }) %}
+{%- endif %}
 {{- texts|json_encode|raw -}}

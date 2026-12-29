@@ -20,8 +20,7 @@
                 <input type="hidden" name="{{ form.collection.vars.full_name }}" value="{{ this.systemCollectionId }}">
                 <input type="hidden" name="{{ form.collectionVisibility.vars.full_name }}" value="{{ form.collectionVisibility.vars.value }}">
                 <button type="submit"
-                        class="{{ this.buttonClass }}"
-                        data-loading-text="{{ 'forms.saving'|trans }}">
+                        class="{{ this.buttonClass }}">
                     {{ own_icon('list', 'line', 'bi') }}{{ 'added_time_recap.add_to_collection'|trans }}
                 </button>
             </form>

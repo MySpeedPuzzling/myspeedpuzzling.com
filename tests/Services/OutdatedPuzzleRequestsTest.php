@@ -32,6 +32,8 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleReportFixture;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\MergeDecisionSource;
+use SpeedPuzzling\Web\Value\NotificationType;
+use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
 use SpeedPuzzling\Web\Value\PuzzleModerationAction;
 use SpeedPuzzling\Web\Value\PuzzleRecordValues;
 use SpeedPuzzling\Web\Value\PuzzleReportOutdatedReason;
@@ -193,6 +195,40 @@ final class OutdatedPuzzleRequestsTest extends KernelTestCase
         self::assertSame(PuzzleReportStatus::Approved, $this->changeRequestRepository->get(PuzzleReportFixture::CHANGE_REQUEST_PENDING)->status);
         self::assertSame(PuzzleReportStatus::Outdated, $this->changeRequestRepository->get($sameName)->status);
         self::assertSame(PuzzleReportStatus::Pending, $this->changeRequestRepository->get($more)->status);
+
+        // Who suggested it finds one line about it - not the one whose suggestion was approved, nor the one that waits on
+        self::assertSame([$sameName], array_map(
+            static fn (Notification $notification): null|string => $notification->targetChangeRequest?->id->toString(),
+            $this->entityManager->getRepository(Notification::class)->findBy(['type' => NotificationType::PuzzleChangeRequestAlreadyApplied]),
+        ));
+    }
+
+    public function testAProposalOfTheInternalApiClosesWithoutABellLine(): void
+    {
+        $puzzle = $this->puzzleRepository->get(PuzzleFixture::PUZZLE_500_01);
+        $request = new PuzzleChangeRequest(
+            id: Uuid::uuid7(),
+            puzzle: $puzzle,
+            reporter: self::getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_ADMIN),
+            submittedAt: TestClock::now(),
+            proposedName: 'Updated Puzzle Name',
+            originalName: $puzzle->name,
+            originalPiecesCount: $puzzle->piecesCount,
+            source: PuzzleChangeRequestSource::InternalApi,
+        );
+        $this->entityManager->persist($request);
+        $this->entityManager->flush();
+
+        $this->messageBus->dispatch(new ApprovePuzzleChangeRequest(
+            changeRequestId: PuzzleReportFixture::CHANGE_REQUEST_PENDING,
+            puzzleId: PuzzleFixture::PUZZLE_500_01,
+            reviewerId: PlayerFixture::PLAYER_ADMIN,
+            selectedFields: ['name', 'ean'],
+        ));
+        $this->entityManager->clear();
+
+        self::assertSame(PuzzleReportStatus::Outdated, $this->changeRequestRepository->get($request->id->toString())->status);
+        self::assertSame(0, $this->entityManager->getRepository(Notification::class)->count(['type' => NotificationType::PuzzleChangeRequestAlreadyApplied]));
     }
 
     public function testADirectEditClosesTheProposalsItCarriedOut(): void

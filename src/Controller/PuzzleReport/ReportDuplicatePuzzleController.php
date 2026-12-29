@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Message\SubmitPuzzleMergeRequest;
 use SpeedPuzzling\Web\Query\GetPendingPuzzleProposals;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\WaitingSuggestionWords;
 use SpeedPuzzling\Web\Query\GetPuzzleRecord;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzlesReportedAsTheSameAlready;
@@ -44,6 +45,7 @@ final class ReportDuplicatePuzzleController extends AbstractController
         private readonly GetPuzzleRecord $getPuzzleRecord,
         private readonly PuzzleChoicesBuilder $puzzleChoicesBuilder,
         private readonly GetPuzzleBoxAnswers $getPuzzleBoxAnswers,
+        private readonly WaitingSuggestionWords $waitingSuggestionWords,
     ) {
     }
 
@@ -116,6 +118,7 @@ final class ReportDuplicatePuzzleController extends AbstractController
 
         // Refused: the form comes back with everything chosen and the reason - never a redirect, which would lose it
         $record = $this->getPuzzleRecord->byId($puzzleId) ?? throw new PuzzleNotFound();
+        $locks = $this->getPendingPuzzleProposals->locks($puzzleId);
         $templateParams = [
             'puzzle' => $puzzle,
             'propose_form' => $this->createForm(ProposePuzzleChangesFormType::class, ProposePuzzleChangesFormData::forPuzzle($record, $puzzle)),
@@ -125,7 +128,8 @@ final class ReportDuplicatePuzzleController extends AbstractController
             'same_box_picked' => $sameBoxPicked ?? [],
             'ask_same_picture' => $askSamePicture ?? [],
             'same_picture_box' => isset($askSamePicture) ? $this->getPuzzleBoxAnswers->boxOfAll([$puzzle->puzzleId, ...array_keys($askSamePicture)]) : null,
-            'locks' => $this->getPendingPuzzleProposals->locks($puzzleId),
+            'locks' => $locks,
+            'suggestions' => $this->waitingSuggestionWords->forForm($locks, $loggedPlayer->playerId),
             'selected_duplicate_option' => $this->selectedDuplicateOption($reportForm->getData(), $request->getLocale()),
         ];
         $response = new Response('', Response::HTTP_UNPROCESSABLE_ENTITY);

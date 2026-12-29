@@ -69,7 +69,7 @@ final class SelectedListPuzzlesControllerTest extends WebTestCase
         $browser->request('POST', '/en/my-lists/wishlist/selected/remove', $selection + ['confirm' => '1'], server: self::FRAME);
         self::assertResponseIsSuccessful();
         $content = (string) $browser->getResponse()->getContent();
-        self::assertStringContainsString('target="library-wishlist-' . PuzzleFixture::PUZZLE_9000 . '"', $content);
+        self::assertMatchesRegularExpression('~action="leave_together" rows="[^"]*library-wishlist-' . PuzzleFixture::PUZZLE_9000 . '~', $content);
         // The whole words come with the change: "3 puzzles" on the page becomes "1 puzzle", never "1 puzzles"
         self::assertMatchesRegularExpression('~target="wishlist-count">\s*<template>1 puzzle</template>~', $content);
         self::assertStringContainsString('2 puzzles removed from your wishlist.', $content);
@@ -169,7 +169,7 @@ final class SelectedListPuzzlesControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         $content = (string) $browser->getResponse()->getContent();
-        self::assertStringContainsString('target="library-sell-swap-' . PuzzleFixture::PUZZLE_1000_03 . '"', $content);
+        self::assertMatchesRegularExpression('~action="leave_together" rows="[^"]*library-sell-swap-' . PuzzleFixture::PUZZLE_1000_03 . '~', $content);
         self::assertStringContainsString('1 listing marked as sold/swapped.', $content);
         self::assertSame(0, $this->rows('sell_swap_list_item', PuzzleFixture::PUZZLE_1000_03));
     }

@@ -314,6 +314,8 @@ changing behaviour; update both when behaviour changes.
   Call bar ▾ (§3 "As built: choose camera…"): device names stay on the page (the SDK: a nameless clone); exact ids
   per kind in `msp:call:devices`, each falls back alone; 1.5 s of talk = "You're muted" for the host's own mute or a
   control-room ⌘D shut; push-to-talk's rest only "Hold Space to talk", once a page, another host spoke ≤ 10 s.
+- **The start on the Stage** (venue-parts.md §3 "As built: the start on the Stage"): `online_stage/_clock.html.twig` = the
+  control room's controller without its `grid` target - one start logic, a new target it reads needs a `has…Target`.
 - **Stage (A) vs Broadcast (B)** (venue-parts.md §3 "As built: A0" - read first): `online_stage.kind`, one row per day
   and kind, `ofDay()` = the Stage; which act a kind takes = `StageActPolicy` only (the Stage: no scenes, no Go live -
   joining is on air, `StageOnAir::forStage()`; `scene` stays in the old words, new `layout` call / presentation). Switches
@@ -365,7 +367,8 @@ changing behaviour; update both when behaviour changes.
   rows `online_advance_run` / `_event`, pictures = `online_entry_media.advance_run_id`. **Nobody but the hosts may notice it
   before the round's end**: every reader of an entry, its media or videos decides about runs (`OnlineEntryMediaReadersTest`), every
   page stays the same with and without one (`AdvanceRunSecrecyTest`). Official only through `AdvanceRunRelease`; retention counts
-  from the round's end. What a host must look at is the server's list (`AdvanceRunEvidence`), never the phone's. Phone writes lock
+  from the round's end. **"Also after the round"** (`advance_after_days`, 0 = no): when it is open = `AdvanceWindow` only (never
+  `RoundClock` by hand), who stays out = `AdvanceSolving::problem()`; texts `…_after`, days of the pictures from the sending. What a host must look at is the server's list (`AdvanceRunEvidence`), never the phone's. Phone writes lock
   the run only, everything else the event first, then the run (`OnlineAdvanceRunLock`). A new live reader asks for runs only where
   `advanceEverAllowed`. Lounge: filming one = solving, in every event; solved = not solving (`LoungeAccess`). **Their camera is
   off in the venue until that round has ended, whoever looks; others see somebody whose camera is off** - a new place that lists

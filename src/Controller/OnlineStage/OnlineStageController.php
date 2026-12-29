@@ -47,6 +47,9 @@ final class OnlineStageController extends AbstractController
         private readonly GetOnlineHostMessages $getOnlineHostMessages,
         private readonly ClockInterface $clock,
         private readonly OnlineStageSettingsRepository $settingsRepository,
+        private readonly OnlineRoundRepository $onlineRoundRepository,
+        private readonly OnlineLiveState $onlineLiveState,
+        private readonly SecretRevealPreview $secretRevealPreview,
     ) {
     }
 
@@ -91,10 +94,13 @@ final class OnlineStageController extends AbstractController
         // The hosts' messages box: the round asked for (`?round=`, the box's links on a day of several rounds), else the one
         // that runs, else the last one started - as the counts and the Results preview
         $messagesRound = $day?->roundNow($now);
+        // The clock with "Start in 10 s": the round asked for, else the one running, else the next to start
+        $clockRound = $day?->roundToStart($now);
 
         foreach ($day === null ? [] : $day->rounds as $dayRound) {
             if (strtolower($dayRound->id->toString()) === strtolower($roundId)) {
                 $messagesRound = $dayRound;
+                $clockRound = $dayRound;
             }
         }
 
@@ -103,6 +109,7 @@ final class OnlineStageController extends AbstractController
             'day' => $day,
             'days' => $this->stageDays->allOf($competitionId),
             'video' => $video,
+            'clock' => $clockRound === null ? null : $this->clock($clockRound, $now),
             'puzzle_zone' => $puzzleRound?->displayTimezone(),
             // The round's one puzzle = a card, named or held back (several or none: no card)
             'puzzle_card' => $puzzleRound !== null && count($puzzleRound->roundPuzzles) === 1,
@@ -120,5 +127,32 @@ final class OnlineStageController extends AbstractController
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
 
         return $response;
+    }
+
+    /**
+     * What templates/online_stage/_clock.html.twig draws - the control room's own state and reveal list of the round
+     * (OnlineControlRoomController), null for a round whose online timing is gone
+     *
+     * @return null|array{round: CompetitionRound, online_round: OnlineRound, state: array<string, mixed>, csrf_token_id: string, reveal: array<mixed>, reveal_hash: null|string, reveal_unboxed: array<mixed>}
+     */
+    private function clock(CompetitionRound $round, DateTimeImmutable $now): null|array
+    {
+        $onlineRound = $this->onlineRoundRepository->ofRound($round->id->toString());
+
+        if ($onlineRound === null) {
+            return null;
+        }
+
+        $reveal = $this->secretRevealPreview->byStopwatchStart($round, $now);
+
+        return [
+            'round' => $round,
+            'online_round' => $onlineRound,
+            'state' => $this->onlineLiveState->forRound($round, $onlineRound),
+            'csrf_token_id' => AbstractRoundStopwatchController::CSRF_TOKEN_ID,
+            'reveal' => $reveal,
+            'reveal_hash' => $reveal !== [] ? SecretRevealPreview::stopwatchStartHash($reveal, $round) : null,
+            'reveal_unboxed' => $reveal !== [] ? SecretRevealPreview::unboxedPuzzleIds($round) : [],
+        ];
     }
 }

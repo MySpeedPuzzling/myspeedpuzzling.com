@@ -77,6 +77,29 @@ final readonly class LoungeDay
     }
 
     /**
+     * The round whose clock a host's page shows with its start: the one running (its extra time too), else the next one to
+     * start, else the last - once a round is over the next one waits for its host.
+     */
+    public function roundToStart(DateTimeImmutable $now): CompetitionRound
+    {
+        $next = null;
+
+        foreach ($this->rounds as $round) {
+            $clock = $this->clockOf($round, $now);
+
+            if ($clock->status === RoundClock::RUNNING || $clock->isInExtraTime()) {
+                return $round;
+            }
+
+            if ($clock->status === RoundClock::WAITING || $clock->status === RoundClock::SCHEDULED) {
+                $next ??= $round;
+            }
+        }
+
+        return $next ?? $this->rounds[count($this->rounds) - 1];
+    }
+
+    /**
      * @return list<string>
      */
     public function roundIds(): array

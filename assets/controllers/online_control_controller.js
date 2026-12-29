@@ -52,6 +52,8 @@ const HOLD_ORDER_MS = 3000;
  * - Without live video the people are rows (../online/control_rows.js): a name, one word of state and a time, the rest
  *   on a tap; whoever needs help first, the finished folded at the end, the order held while a row is open or touched.
  *   Drawing only - what is read and sent is the same with rows and with cards.
+ * - On the hosts' Stage page (templates/online_stage/_clock.html.twig) the same controller has the clock and the start only:
+ *   no `grid` target, so no list, counts or filters - one start logic for both pages.
  */
 export default class extends Controller {
     static targets = ['initialState', 'statusBadge', 'clock', 'clockLine', 'startReach', 'startAt', 'notice', 'presence', 'counts', 'updated', 'grid', 'empty', 'endDialog', 'actionButton', 'revealCheckbox', 'bar', 'summary', 'reviewCount', 'endedPublish', 'endedReview'];
@@ -108,7 +110,7 @@ export default class extends Controller {
         this.shownPhase = null;
         this.phase = null;
         // Rows (without live video): which are open, whether the finished are unfolded, when the list was last touched
-        this.rows = !this.hasVideoValue;
+        this.rows = this.hasGridTarget && !this.hasVideoValue;
         this.openRows = new Set();
         this.doneUnfolded = false;
         this.touchedAt = 0;
@@ -881,6 +883,11 @@ export default class extends Controller {
         paintPairsToConfirm(this.element, this.state);
         paintStayingPeople(this.element, this.state);
 
+        // The Stage page's card: the clock and the start, no list
+        if (!this.hasGridTarget) {
+            return;
+        }
+
         // "Offline" lists exactly the people the number beside the clock counts (still to come and gone)
         const shown = views.filter((item) => (this.filter === 'offline' ? offlineToCome(item.view, phase) : matchesFilter(item.view, this.filter)));
         // With live video: the console's order, one page of it - held while the host is at the grid, so a tile never
@@ -983,6 +990,10 @@ export default class extends Controller {
     }
 
     renderCounts(counts) {
+        if (!this.hasCountsTarget) {
+            return;
+        }
+
         const items = [
             this.tc('count_entered', counts.entered),
             this.t('count_seen', { count: counts.seen }),

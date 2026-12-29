@@ -7,7 +7,7 @@
     assets/controllers/online_stage_controller.js from `online_stage_state`; the preview is drawn by the same pure
     layout the compete pages use (assets/online/stage_layout.js).
     Variables: competition, day (LoungeDay|null), days (array<string, LoungeDay>), video (bool - RealtimeKit live video), topic, lounge_topic,
-    broadcast_on (the event's Broadcast switch)
+    broadcast_on (the event's Broadcast switch), clock (null|OnlineStageController::clock() - the round's clock and start)
 #}
 
 {% set hide_comparison_launcher = true %}
@@ -59,6 +59,7 @@
 
             {#- The apps' own Back asks while the host is on air (bridge `leave-guard`, shell 1.2.1+; on_air_guard.js) #}
             {% set native_guard = video and native_bridge_component('leave-guard') %}
+            {% if clock is not null %}{{ include('online_stage/_clock.html.twig', {competition_id: competition_id, day: day, clock: clock}, with_context = false) }}{% endif %}
             <div data-controller="online-stage{{ native_guard ? ' native-leave-guard' }}"
                  {% if native_guard %}data-native-leave-guard-held-value="false"{% endif %}
                  data-online-stage-urls-value="{{ {

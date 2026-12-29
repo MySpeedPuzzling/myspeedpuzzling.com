@@ -40,7 +40,8 @@ struct ActionList: Decodable {
     struct Line: Decodable {
         let label: String
         let note: String?
-        let end: String?
+        /// The note can be left out
+        let spare: Bool
         /// The words for a line only members have ("Members only")
         let members: String?
         let icon: String?
@@ -50,13 +51,14 @@ struct ActionList: Decodable {
         let off: Bool
     }
 
-    let title: String
+    /// What the list belongs to, when it is one row among others: the menu covers the row
+    let row: String?
     let button: Place
     let lines: [Line]
 
     /// Pure (ActionListTests): the page's lines as a menu, its groups parted by lines. Apple's menu has no place at a line's end,
-    /// so "New" stands under the words, and the lock of a line for members on its icon, as on the page's scan button -
-    /// said in words to who hears the menu
+    /// so "New" is left out, and the lock of a line for members is on its icon, as on the page's scan button - said in
+    /// words to who hears the menu
     func menu(chosen: @escaping (Int) -> Void) -> UIMenu {
         var groups: [[UIAction]] = []
         var last: Int?
@@ -65,7 +67,7 @@ struct ActionList: Decodable {
             var attributes: UIMenuElement.Attributes = []
             if line.danger { attributes.insert(.destructive) }
             if line.off { attributes.insert(.disabled) }
-            let small = [line.note, UIAccessibility.isVoiceOverRunning ? line.members : nil, line.end].compactMap { $0 }.joined(separator: " · ")
+            let small = [line.spare ? nil : line.note, UIAccessibility.isVoiceOverRunning ? line.members : nil].compactMap { $0 }.joined(separator: " · ")
             let action = UIAction(
                 title: line.label,
                 subtitle: small.isEmpty ? nil : small,
@@ -79,8 +81,8 @@ struct ActionList: Decodable {
             last = line.group
         }
 
-        guard groups.count > 1 else { return UIMenu(children: groups.first ?? []) }
-        return UIMenu(children: groups.map { UIMenu(options: .displayInline, children: $0) })
+        guard groups.count > 1 else { return UIMenu(title: row ?? "", children: groups.first ?? []) }
+        return UIMenu(title: row ?? "", children: groups.map { UIMenu(options: .displayInline, children: $0) })
     }
 
     /// The icon with a small lock at its corner, the icon cut out around it

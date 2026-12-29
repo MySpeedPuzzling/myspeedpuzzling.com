@@ -11,12 +11,15 @@
       - pieces (int), brand (null|string)
       - picture (null|string, optional): the path of a catalogue picture - never a photo of a player's own copy
       - picture_from (null|string, optional): a CSS selector instead - the element on the page to copy (an avatar)
+      - row (null|string, optional): for a list of one row among others - the words over Apple's menu, which covers the row
+        (name, a result also its time); a page's own list and a list where you choose one thing pass none
 #}
 {%- if pieces|default(null) is not null -%}
     {%- set note = ('pieces_count'|trans({'%count%': pieces})|striptags|replace({'&nbsp;': ' '})) ~ (brand|default(null) is not null ? ' · ' ~ brand) -%}
 {%- endif -%}
 aria-label="{{ title }}" data-list-title="{{ title }}"
 {%- if note|default(null) %} data-list-note="{{ note }}"{% endif %}
+{%- if row|default(null) %} data-list-row="{{ row }}"{% endif %}
 {%- if picture|default(null) %} data-list-picture="{{ picture|thumbnail('puzzle_small') }}"{% endif %}
 {%- if picture_from|default(null) %} data-list-picture-from="{{ picture_from }}"{% endif %} data-list-close="{{ 'forms.close'|trans }}" data-native-prevent-pull-to-refresh
 {#- -#}

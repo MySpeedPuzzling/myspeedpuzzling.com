@@ -57,6 +57,7 @@ async function show(toggle, menu, lines, done) {
         const sent = await sendToNative(COMPONENT, 'open', {
             title: menu.dataset.listTitle ?? '',
             note: menu.dataset.listNote ?? null,
+            row: menu.dataset.listRow ?? null,
             picture: menu.dataset.listPicture ?? pictureFrom(menu.dataset.listPictureFrom),
             // In the page, not in the window: the app puts its button there and it scrolls along
             button: { x: left + window.scrollX, y: top + window.scrollY, width, height },
@@ -116,6 +117,8 @@ export function linesOf(menu) {
             group,
             label: textOf(words, small),
             note: small === null ? null : small.textContent.trim(),
+            // Words Apple's menu, which is lower than a sheet, does without
+            spare: part.hasAttribute('data-list-note-spare'),
             end: end === null || lock !== null ? null : end.textContent.trim() || null,
             members: lock === null ? null : lock.textContent.trim(),
             chosen: glyph?.matches('.bi-check-lg') === true && part.hasAttribute('aria-current'),

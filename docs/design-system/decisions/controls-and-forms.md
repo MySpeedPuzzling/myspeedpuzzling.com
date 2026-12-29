@@ -678,6 +678,17 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   word before the arrow in the menu is there whole or not at all, because a cut word says nothing. No link at the foot of a page
   that never turns, where the choice would seem broken.
 
+### Back after a saved form, in the apps (29 December)
+
+- **What:** a page a form leads to takes the form's place. Back goes to where the form was opened. "Finish your profile" goes back
+  there by itself, for Save and for "Later"; after signing up it leads to Home.
+- **The problem:** a hidden result, a puzzle put into a collection, the profile and the first message left the form under the next page.
+  Back showed it empty, as if nothing had been saved, or opened the same conversation again.
+- **Why this one:** ours: an ordinary result does the same already, and a sent form is no place to go back to. After signing up Home,
+  because the choices of a new player are answered then.
+- **Turned down:** a second Home over the form: two more Backs to get to where one was. The same on the website: a browser's
+  Back loads the form again everywhere, and people know it.
+
 ### Leave without saving? (`askl`, 28 December)
 
 - **What:** the question of Edit profile for four more forms over something already saved: a result (a hidden one too), an offer, the

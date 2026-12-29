@@ -17,13 +17,6 @@ request moves its item from here to the version's lines below when it merges; a 
   prompt after a happy moment (both), App Store keywords checked ("puzzle tracker" first); the lists behind ⋯ as each
   phone shows them, Apple's menu and Google's sheet (both; the page sends the lines and hears which one was tapped,
   installed versions keep the page's own list from the bottom)
-- **1.4.1:** never a comma between the thousands in what the apps write themselves (both; Jan,
-  2026-12-26): the widgets print "18380", from 100000 on "610 000", and the store texts and pictures "610 000+" instead of
-  "610,000+", as our pages do (`Value/PlainNumber.php`, `Value/RoundedDownCount.php`)
-- **1.4.1:** the website's words (Jan, 2026-12-26). "Add a time" on the icon's quick action and the quick-add
-  widget (both; en "Add time", de "Zeit eintragen" is "Zeit hinzufügen", es "Añadir tiempo" is "Añadir un tiempo"; cs, fr, ja
-  say it already); "People you follow" for the widget of the people one follows (both) and for Android's notification channel
-  `push_channel_followed`, six languages
 - **1.4.1:** the pages in the look just chosen (built, see below): tried on a real phone before the review
 - **Later:** a scanner that reads several codes in a row inside the apps
 
@@ -31,6 +24,12 @@ request moves its item from here to the version's lines below when it merges; a 
 
 Opened on 2026-12-29, the day 1.4.0 came out. What else is meant to go in: "Planned versions" above.
 
+- Never a comma between the thousands in what the apps write themselves, as on the site: the widgets print "18380", from 100000 on
+  "610 000" (`PlainNumber.swift`, `PlainNumber.kt`). The store texts too: "49000", "610 000+"; the store pictures get it when they are
+  made anew *(both)* - [updating-listings.md](store/updating-listings.md)
+- The website's words: "Add a time" on the icon's quick action and the quick-add widget (en; de "Zeit hinzufügen", es "Añadir un
+  tiempo"), and "People you follow" instead of "Puzzlers you follow" for that widget and Android's notification channel, in six
+  languages *(both)* - [widget.md](widget.md)
 - The page beside the open menu is easier to tell from the menu: in the light it is dimmed 45 % instead of 30 %, in the dark 50 %, with a
   fine light line along its round side, and the menu's own ground is lighter there, behind the clock too (`#1c243a`). The site sends
   that ground only to this version and newer ones *(both)* - [side-menu.md](side-menu.md)

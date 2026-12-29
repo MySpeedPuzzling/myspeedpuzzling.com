@@ -254,9 +254,9 @@ export default class extends Controller {
         this.removeWaitingWindow();
 
         const id = this.trigger?.dataset?.windowWaiting;
-        const template = id ? document.getElementById(id) : null;
+        const template = id ? document.querySelector(`template#${id}`) : null;
 
-        if (!(template instanceof HTMLTemplateElement) || !this.hasLoadingTarget) {
+        if (template === null || !this.hasLoadingTarget) {
             return;
         }
 

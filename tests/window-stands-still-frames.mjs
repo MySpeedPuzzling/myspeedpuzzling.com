@@ -12,7 +12,8 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright');
 const [site, page, target, slower = '6'] = process.argv.slice(2);
 const HIGH = 844;
-const WITH_KEYBOARD = 504;
+// Lower than the 26em under which the player's header lets go of its place (_player-header-slim.scss)
+const WITH_KEYBOARD = 400;
 
 const browser = await chromium.launch({ args: ['--mute-audio'] });
 const context = await browser.newContext({ viewport: { width: 390, height: HIGH }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });

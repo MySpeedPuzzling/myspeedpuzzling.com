@@ -4440,7 +4440,7 @@ badges:
     "restore_already_current": "El puzzle ya tiene esta imagen."
     "restore_picture_hidden": "La imagen del puzzle está oculta por ahora; restáurala después de la revelación."
     "used_as_box_picture": "El puzzle tiene ahora esta imagen como imagen de la caja."
-    "both_pictures_back": "Las dos imágenes han vuelto, con nombres de archivo nuevos. Las que sustituyeron siguen en el historial."
+    "both_pictures_back": "Las dos imágenes han vuelto. Las que sustituyeron siguen en el historial."
     "restore_changed_since": "El puzzle ya tiene otras imágenes, así que no se recuperó nada. Restáuralas una a una."
   "puzzle_merge_request":
     "approved": "La solicitud de fusión ha sido aprobada. Los puzzles han sido fusionados."

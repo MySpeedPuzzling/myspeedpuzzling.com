@@ -4508,7 +4508,7 @@ competition_referees:
     "restore_already_current": "Le puzzle a déjà cette image."
     "restore_picture_hidden": "L'image du puzzle est masquée pour l'instant – restaurez-la après la révélation."
     "used_as_box_picture": "Le puzzle a maintenant cette image comme image de la boîte."
-    "both_pictures_back": "Les deux images sont de retour, sous de nouveaux noms de fichier. Celles qu'elles ont remplacées restent dans l'historique."
+    "both_pictures_back": "Les deux images sont de retour. Celles qu'elles ont remplacées restent dans l'historique."
     "restore_changed_since": "Le puzzle a d'autres images entre-temps, rien n'a donc été rétabli. Restaurez-les une par une."
   "puzzle_edit":
     "saved": "Puzzle enregistré."

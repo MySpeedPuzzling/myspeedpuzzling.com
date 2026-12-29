@@ -366,12 +366,25 @@ final class PictureProposalReviewControllerTest extends WebTestCase
         $answer = static fn (string $value): array => ['tap' => '.picture-answers input[value="' . $value . '"]'];
         $steps = ScriptHarnessProcess::run(self::SCRIPT, [
             'html' => $crawler->filter('form[data-controller~="puzzle-record"]')->outerHtml(),
-            'steps' => [$answer('proposed_old_is_box'), $answer('keep'), $answer('proposed_is_box'), $answer('proposed')],
+            'steps' => [
+                $answer('proposed_old_is_box'),
+                $answer('keep'),
+                $answer('proposed_is_box'),
+                $answer('proposed'),
+                ['photo' => '[data-label="Image"] .file-drop-area'],
+                $answer('proposed'),
+            ],
         ]);
         self::assertIsArray($steps);
         $goesIn = ['Names Proposed', 'Image Proposed'];
-        self::assertSame([$goesIn, $goesIn, ['Names Proposed'], $goesIn, $goesIn], array_column($steps, 'changes'));
-        self::assertSame([null, null, 'Image', null, null], array_column($steps, 'kept'));
+        self::assertSame([$goesIn, $goesIn, ['Names Proposed'], $goesIn, $goesIn, ['Names Proposed', 'Image Your edit'], $goesIn], array_column($steps, 'changes'));
+        self::assertSame([null, null, 'Image', null, null, null, null], array_column($steps, 'kept'));
+        // "Use proposed" is the way back from the current picture and from an own photo - beside the second or third answer it
+        // would change the pick. A tap on the answer already picked drops the own photo
+        self::assertSame(
+            [['Keep current'], ['Use proposed'], ['Keep current'], ['Keep current'], ['Use proposed', 'Keep current'], ['Keep current']],
+            array_column($steps, 'offers'),
+        );
 
         $form = $crawler->selectButton('Approve and save')->form();
         $name = $crawler->filter('.picture-answers input[type="radio"]')->first()->attr('name');

@@ -19,8 +19,11 @@
   height: 240px;
   object-fit: contain;
 
+  // Square on a phone, no taller than before: the answers come up, an upright box still fits
   @include media-breakpoint-down(sm) {
-    height: 200px;
+    height: auto;
+    max-height: 200px;
+    aspect-ratio: 1;
   }
 }
 

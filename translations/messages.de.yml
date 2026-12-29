@@ -4439,7 +4439,7 @@ badges:
     "restore_already_current": "Das Puzzle hat dieses Bild bereits."
     "restore_picture_hidden": "Das Bild des Puzzles ist vorerst verborgen – stelle es nach der Enthüllung wieder her."
     "used_as_box_picture": "Das Puzzle hat dieses Bild jetzt als Bild der Schachtel."
-    "both_pictures_back": "Beide Bilder sind wieder da, unter neuen Dateinamen. Die ersetzten bleiben im Verlauf."
+    "both_pictures_back": "Beide Bilder sind wieder da. Die ersetzten bleiben im Verlauf."
     "restore_changed_since": "Das Puzzle hat inzwischen andere Bilder, daher wurde nichts zurückgeholt. Stelle sie einzeln wieder her."
   "puzzle_merge_request":
     "approved": "Zusammenführungsanfrage wurde genehmigt. Die Puzzles wurden zusammengeführt."

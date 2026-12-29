@@ -4427,7 +4427,7 @@ badges:
     "restore_already_current": "パズルはすでにこの画像です。"
     "restore_picture_hidden": "パズルの画像は現在非公開です。公開後に元に戻してください。"
     "used_as_box_picture": "この画像がパズルの箱の画像になりました。"
-    "both_pictures_back": "両方の画像が新しいファイル名で元に戻りました。置き換えられた画像は履歴に残ります。"
+    "both_pictures_back": "両方の画像が元に戻りました。置き換えられた画像は履歴に残ります。"
     "restore_changed_since": "パズルの画像がすでに別のものに変わっているため、何も元に戻していません。1枚ずつ元に戻してください。"
   "puzzle_merge_request":
     "approved": "統合リクエストが承認されました。パズルが統合されました。"

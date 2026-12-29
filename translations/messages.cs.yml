@@ -4519,7 +4519,7 @@ recap_progress:
     "restore_already_current": "Puzzle už tento obrázek má."
     "restore_picture_hidden": "Obrázek puzzle je zatím skrytý – obnov ho až po odhalení."
     "used_as_box_picture": "Puzzle má teď tento obrázek jako obrázek krabice."
-    "both_pictures_back": "Oba obrázky jsou zpět, pod novými názvy souborů. Ty, které nahradily, zůstávají v historii."
+    "both_pictures_back": "Oba obrázky jsou zpět. Ty, které nahradily, zůstávají v historii."
     "restore_changed_since": "Puzzle má už jiné obrázky, proto se nic nevrátilo. Obnov je jeden po druhém."
   "puzzle_merge_request":
     "approved": "Žádost o sloučení byla schválena. Puzzle byla sloučena."

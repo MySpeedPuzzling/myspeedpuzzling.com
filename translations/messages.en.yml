@@ -5169,7 +5169,7 @@ admin:
         restore_already_current: "The puzzle already has this picture."
         restore_picture_hidden: "The puzzle's picture is hidden for now - restore it after the reveal."
         used_as_box_picture: "The puzzle has this picture as its box picture now."
-        both_pictures_back: "Both pictures are back, under new file names. The ones they replaced stay in the history."
+        both_pictures_back: "Both pictures are back. The ones they replaced stay in the history."
         restore_changed_since: "The puzzle has other pictures by now, so nothing was put back. Restore them one by one."
     puzzle_edit:
         saved: "Puzzle saved."

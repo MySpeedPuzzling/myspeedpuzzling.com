@@ -46,11 +46,13 @@ const { Application } = await import(modules['@hotwired/stimulus']);
 const { Modal } = await import('bootstrap');
 const { default: DynamicModalController } = await import('../assets/controllers/dynamic_modal_controller.js');
 const { default: LeaveQuestionController } = await import(process.env.LEAVE_QUESTION ? pathToFileURL(path.resolve(process.env.LEAVE_QUESTION)).href : '../assets/controllers/leave_question_controller.js');
+const { default: RoundChoiceController } = await import('../assets/controllers/round_choice_controller.js');
 const { default: NativeLeaveGuardController } = await import('../assets/controllers/native_leave_guard_controller.js');
 const application = Application.start(document.documentElement);
 application.register('dynamic-modal', DynamicModalController);
 application.register('leave-question', LeaveQuestionController);
 application.register('native-leave-guard', NativeLeaveGuardController);
+application.register('round-choice', RoundChoiceController);
 
 const until = async (done, what) => {
     const start = Date.now();
@@ -125,6 +127,25 @@ const onPage = async ({ refused = false, body = '' } = {}) => {
     document.body.innerHTML = `<a id="plain" href="/en/result" data-turbo="false">Back</a><a id="here" href="#price" data-turbo="false">To the field</a>
         <div data-controller="leave-question"${refused ? ' data-leave-question-refused-value="true"' : ''}>${QUESTION}${FORM}</div>${DELETE}`;
     await until(() => element().hasAttribute('data-native-leave-guard-held-value'), 'the script');
+};
+// "Your rounds" with the bar's own script: one round theirs, one ticked by the e-mail's link or not, one free
+const onRounds = async ({ linkTicks }) => {
+    visits.length = 0;
+    went.length = 0;
+    document.body.className = '';
+    const plural = (word) => ({ message: `{1}1 ${word}|[0,Inf[%count% ${word}s`, locale: 'en' });
+    const texts = JSON.stringify({ places: plural('spot'), waitlists: plural('waitlist'), rounds: plural('round'), giveUp: 'You give up: %rounds%', adds: 'Not saved yet: %rounds%' });
+    const row = (id, had, checked) => `<label data-round-choice-target="row"><input type="checkbox" id="${id}" name="rounds[]" value="${id}" data-round-choice-target="box" data-had="${had}" data-paid="false" data-full="false" data-name="${id}"${checked ? ' checked' : ''}><span data-round-note hidden></span></label>`;
+    document.body.innerHTML = `<div data-controller="leave-question">
+        <form id="form" method="post" action="/rounds" data-controller="round-choice" data-action="change->round-choice#update" data-round-choice-texts-value='${texts}'>
+            ${row('first', true, true)}${row('second', false, linkTicks)}${row('third', false, false)}
+            <span id="bar" data-round-choice-target="summary">Tick a round.</span><button id="save" data-round-choice-target="submit">Save</button>
+        </form>${QUESTION}</div>`;
+    await until(() => element().hasAttribute('data-native-leave-guard-held-value') && field('save').disabled !== linkTicks, 'both scripts');
+};
+const tick = (id) => {
+    field(id).dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    field(id).click();
 };
 const inWindow = async () => {
     document.body.className = '';
@@ -347,6 +368,38 @@ const scenarios = {
         assert.equal(visit().defaultPrevented, true);
         await shown();
         await answer('discard');
+    },
+    async 'rounds: what the link of the e-mail ticked is no change'() {
+        await onRounds({ linkTicks: true });
+        assert.equal(field('bar').textContent, 'Not saved yet: 1 spot');
+        field('second').dispatchEvent(new Event('pointerdown', { bubbles: true }));
+        assert.equal(visit().defaultPrevented, false);
+        assert.equal(leavesTab(), false);
+        await quiet();
+    },
+    async 'rounds: a tick of their own asks, taken back it does not'() {
+        for (const linkTicks of [true, false]) {
+            await onRounds({ linkTicks });
+            tick('third');
+            assert.equal(field('bar').textContent, `Not saved yet: ${linkTicks ? '2 spots' : '1 spot'}`);
+            assert.equal(leavesTab(), true);
+            assert.equal(visit().defaultPrevented, true);
+            await shown();
+            await answer('keep');
+            assert.equal(field('third').checked, true);
+            tick('third');
+            assert.equal(visit().defaultPrevented, false);
+            await quiet();
+        }
+    },
+    async 'rounds: saved, nobody is asked'() {
+        await onRounds({ linkTicks: true });
+        tick('third');
+        say(field('form'), 'turbo:submit-start');
+        assert.equal(leavesTab(), false);
+        say(field('form'), 'turbo:submit-end', { success: true, fetchResponse: { redirected: true } });
+        assert.equal(visit().defaultPrevented, false);
+        await quiet();
     },
     async 'the pages of online events stay as they are'() {
         await onPage({ body: 'links-as-before' });

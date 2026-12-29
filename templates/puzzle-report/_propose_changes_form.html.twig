@@ -18,6 +18,10 @@
     }
 }) }}
 
+    {% if locks is not null and not propose_form.vars.submitted %}
+        {{ include('puzzle-report/_reported_same.html.twig', {puzzles: locks.reportedSameAs, words: 'puzzle_report.reported_same.propose'}, with_context = false) }}
+    {% endif %}
+
     <p class="text-muted small mb-3">
         {{ 'puzzle_report.propose_changes.description'|trans }}
     </p>
@@ -35,7 +39,6 @@
         {{ include('puzzle-report/_locked_field.html.twig', locked_common|merge({
             label: 'puzzle_report.form.brand'|trans,
             current: puzzle.manufacturerName,
-            waiting: waiting,
             waiting_shown: waiting.proposedValue ?? '',
             hidden_inputs: [{name: propose_form.brand.vars.full_name, value: puzzle.manufacturerId}],
         }), with_context = false) }}
@@ -52,7 +55,6 @@
         {{ include('puzzle-report/_locked_field.html.twig', locked_common|merge({
             label: 'puzzle_report.form.pieces_count'|trans,
             current: puzzle.piecesCount,
-            waiting: waiting,
             waiting_shown: waiting.proposedValue ?? '',
             hidden_inputs: [{name: propose_form.piecesCount.vars.full_name, value: puzzle.piecesCount}],
         }), with_context = false) }}
@@ -72,7 +74,6 @@
         {{ include('puzzle-report/_locked_field.html.twig', locked_common|merge({
             label: 'puzzle_report.form.ean'|trans,
             current: puzzle.puzzleEanAbsent ? 'puzzle_report.form.ean_absent_confirmed'|trans : puzzle_eans(puzzle.puzzleEan)|join(', '),
-            waiting: waiting,
             waiting_shown: locks.waitingForEanAbsent() ? 'puzzle_report.locked.ean_absent'|trans : (proposed_codes is not empty ? proposed_codes|join(', ') : 'puzzle_report.locked.no_codes'|trans),
             hidden_inputs: hidden_inputs,
         }), with_context = false) }}
@@ -138,7 +139,6 @@
         {{ include('puzzle-report/_locked_field.html.twig', locked_common|merge({
             label: 'puzzle_report.form.identification_number'|trans,
             current: puzzle_brand_codes(puzzle.puzzleIdentificationNumber)|join(', '),
-            waiting: waiting,
             waiting_shown: proposed_codes is not empty ? proposed_codes|join(', ') : 'puzzle_report.locked.no_codes'|trans,
             hidden_inputs: hidden_inputs,
         }), with_context = false) }}
@@ -159,7 +159,6 @@
         {{ include('puzzle-report/_locked_field.html.twig', locked_common|merge({
             label: 'puzzle_report.form.artists'|trans,
             current: puzzle.artists.names|join(', '),
-            waiting: waiting,
             waiting_shown: waiting is not null and waiting.proposedValue is not empty ? waiting.proposedValue : 'puzzle_report.locked.no_artists'|trans,
             hidden_inputs: [],
         }), with_context = false) }}
@@ -185,16 +184,11 @@
 
     {% set picture_locked = locks is not null and locks.fieldLocked('image') %}
     {% if picture_locked %}
-        {% set waiting = locks.waitingForField('image') %}
         <div class="field" data-locked-field>
             {{ include('form/_label.html.twig', {tag: 'span', words: 'puzzle_report.form.photo'|trans}, with_context: false) }}
             <div class="form-text">
                 {{ own_icon('wait', 'line', 'bi me-1') -}}
-                {% if waiting is not null -%}
-                    {{ 'puzzle_report.locked.waiting'|trans({'%value%': 'puzzle_report.locked.new_photo'|trans}) }}
-                {% else -%}
-                    {{ 'puzzle_report.locked.merge_pending'|trans }}
-                {% endif %}
+                {{ 'puzzle_report.locked.waiting'|trans({'%value%': 'puzzle_report.locked.new_photo'|trans}) }}
                 <a href="{{ path('puzzle_pending_proposals', {puzzleId: puzzle_id}) }}"
                    class="ms-1"
                    data-turbo-frame="{{ in_modal ? 'modal-frame' : '_top' }}">
@@ -258,7 +252,6 @@
 
     {{ include('form/_end.html.twig', {
         main: 'puzzle_report.form.submit_changes'|trans,
-        main_attributes: {'data-loading-text': 'forms.saving'|trans},
         cancel: in_modal ? {attributes: {'data-bs-dismiss': 'modal'}} : {href: path('puzzle_detail', {puzzleId: puzzle_id})},
         form: propose_form,
     }, with_context: false) }}

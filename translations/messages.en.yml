@@ -126,6 +126,9 @@ loading_place:
     failed: "This did not load."
     again: "Try again"
     action_lost: "The connection dropped. Check if it worked."
+sending:
+    not_sent: "Not sent, no connection."
+    not_sent_words_kept: "Not sent, no connection. Your words are still here."
 show_less: "Show less"
 page_head:
     show_all: "Show all"
@@ -4921,9 +4924,11 @@ puzzle_report:
         not_found: "No other puzzle with EAN %ean% found. Try finding it by brand and name."
         same_puzzle: "EAN %ean% belongs to this puzzle. Scan the other one's box."
         search_failed: "The search did not work. Scan again, or find the puzzle by brand and name."
+    reported_same:
+        propose: "We are checking whether this is the same puzzle as %puzzles%. You can suggest changes meanwhile. If we join them, your suggestion goes along."
+        report: "We are already checking whether this is the same puzzle as %puzzles%. Do you know another one? Report it here."
     locked:
         waiting: "Waiting for review: %value%"
-        merge_pending: "A duplicate report of this puzzle is waiting for review."
         show_pending: "See what is waiting"
         new_photo: "a new photo"
         no_codes: "none"
@@ -4977,10 +4982,10 @@ puzzle_report:
     flash:
         changes_submitted: "Your suggested changes have been submitted for review. Thank you!"
         duplicate_reported: "Your duplicate report has been submitted for review. Thank you!"
+        duplicate_reported_already: "This is reported already and we are checking it. Thank you!"
         secret_puzzle_involved: "One of these puzzles is kept secret by a competition until it is revealed – it cannot be reported or merged before then."
         validation_error: "Please fix the errors and try again."
         login_required: "Please log in to suggest changes."
-        pending_proposal_exists: "A proposal for this puzzle is already pending review."
         pending_proposal_fields: "Another suggestion for %fields% is waiting for review, so your change there was not sent. It shows what the puzzle has now - send the form again to suggest the rest."
         no_changes: "No changes were made. Please modify at least one field before submitting."
         no_valid_duplicates: "You cannot report a puzzle as a duplicate of itself. Please select a different puzzle."
@@ -6088,8 +6093,8 @@ competition:
             removed_revealed: "Puzzle removed from the round. Revealed now: %puzzles%."
             round_deleted_revealed: "Round deleted. Revealed now: %puzzles%."
             round_updated_revealed: "Revealed now: %puzzles%."
-            revealed_held: "“%puzzle%” is revealed on this round – another round keeps it hidden everywhere until %time%."
-            revealed_held_no_time: "“%puzzle%” is revealed on this round – another round keeps it hidden everywhere until that round reveals it."
+            revealed_held: "“%puzzle%” is revealed here, but nobody sees it yet: another round still keeps it secret until %time%."
+            revealed_held_no_time: "“%puzzle%” is revealed here, but nobody sees it yet: another round still keeps it secret until it reveals it."
             kept_everywhere: "“%puzzle%” now stays hidden everywhere until this round reveals it."
             keep_everywhere_refused: "This round cannot keep this puzzle hidden everywhere: that works only for the competition's own puzzle while MySpeedPuzzling still hides it, and only when that hide ends before this round reveals it."
             puzzle_hidden_by_hand: "MySpeedPuzzling itself keeps this puzzle hidden – it cannot be used in a round until it is published."
@@ -6103,11 +6108,11 @@ competition:
             title: "This reveals secret puzzles right away"
             removal_intro: "Removing it reveals these secret puzzles right away:"
             delete_round_intro: "Deleting this round reveals these secret puzzles right away:"
-            only_this_event: "on this event only – another round keeps it hidden everywhere else until %time%"
-            only_this_event_manual: "on this event only – everywhere else it stays hidden until it is revealed manually"
+            only_this_event: "another round keeps it secret until %time%, on this event too"
+            only_this_event_manual: "another round keeps it secret until it reveals it, on this event too"
             only_this_event_public_elsewhere: "on this event page only – it was public elsewhere on MySpeedPuzzling already"
-            name_everywhere_image_elsewhere: "its name everywhere – elsewhere its picture stays hidden until %time%"
-            name_everywhere_image_elsewhere_manual: "its name everywhere – elsewhere its picture stays hidden until it is revealed manually"
+            name_everywhere_image_elsewhere: "its name everywhere – its picture stays secret until %time%, on this event too"
+            name_everywhere_image_elsewhere_manual: "its name everywhere – its picture stays secret until another round reveals it, on this event too"
             checkbox: "Yes, reveal them now"
             submit_remove: "Remove and reveal"
             submit_delete: "Delete and reveal"
@@ -6558,7 +6563,6 @@ guest_registration:
         cancel_forgets: "We remove your e-mail address from the registration, and this link stops working."
         ends: "Without a round your registration ends. We remove your e-mail address and this link stops working."
         ends_button: "Cancel my registration"
-        not_saved: "Not saved yet: %rounds%"
     flash:
         forgotten: "The request is deleted. Nobody is registered."
         cancelled: "Your registration is cancelled. We removed your e-mail address from it."
@@ -6604,6 +6608,7 @@ round_registration:
         add_places: "{1}1 spot|[0,Inf[%count% spots"
         add_waitlists: "{1}1 waitlist|[0,Inf[%count% waitlists"
         give_up: "You give up: %rounds%"
+        not_saved: "Not saved yet: %rounds%"
         giving_up: "Giving up"
         same_time: "Starts at the same time as %rounds%."
         release_paid_rounds: "You paid for %rounds%. The spot is released; ask the organiser about a refund."
@@ -11311,6 +11316,8 @@ collection_selection:
     remove_message: "They leave %collection% only - your other collections keep them."
     remove_submit: "Remove 1 puzzle|Remove %count% puzzles"
     nothing_selected: "No puzzles selected - tick at least one."
+    too_many_title: "Too many at once"
+    too_many: "At most %max% puzzles can be changed at once. Nothing was changed - select fewer, then do the rest."
     done:
         lent: "1 puzzle lent to %name%.|%count% puzzles lent to %name%."
         already_lent: "1 was already lent out.|%count% were already lent out."
@@ -17505,6 +17512,43 @@ competition_toolkit:
         usual: "No penalty. Whoever missed a round comes last, without a place."
         no_show_counts: "a missed round counts as nothing placed"
         now: "How it looks now"
+    secret_puzzles:
+        list: "Secret puzzles"
+        title: "Secret puzzle"
+        title_numbered: "Secret puzzle %number%"
+        until_go: "Secret until GO"
+        until_after_go: "Secret until %minutes% min after GO"
+        until_time: "Secret until %time%"
+        held: "Revealed here. Another round still keeps it secret."
+        kept: "Another round still keeps it secret"
+        # Kept by the puzzle itself, by no round (hidden by hand)
+        kept_site: "Still secret on all of MySpeedPuzzling"
+        picture_until_go: "Picture secret until GO"
+        picture_until_after_go: "Picture secret until %minutes% min after GO"
+        picture_until_time: "Picture secret until %time%"
+        picture_held: "Revealed here. Another round still keeps its picture secret."
+        picture_kept: "Another round still keeps its picture secret"
+        picture_kept_site: "Its picture is still secret on all of MySpeedPuzzling"
+        picture_until_results: "Picture secret until the results are published"
+        revealed_at: "Revealed at %time%"
+        scope_kept:
+            all: "nobody sees it yet, another round still keeps it secret"
+            picture: "only its name, another round still keeps its picture secret"
+            site: "nobody sees it yet, it stays secret on all of MySpeedPuzzling"
+        question:
+            only: "Reveal the secret puzzle now?"
+            numbered: "Reveal secret puzzle %number% now?"
+            picture: "Reveal the picture of “%name%” now?"
+        text:
+            all: "Everybody sees its picture and name at once, you too. It can never be hidden again."
+            name: "Everybody sees its name at once, you too. Its picture comes later. It can never be hidden again."
+            picture: "Everybody sees it at once, you too. It can never be hidden again."
+            held: "Another round keeps it secret too, so nobody sees it yet. It comes out when that round reveals it. You cannot take this back."
+            held_site: "It stays secret on all of MySpeedPuzzling for now, so nobody sees it yet. You cannot take this back."
+        at_start:
+            only: "the puzzle"
+            numbered: "secret puzzle %number%"
+            several: "{1}%count% secret puzzle|[0,Inf[%count% secret puzzles"
     reveal_stopwatch:
         checkbox: "[0,1]Reveal the puzzle when the stopwatch starts|]1,Inf[Reveal the %count% puzzles when the stopwatch starts"
         help: "[0,1]Leave it unticked for a test run - nothing is revealed then. Tick it for the real start: the puzzle comes out at the start (after the countdown, if you schedule one) and can never be hidden again.|]1,Inf[Leave it unticked for a test run - nothing is revealed then. Tick it for the real start: the puzzles come out at the start (after the countdown, if you schedule one) and can never be hidden again."
@@ -17579,7 +17623,6 @@ competition_toolkit:
         help: "Publishing the results alone reveals no hidden puzzle. Once revealed, a puzzle can never be hidden again."
         loading: "Looking for the round's hidden puzzles…"
         failed: "The hidden puzzles could not be loaded. Publish now and reveal them on the round's puzzles page."
-        hidden_elsewhere: "stays hidden elsewhere on MySpeedPuzzling until %time%"
         revealed: "Results published, and the hidden puzzles are out."
         changed: "Results published. The hidden puzzles changed meanwhile, so none was revealed - check them on the round's puzzles page."
     round_format:
@@ -20296,6 +20339,7 @@ league:
                     duo: "A division's table lists the pairs in it now, with every week wherever it was played."
                     team: "A division's table lists the teams in it now, with every week wherever it was played."
             division_scoring: "%division%: %rule%"
+            points_whole_round: "The points go by the place in the whole round, all divisions together"
         sides:
             none:
                 name: "Sides are not compared"
@@ -20651,8 +20695,15 @@ league_manage:
         division_scoring:
             label: "Points for each division"
             same: "Same points for every division"
+            same_help: "Every division is ranked on its own and gives the points from one list."
             own: "Each division has its own"
+            own_help: "Every division is ranked on its own and gives the points from its own list."
+            whole: "By the place in the whole round"
+            whole_help: "Everybody who played the round is ranked together, and that place brings the points from one list. Each division still has its own table."
+            whole_example: "Division 1 and Division 2 do the same puzzle: the third fastest of them all gets the points for 3rd place, whichever division they are in."
             now: "each division has its own points"
+            whole_now: "by the place in the whole round"
+            recalculated: "All points are calculated again when you save, also for the rounds already played."
         points_editor:
             place: "Place"
             later: "Later places"
@@ -21165,6 +21216,7 @@ league_public:
     chip:
         substitute_not_counted: "Substitute nights don't count"
         points_range: "Points %first% → %last%"
+        points_range_whole: "Points %first% → %last% by the place in the whole round"
         min_weeks: "{1}At least %count% week played|[0,Inf[At least %count% weeks played"
     key:
         missed_scored: "Italic = a missed week, scored by the league's rules"
@@ -22137,6 +22189,15 @@ league_wizard:
         divisions: "Groups:"
         sides: "Against each other:"
     scoring:
+        division_points:
+            label: 'Whose place brings the points?'
+            same: 'The place in the group'
+            same_help: 'Every group is ranked on its own and gives the points from one list.'
+            own: 'The place in the group, each group with its own points'
+            own_help: 'The lists of points stay as they are on the league''s settings page.'
+            whole: 'The place among everybody'
+            whole_help: 'All groups of the night are ranked together, and that place brings the points. Each group still has its own table.'
+            whole_example: 'Two groups do the same puzzle: the third fastest of them all gets the points for 3rd place, whichever group they are in.'
         title: "How do results add up?"
         scoring: "How does a night count?"
         other_ways: "Other ways to score"
@@ -24724,7 +24785,6 @@ event_manage:
         shown_already: "Another round already shows this puzzle, so it can't be made secret here."
         reveal_question: "Reveal “%name%” now?"
         reveal_text: "Everyone sees it right away, and it can't be hidden again."
-        reveal_text_held: "It is shown on this round only. Another round keeps it hidden everywhere else until that round reveals it."
         remove: "Remove from the round"
         remove_question: "Remove “%name%” from this round?"
         remove_text: "The puzzle itself and the times people added to it stay on MySpeedPuzzling."
@@ -26481,6 +26541,15 @@ online_stage:
     preview_off_air: "Off air - nobody hears the hosts. Slides, results and breaks still show."
     preview_muted: "Muted"
     results_own_round: "Each phone shows the results of its own round."
+    clock:
+        ended_by_stop: "Stopped with \"End now\""
+        ended_by_limit: "Stopped by the time limit"
+        extra_ended: "The extra time is over"
+        test_start: "Test start"
+        secret_at_go: "[0,1]The secret puzzle is revealed at GO.|]1,Inf[The %count% secret puzzles are revealed at GO."
+        secret_after_go: "[0,1]The secret puzzle is revealed %minutes% min after GO.|]1,Inf[The %count% secret puzzles are revealed %minutes% min after GO."
+        secret_stays: "[0,1]The secret puzzle stays secret.|]1,Inf[The %count% secret puzzles stay secret."
+        secret_out: "[0,1]The secret puzzle is revealed.|]1,Inf[The %count% secret puzzles are revealed."
     counts:
         before: "Ready: %ready% of %total%"
         running: "Solving: %solving% · Finished: %finished% of %total%"

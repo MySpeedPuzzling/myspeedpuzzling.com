@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SelectedPuzzlesCollectionTarget;
 use SpeedPuzzling\Web\Value\CollectionOrder;
 use SpeedPuzzling\Web\Value\CollectionSelection;
+use SpeedPuzzling\Web\Value\PuzzleSelection;
 use SpeedPuzzling\Web\Value\SelectedPuzzlesOutcome;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -73,6 +74,7 @@ final class MoveSelectedPuzzlesController extends AbstractController
             $collectionId,
             $collections,
             $this->translator->trans('collections.system_name'),
+            $mode === 'copy' ? PuzzleSelection::MAX_ONE_BY_ONE : PuzzleSelection::MAX_PUZZLES,
         );
 
         if ($selection === null) {

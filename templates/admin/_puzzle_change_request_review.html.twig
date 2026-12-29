@@ -30,7 +30,8 @@
         label: 'EAN', widget: form.eans, codes: true, help: 'One per edition or region - never reduce the list.',
         proposed: request.hasEanChange(),
         current: puzzle_eans(request.puzzleEan), currentValue: puzzle_eans(request.puzzleEan),
-        proposedShown: puzzle_eans(request.proposedEan), proposedValue: puzzle_eans(request.proposedEan),
+        proposedShown: puzzle_eans(request.proposedEan), proposedValue: request.reviewEans().display(),
+        keepsNewer: request.reviewEans().display()|filter(code => code not in puzzle_eans(request.proposedEan)) is not empty,
         original: puzzle_eans(request.originalEan), originalDiffers: puzzle_eans(request.originalEan) != puzzle_eans(request.puzzleEan),
     },
     {
@@ -44,7 +45,8 @@
         label: 'Brand code', widget: form.brandCodes, codes: true, help: null,
         proposed: request.hasIdentificationNumberChange(),
         current: puzzle_brand_codes(request.puzzleIdentificationNumber), currentValue: puzzle_brand_codes(request.puzzleIdentificationNumber),
-        proposedShown: puzzle_brand_codes(request.proposedIdentificationNumber), proposedValue: puzzle_brand_codes(request.proposedIdentificationNumber),
+        proposedShown: puzzle_brand_codes(request.proposedIdentificationNumber), proposedValue: request.reviewBrandCodes().display(),
+        keepsNewer: request.reviewBrandCodes().codes()|filter(code => code not in puzzle_brand_codes(request.proposedIdentificationNumber)|map(typed => typed|upper)) is not empty,
         original: puzzle_brand_codes(request.originalIdentificationNumber), originalDiffers: puzzle_brand_codes(request.originalIdentificationNumber) != puzzle_brand_codes(request.puzzleIdentificationNumber),
     },
     {

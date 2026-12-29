@@ -10,10 +10,12 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\PuzzleMergeRequest;
 use SpeedPuzzling\Web\Message\SubmitPuzzleMergeRequest;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Repository\PuzzleMergeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Value\LanguageTag;
 use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
+use SpeedPuzzling\Web\Exceptions\PuzzlesReportedAsTheSameAlready;
 use SpeedPuzzling\Web\Query\IsPuzzleKeptSecret;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -28,12 +30,14 @@ readonly final class SubmitPuzzleMergeRequestHandler
         private ClockInterface $clock,
         private SecretPuzzleAccess $secretPuzzleAccess,
         private IsPuzzleKeptSecret $isPuzzleKeptSecret,
+        private PuzzleMergeRequestRepository $mergeRequestRepository,
     ) {
     }
 
     /**
      * @throws PuzzleNotFound
      * @throws PuzzleIsStillSecret
+     * @throws PuzzlesReportedAsTheSameAlready
      */
     public function __invoke(SubmitPuzzleMergeRequest $message): void
     {
@@ -62,6 +66,13 @@ readonly final class SubmitPuzzleMergeRequestHandler
         // Validate that there's at least one actual duplicate (not just source itself)
         if (count($allPuzzleIds) < 2) {
             throw new \InvalidArgumentException('At least one duplicate puzzle different from the source is required.');
+        }
+
+        // A waiting suggestion of a change stops no report: the merge takes it along (PuzzleChangeRequest::puzzleMergedInto())
+        $waiting = $message->evenIfReported ? null : $this->mergeRequestRepository->findPendingOfExactly($allPuzzleIds);
+
+        if ($waiting !== null) {
+            throw new PuzzlesReportedAsTheSameAlready($waiting->id->toString());
         }
 
         $mergeRequest = new PuzzleMergeRequest(

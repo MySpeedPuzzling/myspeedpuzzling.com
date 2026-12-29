@@ -72,7 +72,7 @@ final class SignInCodeTest extends WebTestCase
         self::assertNull($input->attr('autofocus'));
         self::assertSame('one-time-code', $input->attr('id'));
         self::assertSame('Verify code', trim($crawler->filter('form[action="/verify-code"] button[type="submit"]')->text()));
-        self::assertSame('Verifying…', $crawler->filter('form[action="/verify-code"] button[type="submit"]')->attr('data-turbo-submits-with'));
+        self::assertSame('Verifying…', $crawler->filter('form[action="/verify-code"] button[type="submit"]')->attr('data-working-words'));
         self::assertCount(1, $crawler->filter('form[action="/verify-code"] input:not([type="hidden"])'));
         self::assertCount(0, $crawler->filter('[autofocus], input[type="password"], input[type="email"], [autocomplete~="username"], [autocomplete~="email"], [autocomplete~="current-password"]'));
 

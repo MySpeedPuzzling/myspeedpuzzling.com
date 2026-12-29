@@ -52,6 +52,7 @@ final class SubmitPuzzleMergeRequestController extends AbstractController
             reporterId: $this->reviewerPlayerId,
             duplicatePuzzleIds: array_slice($puzzleIds, 1),
             reportedNameLanguages: self::reportedNameLanguages($body, $puzzleIds),
+            evenIfReported: true,
         ));
 
         return new JsonResponse(['mergeRequestId' => $mergeRequestId], Response::HTTP_CREATED);

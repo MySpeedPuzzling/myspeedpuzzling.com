@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Services\Leagues\LeagueEventDivisionMapping;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRounds;
 use SpeedPuzzling\Web\Value\League\LeagueLinkKind;
 use SpeedPuzzling\Web\Value\League\LeagueNamedItems;
+use SpeedPuzzling\Web\Value\League\LeaguePointsFrom;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -158,6 +159,11 @@ readonly final class SetLeagueDivisionsHandler
             if ($kept !== $rules->divisionScoring) {
                 $league->changeRules($rules->withDivisionScoring($kept));
             }
+        }
+
+        // Points by the place in the whole round (Part 7) are a choice between divisions, too
+        if (count($divisions) < 2 && $rules->pointsFrom !== LeaguePointsFrom::Division) {
+            $league->changeRules($league->rules()->withPointsFrom(LeaguePointsFrom::Division));
         }
 
         $participantIds = array_map(strval(...), array_keys($unlinked));

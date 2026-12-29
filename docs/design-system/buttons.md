@@ -52,7 +52,25 @@ The rules: "The One Button Rule", "The Focus Rule". Why: [decisions](decisions/c
 | its list is open | | stays white | stays white | |
 | switched off | paler | paler | paler | paler |
 
-On its way: "Saving…" after `$loading-wait` ([loading.md](loading.md)).
+## While it works
+
+A ring turns in the pressed button when the answer takes longer than .4 s. The words stay and nothing moves, so the button keeps its
+width and its colour. A second press sends nothing. Every form of the site has it: `assets/sending.js`, and `assets/button_ring.js` for a
+script of its own (`showRing(button)`, `hideRing(button)`; `atMost` where nobody says when it is done). A template adds nothing.
+
+- **Where the ring stands:** in the place of the icon; without one left of the words, as high as they are, or 14 px in the padding of a
+  narrow button. Where that does not fit (a small button, one with only its icon) in the middle, in place of the words.
+- **How it looks:** the colour of what it replaces or stands beside; alone on a white button `$primary-ink`. A line of 2 px, 3 px with the
+  largest letters.
+- It stays until the next page is there. A refused form gives the button back as it was. Back never brings a turning ring, and it
+  stops when somebody answers "Leave without saving?" with staying. A form on its way asks nobody.
+- **No connection:** "Not sent, no connection. Your words are still here." floats at the bottom, without the second sentence where nothing was
+  typed. When the connection drops on the way nobody knows: "The connection dropped. Check if it worked."
+- A screen reader hears "Loading" once, or what `data-working-words` on the button says ("Signing in…"). With less motion the ring turns all
+  the same: it is the only sign that something is still happening.
+- In the apps also a button that opens a file or a page in the phone's browser, and Share, for 3 s: the app does not say when it is done.
+- **Without it:** what shows by itself that it works (saving a result says "Saving…" and how far the photos are, the round switches of a
+  puzzle turn at once), an action of a Live Component, online events' pages until after 28 February, and for good the results desk, the participants sheet and the round stopwatch.
 
 ## How many
 

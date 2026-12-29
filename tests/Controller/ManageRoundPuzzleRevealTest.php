@@ -171,9 +171,12 @@ final class ManageRoundPuzzleRevealTest extends WebTestCase
 
         // Reveal now on Team Relay: the flash says the other round still holds it
         $crawler = $browser->request('GET', '/en/manage-round-puzzles/' . CompetitionApiFixture::ROUND_FUTURE);
-        $browser->submit($crawler->filter('#round-puzzle-' . $teamRelay->toString() . ' form[action*="reveal-round-puzzle"]')->form());
+        $reveal = $crawler->filter('#round-puzzle-' . $teamRelay->toString() . ' form[action*="reveal-round-puzzle"]');
+        self::assertSame('Another round keeps it secret too, so nobody sees it yet. It comes out when that round reveals it. You cannot take this back.', $reveal->attr('data-mng-confirm-text'));
+        $browser->submit($reveal->form());
         $crawler = $browser->followRedirect();
-        self::assertStringContainsString('is revealed on this round – another round keeps it hidden everywhere until', $crawler->text());
+        self::assertStringContainsString('is revealed here, but nobody sees it yet: another round still keeps it secret until', $crawler->text());
+        self::assertStringContainsString('Revealed here. Another round still keeps it secret. Hidden everywhere until', $crawler->filter('#round-puzzle-' . $teamRelay->toString() . ' .mng-puzzle-status')->text());
 
         // Removing it from the round that holds it would reveal it - asked first, for exactly this list
         $removal = '/en/manage-round-puzzles/' . CompetitionRoundFixture::ROUND_CZECH_FINAL;

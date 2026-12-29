@@ -11,6 +11,11 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The hosts see who said "I hear it" and who said "I hear nothing" (today the answer stays on the device)
 - [ ] On a computer the dashed frame of Get ready stands around the whole camera column, not around the picture in it
 
+## Suggestions and duplicate reports together (`docs/features/puzzle-approvals.md` "Several proposals at once", 2026-12-29)
+
+- [ ] The internal API files a second report of puzzles whose report waits already (`SubmitPuzzleMergeRequest::$evenIfReported`,
+  its contract as it was) - answer with the waiting request instead once every caller is known to be fine with that
+
 ## Boxes in the puzzle search (`docs/features/multi-box/README.md` "part 6", 2026-12-28)
 
 - [ ] The name of a box and a brand typed together ("lantern nights ravensburger") find neither the box nor its puzzles: words
@@ -170,6 +175,8 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
   them, `OnlineEventPages`, its Twig function and its test too
 - [ ] After 28 February: no grey 0 on the letter of the phone's header on those pages either: `#messages-number` under `links-as-before`
   in `app.scss` goes
+- [ ] After 28 February: the pages of online events get the ring in the button too: `body.links-as-before` in `assets/sending.js`, `inMiddle` in
+  `assets/question.js` and `assets/button_ring.js` go (`docs/design-system/buttons.md` "While it works")
 - [ ] After 28 February: Start and Stop get the darker green and red of your own stopwatch (`$success-button`, `$danger-button`,
   `components/_stopwatch.scss`) on the pages of an online event and on the organisers' round stopwatch too
 - [ ] After 28 February: a picker of one thing keeps its height without the cursor on those pages too: the condition with
@@ -1540,6 +1547,7 @@ every modal and sheet on the site and in the apps and unify:
       not count such nights (it is a puzzle time, not a score) - decide whether it should drop out there too
 - [ ] Who played: the public round page of the event says nothing about the mark (desk, sheet, judge card, export, league
       tables do) - add a quiet note if organisers ask
+- [ ] Settings of a running league: "All points are calculated again" shows for another answer to "Points for each division", not when the way to score itself changes - say it there too
 - [ ] "First attempt counts" as a count option (plan Q20): J7 keeps a team's best result of the week, so a make-up re-solve of the week's puzzle can improve it
 - [ ] `LeagueSnapshots::key()` reads one standings generation per member event; a league over dozens of one-night events wants a batched read in `PublicStandingSnapshots`
 - [ ] Batched organiser reads (the organiser view is 5 statements flat today; the teams page 8) once a real season is large
@@ -1901,6 +1909,9 @@ v2 leftovers (`toolkit/STATUS.md` "v2", 2026-11-18):
   stored as a pause (`CompetitionRound::stopStopwatch()`), so a round that ended early looks the same. More than 12 hours after
   its start such a round is not even the current one: `LiveResultsCurrentRound` picks another, which live results and the
   displays follow too (2026-12-25)
+- [ ] API: a secret puzzle that two rounds hold, both revealed by hand: the organiser's page asks about the other round before
+  "Reveal now", the API says `held_by_another_round = false` and asks nothing. Left on purpose: a new 409 would break clients
+  before the January events (2026-12-29)
 - [ ] Real phones: continuous scanning on iPhone Safari + Android Chrome (camera stays warm, 90 s idle release, Low Power Mode, lock/unlock - `judge-device-checklist.md` 6a-6d); proposal puzzle chips on a phone (C3)
 - [ ] OBS walk: standings, bracket, message + spotlight elements over a colour source (transparent); browser walk of C3 + S6
 - [ ] Load: 500 viewers on one live standings page (`tools/competition-load/`, goal fragment p95 < 50 ms); a 300-entrant studio warm on production

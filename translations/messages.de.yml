@@ -122,6 +122,9 @@ loading_place:
     failed: "Das wurde nicht geladen."
     again: "Noch einmal versuchen"
     action_lost: "Die Verbindung ist abgebrochen. Prüf, ob es geklappt hat."
+sending:
+    not_sent: "Nicht gesendet, keine Verbindung."
+    not_sent_words_kept: "Nicht gesendet, keine Verbindung. Dein Text ist noch da."
 "show_less": "Weniger anzeigen"
 "page_head":
   "show_all": "Alle anzeigen"
@@ -4445,16 +4448,18 @@ badges:
   "flash":
     "changes_submitted": "Deine vorgeschlagene Änderung wurde zur Überprüfung eingereicht. Danke!"
     "duplicate_reported": "Deine Duplikat-Meldung wurde zur Überprüfung eingereicht. Danke!"
+    "duplicate_reported_already": "Das ist schon gemeldet und wir prüfen es gerade. Danke!"
     "secret_puzzle_involved": "Eines dieser Puzzles hält ein Wettbewerb bis zu seiner Enthüllung geheim – bis dahin kann es weder gemeldet noch zusammengeführt werden."
     "login_required": "Bitte melde dich an, um eine Änderung vorzuschlagen."
     "no_changes": "Es wurden keine Änderungen vorgenommen. Bitte ändere mindestens ein Feld vor dem Absenden."
     "no_valid_duplicates": "Du kannst ein Puzzle nicht als Duplikat von sich selbst melden. Bitte wähle ein anderes Puzzle."
-    "pending_proposal_exists": "Ein Vorschlag für dieses Puzzle wartet bereits auf Überprüfung."
     "pending_proposal_fields": "Ein anderer Vorschlag für %fields% wartet bereits auf Überprüfung, deshalb wurde deine Änderung dort nicht gesendet. Das Feld zeigt jetzt, was das Puzzle hat - sende das Formular erneut, um den Rest vorzuschlagen."
     "validation_error": "Bitte behebe die Fehler und versuche es erneut."
+  "reported_same":
+    "propose": "Wir prüfen gerade, ob das dasselbe Puzzle ist wie %puzzles%. Du kannst trotzdem Änderungen vorschlagen. Wenn wir sie zusammenführen, geht dein Vorschlag mit."
+    "report": "Wir prüfen schon, ob das dasselbe Puzzle ist wie %puzzles%. Kennst du noch eins? Melde es hier."
   "locked":
     "waiting": "Wartet auf Überprüfung: %value%"
-    "merge_pending": "Eine Duplikatmeldung zu diesem Puzzle wartet auf Überprüfung."
     "show_pending": "Ansehen, was wartet"
     "new_photo": "ein neues Foto"
     "no_codes": "keiner"
@@ -5530,8 +5535,8 @@ qr_code:
       "removed_revealed": "Puzzle aus der Runde entfernt. Jetzt enthüllt: %puzzles%."
       "round_deleted_revealed": "Runde gelöscht. Jetzt enthüllt: %puzzles%."
       "round_updated_revealed": "Jetzt enthüllt: %puzzles%."
-      "revealed_held": "„%puzzle%“ ist in dieser Runde enthüllt – eine andere Runde hält es überall verborgen bis %time%."
-      "revealed_held_no_time": "„%puzzle%“ ist in dieser Runde enthüllt – eine andere Runde hält es überall verborgen, bis sie es enthüllt."
+      "revealed_held": "„%puzzle%“ ist hier enthüllt, aber noch sieht es niemand: Eine andere Runde hält es bis %time% geheim."
+      "revealed_held_no_time": "„%puzzle%“ ist hier enthüllt, aber noch sieht es niemand: Eine andere Runde hält es geheim, bis sie es enthüllt."
       "kept_everywhere": "„%puzzle%“ bleibt jetzt überall verborgen, bis diese Runde es enthüllt."
       "keep_everywhere_refused": "Diese Runde kann dieses Puzzle nicht überall verborgen halten: Das geht nur beim eigenen Puzzle des Wettbewerbs, solange MySpeedPuzzling es noch verbirgt, und nur wenn dieses Verbergen endet, bevor diese Runde es enthüllt."
       "puzzle_hidden_by_hand": "MySpeedPuzzling selbst hält dieses Puzzle verborgen – bis zur Veröffentlichung kann es in keiner Runde verwendet werden."
@@ -5545,11 +5550,11 @@ qr_code:
       "title": "Damit werden geheime Puzzles sofort enthüllt"
       "removal_intro": "Das Entfernen enthüllt diese geheimen Puzzles sofort:"
       "delete_round_intro": "Das Löschen dieser Runde enthüllt diese geheimen Puzzles sofort:"
-      "only_this_event": "nur bei dieser Veranstaltung – eine andere Runde hält es anderswo verborgen bis %time%"
-      "only_this_event_manual": "nur bei dieser Veranstaltung – anderswo bleibt es verborgen, bis es manuell enthüllt wird"
+      "only_this_event": "eine andere Runde hält es bis %time% geheim, auch bei dieser Veranstaltung"
+      "only_this_event_manual": "eine andere Runde hält es geheim, bis sie es enthüllt, auch bei dieser Veranstaltung"
       "only_this_event_public_elsewhere": "nur auf dieser Veranstaltungsseite – anderswo auf MySpeedPuzzling ist es bereits öffentlich"
-      "name_everywhere_image_elsewhere": "sein Name überall – anderswo bleibt sein Bild verborgen bis %time%"
-      "name_everywhere_image_elsewhere_manual": "sein Name überall – anderswo bleibt sein Bild verborgen, bis es manuell enthüllt wird"
+      "name_everywhere_image_elsewhere": "sein Name überall – sein Bild bleibt bis %time% geheim, auch bei dieser Veranstaltung"
+      "name_everywhere_image_elsewhere_manual": "sein Name überall – sein Bild bleibt geheim, bis eine andere Runde es enthüllt, auch bei dieser Veranstaltung"
       "checkbox": "Ja, jetzt enthüllen"
       "submit_remove": "Entfernen und enthüllen"
       "submit_delete": "Löschen und enthüllen"
@@ -5999,7 +6004,6 @@ guest_registration:
         cancel_forgets: "Wir entfernen deine E-Mail-Adresse aus der Anmeldung, und dieser Link funktioniert nicht mehr."
         ends: "Ohne Runde endet deine Anmeldung. Wir entfernen deine E-Mail-Adresse, und dieser Link funktioniert nicht mehr."
         ends_button: "Anmeldung stornieren"
-        not_saved: "Noch nicht gespeichert: %rounds%"
     flash:
         forgotten: "Die Anfrage ist gelöscht. Niemand ist angemeldet."
         cancelled: "Deine Anmeldung ist storniert. Wir haben deine E-Mail-Adresse daraus entfernt."
@@ -6045,6 +6049,7 @@ round_registration:
         add_places: "{1}1 Platz|[0,Inf[%count% Plätze"
         add_waitlists: "{1}1 Warteliste|[0,Inf[%count% Wartelisten"
         give_up: "Du gibst zurück: %rounds%"
+        not_saved: "Noch nicht gespeichert: %rounds%"
         giving_up: "Wird zurückgegeben"
         same_time: "Beginnt zur gleichen Zeit wie %rounds%."
         release_paid_rounds: "Du hast für %rounds% bezahlt. Der Platz wird frei; frage den Veranstalter nach einer Erstattung."
@@ -10977,6 +10982,8 @@ collection_selection:
     remove_message: "Sie verschwinden nur aus %collection% - deine anderen Sammlungen behalten sie."
     remove_submit: "1 Puzzle entfernen|%count% Puzzles entfernen"
     nothing_selected: "Keine Puzzles ausgewählt - hake mindestens eines an."
+    too_many_title: "Zu viele auf einmal"
+    too_many: "Es lassen sich höchstens %max% Puzzles auf einmal ändern. Es wurde nichts geändert - wähle weniger aus und mach dann den Rest."
     done:
         lent: "1 Puzzle an %name% verliehen.|%count% Puzzles an %name% verliehen."
         already_lent: "1 war schon verliehen.|%count% waren schon verliehen."
@@ -17261,6 +17268,43 @@ competition_toolkit:
         usual: "Keine Strafzeit. Wer eine Runde verpasst hat, steht am Ende ohne Platz."
         no_show_counts: "eine verpasste Runde zählt wie nichts gelegt"
         now: "So sieht sie jetzt aus"
+    secret_puzzles:
+        list: "Geheime Puzzles"
+        title: "Geheimes Puzzle"
+        title_numbered: "Geheimes Puzzle %number%"
+        until_go: "Geheim bis zum Start"
+        until_after_go: "Geheim bis %minutes% Min. nach dem Start"
+        until_time: "Geheim bis %time%"
+        held: "Hier enthüllt. Eine andere Runde hält es noch geheim."
+        kept: "Eine andere Runde hält es noch geheim"
+        # Kept by the puzzle itself, by no round (hidden by hand)
+        kept_site: "Noch auf ganz MySpeedPuzzling geheim"
+        picture_until_go: "Bild geheim bis zum Start"
+        picture_until_after_go: "Bild geheim bis %minutes% Min. nach dem Start"
+        picture_until_time: "Bild geheim bis %time%"
+        picture_held: "Hier enthüllt. Eine andere Runde hält sein Bild noch geheim."
+        picture_kept: "Eine andere Runde hält sein Bild noch geheim"
+        picture_kept_site: "Sein Bild ist noch auf ganz MySpeedPuzzling geheim"
+        picture_until_results: "Bild geheim, bis die Ergebnisse veröffentlicht sind"
+        revealed_at: "Um %time% enthüllt"
+        scope_kept:
+            all: "noch sieht es niemand, eine andere Runde hält es noch geheim"
+            picture: "nur sein Name, sein Bild hält eine andere Runde noch geheim"
+            site: "noch sieht es niemand, es bleibt auf ganz MySpeedPuzzling geheim"
+        question:
+            only: "Das geheime Puzzle jetzt enthüllen?"
+            numbered: "Geheimes Puzzle %number% jetzt enthüllen?"
+            picture: "Das Bild von „%name%“ jetzt enthüllen?"
+        text:
+            all: "Alle sehen sofort sein Bild und seinen Namen, du auch. Es lässt sich nie wieder verbergen."
+            name: "Alle sehen sofort seinen Namen, du auch. Sein Bild kommt später. Er lässt sich nie wieder verbergen."
+            picture: "Alle sehen es sofort, du auch. Es lässt sich nie wieder verbergen."
+            held: "Eine andere Runde hält es auch geheim, also sieht es noch niemand. Es erscheint, sobald jene Runde es enthüllt. Das lässt sich nicht zurücknehmen."
+            held_site: "Es bleibt vorerst auf ganz MySpeedPuzzling geheim, noch sieht es also niemand. Das lässt sich nicht zurücknehmen."
+        at_start:
+            only: "Das Puzzle"
+            numbered: "Geheimes Puzzle %number%"
+            several: "{1}%count% geheimes Puzzle|[0,Inf[%count% geheime Puzzles"
     reveal_stopwatch:
         checkbox: "{0}Puzzles beim Start der Stoppuhr enthüllen|{1}Das Puzzle beim Start der Stoppuhr enthüllen|]1,Inf[Die %count% Puzzles beim Start der Stoppuhr enthüllen"
         help: "[0,1]Lass es für einen Testlauf leer – dann wird nichts enthüllt. Hake es für den echten Start an: Das Puzzle wird beim Start enthüllt (nach dem Countdown, falls du einen planst) und kann nie wieder verborgen werden.|]1,Inf[Lass es für einen Testlauf leer – dann wird nichts enthüllt. Hake es für den echten Start an: Die Puzzles werden beim Start enthüllt (nach dem Countdown, falls du einen planst) und können nie wieder verborgen werden."
@@ -17330,7 +17374,6 @@ competition_toolkit:
         help: "Das Veröffentlichen der Ergebnisse allein enthüllt kein verborgenes Puzzle. Einmal enthüllt, kann ein Puzzle nie wieder verborgen werden."
         loading: "Verborgene Puzzles der Runde werden gesucht…"
         failed: "Die verborgenen Puzzles konnten nicht geladen werden. Veröffentliche jetzt und enthülle sie auf der Puzzle-Seite der Runde."
-        hidden_elsewhere: "bleibt anderswo auf MySpeedPuzzling bis %time% verborgen"
         revealed: "Ergebnisse veröffentlicht, und die verborgenen Puzzles sind enthüllt."
         changed: "Ergebnisse veröffentlicht. Die verborgenen Puzzles haben sich inzwischen geändert, daher wurde keines enthüllt - prüfe sie auf der Puzzle-Seite der Runde."
     round_format:
@@ -20042,6 +20085,7 @@ league:
                     duo: "Die Tabelle einer Division zeigt die Paare, die jetzt darin sind, mit allen Wochen, wo auch immer gespielt."
                     team: "Die Tabelle einer Division zeigt die Teams, die jetzt darin sind, mit allen Wochen, wo auch immer gespielt."
             division_scoring: "%division%: %rule%"
+            points_whole_round: "Die Punkte gibt es nach dem Platz in der ganzen Runde, alle Divisionen zusammen"
         sides:
             none:
                 name: "Seiten werden nicht verglichen"
@@ -20397,8 +20441,15 @@ league_manage:
         division_scoring:
             label: "Punkte für jede Division"
             same: "Gleiche Punkte für alle Divisionen"
+            same_help: "Jede Division hat ihre eigene Reihenfolge, die Punkte kommen aus einer gemeinsamen Liste."
             own: "Jede Division hat ihre eigenen"
+            own_help: "Jede Division hat ihre eigene Reihenfolge, die Punkte kommen aus ihrer eigenen Liste."
+            whole: "Nach dem Platz in der ganzen Runde"
+            whole_help: "Alle, die die Runde gepuzzelt haben, werden gemeinsam gewertet, und dieser Platz bringt die Punkte aus einer Liste. Jede Division behält ihre eigene Tabelle."
+            whole_example: "Division 1 und Division 2 legen dasselbe Puzzle: Wer von allen am drittschnellsten ist, bekommt die Punkte für Platz 3, egal in welcher Division."
             now: "jede Division hat ihre eigenen Punkte"
+            whole_now: "nach dem Platz in der ganzen Runde"
+            recalculated: "Wenn du speicherst, werden alle Punkte neu berechnet, auch für schon gespielte Runden."
         points_editor:
             place: "Platz"
             later: "Weitere Plätze"
@@ -20911,6 +20962,7 @@ league_public:
     chip:
         substitute_not_counted: "Abende mit Ersatz zählen nicht"
         points_range: "Punkte %first% → %last%"
+        points_range_whole: "Punkte %first% → %last% nach dem Platz in der ganzen Runde"
         min_weeks: "{1}Mindestens %count% gespielte Woche|[0,Inf[Mindestens %count% gespielte Wochen"
     key:
         missed_scored: "Kursiv = verpasste Woche, nach den Regeln der Liga gewertet"
@@ -21883,6 +21935,15 @@ league_wizard:
         divisions: "Gruppen:"
         sides: "Gegeneinander:"
     scoring:
+        division_points:
+            label: 'Welcher Platz bringt die Punkte?'
+            same: 'Der Platz in der Gruppe'
+            same_help: 'Jede Gruppe hat ihre eigene Reihenfolge, die Punkte kommen aus einer gemeinsamen Liste.'
+            own: 'Der Platz in der Gruppe, jede Gruppe mit eigenen Punkten'
+            own_help: 'Die Punktelisten bleiben so, wie sie auf der Einstellungsseite der Liga stehen.'
+            whole: 'Der Platz unter allen'
+            whole_help: 'Alle Gruppen des Abends werden gemeinsam gewertet, und dieser Platz bringt die Punkte. Jede Gruppe behält ihre eigene Tabelle.'
+            whole_example: 'Zwei Gruppen legen dasselbe Puzzle: Wer von allen am drittschnellsten ist, bekommt die Punkte für Platz 3, egal in welcher Gruppe.'
         title: "Wie zählen die Ergebnisse?"
         scoring: "Wie zählt ein Abend?"
         other_ways: "Weitere Wertungsarten"
@@ -24463,7 +24524,6 @@ event_manage:
         shown_already: "Eine andere Runde zeigt dieses Puzzle schon, deshalb lässt es sich hier nicht geheim halten."
         reveal_question: "„%name%“ jetzt enthüllen?"
         reveal_text: "Alle sehen es sofort, und es lässt sich nicht wieder verstecken."
-        reveal_text_held: "Es wird nur in dieser Runde gezeigt. Überall sonst hält es eine andere Runde verborgen, bis sie es selbst enthüllt."
         remove: "Aus der Runde entfernen"
         remove_question: "„%name%“ aus dieser Runde entfernen?"
         remove_text: "Das Puzzle selbst und die dazu eingetragenen Zeiten bleiben auf MySpeedPuzzling."
@@ -26219,6 +26279,15 @@ online_stage:
     preview_off_air: "Nicht auf Sendung - niemand hört die Gastgeber. Folien, Ergebnisse und Pausen werden weiter gezeigt."
     preview_muted: "Stummgeschaltet"
     results_own_round: "Jedes Telefon zeigt die Ergebnisse seiner eigenen Runde."
+    clock:
+        ended_by_stop: "Mit „Jetzt beenden“ gestoppt"
+        ended_by_limit: "Durch das Zeitlimit beendet"
+        extra_ended: "Die Nachspielzeit ist um"
+        test_start: "Teststart"
+        secret_at_go: "[0,1]Das geheime Puzzle wird beim Start enthüllt.|]1,Inf[Die %count% geheimen Puzzles werden beim Start enthüllt."
+        secret_after_go: "[0,1]Das geheime Puzzle wird %minutes% Min. nach dem Start enthüllt.|]1,Inf[Die %count% geheimen Puzzles werden %minutes% Min. nach dem Start enthüllt."
+        secret_stays: "[0,1]Das geheime Puzzle bleibt geheim.|]1,Inf[Die %count% geheimen Puzzles bleiben geheim."
+        secret_out: "[0,1]Das geheime Puzzle ist enthüllt.|]1,Inf[Die %count% geheimen Puzzles sind enthüllt."
     counts:
         before: "Bereit: %ready% von %total%"
         running: "Am Puzzeln: %solving% · Fertig: %finished% von %total%"

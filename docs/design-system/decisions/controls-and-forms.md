@@ -13,6 +13,21 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   a phone and called "Stopwatch". Why round and not the gently rounded ones: reason not recorded.
 - **Turned down:** gently rounded corners; a second button on pale coral (warmer, louder).
 
+### A button while it works (`sending`, 28 December, being built)
+
+- **What:** after .4 s a ring turns in the pressed button, in the place of its icon or left of the words. The words stay, a second press
+  does nothing. Without a connection the page says that nothing was sent, and that your words are still here.
+  [buttons.md](../buttons.md#while-it-works)
+- **The problem:** Send and Save only went pale, so on a slow line nobody knew if the tap had counted. Six sign-in buttons changed their
+  words, twenty more were meant to and never did.
+- **Why this one:** Jan's pick. It comes only when it takes longer than a blink, it works for every button and in every language, and the
+  button keeps its width.
+- **The ring stands left of the words, not in their place,** ours: what was pressed can still be read. Only a small button and one with
+  only an icon give their place to it, there is no room beside them.
+- **Saving a result keeps its words:** they say how far the photos are, which a ring cannot.
+- **Turned down:** other words ("Sending…"): every button needs its own in six languages, and the button changes its width. Only pale, as
+  before.
+
 ### Registration on an event page (`regb`, 26 December, live)
 
 - **What:** "Registration" at the top and the button in the card are both coral; once you are in, the top one is white with a
@@ -161,6 +176,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   and built them.
 - **What we learned:** designers agreeing with each other is not his look at the page. For a new panel of long choices in a
   card, show him both.
+
+### Points for each division in a league's settings (29 December, being built)
+
+- **What:** three answers one under another, as the other rules of that page, each with one line that says what it does; the
+  third (the place in the whole round) has a short example. In the league wizard the same question is option cards.
+- **The problem:** three short names next to each other do not say what happens to the points.
+- **Why this one:** ours: nobody has to try them to know. Another answer than the saved one says at once, before the save, that
+  all points are calculated again - only in a league that has played.
+- **Turned down:** both at once (points by the whole round and by the division): one league, one answer.
 
 ### Your series in the event wizard (`wser`, 26 December, live)
 
@@ -601,6 +625,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** Jan's pick. Keeping the words quietly works only in a field that starts empty: over a saved text an old draft
   would look like the saved one and could hide a change made on another device.
 - **Cancel asks too** (ours): on a phone it stands right under Save, and in a window it does the same as ×.
+- **The rounds of a registration ask too** (ours, 29 December), with and without an account: ticks that look like a registration are
+  easily left unsaved. Only a tick of the person's own counts, not the ones an e-mail's link set. The first choice asks nothing.
 - **"Fix time" of a hidden result does not ask** (ours): it holds hardly more than a time, which is quickly typed again.
 - **Turned down:** the phones' own box in the apps, because Edit profile already asks with the page's window there; a question at a
   second tap on the same tab or a push message, which needs new apps.

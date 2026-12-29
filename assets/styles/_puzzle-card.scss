@@ -204,7 +204,8 @@ $puzzle-card-line: rgba($primary, .28);
 .puzzle-card-box-words > .puzzle-card-box-lock {
     display: flex;
     align-items: center;
-    gap: .3rem;
+    // Grows with the letters in the apps too, where rem stays
+    gap: calc(.3rem * var(--letters, 1));
 
     .own-icon {
         flex: none;
@@ -337,6 +338,11 @@ $puzzle-card-line: rgba($primary, .28);
 
     form {
         min-width: 0;
+    }
+
+    // One ink with the four on the player's card, words and signs; what is on has its ring, its red sign and its weight
+    .puzzle-status-toggle {
+        color: $ink;
     }
 
     .is-nothing {

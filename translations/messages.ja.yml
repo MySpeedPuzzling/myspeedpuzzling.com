@@ -124,6 +124,9 @@ loading_place:
     failed: "読み込めませんでした。"
     again: "もう一度試す"
     action_lost: "接続が切れました。うまくいったか確認してください。"
+sending:
+    not_sent: "送信できませんでした。接続がありません。"
+    not_sent_words_kept: "送信できませんでした。接続がありません。入力した内容は残っています。"
 "show_less": "閉じる"
 "page_head":
   "show_all": "すべて表示"
@@ -4435,16 +4438,18 @@ badges:
   "flash":
     "changes_submitted": "提案された変更がレビューのために送信されました。ありがとうございます！"
     "duplicate_reported": "重複報告がレビューのために送信されました。ありがとうございます！"
+    "duplicate_reported_already": "こちらはすでに報告されていて、現在確認中です。ありがとうございます！"
     "secret_puzzle_involved": "これらのパズルの1つは、公開まで大会によって非公開にされています。それまでは報告も統合もできません。"
     "login_required": "変更を提案するにはログインしてください。"
     "no_changes": "変更がありません。送信する前に少なくとも1つのフィールドを変更してください。"
     "no_valid_duplicates": "パズルを自身の重複として報告することはできません。別のパズルを選択してください。"
-    "pending_proposal_exists": "このパズルに対する提案はすでにレビュー待ちです。"
     "pending_proposal_fields": "%fields%には審査待ちの別の提案があるため、その変更は送信されませんでした。現在のパズルの値を表示しています。もう一度送信すると残りの変更を提案できます。"
     "validation_error": "エラーを修正して再試行してください。"
+  "reported_same":
+    "propose": "このパズルが%puzzles%と同じものかどうかを確認しています。その間も変更を提案できます。統合された場合、あなたの提案も引き継がれます。"
+    "report": "このパズルが%puzzles%と同じものかどうかを、すでに確認しています。ほかにもご存じの場合は、こちらから報告してください。"
   "locked":
     "waiting": "審査待ち: %value%"
-    "merge_pending": "このパズルの重複報告が審査待ちです。"
     "show_pending": "審査待ちの内容を見る"
     "new_photo": "新しい写真"
     "no_codes": "なし"
@@ -5520,8 +5525,8 @@ qr_code:
       "removed_revealed": "パズルをラウンドから削除しました。公開されたパズル：%puzzles%。"
       "round_deleted_revealed": "ラウンドを削除しました。公開されたパズル：%puzzles%。"
       "round_updated_revealed": "公開されたパズル：%puzzles%。"
-      "revealed_held": "「%puzzle%」はこのラウンドで公開されました。別のラウンドが%time%まですべての場所で非公開にしています。"
-      "revealed_held_no_time": "「%puzzle%」はこのラウンドで公開されました。別のラウンドが公開するまで、すべての場所で非公開です。"
+      "revealed_held": "「%puzzle%」はここでは公開済みですが、まだ誰にも見えません。別のラウンドが%time%まで非公開にしています。"
+      "revealed_held_no_time": "「%puzzle%」はここでは公開済みですが、まだ誰にも見えません。別のラウンドが公開するまで非公開です。"
       "kept_everywhere": "「%puzzle%」は、このラウンドが公開するまですべての場所で非公開になりました。"
       "keep_everywhere_refused": "このラウンドではこのパズルをすべての場所で非公開にできません。これができるのは、MySpeedPuzzlingがまだ非公開にしている大会独自のパズルで、その非公開がこのラウンドの公開より前に終わる場合だけです。"
       "puzzle_hidden_by_hand": "このパズルはMySpeedPuzzling自体が非公開にしています。公開されるまでラウンドでは使えません。"
@@ -5535,11 +5540,11 @@ qr_code:
       "title": "非公開パズルがすぐに公開されます"
       "removal_intro": "削除すると、次の非公開パズルがすぐに公開されます："
       "delete_round_intro": "このラウンドを削除すると、次の非公開パズルがすぐに公開されます："
-      "only_this_event": "このイベントのみ。別のラウンドが他の場所では%time%まで非公開にしています"
-      "only_this_event_manual": "このイベントのみ。他の場所では手動で公開されるまで非公開のままです"
+      "only_this_event": "別のラウンドが%time%まで非公開にしています（このイベントでも）"
+      "only_this_event_manual": "別のラウンドが公開するまで非公開です（このイベントでも）"
       "only_this_event_public_elsewhere": "このイベントページのみ（MySpeedPuzzlingの他の場所では公開済み）"
-      "name_everywhere_image_elsewhere": "名前はすべての場所で公開。他の場所では画像は%time%まで非公開のままです"
-      "name_everywhere_image_elsewhere_manual": "名前はすべての場所で公開。他の場所では画像は手動で公開されるまで非公開のままです"
+      "name_everywhere_image_elsewhere": "名前はすべての場所で公開。画像は%time%まで非公開です（このイベントでも）"
+      "name_everywhere_image_elsewhere_manual": "名前はすべての場所で公開。画像は別のラウンドが公開するまで非公開です（このイベントでも）"
       "checkbox": "はい、今すぐ公開します"
       "submit_remove": "削除して公開"
       "submit_delete": "削除して公開"
@@ -5989,7 +5994,6 @@ guest_registration:
         cancel_forgets: "登録からメールアドレスを削除し、このリンクは使えなくなります。"
         ends: "ラウンドがなくなると登録は終わります。メールアドレスを削除し、このリンクは使えなくなります。"
         ends_button: "登録を取り消す"
-        not_saved: "未保存：%rounds%"
     flash:
         forgotten: "申し込みを削除しました。登録はされていません。"
         cancelled: "登録を取り消し、登録からメールアドレスを削除しました。"
@@ -6035,6 +6039,7 @@ round_registration:
         add_places: "{1}枠 1件|[0,Inf[枠 %count%件"
         add_waitlists: "{1}キャンセル待ち 1件|[0,Inf[キャンセル待ち %count%件"
         give_up: "返すラウンド：%rounds%"
+        not_saved: "未保存：%rounds%"
         giving_up: "返します"
         same_time: "%rounds%と同じ時刻に始まります。"
         release_paid_rounds: "%rounds%は支払い済みです。枠は解放されます。返金については主催者に問い合わせてください。"
@@ -10968,6 +10973,8 @@ collection_selection:
     remove_message: "%collection%から外すだけで、ほかのコレクションには残ります。"
     remove_submit: "%count%件を削除"
     nothing_selected: "パズルが選択されていません。1件以上チェックしてください。"
+    too_many_title: "一度に選べる数を超えています"
+    too_many: "一度に変更できるパズルは%max%件までです。まだ何も変更されていません。数を減らして選び、残りは後で行ってください。"
     done:
         lent: "%count%件のパズルを%name%さんに貸し出しました。"
         already_lent: "%count%件はすでに貸し出し中でした。"
@@ -17253,6 +17260,43 @@ competition_toolkit:
         usual: "ペナルティなし。欠場したラウンドがある人は順位なしで最後に並びます。"
         no_show_counts: "欠場したラウンドは0ピースとして計算"
         now: "現在の順位"
+    secret_puzzles:
+        list: "非公開のパズル"
+        title: "非公開のパズル"
+        title_numbered: "非公開のパズル%number%"
+        until_go: "開始まで非公開"
+        until_after_go: "開始%minutes%分後まで非公開"
+        until_time: "%time%まで非公開"
+        held: "ここでは公開済みです。別のラウンドがまだ非公開にしています。"
+        kept: "別のラウンドがまだ非公開にしています"
+        # Kept by the puzzle itself, by no round (hidden by hand)
+        kept_site: "MySpeedPuzzling全体でまだ非公開です"
+        picture_until_go: "絵柄は開始まで非公開"
+        picture_until_after_go: "絵柄は開始%minutes%分後まで非公開"
+        picture_until_time: "絵柄は%time%まで非公開"
+        picture_held: "ここでは公開済みです。別のラウンドが絵柄をまだ非公開にしています。"
+        picture_kept: "別のラウンドが絵柄をまだ非公開にしています"
+        picture_kept_site: "絵柄はMySpeedPuzzling全体でまだ非公開です"
+        picture_until_results: "絵柄は結果の公開まで非公開"
+        revealed_at: "%time%に公開済み"
+        scope_kept:
+            all: "まだ誰にも見えません（別のラウンドが非公開にしています）"
+            picture: "名前のみ（絵柄は別のラウンドがまだ非公開にしています）"
+            site: "まだ誰にも見えません（MySpeedPuzzling全体で非公開のままです）"
+        question:
+            only: "非公開のパズルを今すぐ公開しますか？"
+            numbered: "非公開のパズル%number%を今すぐ公開しますか？"
+            picture: "「%name%」の絵柄を今すぐ公開しますか？"
+        text:
+            all: "絵柄と名前がすぐに全員に表示され、あなたにも見えます。二度と非公開に戻せません。"
+            name: "名前がすぐに全員に表示され、あなたにも見えます。絵柄は後で公開されます。二度と非公開に戻せません。"
+            picture: "すぐに全員に表示され、あなたにも見えます。二度と非公開に戻せません。"
+            held: "別のラウンドも非公開にしているため、まだ誰にも見えません。そのラウンドが公開すると表示されます。この操作は取り消せません。"
+            held_site: "今のところMySpeedPuzzling全体で非公開のままなので、まだ誰にも見えません。この操作は取り消せません。"
+        at_start:
+            only: "パズル"
+            numbered: "非公開のパズル%number%"
+            several: "{1}非公開のパズル%count%個|[0,Inf[非公開のパズル%count%個"
     reveal_stopwatch:
         checkbox: "[0,1]ストップウォッチ開始時にパズルを公開|]1,Inf[ストップウォッチ開始時に%count%個のパズルを公開"
         help: "テスト実行ではチェックを外したままにしてください。その場合は何も公開されません。本番の開始ではチェックを入れてください。パズルは開始時（カウントダウンを設定した場合はその後）に公開され、二度と非公開に戻せません。"
@@ -17322,7 +17366,6 @@ competition_toolkit:
         help: "結果を公開するだけでは、非公開のパズルは公開されません。一度公開したパズルは、二度と非公開に戻せません。"
         loading: "ラウンドの非公開パズルを探しています…"
         failed: "非公開のパズルを読み込めませんでした。今すぐ公開して、ラウンドのパズルページでパズルを公開してください。"
-        hidden_elsewhere: "MySpeedPuzzlingの他の場所では%time%まで非公開"
         revealed: "結果を公開し、非公開のパズルも公開しました。"
         changed: "結果を公開しました。非公開のパズルがその間に変更されたため、パズルは公開されていません。ラウンドのパズルページで確認してください。"
     round_format:
@@ -20034,6 +20077,7 @@ league:
                     duo: "ディビジョンの表には、今そこにいるペアが、どこでプレイしたかに関わらずすべての週と一緒に載ります。"
                     team: "ディビジョンの表には、今そこにいるチームが、どこでプレイしたかに関わらずすべての週と一緒に載ります。"
             division_scoring: "%division%: %rule%"
+            points_whole_round: "ポイントは、全ディビジョンを合わせたラウンド全体の順位で付きます"
         sides:
             none:
                 name: "陣営は比べない"
@@ -20389,8 +20433,15 @@ league_manage:
         division_scoring:
             label: "ディビジョンごとのポイント"
             same: "すべてのディビジョンで同じポイント"
+            same_help: "ディビジョンごとに順位を付け、共通の1つのリストからポイントを付けます。"
             own: "ディビジョンごとに別のポイント"
+            own_help: "ディビジョンごとに順位を付け、それぞれのリストからポイントを付けます。"
+            whole: "ラウンド全体の順位で付ける"
+            whole_help: "ラウンドに参加した全員をまとめて順位付けし、その順位に応じて1つのリストからポイントを付けます。表はこれまでどおりディビジョンごとです。"
+            whole_example: "ディビジョン1とディビジョン2が同じパズルに取り組む場合、全体で3番目に速い人が、どちらのディビジョンでも3位のポイントを受け取ります。"
             now: "ディビジョンごとに別のポイント"
+            whole_now: "ラウンド全体の順位で"
+            recalculated: "保存すると、すでに終わったラウンドも含めて、すべてのポイントを計算し直します。"
         points_editor:
             place: "順位"
             later: "それ以降の順位"
@@ -20903,6 +20954,7 @@ league_public:
     chip:
         substitute_not_counted: "代理ありの夜は数えません"
         points_range: "ポイント %first% → %last%"
+        points_range_whole: "ポイント %first% → %last%（ラウンド全体の順位で）"
         min_weeks: "%count%週以上プレイ"
     key:
         missed_scored: "斜体 = 欠席した週(リーグのルールで計算)"
@@ -21875,6 +21927,15 @@ league_wizard:
         divisions: "グループ："
         sides: "対抗："
     scoring:
+        division_points:
+            label: 'どの順位でポイントを付けますか？'
+            same: 'グループ内の順位'
+            same_help: 'グループごとに順位を付け、共通の1つのリストからポイントを付けます。'
+            own: 'グループ内の順位（グループごとに別のポイント）'
+            own_help: 'ポイントのリストは、リーグの設定ページのまま変わりません。'
+            whole: '全員の中での順位'
+            whole_help: 'その夜の全グループをまとめて順位付けし、その順位に応じてポイントを付けます。表はこれまでどおりグループごとです。'
+            whole_example: '2つのグループが同じパズルに取り組む場合、全体で3番目に速い人が、どちらのグループでも3位のポイントを受け取ります。'
         title: "結果はどのように合計しますか？"
         scoring: "1回の夜の数え方は？"
         other_ways: "その他の採点方法"
@@ -24455,7 +24516,6 @@ event_manage:
         shown_already: "別のラウンドですでに公開されているため、ここで非公開にすることはできません。"
         reveal_question: "「%name%」を今すぐ公開しますか？"
         reveal_text: "すぐに全員に表示され、もう一度隠すことはできません。"
-        reveal_text_held: "このラウンドでのみ表示されます。ほかの場所では、別のラウンドが公開するまで非表示のままです。"
         remove: "ラウンドから外す"
         remove_question: "「%name%」をこのラウンドから外しますか？"
         remove_text: "パズル自体と登録済みのタイムは MySpeedPuzzling に残ります。"
@@ -26211,6 +26271,15 @@ online_stage:
     preview_off_air: "オフエア中です。主催者の声は誰にも聞こえません。スライド、結果、休憩は表示されたままです。"
     preview_muted: "ミュート中"
     results_own_round: "各スマートフォンには、その人のラウンドの結果が表示されます。"
+    clock:
+        ended_by_stop: "「今すぐ終了」で終了"
+        ended_by_limit: "制限時間により終了"
+        extra_ended: "延長時間は終了しました"
+        test_start: "テスト開始"
+        secret_at_go: "[0,1]非公開のパズルは開始時に公開されます。|]1,Inf[非公開のパズル%count%個は開始時に公開されます。"
+        secret_after_go: "[0,1]非公開のパズルは開始%minutes%分後に公開されます。|]1,Inf[非公開のパズル%count%個は開始%minutes%分後に公開されます。"
+        secret_stays: "[0,1]非公開のパズルは非公開のままです。|]1,Inf[非公開のパズル%count%個は非公開のままです。"
+        secret_out: "[0,1]非公開だったパズルが公開されました。|]1,Inf[非公開だったパズル%count%個が公開されました。"
     counts:
         before: "準備完了: %total%人中%ready%人"
         running: "挑戦中: %solving%人 · 完成: %total%人中%finished%人"

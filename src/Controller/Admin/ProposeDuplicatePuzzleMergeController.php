@@ -16,6 +16,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -51,14 +52,13 @@ final class ProposeDuplicatePuzzleMergeController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        $mergeRequestId = Uuid::uuid7()->toString();
-
         try {
-            $this->messageBus->dispatch(new ProposeDuplicatePuzzleMerge(
+            // The one it filed, or the one these two wait in already
+            $mergeRequestId = $this->messageBus->dispatch(new ProposeDuplicatePuzzleMerge(
                 signalId: $signalId,
                 playerId: $player->playerId,
-                mergeRequestId: $mergeRequestId,
-            ));
+                mergeRequestId: Uuid::uuid7()->toString(),
+            ))->last(HandledStamp::class)?->getResult();
         } catch (PuzzleIsStillSecret | PuzzleNotFound) {
             // A puzzle of the signal is kept secret by a competition until it is revealed - no merge before then
             $this->addFlash('warning', $this->translator->trans('puzzle_report.flash.secret_puzzle_involved'));

@@ -1439,4 +1439,24 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString('<', (string) $browser->getResponse()->getContent(), 'the state is JSON, its text escaped');
     }
+
+    /**
+     * "We are checking whether this is the same puzzle as …" on both forms of "Suggest a change" (printed with raw)
+     */
+    public function testThePuzzleReportedAsTheSameOneOnTheFormsOfSuggestAChange(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE puzzle SET name = :name WHERE id = :id',
+            ['name' => 'Puzzle ' . self::PAYLOAD, 'id' => PuzzleFixture::PUZZLE_500_01],
+        );
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_02 . '/suggest-change');
+        self::assertResponseIsSuccessful();
+        self::assertCount(2, $crawler->filter('[data-testid="reported-same"]'), 'The forms do not name the other puzzle - no canary.');
+        $content = (string) $browser->getResponse()->getContent();
+        $this->assertEscaped($content, 'the forms of "Suggest a change"');
+        self::assertStringContainsString('Puzzle ' . self::ESCAPED, $content);
+    }
 }

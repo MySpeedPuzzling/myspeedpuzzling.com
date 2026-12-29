@@ -124,6 +124,9 @@ loading_place:
     failed: "Ceci ne s'est pas chargé."
     again: "Réessayer"
     action_lost: "La connexion a été coupée. Vérifiez si cela a fonctionné."
+sending:
+    not_sent: "Pas envoyé, pas de connexion."
+    not_sent_words_kept: "Pas envoyé, pas de connexion. Votre texte est toujours là."
 "show_less": "Afficher moins"
 "page_head":
   "show_all": "Tout afficher"
@@ -4516,16 +4519,18 @@ competition_referees:
   "flash":
     "changes_submitted": "Vos modifications suggérées ont été soumises pour examen. Merci !"
     "duplicate_reported": "Votre signalement de doublon a été soumis pour examen. Merci !"
+    "duplicate_reported_already": "C'est déjà signalé et nous sommes en train de vérifier. Merci !"
     "secret_puzzle_involved": "Une compétition garde l’un de ces puzzles secret jusqu’à sa révélation – d’ici là, il ne peut être ni signalé ni fusionné."
     "login_required": "Veuillez vous connecter pour suggérer des modifications."
     "no_changes": "Aucune modification n'a été effectuée. Veuillez modifier au moins un champ avant de soumettre."
     "no_valid_duplicates": "Vous ne pouvez pas signaler un puzzle comme doublon de lui-même. Veuillez sélectionner un puzzle différent."
-    "pending_proposal_exists": "Une proposition pour ce puzzle est déjà en attente d'examen."
     "pending_proposal_fields": "Une autre suggestion pour %fields% attend déjà d'être examinée, votre modification de ce champ n'a donc pas été envoyée. Il affiche ce que le puzzle a maintenant - renvoyez le formulaire pour suggérer le reste."
     "validation_error": "Veuillez corriger les erreurs et réessayer."
+  "reported_same":
+    "propose": "Nous vérifions si ce puzzle est le même que %puzzles%. Vous pouvez proposer des modifications en attendant. Si nous les fusionnons, votre proposition suivra."
+    "report": "Nous vérifions déjà si ce puzzle est le même que %puzzles%. Vous en connaissez un autre ? Signalez-le ici."
   "locked":
     "waiting": "En attente d'examen : %value%"
-    "merge_pending": "Un signalement de doublon de ce puzzle attend d'être examiné."
     "show_pending": "Voir ce qui attend"
     "new_photo": "une nouvelle photo"
     "no_codes": "aucun"
@@ -5601,8 +5606,8 @@ competition:
       "removed_revealed": "Puzzle retiré de la manche. Révélé maintenant : %puzzles%."
       "round_deleted_revealed": "Manche supprimée. Révélé maintenant : %puzzles%."
       "round_updated_revealed": "Révélé maintenant : %puzzles%."
-      "revealed_held": "« %puzzle% » est révélé sur cette manche – une autre manche le garde masqué partout jusqu’au %time%."
-      "revealed_held_no_time": "« %puzzle% » est révélé sur cette manche – une autre manche le garde masqué partout jusqu’à ce qu’elle le révèle."
+      "revealed_held": "« %puzzle% » est dévoilé ici, mais personne ne le voit encore : une autre manche le garde secret jusqu’au %time%."
+      "revealed_held_no_time": "« %puzzle% » est dévoilé ici, mais personne ne le voit encore : une autre manche le garde secret jusqu’à ce qu’elle le dévoile."
       "kept_everywhere": "« %puzzle% » reste désormais masqué partout jusqu’à ce que cette manche le révèle."
       "keep_everywhere_refused": "Cette manche ne peut pas garder ce puzzle masqué partout : c’est possible seulement pour le puzzle propre à la compétition tant que MySpeedPuzzling le masque encore, et seulement si ce masquage se termine avant que cette manche le révèle."
       "puzzle_hidden_by_hand": "MySpeedPuzzling garde lui-même ce puzzle masqué – il ne peut pas être utilisé dans une manche avant sa publication."
@@ -5616,11 +5621,11 @@ competition:
       "title": "Cela révèle immédiatement des puzzles secrets"
       "removal_intro": "Le retirer révèle immédiatement ces puzzles secrets :"
       "delete_round_intro": "Supprimer cette manche révèle immédiatement ces puzzles secrets :"
-      "only_this_event": "seulement sur cet événement – une autre manche le garde masqué ailleurs jusqu’au %time%"
-      "only_this_event_manual": "seulement sur cet événement – ailleurs il reste masqué jusqu’à ce qu’il soit révélé manuellement"
+      "only_this_event": "une autre manche le garde secret jusqu’au %time%, sur cet événement aussi"
+      "only_this_event_manual": "une autre manche le garde secret jusqu’à ce qu’elle le dévoile, sur cet événement aussi"
       "only_this_event_public_elsewhere": "seulement sur la page de cet événement – ailleurs sur MySpeedPuzzling, il était déjà public"
-      "name_everywhere_image_elsewhere": "son nom partout – ailleurs son image reste masquée jusqu’au %time%"
-      "name_everywhere_image_elsewhere_manual": "son nom partout – ailleurs son image reste masquée jusqu’à ce qu’elle soit révélée manuellement"
+      "name_everywhere_image_elsewhere": "son nom partout – son image reste secrète jusqu’au %time%, sur cet événement aussi"
+      "name_everywhere_image_elsewhere_manual": "son nom partout – son image reste secrète jusqu’à ce qu’une autre manche la dévoile, sur cet événement aussi"
       "checkbox": "Oui, les révéler maintenant"
       "submit_remove": "Retirer et révéler"
       "submit_delete": "Supprimer et révéler"
@@ -6070,7 +6075,6 @@ guest_registration:
         cancel_forgets: "Nous retirons votre adresse e-mail de l'inscription et ce lien ne fonctionne plus."
         ends: "Sans manche, votre inscription prend fin. Nous retirons votre adresse e-mail et ce lien ne fonctionne plus."
         ends_button: "Annuler mon inscription"
-        not_saved: "Pas encore enregistré : %rounds%"
     flash:
         forgotten: "La demande est supprimée. Personne n'est inscrit."
         cancelled: "Votre inscription est annulée. Nous en avons retiré votre adresse e-mail."
@@ -6116,6 +6120,7 @@ round_registration:
         add_places: "{1}1 place|[0,Inf[%count% places"
         add_waitlists: "{1}1 liste d'attente|[0,Inf[%count% listes d'attente"
         give_up: "Vous rendez : %rounds%"
+        not_saved: "Pas encore enregistré : %rounds%"
         giving_up: "Vous la rendez"
         same_time: "Commence en même temps que %rounds%."
         release_paid_rounds: "Vous avez payé pour %rounds%. La place est libérée ; demandez un remboursement à l'organisateur."
@@ -11061,6 +11066,8 @@ collection_selection:
     remove_message: "Ils quittent seulement %collection% - vos autres collections les gardent."
     remove_submit: "Retirer 1 puzzle|Retirer %count% puzzles"
     nothing_selected: "Aucun puzzle sélectionné - cochez-en au moins un."
+    too_many_title: "Trop à la fois"
+    too_many: "On peut modifier au plus %max% puzzles à la fois. Rien n'a été modifié - sélectionnez-en moins, puis faites le reste."
     done:
         lent: "1 puzzle prêté à %name%.|%count% puzzles prêtés à %name%."
         already_lent: "1 était déjà prêté.|%count% étaient déjà prêtés."
@@ -17257,6 +17264,43 @@ competition_toolkit:
         usual: "Pas de pénalité. Qui a manqué une manche est à la fin, sans place."
         no_show_counts: "une manche manquée compte comme rien de posé"
         now: "Où il en est"
+    secret_puzzles:
+        list: "Puzzles secrets"
+        title: "Puzzle secret"
+        title_numbered: "Puzzle secret %number%"
+        until_go: "Secret jusqu'au départ"
+        until_after_go: "Secret jusqu'à %minutes% min après le départ"
+        until_time: "Secret jusqu'à %time%"
+        held: "Dévoilé ici. Une autre manche le garde encore secret."
+        kept: "Une autre manche le garde encore secret"
+        # Kept by the puzzle itself, by no round (hidden by hand)
+        kept_site: "Encore secret sur tout MySpeedPuzzling"
+        picture_until_go: "Image secrète jusqu'au départ"
+        picture_until_after_go: "Image secrète jusqu'à %minutes% min après le départ"
+        picture_until_time: "Image secrète jusqu'à %time%"
+        picture_held: "Dévoilé ici. Une autre manche garde encore son image secrète."
+        picture_kept: "Une autre manche garde encore son image secrète"
+        picture_kept_site: "Son image est encore secrète sur tout MySpeedPuzzling"
+        picture_until_results: "Image secrète jusqu'à la publication des résultats"
+        revealed_at: "Dévoilé à %time%"
+        scope_kept:
+            all: "personne ne le voit encore, une autre manche le garde secret"
+            picture: "seulement son nom, une autre manche garde encore son image secrète"
+            site: "personne ne le voit encore, il reste secret sur tout MySpeedPuzzling"
+        question:
+            only: "Dévoiler le puzzle secret maintenant ?"
+            numbered: "Dévoiler le puzzle secret %number% maintenant ?"
+            picture: "Dévoiler l'image de « %name% » maintenant ?"
+        text:
+            all: "Tout le monde voit aussitôt son image et son nom, vous aussi. Il ne pourra plus jamais être caché."
+            name: "Tout le monde voit aussitôt son nom, vous aussi. Son image viendra plus tard. Il ne pourra plus jamais être caché."
+            picture: "Tout le monde la voit aussitôt, vous aussi. Elle ne pourra plus jamais être cachée."
+            held: "Une autre manche le garde secret aussi, donc personne ne le voit encore. Il apparaîtra quand cette manche le dévoilera. Impossible de revenir en arrière."
+            held_site: "Il reste secret sur tout MySpeedPuzzling pour l’instant, personne ne le voit donc encore. C’est irréversible."
+        at_start:
+            only: "le puzzle"
+            numbered: "le puzzle secret %number%"
+            several: "{1}%count% puzzle secret|[0,Inf[%count% puzzles secrets"
     reveal_stopwatch:
         checkbox: "[0,1]Révéler le puzzle au démarrage du chronomètre|]1,Inf[Révéler les %count% puzzles au démarrage du chronomètre"
         help: "[0,1]Laissez la case décochée pour un essai - rien n'est alors révélé. Cochez-la pour le vrai départ : le puzzle est dévoilé au départ (après le compte à rebours, si vous en programmez un) et ne peut plus jamais être masqué.|]1,Inf[Laissez la case décochée pour un essai - rien n'est alors révélé. Cochez-la pour le vrai départ : les puzzles sont dévoilés au départ (après le compte à rebours, si vous en programmez un) et ne peuvent plus jamais être masqués."
@@ -17326,7 +17370,6 @@ competition_toolkit:
         help: "Publier les résultats ne révèle à lui seul aucun puzzle masqué. Une fois révélé, un puzzle ne peut plus jamais être masqué."
         loading: "Recherche des puzzles masqués de la manche…"
         failed: "Les puzzles masqués n'ont pas pu être chargés. Publiez maintenant et révélez-les sur la page des puzzles de la manche."
-        hidden_elsewhere: "reste masqué ailleurs sur MySpeedPuzzling jusqu'à %time%"
         revealed: "Résultats publiés, et les puzzles masqués sont révélés."
         changed: "Résultats publiés. Les puzzles masqués ont changé entre-temps, aucun n'a donc été révélé - vérifiez-les sur la page des puzzles de la manche."
     round_format:
@@ -20038,6 +20081,7 @@ league:
                     duo: "Le tableau d'une division montre les paires qui y sont maintenant, avec toutes les semaines, où qu'elles aient été jouées."
                     team: "Le tableau d'une division montre les équipes qui y sont maintenant, avec toutes les semaines, où qu'elles aient été jouées."
             division_scoring: "%division% : %rule%"
+            points_whole_round: "Les points sont donnés selon la place dans toute la manche, toutes divisions réunies"
         sides:
             none:
                 name: "Les camps ne sont pas comparés"
@@ -20393,8 +20437,15 @@ league_manage:
         division_scoring:
             label: "Points de chaque division"
             same: "Les mêmes points pour toutes les divisions"
+            same_help: "Chaque division a son propre classement et les points viennent d'une seule liste."
             own: "Chaque division a les siens"
+            own_help: "Chaque division a son propre classement et les points viennent de sa propre liste."
+            whole: "Selon la place dans toute la manche"
+            whole_help: "Tous ceux qui ont joué la manche sont classés ensemble, et cette place rapporte les points d'une seule liste. Chaque division garde son propre tableau."
+            whole_example: "La Division 1 et la Division 2 font le même puzzle : la troisième personne la plus rapide de toutes reçoit les points de la 3e place, quelle que soit sa division."
             now: "chaque division a ses propres points"
+            whole_now: "selon la place dans toute la manche"
+            recalculated: "Quand vous enregistrez, tous les points sont recalculés, y compris pour les manches déjà jouées."
         points_editor:
             place: "Place"
             later: "Places suivantes"
@@ -20907,6 +20958,7 @@ league_public:
     chip:
         substitute_not_counted: "Les soirées avec remplaçant ne comptent pas"
         points_range: "Points %first% → %last%"
+        points_range_whole: "Points %first% → %last% selon la place dans toute la manche"
         min_weeks: "{1}Au moins %count% semaine jouée|[0,Inf[Au moins %count% semaines jouées"
     key:
         missed_scored: "Italique = semaine manquée, comptée selon les règles de la ligue"
@@ -21879,6 +21931,15 @@ league_wizard:
         divisions: "Groupes :"
         sides: "Face à face :"
     scoring:
+        division_points:
+            label: 'Quelle place rapporte les points ?'
+            same: 'La place dans le groupe'
+            same_help: 'Chaque groupe a son propre classement et les points viennent d''une seule liste.'
+            own: 'La place dans le groupe, chaque groupe avec ses propres points'
+            own_help: 'Les listes de points restent telles qu''elles sont sur la page des réglages de la ligue.'
+            whole: 'La place parmi tous'
+            whole_help: 'Tous les groupes de la soirée sont classés ensemble, et cette place rapporte les points. Chaque groupe garde son propre tableau.'
+            whole_example: 'Deux groupes font le même puzzle : la troisième personne la plus rapide de toutes reçoit les points de la 3e place, quel que soit son groupe.'
         title: "Comment les résultats s'additionnent-ils ?"
         scoring: "Comment compte une soirée ?"
         other_ways: "Autres façons de compter"
@@ -24459,7 +24520,6 @@ event_manage:
         shown_already: "Une autre manche montre déjà ce puzzle : il ne peut pas être secret ici."
         reveal_question: "Dévoiler « %name% » maintenant ?"
         reveal_text: "Tout le monde le verra tout de suite, et il ne pourra plus être caché."
-        reveal_text_held: "Il n'est affiché que dans cette manche. Partout ailleurs, une autre manche le garde caché jusqu'à ce qu'elle le dévoile."
         remove: "Retirer de la manche"
         remove_question: "Retirer « %name% » de cette manche ?"
         remove_text: "Le puzzle et les temps que les joueurs y ont ajoutés restent sur MySpeedPuzzling."
@@ -26215,6 +26275,15 @@ online_stage:
     preview_off_air: "Hors antenne : personne n'entend les animateurs. Diapositives, résultats et pauses restent affichés."
     preview_muted: "Micro coupé"
     results_own_round: "Chaque téléphone affiche les résultats de sa propre manche."
+    clock:
+        ended_by_stop: "Arrêt par « Terminer maintenant »"
+        ended_by_limit: "Arrêt à la limite de temps"
+        extra_ended: "Le temps additionnel est terminé"
+        test_start: "Départ d'essai"
+        secret_at_go: "[0,1]Le puzzle secret est révélé au départ.|]1,Inf[Les %count% puzzles secrets sont révélés au départ."
+        secret_after_go: "[0,1]Le puzzle secret est révélé %minutes% min après le départ.|]1,Inf[Les %count% puzzles secrets sont révélés %minutes% min après le départ."
+        secret_stays: "[0,1]Le puzzle secret reste secret.|]1,Inf[Les %count% puzzles secrets restent secrets."
+        secret_out: "[0,1]Le puzzle secret est révélé.|]1,Inf[Les %count% puzzles secrets sont révélés."
     counts:
         before: "Prêts : %ready% sur %total%"
         running: "En train de résoudre : %solving% · Terminé : %finished% sur %total%"

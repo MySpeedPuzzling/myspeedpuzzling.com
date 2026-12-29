@@ -235,8 +235,8 @@ Email scrolls the form into view). Apple's "no scrolling to see our button" is s
 
 **States**
 
-- *Submitting*: Turbo disables the submitter; add `data-turbo-submits-with="Signing in…"` and a
-  spinner. Provider buttons (`data-turbo="false"` links): on click add `.is-loading` + `aria-busy`,
+- *Submitting*: Turbo disables the submitter; the button shows the ring every sent form
+  has (`docs/design-system/buttons.md` "While it works"); `data-working-words="Signing in…"` is what a screen reader hears. Provider buttons (`data-turbo="false"` links): on click add `.is-loading` + `aria-busy`,
   and remove it on `pageshow` (bfcache back from the provider).
 - *Failed (any reason — wrong password, unknown email, throttled by the authenticator)*: the page
   re-renders (current mechanism) with the email kept and **focus on the password field**, and an

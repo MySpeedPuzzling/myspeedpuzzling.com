@@ -40,6 +40,8 @@ paths:
   - "src/Results/League/LeagueOverall.php"
   - "templates/league/_tables.html.twig"
   - "tests/Services/Leagues/LeagueCalculatorOverallTest.php"
+  - "tests/Services/Leagues/LeagueCalculatorWholeRoundTest.php"
+  - "src/Value/League/LeaguePointsFrom.php"
   - "tests/Controller/Leagues/LeagueOverallPagesTest.php"
 ---
 
@@ -124,4 +126,9 @@ Design of record + "As built: P1" / "P2" / "P3": `docs/features/leagues/moving-d
   internal standings (organiser reads without a key = the whole league). A new surface showing tables passes the part on
   and joins the blocklist canary. Wizard: "Each place has its own ranking" (venues = sides), "All groups share one
   results list" (one round, event divisions, `divisionsFrom: event`).
+- **Points by the place in the whole round (Part 7)**: third answer of `perDivision` (`whole`) = `rules.pointsFrom` `whole_round`
+  (`LeaguePointsFrom`), stored only when set, never next to `divisionScoring`, only for modes of
+  `LeagueRuleFamilies::scoresByPlace()`. `LeagueCalculator::wholeRound()` = one field of all divisions, a week counts for a
+  division once it counts for all (`LeagueReader`), exactly as the table of everybody (`LeagueReaderPartsTest`). Wizard has
+  words of its own (`league_wizard.scoring.division_points`: group, night - never "round").
 - Not built yet (P5): event page order.

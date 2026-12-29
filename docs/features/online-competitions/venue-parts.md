@@ -1841,6 +1841,36 @@ Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §1
   "Extra time" tag (`extra_time.tag`), on the phones and in the hosts' preview, and the rows keep the official
   ranking's four groups (`official_results_ranking.js` `compareResults()`) - the board's places unchanged.
 
+### As built: the start on the Stage (2026-12-29, branch `online-stage-start`)
+
+A host on air with one tablet does not leave the Stage page to start the round: a hidden page loses its camera, and with it
+the microphone (`host_away.js`). `online_stage/_clock.html.twig` stands over the call: the round's clock, its state, how many
+phones hold the start, "Start in 10 s" and in its place "Cancel the start", with "Reveal … at GO" and "Test start" where the
+round has puzzles waiting for it.
+
+- **One start logic**: the control room's own controller (`online_control_controller.js`) without its `grid` target, the same
+  routes, the same partials. "Start at", "End now", the people and the review stay in the control room.
+- **Which round** (`LoungeDay::roundToStart()`): the one running (extra time too), else the next to start, else the last.
+  The counts and the messages keep `roundNow()`, the round just played - after its end the two may differ. On a day of
+  several rounds the others are links in the card.
+- **A frame of its own** (`online-stage-clock`): another round changes the card only, the host stays on air. The frame is
+  rendered without a clock too - an answer without it would load the whole page.
+- **Nobody in the page nor in its poll**: hosts share this page on a screen, and the control room's list says who solved in
+  advance (§7 "The secret"). The card reads its own answer, `event_round_clock` (`OnlineLiveState::forClock()`): the clock and
+  how many phones hold the start, numbers only - "Not yet: names" stays in the control room.
+- **A double tap never undoes itself**: "Start in 10 s" and "Cancel the start" stand in one place, so whichever comes rests
+  for a second (`online_control_controller.js` `REST_MS`) - in the control room too, and when another host started.
+- **One height on phones** in every phase and language: "Join the stage" and "Mute" below never move in the ten seconds
+  before GO.
+- **A secret puzzle around GO**: the page names it no earlier than a puzzler's page does - "Reveal … at GO" comes from
+  `OnlineControlSecretPuzzles` as in the control room, its list read again on a reveal elsewhere (`secret_puzzles.js`, here
+  without rows). From the tap until ten seconds after GO its place keeps its height and says one line: revealed at GO /
+  stays secret / is revealed - in the ten seconds on both sides of GO nothing below moves. `event_round_clock` says it as
+  numbers (`secretAtStart`: how many, and their moment - null = a test start), so a start from the control room reads the
+  same; a test start is marked "Test start" beside the state for as long as its clock runs.
+- **"Counting down" from the tap**: a start is stored in whole seconds, so ten seconds begin at up to eleven; the card says ten
+  (`stage_clock.js countingDown()`). "Start scheduled" is a start planned at a time.
+
 ### As built: A4 - the Stage and the Lounge video for simple-timer rounds (2026-12-24, branch `online-stage-simple-timer`)
 
 A simple-timer round (`camera_mode` none) has no puzzle camera, and `changeSettings()` still forces its `video_enabled`

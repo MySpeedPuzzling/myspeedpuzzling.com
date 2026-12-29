@@ -17,9 +17,7 @@ use SpeedPuzzling\Web\Message\SubmitPuzzleChangeRequest;
 use SpeedPuzzling\Web\Query\GetPendingPuzzleProposals;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetPuzzleRecord;
-use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Results\PuzzleRecord;
-use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use SpeedPuzzling\Web\Services\ArtistProposals;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ArtistChoices;
@@ -78,14 +76,9 @@ final class ProposeChangesController extends AbstractController
         $puzzle = $this->getPuzzleOverview->byId($puzzleId);
 
         // A field a pending proposal changes waits for its review (GetPendingPuzzleProposals::locks()) - the form shows
-        // it locked, the others stay editable. Only when nothing but the names is left (or a merge request waits) the
-        // pending proposals are shown instead of the form. Names are proposed meanwhile too: they apply as a diff, so a
-        // submitted one is filed even then
+        // it locked, the others stay editable. Names are proposed meanwhile too: they apply as a diff. While a duplicate
+        // report waits the form says so and stays open - a merge takes the suggestion along
         $locks = $this->getPendingPuzzleProposals->locks($puzzleId);
-
-        if ($locks->locksEveryField() && $request->isMethod('POST') === false && $request->query->getString('tab') !== 'same-box') {
-            return $this->pendingProposals($request, $puzzle);
-        }
 
         // Every name with its language - the overview has the names, not the main title's language
         $record = $this->getPuzzleRecord->byId($puzzleId) ?? throw new PuzzleNotFound();
@@ -272,26 +265,5 @@ final class ProposeChangesController extends AbstractController
         $this->addFlash('success', $this->translator->trans('puzzle_report.flash.changes_submitted'));
 
         return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);
-    }
-
-    /**
-     * The proposals waiting for a moderator, instead of the form
-     */
-    private function pendingProposals(Request $request, PuzzleOverview $puzzle): Response
-    {
-        // Handle Turbo Frame request - show pending proposals modal
-        if ($request->headers->get('Turbo-Frame') === 'modal-frame') {
-            return $this->render('puzzle-report/pending_proposals_modal.html.twig', [
-                'puzzle' => $puzzle,
-                // Who suggested it follows their profile's setting; who decides about it sees everybody
-                'proposals' => $this->isGranted(PuzzleModerationVoter::PUZZLE_MODERATION_ACCESS)
-                    ? $this->getPendingPuzzleProposals->forModerators($puzzle->puzzleId)
-                    : $this->getPendingPuzzleProposals->forPuzzle($puzzle->puzzleId, $this->retrieveLoggedUserProfile->getProfile()?->playerId),
-            ]);
-        }
-
-        $this->addFlash('warning', $this->translator->trans('puzzle_report.flash.pending_proposal_exists'));
-
-        return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzle->puzzleId]);
     }
 }

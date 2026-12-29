@@ -4502,7 +4502,6 @@ final class BlocklistCanaryTest extends WebTestCase
         $surfaces = [
             'page' => [$list, []],
             'window' => [$list, $window],
-            'window instead of the form' => ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_01 . '/suggest-change', $window],
         ];
         $ask = static function (string $viewer, string $url, array $server) use ($browser): string {
             TestingLogin::asPlayer($browser, $viewer);

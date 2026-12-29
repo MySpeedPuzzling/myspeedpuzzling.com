@@ -4181,6 +4181,20 @@ html:has(.has-bar) {
     font-size: .875rem;
 }
 
+// The secret puzzles above the start in the control room, inside the clock's card: its own padding, a line under each
+.online-control-secrets {
+    margin-bottom: 1rem;
+
+    > .mng-row {
+        padding: .625rem 0;
+        border-bottom: 1px solid $mng-line;
+
+        + .mng-row {
+            border-top: 0;
+        }
+    }
+}
+
 // What is true of the thing now, above what can be changed about it
 .mng-panel-status {
     display: flex;

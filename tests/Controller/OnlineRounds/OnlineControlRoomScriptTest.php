@@ -5,11 +5,18 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\OnlineRounds;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
+use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\PuzzleHideMode;
+use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Process\ExecutableFinder;
@@ -34,6 +41,7 @@ final class OnlineControlRoomScriptTest extends WebTestCase
     use LiveVideoTesting;
 
     private const string PAGE = '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/control';
+    private const string STAGE_PAGE = '/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/stage?round=' . OnlineRoundsFixture::ROUND_ONLINE_SOLO;
 
     protected function setUp(): void
     {
@@ -53,6 +61,11 @@ final class OnlineControlRoomScriptTest extends WebTestCase
         $reveal = (string) $browser->getResponse()->getContent();
         $waitingHash = $waiting->filter('#online-control-reveal')->attr('data-reveal-hash');
         self::assertIsString($waitingHash);
+        // The same start on the hosts' Stage page (online_stage/_clock.html.twig)
+        $stage = $browser->request('GET', self::STAGE_PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertSame($waitingHash, $stage->filter('turbo-frame#online-stage-clock #online-control-reveal')->attr('data-reveal-hash'));
+        $stagePage = (string) $browser->getResponse()->getContent();
         // The same round's Round Stopwatch, drawn before the start
         $browser->request('GET', '/en/manage-round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         self::assertResponseIsSuccessful();
@@ -91,12 +104,69 @@ final class OnlineControlRoomScriptTest extends WebTestCase
         $results = self::harness([
             'reveal' => $reveal,
             'stopwatch' => $stopwatchPage,
+            'stage' => $stagePage,
             'scheduled' => $scheduled,
             'cancelAnswer' => $cancelAnswer,
             'talk' => $talk,
             'ended' => (string) $browser->getResponse()->getContent(),
         ]);
         self::assertSame([], $results['errors']);
+
+        // A double tap never undoes itself: "Start in 10 s" and "Cancel the start" take each other's place, so the new one
+        // rests - one request a double tap, and after the rest it works. The same for a start another host made
+        $doubleTaps = [[['schedule'], true, false], [['cancel'], true, false], true];
+
+        // The Stage page's card runs the control room's own start: the reveal goes with it, "Cancel the start" stands in
+        // its place, "Test start" keeps the puzzle secret; "End now" is not here, and no phase breaks without the list
+        $waits = ['screen' => 'waiting', 'buttons' => ['startInTen', 'testStart'], 'ticked' => true, 'errors' => 0];
+        $counts = ['screen' => 'countdown', 'buttons' => ['cancelStart'], 'ticked' => false, 'errors' => 0];
+        // Pushed from `waiting` (another page's start): the tick keeps its mark, hidden with its line
+        $quiet = ['buttons' => [], 'ticked' => true, 'errors' => 0];
+        self::assertSame([
+            'loaded' => $waits,
+            'reach' => true,
+            'started' => [...$counts, 'sent' => ['schedule', '10', '1', true]],
+            'cancelled' => [...$waits, 'sent' => ['cancel', null, null, null]],
+            'testStarted' => [...$counts, 'sent' => ['schedule', '10', null, null]],
+            'testCancelled' => [...$waits, 'sent' => ['cancel', null, null, null]],
+            'running' => ['screen' => 'running', ...$quiet],
+            'extra' => ['screen' => 'extra', ...$quiet],
+            'ended' => ['screen' => 'ended', ...$quiet],
+            'reset' => 'waiting',
+            'refused' => true,
+            'accepted' => null,
+            'doubleTaps' => $doubleTaps,
+            'phones' => '12 of 14 phones reporting back have the start',
+            'errorsAfterRemoval' => 0,
+        ], $results['stage']);
+
+        // The secret puzzle around GO: counting down from ten at the tap, one line in the place that keeps its height until
+        // ten seconds after GO, and a test start says that it is one for as long as its clock runs
+        [$atGo, $stays] = ['The secret puzzle is revealed at GO.', 'The secret puzzle stays secret.'];
+        $waitsForGo = ['00:00:00', 'Not started', '', '', ''];
+        self::assertSame([
+            'waiting' => $waitsForGo,
+            'real' => [
+                ['00:00:10', 'Counting down', '', '151px', $atGo],
+                ['00:00:10', 'Counting down', '', '151px', $atGo],
+                ['00:00:00', 'Running', '', '151px', 'The secret puzzle is revealed.'],
+                ['00:00:09', 'Running', '', '151px', 'The secret puzzle is revealed.'],
+                ['00:00:10', 'Running', '', null, ''],
+            ],
+            'back' => $waitsForGo,
+            'test' => [
+                ['00:00:10', 'Counting down', 'Test start', '151px', $stays],
+                ['00:00:09', 'Running', 'Test start', '151px', $stays],
+                ['00:00:10', 'Running', 'Test start', null, ''],
+            ],
+            'planned' => [
+                ['00:15:00', 'Start scheduled', '', '151px', 'The 2 secret puzzles are revealed 5 min after GO.'],
+                ['00:00:05', 'Running', '', '151px', 'The 2 secret puzzles are revealed 5 min after GO.'],
+            ],
+            'plannedLine' => 'Starts at TIME (Central European Time)',
+            'unknown' => ['00:15:00', 'Start scheduled', '', '151px', ''],
+            'reads' => true,
+        ], $results['stageSecret']);
 
         // Opened during the countdown: its own cancel gives the tick back with the hash of the round after the cancel,
         // and the ticked start sends that one (the page's own would be refused - the puzzle kept secret by accident). A
@@ -126,7 +196,7 @@ final class OnlineControlRoomScriptTest extends WebTestCase
         self::assertSame(['card' => true, 'stream' => true, 'before' => 0, 'afterFirstOpen' => 1], $results['firstOpen']);
 
         // "Reveal … at GO" starts ticked on a page drawn in `waiting` (B3 of the February plan): the solid button is the
-        // real start and names the puzzle in its question, "Test start" a quiet button of its own that sends no reveal
+        // real start and asks what the tick says, "Test start" a quiet button of its own that sends no reveal
         // and asks first; a manual untick makes both start buttons say "(test run)"; a cancel, a failed start and a
         // Reset after a run give the tick back ticked; only a refused list keeps it off
         // The help line under the tick follows it both ways (`helpSays`: the real start's words or the test run's; neither
@@ -140,9 +210,9 @@ final class OnlineControlRoomScriptTest extends WebTestCase
         self::assertSame([
             'loaded' => $ticked,
             'testButton' => ['label' => 'Test start (the puzzle stays secret)', 'solid' => false],
-            'mainStart' => [...$counting, 'sent' => $revealed, 'asked' => ['namesPuzzle' => true, 'isTestRun' => false]],
+            'mainStart' => [...$counting, 'sent' => $revealed, 'asked' => ['saysWhatTheTickSays' => true, 'isTestRun' => false]],
             'cancelled' => [...$ticked, 'sent' => ['route' => 'cancel', 'reveal' => null, 'hashSent' => false, 'countdown' => null]],
-            'testStart' => [...$counting, 'sent' => $secret, 'asked' => ['namesPuzzle' => false, 'isTestRun' => true]],
+            'testStart' => [...$counting, 'sent' => $secret, 'asked' => ['saysWhatTheTickSays' => false, 'isTestRun' => true]],
             'cancelledElsewhere' => $ticked,
             'testDeclined' => [...$ticked, 'posted' => 0],
             'unticked' => $unticked,
@@ -157,6 +227,7 @@ final class OnlineControlRoomScriptTest extends WebTestCase
             'resetAfterRun' => $ticked,
             'refused' => [...$unticked, 'disabled' => true, 'helpSays' => '', 'sent' => $revealed],
             'refusedThenCancelled' => [...$unticked, 'disabled' => true, 'helpSays' => ''],
+            'doubleTaps' => $doubleTaps,
         ], $results['reveal']);
         self::assertStringContainsString('Reset', (string) $waiting->filter('[data-action="online-control#testStart"]')->attr('data-confirm'));
 
@@ -185,7 +256,7 @@ final class OnlineControlRoomScriptTest extends WebTestCase
         // the reveal, "Test start" never does
         self::assertSame([
             'beforeConnect' => ['checked' => false],
-            'loaded' => ['checked' => true, 'suffix' => true],
+            'loaded' => ['checked' => true, 'suffix' => true, 'button' => ["Start in 10\u{a0}s + reveal 1 puzzle"]],
             'startInTen' => ['countdown' => '10', 'reveal' => '1', 'hash' => true],
             'testStart' => ['countdown' => '10', 'reveal' => null, 'hash' => false],
             'unticked' => ['checked' => false, 'suffix' => false, 'sent' => ['countdown' => '10', 'reveal' => null, 'hash' => false]],
@@ -207,6 +278,73 @@ final class OnlineControlRoomScriptTest extends WebTestCase
         self::assertCount(0, $afterReveal->filter('[data-online-control-test-start]'));
         self::assertCount(0, $afterReveal->filter('[data-online-control-test-run]'));
         self::assertCount(1, $afterReveal->filter('[data-action="online-control#startInTen"]'));
+    }
+
+    /**
+     * "Reveal now" of the secret puzzles above the start, with the server's own answers
+     */
+    public function testRevealNowDrawsTheAnswerAndLeavesTheTickAlone(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $atGo = $entityManager->find(CompetitionRoundPuzzle::class, OnlineRoundsFixture::ROUND_PUZZLE_ONLINE_SOLO);
+        $other = $entityManager->find(Puzzle::class, PuzzleFixture::PUZZLE_1000_02);
+        self::assertNotNull($atGo);
+        self::assertNotNull($other);
+        $atGo->changeReveal(PuzzleHideMode::Entirely, RoundPuzzleReveal::Stopwatch, null);
+        $atGo->placeAt(2, null);
+        $byHand = new CompetitionRoundPuzzle(Uuid::uuid7(), $atGo->round, $other, hideUntilRoundStarts: true, hideMode: PuzzleHideMode::Entirely, revealMode: RoundPuzzleReveal::Manual);
+        $byHand->placeAt(1, null);
+        $entityManager->persist($byHand);
+        $entityManager->flush();
+        [$byHandId, $byHandName, $atGoName] = [$byHand->id->toString(), $other->name, $atGo->puzzle->name];
+        $entityManager->clear();
+
+        $page = $browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        $html = (string) $browser->getResponse()->getContent();
+        $tokens = [];
+
+        foreach ([$byHandId, OnlineRoundsFixture::ROUND_PUZZLE_ONLINE_SOLO] as $id) {
+            $tokens[$id] = (string) $page->filter('[data-secret-puzzle="' . $id . '"] button')->attr('data-reveal-token');
+        }
+
+        $before = self::json($browser, 'GET', '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/secret-puzzles');
+        $first = self::json($browser, 'POST', '/en/reveal-round-puzzle/' . $byHandId, $tokens[$byHandId]);
+        $both = self::json($browser, 'POST', '/en/reveal-round-puzzle/' . OnlineRoundsFixture::ROUND_PUZZLE_ONLINE_SOLO, $tokens[OnlineRoundsFixture::ROUND_PUZZLE_ONLINE_SOLO]);
+
+        $results = self::harness(['secrets' => ['page' => $html, 'before' => $before, 'first' => $first, 'both' => $both]]);
+        self::assertSame([], $results['errors']);
+        $label = 'Reveal secret puzzle 2 at GO';
+        $loaded = ['rows' => ['Secret puzzle 1', 'Secret puzzle 2'], 'buttons' => 2, 'tick' => ['label' => $label, 'checked' => true], 'testStart' => true];
+        $revealed = ['rows' => [$byHandName, 'Secret puzzle 2'], 'buttons' => 1, 'tick' => ['label' => $label, 'checked' => false], 'testStart' => true];
+        self::assertSame([
+            'loaded' => $loaded,
+            'declined' => [...$loaded, 'sent' => 0],
+            'refused' => [...$loaded, 'notice' => true],
+            'revealed' => [...$revealed, 'sentRight' => true, 'asked' => 1, 'notice' => false, 'focus' => true, 'hash' => true],
+            'olderRead' => $revealed,
+            'sameRows' => true,
+            'duringQuestion' => $revealed,
+            'afterQuestion' => ['rows' => [$byHandName, $atGoName], 'buttons' => 0, 'tick' => null, 'testStart' => false],
+            'signals' => 2,
+            'waitsAgain' => $loaded,
+        ], $results['secrets']);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function json(KernelBrowser $browser, string $method, string $url, string $token = ''): array
+    {
+        $browser->request($method, $url, $token === '' ? [] : ['_token' => $token], [], ['HTTP_ORIGIN' => 'http://localhost', 'HTTP_ACCEPT' => 'application/json']);
+        self::assertResponseIsSuccessful();
+        $answer = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($answer);
+
+        /** @var array<string, mixed> $answer */
+        return $answer;
     }
 
     /**

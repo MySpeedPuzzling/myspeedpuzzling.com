@@ -308,13 +308,28 @@ readonly class LeagueReader
         // publicly) - their own nights not recorded yet are "waiting for <night>" and their teams wait
         $counted = [];
         $waiting = [];
+        // Points by the place in the whole round (moving-divisions.md Part 7): a place is known once everybody's night is
+        // in, so a week counts for a division when it counts for all of them - as in the table of everybody
+        $wholeWeek = [];
+
+        foreach ($resolved->scoresWholeRound() ? $weekState : [] as $key => $state) {
+            [$weekId] = explode('|', $key);
+            $sum = $wholeWeek[$weekId] ?? ['regular' => 0, 'ready' => 0, 'publicPending' => 0, 'waiting' => []];
+            $wholeWeek[$weekId] = [
+                'regular' => $sum['regular'] + $state['regular'],
+                'ready' => $sum['ready'] + $state['ready'],
+                'publicPending' => $sum['publicPending'] + $state['publicPending'],
+                'waiting' => [...$sum['waiting'], ...$state['waiting']],
+            ];
+        }
 
         foreach ($weekState as $key => $state) {
-            $counted[$key] = $organiser ? $state['ready'] > 0 && $state['publicPending'] === 0 : $state['ready'] === $state['regular'];
+            [$weekId] = explode('|', $key);
+            $of = $wholeWeek[$weekId] ?? $state;
+            $counted[$key] = $organiser ? $of['ready'] > 0 && $of['publicPending'] === 0 : $of['ready'] === $of['regular'];
 
-            if ($organiser && $counted[$key] && $state['waiting'] !== []) {
+            if ($organiser && $counted[$key] && $of['waiting'] !== []) {
                 $waiting[$key] = true;
-                [$weekId] = explode('|', $key);
 
                 foreach ($state['waiting'] as $roundId) {
                     $warnings[] = new LeagueWarning(LeagueWarningKind::WaitingForNight, weekId: $weekId, roundId: $roundId);

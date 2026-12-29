@@ -73,7 +73,9 @@ for a minute means the e-mail was not refused, so nobody waits longer than that.
 - `/confirm-email` (`ConfirmEmailController`): the code, a new one, or the reason. `?return=` goes back to where the player was.
 - `/confirm-email/address` (`CorrectEmailAddressController`): only for a new account in `WrongAddress` / `TryingAgain`. No
   password: there is nobody behind a mistyped address to protect, and a social account has none (`CorrectUndeliverableEmail`,
-  which checks all of it again). Everybody else changes the address in Settings, with the password.
+  which checks all of it again). Everybody else changes the address in Settings, with the password -
+  if there is one: an account that signs in with Google, Apple… only is not asked (Jan, 2026-12-29: such an account is most
+  likely a real person; being signed in is the proof, as it already is for adding a password).
 - `/confirm-email/status` (JSON): `email_confirmation_controller.js` asks it while a page waits, often in the first half minute,
   never over something typed. That is how the welcome page notices the bounce a second after signing up.
 - The welcome page has the same code field above its question; leaving it empty costs nothing.
@@ -95,20 +97,14 @@ The link works on after the tenth.
 **delivery of a confirmation e-mail** sent after the bounce. No other delivery lifts it, and nobody but the team lifts a block
 by hand.
 
-**SES has a list of its own (not checked yet, 2026-12-29).** The account's suppression list is on for bounces
-(mass-mailing/README.md). By Amazon's documentation SES then answers for the server without asking it, unless the
-configuration set says otherwise. If that is so for `transactional`, "This address is right, try again" is refused every time,
-and somebody whose address does work is stuck on that page. So it is looked up **before this is merged**: "Release" below.
+**SES has a list of its own.** The project's suppression list is on for bounces, and SES answers for the server without asking it. The
+configuration set `transactional` does not use it since 2026-12-29 (Jan's OK; its suppressed reasons are empty), or "This address
+is right, try again" could never succeed and a sign-in code never reach a repaired mailbox. The price is a few more bounces a
+month. `notifications` and `newsletter` still use the list. To undo it, give the set the reason `BOUNCE` again:
+`aws sesv2 put-configuration-set-suppression-options --configuration-set-name transactional --suppressed-reasons BOUNCE`.
 
 ## Release
 
-- [ ] **Before the merge**, SES in eu-north-1, read-only: `aws sesv2 get-account --query SuppressionAttributes`,
-      `aws sesv2 get-configuration-set --configuration-set-name transactional`, and `get-suppressed-destination` for an address
-      that bounced. Does `transactional` use the list? Then one of two, with Jan's OK (a change on production):
-      - the set `transactional` without suppressed reasons: one setting, no code. Every sign-in link to a dead address then
-        reaches the real server again and counts as a bounce (a few a month);
-      - or the one address is taken off the list when the player presses "try again": narrower, but needs code and one more
-        permission for the app's key (`ses:DeleteSuppressedDestination`).
 - [ ] After two weeks: how many new accounts were held up, how many corrected the address, how many confirmed at all
       (31 % did not before).
 

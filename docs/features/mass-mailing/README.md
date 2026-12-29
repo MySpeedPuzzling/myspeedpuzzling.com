@@ -316,5 +316,6 @@ Steps 1-2 on AWS are scripted: [`aws-setup.sh`](aws-setup.sh) `identities` (prin
 
 - Metrics per stream (sent / delivered / bounced / complained per day) and an alert on the complaint rate.
 - Un-suppress an address: admin action + SES suppression list removal ("my mailbox works again").
+  Only `notifications` and `newsletter` use the SES list; `transactional` does not since 2026-12-29 (email-confirmation.md).
 - SES tenants per stream (reputation isolation, `X-SES-TENANT`) - only after the configuration sets work.
 - List AWS (SES) as a sub-processor in the privacy policy before step 5.

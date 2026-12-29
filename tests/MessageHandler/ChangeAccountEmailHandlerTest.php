@@ -71,6 +71,29 @@ final class ChangeAccountEmailHandlerTest extends KernelTestCase
         self::assertNotNull($userAccount->emailVerifiedAt);
     }
 
+    public function testAMissingPasswordIsNoWayAroundTheOneTheAccountHas(): void
+    {
+        $this->createUserAccountWithPassword('msp|chmail6', 'chmail.six@example.com', 'passphrase-6');
+
+        $this->expectHandlerException(
+            new ChangeAccountEmail('msp|chmail6', 'chmail.six.new@example.com', null),
+            CurrentPasswordDoesNotMatch::class,
+        );
+    }
+
+    public function testAnAccountWithoutAPasswordIsNotAskedForOne(): void
+    {
+        $this->createUserAccount('msp|chmail7', 'chmail.seven@example.com')->markEmailVerified(TestClock::now());
+        $this->entityManager->flush();
+
+        $this->messageBus->dispatch(new ChangeAccountEmail('msp|chmail7', 'chmail.seven.new@example.com', null));
+
+        $userAccount = $this->userAccountRepository->findByUserId('msp|chmail7');
+        self::assertNotNull($userAccount);
+        self::assertSame('chmail.seven.new@example.com', $userAccount->email);
+        self::assertNull($userAccount->emailVerifiedAt);
+    }
+
     public function testAddressAlreadyOnAnotherAccountIsRejected(): void
     {
         $this->createUserAccountWithPassword('msp|chmail3', 'chmail.three@example.com', 'passphrase-3');

@@ -57,13 +57,14 @@ final class ChangeAccountEmailController extends AbstractController
     public function __invoke(Request $request, #[CurrentUser] UserAccount $user): Response
     {
         $data = new ChangeEmailFormData();
-        $form = $this->createForm(ChangeEmailFormType::class, $data);
+        $hasPassword = $user->password !== null;
+        $form = $this->createForm(ChangeEmailFormType::class, $data, ['has_password' => $hasPassword]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $wrongPasswords = $this->currentPasswordWrongLimiter->create($user->getUserIdentifier());
 
-            if ($wrongPasswords->consume(0)->getRemainingTokens() <= 0) {
+            if ($hasPassword && $wrongPasswords->consume(0)->getRemainingTokens() <= 0) {
                 $form->get('currentPassword')->addError(
                     new FormError($this->translator->trans('edit_profile.current_password_too_many')),
                 );
@@ -76,13 +77,13 @@ final class ChangeAccountEmailController extends AbstractController
                     new ChangeAccountEmail(
                         userId: $user->getUserIdentifier(),
                         newEmail: $data->newEmail,
-                        currentPassword: $data->currentPassword,
+                        currentPassword: $hasPassword ? $data->currentPassword : null,
                     ),
                 );
             } catch (HandlerFailedException $exception) {
                 $reason = $exception->getPrevious();
 
-                if ($reason instanceof CurrentPasswordDoesNotMatch) {
+                if ($hasPassword && $reason instanceof CurrentPasswordDoesNotMatch) {
                     $wrongPasswords->consume();
 
                     $form->get('currentPassword')->addError(

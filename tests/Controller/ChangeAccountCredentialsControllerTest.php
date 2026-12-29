@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\EmailSuppression;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
@@ -98,6 +99,43 @@ final class ChangeAccountCredentialsControllerTest extends WebTestCase
 
         self::assertNotNull($reloaded);
         self::assertTrue($hasher->isPasswordValid($reloaded, self::CURRENT_PASSWORD));
+    }
+
+    /**
+     * Somebody who signs in with Google or Apple only: their address stopped working, and there is no password to ask for
+     */
+    public function testAnAccountWithoutAPasswordChangesItsBouncingAddress(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $userAccount = $this->seedSignedInAccount($browser);
+        $previousEmail = $userAccount->email;
+        $entityManager = $browser->getContainer()->get(EntityManagerInterface::class);
+        $entityManager->getConnection()->executeStatement('UPDATE user_account SET password = NULL WHERE user_id = :user', ['user' => $userAccount->userId]);
+        $entityManager->persist(new EmailSuppression(Uuid::uuid7(), $previousEmail, TestClock::now(), 'General', 'smtp; 550 5.1.1 user unknown', 'unread_digest'));
+        $entityManager->flush();
+        $entityManager->clear();
+
+        $crawler = $browser->request('GET', '/en/edit-profile/change-email');
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-email-undeliverable]'));
+        self::assertCount(0, $crawler->filter('main input[type="password"]'));
+
+        // The address itself is checked as for everybody
+        $form = $crawler->selectButton('Change email address')->form();
+        $browser->submit($form, [$form->getName() . '[newEmail]' => 'no address']);
+        self::assertResponseStatusCodeSame(422);
+
+        $browser->submit($form, [$form->getName() . '[newEmail]' => 'works.again@example.com']);
+        self::assertResponseRedirects('/en/settings/security');
+        self::assertEmailCount(1);
+
+        $entityManager->clear();
+        $reloaded = $browser->getContainer()->get(UserAccountRepository::class)->findByUserId($userAccount->userId);
+        self::assertNotNull($reloaded);
+        self::assertSame('works.again@example.com', $reloaded->email);
+        self::assertNull($reloaded->emailVerifiedAt);
+        self::assertCount(0, $browser->request('GET', '/en/faq')->filter('[data-email-undeliverable]'));
     }
 
     public function testTheCurrentPasswordCannotBeGuessedThroughEitherPage(): void

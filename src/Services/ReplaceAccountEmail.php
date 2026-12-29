@@ -13,7 +13,7 @@ use SpeedPuzzling\Web\Value\AuthAuditEventType;
 
 /**
  * Another address for an account, unconfirmed until its e-mail is answered. Who may do it is up to the handler that
- * calls: ChangeAccountEmailHandler asks for the password, CorrectUndeliverableEmailHandler for a first e-mail that came back.
+ * calls: ChangeAccountEmailHandler asks for the password when there is one, CorrectUndeliverableEmailHandler for a first e-mail that came back.
  */
 readonly final class ReplaceAccountEmail
 {

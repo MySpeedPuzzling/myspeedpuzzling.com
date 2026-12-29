@@ -47,11 +47,11 @@ final readonly class ChangeAccountEmailHandler
             throw new UserAccountNotFound();
         }
 
-        if ($userAccount->password === null) {
-            throw new CurrentPasswordDoesNotMatch();
-        }
-
-        if (!$this->passwordHasher->isPasswordValid($userAccount, $message->currentPassword)) {
+        // Without a password being signed in is the proof, as for adding one (SetAccountPassword)
+        if (
+            $userAccount->password !== null
+            && ($message->currentPassword === null || !$this->passwordHasher->isPasswordValid($userAccount, $message->currentPassword))
+        ) {
             throw new CurrentPasswordDoesNotMatch();
         }
 

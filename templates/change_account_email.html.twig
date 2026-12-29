@@ -17,7 +17,8 @@
                 {% embed 'form/_section.html.twig' %}
                     {% block fields %}
                         {{ form_row(form.newEmail) }}
-                        {{ form_row(form.currentPassword) }}
+                        {# Not for an account that signs in with Google, Apple… only #}
+                        {% if form.currentPassword is defined %}{{ form_row(form.currentPassword) }}{% endif %}
                     {% endblock %}
                 {% endembed %}
                 {{ include('form/_end.html.twig', {main: 'edit_profile.change_email_button'|trans, cancel: is_web() ? {href: path('settings_security')} : null, form: form}, with_context: false) }}

@@ -100,7 +100,8 @@ the organiser may edit; never one with results or one where a team picks more th
 on the whole site, or by another night of the event, its series or its league on its own pages only
 (`GetPuzzlesKeptByRelatedRounds`): adding it to another night would need a reveal of its own, and that one could come
 first. The page says which night keeps it and until when, the puzzle by its letter; who may not edit that night's event reads
-only that one of the puzzles is still secret elsewhere (`SecretPuzzleKeptMessage`).
+only that one of the puzzles is still secret, nothing of another night - it may be somebody's draft
+(`SecretPuzzleKeptMessage`).
 
 ## On the night
 

@@ -9571,7 +9571,7 @@ puzzle_names:
     "until": "„%puzzle%“ je na večeru „%night%“ tajné až do odhalení (%time%). Nejdřív ho tam odhal, nebo počkej do té doby. Nic se nezměnilo."
     "reveal": "„%puzzle%“ je na večeru „%night%“ ještě tajné, dokud ho tam někdo neodhalí. Nejdřív ho tam odhal a pak to zkus znovu. Nic se nezměnilo."
     "results": "„%puzzle%“ je na večeru „%night%“ ještě tajné, dokud se nezveřejní výsledky toho večera. Nejdřív je zveřejni a pak to zkus znovu. Nic se nezměnilo."
-    "not_yours": "Jedno z puzzlí je ještě tajné na večeru, který nespravuješ. Požádej jeho pořadatele, ať ho nejdřív odhalí, nebo to zkus znovu po odhalení. Nic se nezměnilo."
+    "not_yours": "Jedno z puzzlí je ještě tajné. Zkus to znovu po jeho odhalení. Nic se nezměnilo."
 api_usage:
     title: "Využití API"
     description: "Všechny požadavky, které tvoje osobní přístupové tokeny a připojené aplikace posílají do API MySpeedPuzzling, a všechny požadavky aplikací, které máš zaregistrované. Aktualizuje se každých 5 minut, dny jsou v UTC."

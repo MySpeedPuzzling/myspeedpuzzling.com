@@ -10005,7 +10005,7 @@ secret_puzzle:
         until: "“%puzzle%” is still secret on “%night%” until %time%. Reveal it there first, or wait until then. Nothing was changed."
         reveal: "“%puzzle%” is still secret on “%night%” until it is revealed there. Reveal it there first, then try again. Nothing was changed."
         results: "“%puzzle%” is still secret on “%night%” until that night's results are published. Publish them first, then try again. Nothing was changed."
-        not_yours: "One of the puzzles is still secret on a night you do not manage. Ask its organisers to reveal it first, or try again after the reveal. Nothing was changed."
+        not_yours: "One of the puzzles is still secret. Try again after its reveal. Nothing was changed."
 api_usage:
     title: "API usage"
     description: "Every request your personal access tokens and connected apps make to the MySpeedPuzzling API, and every request of the apps you registered. Updated every 5 minutes, days in UTC."

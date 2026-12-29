@@ -9479,7 +9479,7 @@ puzzle_names:
     "until": "„%puzzle%“ ist beim Abend „%night%“ noch geheim, Enthüllung: %time%. Enthülle es zuerst dort oder warte bis dahin. Es wurde nichts geändert."
     "reveal": "„%puzzle%“ ist beim Abend „%night%“ noch geheim, bis es dort enthüllt wird. Enthülle es zuerst dort und versuche es dann noch einmal. Es wurde nichts geändert."
     "results": "„%puzzle%“ ist beim Abend „%night%“ noch geheim, bis die Ergebnisse dieses Abends veröffentlicht sind. Veröffentliche sie zuerst und versuche es dann noch einmal. Es wurde nichts geändert."
-    "not_yours": "Eines der Puzzles ist noch geheim, und zwar bei einem Abend, den du nicht verwaltest. Bitte die Veranstalter dort, es zuerst zu enthüllen, oder versuche es nach der Enthüllung noch einmal. Es wurde nichts geändert."
+    "not_yours": "Eines der Puzzles ist noch geheim. Versuche es nach der Enthüllung noch einmal. Es wurde nichts geändert."
 api_usage:
     title: "API-Nutzung"
     description: "Alle Anfragen, die deine persönlichen Zugriffstoken und verbundenen Apps an die MySpeedPuzzling-API senden, und alle Anfragen der Apps, die du registriert hast. Wird alle 5 Minuten aktualisiert, Tage in UTC."

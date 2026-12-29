@@ -166,10 +166,8 @@ SQL,
 
         foreach ([PlayerFixture::PLAYER_WITH_FAVORITES, null] as $viewerId) {
             $other = $message->forViewer($kept, $viewerId);
-            self::assertStringContainsString('One of the puzzles is still secret', $other);
-            self::assertStringNotContainsString($kept->puzzleName, $other);
-            self::assertStringNotContainsString($kept->roundName, $other);
-            self::assertStringNotContainsString($kept->competitionName, $other);
+            // Not a word about another night: it may be in a draft of somebody else
+            self::assertSame('One of the puzzles is still secret. Try again after its reveal. Nothing was changed.', $other);
         }
     }
 

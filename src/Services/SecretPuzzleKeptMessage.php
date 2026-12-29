@@ -11,7 +11,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Why a puzzle cannot go on this night yet, in the page's language: which puzzle, which night keeps it secret, until when,
  * and what to do. Only for somebody who may edit that night's event - anybody else reads that one of the puzzles is still
- * secret on a night they do not manage, nothing more.
+ * secret and nothing of another night: it may belong to somebody's draft.
  */
 readonly final class SecretPuzzleKeptMessage
 {

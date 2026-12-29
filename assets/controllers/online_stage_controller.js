@@ -821,6 +821,9 @@ export default class extends Controller {
 
     /** @returns {Promise<boolean>} whether the microphone (and the camera) started */
     async goLive(camera) {
+        // This tap is the one the browser waits for before it plays the other hosts: no "Tap to hear" beside a live host
+        this.sound?.startAudio();
+
         // Tapped before the page's first answer: that one is waited for, never a second tap
         if (this.state === null) {
             await this.read();
@@ -953,6 +956,7 @@ export default class extends Controller {
     }
 
     toggleMute() {
+        this.sound?.startAudio();
         this.setMuted(!(this.selfMuted === true));
     }
 

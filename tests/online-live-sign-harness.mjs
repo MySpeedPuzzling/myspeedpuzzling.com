@@ -550,6 +550,20 @@ const pageScenarios = {
         });
     },
 
+    async 'the tap on "Go live" also lets the browser play the other hosts - at once, before anything is waited for'() {
+        await withPage({}, async (page) => {
+            let started = 0;
+            page.controller.sound.startAudio = async () => { started += 1; };
+            page.part('start').click();
+            assert.equal(started, 1, 'inside the tap');
+            await settle();
+            await page.connect();
+            await page.tap('mute');
+            await page.tap('unmute');
+            assert.equal(started, 3);
+        });
+    },
+
     async 'without the camera: the same tap, remembered in this browser, the other one a tap away'() {
         await withPage({}, async (page) => {
             await page.tap('startOther');

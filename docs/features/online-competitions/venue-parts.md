@@ -1413,6 +1413,8 @@ Stage's own. Hosts believed they were live and were not, or were muted and did n
   window loses the focus in between it closes. A repeat counts once, the page does not scroll. Typing, menus, dialogs and any
   control reached with the keyboard keep their Space. Exception: "Unmute" focused by the control room's tap - a tap of Space
   (< 0.3 s) opens for good, a longer hold only while it lasts.
+- **The tap on "Go live", "Mute" or "Unmute" also lets the browser play the other hosts** (`startAudio()` inside the tap): a host who is
+  live hears their co-host without looking for "Tap to hear", which stays for a page that only watches.
 - **A phone held sideways** (up to 420 px high): the Stage's sign with its button is a strip right above the call bar, else the page's
   head and the clock fill the screen before it.
 - **"Still live?"** after a minute of an open microphone without a word, with nobody else of the Stage talking: "Mute" /

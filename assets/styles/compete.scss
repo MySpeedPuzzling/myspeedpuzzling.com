@@ -1689,6 +1689,17 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     pointer-events: none;
 }
 
+// The camera stands beside the page there, as tall as the screen: its lower edge may lie below the first screen. At the top
+// instead, clear of the switch-camera button
+@media (min-width: 62rem), (orientation: landscape) and (max-height: 34rem) {
+    .compete-speak--camera {
+        top: 0.5rem;
+        right: 3.75rem;
+        bottom: auto;
+        align-items: flex-start;
+    }
+}
+
 .compete-cant-hear {
     display: none;
     align-items: center;

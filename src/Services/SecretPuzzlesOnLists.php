@@ -97,10 +97,7 @@ SQL;
      */
     public function sqlOfferForAnybody(string $itemAlias): string
     {
-        // Arrays read once instead of the NOT IN of the others: the events with sellers join the listings once per event, and
-        // there the planner counts the NOT IN's set into every round and scans all listings each time (2 -> 14 ms)
-        return " AND {$itemAlias}.puzzle_id <> ALL (ARRAY({$this->sqlStillHidden()}))"
-            . " AND {$itemAlias}.id <> ALL (ARRAY({$this->sqlBoxOffersWith($this->sqlStillHidden())}))";
+        return " AND {$this->sqlNoneHidden($itemAlias)}";
     }
 
     /**
@@ -122,9 +119,16 @@ SQL;
         return " AND {$listingIdColumn} NOT IN ({$this->sqlBoxOffersWith($this->sqlStillHidden(orPicture: true))})";
     }
 
+    /**
+     * Arrays read once, never NOT IN: that one's set the planner counts into every offer it looks up by its id, so it reads all
+     * offers instead, and next to a filter compares each of them with each puzzle found (measured with 20,000 made-up offers in
+     * that plan: 1-6 s, as arrays under 0.1 s).
+     */
     private function sqlNoneHidden(string $itemAlias): string
     {
-        return "({$this->sqlNotHidden("{$itemAlias}.puzzle_id")} AND {$itemAlias}.id NOT IN ({$this->sqlBoxOffersWith($this->sqlStillHidden())}))";
+        $hidden = $this->sqlStillHidden();
+
+        return "({$itemAlias}.puzzle_id <> ALL (ARRAY({$hidden})) AND {$itemAlias}.id <> ALL (ARRAY({$this->sqlBoxOffersWith($hidden)})))";
     }
 
     private function sqlNotHidden(string $puzzleIdColumn): string

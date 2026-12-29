@@ -40,7 +40,7 @@
 
     {% if items is empty %}
         {{ include('_nothing_here.html.twig', {
-            rows: 'results',
+            icon: 'thumb',
             title: 'nothing_here.karma.title'|trans,
             text: 'nothing_here.karma.text'|trans,
             button: {url: path('karma_explainer'), label: 'karma.history.what_counts'|trans},

@@ -17,7 +17,7 @@
 
         {% if requests is empty %}
             {{ include('_nothing_here.html.twig', {
-                rows: 'puzzles',
+                icon: 'offer',
                 title: ('nothing_here.offer_' ~ (tab == 'received' ? 'received' : 'asked'))|trans,
                 button: tab == 'received' ? null : {url: path('marketplace'), label: 'listing_request.list.go_to_marketplace'|trans, icon: 'offer'},
             }, with_context = false) }}

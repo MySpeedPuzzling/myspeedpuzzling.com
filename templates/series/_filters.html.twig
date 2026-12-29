@@ -57,7 +57,7 @@
                 both: {in_browser: 1, query: '%query%', clear: show_all},
             } %}
                 <div data-nothing-because="{{ why }}" hidden>
-                    {{ include('_nothing_found.html.twig', {rows: 'events', fits: 'dates', second: second}|merge(given), with_context = false) }}
+                    {{ include('_nothing_found.html.twig', {icon: 'event', fits: 'dates', second: second}|merge(given), with_context = false) }}
                 </div>
             {% endfor %}
         </div>

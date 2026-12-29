@@ -1,6 +1,6 @@
 # Our own icon set
 
-106 icons drawn for MySpeedPuzzling, picked by Jan on 2026-12-23 and 2026-12-25. **One icon has one meaning everywhere**, and the
+111 icons drawn for MySpeedPuzzling, picked by Jan on 2026-12-23 and 2026-12-25. **One icon has one meaning everywhere**, and the
 word stays next to it except for the few everybody knows. As built: the drawings are in `src/Value/OwnIcons.php`, the Twig function
 in `OwnIconTwigExtension`, the colours in `assets/styles/_own-icons.scss`. The player card, the marketplace cards and the
 puzzle rows use the set already; the other pages move to it one meaning at a time, and `OwnIconMeaningsTest` keeps a finished

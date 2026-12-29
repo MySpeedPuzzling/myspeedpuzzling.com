@@ -22,7 +22,7 @@
 
     {% if summary.puzzles == 0 %}
         {{ include('_nothing_here.html.twig', {
-            rows: 'puzzles',
+            icon: 'puzzle',
             title: 'unlisted_puzzles.empty'|trans,
             text: 'unlisted_puzzles.empty_text'|trans,
             button: {url: path('data_imports'), label: 'data_import.home.title'|trans, icon: 'import'},

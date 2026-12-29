@@ -21,7 +21,7 @@
 
     {% if sections is empty and times is null %}
         {{ include('_nothing_here.html.twig', {
-            rows: 'people',
+            icon: 'bell',
             title: 'nothing_here.notifications.title'|trans,
             text: 'nothing_here.notifications.text'|trans,
             button: {url: path('players'), label: 'favorite_puzzlers.favorites.find_puzzlers'|trans, icon: 'search'},

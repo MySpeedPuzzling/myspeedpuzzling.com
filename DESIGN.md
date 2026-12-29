@@ -359,8 +359,9 @@ with it, with a swipe, and with a tap when it offers nothing to do. Never by col
 **The Loading Rule.** Nothing for the first second, then still grey shapes in the real rows' places, so nothing jumps; after ten seconds, or
 when it failed, "Try again". Never a spinner in their place, never a made-up chart. → [loading.md](docs/design-system/loading.md)
 
-**The Nothing Here Rule.** An empty list shows a faint, dashed drawing of what it will be, one inviting sentence and one coral button that
-helps. After a filter or a search it is one row with "Clear all". Never the word "empty". → [nothing-here.md](docs/design-system/nothing-here.md)
+**The Nothing Here Rule.** An empty list shows a small two-colour icon, one inviting sentence and one coral button that helps, in the
+middle, no card. Never drawn rows or frames: grey shapes only mean "still loading". After a filter or a search the button is "Clear all".
+Never the word "empty". → [nothing-here.md](docs/design-system/nothing-here.md)
 
 **The One Thing Page Rule.** A private list, a dead link, an error: a big thin icon, what happened, one sentence what it means for you, one
 coral button that helps. No card, no way back. The words blame nobody. → [nothing-here.md](docs/design-system/nothing-here.md#a-page-that-says-one-thing)

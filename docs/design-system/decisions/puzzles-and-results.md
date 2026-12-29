@@ -413,8 +413,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   over time better still climbs, so there the minus stands above the zero line. "You" is one coral in all
   charts, the darker one of Insights. Repeats that take longer: "Your first attempts are hard to beat, even for you."
 - **The problem:** Compare had faster on the left with a minus, Insights on the right with a plus. "You" had three reds.
-- **Why this one:** Jan: "it makes sense because as well puzzle charts shows faster on the left (less time), minus for faster everywhere if
-  we are talking about terms of time because less time = faster = minus". The coral: reason not recorded; the darker one can be seen as a
+- **Why this one:** Jan's: the charts of a puzzle show faster on the left already, where the time is shorter. Less time is faster, so
+  wherever it is about time, faster has the minus. The coral: reason not recorded; the darker one can be seen as a
   thin line on white (3.9 to 1, the brand's coral has 2.8).
 - **Turned down:** leaving each page its own way, and three reds as they were.
 - **Use something else when:** the number is no time: rating, points and places keep plus = better.
@@ -553,7 +553,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 
 - **What:** tier, place and karma in one white card with thin lines between them and a small arrow in each. The tier and the place open
   their details over the page, karma its page. On one's own profile a thin bar right under the tier shows the way to the next one.
-- **The problem:** it was "not too obvious it is a link" (Jan), and a tap on the tier or the place left the profile for one number.
+- **The problem:** it was not obvious enough to Jan that it is a link, and a tap on the tier or the place left the profile for one number.
 - **Why this one:** Jan's pick out of three, after asking whether it fits on small phones, with large numbers and in every language. A
   card with an arrow is what looks tappable everywhere else on the site.
 - **The bar right under the tier:** it belongs to the tier, and there it costs no row of its own. Turned down with it: the bar in a row

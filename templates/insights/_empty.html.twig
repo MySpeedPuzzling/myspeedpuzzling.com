@@ -1,8 +1,7 @@
 {# Fewer than InsightsReport::MIN_RESULTS solo results: what Insights needs, kindly - and the way to get there #}
 {% set needed = constant('SpeedPuzzling\\Web\\Results\\Insights\\InsightsReport::MIN_RESULTS') %}
 {{ include('_nothing_here.html.twig', {
-    rows: 'results',
-    short: true,
+    icon: 'time',
     title: 'insights.empty.title'|trans({'%count%': needed}),
     text: 'insights.empty.text'|trans({'%count%': this.report.totalResultCount, '%needed%': needed}),
     button: {url: path('puzzle_add'), label: 'insights.empty.add'|trans, icon: 'time'},

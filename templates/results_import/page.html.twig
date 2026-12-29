@@ -90,7 +90,7 @@
         </div>
 
         {% if overview is null %}
-            <div data-results-import-never-checked>{{ include('_nothing_here.html.twig', {rows: 'events', short: true, title: 'results_import.check.none'|trans}, with_context = false) }}</div>
+            <div data-results-import-never-checked>{{ include('_nothing_here.html.twig', {icon: 'event', small: true, title: 'results_import.check.none'|trans}, with_context = false) }}</div>
         {% elseif overview.readError is not null %}
             <div class="mb-4" role="alert" data-results-import-read-error>
                 {% embed '_notice.html.twig' with {kind: 'problem', title: 'results_import.check.failed'|trans, text: 'results_import.check.failed_hint'|trans, said: overview.readError} only %}
@@ -113,7 +113,7 @@
             {% endif %}
 
             {% if overview.events is empty %}
-                {{ include('_nothing_here.html.twig', {rows: 'events', short: true, title: 'results_import.check.no_events'|trans}, with_context = false) }}
+                {{ include('_nothing_here.html.twig', {icon: 'event', small: true, title: 'results_import.check.no_events'|trans}, with_context = false) }}
             {% else %}
                 {{ include('results_import/_event_list.html.twig') }}
             {% endif %}

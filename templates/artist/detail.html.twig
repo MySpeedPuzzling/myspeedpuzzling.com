@@ -239,7 +239,7 @@
                 }) }}
             </div>
         {% else %}
-            {{ include('_nothing_found.html.twig', {rows: 'puzzles', filters: 1, clear: {url: path('artist_detail', {slug: artist.slug})}}, with_context = false) }}
+            {{ include('_nothing_found.html.twig', {icon: 'puzzle', filters: 1, clear: {url: path('artist_detail', {slug: artist.slug})}}, with_context = false) }}
         {% endif %}
 
         {{ include('_page_numbers.html.twig', {
@@ -251,7 +251,7 @@
             jumps: true,
         }, with_context = false) }}
     {% else %}
-        {{ include('_nothing_here.html.twig', {rows: 'puzzles', title: 'artists.detail.no_puzzles'|trans, test_id: 'artist-no-puzzles'}, with_context = false) }}
+        {{ include('_nothing_here.html.twig', {icon: 'puzzle', title: 'artists.detail.no_puzzles'|trans, test_id: 'artist-no-puzzles'}, with_context = false) }}
     {% endif %}
 
     <p class="small mt-4 mb-0">

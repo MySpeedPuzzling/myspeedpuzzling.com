@@ -124,7 +124,7 @@
         {% set clear_filters = {attributes: {'data-clears-filters': '', 'data-action': 'live#action', 'data-live-action-param': 'clearFilters'}} %}
         {% if this.search|trim != '' or this.onlyFavorites %}
             {{ include('_nothing_found.html.twig', {
-                rows: 'people',
+                icon: 'place',
                 fits: 'people',
                 filters: this.filterPills|filter(pill => pill.isOn)|length,
                 query: this.search,
@@ -136,13 +136,12 @@
             }, with_context = false) }}
         {% elseif this.activeCountry is not null %}
             {{ include('_nothing_here.html.twig', {
-                rows: 'people',
-                short: true,
+                icon: 'place',
                 title: 'leaderboards.empty_country'|trans({'%country%': this.activeCountry.name|country_label}),
                 button: clear_filters|merge({label: 'puzzle_search.filters.clear_all'|trans}),
             }, with_context = false) }}
         {% else %}
-            {{ include('_nothing_here.html.twig', {rows: 'people', title: 'puzzle_intelligence.elo.no_entries'|trans}, with_context = false) }}
+            {{ include('_nothing_here.html.twig', {icon: 'place', title: 'puzzle_intelligence.elo.no_entries'|trans}, with_context = false) }}
         {% endif %}
     {% endif %}
     </div>

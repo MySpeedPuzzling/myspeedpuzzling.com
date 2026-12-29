@@ -519,7 +519,7 @@
         {% elseif filters_on > 0 %}
             <div class="{{ list_space }}">
                 {{ include('_nothing_found.html.twig', {
-                    rows: 'results',
+                    icon: 'time',
                     fits: 'people',
                     filters: filters_on,
                     clear: {attributes: {'data-action': 'live#action', 'data-live-action-param': 'resetFilters'}},

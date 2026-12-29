@@ -7,7 +7,8 @@
  * - **'hear'** (a round with the camera by itself, the simple timer after its tap): `GET …/stage?hear=1` (the server counts
  *   the person as watching - StageAudience - and tells somebody who still solves two things of the stage: `live` and its
  *   `voices`) within 2 s (at once after a tap), on `online.stage` after a random 0-2 s, never closer than 3 s, every 20 s without a live stream
- *   (paced_reader.js), POLL_MS after each answer anyway (the audience forgets a listener after 45 s), again in resumed().
+ *   (paced_reader.js), POLL_MS after each answer anyway (the audience forgets a listener after 45 s) or sooner at the
+ *   answer's `changesAtMs` - a host whose page died goes with nobody left to signal it -, again in resumed().
  *   Never `…/venue`: the Lounge is not read. A read that fails keeps what was playing.
  * - **'ask'** (the simple timer before "Hear the hosts"): the same reads without the mark, nothing plays - the row only
  *   learns whether there is somebody to hear.
@@ -21,7 +22,7 @@
  */
 import { register } from './panels.js';
 import { PacedReader } from './paced_reader.js';
-import { POLL_MS, readStage, STAGE_MESSAGE, URL_ATTRIBUTE } from './stage_panel.js';
+import { changeReadDelayMs, POLL_MS, readStage, STAGE_MESSAGE, URL_ATTRIBUTE } from './stage_panel.js';
 
 export const SCREENS = Object.freeze(['countdown', 'running']);
 // The read that counts this page as listening (ApiStageController)
@@ -62,6 +63,14 @@ export function createLoungeTalkPanel({ fetch: request, readerOptions = {} } = {
         }
     };
 
+    const serverNow = () => {
+        try {
+            return context?.clock?.serverNow?.() ?? null;
+        } catch (e) {
+            return null;
+        }
+    };
+
     const play = () => {
         const video = page();
         const on = live && soundHere() && wish() === 'hear';
@@ -87,7 +96,7 @@ export function createLoungeTalkPanel({ fetch: request, readerOptions = {} } = {
             onAnswer: (answer) => {
                 // Counted as listening while it listens: read again before the audience forgets this page
                 timers.clear(poll);
-                poll = timers.set(() => reader?.signal(), POLL_MS);
+                poll = timers.set(() => reader?.signal(), Math.min(POLL_MS, changeReadDelayMs(answer, serverNow()) ?? POLL_MS));
 
                 // A read that failed: what played goes on
                 if (answer !== null) {
@@ -108,9 +117,12 @@ export function createLoungeTalkPanel({ fetch: request, readerOptions = {} } = {
         stopReading();
 
         if (wish() === 'none') {
+            const wasLive = live;
             live = false;
             voices = null;
             page()?.stage?.({ live: false, voices: [] });
+            // Silenced here is not "nobody is live": with the sound on again the row waits for the answer
+            page()?.stageAir?.(wasLive);
 
             return;
         }

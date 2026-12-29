@@ -1485,6 +1485,11 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     line-height: 1;
 }
 
+// "Get ready" is over at GO - its place stays
+.compete[data-go='1'] .compete-screen--countdown .compete-clock-caption {
+    visibility: hidden;
+}
+
 .compete[data-go='1'] .compete-countdown {
     // One word in one line: of the room beside a camera, and as wide as the language needs
     --compete-go-size: calc(34vw * var(--compete-go-words, 1));
@@ -2175,6 +2180,11 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     .compete-hosts__switch {
         padding-inline: 0.375rem;
     }
+}
+
+// Nobody live, nobody to ask about: the words take the place of "?" (`Can't hear?`)
+.compete[data-hosts='not_live'] :is(.compete-hosts__help, .compete-hosts__cant-hear) {
+    display: none;
 }
 
 // A red dot while somebody talks, a speaker while nobody does
@@ -5243,7 +5253,8 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     }
 }
 
-// The hosts' row only while a voice is heard, so there is always a way to silence it
-.compete[data-still-to-solve='1']:not([data-hosts='talking']) .compete-main > .compete-hosts--after {
+// The hosts' row only while a voice is heard, so there is always a way to silence it - and to take that back while a host is
+// live
+.compete[data-still-to-solve='1']:not([data-hosts='talking']):not([data-hosts='silenced'][data-hosts-live='1']) .compete-main > .compete-hosts--after {
     display: none;
 }

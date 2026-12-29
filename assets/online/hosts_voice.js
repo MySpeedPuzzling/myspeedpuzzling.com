@@ -11,7 +11,10 @@
  *   the time's-up alarm and the messages stay. Another round begins with the sound on. Never the Lounge's own switch
  *   (round_settings.js `hearTalk`).
  * - **Who talks** is the level of the voices, not the open microphone (voice_activity.js); the words stay for
- *   QUIET_AFTER_MS after the last word, so they do not come and go with every breath.
+ *   QUIET_AFTER_MS after the last word, so they do not come and go with every breath - never for a host who is not on the
+ *   Stage any more.
+ * - **"Nobody is talking"** is a live host who is silent. Nobody live any more: "No host is live right now" - after "lost
+ *   the connection", when that is how they went.
  */
 
 export const SILENCED_KEY = 'msp:compete:hosts-silenced';
@@ -106,14 +109,15 @@ export class HostsVoice {
      * @param {boolean} facts.live         the server says the hosts are live
      * @param {string[]} facts.talking     whose voice is loud now
      * @param {boolean} facts.calling      a host calls from the control room, whatever the Stage does
+     * @param {string[]|null} facts.listed  the names of a live Stage by the server's last answer, null = not known
      * @param {string|null} facts.lost     the host who fell out of the video while live ('' = no name known), null = nobody
      * @param {boolean} facts.present      a host of the Stage is in the video now
      * @param {boolean} facts.offline      no connection: neither voices nor news
      * @param {boolean} facts.blocked      the browser waits for a tap before it plays anything
      * @param {boolean} facts.tapAsked     the page asks for that tap already ("Tap here once")
-     * @returns {{state: 'none'|'offline'|'silenced'|'hear'|'tap'|'lost'|'talking'|'quiet', name: string}}
+     * @returns {{state: 'none'|'offline'|'silenced'|'hear'|'tap'|'lost'|'talking'|'quiet'|'not_live', name: string}}
      */
-    view({ screen, may, byTap, live, talking, calling, lost, present, offline, blocked, tapAsked }) {
+    view({ screen, may, byTap, live, talking, calling, listed = null, lost, present, offline, blocked, tapAsked }) {
         const none = { state: 'none', name: '' };
 
         if (!may || !SCREENS.includes(screen)) {
@@ -126,6 +130,11 @@ export class HostsVoice {
             this.lost = { name: lost, atMs: this.now() };
         } else if (present || talking.length > 0 || (this.lost !== null && this.now() - this.lost.atMs >= LOST_KEPT_MS)) {
             this.lost = null;
+        }
+
+        // Off the Stage: said at once, the ten seconds are for the pauses of somebody who is there
+        if (this.last !== null && ((!live && !calling) || (listed !== null && !listed.includes(this.last.name)))) {
+            this.last = null;
         }
 
         if (talking.length > 0) {
@@ -172,7 +181,24 @@ export class HostsVoice {
             return { state: 'talking', name: this.last.name };
         }
 
-        return { state: 'quiet', name: '' };
+        return { state: live || calling ? 'quiet' : 'not_live', name: '' };
+    }
+
+    /**
+     * Whether this device hears the hosts, for the heartbeat (the hosts' "6 may not hear you"): `on`, `silenced` ("Sound
+     * off") or `waiting` for a tap (the browser's, "Hear the hosts") - null: not this device's matter (it has no sound,
+     * another screen)
+     */
+    sound({ screen, may, byTap, blocked }) {
+        if (!may || !SCREENS.includes(screen)) {
+            return null;
+        }
+
+        if (this.silenced) {
+            return 'silenced';
+        }
+
+        return blocked || this.wish(byTap) === 'ask' ? 'waiting' : 'on';
     }
 
     read(key) {

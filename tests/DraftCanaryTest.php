@@ -53,6 +53,7 @@ use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
 use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
 use SpeedPuzzling\Web\Tests\OnlineStage\OnlineStageScene;
 use SpeedPuzzling\Web\Query\GetPublicOnlineGiveaways;
+use SpeedPuzzling\Web\Services\Stage\StagePresence;
 
 /**
  * A draft appears on no public surface (docs/features/organizations/README.md "Drafts") - and the read side has no
@@ -2284,7 +2285,8 @@ final class DraftCanaryTest extends WebTestCase
     /**
      * The online venue's stage (venue-parts.md §3) of a draft event reaches no participant's page - only its hosts see
      * it, on the Studio's Stage tab (OnlineStageEndpointsTest). Whoever has a personal link of the test run hears its hosts
-     * (decided 2026-12-29): the answer holds that they are on air and their ids in the hall, and nothing else
+     * (decided 2026-12-29): the answer holds that they are on air, their ids in the hall and when the last of them counts
+     * as gone (a page that died signals nothing) - and nothing else, no other moment of the stage either
      */
     public function testADraftEventsStageReachesNoParticipant(): void
     {
@@ -2292,9 +2294,17 @@ final class DraftCanaryTest extends WebTestCase
         $browser->disableReboot();
         OnlineStageScene::seed(self::getContainer(), PlayerFixture::PLAYER_ADMIN);
 
+        // Somebody else of the team reloads their page: a moment of the stage that comes sooner than the host's end
+        $presence = self::getContainer()->get(StagePresence::class);
+        $nowMs = TestClock::timestamp() * 1000;
+        $presence->beat(OnlineStageScene::COMPETITION, '2026-10-14', PlayerFixture::PLAYER_WITH_STRIPE, true, false, $nowMs);
+        $presence->away(OnlineStageScene::COMPETITION, '2026-10-14', PlayerFixture::PLAYER_WITH_STRIPE, true, false, $nowMs);
+        OnlineStageScene::forget(self::getContainer());
+
         foreach ([OnlineStageScene::READ, OnlineStageScene::READ_GUEST] as $read) {
             $browser->request('GET', $read);
             self::assertStringContainsString('"scene":"host"', (string) $browser->getResponse()->getContent(), "{$read}: published, the stage shows - else no canary");
+            self::assertStringContainsString('"changesAtMs":' . ($nowMs + StagePresence::AWAY_GRACE_MS), (string) $browser->getResponse()->getContent(), "{$read}: the sooner moment is there - else no canary");
         }
 
         self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => OnlineStageScene::COMPETITION]);
@@ -2307,7 +2317,20 @@ final class DraftCanaryTest extends WebTestCase
             $answer = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
             self::assertIsArray($answer);
             self::assertNull($answer['stage'], $read);
-            self::assertSame([], array_diff(array_keys($answer), ['stage', 'live', 'voices', 'serverNowMs']), 'The voices alone: ' . $read);
+            self::assertSame([], array_diff(array_keys($answer), ['stage', 'live', 'voices', 'changesAtMs', 'serverNowMs']), 'The voices alone: ' . $read);
+            // The stage's own next moment is the reloading page's, sooner (seen above while published)
+            self::assertSame($nowMs + StagePresence::GONE_AFTER_MS, $answer['changesAtMs'], 'The hosts\' end, no other moment of the stage: ' . $read);
+        }
+
+        // Nobody on the Stage: no moment at all, though the other page is still there
+        $presence->left(OnlineStageScene::COMPETITION, '2026-10-14', PlayerFixture::PLAYER_ADMIN, $nowMs);
+        OnlineStageScene::forget(self::getContainer());
+
+        foreach ([OnlineStageScene::READ, OnlineStageScene::READ_GUEST] as $read) {
+            $browser->request('GET', $read);
+            $answer = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+            self::assertIsArray($answer);
+            self::assertSame([false, [], null], [$answer['live'], $answer['voices'], $answer['changesAtMs']], $read);
         }
     }
 

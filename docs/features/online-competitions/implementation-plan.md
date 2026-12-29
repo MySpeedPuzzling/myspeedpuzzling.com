@@ -120,7 +120,8 @@ The round shown is the participant's current one: a running or scheduled clock f
  "camera": {"ok": true, "w": 1920, "h": 1080, "fps": 30},
  "detector": {"ok": true, "fps": 4.8, "mode": "on"},
  "clock": {"offsetMs": -1234.5, "rttMs": 38},
- "outbox": {"events": 0, "media": 2}}
+ "outbox": {"events": 0, "media": 2},
+ "hosts": "on|silenced|waiting|null"}
 ```
 
 → `{"serverNowMs": …, "stateHash": "…", "takenOverBy": null}`

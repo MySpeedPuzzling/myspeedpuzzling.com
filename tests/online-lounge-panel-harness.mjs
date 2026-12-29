@@ -437,7 +437,7 @@ function talkPanel({ stages = [{ stage: null, refused: 'still_solving', live: tr
         log.urls.push(url);
         const data = queue.length > 1 ? queue.shift() : queue[0];
 
-        return { ok: true, status: 200, json: async () => data };
+        return { ok: true, status: 200, json: async () => (typeof data === 'function' ? data() : data) };
     };
     const panel = createLoungeTalkPanel({ fetch, readerOptions: { now: timers.now, random: () => 0.5, timers } });
     const context = {
@@ -451,6 +451,7 @@ function talkPanel({ stages = [{ stage: null, refused: 'still_solving', live: tr
         streamLive: () => true,
         video: () => video,
         device: () => device,
+        clock: { serverNow: () => timers.now() },
     };
 
     return { panel, element, context, timers, log, video, device };
@@ -1319,6 +1320,29 @@ const scenarios = {
         assert.equal(video.told, null, 'and no tap reaches it any more');
     },
 
+    'a host whose page died: read again at the moment the answer names, not only after POLL_MS': async () => {
+        const voices = ['h:0a1b2c3d4e5f6071'];
+        let goneAtMs = null;
+        const { panel, element, context, timers, log, video } = talkPanel({ stages: [
+            () => ({ stage: null, refused: 'still_solving', live: true, voices, changesAtMs: goneAtMs }),
+            { stage: null, refused: 'still_solving', live: false, voices: [], changesAtMs: null },
+        ] });
+        goneAtMs = timers.now() + SPREAD_MS + 12_000;
+        panel.mount(element, context);
+        await timers.advance(SPREAD_MS);
+        assert.equal(log.stage.length, 1);
+        await timers.advance(12_000);
+        assert.equal(log.stage.length, 1, 'not before');
+        await timers.advance(CHANGE_READ_AFTER_MS + SPREAD_MS);
+        assert.equal(log.stage.length, 2, 'and spread: every page of the round has the same moment');
+        assert.ok(12_000 + CHANGE_READ_AFTER_MS + SPREAD_MS < POLL_MS);
+        assert.equal(video.airs.at(-1), false);
+        // Nobody live, nothing to wait for: the ordinary rhythm
+        await timers.advance(POLL_MS - SPREAD_MS);
+        assert.equal(log.stage.length, 2);
+        panel.unmount();
+    },
+
     'the countdown: the lobby\'s voices go on until the first answer, which may take them back': async () => {
         const voices = ['h:0a1b2c3d4e5f6071'];
         const { panel, element, context, timers, video } = talkPanel({ stages: [{ stage: null, live: false, voices: [] }] });
@@ -1336,6 +1360,7 @@ const scenarios = {
         await timers.advance(SPREAD_MS);
         video.tap('none');
         assert.deepEqual(video.stages.at(-1), { live: false, voices: [] });
+        assert.equal(video.airs.at(-1), true, 'silent here, the hosts are live all the same');
         await timers.advance(WITHOUT_STREAM_MS * 3);
         panel.received({ type: 'online.stage' });
         panel.resumed();

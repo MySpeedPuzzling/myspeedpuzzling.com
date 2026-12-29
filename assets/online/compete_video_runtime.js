@@ -1207,6 +1207,7 @@ export class ParticipantVideo {
             if (track && entry.microphone.isMuted !== true) {
                 list.push({ key, track });
                 this.voiceNames.set(key, entry.name || '');
+                this.hostNames.set(key, entry.name || '');
             }
         };
 
@@ -1868,6 +1869,19 @@ export class ParticipantVideo {
         return this.lastVoices !== null && this.now() - this.lastVoices.atMs <= LAST_VOICES_MS ? this.lastVoices.voices : null;
     }
 
+    /** The names of whoever may be talking by the server's last answer, and of the hosts calling; null = not live, or no list */
+    listedVoices() {
+        const voices = this.stageVoices();
+
+        if (!Array.isArray(voices)) {
+            return null;
+        }
+
+        const calling = this.hall.people.moderators.filter((entry) => isCall(entry.identity)).map((entry) => entry.identity);
+
+        return [...voices, ...calling].map((identity) => this.hostNames.get(hostPerson(identity)) ?? '');
+    }
+
     /** What is known of the Stage's hosts being in this hall: `present` one of them is, `lost` = everybody fell out ('' = no name) */
     stageHosts() {
         const voices = this.stageVoices();
@@ -2490,6 +2504,7 @@ export class ParticipantVideo {
             // whether the hosts of the stage are here (hosts_voice.js view())
             talking: [...(this.voiceActivity?.speaking() ?? [])].filter((key) => this.voiceNames.has(key)).map((key) => this.voiceNames.get(key)),
             calling: this.hall.people.moderators.some((entry) => isCall(entry.identity) && entry.microphone && entry.microphone.isMuted !== true),
+            listed: this.listedVoices(),
             hostHere: hosts.present,
             // Voices of the Lounge received now (the guests of the stage are not among them)
             loungeVoices: [...this.hall.loungeMics.keys()].filter((key) => !this.isStageVoice(key.replace(/:microphone$/, ''))).length,

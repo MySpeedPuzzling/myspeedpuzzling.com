@@ -12279,6 +12279,7 @@ compete:
         talking: "Un hôte parle"
         talking_name: "%name% parle"
         quiet: "Personne ne parle"
+        not_live: "Aucun hôte n'est en direct"
         offline: "Pas de connexion"
         offline_help: "Continuez, « Terminé » fonctionne."
         lost: "L'hôte a perdu la connexion"

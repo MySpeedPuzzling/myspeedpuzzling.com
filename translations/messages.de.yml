@@ -12284,6 +12284,7 @@ compete:
         talking: "Ein Gastgeber spricht"
         talking_name: "%name% spricht"
         quiet: "Niemand spricht"
+        not_live: "Gerade ist kein Gastgeber live"
         offline: "Keine Verbindung"
         offline_help: "Puzzle weiter. „Fertig“ geht auch so."
         lost: "Verbindung zum Gastgeber verloren"

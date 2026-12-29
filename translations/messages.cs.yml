@@ -12283,6 +12283,7 @@ compete:
         talking: "Mluví pořadatel"
         talking_name: "Mluví %name%"
         quiet: "Nikdo nemluví"
+        not_live: "Teď není živě žádný pořadatel"
         offline: "Bez připojení"
         offline_help: "Skládej dál. Hotovo funguje i tak."
         lost: "Pořadateli vypadlo připojení"

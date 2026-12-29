@@ -948,7 +948,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
     const arm = () => {
         timers.clear(poll);
         timers.clear(change);
-        const wait = changeReadDelayMs(stage, serverNow());
+        const wait = changeReadDelayMs(stage ?? lastRead, serverNow());
         poll = timers.set(() => reader?.signal(), POLL_MS);
         change = wait === null || wait >= POLL_MS ? null : timers.set(() => reader?.signal(), wait);
     };

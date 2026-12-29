@@ -12528,6 +12528,7 @@ compete:
         talking: "The host is talking"
         talking_name: "%name% is talking"
         quiet: "Nobody is talking"
+        not_live: "No host is live right now"
         offline: "No connection"
         offline_help: "Keep puzzling. Finished works too."
         lost: "The host lost the connection"

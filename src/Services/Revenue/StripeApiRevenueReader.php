@@ -26,6 +26,8 @@ use Stripe\Subscription;
  *   dispute expanded. A charge names no invoice in this API version - the invoices of the same period (their
  *   `payments` name the payment intent) say which subscription it paid and why (`billing_reason`). A charge of no
  *   invoice is a gift voucher (one-time Checkout, RevenueSync tells it by the payment intent) or something else.
+ * - Tax: what the invoice says (`total` against `total_excluding_tax`). We charge none on the web today, so it is 0; once
+ *   Stripe charges it, the invoices carry it and the net follows by itself.
  */
 final readonly class StripeApiRevenueReader implements StripeRevenueReader
 {
@@ -78,7 +80,7 @@ final readonly class StripeApiRevenueReader implements StripeRevenueReader
     }
 
     /**
-     * @return array<string, array{subscription: null|string, reason: null|string}>
+     * @return array<string, array{subscription: null|string, reason: null|string, taxShare: float}>
      */
     private function invoicesByPaymentIntent(null|DateTimeImmutable $since): array
     {
@@ -100,6 +102,7 @@ final readonly class StripeApiRevenueReader implements StripeRevenueReader
                     $byPaymentIntent[$paymentIntentId] = [
                         'subscription' => $subscriptionId,
                         'reason' => is_string($invoice->billing_reason) ? $invoice->billing_reason : null,
+                        'taxShare' => self::taxShare($invoice->total, $invoice->total_excluding_tax),
                     ];
                 }
             }
@@ -109,7 +112,7 @@ final readonly class StripeApiRevenueReader implements StripeRevenueReader
     }
 
     /**
-     * @param array<string, array{subscription: null|string, reason: null|string}> $invoices
+     * @param array<string, array{subscription: null|string, reason: null|string, taxShare: float}> $invoices
      */
     private static function paymentFacts(BalanceTransaction $transaction, array $invoices): null|RevenuePaymentFacts
     {
@@ -138,6 +141,7 @@ final readonly class StripeApiRevenueReader implements StripeRevenueReader
                 chargeRef: $source->id,
                 stripeCustomerId: self::id($source->customer),
                 paymentIntentId: $paymentIntent,
+                taxCzk: (int) round($transaction->amount * ($invoice['taxShare'] ?? 0.0)),
             );
         }
 
@@ -210,6 +214,14 @@ final readonly class StripeApiRevenueReader implements StripeRevenueReader
             canceledAt: self::date($subscription->canceled_at),
             endedAt: self::date($subscription->ended_at),
         );
+    }
+
+    /**
+     * How much of an invoice's total is tax, 0 to 1
+     */
+    public static function taxShare(int $total, null|int $totalExcludingTax): float
+    {
+        return $total > 0 && $totalExcludingTax !== null ? max(0.0, ($total - $totalExcludingTax) / $total) : 0.0;
     }
 
     private static function id(mixed $value): null|string

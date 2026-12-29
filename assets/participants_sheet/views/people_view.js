@@ -628,6 +628,11 @@ export class PeopleView {
         return this.competition.registrationByRound === true ? (parseRoundFilter(this.roundFilter)?.roundId ?? null) : null;
     }
 
+    /** People choose their rounds and none is selected: a payment is then of every round they have - said where it is marked. */
+    everyRoundText() {
+        return this.competition.registrationByRound === true && this.actionRound === null ? this.say('reg_every_round') : null;
+    }
+
     /** Nobody walks in to an online event; where people choose their rounds they are checked in for one. */
     get offersCheckIn() {
         return this.competition.isOnline !== true && (this.competition.registrationByRound !== true || this.actionRound !== null);
@@ -3047,7 +3052,7 @@ export class PeopleView {
 
         const items = actions.map((action) => ({
             label: this.say(`reg_${action}`),
-            description: this.say(`reg_${action}_help`),
+            description: [this.everyRoundText(), this.say(`reg_${action}_help`)].filter(Boolean).join(' '),
             run: () => this.registrationAction(personId, action),
         }));
         this.openMenu(cell, items, this.say('registration_menu_label', { name: person.name, status: this.statusLabel(person) }));
@@ -3089,7 +3094,7 @@ export class PeopleView {
         const result = await runInDialog({
             host: this.context.root,
             title: this.sayCount(`bulk_reg_title_${action}`, plan.eligible.length),
-            lines: [emails, ...(plan.skipped.length > 0 ? [this.sayCount('bulk_reg_skipped', plan.skipped.length)] : [])],
+            lines: [...(this.everyRoundText() === null ? [] : [this.everyRoundText()]), emails, ...(plan.skipped.length > 0 ? [this.sayCount('bulk_reg_skipped', plan.skipped.length)] : [])],
             confirmLabel: this.sayCount(`bulk_reg_confirm_${action}`, plan.eligible.length),
             cancelLabel: this.t('preview_cancel'),
             closeLabel: this.t('preview_close'),

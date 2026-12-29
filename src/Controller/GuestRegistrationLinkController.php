@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Results\GuestRegistrationView;
 use SpeedPuzzling\Web\Results\RoundChoice;
 use SpeedPuzzling\Web\Results\RoundChoicePlan;
 use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
+use SpeedPuzzling\Web\Services\GuestRegistrationLinks;
 use SpeedPuzzling\Web\Services\GuestRegistrationMemo;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ClaimPageLimit;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ClaimTokenMemo;
@@ -133,6 +134,11 @@ final class GuestRegistrationLinkController extends AbstractController
             ? $registration?->choice
             : new RoundChoice($registration->choice->rounds, $this->getRoundRegistrations->ofParticipant($view->competitionId, $view->participantId));
 
+        // From the e-mail to somebody who asked for more rounds: ticked, and only that - never one they cannot add here
+        $asked = $request->isMethod('POST') || $registration?->isOpen() !== true || $view->participantId === null
+            ? []
+            : ($choice?->offeredOf(explode('.', strtolower($request->query->getString(GuestRegistrationLinks::TICKED)))) ?? []);
+
         return $this->render('guest_registration/link.html.twig', [
             'state' => $view->state($this->clock->now()),
             'view' => $view,
@@ -145,7 +151,8 @@ final class GuestRegistrationLinkController extends AbstractController
             'refusal' => $refusal,
             'refused_action' => $refusal !== null ? $request->request->getString('action') : null,
             // As they were sent - none ticked is an answer too
-            'ticked' => $refusal !== null && $request->request->getString('action') === 'rounds' ? self::ids($request, 'rounds') : $choice?->tickedFirst() ?? [],
+            'ticked' => $refusal !== null && $request->request->getString('action') === 'rounds' ? self::ids($request, 'rounds') : [...$choice?->tickedFirst() ?? [], ...$asked],
+            'asks_for_more' => $asked !== [],
             'person' => $refusal !== null && $request->request->getString('action') === 'person'
                 ? [
                     'name' => $request->request->getString('name'),

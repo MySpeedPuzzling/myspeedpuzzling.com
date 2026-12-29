@@ -279,6 +279,7 @@ final class EmailAuditSubscriberTest extends KernelTestCase
         $links = [
             'https://myspeedpuzzling.com/en/registration/' . $token,
             'https://myspeedpuzzling.com/registrace/' . $token,
+            'https://myspeedpuzzling.com/en/registration/' . $token . '?ticked=018d0004-0000-0000-0000-000000000001.018d0004-0000-0000-0000-000000000002#change-rounds',
             'https://myspeedpuzzling.com/en/claim/' . $token,
         ];
         $html = implode('', array_map(static fn (string $link): string => '<a href="' . $link . '">Open</a>', $links));

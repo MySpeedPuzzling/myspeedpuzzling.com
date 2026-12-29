@@ -162,10 +162,13 @@ final class SuggestBoxChangeTest extends WebTestCase
         self::assertStringContainsString('Waiting for review: 6', $stream);
         self::assertStringNotContainsString('Your suggestion waits', $stream);
 
-        // Somebody else's is none of the player's
+        // Nobody else takes it back
+        $second = $this->suggest($boxId, self::PLAYER, puzzlesCount: 7);
+        $form = $this->window($boxId)->filter('#take-back-' . $second)->form();
         TestingLogin::asPlayer($this->browser, self::OTHER);
-        $this->browser->submit($form->form());
-        self::assertResponseStatusCodeSame(403, 'the token is the session\'s');
+        $this->browser->submit($form);
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame(2, $this->waiting($boxId));
     }
 
     public function testWithFiveWaitingThereIsOnlyTheList(): void

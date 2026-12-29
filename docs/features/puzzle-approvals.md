@@ -3,7 +3,8 @@
 Newly added puzzles (`puzzle.approved = false`, set by `AddPuzzleHandler`) are public at once - search and lists
 filter only on `hide_until` - and the puzzle page shows the "waiting for review" banner (`puzzle_waiting_for_approval`,
 `puzzle_detail.html.twig`) until someone approves them (corrected 2026-12-07; this line used to say "visible only to
-the player who added them"). Until 2026-09-25 there was no UI for that - approval was SQL on
+the player who added them"). The message after saving says the same since 2026-12-29 (`flashes.new_puzzle_public`; with a
+result that waits to be shown `flashes.new_puzzle_secret`, hidden-results.md §18). Until 2026-09-25 there was no UI for that - approval was SQL on
 production, and backlogs went unnoticed for months. The approval queue is the UI, for admins and community
 moderators.
 

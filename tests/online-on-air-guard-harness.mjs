@@ -77,7 +77,7 @@ const { isMobileDevice } = await import('../assets/online/mobile_device.js');
 const { keepRoomForBar, ROOM_PROPERTY } = await import('../assets/online/bar_room.js');
 
 // HostAway around a publisher that only says what the platform does; timers by hand, no real wait
-function awayHost({ onAir = true, stopped = true, refuse = null, phone = false, cameraOn = true } = {}) {
+function awayHost({ onAir = true, stopped = true, refuse = null, phone = true, cameraOn = true } = {}) {
     const log = [];
     const clock = { now: 1_000_000, hidden: false, timers: new Map(), next: 1 };
     const publisher = {
@@ -87,6 +87,8 @@ function awayHost({ onAir = true, stopped = true, refuse = null, phone = false, 
         cameraIsOn() { return cameraOn; },
         // Synchronous: the microphone is dead in the hiding task itself
         pause() { this.paused = true; log.push('pause'); return true; },
+        letCameraGo() { log.push('camera gone'); },
+        async cameraBack({ fresh }) { log.push(`camera back:${fresh}`); },
         async resume({ freshCamera }) {
             log.push(`resume:${freshCamera}`);
 
@@ -110,6 +112,7 @@ function awayHost({ onAir = true, stopped = true, refuse = null, phone = false, 
         onAway: () => log.push('away'),
         onBack: () => log.push('back'),
         onNeedsTap: (error) => log.push(`tap:${error}`),
+        onCamera: () => log.push('said'),
     });
     const advance = async (ms) => {
         clock.now += ms;
@@ -371,15 +374,19 @@ const scenarios = {
         guard = null;
     },
 
-    async 'hidden page: away only when the platform took the camera - a computer behind another tab stays on air, a host off air is never touched'() {
-        const computer = awayHost({ stopped: false });
+    async 'a phone hides the page: away when the platform took the camera; a computer behind another tab stays on air, a host off air is never touched'() {
+        const computer = awayHost({ stopped: false, phone: false });
         computer.clock.hidden = true;
-        assert.equal(await computer.away.check(), false);
-        assert.deepEqual([computer.log, computer.away.away], [[], false]);
+        assert.equal(computer.away.check(), false);
+        assert.deepEqual([computer.log, computer.away.away, computer.away.cameraGone], [[], false, false]);
+
+        const phone = awayHost({ stopped: false });
+        phone.clock.hidden = true;
+        assert.equal(phone.away.check(), false);
         // The camera mutes a moment later (Android: ~25 frames): the track's mute asks again
-        computer.publisher.stopped = true;
-        assert.equal(await computer.away.check(), true);
-        assert.deepEqual([computer.log, computer.away.away], [['pause', 'away'], true]);
+        phone.publisher.stopped = true;
+        assert.equal(phone.away.check(), true);
+        assert.deepEqual([phone.log, phone.away.away], [['pause', 'away'], true]);
 
         const offAir = awayHost({ onAir: false });
         offAir.clock.hidden = true;
@@ -403,6 +410,42 @@ const scenarios = {
             voiceOnly.away.check();
             assert.deepEqual(voiceOnly.log, expected, phone ? 'phone' : 'computer');
         }
+    },
+
+    async 'a tablet hides the page: the microphone goes on, the camera alone is gone - said once, back by itself'() {
+        const hides = async (hiddenMs, { givenBack }) => {
+            const tablet = awayHost({ phone: false });
+            tablet.clock.hidden = true;
+            // In the hiding task itself, and once: the camera's mute comes beside the page's own hiding
+            assert.equal(tablet.away.check(), true);
+            assert.equal(tablet.away.check(), false);
+            assert.deepEqual([tablet.log, tablet.away.away, tablet.away.cameraGone], [['camera gone', 'said'], false, true]);
+            await tablet.advance(hiddenMs);
+            tablet.clock.hidden = false;
+            tablet.publisher.stopped = !givenBack;
+            tablet.away.shown();
+            await tablet.advance(RECHECK_MS);
+            assert.deepEqual([tablet.away.cameraGone, tablet.away.needsTap], [false, false], 'never "Go live again": the host was live all the time');
+
+            return tablet.log.slice(2);
+        };
+        assert.deepEqual(await hides(20_000, { givenBack: true }), ['camera back:true', 'said']);
+        assert.deepEqual(await hides(AUTO_BACK_MS, { givenBack: false }), ['camera back:true', 'said']);
+        // After the minute the browser would ask the host, and no tap is there to answer
+        assert.deepEqual(await hides(AUTO_BACK_MS + 1, { givenBack: false }), ['camera back:false', 'said']);
+
+        // Hidden again before the recheck: still gone, nothing taken
+        const flicker = awayHost({ phone: false });
+        flicker.clock.hidden = true;
+        flicker.away.check();
+        flicker.clock.hidden = false;
+        flicker.away.shown();
+        flicker.clock.hidden = true;
+        await flicker.advance(RECHECK_MS);
+        assert.deepEqual([flicker.log, flicker.away.cameraGone], [['camera gone', 'said'], true]);
+        // "Stop live" meanwhile
+        flicker.away.stop();
+        assert.equal(flicker.away.cameraGone, false);
     },
 
     async 'back within the minute: by itself after the recheck, the camera taken again only if still held; hidden again before it - nothing'() {

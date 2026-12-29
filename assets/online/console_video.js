@@ -951,6 +951,11 @@ export class ConsoleVideo {
             return this.t('video_live_line_elsewhere');
         }
 
+        // Heard, not seen: a host with the camera off, or a tablet whose camera stops while the control room is in front
+        if (sign === 'live' && this.stage?.cameraOff === true) {
+            return this.t('video_live_line_camera_off');
+        }
+
         return sign === null || sign === 'live' ? '' : this.t(sign === 'away' ? 'video_live_line_away' : 'video_live_line_nobody');
     }
 

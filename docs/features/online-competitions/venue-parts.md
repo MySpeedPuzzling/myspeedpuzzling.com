@@ -1528,9 +1528,9 @@ camera and microphone" below), the co-host layout after them ("two hosts" below)
   one big "Go back on air" (a camera needs a tap) that brings back exactly that; without a memory but still listed on air
   (another tab, the app's page process gone) the same button with the microphone **muted** - never open by surprise.
 - **A phone hiding the page** (`host_away.js`; the iOS background research of 2026-12-22): iOS mutes a hidden page's camera
-  (black frames) but Safari keeps sending its microphone; Android releases the camera. Away when hidden **and** the
-  platform stopped the camera (track `muted` / `ended`; on a phone - `mobile_device.js`: `userAgentData.mobile`, else an
-  iPhone / Android phone user agent; never an iPad or a touch laptop - also a host with the camera off): the
+  (black frames) but Safari keeps sending its microphone; Android releases the camera. Away when a **phone**
+  (`mobile_device.js`: `userAgentData.mobile`, else an iPhone / Android phone user agent; never an iPad or a touch laptop)
+  hides the page **and** the platform stopped the camera (track `muted` / `ended`), or the host has the camera off: the
   microphone is **stopped** (the orange dot goes, the phone may let the page sleep), the camera's publication held, and a
   keepalive beat says nothing is on - the stage falls back at once (another host, or "We'll be right back"). A computer
   behind another tab stays on air, as in Meet. Back within `AUTO_BACK_MS` (50 s, under the iPhone's one-minute re-prompt):
@@ -1540,6 +1540,12 @@ camera and microphone" below), the co-host layout after them ("two hosts" below)
   together take one microphone), and what the devices give after the page went is stopped. The control room's call: a phone hiding the page turns
   "Keep talking" off (push-to-talk already lets go on hidden/blur); `beeps.js` / the lounge's analysers resume WebKit's
   `interrupted` like `suspended`.
+- **A tablet hiding the page keeps its microphone** (2026-12-29): the host stands on the Stage and looks at the control room to
+  press GO, and an iPad takes the camera of the hidden page. Only the camera counts as off (`letCameraGo()`, `cameraGone`), the
+  same as for a host whose camera was off before; the beat says it at once. The Stage's sign stays "Live", the control
+  room's too, with "Your camera is off - everybody sees your initials." beside it (`me.camera`; also for a host who went
+  live without the camera). In front again the camera comes back after 2 s, taken anew if the platform still holds it. After
+  50 s only what the platform gave back by itself: else the camera is off and the Camera button opens it, never "Go live again".
 - **The connection, for real** (`connection_quality.js` in `realtimekit_session.js`, replacing the constant `good`):
   RealtimeKit's own `mediaScoreUpdate` (under 5 = poor), `poorConnection`, the socket and the sending transport (down =
   "Reconnecting…"); poor at once, good again only after 10 s without a poor score, asked again by a timer. A small line
@@ -1963,11 +1969,14 @@ Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §1
 
 ### As built: the start on the Stage (2026-12-29, branch `online-stage-start`)
 
-A host on air with one tablet does not leave the Stage page to start the round: a hidden page loses its camera, and with it
-the microphone (`host_away.js`). `online_stage/_clock.html.twig` stands over the call: the round's clock, its state, how many
+A host on air with one tablet does not leave the Stage page to start the round: a hidden page loses its camera (on a phone the
+microphone too, `host_away.js`). `online_stage/_clock.html.twig` stands over the call: the round's clock, its state, how many
 phones hold the start, "Start in 10 s" and in its place "Cancel the start", with "Reveal … at GO" and "Test start" where the
 round has puzzles waiting for it.
 
+- **Behind another tab** the clock is right the moment it is seen: drawn in the very task the tab comes to the front (browsers
+  slow a hidden tab's timers down), and a Stage the push does not reach goes on reading while hidden
+  (`readsWhileHidden()`) - it would else show "Not started" over a running round until its first answer.
 - **One start logic**: the control room's own controller (`online_control_controller.js`) without its `grid` target, the same
   routes, the same partials. "Start at", "End now", the people and the review stay in the control room.
 - **Which round** (`LoungeDay::roundToStart()`): the one running (extra time too), else the next to start, else the last.

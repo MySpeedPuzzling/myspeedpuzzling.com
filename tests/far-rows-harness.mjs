@@ -160,8 +160,11 @@ globalThis.fetch = window.fetch = async (address, { signal }) => {
     const boxes = (url.searchParams.get('boxes') ?? '').split(',').filter(Boolean);
     asked.push(kind === 'data' ? 'data' : { ids: ids.map(numberOf), boxes: boxes.length, display: url.searchParams.get('display') });
     const said = answers[kind]();
+    // What the server knew when it was asked
+    const list = kind === 'data' ? JSON.stringify(data()) : null;
+    const html = kind === 'data' ? null : boxes.map(boxCard).join('') + ids.map((id) => puzzles.find(({ number }) => number === numberOf(id))).filter(Boolean).map(row).join('') + menuLines(['one', 'two', 'zero']);
     onTheWay++;
-    await pause(answers.takes ?? 1);
+    await pause(answers[`${kind}Take`] ?? answers.takes ?? 1);
     onTheWay--;
 
     if (signal?.aborted) throw new DOMException('aborted', 'AbortError');
@@ -170,8 +173,8 @@ globalThis.fetch = window.fetch = async (address, { signal }) => {
 
     return {
         ...HTML,
-        json: async () => ({ ...data(), ...(answers.version ? { v: answers.version } : {}) }),
-        text: async () => boxes.map(boxCard).join('') + ids.map((id) => puzzles.find(({ number }) => number === numberOf(id))).filter(Boolean).map(row).join('') + menuLines(['one', 'two', 'zero']),
+        json: async () => ({ ...JSON.parse(list), ...(answers.version ? { v: answers.version } : {}) }),
+        text: async () => html,
     };
 };
 
@@ -754,13 +757,23 @@ const scenarios = {
         // One of them has left the list, and two others stand first now
         const changed = await visit(() => { puzzles = puzzles.filter(({ number }) => number !== 390); puzzles.find(({ number }) => number === 200).name = 'a'; });
         const lost = await visit(() => { let questions = 0; answers.rows = () => (questions++ === 0 ? 'offline' : 200); });
-        // Changed while both were on their way: what the rows say may be older than that
-        const meanwhile = await visit(() => { setTimeout(() => stream(`<turbo-stream action="replace" target="library-collection-${idOf(395)}"><template></template></turbo-stream>`), 10); });
+        // The rows are there, the list is still on its way: one of them gets another name, and one puzzle leaves the list
+        const whileItWaits = (change) => () => { answers.rowsTake = 5; answers.dataTake = 40; setTimeout(change, 20); };
+        const meanwhile = await visit(whileItWaits(() => {
+            puzzles.find(({ number }) => number === 395).mark = 'lent';
+            stream(`<turbo-stream action="replace" target="library-collection-${idOf(395)}"><template></template></turbo-stream>`);
+        }));
+        meanwhile.mark = $(`.puzzle-mark-${idOf(395)}`).textContent;
+        const left = await visit(whileItWaits(() => {
+            puzzles = puzzles.filter(({ number }) => number !== 5);
+            stream(`<turbo-stream action="remove" target="library-collection-${idOf(5)}"></turbo-stream>`, () => $(`#library-collection-${idOf(5)}`).remove());
+        }));
+        left.count = state().count;
         const rubbish = await (async () => { first.storage['msp-first-rows'] = '{"x"'; return visit(); })();
         type('puzzle 0001');
         await settle();
 
-        return { never, again, changed, lost, meanwhile, rubbish, lists: Object.keys(JSON.parse(kept)), size: kept.length, typed: Object.values(JSON.parse(localStorage.getItem('msp-first-rows'))).map((rows) => rows.length) };
+        return { never, again, changed, lost, meanwhile, left, rubbish, lists: Object.keys(JSON.parse(kept)), size: kept.length, typed: Object.values(JSON.parse(localStorage.getItem('msp-first-rows'))).map((rows) => rows.length) };
     },
 
     // The button names the order the rows stand in

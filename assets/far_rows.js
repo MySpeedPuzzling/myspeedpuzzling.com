@@ -115,19 +115,28 @@ export class FarRows {
         this.waitForList();
 
         try {
-            const asked = this.fetch(this.addresses.data, (response) => response.json());
-            const early = this.askEarly();
-            const answer = await asked;
+            let changes, list, rows;
 
-            if (answer === null) return;
+            // What a stream changes meanwhile is newer than either answer: a removed row would come back, a lent one say that it is here
+            do {
+                changes = this.changes;
 
-            const list = unpackRows(answer);
+                const asked = this.fetch(this.addresses.data, (response) => response.json());
+                const early = this.askEarly();
+                const answer = await asked;
 
-            if (list === null) throw new OutOfDate();
+                if (answer === null) return;
 
-            const rows = await early;
+                list = unpackRows(answer);
 
-            if (this.state === 'asking') this.learn(list, rows);
+                if (list === null) throw new OutOfDate();
+
+                rows = await early;
+
+                if (this.state !== 'asking') return;
+            } while (changes !== this.changes);
+
+            this.learn(list, rows);
         } catch (error) {
             this.fail(error);
         }
@@ -135,7 +144,6 @@ export class FarRows {
 
     /** null = nothing to ask for, or it did not come: then they are fetched once the list is known */
     async askEarly() {
-        const { changes } = this;
         const wanted = this.kept?.rows ?? (this.list.isAnythingChosen() ? this.firstRows()[this.placeOfFirst()] : undefined);
 
         if (!Array.isArray(wanted)) return null;
@@ -147,9 +155,8 @@ export class FarRows {
 
         try {
             const response = await fetch(this.addressOf(rows.map(([id, isBox]) => ({ id, puzzles: isBox ? [] : undefined }))), { signal: this.stop.signal, credentials: 'same-origin' });
-            const html = response.ok && !response.redirected ? await response.text() : null;
 
-            return changes === this.changes ? html : null;
+            return response.ok && !response.redirected ? await response.text() : null;
         } catch {
             return null;
         }

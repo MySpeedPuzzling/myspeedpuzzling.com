@@ -295,7 +295,10 @@ final class FarRowsScriptTest extends TestCase
         self::assertSame([['data', 50], ['data', 50, 50]], $asked('lost'), 'They did not come: asked for once the list is known.');
         self::assertSame([['data'], ['data', 50]], $asked('rubbish'));
         self::assertSame([null, null], [self::at($facts, 'changed', 'waits'), self::at($facts, 'lost', 'waits')]);
-        self::assertSame([['data', 50], ['data', 50, 50]], $asked('meanwhile'), 'Older than a change: asked for once more.');
+        self::assertSame([['data', 50], ['data', 50, 'data', 50]], $asked('meanwhile'), 'Older than a change: both are asked for once more.');
+        self::assertSame('lent', self::at($facts, 'meanwhile', 'mark'), 'The row as it is now, not as it came.');
+        self::assertSame([['data', 50], ['data', 50, 'data', 50]], $asked('left'));
+        self::assertSame('399 puzzles', self::at($facts, 'left', 'count'), 'Taken off while the list was on its way: it stays off.');
         self::assertSame([50], $facts['typed'], 'What a word somebody typed finds is not written down.');
     }
 

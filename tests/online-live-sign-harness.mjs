@@ -58,6 +58,8 @@ async function stagePage({ onAir = false, storage = {}, session = {}, mayNotHear
     }
 
     globalThis.window = window;
+    Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: window.sessionStorage });
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: window.localStorage });
     Object.entries(storage).forEach(([key, value]) => window.localStorage.setItem(key, value));
     Object.entries(session).forEach(([key, value]) => window.sessionStorage.setItem(key, value));
     window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
@@ -106,6 +108,11 @@ async function stagePage({ onAir = false, storage = {}, session = {}, mayNotHear
 
         if (options.method !== 'POST') {
             return answer(String(url).includes('/state') ? state() : { people: [] });
+        }
+
+        // The key of the public stage meeting: none here
+        if (!String(url).endsWith('/act')) {
+            return { ok: false, status: 404, json: async () => ({ error: 'off' }) };
         }
 
         const body = JSON.parse(options.body);
@@ -335,7 +342,7 @@ const scenarios = {
 
     'who may not hear the hosts: by name, only pages here now, whoever turned the sound off apart'() {
         const at = (name, hosts, lastSeenMs) => ({ name, presence: { hosts, lastSeenMs } });
-        assert.deepEqual(hearingOf([at('Mei', 'waiting', 99_000), at('Ann', 'silenced', 99_000), at('Bo', 'playing', 99_000), at('Gone', 'waiting', 1_000), at('Old', null, 99_000), { name: 'Never', presence: null }], 100_000), { waiting: ['Mei'], silenced: ['Ann'] });
+        assert.deepEqual(hearingOf([at('Mei', 'waiting', 99_000), at('Ann', 'silenced', 99_000), at('Bo', 'on', 99_000), at('Gone', 'waiting', 1_000), at('Old', null, 99_000), { name: 'Never', presence: null }], 100_000), { waiting: ['Mei'], silenced: ['Ann'] });
         assert.deepEqual(hearingOf(null, 0), { waiting: [], silenced: [] });
     },
 
@@ -528,6 +535,11 @@ const pageScenarios = {
 
             await page.tap('unmute');
             assert.deepEqual([page.sign(), page.solid(), page.heard.muted], [['live', 'Live', ''], [], false]);
+
+            page.controller.askLeave = async (kind) => kind === 'bar';
+            await page.tap('leave');
+            assert.deepEqual([page.sign()[0], page.solid(), page.part('start').textContent, page.part('startLine').textContent], ['off', ['start'], 'Go live', 'The competition goes on.']);
+            assert.deepEqual([page.server.acts, page.server.beats.at(-1).act], [['join', 'leave'], 'left']);
         });
     },
 

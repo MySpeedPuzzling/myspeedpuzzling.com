@@ -3,7 +3,7 @@
     hall's token, who is who in it (online_live_people), the day's stage ("Bring to the stage" / "Withdraw" / "Thank you"
     are the stage's acts `ask_guest` / `thank_guest`; its guests and whether it is live come from `online_stage_state` of
     the round's day, stage_day - design/stage-and-broadcast.md §10 A3) - and the stateless CSRF token of the organiser's
-    JSON endpoints (OfficialResultsApi). Rendered only with live video, into data-online-control-video-value.
+    JSON endpoints (OfficialResultsApi). `tabs`: the apps have none, there the Stage opens in place. Rendered only with live video, into data-online-control-video-value.
 #}
 {{- {
     urls: {
@@ -15,6 +15,5 @@
     stageDay: stage_day,
     csrfToken: csrf_token('official_results'),
     pageSize: 25,
-    // The apps have no tabs: there the Stage opens in place (console_video.js)
     tabs: is_web(),
 }|json_encode|raw -}}

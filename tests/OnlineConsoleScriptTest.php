@@ -10,11 +10,10 @@ use Symfony\Component\Process\Process;
 
 /**
  * The pure parts of the moderators' console and the host's studio page (assets/online/console_grid.js,
- * console_talk.js, console_invites.js, console_studio.js - docs/features/online-competitions/contracts/phase-1b.md
+ * console_invites.js, console_studio.js - docs/features/online-competitions/contracts/phase-1b.md
  * stream VM) run under node by tests/online-console-harness.mjs: the grid's order (the finished first, the newest tap
  * on top), paging, which cameras are received at which simulcast layer (the page small, the spotlight large, nobody
- * else), why a tile has no video, push-to-talk (muted until held, several holders, the latch, losing focus, the Space
- * key never typing into a field), the studio's invitations (only forward, newer replaces older, expiry, what a tile
+ * else), why a tile has no video, the studio's invitations (only forward, newer replaces older, expiry, what a tile
  * offers, polling) and the studio page's audience, stage and lists.
  * Every scenario must report "ok".
  */

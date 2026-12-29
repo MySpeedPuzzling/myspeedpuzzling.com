@@ -93,14 +93,19 @@ final class OnlineControlRoomVideoTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-online-tool="studio"]'));
         self::assertStringNotContainsString('/studio', $html);
 
-        // Push-to-talk: the microphone off until asked for, the hold button and the latch hidden until then
-        foreach (['connection', 'retry', 'micEnable', 'hold', 'latch', 'onAir', 'onAirTime', 'talkError', 'othersTalking'] as $part) {
+        // The host talks on the Stage alone: here the sign that says what they are now - nothing claimed before the first
+        // answer - and the one way on, which says that everybody hears them and that it leads on
+        foreach (['connection', 'retry', 'liveWord', 'liveLine', 'liveOpen', 'liveElsewhere', 'hearing', 'othersTalking'] as $part) {
             self::assertCount(1, $crawler->filter(sprintf('[data-online-console="%s"]', $part)), $part);
         }
 
-        self::assertNotNull($crawler->filter('[data-online-console="hold"]')->attr('hidden'));
-        self::assertNotNull($crawler->filter('[data-online-console="onAir"]')->attr('hidden'));
-        self::assertSame('Turn on the microphone', trim($crawler->filter('[data-online-console="micEnable"]')->text()));
+        self::assertSame('unknown', $crawler->filter('[data-online-console="live"]')->attr('data-sign'));
+        self::assertSame('', trim($crawler->filter('[data-online-console="liveWord"]')->text()));
+        self::assertSame('Go live', trim($crawler->filter('[data-online-console="liveOpen"]')->text()));
+        self::assertSame($stage . '?round=' . self::ROUND, $crawler->filter('[data-online-console="liveOpen"]')->attr('href'));
+        self::assertSame('Everybody hears you. Opens the Stage in a new tab.', trim($crawler->filter('[data-online-console="liveHelp"]')->text()));
+        self::assertTrue($video['tabs'] ?? null);
+        self::assertStringNotContainsString('Hold to talk', $html);
 
         // The round's puzzle as its puzzlers see it (join-link.md "As built: the puzzle card on the hosts' pages"): the
         // public read, empty and hidden until painted - nothing of the puzzle in the markup

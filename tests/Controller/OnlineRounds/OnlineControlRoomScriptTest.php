@@ -84,22 +84,15 @@ final class OnlineControlRoomScriptTest extends WebTestCase
         self::stopwatch($browser, 'schedule', ['countdown' => '10', 'reveal' => '1', 'reveal_hash' => $waitingHash]);
         self::stopwatch($browser, 'cancel', []);
 
-        // With live video, while the round runs and after its end
+        // With live video, while the round runs
         $connection = self::getContainer()->get(Connection::class);
         self::turnRoundVideoOn($connection);
         $connection->executeStatement(
             "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = :at, stopwatch_stopped_at = NULL WHERE id = :id",
             ['at' => TestClock::now()->modify('-5 minutes')->format('Y-m-d H:i:s'), 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
         );
-        $running = $browser->request('GET', self::PAGE);
-        self::assertSame('btn btn-danger online-talk-hold', $running->filter('[data-online-console="hold"]')->attr('class'));
-        $talk = (string) $browser->getResponse()->getContent();
-        $connection->executeStatement(
-            "UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_stopped_at = :at WHERE id = :id",
-            ['at' => TestClock::now()->modify('-1 minute')->format('Y-m-d H:i:s'), 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
-        );
-        $ended = $browser->request('GET', self::PAGE);
-        self::assertSame('btn btn-outline-danger online-talk-hold', $ended->filter('[data-online-console="hold"]')->attr('class'));
+        $browser->request('GET', self::PAGE);
+        $withVideo = (string) $browser->getResponse()->getContent();
 
         $results = self::harness([
             'reveal' => $reveal,
@@ -107,8 +100,7 @@ final class OnlineControlRoomScriptTest extends WebTestCase
             'stage' => $stagePage,
             'scheduled' => $scheduled,
             'cancelAnswer' => $cancelAnswer,
-            'talk' => $talk,
-            'ended' => (string) $browser->getResponse()->getContent(),
+            'withVideo' => $withVideo,
         ]);
         self::assertSame([], $results['errors']);
 
@@ -182,14 +174,6 @@ final class OnlineControlRoomScriptTest extends WebTestCase
             'cancelledElsewhere' => $kept,
             'startAfterwards' => [...$hidden, 'screen' => 'countdown', 'sent' => ['route' => 'schedule', 'reveal' => null, 'hash' => null]],
         ], $results['scheduled']);
-
-        // After End "Publish results" (or "Review") is the one solid button: "Hold to talk" turns outline, the same
-        // button - at the moment it ends and on a page opened after it
-        self::assertSame([
-            'running' => ['solid' => true, 'outline' => false, 'screen' => 'running'],
-            'ended' => ['solid' => false, 'outline' => true, 'screen' => 'ended'],
-        ], $results['talk']);
-        self::assertSame(['solid' => false, 'outline' => true, 'screen' => 'ended'], $results['ended']);
 
         // The puzzle card (live video) reads on the stream's first open too: a reveal pushed between the render and the
         // first stream is never lost

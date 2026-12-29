@@ -761,7 +761,6 @@ $online-on-air: #d6293e;
     color: #0a4ea8;
 }
 
-
 .online-chip--muted {
     color: $text-muted;
 }
@@ -2563,7 +2562,7 @@ $online-danger: #b92740;
     gap: 0.5rem 1rem;
     padding: 0.625rem 0.875rem;
     border-radius: 1rem;
-    background: #1b2130;
+    background: $gray-900;
     color: $white;
     box-shadow: 0 4px 14px rgba(27, 33, 48, 0.25);
     pointer-events: auto;

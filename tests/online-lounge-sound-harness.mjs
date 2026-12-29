@@ -217,6 +217,12 @@ const open = (...heard) => ({ open: true, heard: ['h:*', ...heard] });
 const NOBODY = ['setVoices', ['h:*']];
 
 const scenarios = {
+    async 'a browser without locks (Safari before 15.4): the hosts\' page opens and plays the other hosts at once'() {
+        const { sound } = page({ locks: null, playsHosts: true });
+        assert.equal(sound.hostsTurn.mine, true);
+        sound.close();
+    },
+
     'a guest on the stage is heard on the Stage page with "Listen to the Lounge" off - the Lounge\'s voices are not': async () => {
         const [vera, nora] = [microphone(), microphone()];
         const NORA = 'p:0b2c3d4e5f607182';

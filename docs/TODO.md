@@ -276,7 +276,7 @@ On both phones with an app 1.4.0:
 ## The host stays on air (`docs/features/online-competitions/venue-parts.md` §3 "As built: the host stays on air", 2026-12-22)
 - [ ] Real iPhone walk of the stage page hidden and back: the camera muted (not ended) by iOS, the microphone stopped (orange dot gone), back within 50 s by itself, the re-prompt after more than a minute, Control Center, the App Switcher, the silent switch, a call coming in
 - [ ] Real Android walk of the same (the camera released, then muted), and the Android app's own tab switch - no `visibilitychange` there, the shell would have to say it
-- [ ] Visits the shells start (tab bar, push taps) cannot be asked about: a shell signal, or stay with the 25 s + "Go back on air"
+- [ ] Visits the shells start (tab bar, push taps) cannot be asked about: a shell signal, or stay with the 25 s + "Go live again"
 - [ ] Once in the walk a camera taken again after the "Go back on air" tap reached nobody (live track, no frames, also after the phone's reload) - not seen in 3 repeats of the same order (the host's frames always went out); watch the sender's statistics when it happens again
 - [ ] After a host comes back from a fall-back, the phones see them only with their next stage read (once 8+ s in the walk) - a read at once on that signal?
 - [ ] The control room's call microphone is muted, never stopped, while unlatched (the orange dot stays); "Lounge sound" is not kept across a reload
@@ -506,6 +506,7 @@ On both phones with an app 1.4.0:
 - [ ] Provider-level camera permissions on RealtimeKit (per-round meetings or presets) — investigate before events with secret puzzles in later rounds of the same day, or with a round somebody solved in advance (venue-parts.md §7 "The camera")
 - [ ] F2: a phone says "Your camera is on your other device - turn it on or off there" while the laptop still stands on the checklist, which has no such button (walk 5 of #1053)
 - [ ] F2, load test: the host's stage picture flips between 720p and 180p about every 30 s for all viewers, stepped down by Cloudflare itself (`priorityOrdering: asciibetical` allows it) - check it on separate lines (walk 5 of #1053)
+- [ ] The hosts' microphone in the control room is gone (2026-12-29, venue-parts.md §3 "As built: one live sign"): after the next release drop the puzzlers' side of a call too (`h:…call` in `host_voices.js`)
 - [ ] Load test: 150 pages, a host goes live and off three times, during the round - each time every page reads `/stage` within 2 s, about 75 requests a second (venue-parts.md §2 "As built: hearing the hosts")
 - [x] F3: tables (`online_table`, `table:{id}` scope, knock, Visit, Call tables back) - PR #1113, venue-parts.md §4 "As built: F3"
 - [ ] F3: Report / Hide on a table's chat lines and on knock names (the hall chat has both; at a table only Leave and the hosts' Delete)

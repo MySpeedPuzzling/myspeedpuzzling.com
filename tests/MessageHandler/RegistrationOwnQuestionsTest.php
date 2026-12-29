@@ -183,9 +183,9 @@ final class RegistrationOwnQuestionsTest extends RoundRegistrationTestCase
         $statements->reset();
         $this->messageBus->dispatch($this->joining(self::FAVORITES, [$club => new RegistrationOwnAnswer('Riverside')]));
         $this->messageBus->dispatch(new LeaveCompetition(self::EVENT, self::FAVORITES));
-        $sql = array_column(array_merge(...array_values($statements->getData())), 'sql');
-        self::assertNotSame([], $sql);
-        self::assertSame([], preg_grep('/(?:FROM|INTO|JOIN|UPDATE) competition_registration_/', $sql));
+        $sql = (string) json_encode($statements->getData(), JSON_PARTIAL_OUTPUT_ON_ERROR);
+        self::assertStringContainsString('INSERT INTO competition_participant ', $sql);
+        self::assertDoesNotMatchRegularExpression('/(?:FROM|INTO|JOIN|UPDATE) competition_registration_/', $sql);
         self::assertSame([], $this->answersOf(self::FAVORITES));
     }
 

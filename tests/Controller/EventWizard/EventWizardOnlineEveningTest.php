@@ -399,7 +399,7 @@ final class EventWizardOnlineEveningTest extends WebTestCase
         $this->database()->executeStatement(
             "UPDATE online_round o SET unofficial_days = 3, extra_minutes = CASE cr.category WHEN 'solo' THEN 10 ELSE 20 END, asks_ready = false, publishes_itself = false, join_closes = 'round_end',
                 unfinished_measure = 'placed', missing_piece_rule = 'penalty_5s', confirmation = 'review', participants_see_each_other = false,
-                advance_access = 'everybody', advance_from = (cr.starts_at - INTERVAL '10 days')::date, youtube_url = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+                advance_access = 'everybody', advance_after_days = 7, advance_from = (cr.starts_at - INTERVAL '10 days')::date, youtube_url = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
              FROM competition_round cr WHERE cr.id = o.round_id AND cr.competition_id = :id",
             ['id' => $last],
         );
@@ -425,6 +425,7 @@ final class EventWizardOnlineEveningTest extends WebTestCase
         $rounds = $this->settingsOf($next);
         self::assertSame(['solo', 'team', 'duo'], array_column($rounds, 'category'));
         self::assertSame([10, 20, 20], array_column($rounds, 'extra_minutes'));
+        self::assertSame([7, 7, 7], array_column($rounds, 'advance_after_days'));
 
         foreach ($rounds as $round) {
             self::assertIsString($round['category']);

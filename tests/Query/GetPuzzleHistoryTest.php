@@ -119,6 +119,7 @@ final class GetPuzzleHistoryTest extends KernelTestCase
             sourcePuzzleId: PuzzleFixture::PUZZLE_500_02,
             reporterId: PlayerFixture::PLAYER_REGULAR,
             duplicatePuzzleIds: [PuzzleFixture::PUZZLE_500_01],
+            evenIfReported: true,
         ));
 
         $this->messageBus->dispatch(new ApprovePuzzleMergeRequest(

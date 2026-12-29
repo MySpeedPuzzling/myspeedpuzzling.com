@@ -37,6 +37,9 @@
         </div>
     {% endif %}
     <div {% if ask_same_picture|default([]) is not empty %}hidden{% endif %}>
+    {% if locks|default(null) is not null and not report_form.vars.submitted %}
+        {{ include('puzzle-report/_reported_same.html.twig', {puzzles: locks.reportedSameAs, words: 'puzzle_report.reported_same.report'}, with_context = false) }}
+    {% endif %}
     <p class="text-muted small mb-3">
         {{ 'puzzle_report.report_duplicate.description'|trans }}
     </p>

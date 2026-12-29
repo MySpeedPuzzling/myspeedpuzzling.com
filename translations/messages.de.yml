@@ -4445,16 +4445,18 @@ badges:
   "flash":
     "changes_submitted": "Deine vorgeschlagene Änderung wurde zur Überprüfung eingereicht. Danke!"
     "duplicate_reported": "Deine Duplikat-Meldung wurde zur Überprüfung eingereicht. Danke!"
+    "duplicate_reported_already": "Das ist schon gemeldet und wir prüfen es gerade. Danke!"
     "secret_puzzle_involved": "Eines dieser Puzzles hält ein Wettbewerb bis zu seiner Enthüllung geheim – bis dahin kann es weder gemeldet noch zusammengeführt werden."
     "login_required": "Bitte melde dich an, um eine Änderung vorzuschlagen."
     "no_changes": "Es wurden keine Änderungen vorgenommen. Bitte ändere mindestens ein Feld vor dem Absenden."
     "no_valid_duplicates": "Du kannst ein Puzzle nicht als Duplikat von sich selbst melden. Bitte wähle ein anderes Puzzle."
-    "pending_proposal_exists": "Ein Vorschlag für dieses Puzzle wartet bereits auf Überprüfung."
     "pending_proposal_fields": "Ein anderer Vorschlag für %fields% wartet bereits auf Überprüfung, deshalb wurde deine Änderung dort nicht gesendet. Das Feld zeigt jetzt, was das Puzzle hat - sende das Formular erneut, um den Rest vorzuschlagen."
     "validation_error": "Bitte behebe die Fehler und versuche es erneut."
+  "reported_same":
+    "propose": "Wir prüfen gerade, ob das dasselbe Puzzle ist wie %puzzles%. Du kannst trotzdem Änderungen vorschlagen. Wenn wir sie zusammenführen, geht dein Vorschlag mit."
+    "report": "Wir prüfen schon, ob das dasselbe Puzzle ist wie %puzzles%. Kennst du noch eins? Melde es hier."
   "locked":
     "waiting": "Wartet auf Überprüfung: %value%"
-    "merge_pending": "Eine Duplikatmeldung zu diesem Puzzle wartet auf Überprüfung."
     "show_pending": "Ansehen, was wartet"
     "new_photo": "ein neues Foto"
     "no_codes": "keiner"

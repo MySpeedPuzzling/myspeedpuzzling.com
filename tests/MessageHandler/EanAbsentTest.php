@@ -96,7 +96,6 @@ final class EanAbsentTest extends KernelTestCase
         self::assertTrue($locks->isLocked(PuzzleProposalField::Ean));
         self::assertTrue($locks->waitingForEanAbsent());
         self::assertFalse($locks->isLocked(PuzzleProposalField::Image));
-        self::assertFalse($locks->locksEveryField());
 
         // Not yet on the puzzle
         self::assertFalse($this->puzzle()->isEanAbsent());

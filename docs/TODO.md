@@ -11,6 +11,11 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The hosts see who said "I hear it" and who said "I hear nothing" (today the answer stays on the device)
 - [ ] On a computer the dashed frame of Get ready stands around the whole camera column, not around the picture in it
 
+## Suggestions and duplicate reports together (`docs/features/puzzle-approvals.md` "Several proposals at once", 2026-12-29)
+
+- [ ] The internal API files a second report of puzzles whose report waits already (`SubmitPuzzleMergeRequest::$evenIfReported`,
+  its contract as it was) - answer with the waiting request instead once every caller is known to be fine with that
+
 ## Boxes in the puzzle search (`docs/features/multi-box/README.md` "part 6", 2026-12-28)
 
 - [ ] The name of a box and a brand typed together ("lantern nights ravensburger") find neither the box nor its puzzles: words

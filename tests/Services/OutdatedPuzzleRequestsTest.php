@@ -281,6 +281,8 @@ final class OutdatedPuzzleRequestsTest extends KernelTestCase
             sourcePuzzleId: $sourceId,
             reporterId: PlayerFixture::PLAYER_REGULAR,
             duplicatePuzzleIds: $duplicateIds,
+            // Two reports of the same puzzles wait since before the rule, or from the internal API
+            evenIfReported: true,
         ));
 
         return $id;

@@ -44,6 +44,7 @@ final class SubmitPuzzleMergeRequestControllerTest extends TestCase
         self::assertSame(self::REVIEWER_ID, $dispatched->reporterId);
         self::assertSame(self::PUZZLE_A, $dispatched->sourcePuzzleId);
         self::assertSame([self::PUZZLE_B], $dispatched->duplicatePuzzleIds);
+        self::assertTrue($dispatched->evenIfReported, 'Answered with its own request, as documented');
 
         $body = json_decode((string) $response->getContent(), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($body);

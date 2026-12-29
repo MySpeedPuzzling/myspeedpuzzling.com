@@ -343,6 +343,22 @@ class PuzzleChangeRequest
     }
 
     /**
+     * The puzzle's EANs with what it proposes: codes add up like the names - a code the puzzle got since stays.
+     */
+    public function eansOnApproval(): EanList
+    {
+        return $this->puzzle->eans()->withChangeOf(EanList::fromStored($this->originalEan), EanList::fromStored($this->proposedEan));
+    }
+
+    public function brandCodesOnApproval(): BrandCodeList
+    {
+        return $this->puzzle->brandCodes()->withChangeOf(
+            BrandCodeList::fromStored($this->originalIdentificationNumber),
+            BrandCodeList::fromStored($this->proposedIdentificationNumber),
+        );
+    }
+
+    /**
      * Which fields it really changes - its proposed value differs from its own original (PuzzleProposalChanges).
      */
     public function proposedChanges(): PuzzleProposalChanges
@@ -403,7 +419,7 @@ class PuzzleChangeRequest
             return false;
         }
 
-        if ($changes->changes(PuzzleProposalField::Ean) && EanList::fromStored($this->proposedEan)->equals($puzzle->eans()) === false) {
+        if ($changes->changes(PuzzleProposalField::Ean) && $this->eansOnApproval()->equals($puzzle->eans()) === false) {
             return false;
         }
 
@@ -411,7 +427,7 @@ class PuzzleChangeRequest
             return false;
         }
 
-        if ($changes->changes(PuzzleProposalField::IdentificationNumber) && BrandCodeList::fromStored($this->proposedIdentificationNumber)->equals($puzzle->brandCodes()) === false) {
+        if ($changes->changes(PuzzleProposalField::IdentificationNumber) && $this->brandCodesOnApproval()->equals($puzzle->brandCodes()) === false) {
             return false;
         }
 

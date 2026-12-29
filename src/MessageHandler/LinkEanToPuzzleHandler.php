@@ -81,7 +81,7 @@ readonly final class LinkEanToPuzzleHandler
             return;
         }
 
-        // One barcode proposal of a puzzle waits at a time, as in "Suggest a change": approving a second one would replace
+        // One barcode proposal of a puzzle waits at a time, as in "Suggest a change" (a waiting duplicate report stops none): approving a second one would replace
         // the first one's code, and nobody can fill the queue with codes
         if ($message->proposeOnly && $this->getPendingPuzzleProposals->locks($puzzle->id->toString())->isLocked(PuzzleProposalField::Ean)) {
             return;

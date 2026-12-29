@@ -1265,7 +1265,7 @@ final class HtmlEscapingCanaryTest extends WebTestCase
                     'withPayment' => true,
                     'eventUrl' => 'https://example.com/event',
                     'entryFeeText' => $payload('entryFeeText', '10 EUR'),
-                    'paymentInstructions' => $payload('paymentInstructions', 'At the door'),
+                    'paymentInstructions' => $field === 'paymentInstructions' ? self::PAYLOAD . ' https://example.com/' . self::PAYLOAD : 'At the door',
                 ]];
             }
         }
@@ -1455,7 +1455,7 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         // The same event published here as well: asked about on the points page, a candidate of its own on "Who is who?"
         $data->event(self::PAYLOAD, '2026-03-07 10:00:00', [self::PAYLOAD . ' A' => ['seconds' => 1800, 'country' => 'cz']]);
         $ranking = $data->ranking(name: self::PAYLOAD);
-        $data->database->executeStatement('UPDATE league SET description = :text WHERE id = :id', ['text' => self::PAYLOAD, 'id' => $ranking]);
+        $data->database->executeStatement('UPDATE league SET description = :text WHERE id = :id', ['text' => self::PAYLOAD . ' https://example.com/' . self::PAYLOAD, 'id' => $ranking]);
         $line = static fn (string $name, string $event, string $day, null|string $country): RankingImportedLine => new RankingImportedLine($name, $event, $day, 500, place: 1, fieldSize: 3, note: self::PAYLOAD, country: $country);
         $data->import($ranking, [$line(self::PAYLOAD . ' A', self::PAYLOAD, '2026-03-07', 'cz'), $line(self::PAYLOAD . ' A', self::PAYLOAD . ' 2', '2026-06-07', 'pl')]);
         $page = $data->published($ranking);

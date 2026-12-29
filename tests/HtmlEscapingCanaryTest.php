@@ -45,7 +45,6 @@ use SpeedPuzzling\Web\Value\RegistrationEmailRound;
 use SpeedPuzzling\Web\Value\RegistrationQuestions;
 use SpeedPuzzling\Web\Message\ApprovePuzzleBoxChangeRequest;
 use SpeedPuzzling\Web\Message\SubmitPuzzleBoxChangeRequest;
-use SpeedPuzzling\Web\Tests\PuzzleBoxSeeding;
 use SpeedPuzzling\Web\Value\PuzzleBoxNames;
 use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
 

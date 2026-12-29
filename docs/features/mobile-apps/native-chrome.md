@@ -250,7 +250,7 @@ minimum version compares `app.version` only; the minimum build compares the buil
   2026-12-04: "Menu sheet" below.
 - The Community page's scope sheet is the second half-height native modal: `/native/{locale}/community/scope`
   (`players_scope`, `NativePathConfiguration::SCOPE_SHEET_ROUTES`, exact path; iOS `modal_style: medium`, Android a
-  modal that system Back closes). Opened by the iOS header's pull-down button and the Android "More" chip
+  modal that system Back closes). Opened by the button beside the page's title
   (home-feed/phase-1-community.md "Per platform").
 - The Profile tab's icon is the player's picture (`ProfileTabAvatar`, iOS `TopBar.swift` / Android `TopBar.kt`): the
   initial until it loads, the person icon for a guest; it comes with `auth-state` (`avatar`, `initials`) and never
@@ -1533,7 +1533,7 @@ pull to refresh (at the top anyway), Try again and an Android activity recreatio
 keeps its own scroll position (not walked again). Walked on the API 36 emulator: before - the re-tapped form at Save;
 after - at the top. Not walked on iOS. The web is untouched.
 
-**The recap after Save opening mid-page (iOS) - open** (docs/TODO.md). On main, iOS 26.1 simulator, saves from the
+**The recap after Save opening mid-page (iOS)** - repaired 2026-12-29, "A new page starts at its top". What was seen before: on main, iOS 26.1 simulator, saves from the
 Add tab (the recap pushed over the root form): both saves without a probe opened mid-page. The one save with a probe in
 the shell (`visitableDidRender` logging the scroll view's offset and `window.scrollY` through `evaluateJavaScript`)
 landed at the top: it rendered with the form's offset (509 px, both agree) and was at 0 by 0.3 s - what moved it was not
@@ -1545,8 +1545,7 @@ was not run. Next: several saves per side of the bisect, then the offset after t
 script-driven saves** - 5 of 5 saves from the Add tab's root form (the form filled and scrolled to Save by script, 950 px,
 Save clicked by script - no finger, no keyboard) opened the recap at the top (`scrollY` 0 read two and four seconds after
 the push through the WebKit inspector, no shell probe; screenshots at the top), iOS 26.1 simulator, Back between the
-saves. The original sighting was touch-driven, so the item stays open in docs/TODO.md (touch saves, 27.2, a phone);
-nothing changed.
+saves. The original sighting was touch-driven.
 
 **Android: Messages without its count on tabs restarted by a sign-in** - after sign-out and sign-in from another
 tab's top bar, Home showed the Messages icon without its count (each page's `#native-nav-badge-messages` had it; a
@@ -1806,6 +1805,39 @@ refresh, and Hotwire iOS 1.3.1 starts no loading state for one (`Session.visitDi
 it, though, so it stayed plain white until the list came or failed. `LoadingState.screenAppeared` starts the usual loading
 state, the logo after 0.8 s, when a screen appears that never had a page and nothing loads on it yet. Walk:
 `NoEndlessLoadingTests.testAFilterOnThePage`.
+
+## A new page starts at its top (iPhone app, web part only, 2026-12-29)
+
+A result saved from the end of the form came up 300 to 500 px too low, now and then (open since 2026-12-04, "QA fixes").
+
+- **What happens** (iOS 27.2, the app's scroll view and the page logged side by side): Turbo scrolls the new page to its top,
+  and 16 to 84 ms after it was put in place the page hears of a scroll to where the old one stood - or, where the new page is
+  shorter, to its end. No script asked for it and no finger. The page takes it for a finger's scroll and asks the app for that place.
+- **What is known:** the app moves its scroll view while the pages change - the room of the tab bar goes away for some 30 ms, and
+  a page that got shorter pulls it up - and iOS tells the page. **What is not:** which of these words comes too late, and why
+  only now and then. It was seen only after a
+  save, never after an ordinary link; Safari was not looked at.
+- **Repair, server only** (every installed build gets it with the deploy): `assets/native_new_page_at_top.js`, installed from
+  `app.js`; outside the iPhone app it does not start. For half a second after the new page came, a scroll to exactly the old page's place is
+  undone in its own event, before a frame is drawn: in the app's log its scroll view goes to the top and nowhere else.
+- **Never a scroll somebody wanted.** A script that moves the page (`scrollTo`, `scrollBy`, `scrollIntoView`, `scrollTop`, a
+  `focus()` that scrolls, any glide), a finger, a wheel or a key end the watch at once: a result opened at its comments stays
+  there. The browser's own calls are watched only for that half second and given back in every case (a new visit, a call that
+  fails, the app in the background); whoever put a call over them meanwhile keeps it. VoiceOver's scroll with three fingers sends
+  the page no event: only the half second and the exact place keep it.
+- **At most two in one visit:** one was seen each time; the app moves its scroll view for two reasons, so a second is undone too.
+- **Left alone:** Back, a refresh in place, an address with a `#`, a page opened from the top of another, and the online events'
+  pages (`links-as-before`).
+- **Tried and dropped:** keeping the old page's height until the new one stands at its top. It takes away one of the two reasons
+  only, and room at the end of a page must never be left behind. A timer that scrolls again is seen as a jump.
+- **When it can go:** once iOS no longer tells a page an old place after the page's own scroll, or the app and Hotwire no longer
+  move the scroll view while the pages change (`insetUnderGlassTabBar()` in ModalClose.swift is one of the two). To check, take the call
+  out of `app.js` and save at least 20 results with a finger from the end of the form, on the oldest and the newest iOS: without
+  the repair 7 of 19 came up too low.
+- Test: `NativeNewPageAtTopScriptTest` (jsdom, with the recorded cases event by event).
+- **Tried** on the iOS 27.2 simulator, app 1.4.0, taps from the end of the form: without it 7 of 19 results too low (286 to 504 px),
+  with it 0 of 11, in 7 of them the late word came and was undone. Ten links from far down at the top, with and without; a result opened
+  at its comments and a conversation at its newest message, five times each; Back in its place 20 of 20. Not tried: a phone, an older iOS, VoiceOver.
 
 ## Android tab preload (no blip step 5, 2026-12-05)
 

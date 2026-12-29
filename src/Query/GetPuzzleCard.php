@@ -10,6 +10,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Results\PuzzleCard;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
+use SpeedPuzzling\Web\Services\SecretPuzzlesOnLists;
 
 /**
  * The puzzle's card (docs/features/puzzle-card.md) in one statement by primary key: the numbers and the picture under the
@@ -22,6 +23,7 @@ readonly final class GetPuzzleCard
         private Connection $database,
         private ClockInterface $clock,
         private HiddenPlayers $hiddenPlayers,
+        private SecretPuzzlesOnLists $secretPuzzlesOnLists,
     ) {
     }
 
@@ -34,7 +36,7 @@ readonly final class GetPuzzleCard
             throw new PuzzleNotFound();
         }
 
-        $sellerNotHidden = $this->hiddenPlayers->sqlExclude('offer.player_id');
+        $sellerNotHidden = $this->hiddenPlayers->sqlExclude('offer.player_id') . $this->secretPuzzlesOnLists->sqlOffer('offer');
 
         $query = <<<SQL
 SELECT

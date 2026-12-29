@@ -118,7 +118,7 @@
             {% endif %}
         </div>
 
-        <a href="{{ path('data_import_add', {importId: import.importId}) }}" class="btn btn-primary w-100 text-wrap d-flex align-items-center justify-content-center mb-3" style="min-height: 48px;" data-testid="import-undo-review-again">
+        <a href="{{ path('data_import_add', {importId: import.importId}) }}" class="btn btn-primary w-100 lone-button text-wrap d-flex align-items-center justify-content-center mb-3" style="min-height: 48px;" data-testid="import-undo-review-again">
             <i class="bi bi-check2-square me-1" aria-hidden="true"></i>{{ 'data_import.add.ready.review'|trans }}
         </a>
     {% endif %}

@@ -13,15 +13,18 @@ use SpeedPuzzling\Web\Results\PuzzleMarketplaceOffer;
 use SpeedPuzzling\Web\Results\PuzzleOffers;
 use SpeedPuzzling\Web\Results\SellSwapListItemOverview;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
+use SpeedPuzzling\Web\Services\SecretPuzzlesOnLists;
 use SpeedPuzzling\Web\Value\ListingType;
 use SpeedPuzzling\Web\Value\PuzzleCondition;
 use SpeedPuzzling\Web\Value\PuzzleNames;
+use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 
 readonly final class GetSellSwapListItems
 {
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
+        private SecretPuzzlesOnLists $secretPuzzlesOnLists,
         private HiddenPlayers $hiddenPlayers,
     ) {
     }
@@ -31,6 +34,8 @@ readonly final class GetSellSwapListItems
      */
     public function byPlayerId(string $playerId): array
     {
+        $shown = $this->secretPuzzlesOnLists->sqlOnListOf($playerId, 'ssli.puzzle_id');
+        $codes = PuzzleSecrecy::sqlCodes('p', 'search_codes');
         $query = <<<SQL
 SELECT
     ssli.id as sell_swap_list_item_id,
@@ -47,7 +52,7 @@ SELECT
     p.name as puzzle_name,
     p.alternative_names as puzzle_alternative_names,
     p.search_names,
-    p.search_codes,
+    {$codes},
     p.pieces_count,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS image_ratio,
@@ -57,7 +62,7 @@ FROM sell_swap_list_item ssli
 JOIN puzzle p ON ssli.puzzle_id = p.id
 LEFT JOIN manufacturer m ON p.manufacturer_id = m.id
 LEFT JOIN player rp ON ssli.reserved_for_player_id = rp.id
-WHERE ssli.player_id = :playerId
+WHERE ssli.player_id = :playerId{$shown}
 ORDER BY ssli.added_at DESC
 SQL;
 
@@ -117,6 +122,7 @@ SQL;
 
     public function byItemId(string $itemId): SellSwapListItemOverview
     {
+        $codes = PuzzleSecrecy::sqlCodes('p', 'search_codes');
         $query = <<<SQL
 SELECT
     ssli.id as sell_swap_list_item_id,
@@ -133,7 +139,7 @@ SELECT
     p.name as puzzle_name,
     p.alternative_names as puzzle_alternative_names,
     p.search_names,
-    p.search_codes,
+    {$codes},
     p.pieces_count,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS image_ratio,
@@ -204,10 +210,11 @@ SQL;
 
     public function countByPlayerId(string $playerId): int
     {
+        $shown = $this->secretPuzzlesOnLists->sqlOnListOf($playerId, 'sell_swap_list_item.puzzle_id');
         $query = <<<SQL
 SELECT COUNT(*) as item_count
 FROM sell_swap_list_item
-WHERE player_id = :playerId
+WHERE player_id = :playerId{$shown}
 SQL;
 
         $result = $this->database
@@ -316,7 +323,7 @@ SQL;
      */
     public function marketplaceOffersByPuzzleId(string $puzzleId): array
     {
-        $notHidden = $this->hiddenPlayers->sqlExclude('player.id');
+        $notHidden = $this->hiddenPlayers->sqlExclude('player.id') . $this->secretPuzzlesOnLists->sqlOffer('ssli');
 
         $query = <<<SQL
 SELECT ssli.price, ssli.condition, player.sell_swap_list_settings->>'currency' AS currency
@@ -352,7 +359,7 @@ SQL;
      */
     public function countByPuzzleId(string $puzzleId): int
     {
-        $notHidden = $this->hiddenPlayers->sqlExclude('sell_swap_list_item.player_id');
+        $notHidden = $this->hiddenPlayers->sqlExclude('sell_swap_list_item.player_id') . $this->secretPuzzlesOnLists->sqlOffer('sell_swap_list_item');
 
         $query = <<<SQL
 SELECT COUNT(*) as item_count
@@ -371,10 +378,12 @@ SQL;
 
     public function offersOfPuzzle(string $puzzleId): null|PuzzleOffers
     {
+        $shown = $this->secretPuzzlesOnLists->sqlOffer('sell_swap_list_item');
+
         $query = <<<SQL
 SELECT puzzle.name AS puzzle_name, COUNT(sell_swap_list_item.id) AS offer_count
 FROM puzzle
-LEFT JOIN sell_swap_list_item ON sell_swap_list_item.puzzle_id = puzzle.id AND sell_swap_list_item.published_on_marketplace = true
+LEFT JOIN sell_swap_list_item ON sell_swap_list_item.puzzle_id = puzzle.id AND sell_swap_list_item.published_on_marketplace = true{$shown}
 WHERE puzzle.id = :puzzleId
 GROUP BY puzzle.id
 SQL;

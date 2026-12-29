@@ -11,21 +11,20 @@
 {% set times = times|default([]) %}
 {% set people = people|default(row.members is not empty ? row.members : [row.actor]) %}
 <span class="hf-line-thumb">
-    {% if row.puzzleImage is not null %}
-        <span class="hf-line-picture">
-            <span class="diff-corner-host hf-above">
-                <a href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}"{{ include('home_feed/_opens_card.html.twig', {puzzle: row}) }} tabindex="-1" aria-hidden="true">
+    {#- No picture, or one that waits for its reveal: the sign in its place opens the card just the same. A puzzle that is itself a
+        secret has no row at all (GetHomeFeedRows) -#}
+    <span class="hf-line-picture">
+        <span class="diff-corner-host hf-above">
+            <a href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}"{{ include('home_feed/_opens_card.html.twig', {puzzle: row}) }} tabindex="-1" aria-hidden="true">
+                {%- if row.puzzleImage is not null -%}
                     {{- lazy_puzzle_image(row.puzzleImage, 'puzzle_small', '', 10, 64, '', 64, row.puzzleImageRatio, shaped: row.puzzleImageRatio is not null, hiDpiFilter: 'puzzle_medium') -}}
-                </a>
-                {{- include('home_feed/_tier_corner.html.twig', {puzzle_id: row.puzzleId}) -}}
-            </span>
-        </span>
-    {% else %}
-        <span class="diff-corner-host">
-            <span class="hf-line-no-picture" role="img" aria-label="{{ 'home_feed.card.no_picture'|trans }}">{{ own_icon('puzzle') }}</span>
+                {%- else -%}
+                    <span class="hf-line-no-picture">{{ own_icon('puzzle') }}</span>
+                {%- endif -%}
+            </a>
             {{- include('home_feed/_tier_corner.html.twig', {puzzle_id: row.puzzleId}) -}}
         </span>
-    {% endif %}
+    </span>
     {#- Solved by several people: a quiet word under the picture, never "Solo" (Jan, 2026-12-09) -#}
     {%- if row.isGroup and (times is empty or people|length > 1) %}<span class="hf-solvers">{{ (row.members|length > 2 ? 'home_feed.context.team' : 'home_feed.context.pair')|trans }}</span>{% endif -%}
 </span>

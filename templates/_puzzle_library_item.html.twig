@@ -130,7 +130,7 @@
      {%- endif %}
      {#- The search filter reads the stored keys, folded by the server (lend/borrow lists have no filter) #}
      {%- if item.searchNames is defined %}
-     data-search="{{ item.searchNames ~ item.searchCodes ~ (insight is not null ? insight.artists.searchLines : '') }}"
+     data-search="{{ item.searchNames ~ item.searchCodes ~ (item.manufacturerName is null ? '' : item.manufacturerName|search_fold ~ "\n") ~ (insight is not null ? insight.artists.searchLines : '') }}"
      {%- endif %}
      {#- The artist filter's values (collection_filter_controller.js) - a secret puzzle's are masked; absent on streams #}
      {%- if insight is not null %}

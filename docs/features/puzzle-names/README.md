@@ -356,7 +356,9 @@ Taken by the delivering agent where the plan left room (2026-10-04 onwards).
 - **Phase 1b - approval queue duplicates** compare barcodes through the search keys (leading zeros aside; junk in the
   EAN column no longer matches junk) and every name against every name; the statement got faster (28-48 → ~19 ms).
 - **Phase 1b - library lists** select `search_names` + `search_codes` in place of `ean` + `identification_number`
-  (nothing else read those two there); lend/borrow lists have no filter and render no `data-search`.
+  (nothing else read those two there); lend/borrow lists have no filter and render no `data-search`. Since 2026-12-29 the
+  brand is a line of the key too, here and in the statistics' own search. A brand and a name typed together ("trefl lake")
+  are looked for only when no row holds the typed text as it is (`brandAndRest`, `PlayerSolvedPuzzles::searchMatcher()`).
 - **Phase 1b - the wishlist list query** reads the two key columns and is ~4 % slower on the heaviest wishlist
   (655 items, 9.7 → 10.1 ms, same plan); accepted - folding the names per item in PHP would cost far more.
 - **Phase 4 - filing in waves, high confidence only:** the research (2026-10-05, production read-only) found 407

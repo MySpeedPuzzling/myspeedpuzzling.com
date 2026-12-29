@@ -1029,6 +1029,10 @@ Shown 2026-12-12 evening to 2026-12-15. Production steps (prediction-history.md 
 - [ ] The apps: the filters as a native sheet (today the in-page Bootstrap sheet, fullscreen on phones) - part of
       "Modals and sheets: one approach per kind of screen" below
 - [ ] Compare filter from D5 (members: this period next to another one or another line-up) - agreed 2026-12-11, not built
+- [ ] Two columns, tablets and computers: "Records" as one row over the whole width under both cards, its four facts beside each
+      other, but only when "Personal bests" is on the page and has a hole under it. Without it (all time) "Records" stands beside
+      "How the puzzles were solved", as today. A long name in "Most solved puzzle" may take two lines at 744 px, never be cut (the
+      designer's proposal 2026-12-29, waits for Jan's yes)
 - [ ] Remove `statistics_page_is_new()` (three uses) and `insights_page_is_new()` (four uses), i.e. `NewPageBadgeTwigExtension`, after 2027-01-11
 
 ## Modals and sheets: one approach per kind of screen (Jan 2026-12-12)
@@ -1615,7 +1619,6 @@ every modal and sheet on the site and in the apps and unify:
       (a "You" card) is welcome but belongs to the bigger hub rework later - not now
 
 ## Mobile apps - release QA fixes left open (`docs/features/mobile-apps/native-chrome.md` "QA fixes", 2026-12-04)
-- [ ] iOS: the recap after Save sometimes opens mid-page (2 of 2 saves without a probe on the 26.1 simulator, 2026-12-04) - 2026-12-07 on main after #626: not reproduced with 5 script-driven saves (form filled and Save clicked by script at 950 px, the recap at 0, 26.1 - native-chrome.md "QA fixes"); left: saves typed and tapped by a finger, 27.2, a phone
 - [ ] iOS sign-out landing (`animated: false`): walk on 27.2, from Profile, with a page pushed on Home, and with the pre-#563 TestFlight build
 - [ ] Walk Back on a scrolled list after `native_scroll_restoration.js` (both shells; it should keep its place - Turbo restore visit)
 
@@ -4285,9 +4288,13 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 - [ ] A long collection holds every row on the page: a list whose page does not grow with the collection or with the scrolling
 - [ ] With it: right after a note was added in "Your copy" the row's "Remove from …" does not ask first, only after a reload
       (nothing is lost, the server refuses)
+- [ ] Before that list opens for everybody: the search finds the owner's own comments and the names of the people a puzzle is lent to, on the
+      owner's page only - after "Show all" the browser's own search finds them today
 - [ ] iPhone app, "Move to…" with three ticked puzzles: at the tap into the field the page behind scrolls by about 100 points and the
       window bounces once. Probably iOS itself; scrolling the page back while the keyboard is up was tried and dropped
       (`docs/features/mobile-apps/keyboard.md`). Try on the simulator.
+- [ ] Marketplace cards: `offer_comment_controller.js` changes the page and reads a width card by card, as the cut comments did before
+      #2115. The cards come in steps, so it stays small; one shared observer like `expandable_text_controller.js` when it is touched
 
 ## Lists behind ⋯ (DESIGN.md "The List Rule", `assets/action_list.js`, 2026-12-24)
 
@@ -4355,3 +4362,7 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 ## `:has()` rules every page pays for (`HasRulesGuardTest`, 2026-12-29)
 
 - [ ] The 42 rules that look for "anything" inside `:has()` (`:has(> *)`, `:has(:checked)`; the list: `node assets/build/has-rules.js`) cost about 28 ms of a page with 150 puzzles on a Mac: name what is looked for when such a place is touched anyway.
+
+## Warnings of the assets' build (2026-12-29)
+
+- [ ] `encore production` prints two warnings of postcss-calc ("Parse error … unexpected RPAREN", `online_rounds` and `online_program`): it cannot read a `calc()` in the fallback of a `var()` (`--online-stage-bar-room` in `online_rounds.scss`). Harmless, the rule comes out whole. Write it without the inner `calc()` when these styles may change (after 28 February 2027).

@@ -55,7 +55,7 @@
                 {%- endif -%}
             </span></span>
         </span>
-        <span class="pstats-size__total pstats-size__wide" role="cell">{{ row.piecesTotal|plain_number }}</span>
+        <span class="pstats-size__total pstats-size__wide" role="cell"><span class="pstats-size__phone-label">{{ 'statistics.page.sizes.pieces'|trans }} </span>{{ row.piecesTotal|plain_number }}</span>
     </div>
 {%- endmacro %}
 

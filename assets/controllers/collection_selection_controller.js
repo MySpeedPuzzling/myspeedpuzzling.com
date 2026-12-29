@@ -12,7 +12,8 @@ import { chooseTranslation } from '../translation_choice.js';
  *   wait behind "Show 50 more" (rows_in_steps.js).
  * - The bar's actions post the selected ids into the modal frame - never in the URL, and in one field: PHP reads 1,000
  *   fields of a form and drops the rest without a word (Value\PuzzleSelection).
- * - What is ticked is kept as ids (`selected`), so one tap touches one card, not every card of a long list.
+ * - What is ticked is kept as ids (`selected`), so one tap touches one card, not every card of a long list - and a card that
+ *   leaves the page but not the list (`data-let-go`, collection_filter_controller.js) stays ticked, also once it is back.
  * - The selection lives on this page only: a reload or another page starts empty.
  * - After a successful Move / Copy / Remove (a form marked data-collection-selection-form) the selection is cleared;
  *   cards the answer removed simply drop out of the targets.
@@ -31,7 +32,22 @@ export default class extends Controller {
     connect() {
         // A page the browser brings back may come with ticked cards
         this.selected = new Set();
-        this.set(this.checkboxTargets.filter((checkbox) => checkbox.checked), true);
+        this.set(this.checkboxTargets.filter((checkbox) => checkbox.checked).map(({ value }) => value), true);
+    }
+
+    checkboxTargetConnected(checkbox) {
+        if (this.selected?.has(checkbox.value) && this.isLetGo(checkbox)) {
+            this.show(checkbox, true);
+        }
+    }
+
+    isLetGo(checkbox) {
+        return checkbox.closest('[data-collection-filter-target~="item"]')?.dataset.letGo !== undefined;
+    }
+
+    // Knows the rows that are not in the page. Lent and borrowed puzzles have no filters
+    get list() {
+        return this.application.getControllerForElementAndIdentifier(this.element, 'collection-filter');
     }
 
     checkboxTargetDisconnected(checkbox) {
@@ -52,7 +68,7 @@ export default class extends Controller {
             const boxes = this.disconnectedBoxes;
             this.disconnectedBoxes = new Set();
 
-            const gone = [...boxes].filter((box) => !this.element.contains(box));
+            const gone = [...boxes].filter((box) => !this.element.contains(box) && !this.isLetGo(box));
 
             if (gone.length === 0) {
                 return;
@@ -60,7 +76,10 @@ export default class extends Controller {
 
             // Unticked as well: Undo brings the very same card back (taken_off.js)
             const still = new Set(this.checkboxTargets.filter((box) => box.checked).map((box) => box.value));
-            this.mark(gone, false);
+            gone.forEach((box) => {
+                this.show(box, false);
+                this.selected.delete(box.value);
+            });
             // Lent and borrowed: the puzzle's row on the other tab is there, and ticked
             gone.filter((box) => still.has(box.value)).forEach((box) => this.selected.add(box.value));
             this.update();
@@ -74,32 +93,30 @@ export default class extends Controller {
         }
     }
 
-    set(checkboxes, checked) {
-        this.mark(checkboxes, checked);
+    // Ticks puzzles by their ids. A tick is about the puzzle: lent and borrowed, it has a row on both tabs
+    set(ids, checked) {
+        const wanted = new Set(ids);
+
+        wanted.forEach((id) => (checked ? this.selected.add(id) : this.selected.delete(id)));
+        // One tap touches one card
+        (wanted.size === 1 ? this.checkboxesWith(ids[0]) : this.checkboxTargets.filter(({ value }) => wanted.has(value)))
+            .forEach((checkbox) => this.show(checkbox, checked));
+
         this.update();
     }
 
-    mark(checkboxes, checked) {
-        checkboxes.forEach((checkbox) => {
-            checkbox.checked = checked;
-            checkbox.closest('[data-collection-filter-target~="item"]')?.classList.toggle('collection-item-selected', checked);
-
-            if (checked) {
-                this.selected.add(checkbox.value);
-            } else {
-                this.selected.delete(checkbox.value);
-            }
-        });
+    show(checkbox, checked) {
+        checkbox.checked = checked;
+        checkbox.closest('[data-collection-filter-target~="item"]')?.classList.toggle('collection-item-selected', checked);
     }
 
-    // A tick is about the puzzle: lent and borrowed, it has a row on both tabs
-    rowsOf(checkbox) {
-        return this.element.querySelectorAll(`[data-collection-selection-target~="checkbox"][value="${checkbox.value}"]`);
+    checkboxesWith(id) {
+        return this.element.querySelectorAll(`[data-collection-selection-target~="checkbox"][value="${id}"]`);
     }
 
     toggle(event) {
         const checkbox = event.currentTarget;
-        const changed = [...this.rowsOf(checkbox)];
+        const changed = [checkbox.value];
 
         if (event.shiftKey && this.lastToggled !== null && this.lastToggled !== checkbox) {
             const shown = this.shownCheckboxes();
@@ -108,7 +125,7 @@ export default class extends Controller {
 
             if (from !== -1 && to !== -1) {
                 shown.slice(Math.min(from, to), Math.max(from, to) + 1).forEach((box) => {
-                    changed.push(...(this.boxCheckboxTargets.includes(box) ? this.checkboxesOf(box) : [box]));
+                    changed.push(...(this.boxCheckboxTargets.includes(box) ? this.puzzlesOf(box) : [box.value]));
                 });
             }
         }
@@ -124,18 +141,12 @@ export default class extends Controller {
 
     checkBox(boxCheckbox, checked) {
         this.lastToggled = null;
-        this.set(this.checkboxesOf(boxCheckbox), checked);
+        this.set(this.puzzlesOf(boxCheckbox), checked);
     }
 
     // Exactly the ones with a row here: a box that lost one is taken off the page (collection_filter_controller.js syncBoxes())
     puzzlesOf(boxCheckbox) {
         return JSON.parse(boxCheckbox.closest('[data-box-puzzles]').dataset.boxPuzzles);
-    }
-
-    checkboxesOf(boxCheckbox) {
-        const ids = new Set(this.puzzlesOf(boxCheckbox));
-
-        return this.checkboxTargets.filter((checkbox) => ids.has(checkbox.value));
     }
 
     // While selecting, a tap on a card (outside its checkbox) toggles the card instead of following its links
@@ -173,11 +184,11 @@ export default class extends Controller {
 
         event.preventDefault();
         this.lastToggled = checkbox;
-        this.set(this.rowsOf(checkbox), !checkbox.checked);
+        this.set([checkbox.value], !checkbox.checked);
     }
 
     selectAll() {
-        this.set(this.visibleCheckboxes(), true);
+        this.set([...this.visibleCheckboxes().map(({ value }) => value), ...(this.list?.fittingAway() ?? [])], true);
     }
 
     // "Ask the fewest people for the most puzzles" (docs/features/wishlist-availability.md): ticks exactly the puzzles
@@ -185,8 +196,10 @@ export default class extends Controller {
     selectSuggested(event) {
         const suggested = new Set(event.params.puzzles ?? []);
 
-        this.set(this.checkboxTargets.filter((checkbox) => checkbox.checked && !suggested.has(checkbox.value)), false);
-        this.set(this.checkboxTargets.filter((checkbox) => suggested.has(checkbox.value)), true);
+        const here = new Set(this.checkboxTargets.map(({ value }) => value));
+
+        this.set([...this.selected].filter((id) => !suggested.has(id)), false);
+        this.set([...suggested].filter((id) => here.has(id) || this.list?.isAway(id)), true);
     }
 
     escape() {
@@ -202,7 +215,7 @@ export default class extends Controller {
         }
 
         this.lastToggled = null;
-        this.set(this.checkboxTargets.filter((checkbox) => checkbox.checked), false);
+        this.set([...this.selected], false);
     }
 
     submitted(event) {

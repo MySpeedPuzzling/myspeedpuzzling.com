@@ -67,6 +67,9 @@ because "Sign in" stands in the header, languages that are links, and a mark on 
 - **The line of the page one is on** has the bar's pink ground and is a little bolder, so colour is not its only mark. Its letters stand a little
   closer: no word wraps differently for it.
 - **The page behind** is dimmed in one piece with its header and the bar, silent for a screen reader, and holds still under a finger.
+- **Safari's own strips** above and below the page keep one colour while the menu is open, that of the page's own bar. Seven ways to dim
+  them with the page were tried on iOS 27.2, none changed it. When the phone goes from light to dark meanwhile, they stay
+  white until the menu is closed: rare, left as it is.
 - Wider than a phone, and on a page without the bar, the same ☰ opens the list of before (`#navbarCollapse`).
 
 ## Sizes

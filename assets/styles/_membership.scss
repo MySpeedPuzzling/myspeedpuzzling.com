@@ -71,6 +71,11 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
 
   // the old partials bring their own bottom margins - the grid gap spaces the card now
   .free-trial-offer, .status-line, .notice.is-inside, h2, h4 { margin-top: 0; margin-bottom: 0 !important; }
+
+  // On a computer the card is a column beside the text: the button is as wide as the plans above it
+  @include media-breakpoint-up(lg) {
+    .col-lg-6 > & .lone-button { max-width: 100%; }
+  }
 }
 
 .free-trial-offer {

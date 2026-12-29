@@ -38,6 +38,9 @@ Opened on 2026-12-29, the day 1.4.0 came out. What else is meant to go in: "Plan
 - The page a form leads to stays in the web view instead of going through the app as text, so saving into a very long
   collection no longer fills the app's memory and ends it (Sentry ANDROID-10). The website does the same for every installed
   version since 2026-12-29 *(Android)* - [native-chrome.md](native-chrome.md) "The answer stays in the page"
+- The clock of a time field is readable in the dark: its face stayed light under light numbers in 1.4.0 (build 2158). The
+  windows of a date and of a time stand on the same ground as Android's other ones *(Android)* - [dark-mode.md](dark-mode.md)
+  "Android's own windows"
 - The bundled path configuration knows the page a form leads to: Back after "Don't show this result yet" and after adding a
   puzzle to a collection no longer shows the sent form. A copy of the server's, which already reaches every installed version
   *(both)* - [native-chrome.md](native-chrome.md) "Back after a form that leads on"

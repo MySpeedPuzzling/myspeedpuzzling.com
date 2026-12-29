@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Messaging;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\ConversationNotFound;
 use SpeedPuzzling\Web\Exceptions\ConversationRequestAlreadyPending;
+use SpeedPuzzling\Web\Exceptions\SellSwapListItemNotFound;
 use SpeedPuzzling\Web\Message\SendMessage;
 use SpeedPuzzling\Web\Message\StartConversation;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
@@ -39,6 +41,7 @@ final class StartMarketplaceConversationController extends AbstractController
         readonly private ConversationRepository $conversationRepository,
         readonly private PlayerRepository $playerRepository,
         readonly private AskToBringMessage $askToBringMessage,
+        readonly private ClockInterface $clock,
     ) {
     }
 
@@ -115,6 +118,14 @@ final class StartMarketplaceConversationController extends AbstractController
                 'conversationId' => $conversationId,
                 'event' => $request->isMethod('GET') ? $this->askToBringMessage->eventId($request) : null,
             ]));
+        }
+
+        // The offer of a puzzle still hidden is its seller's alone, as on the marketplace (SecretPuzzlesOnLists) - a
+        // conversation that already is stays open (above)
+        $hiddenUntil = $sellSwapListItem->puzzle->hideUntil;
+
+        if ($hiddenUntil !== null && $hiddenUntil > $this->clock->now() && $sellSwapListItem->player->id->toString() !== $loggedPlayer->playerId) {
+            throw new SellSwapListItemNotFound();
         }
 
         $templateParams = [

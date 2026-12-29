@@ -97,7 +97,7 @@ final class LiveEntryLayoutTest extends WebTestCase
         $browser->request('GET', self::PAGE);
         $livePage = (string) $browser->getResponse()->getContent();
 
-        $assetScript = '~<script>((?:(?!</script>).)*?/-/asset-load-failure(?:(?!</script>).)*)</script>~s';
+        $assetScript = '~<script data-turbo-eval="false">((?:(?!</script>).)*?/-/asset-load-failure(?:(?!</script>).)*)</script>~s';
         $staleScript = '~<meta name="msp-rendered-at"[^>]*>\s*<script>(.*?)</script>~s';
 
         foreach (['asset-failure' => $assetScript, 'stale-document' => $staleScript] as $name => $pattern) {

@@ -230,7 +230,7 @@ final class PlayersControllerTest extends WebTestCase
         self::assertSame('/native/en/community/scope?from=cz', $crawler->filter('a[data-testid="community-scope-button"]')->attr('href'));
     }
 
-    public function testOnAndroidTheAppBarSearchsAndTheScopeIsAChipRow(): void
+    public function testOnAndroidTheAppBarSearchesAndTheScopeIsTheSameButtonAsOnIos(): void
     {
         $browser = self::createClient(server: ['HTTP_USER_AGENT' => self::ANDROID]);
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
@@ -239,16 +239,17 @@ final class PlayersControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-testid="community-search-row"]');
         self::assertSelectorNotExists('#players-search-input');
-        self::assertSame(
-            ['/en/puzzlers', '/en/puzzlers?scope=cz', '/native/en/community/scope'],
-            $crawler->filter('.community-scope-pills a')->each(static fn ($chip): string => (string) $chip->attr('href')),
-        );
+        // The one button beside the title, the player's own country is the sheet's second row
+        self::assertSame('/native/en/community/scope', $crawler->filter('.community-header-line a[data-testid="community-scope-button"]')->attr('href'));
+        self::assertCount(1, $crawler->filter('.community-header a[href*="scope"]'));
+        // 48 dp to the finger
+        self::assertSelectorExists('.filter-pills--android > [data-testid="community-scope-button"]');
         self::assertSelectorExists('.community-period.seg-switch--android[role="tablist"]');
 
-        // From a pushed country screen another country replaces it; World is the root (a pop back)
+        // A pushed country screen tells the sheet, so another country replaces it
         $crawler = $browser->request('GET', '/en/puzzlers?scope=de');
-        self::assertSame('replace', $crawler->filter('.community-scope-pills a[href="/en/puzzlers?scope=cz"]')->attr('data-turbo-action'));
-        self::assertNull($crawler->filter('.community-scope-pills a[href="/en/puzzlers"]')->attr('data-turbo-action'));
+        self::assertSame('/native/en/community/scope?from=de', $crawler->filter('a[data-testid="community-scope-button"]')->attr('href'));
+        self::assertSelectorTextSame('.community-scope-button-name', 'Germany');
     }
 
     public function testAppShellsWithoutTheTopBarOrTheNativeSearchKeepAWayToSearch(): void

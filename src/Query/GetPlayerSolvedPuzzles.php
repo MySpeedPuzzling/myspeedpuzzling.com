@@ -17,9 +17,11 @@ use SpeedPuzzling\Web\Results\SolvedPuzzleOverview;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosVisibility;
+use SpeedPuzzling\Web\Services\SecretPuzzlesOnLists;
 use SpeedPuzzling\Web\Value\ResultPhotoPaths;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\PuzzleNames;
+use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 use SpeedPuzzling\Web\Value\EventResultsImport\EventTeamName;
 use Symfony\Contracts\Service\ResetInterface;
 
@@ -38,6 +40,7 @@ final class GetPlayerSolvedPuzzles implements ResetInterface
         private PrivateProfileAccess $privateProfileAccess,
         readonly private GetTeamPlayers $getTeamPlayers,
         readonly private ClockInterface $clock,
+        readonly private SecretPuzzlesOnLists $secretPuzzlesOnLists,
         readonly private HiddenPlayers $hiddenPlayers,
         readonly private ResultPhotosVisibility $resultPhotosVisibility,
     ) {
@@ -883,6 +886,7 @@ SQL;
         }
 
         $countsAsSolve = CountsAsSolve::condition('puzzle_solving_time');
+        $shown = $this->secretPuzzlesOnLists->sqlOnListOf($playerId, 'puzzle_solving_time.puzzle_id');
 
         $query = <<<SQL
 SELECT COUNT(DISTINCT puzzle_id)
@@ -892,7 +896,7 @@ WHERE
         player_id = :playerId
         OR (team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:playerId AS UUID)))
     )
-    AND {$countsAsSolve}
+    AND {$countsAsSolve}{$shown}
 SQL;
 
         /** @var int|false $result */
@@ -918,6 +922,7 @@ SQL;
 
         // The "Solved puzzles" card - an unfinished result is not a solve (CountsAsSolve)
         $countsAsSolve = CountsAsSolve::condition('puzzle_solving_time');
+        $codes = PuzzleSecrecy::sqlCodes('puzzle', 'search_codes');
 
         $query = <<<SQL
 SELECT
@@ -925,7 +930,7 @@ SELECT
     puzzle.name AS puzzle_name,
     puzzle.alternative_names AS puzzle_alternative_names,
     puzzle.search_names,
-    puzzle.search_codes,
+    {$codes},
     puzzle.pieces_count,
     manufacturer.name AS manufacturer_name,
     CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp THEN NULL ELSE puzzle.image END AS image,
@@ -1002,6 +1007,8 @@ SQL;
         }
 
         $solvedBy = $this->sqlSolvedListCondition();
+        $shown = $this->secretPuzzlesOnLists->sqlOnListOf($playerId, 'puzzle_solving_time.puzzle_id');
+        $codes = PuzzleSecrecy::sqlCodes('puzzle', 'search_codes');
 
         $query = <<<SQL
 SELECT DISTINCT ON (puzzle.name, puzzle.id)
@@ -1009,7 +1016,7 @@ SELECT DISTINCT ON (puzzle.name, puzzle.id)
     puzzle.name AS puzzle_name,
     puzzle.alternative_names AS puzzle_alternative_names,
     puzzle.search_names,
-    puzzle.search_codes,
+    {$codes},
     puzzle.pieces_count,
     manufacturer.name AS manufacturer_name,
     CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp THEN NULL ELSE puzzle.image END AS image,
@@ -1019,7 +1026,7 @@ SELECT DISTINCT ON (puzzle.name, puzzle.id)
 FROM puzzle_solving_time
     INNER JOIN puzzle ON puzzle.id = puzzle_solving_time.puzzle_id
     INNER JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
-WHERE {$solvedBy}
+WHERE {$solvedBy}{$shown}
 ORDER BY puzzle.name ASC, puzzle.id, COALESCE(puzzle_solving_time.finished_at, puzzle_solving_time.tracked_at) DESC, puzzle_solving_time.id DESC
 SQL;
 

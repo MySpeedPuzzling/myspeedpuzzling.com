@@ -41,7 +41,7 @@
                 <p class="fs-sm text-muted mb-0 mt-2">{{ 'data_import.columns.sheet.left_out_hint'|trans }}</p>
             {% elseif state in ['parsed', 'waiting'] and sheet.rowsNeedLook > 0 %}
                 <a href="{{ path('data_import_sheet_rows', {importId: import_id, sheetId: sheet.sheetId}) }}"
-                   class="btn btn-outline-primary w-100 mt-3 text-wrap d-flex align-items-center justify-content-center" style="min-height: 44px;" data-testid="import-sheet-need-look">
+                   class="btn btn-outline-primary w-100 lone-button mt-3 text-wrap d-flex align-items-center justify-content-center" style="min-height: 44px;" data-testid="import-sheet-need-look">
                     {{ 'data_import.columns.sheet.need_look_link'|trans({'%number%': sheet.rowsNeedLook|plain_number}) }}
                 </a>
             {% endif %}

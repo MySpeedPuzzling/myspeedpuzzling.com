@@ -63,6 +63,7 @@ installPunctuationSearch();
 // player leave the device (competition toolkit C4, live_entry_device.js) - one localStorage read on every other device
 import { leftLiveEntryCleanup } from './live_entry_device.js';
 import { installBackOnTheWeb } from './back_in_place.js';
+import { installErrorPage } from './error_page.js';
 import { installKeptRows } from './kept_rows.js';
 import { installStayInPlace } from './stay_in_place.js';
 import { keepScrollRestorationManualInApps } from './native_scroll_restoration.js';
@@ -81,6 +82,7 @@ import { installNativeWindowStrips } from './native_window_strips.js';
 import { installNativeTabFront } from './native_tab_front.js';
 import { installNativeHorizontalScroll } from './native_horizontal_scroll.js';
 import { installNativeRefreshHold } from './native_refresh_hold.js';
+import { installNativeNewPageAtTop } from './native_new_page_at_top.js';
 import { installNativeWindowPull } from './native_window_pull.js';
 import { installViewerLockRelease } from './viewer_lock.js';
 import { installStaleScrollLockRelease } from './stale_scroll_lock.js';
@@ -131,6 +133,9 @@ installSending();
 if (!window.isNativeApp) {
     installBackOnTheWeb(Turbo.session.history);
 }
+
+// An error page inside the site runs no script a second time (error_page.js)
+installErrorPage();
 
 // Back to the add form finds what was typed, on the web and in the apps (form_set_aside.js)
 installFormSetAside(Turbo.session, app);
@@ -212,6 +217,8 @@ if (window.nativePlatform === 'android') {
 // A finger on a window's head or on the dim never pulls away the iPhone app's own sheet under it (native_window_pull.js)
 if (window.nativePlatform === 'ios') {
     installNativeWindowPull(window);
+    // A page opened from far down on another one starts at its top (native_new_page_at_top.js)
+    installNativeNewPageAtTop(Turbo, window);
 }
 
 // The apps' page cache (class A pages, NativeSnapshotPolicy): the rules that keep Turbo's copies honest - Hotwire iOS

@@ -1094,6 +1094,13 @@ fieldset.field:has(> .field-choice) + fieldset.field {
     }
 }
 
+// In one row it is a drawn button again (_field.scss)
+@media (min-width: 576px) and (max-width: 767.98px) {
+    .mng-edit-panel .mng-panel-end#{$form-end-on-a-page}:has(> .form-end-cancel:last-child) {
+        margin-bottom: 0;
+    }
+}
+
 // Selects side by side reach as far as they need, and the end with them
 @include media-breakpoint-up(md) {
     .mng-edit-panel:has(> .mng-row-choices) {
@@ -1107,6 +1114,15 @@ fieldset.field:has(> .field-choice) + fieldset.field {
     }
 }
 
+@mixin mng-move-in-words {
+    padding-inline: .375rem;
+    font-size: .875rem;
+    --#{$prefix}btn-border-color: transparent;
+    --#{$prefix}btn-bg: transparent;
+    --#{$prefix}btn-disabled-border-color: transparent;
+    --#{$prefix}btn-disabled-bg: transparent;
+}
+
 .mng-panel-move {
     display: flex;
     flex-wrap: wrap;
@@ -1114,33 +1130,47 @@ fieldset.field:has(> .field-choice) + fieldset.field {
     justify-content: center;
 
     // Plain words, both on one line of a 320px phone, in German too
-    @include media-breakpoint-down(md) {
+    @media (max-width: 575.98px) {
         > .btn {
-            padding-inline: .375rem;
-            font-size: .875rem;
-            --#{$prefix}btn-border-color: transparent;
-            --#{$prefix}btn-bg: transparent;
-            --#{$prefix}btn-disabled-border-color: transparent;
-            --#{$prefix}btn-disabled-bg: transparent;
+            @include mng-move-in-words;
+        }
+    }
+
+    @media (min-width: 576px) and (max-width: 767.98px) {
+        &:where(#{$form-end-later}) > .btn {
+            @include mng-move-in-words;
         }
     }
 }
 
 // Beside "Remove" there is room for the arrows only, their words are read aloud and stand in the title
-@include media-breakpoint-up(md) {
-    .mng-panel-end > .form-end-delete {
+@mixin mng-move-in-arrows($where: '') {
+    .mng-panel-end#{$where} > .form-end-delete {
         display: flex;
         flex-direction: row-reverse;
         gap: .5rem;
         align-items: center;
     }
 
-    .mng-panel-move {
+    .mng-panel-move#{$where} {
         gap: .5rem;
 
         > .btn > span {
             @include visually-hidden;
         }
+    }
+}
+
+@include media-breakpoint-up(md) {
+    @include mng-move-in-arrows;
+}
+
+// In the row that a page has from 576px (_field.scss)
+@media (min-width: 576px) and (max-width: 767.98px) {
+    @include mng-move-in-arrows($form-end-on-a-page);
+
+    .mng-panel-move#{$form-end-on-a-page} > .btn {
+        @include btn-circle;
     }
 }
 
@@ -3296,6 +3326,12 @@ html:has(.has-bar) {
 
 .mng-row-sub--warn {
     color: $mng-warn;
+}
+
+// "Copy these puzzles to other nights": what would happen to a night's own puzzles, and once it is ticked, what will
+.mng-copy-night:not(:has(input:checked)) .mng-copy-will,
+.mng-copy-night:has(input:checked) .mng-copy-would {
+    display: none;
 }
 
 // A choice still to be made - its colour goes as soon as something is chosen

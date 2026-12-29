@@ -13,6 +13,13 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   a phone and called "Stopwatch". Why round and not the gently rounded ones: reason not recorded.
 - **Turned down:** gently rounded corners; a second button on pale coral (warmer, louder).
 
+### A button that stands alone on a wide screen (29 December, being built)
+
+- **What:** from 576 px it is at most 28rem wide, on a computer too. In the middle where the page's text stands in the middle, else
+  where the text begins.
+- **The problem:** the phone's button over the whole width became a bar of 700 px on a tablet and 1,040 px on a computer.
+- **Why 28rem:** the buttons of the two-step sign-in pages have it already, and it grows with the letters.
+
 ### A button while it works (`sending`, 28 December, being built)
 
 - **What:** after .4 s a ring turns in the pressed button, in the place of its icon or left of the words. The words stay, a second press
@@ -250,6 +257,14 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   two filters); an open bar (it grows with every new filter).
 - **Use something else when:** it sorts. The order is never a filter and stands on its own at the end.
 
+### The country on Community (`andland`, 28 December, being built)
+
+- **What:** in the Android app one button with the country beside the title, as on the iPhone and on the website. It opens the
+  same list from the bottom, World and your own country first. Back closes the list.
+- **The problem:** Android had a row of its own for it (World, your country, More) above week and month.
+- **Why this one:** ours: the same place on Android, iPhone and the website, and one row less before the first names.
+- **Turned down:** the row as it was. Your own country is two taps away instead of one, that is the price.
+
 ### The sheet on a phone (`fsheet`, 23 December, live)
 
 - **What:** short choices open, long ones as a line. **Why this one:** ours; Jan took it as a try. What is used most is one
@@ -313,6 +328,9 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** a bar that stays (covers a part of every screen, little room with the keyboard up); side by side on a
   phone (German gets tight, and Cancel is as easy to hit as Save); full width on a computer (a very long bar).
 - **Use something else when:** the form is in a window: there the buttons do stay in view.
+- **From 576 px on a page too (29 December, being built):** a small tablet held upright and a phone on its side had the phone's
+  long bars, one below the other. They get the computer's row; three buttons fit in it in German. A window keeps 768 px, its width
+  is not the screen's.
 
 ### The event wizard's bar (`wbar`, 26 December, live)
 
@@ -702,3 +720,17 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **"Fix time" of a hidden result does not ask** (ours): it holds hardly more than a time, which is quickly typed again.
 - **Turned down:** the phones' own box in the apps, because Edit profile already asks with the page's window there; a question at a
   second tap on the same tab or a push message, which needs new apps.
+
+### Copy these puzzles to other nights (29 December)
+
+- **What:** a page of its own behind a white outlined button below a league night's puzzles: what goes along, then the nights
+  still to come with what each has now, then one button that says the number, "Copy to 3 nights".
+- **The problem:** two places that play the same boxes meant typing every puzzle again for each night.
+- **Why this one:** only empty nights of the same week are ticked at first; a night that stands in another week of any league
+  both are in is not (in doubt not ticked). Replacing somebody's own choice is a decision, made
+  night by night, so "Tick all empty nights" never touches such a night. With nothing ticked the button is off and says why:
+  "Tick a night first".
+- **Orange once:** only the row of a ticked night whose puzzles go. The line above the button says it again with the number, in
+  normal text, because after a long list it is the last thing read before saving.
+- **Turned down:** a window (a season's list is too long for one on a phone); undoing it (replaced puzzles, labels and secrets
+  would all have to be kept for it), so the page says before the button that it can't be undone in one step.

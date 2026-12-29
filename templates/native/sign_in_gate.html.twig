@@ -30,7 +30,7 @@
             <h1 class="page-title mb-2">{{ ('native_app.gate.' ~ reason ~ '.title')|trans }}</h1>
             <p class="text-body-secondary mb-4">{{ ('native_app.gate.' ~ reason ~ '.text')|trans }}</p>
 
-            <div class="d-grid gap-2">
+            <div class="d-grid gap-2 lone-button mx-auto">
                 <a href="{{ path('login', native_return) }}" class="btn btn-primary btn-lg" data-testid="native-gate-sign-in">{{ 'native_app.welcome.sign_in'|trans }}</a>
                 <a href="{{ path('register', native_return) }}" class="btn btn-outline-primary btn-lg" data-testid="native-gate-register">{{ 'native_app.welcome.create_account'|trans }}</a>
             </div>

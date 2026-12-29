@@ -237,7 +237,9 @@ final class PuzzleBoxChangeReviewTest extends WebTestCase
         self::assertStringContainsString('Your suggestion for a box was declined', $row->text());
         self::assertStringContainsString('The box says <b>4</b> puzzles', $row->text());
         self::assertSame('Your suggestion for a box was declined - Happy Days', $this->pushBody());
-        self::assertStringContainsString('The box says <b>4</b> puzzles', $this->asModerator($this->url($id))->filter('[data-role="reason"]')->text());
+        $declined = $this->asModerator($this->url($id));
+        self::assertStringContainsString('The box says <b>4</b> puzzles', $declined->filter('[data-role="reason"]')->text());
+        self::assertStringStartsWith('Reviewed by ' . PlayerFixture::PLAYER_WITH_FAVORITES_NAME . ' • ', $declined->filter('[data-role="reviewed"]')->text());
 
         // A second moderator had it open
         $this->browser->submit($form, ['reason' => 'No']);

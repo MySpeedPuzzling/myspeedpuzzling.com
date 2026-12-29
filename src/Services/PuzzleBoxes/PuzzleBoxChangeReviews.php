@@ -127,7 +127,10 @@ readonly final class PuzzleBoxChangeReviews
             lines: self::lines($proposal, $names, $this->puzzlesOf([$proposal])),
             wentInLines: $wentIn !== null ? $this->wentInLines($wentIn) : [],
             decidedAt: $request->decidedAt,
-            decidedBy: $this->getModerationItemDecision->of(EscalationSubject::PuzzleBoxChange, $request->id->toString(), false)?->deciderLabel(),
+            // Nobody decided one that waits or closed by itself: not a statement more for them
+            decidedBy: $request->decidedAt !== null && $request->outdatedReason === null
+                ? $this->getModerationItemDecision->of(EscalationSubject::PuzzleBoxChange, $request->id->toString(), false)?->deciderLabel()
+                : null,
             rejectionReason: $request->rejectionReason,
             outdatedReason: $request->outdatedReason,
             approvedWithChanges: $wentIn !== null && $wentIn->withChanges,

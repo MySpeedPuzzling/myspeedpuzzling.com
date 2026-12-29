@@ -1378,6 +1378,7 @@ competition_referees:
   "change_password_forgot": "Vous ne connaissez pas votre mot de passe actuel ?"
   "change_email": "Adresse e-mail"
   "change_email_description": "Vous vous connectez avec %email%. C'est aussi à cette adresse que sont envoyés les liens de réinitialisation de mot de passe et de connexion."
+  "change_email_description_social": "Nos e-mails et les liens de connexion sont envoyés à %email%. La connexion avec Google, Apple, Facebook ou Microsoft fonctionne comme avant."
   "change_email_new": "Nouvelle adresse e-mail"
   "change_email_current_password": "Mot de passe actuel"
   "change_email_button": "Changer l'adresse e-mail"
@@ -2848,6 +2849,8 @@ competition_referees:
     "no_thanks": "Non, merci !"
     "text": "C'est l'une des fonctionnalités réservées aux membres. L'adhésion vous offre aussi :"
   "have_voucher_code": "Vous avez un code promo ?"
+  "receipts_to": "Les reçus arrivent à %email%."
+  "receipts_to_link": "Confirmer ou modifier"
   "redeem_voucher": "Saisir un code de bon"
   "discount_ready": "Réduction de %discount% % prête !"
   "discount_ready_info": "Votre réduction sera appliquée automatiquement lors du paiement."
@@ -3964,6 +3967,10 @@ competition_referees:
     "people_placeholder": "Cherchez par nom ou #code"
     "preview_name": "Nouvelle collection"
   "items_count": "%count% puzzle|%count% puzzles"
+  "print_list":
+    "button": "Imprimer la liste"
+    "empty": "Aucun puzzle à imprimer."
+    "on_this_page": "Seule une partie des puzzles est imprimée ici. Pour les imprimer tous : ⋯, puis « Imprimer la liste »."
   "out_of_date":
     "text": "Cette page n'est plus à jour."
     "load": "La recharger"
@@ -7934,7 +7941,6 @@ edition:
     "newsletter": "Tenez-moi au courant : un e-mail par mois sur les nouveautés de MySpeedPuzzling. Uniquement les nouvelles fonctionnalités – ni marketing, ni promotions. Désinscription à tout moment."
   "welcome":
     "title": "Bienvenue sur MySpeedPuzzling !"
-    "verification_sent": "Nous avons envoyé un lien de confirmation à %email%. Ouvrez-le pour confirmer que cette adresse est bien la vôtre."
   "verify_email":
     "success":
       "headline": "Adresse e-mail confirmée"
@@ -8946,6 +8952,9 @@ favorite_puzzlers:
 
 free_trial:
     topbar_badge: "Essai"
+    confirm_first:
+        button: "Confirmez d'abord votre e-mail"
+        note: "Une fois votre adresse e-mail confirmée, l'essai gratuit est à portée d'un clic."
     offer:
         title: "Essayez l'adhésion gratuitement pendant %days% jours"
         reassurance: "Sans carte. Rien à résilier. Il se termine tout seul."
@@ -13548,22 +13557,53 @@ online_rounds:
 
 email_unverified:
     title: "Confirmez votre e-mail"
-    text: "Ouvrez le lien que nous avons envoyé à %email%."
-    resend: "Renvoyer le lien"
+    text: "Nous enverrons un code à 6 chiffres à %email%."
+    resend: "Envoyer le code"
     change_address: "Changer d'adresse"
+    not_arrived: "Notre e-mail à %email% n'est pas arrivé"
 email_undeliverable:
     blocked_title: "Nous avons cessé d'envoyer des e-mails à %email%."
     blocked_check: "Vérifiez votre adresse et modifiez-la si elle est erronée."
     title: "Nous ne parvenons pas à délivrer d'e-mails à %email%."
     paused: "Nous avons suspendu les notifications vers cette adresse. Les e-mails importants, comme les liens de connexion, sont toujours envoyés."
+    paused_until_space: "Nous avons suspendu les notifications vers cette adresse. Elles reprennent avec le prochain e-mail qui arrive."
     reason:
-        no_email: "Le serveur de messagerie destinataire indique que cette adresse n'existe pas."
+        no_email: "%provider% indique que cette adresse n'existe pas. Y a-t-il une faute de frappe ?"
+        mailbox_unavailable: "%provider% indique que cette boîte n'est pas disponible. Y a-t-il une faute de frappe, ou la boîte est-elle fermée ?"
         suppressed: "Des e-mails vers cette adresse ont déjà été renvoyés auparavant."
-        general: "Le serveur de messagerie destinataire a refusé nos e-mails."
-        domain_not_found: "Le domaine de cette adresse n'existe pas (aucun serveur de messagerie n'a été trouvé pour lui)."
-        mailbox_full: "La boîte de réception de cette adresse est pleine, nos e-mails sont donc renvoyés. Libérez un peu d'espace : les notifications reprennent avec le prochain e-mail qui arrive."
+        general: "Le serveur de messagerie a refusé notre e-mail sans dire clairement pourquoi."
+        domain_not_found: "Il n'y a aucun serveur de messagerie pour %provider%. Y a-t-il une faute de frappe ?"
+        mailbox_full: "La boîte de réception est pleine. Libérez un peu d'espace ou utilisez une autre adresse."
+        blocked: "%provider% bloque nos e-mails en ce moment. Vous n'y êtes pour rien et nous nous en occupons. Une autre adresse peut fonctionner."
+        temporary: "%provider% n'a pas encore accepté notre e-mail. Cela fonctionne souvent un peu plus tard."
     server_said: "Réponse du serveur : %answer%"
     change_address: "Modifier votre adresse e-mail"
+email_confirmation:
+    title: "Confirmez votre e-mail"
+    sent_to: "Nous avons envoyé un code à 6 chiffres à"
+    will_send_to: "Nous enverrons un code à 6 chiffres à"
+    sent_code_to: "Nous avons envoyé un code à 6 chiffres à %email%."
+    not_arrived: "Notre e-mail n'est pas arrivé"
+    or_link: "Ou ouvrez le lien dans l'e-mail. Les deux sont valables 24 heures."
+    nothing_arrived: "Rien reçu ? Vérifiez vos spams et assurez-vous que l'adresse est correcte."
+    send: "Envoyer le code"
+    later: "Pas maintenant"
+    confirmed: "Votre e-mail est confirmé."
+    what_to_do: "Que faire"
+    code:
+        label: "Code à 6 chiffres reçu par e-mail"
+        submit: "Confirmer"
+        malformed: "Saisissez les 6 chiffres reçus par e-mail."
+        wrong: "Ce code n'est pas le bon. Regardez notre e-mail le plus récent."
+        too_many: "Trop d'essais. Ouvrez plutôt le lien dans l'e-mail, ou réessayez demain."
+    correct:
+        title: "Vérifiez votre adresse e-mail"
+        why: "Les liens de connexion et les notifications y arrivent : elle doit fonctionner avant de continuer. Tout ce que vous avez enregistré est en sécurité."
+        address: "Adresse e-mail"
+        submit: "Enregistrer et envoyer le code"
+        again: "L'adresse est correcte, réessayer"
+        trying_title: "Nous l'avons renvoyé"
+        trying_text: "Nous attendons la réponse de %provider%. Cela prend une minute au plus."
 player_birth_year:
     label: "Année de naissance"
     help: "Facultatif et privé. Votre année de naissance n'est jamais montrée à personne ni partagée avec qui que ce soit – ni avec les autres joueurs, ni avec les organisateurs, ni avec des partenaires. Nous l'utiliserons uniquement pour les tranches d'âge (par exemple 40–49) dans les statistiques et les filtres : les autres peuvent donc voir votre tranche, mais jamais votre année. Vous pouvez la retirer à tout moment."
@@ -24902,8 +24942,8 @@ settings:
         email: "E-mail"
         confirmed: "Confirmé"
         not_confirmed: "Pas encore confirmé"
-        not_confirmed_help: "Ouvrez le lien que nous avons envoyé à cette adresse"
-        send_again: "Renvoyer"
+        not_confirmed_help: "Nous enverrons un code à cette adresse"
+        send_again: "Envoyer le code"
         password_help: "Il vous faudra le mot de passe actuel"
         add_password_help: "Vous pourrez alors aussi vous connecter avec votre e-mail"
         one_tap: "Connexion en un geste"

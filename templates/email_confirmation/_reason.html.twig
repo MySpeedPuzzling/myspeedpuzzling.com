@@ -1,0 +1,3 @@
+{#- Why an e-mail did not arrive, in one sentence. reason: null|EmailBounceReason, provider: MailProviderName. Plain text: its
+    includer prints it as text (nothing in here is markup, the provider is escaped here) -#}
+{{- ('email_undeliverable.reason.' ~ (reason is null ? 'general' : reason.value))|trans({'%provider%': provider}) -}}

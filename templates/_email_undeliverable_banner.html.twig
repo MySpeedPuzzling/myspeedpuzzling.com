@@ -9,6 +9,7 @@
         kind: 'problem',
         problem: problem,
         blocked: blocked,
+        provider: provider,
         title: title,
         button: {url: path('change_account_email'), label: 'email_undeliverable.change_address'|trans},
     } only %}
@@ -16,7 +17,7 @@
             {% if blocked %}
                 <p>{{ problem.reason }} {{ 'email_undeliverable.blocked_check'|trans }}</p>
             {% else %}
-                <p>{{ problem.reasonKey() is not null ? problem.reasonKey()|trans }} {{ 'email_undeliverable.paused'|trans }}</p>
+                <p>{{ include('email_confirmation/_reason.html.twig', {reason: problem.bounceReason, provider: provider}, with_context = false) }} {{ ('email_undeliverable.' ~ (problem.bounceReason.value|default == 'mailbox_full' ? 'paused_until_space' : 'paused'))|trans }}</p>
                 {% if problem.diagnosticCode is not null %}
                     <p class="small text-muted">{{ 'email_undeliverable.server_said'|trans({'%answer%': problem.diagnosticCode|slice(0, 200)}) }}</p>
                 {% endif %}

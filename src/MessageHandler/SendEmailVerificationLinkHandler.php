@@ -9,6 +9,7 @@ use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Message\SendEmailVerificationLink;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
+use SpeedPuzzling\Web\Services\EmailConfirmationCode;
 use SpeedPuzzling\Web\Services\EmailVerificationTokenSigner;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
@@ -31,6 +32,7 @@ final readonly class SendEmailVerificationLinkHandler
         private UserAccountRepository $userAccountRepository,
         private PlayerRepository $playerRepository,
         private EmailVerificationTokenSigner $tokenSigner,
+        private EmailConfirmationCode $emailConfirmationCode,
         private MailerInterface $mailer,
         private TranslatorInterface $translator,
         private UrlGeneratorInterface $urlGenerator,
@@ -53,6 +55,9 @@ final readonly class SendEmailVerificationLinkHandler
             return;
         }
 
+        // What bounced before this moment is no answer to this e-mail (EmailConfirmation)
+        $userAccount->emailConfirmationSent($this->clock->now());
+
         $expiresAt = $this->clock->now()->modify(EmailVerificationTokenSigner::LIFETIME);
         $token = $this->tokenSigner->generate($userAccount, $expiresAt);
 
@@ -67,13 +72,18 @@ final readonly class SendEmailVerificationLinkHandler
             ? $player->locale
             : $message->fallbackLocale;
 
+        // One mail, two ways (docs/features/email-confirmation.md): the code for the page that asked, the link anywhere
+        $code = $this->emailConfirmationCode->current($userAccount);
+
         $email = (new TemplatedEmail())
             ->to($userAccount->email)
             ->locale($locale)
-            ->subject($this->translator->trans('verify_email.subject', domain: 'emails', locale: $locale))
+            // The code in the subject: readable in the notification, no app switch
+            ->subject($this->translator->trans('verify_email.subject', ['%code%' => $code], domain: 'emails', locale: $locale))
             ->htmlTemplate('emails/verify_email.html.twig')
             ->context([
                 'verificationUrl' => $verificationUrl,
+                'code' => $code,
                 'expiresInHours' => EmailVerificationTokenSigner::LIFETIME_HOURS,
             ]);
         $email->getHeaders()->addTextHeader('X-Transport', 'transactional');

@@ -74,6 +74,7 @@ readonly final class WhatStandsAboveTheContent
     {
         return match (true) {
             $player->emailUndeliverable !== null => PlayerNotice::EmailUndeliverable,
+            $player->emailConfirmation?->notAccepted() === true => PlayerNotice::EmailNotAccepted,
             $reviewCounts->waiting() > 0 => PlayerNotice::ResultsToCheck,
             $this->isBeforeTheFirstPuzzle($gettingStarted) => PlayerNotice::GettingStarted,
             $player->emailVerificationReminder => PlayerNotice::EmailNotConfirmed,

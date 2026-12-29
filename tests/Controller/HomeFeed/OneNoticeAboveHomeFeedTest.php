@@ -7,14 +7,17 @@ namespace SpeedPuzzling\Web\Tests\Controller\HomeFeed;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\EmailAuditLog;
 use SpeedPuzzling\Web\Entity\EmailSuppression;
 use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Message\SendEmailVerificationLink;
 use SpeedPuzzling\Web\Services\DuplicateResults\DailyDuplicateDetection;
 use SpeedPuzzling\Web\Tests\Controller\Native\NativeChromeTest;
 use SpeedPuzzling\Web\Tests\DataFixtures\DuplicateResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\BounceType;
 use SpeedPuzzling\Web\Value\DuplicateDetectedBy;
 use SpeedPuzzling\Web\Value\HintType;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -91,6 +94,19 @@ final class OneNoticeAboveHomeFeedTest extends WebTestCase
 
         // On every other page the banner stays
         self::assertCount(1, $browser->request('GET', '/en/faq')->filter('[data-email-unverified]'));
+
+        // Our e-mail was refused: with the reason, before what to do here - Home is where a newcomer is
+        $email = $browser->getContainer()->get(Connection::class)->fetchOne('SELECT email FROM user_account WHERE user_id = :user', ['user' => (string) $newcomer->userId]);
+        self::assertIsString($email);
+        $this->sql($browser, 'UPDATE user_account SET email_confirmation_sent_at = :sent WHERE email = :email', ['sent' => TestClock::now()->modify('-10 minutes')->format(DATE_ATOM), 'email' => $email]);
+        $refused = new EmailAuditLog(Uuid::uuid7(), TestClock::now()->modify('-5 minutes'), $email, 'Confirm your e-mail', 'transactional', SendEmailVerificationLink::EMAIL_TYPE);
+        $refused->recordBounce(BounceType::Soft, TestClock::now()->modify('-4 minutes'), 'Transient/MailboxFull smtp; 452 4.2.2 over quota');
+        $entityManager = $browser->getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist($refused);
+        $entityManager->flush();
+        self::assertSame(['confirm your e-mail'], $this->boxes($browser));
+        self::assertStringContainsString('The inbox is full.', $browser->getCrawler()->filter('[data-email-unverified]')->text());
+        $this->sql($browser, 'DELETE FROM email_audit_log WHERE recipient_email = :email', ['email' => $email]);
 
         $this->hide($browser, HintType::GettingStartedChecklist);
         self::assertSame(['confirm your e-mail', 'Puzzled'], $this->boxes($browser));

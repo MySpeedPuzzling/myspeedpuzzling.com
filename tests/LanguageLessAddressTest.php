@@ -77,9 +77,14 @@ final class LanguageLessAddressTest extends WebTestCase
         $crawler = $browser->request('GET', '/de/einstellungen/sicherheit');
         $browser->submit($crawler->filter('form[action="/resend-email-verification"]')->form());
 
-        self::assertResponseRedirects('/de/einstellungen/sicherheit');
+        // Where the code from the e-mail is typed (docs/features/email-confirmation.md): no language in this address either
+        self::assertResponseRedirects();
+        self::assertStringStartsWith('/confirm-email', (string) $browser->getResponse()->headers->get('Location'));
         $browser->followRedirect();
-        self::assertSelectorTextContains('main', 'Bestätigungs-E-Mail gesendet');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('main', 'Wir haben einen 6-stelligen Code geschickt');
+        self::assertSelectorTextContains('[data-flash="success"]', 'Bestätigungs-E-Mail gesendet');
+        self::assertSame('de', $browser->getCrawler()->filter('html')->attr('lang'));
         self::assertSame('de', $this->savedLanguage($browser));
     }
 

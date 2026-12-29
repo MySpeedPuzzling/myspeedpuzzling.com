@@ -10,7 +10,7 @@
     <p class="ins-lock__title">{{ title }}</p>
     <p class="ins-lock__text">{{ text }}</p>
 
-    {% if is_web() and profile is not null and profile.canStartFreeTrial %}
+    {% if is_web() and profile is not null and profile.isOfferedFreeTrial %}
         {{ include('membership/_free_trial_start_form.html.twig', {
             source: 'insights',
             label: 'free_trial.modal.button'|trans({'%days%': constant('SpeedPuzzling\\Web\\Value\\FreeTrial::DAYS')}),

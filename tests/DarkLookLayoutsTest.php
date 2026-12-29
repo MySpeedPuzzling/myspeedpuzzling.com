@@ -20,6 +20,7 @@ final class DarkLookLayoutsTest extends TestCase
     public const array LIGHT_ON_PURPOSE = [
         'analytics_studio/layout.html.twig' => 'a commentator\'s second screen with a sheet of its own',
         'collections/labels.html.twig' => 'printed',
+        'collections/print.html.twig' => 'printed',
         'competition_display/display.html.twig' => 'a venue screen or an overlay in a stream',
         'competition_display/not_found.html.twig' => 'the 404 of a display',
         'league/embed.html.twig' => 'a frame on an organiser\'s website, which chooses its colours',

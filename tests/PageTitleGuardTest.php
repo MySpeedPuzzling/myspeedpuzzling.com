@@ -66,6 +66,7 @@ final class PageTitleGuardTest extends TestCase
         'league/ranking/embed.html.twig' => 'shown on other websites',
         'standing/embed.html.twig' => 'shown on other websites',
         'league_manage/puzzle_plan_print.html.twig' => 'paper',
+        'collections/print.html.twig' => 'paper',
         'seating/print.html.twig' => 'paper',
         'print_round_tables.html.twig' => 'paper',
         'organizer_guide.html.twig' => 'paper',

@@ -75,6 +75,7 @@ final class HandTypedColourGuardTest extends TestCase
         'assets/controllers/pwa_lifecycle_controller.js' => 'works without our styles',
         'templates/league_manage/puzzle_plan_print.html.twig' => 'paper',
         'templates/collections/labels.html.twig' => 'paper',
+        'templates/collections/print.html.twig' => 'paper',
         'templates/seating/print.html.twig' => 'paper',
         'templates/print_round_tables.html.twig' => 'paper',
         'templates/organizer/_print_bar_style.html.twig' => 'paper',

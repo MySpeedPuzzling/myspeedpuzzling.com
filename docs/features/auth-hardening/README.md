@@ -24,7 +24,7 @@ and every notification, digest, newsletter sync and WJPF lookup go, and what adm
 show. The Auth0-era `player.email` column was a second, freely editable copy (the Edit profile form wrote it) and 46
 production accounts had drifted apart - people "changed their e-mail" there and the login never followed. Since this
 change the profile form has no e-mail field; the only way to change the address is the verified flow
-(`ChangeAccountEmailHandler`: current password + confirmation link to the new inbox). Every reader joins `user_account`
+(`ChangeAccountEmailHandler`: current password, if the account has one, + confirmation link to the new inbox). Every reader joins `user_account`
 (`LEFT JOIN user_account ON user_account.user_id = player.user_id` in `src/Query`, `Services\PlayerAccountEmail` for
 ORM-side handlers); a player without an account row has no e-mail. Release 1 kept `player.email` as a write-only mirror
 so the previous container kept working during the blue-green rollout; release 2 unmapped it (`a4f9bb31`) and then

@@ -75,6 +75,8 @@ final readonly class RegisterWithOauthIdentityHandler
 
         if ($message->emailVerified) {
             $userAccount->markEmailVerified($now);
+        } else {
+            $userAccount->expectEmailConfirmation();
         }
 
         $this->userAccountRepository->save($userAccount);

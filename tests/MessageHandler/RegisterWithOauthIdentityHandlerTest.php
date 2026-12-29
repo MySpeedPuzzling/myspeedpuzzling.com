@@ -59,6 +59,7 @@ final class RegisterWithOauthIdentityHandlerTest extends KernelTestCase
         // Social-only account: no password, provider-verified email
         self::assertNull($userAccount->password);
         self::assertNotNull($userAccount->emailVerifiedAt);
+        self::assertFalse($userAccount->emailConfirmationDue);
         self::assertFalse($userAccount->legacyAuth0);
 
         $player = $this->playerRepository->findByUserId($userId);
@@ -98,6 +99,7 @@ final class RegisterWithOauthIdentityHandlerTest extends KernelTestCase
         $userAccount = $this->userAccountRepository->findByUserId($userId);
         self::assertNotNull($userAccount);
         self::assertNull($userAccount->emailVerifiedAt);
+        self::assertTrue($userAccount->emailConfirmationDue);
     }
 
     public function testExistingEmailIsRejected(): void

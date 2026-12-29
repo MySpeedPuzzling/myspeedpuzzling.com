@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\FormType;
 
 use DateTimeImmutable;
 use ReflectionClass;
+use SpeedPuzzling\Web\FormType\ChangeEmailFormType;
 use SpeedPuzzling\Web\FormType\ContentReportFormType;
 use SpeedPuzzling\Web\FormType\EditHiddenResultFormType;
 use SpeedPuzzling\Web\FormType\MessagingSettingsFormType;
@@ -87,6 +88,7 @@ final class FieldMarkTellsTheTruthTest extends KernelTestCase
     private function optionsOf(string $type): array
     {
         return match ($type) {
+            ChangeEmailFormType::class => ['has_password' => true],
             ContentReportFormType::class => ['subject_type' => ReportedContentType::Player],
             EditHiddenResultFormType::class => ['kind' => HiddenResultKind::Finished],
             MessagingSettingsFormType::class => ['section' => MessagingSettingsFormType::SECTION_EMAIL],

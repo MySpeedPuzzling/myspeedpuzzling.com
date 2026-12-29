@@ -44,7 +44,7 @@ final class ResolveAnnouncementModal implements ResetInterface
         'result_picture', 'month_recap',
         'membership', 'buy_membership', 'billing_portal', 'stripe_checkout_success', 'claim_voucher',
         'free_trial_started',
-        'login', 'logout', 'register', 'registration_welcome', 'getting_started', 'verify_email',
+        'login', 'logout', 'register', 'registration_welcome', 'getting_started', 'verify_email', 'confirm_email', 'correct_email_address',
         'sign_in_link_request', 'sign_in_link_check', 'set_password_after_sign_in_link', 'sign_in_changes',
         'request_password_reset', 'password_reset', 'account_set_password', 'change_account_password',
         'change_account_email', 'request_account_deletion', 'confirm_account_deletion', 'account_deleted',

@@ -217,6 +217,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** the question is the one people know from the collection, so nothing new has to be learned. One puzzle stays
   picked: today's way takes no tap more. A puzzle that is away already is named, so that nobody thinks it was
   lent too. All come back or none, so the button never says three and returns two.
+  When somebody else has other puzzles of the box too, the line names the person, "2 from the box returned by Zoe": "all" would read
+  as if the whole box came back. With one person it says no name, there is nothing to tell apart.
   The number stands in the choice, so that nobody is surprised by what is lent. What somebody else has or has lent is theirs to tell:
   when borrowing, a puzzle that stays out "cannot be borrowed right now", without a reason.
   The buttons moved to the window's foot: with the question they lay below the edge of a small phone.

@@ -4329,6 +4329,10 @@ competition_referees:
   "box":
     "all_returned": "{2}Les deux de la boîte revenus chez moi|[0,Inf[Les %count% de la boîte revenus chez moi"
     "return_all": "{2}Retourner les deux de la boîte|[0,Inf[Retourner les %count% de la boîte"
+    "returned_by": "%count% de la boîte rendus par %name%"
+    "return_to": "Retourner à %name% %count% puzzles de la boîte"
+    "done_by": "1 puzzle rendu par %name%.|%count% puzzles rendus par %name%."
+    "done_to": "1 puzzle rendu à %name%.|%count% puzzles rendus à %name%."
     "borrowed": "{1}1 puzzle marqué comme emprunté.|[0,Inf[%count% puzzles marqués comme empruntés."
     "without_lent": "Non inclus, déjà prêté : %puzzles%."
     "without_borrowed": "Non inclus, déjà emprunté : %puzzles%."

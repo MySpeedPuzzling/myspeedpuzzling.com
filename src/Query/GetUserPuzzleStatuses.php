@@ -109,8 +109,10 @@ SQL;
         /** @var array<string, true> $loansWithNote */
         $loansWithNote = [];
         $borrowedPuzzleIds = [];
-        /** @var array<string, list<string>> $loansOfBoxes */
+        /** @var array<string, array<string, list<string>>> $loansOfBoxes */
         $loansOfBoxes = [];
+        /** @var array<string, string> $personOfLoan */
+        $personOfLoan = [];
         $sellSwapItemIds = [];
         /** @var array<string, array<string, string>> $puzzleCollections */
         $puzzleCollections = [];
@@ -138,8 +140,10 @@ SQL;
 
             if ($row['lent_puzzle_id'] !== null && $row['loan_with'] !== null && $row['loan_boxes'] !== null) {
                 foreach (explode(',', $row['loan_boxes']) as $boxId) {
-                    $loansOfBoxes["{$row['status']} {$boxId} {$row['loan_with']}"][] = $row['lent_puzzle_id'];
+                    $loansOfBoxes["{$row['status']} {$boxId}"][$row['loan_with']][] = $row['lent_puzzle_id'];
                 }
+
+                $personOfLoan[$row['lent_puzzle_id']] = trim(($row['status'] === 'lent' ? $row['holder_name'] : $row['owner_name']) ?? '');
             }
 
             switch ($row['status']) {
@@ -258,7 +262,7 @@ SQL;
             lentPuzzleIds: $lentPuzzleIds,
             borrowedPuzzleIds: $borrowedPuzzleIds,
             loansWithNote: $loansWithNote,
-            loansTogether: self::together($loansOfBoxes, $loansWithNote),
+            loansTogether: self::together($loansOfBoxes, $loansWithNote, $personOfLoan),
             puzzleCollections: $puzzleCollections,
             sellSwapItemIds: $sellSwapItemIds,
             lentToNames: $lentToNames,
@@ -281,24 +285,33 @@ SQL;
     /**
      * Each loan with the most others it can come back with, when its puzzle is in several boxes
      *
-     * @param array<string, list<string>> $loansOfBoxes the loans of one box, on one side, with one person
+     * @param array<string, array<string, list<string>>> $loansOfBoxes the loans of one box, on one side, by the person they are with
      * @param array<string, true> $loansWithNote
+     * @param array<string, string> $personOfLoan
      * @return array<string, LoansTogether>
      */
-    private static function together(array $loansOfBoxes, array $loansWithNote): array
+    private static function together(array $loansOfBoxes, array $loansWithNote, array $personOfLoan): array
     {
         $together = [];
 
-        foreach ($loansOfBoxes as $loanIds) {
-            if (count($loanIds) < 2) {
-                continue;
-            }
+        foreach ($loansOfBoxes as $loansOfBox) {
+            foreach ($loansOfBox as $loanIds) {
+                if (count($loanIds) < 2) {
+                    continue;
+                }
 
-            $loans = new LoansTogether($loanIds, count(array_intersect_key(array_fill_keys($loanIds, true), $loansWithNote)));
+                // A name typed in two ways: the one with capitals comes first
+                $person = min(array_map(static fn (string $loanId): string => $personOfLoan[$loanId] ?? '', $loanIds));
+                $loans = new LoansTogether(
+                    loanIds: $loanIds,
+                    withNote: count(array_intersect_key(array_fill_keys($loanIds, true), $loansWithNote)),
+                    person: count($loansOfBox) > 1 && $person !== '' ? $person : null,
+                );
 
-            foreach ($loanIds as $loanId) {
-                if ($loans->count() > (($together[$loanId] ?? null)?->count() ?? 0)) {
-                    $together[$loanId] = $loans;
+                foreach ($loanIds as $loanId) {
+                    if ($loans->count() > (($together[$loanId] ?? null)?->count() ?? 0)) {
+                        $together[$loanId] = $loans;
+                    }
                 }
             }
         }

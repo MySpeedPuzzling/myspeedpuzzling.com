@@ -1,11 +1,13 @@
 {#
     "Return all 4 from the box", under "Return" of one loan: the open loans of the same box between the same two people, all or
-    none (docs/features/multi-box/README.md "As built: part 8"). Nothing for a loan without another one.
+    none (docs/features/multi-box/README.md "As built: part 8"). Nothing for a loan without another one. While other puzzles of the
+    box are with somebody else it says the name, else it would read as if the whole box came back.
 
     Inputs: lent_puzzle_id, puzzle_statuses, mine (bool): the player lent them, they come back to them
 #}
 {% set together = puzzle_statuses.loansTogether[lent_puzzle_id] ?? null %}
 {% if together is not null %}
+    {% set words = together.person is null ? (mine ? 'all_returned' : 'return_all') : (mine ? 'returned_by' : 'return_to') %}
     <li>
         <form action="{{ path('return_box', {lentPuzzleId: lent_puzzle_id}) }}"
               method="post"
@@ -14,7 +16,7 @@
               {%- if together.withNote > 0 %} data-turbo-confirm="{{ return_together_question(together.withNote, together.count) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ (mine ? 'organization_collection.lend.returned_button' : 'puzzle_selection.lend_borrow.return.button')|trans }}"{% endif %}>
             <input type="hidden" name="count" value="{{ together.count }}">
             <button type="submit" class="dropdown-item" data-testid="return-box">
-                {{ include('action_list/_line.html.twig', {icon: 'bi-box-arrow-in-left', label: (mine ? 'lend_borrow.box.all_returned' : 'lend_borrow.box.return_all')|trans({'%count%': together.count})}, with_context = false) }}
+                {{ include('action_list/_line.html.twig', {icon: 'bi-box-arrow-in-left', label: ('lend_borrow.box.' ~ words)|trans({'%count%': together.count, '%name%': together.person})}, with_context = false) }}
             </button>
         </form>
     </li>

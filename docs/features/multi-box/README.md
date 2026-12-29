@@ -295,7 +295,9 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
 - **"Return all 3 from the box"** stands under "Return" while two or more puzzles of one box are lent by the same person to the same
   person (`UserPuzzleStatuses::$loansTogether`, read in the statement of the statuses). A typed name is the same person however it is
   written in capitals and spaces. Two people with parts of one box: each puzzle has the one line for who holds it, a single loan has
-  none. The line says no name, it stands in that puzzle's own list. `ReturnLoansOfBox` carries how many the button named: another number now = nothing is returned and the
+  none. While somebody else has other puzzles of the box (or they belong to somebody else), the line and the message after it name the
+  person, "2 from the box returned by Zoe": "All 2 from the box returned to me" would read as if the whole box came back. With one
+  person there is no name (`LoansTogether::$person`; in a long list the placeholder `LOAN_WITH`). `ReturnLoansOfBox` carries how many the button named: another number now = nothing is returned and the
   page says so. One transaction, all or none. It asks first only when one of the loans has a note (`docs/features/undo.md`).
 - A puzzle in two boxes comes back with the bigger group.
 - **After a whole box the page is drawn again** (`collections/_refresh_stream.html.twig`): any of its cards may have changed.

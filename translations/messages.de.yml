@@ -4258,6 +4258,10 @@ badges:
   "box":
     "all_returned": "{2}Beide aus der Schachtel zurückbekommen|[0,Inf[Alle %count% aus der Schachtel zurückbekommen"
     "return_all": "{2}Beide aus der Schachtel zurückgeben|[0,Inf[Alle %count% aus der Schachtel zurückgeben"
+    "returned_by": "Von %name% %count% aus der Schachtel zurückbekommen"
+    "return_to": "%count% aus der Schachtel an %name% zurückgeben"
+    "done_by": "1 Puzzle von %name% zurückbekommen.|%count% Puzzles von %name% zurückbekommen."
+    "done_to": "1 Puzzle an %name% zurückgegeben.|%count% Puzzles an %name% zurückgegeben."
     "borrowed": "{1}1 Puzzle als ausgeliehen markiert.|[0,Inf[%count% Puzzles als ausgeliehen markiert."
     "without_lent": "Nicht dabei, schon verliehen: %puzzles%."
     "without_borrowed": "Nicht dabei, schon ausgeliehen: %puzzles%."

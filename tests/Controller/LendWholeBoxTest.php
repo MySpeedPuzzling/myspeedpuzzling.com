@@ -329,7 +329,7 @@ final class LendWholeBoxTest extends WebTestCase
         $this->lendTo(self::HOME_2, self::PLAYER, ' zoe', note: 'With the poster');
         $this->lendTo(self::HOME_3, self::PLAYER, 'Mia');
         $form = $this->returnForms(self::HOME_1);
-        self::assertSame('Both from the box returned to me', $form->text());
+        self::assertSame("2\u{A0}from the box returned by Zoe", $form->text(), 'others have puzzles of the box too');
         self::assertStringContainsString('1 of these loans has a note', (string) $form->attr('data-turbo-confirm'));
         self::assertCount(0, $this->returnForms(self::HOME_3));
 
@@ -339,12 +339,13 @@ final class LendWholeBoxTest extends WebTestCase
             array_map(fn (string $puzzleId): string => '/en/return-box/' . $this->loanOf($puzzleId), [self::HOME_1, self::HOME_2]),
             $lines->extract(['action']),
         );
+        self::assertSame(["2\u{A0}from the box returned by Zoe"], array_values(array_unique($lines->each(static fn (Crawler $line): string => trim($line->text())))));
 
         $this->browser->request('POST', '/en/return-box/' . $this->loanOf(self::HOME_1), ['count' => '2'], server: self::STREAM);
         self::assertStringContainsString('<turbo-stream action="refresh">', (string) $this->browser->getResponse()->getContent());
         self::assertSame([self::HOME_3 => 'Mia', self::LENT => PlayerFixture::PLAYER_REGULAR], array_intersect_key($this->holders(), [self::HOME_1 => 1, self::HOME_2 => 1, self::HOME_3 => 1, self::LENT => 1]));
         self::assertSame(2, $this->database->fetchOne("SELECT COUNT(*) FROM lent_puzzle_transfer WHERE puzzle_id IN (?, ?) AND transfer_type = 'return'", [self::HOME_1, self::HOME_2]));
-        self::assertStringContainsString('2 puzzles returned.', $this->browser->request('GET', '/en/box/' . $boxId)->filter('body')->text());
+        self::assertStringContainsString('2 puzzles returned by Zoe.', $this->browser->request('GET', '/en/box/' . $boxId)->filter('body')->text());
     }
 
     public function testTwoPeopleWithPartsOfOneBoxEachBringBackTheirOwn(): void
@@ -355,15 +356,43 @@ final class LendWholeBoxTest extends WebTestCase
         // Who has the fourth already
         $this->lendTo(self::HOME_3, self::PLAYER, PlayerFixture::PLAYER_REGULAR);
 
-        foreach ([self::HOME_1, self::HOME_2, self::HOME_3, self::LENT] as $puzzleId) {
+        $regular = PlayerFixture::PLAYER_REGULAR_NAME;
+
+        foreach ([self::HOME_1 => 'Zoe', self::HOME_2 => 'Zoe', self::HOME_3 => $regular, self::LENT => $regular] as $puzzleId => $name) {
             $form = $this->returnForms($puzzleId);
-            self::assertSame('Both from the box returned to me', $form->text(), 'one line, for the person who has this puzzle');
+            self::assertSame("2\u{A0}from the box returned by {$name}", $form->text(), 'one line, for the person who has this puzzle');
             self::assertSame('2', $form->filter('[name="count"]')->attr('value'));
         }
 
         $this->browser->request('POST', '/en/return-box/' . $this->loanOf(self::HOME_1), ['count' => '2'], server: self::STREAM);
         $left = array_intersect_key($this->holders(), [self::HOME_1 => 1, self::HOME_2 => 1, self::HOME_3 => 1, self::LENT => 1]);
         self::assertEqualsCanonicalizing([self::HOME_3, self::LENT], array_keys($left));
+    }
+
+    public function testWithOnePersonTheLineSaysNoName(): void
+    {
+        $boxId = $this->box([self::HOME_1, self::HOME_2, self::HOME_3]);
+        $this->lendTo(self::HOME_1, self::PLAYER, 'Zoe');
+        $this->lendTo(self::HOME_2, self::PLAYER, 'Zoe');
+        self::assertSame('Both from the box returned to me', $this->returnForms(self::HOME_1)->text(), 'the third is at home');
+
+        $this->browser->request('POST', '/en/return-box/' . $this->loanOf(self::HOME_1), ['count' => '2'], server: self::STREAM);
+        self::assertStringContainsString('2 puzzles returned.', $this->browser->request('GET', '/en/box/' . $boxId)->filter('body')->text());
+    }
+
+    public function testBorrowedFromTwoPeopleTheLineSaysWhoGetsThemBack(): void
+    {
+        $this->box([self::BORROWED, self::FOREIGN_1, self::FOREIGN_2]);
+        $this->lendTo(self::FOREIGN_1, PlayerFixture::PLAYER_REGULAR, self::PLAYER);
+        $this->lendTo(self::FOREIGN_2, PlayerFixture::PLAYER_WITH_FAVORITES, self::PLAYER);
+        // Without a name a player is their code
+        $this->database->update('player', ['name' => null, 'code' => 'zoe01'], ['id' => PlayerFixture::PLAYER_REGULAR]);
+
+        $form = $this->returnForms(self::BORROWED);
+        self::assertSame("Return 2\u{A0}from the box to #ZOE01", $form->text());
+        self::assertCount(0, $this->returnForms(self::FOREIGN_2));
+        $this->browser->submit($form->form());
+        self::assertStringContainsString('2 puzzles returned to #ZOE01.', $this->browser->followRedirect()->filter('body')->text());
     }
 
     public function testAChoiceWithoutAPictureShowsTheOutlinePiece(): void

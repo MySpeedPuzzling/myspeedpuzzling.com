@@ -4248,6 +4248,10 @@ badges:
   "box":
     "all_returned": "箱の%count%個をすべて返してもらった"
     "return_all": "箱の%count%個をすべて返却"
+    "returned_by": "%name%さんから箱の%count%個を返してもらった"
+    "return_to": "%name%さんに箱の%count%個を返却"
+    "done_by": "%name%さんから%count%件のパズルが返却されました。"
+    "done_to": "%name%さんに%count%件のパズルを返却しました。"
     "borrowed": "%count%個のパズルを借用としてマークしました。"
     "without_lent": "貸出中のため対象外：%puzzles%"
     "without_borrowed": "借用中のため対象外：%puzzles%"

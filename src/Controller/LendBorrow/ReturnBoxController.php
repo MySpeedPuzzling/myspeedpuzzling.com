@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\LendBorrow;
 
 use SpeedPuzzling\Web\Exceptions\LentPuzzleNotFound;
 use SpeedPuzzling\Web\Message\ReturnLoansOfBox;
+use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Repository\LentPuzzleRepository;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -25,6 +26,7 @@ final class ReturnBoxController extends AbstractController
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private LentPuzzleRepository $lentPuzzleRepository,
+        readonly private GetUserPuzzleStatuses $getUserPuzzleStatuses,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
     ) {
@@ -50,6 +52,10 @@ final class ReturnBoxController extends AbstractController
 
         $count = $request->request->getInt('count');
         $puzzleId = null;
+        // Before they are gone: the message names the person when the line did
+        $statuses = $this->getUserPuzzleStatuses->byPlayerId($player->playerId);
+        $person = ($statuses->loansTogether[strtolower($lentPuzzleId)] ?? null)?->person;
+        $mine = in_array(strtolower($lentPuzzleId), $statuses->lentPuzzleIds, true);
 
         try {
             $puzzleId = $this->lentPuzzleRepository->get($lentPuzzleId)->puzzle->id->toString();
@@ -61,7 +67,14 @@ final class ReturnBoxController extends AbstractController
             return $this->answer($request, $player->playerId, $puzzleId);
         }
 
-        $this->addFlash('success', $this->translator->trans('puzzle_selection.lend_borrow.return.done', ['%count%' => $count]));
+        $this->addFlash('success', $this->translator->trans(
+            match (true) {
+                $person === null => 'puzzle_selection.lend_borrow.return.done',
+                $mine => 'lend_borrow.box.done_by',
+                default => 'lend_borrow.box.done_to',
+            },
+            ['%count%' => $count, '%name%' => $person],
+        ));
 
         return $this->answer($request, $player->playerId, $puzzleId);
     }

@@ -4259,6 +4259,10 @@ badges:
   "box":
     "all_returned": "{2}Me devolvieron los dos de la caja|[0,Inf[Me devolvieron los %count% de la caja"
     "return_all": "{2}Devolver los dos de la caja|[0,Inf[Devolver los %count% de la caja"
+    "returned_by": "%name% me devolvió %count% de la caja"
+    "return_to": "Devolver %count% de la caja a %name%"
+    "done_by": "%name% devolvió 1 puzzle.|%name% devolvió %count% puzzles."
+    "done_to": "1 puzzle devuelto a %name%.|%count% puzzles devueltos a %name%."
     "borrowed": "{1}1 puzzle marcado como tomado prestado.|[0,Inf[%count% puzzles marcados como tomados prestados."
     "without_lent": "No se incluye, ya está prestado: %puzzles%."
     "without_borrowed": "No se incluye, ya lo tienes prestado: %puzzles%."

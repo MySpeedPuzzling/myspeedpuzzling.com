@@ -4178,6 +4178,10 @@ recap_progress:
   "box":
     "all_returned": "{2}Obě z krabice se mi vrátila|{3,4}Všechna %count% z krabice se mi vrátila|[0,Inf[Všech %count% z krabice se mi vrátilo"
     "return_all": "{2}Vrátit obě z krabice|{3,4}Vrátit všechna %count% z krabice|[0,Inf[Vrátit všech %count% z krabice"
+    "returned_by": "%name%: %count% z krabice zpátky u mě"
+    "return_to": "Vrátit %count% z krabice vlastníkovi: %name%"
+    "done_by": "%name%: 1 puzzle vráceno.|%name%: %count% puzzle vrácena.|%name%: %count% puzzlí vráceno."
+    "done_to": "1 puzzle vráceno vlastníkovi: %name%.|%count% puzzle vrácena vlastníkovi: %name%.|%count% puzzlí vráceno vlastníkovi: %name%."
     "borrowed": "{1}1 puzzle označeno jako vypůjčené.|{2,3,4}%count% puzzle označena jako vypůjčená.|[0,Inf[%count% puzzlí označeno jako vypůjčená."
     "without_lent": "Vynecháno, už půjčené: %puzzles%."
     "without_borrowed": "Vynecháno, už vypůjčené: %puzzles%."

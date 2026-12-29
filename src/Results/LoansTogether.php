@@ -13,10 +13,12 @@ readonly final class LoansTogether
     /**
      * @param list<string> $loanIds
      * @param int $withNote How many of them have a note, which is deleted at the return
+     * @param null|string $person Who has them, or whose they are - only when other puzzles of the box are with somebody else, then the line says whose come back
      */
     public function __construct(
         public array $loanIds,
         public int $withNote,
+        public null|string $person = null,
     ) {
     }
 

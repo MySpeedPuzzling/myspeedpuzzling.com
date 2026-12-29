@@ -2529,6 +2529,7 @@ notifications:
         change_approved: "Your suggested changes were approved"
         change_rejected: "Your suggested changes were rejected"
         change_already_applied: "Your suggestion was closed: this puzzle has it already. Thank you!"
+        change_lost_to_another: "Another suggestion was used this time. Thank you!"
         merge_approved: "Your duplicate report was approved and puzzles were merged"
         merge_rejected: "Your duplicate report was rejected"
     conversation_request:
@@ -4931,11 +4932,11 @@ puzzle_report:
     # What waits for review already, under the fields of "Suggest a change"
     waiting:
         value: "Waiting for review: %value%"
-        own_value: "You suggested %value%, it waits for review."
+        own_value: "Your suggestion waits for review: %value%."
         main_title: "%value% (main title)"
-        main_title_language: "language of the main title: %value%"
+        main_title_language: "%value% (language of the main title)"
         instead_of: "%new% instead of %old%"
-        without: "without %value%"
+        remove: "remove %value%"
         new_photo: "a new photo"
         ean_absent: "no barcode on the box"
         no_artists: "no artist"

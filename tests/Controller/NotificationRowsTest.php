@@ -6,8 +6,10 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\RejectPuzzleChangeRequest;
 use SpeedPuzzling\Web\Tests\DataFixtures\LentPuzzleTransferFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleReportFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\OwnIconFinder;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -179,6 +181,43 @@ final class NotificationRowsTest extends WebTestCase
         $this->open();
         self::assertGreaterThanOrEqual(8, $this->open()->filter('.ntf-row, .ntf-fold-row')->count());
         self::assertSame($one, $this->queriesOf());
+    }
+
+    /**
+     * Another suggestion went in: nobody was wrong, so the row is calm and says it in the reader's words - not "rejected", and
+     * not the moderator's ready English reason a second time
+     */
+    public function testASuggestionThatLostToAnotherOneIsNotCalledRejected(): void
+    {
+        $row = $this->rejectionRow(RejectPuzzleChangeRequest::ANOTHER_WENT_IN);
+
+        self::assertStringContainsString('Another suggestion was used this time. Thank you!', $row->text());
+        self::assertStringNotContainsString('rejected', $row->text());
+        self::assertStringNotContainsString(RejectPuzzleChangeRequest::ANOTHER_WENT_IN, $row->text());
+        self::assertCount(0, $row->filter('.ntf-icon-bad'));
+    }
+
+    public function testAnyOtherRejectionStaysOneWithItsReason(): void
+    {
+        $row = $this->rejectionRow(RejectPuzzleChangeRequest::ANOTHER_WENT_IN . ' The box says 1000.');
+
+        self::assertStringContainsString('Your suggested changes were rejected', $row->text());
+        self::assertStringContainsString('went in. The box says 1000.', $row->text());
+        self::assertCount(1, $row->filter('.ntf-icon-bad'));
+    }
+
+    private function rejectionRow(string $reason): Crawler
+    {
+        $this->db()->executeStatement('UPDATE puzzle_change_request SET rejection_reason = :reason WHERE id = :id', ['reason' => $reason, 'id' => PuzzleReportFixture::CHANGE_REQUEST_REJECTED]);
+        $this->db()->executeStatement(
+            "INSERT INTO notification (id, player_id, type, notified_at, target_change_request_id) VALUES (:id, :player, 'PuzzleChangeRequestRejected', " . TestClock::SQL_NOW . ', :request)',
+            ['id' => Uuid::uuid7()->toString(), 'player' => self::READER, 'request' => PuzzleReportFixture::CHANGE_REQUEST_REJECTED],
+        );
+        TestingLogin::asPlayer($this->browser, self::READER);
+        $rows = $this->open()->filter('.ntf-row');
+        self::assertCount(1, $rows);
+
+        return $rows;
     }
 
     private function finishRow(string $timeId): Crawler

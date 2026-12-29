@@ -220,13 +220,14 @@
                 <div class="modal-body">
                     <div class="mb-3">
                         <label for="rejectionReason" class="form-label">Rejection Reason</label>
-                        {# Another one went in first: nobody was wrong, so the reason is ready #}
+                        {# Another one went in first: nobody was wrong, so the reason is ready - left as it is, the player reads a calm line in their
+                           language instead of "rejected" #}
                         <textarea class="form-control"
                                   id="rejectionReason"
                                   name="rejection_reason"
                                   rows="3"
                                   required
-                                  placeholder="Explain why this change request is being rejected...">{{ request.changedSinceProposed() is not empty ? 'Thank you - another suggestion for this went in.' }}</textarea>
+                                  placeholder="Explain why this change request is being rejected...">{{ request.changedSinceProposed() is not empty ? constant('SpeedPuzzling\\Web\\Message\\RejectPuzzleChangeRequest::ANOTHER_WENT_IN') }}</textarea>
                     </div>
                 </div>
                 <div class="modal-footer">

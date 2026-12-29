@@ -17,7 +17,7 @@ that would otherwise be forgotten. Newest section on top.
 
 - [ ] The internal API files a second report of puzzles whose report waits already (`SubmitPuzzleMergeRequest::$evenIfReported`,
   its contract as it was) - answer with the waiting request instead once every caller is known to be fine with that
-- [ ] The bell says "Your suggested changes were rejected" in red above the ready reason "Thank you - another suggestion for this
+- [x] The bell says "Your suggested changes were rejected" in red above the ready reason "Thank you - another suggestion for this
   went in.": hard on somebody who did nothing wrong. With that reason the calm grey look: "Another suggestion was used this time.
   Thank you!"
 

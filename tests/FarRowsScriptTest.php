@@ -190,9 +190,10 @@ final class FarRowsScriptTest extends TestCase
 
         self::assertSame([['msp-far-rows:visit-1:/en/collection/1', ['height' => 5080, 'row' => '01a00000-0000-7000-8000-000000000031', 'top' => -40], '1..43 (43)']], $facts['kept'], "The browser's own Back: kept under the list's address.");
         // 30 rows above it, each 5 and then 7 px higher than before
-        self::assertSame([-40, -40], $facts['back']);
+        self::assertSame([-40, -40], self::at($facts, 'back', 'at'));
+        self::assertSame(['data'], self::at($facts, 'back', 'together'), 'Rows the page came with are not asked for.');
         // Row 29 stands at the upper edge then and stays there; row 31 grows away from it
-        self::assertSame([110, 114], $facts['moved'], 'Somebody moved the page meanwhile: it stays with what is there.');
+        self::assertSame([110, 114], self::at($facts, 'moved', 'at'), 'Somebody moved the page meanwhile: it stays with what is there.');
         // Back to the 700th of 1,000 rows: the rows around it, not the 700 before it
         self::assertSame([700, -40], $facts['deep']);
         self::assertSame(['data', '660..747 (88)'], $facts['together'], 'Asked for together with the list.');
@@ -243,6 +244,29 @@ final class FarRowsScriptTest extends TestCase
         self::assertSame(0, $facts['turned'], 'A phone turned: the row at the upper edge stays.');
     }
 
+    public function testTheButtonNamesTheOrderTheRowsStandIn(): void
+    {
+        $facts = $this->scenario('button');
+
+        // The list did not come: the page's own rows in the page's own order. The chosen one is not forgotten
+        self::assertSame(['button' => '', 'first' => 1, 'remembered' => 'name'], $facts['refused']);
+        self::assertSame('name', $facts['asking']);
+        self::assertSame(['button' => 'name', 'first' => 400, 'remembered' => 'name'], $facts['again']);
+        // An order chosen then asks for the list
+        self::assertSame(['button' => '', 'first' => 1, 'remembered' => 'name'], $facts['tapped']);
+        self::assertSame(['button' => 'name', 'first' => 400, 'remembered' => 'name'], $facts['taken']);
+        // Only its rows did not come: no row of another order stands there
+        self::assertSame(['button' => 'name', 'rows' => 0, 'waits' => 'failed'], $facts['rows']);
+    }
+
+    // Narrower than the grey shapes, a piece of them looked out beside the words, and Safari cut the shapes at its edge
+    public function testThePlaceOfTheGreyShapesIsAsWideAsTheRows(): void
+    {
+        $styles = (string) file_get_contents(__DIR__ . '/../assets/styles/_loading.scss');
+
+        self::assertMatchesRegularExpression('/^\.ls-far > \.ls \{(?:(?!^\}).)*max-width: 575\.98px\) \{\s*@include edge-to-edge;/ms', $styles);
+    }
+
     public function testARowNeverStandsAloneInALineOfTwo(): void
     {
         self::assertSame(['isAlone' => false, 'came' => true], $this->scenario('half'));
@@ -262,7 +286,8 @@ final class FarRowsScriptTest extends TestCase
         self::assertSame([['data', 50], ['data', 50, 50]], $asked('lost'), 'They did not come: asked for once the list is known.');
         self::assertSame([['data'], ['data', 50]], $asked('rubbish'));
         self::assertSame([null, null], [self::at($facts, 'changed', 'waits'), self::at($facts, 'lost', 'waits')]);
-        self::assertSame(1, $facts['typed'], 'A word somebody typed is not written down.');
+        self::assertSame([['data', 50], ['data', 50, 50]], $asked('meanwhile'), 'Older than a change: asked for once more.');
+        self::assertSame([50], $facts['typed'], 'What a word somebody typed finds is not written down.');
     }
 
     public function testRowsThatDoNotComeWhileSomebodyScrollsAreAskedForFurtherOn(): void

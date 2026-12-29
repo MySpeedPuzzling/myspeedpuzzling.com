@@ -40,6 +40,11 @@ $loading-slow: 10s;
     overflow-y: clip;
 
     > .ls-slow { right: 0; bottom: 0; left: 0; }
+
+    // As wide as the rows on a phone (`list-edge-to-edge`): the words cover the whole shapes, and Safari cuts what sticks out
+    @media (max-width: 575.98px) {
+        @include edge-to-edge;
+    }
 }
 
 // "This did not load" stands in place of the shapes

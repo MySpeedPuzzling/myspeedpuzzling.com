@@ -149,6 +149,19 @@ export default class extends Controller {
         this.far.again();
     }
 
+    /** The list did not come: its first rows stand in the page's own order, and the button says so. The chosen one is for "Try again" */
+    standsInOrderOfPage() {
+        this.sortWaiting = this.sortBy;
+        this.markSort('');
+    }
+
+    asksForOrder() {
+        if (this.sortWaiting === undefined) return;
+
+        if (this.sortBy === '') this.markSort(this.sortWaiting);
+        this.sortWaiting = undefined;
+    }
+
     showMore(event) {
         this.far ? this.far.more(event, this.far.steps.limit + ROWS_IN_A_STEP) : this.steps?.more(event);
     }
@@ -941,6 +954,14 @@ export default class extends Controller {
             this.markSort(event.currentTarget.dataset.sort);
             this.rememberSort(this.sortBy);
             this.writeAddress();
+
+            // An order needs the whole list, and it did not come: the tap asks for it once more
+            if (['failed', 'outOfDate'].includes(this.far?.state)) {
+                this.sortWaiting = undefined;
+                this.far.again();
+
+                return;
+            }
         }
 
         this.arrange();

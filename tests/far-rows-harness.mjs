@@ -50,7 +50,7 @@ globalThis.IntersectionObserver = window.IntersectionObserver = class {
 // ---- The layout ----
 // Every row is `height(number)` px high, an empty place what its style says; `screen` px of it can be seen. By default the screen is so
 // high that a whole page of rows is on it
-const LAYOUT = { height: () => 100, screen: 20000, columns: 1, y: 0, scripted: 0 };
+const LAYOUT = { height: () => 100, screen: 20000, columns: 1, y: 0, scripted: 0, hand: 0 };
 const isLaid = (element) => element.parentElement?.getAttribute('data-collection-filter-target') === 'rows';
 // jsdom's dataset is slow, and every row is asked many times
 const known = new WeakMap();
@@ -91,7 +91,10 @@ Object.defineProperty(window, 'innerHeight', { get: () => LAYOUT.screen });
 window.matchMedia = () => ({ matches: LAYOUT.columns === 2 });
 const scrollToPixel = (y) => { LAYOUT.y = Math.max(0, y); window.dispatchEvent(new window.Event('scroll')); };
 // Counted: a page that is moved by a script while a finger's fling runs stops on an iPhone
-window.scrollBy = ({ top }) => { if (farRows()?.window.moves) LAYOUT.scripted++; scrollToPixel(LAYOUT.y + top); };
+window.scrollBy = ({ top }) => { if (Date.now() - LAYOUT.hand < 155) LAYOUT.scripted++; scrollToPixel(LAYOUT.y + top); };
+
+// Nothing may break unseen
+window.addEventListener('error', ({ error }) => { console.error(error); process.exitCode = 1; });
 
 const { Application } = await import(stimulusUrl);
 const { default: FilterController } = await import('../assets/controllers/collection_filter_controller.js');
@@ -182,7 +185,7 @@ async function page({ search = '', storage = {}, visit = {}, isHiddenByThePage =
     await pause(1);
     sessionStorage.clear();
     localStorage.clear();
-    Object.assign(LAYOUT, { height: () => 100, screen: 20000, columns: 1, y: 0, scripted: 0 }, layout);
+    Object.assign(LAYOUT, { height: () => 100, screen: 20000, columns: 1, y: 0, scripted: 0, hand: 0 }, layout);
     Object.entries(visit).forEach(([key, value]) => sessionStorage.setItem(key, value));
     window.history.replaceState(null, '', `/en/collection/1${search}`);
     Object.entries(storage).forEach(([key, value]) => localStorage.setItem(key, value));
@@ -553,6 +556,7 @@ const scenarios = {
             answers.takes = 20;
             await page({ visit, layout });
             LAYOUT.y = 3540;
+            const together = asked.map((one) => (one === 'data' ? one : one.ids.length));
             hand?.();
             LAYOUT.height = () => 105;
             await settle();
@@ -562,7 +566,7 @@ const scenarios = {
             part('rows').firstElementChild.classList.add('is-cut');
             await settle();
 
-            return [settled, at()];
+            return { at: [settled, at()], together };
         };
 
         const deep = async () => {
@@ -633,6 +637,7 @@ const scenarios = {
         LAYOUT.scripted = 0;
         for (let step = 0; step < 60; step++) {
             const [id, top] = rowAt();
+            LAYOUT.hand = Date.now();
             scrollToPixel(LAYOUT.y - 200);
             await pause(20);
             const card = [...part('rows').children].find(({ dataset }) => dataset.puzzleId === id);
@@ -727,11 +732,49 @@ const scenarios = {
         // One of them has left the list, and two others stand first now
         const changed = await visit(() => { puzzles = puzzles.filter(({ number }) => number !== 390); puzzles.find(({ number }) => number === 200).name = 'a'; });
         const lost = await visit(() => { let questions = 0; answers.rows = () => (questions++ === 0 ? 'offline' : 200); });
+        // Changed while both were on their way: what the rows say may be older than that
+        const meanwhile = await visit(() => { setTimeout(() => stream(`<turbo-stream action="replace" target="library-collection-${idOf(395)}"><template></template></turbo-stream>`), 10); });
         const rubbish = await (async () => { first.storage['msp-first-rows'] = '{"x"'; return visit(); })();
         type('puzzle 0001');
         await settle();
 
-        return { never, again, changed, lost, rubbish, lists: Object.keys(JSON.parse(kept)), size: kept.length, typed: Object.keys(JSON.parse(localStorage.getItem('msp-first-rows'))).length };
+        return { never, again, changed, lost, meanwhile, rubbish, lists: Object.keys(JSON.parse(kept)), size: kept.length, typed: Object.values(JSON.parse(localStorage.getItem('msp-first-rows'))).map((rows) => rows.length) };
+    },
+
+    // The button names the order the rows stand in
+    async button() {
+        const button = () => $('[data-sort][aria-current]').dataset.sort;
+        const says = () => ({ button: button(), first: here()[0], remembered: localStorage.getItem('sort') });
+        makeList(400);
+        answers.data = () => 500;
+        await page({ storage: { sort: 'name' } });
+        await settle();
+        const refused = says();
+        answers.data = () => 200;
+        farRows().list.askAgain();
+        const asking = button();
+        await settle();
+        const again = says();
+        makeList(400);
+        answers.data = () => 500;
+        await page();
+        await settle();
+        $('[data-sort="name"]').click();
+        await settle();
+        const tapped = says();
+        answers.data = () => 200;
+        $('[data-sort="name"]').click();
+        await settle();
+        const taken = says();
+        // The list is known, only the rows of that order are refused: what stands there is of that order
+        makeList(400);
+        await page();
+        await settle();
+        answers.rows = () => 500;
+        $('[data-sort="name"]').click();
+        await settle();
+
+        return { refused, asking, again, tapped, taken, rows: { button: button(), rows: here().length, waits: state().waits } };
     },
 
     // The connection is gone while somebody scrolls
@@ -843,4 +886,4 @@ for (const name of names) {
 }
 
 process.stdout.write(JSON.stringify(result));
-process.exit(0);
+process.exit(process.exitCode ?? 0);

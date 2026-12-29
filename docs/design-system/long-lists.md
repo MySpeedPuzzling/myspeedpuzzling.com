@@ -86,6 +86,8 @@ words above the list are the same code as on a page with every row (`collection_
     would load for ever.
 
   In all three the search and the filters work on the rows that are there, no number is said, and "Show 50 more" is a plain link.
+  The button names the order the rows stand in: the page's own while the list did not come. The remembered one is taken with "Try
+  again", and choosing an order asks for the list once more.
 - **Without the script** that link opens the next part of the list (`?part=2`, arrows as in "Page numbers"): rows only, no filters, no
   ticks. Any address with `part` is `noindex`, its canonical address is the collection's.
 - **A change** (moved, lent, taken off, Undo) is read from the page or, for a row that is not in it, from the stream itself. An answer

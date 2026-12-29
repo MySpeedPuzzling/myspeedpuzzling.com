@@ -108,6 +108,7 @@ export class FarRows {
     /** Every connect asks: a page out of a copy may be older than the list */
     async ask() {
         this.state = 'asking';
+        this.list.asksForOrder();
         this.placeKey = this.keyOfPlace();
         this.findPlace();
         this.hideAll();
@@ -279,6 +280,7 @@ export class FarRows {
 
         if (!this.known) {
             if (!isOutOfDate) waits.dispatchEvent(new CustomEvent('loading-place:failed'));
+            this.list.standsInOrderOfPage();
             this.list.apply();
 
             return;

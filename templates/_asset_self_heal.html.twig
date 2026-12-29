@@ -31,8 +31,11 @@
            are hard-capped. The cap lives in sessionStorage, but one Chrome
            reloaded 95 times in 22 s because its sessionStorage did not survive
            the reload - so every reload of ours also marks the history entry, and
-           a page that finds that mark with no attempt on record never reloads. #}
-        <script>
+           a page that finds that mark with no attempt on record never reloads.
+
+           Once per real page load: an error page inside the site must not start
+           a second one, which would report the same file again. #}
+        <script data-turbo-eval="false">
         (function () {
             var MAX_HEALS = 2;
             var MAX_REPORTS = 3;

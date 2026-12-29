@@ -28,7 +28,7 @@
         <link rel="preload" href="{{ asset('fonts/rubik/rubik-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
         <style>{{ include('online_program/_font_faces.html.twig') }}</style>
         {{ encore_entry_link_tags('app') }}{{ include('_dark_look.html.twig', {part: 'sheet'}) }}
-        {{ encore_entry_script_tags('app') }}
+        {{ encore_entry_script_tags('app', attributes = {'data-turbo-eval': 'false'}) }}
     </head>
     <body class="lang-{{ app.request.locale }} side-menu-page">
         {# As in base.html.twig: how large the phone's letters are #}

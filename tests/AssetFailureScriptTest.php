@@ -197,7 +197,7 @@ final class AssetFailureScriptTest extends WebTestCase
 
         self::assertSame(
             1,
-            preg_match('~<script>((?:(?!</script>).)*?/-/asset-load-failure(?:(?!</script>).)*)</script>~s', (string) $browser->getResponse()->getContent(), $matches),
+            preg_match('~<script data-turbo-eval="false">((?:(?!</script>).)*?/-/asset-load-failure(?:(?!</script>).)*)</script>~s', (string) $browser->getResponse()->getContent(), $matches),
             'The asset-failure script must be rendered inline in base.html.twig',
         );
 

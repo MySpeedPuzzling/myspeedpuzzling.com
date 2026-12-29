@@ -63,6 +63,7 @@ installPunctuationSearch();
 // player leave the device (competition toolkit C4, live_entry_device.js) - one localStorage read on every other device
 import { leftLiveEntryCleanup } from './live_entry_device.js';
 import { installBackOnTheWeb } from './back_in_place.js';
+import { installErrorPage } from './error_page.js';
 import { installKeptRows } from './kept_rows.js';
 import { installStayInPlace } from './stay_in_place.js';
 import { keepScrollRestorationManualInApps } from './native_scroll_restoration.js';
@@ -131,6 +132,9 @@ installSending();
 if (!window.isNativeApp) {
     installBackOnTheWeb(Turbo.session.history);
 }
+
+// An error page inside the site runs no script a second time (error_page.js)
+installErrorPage();
 
 // Back to the add form finds what was typed, on the web and in the apps (form_set_aside.js)
 installFormSetAside(Turbo.session, app);

@@ -120,6 +120,8 @@ card has it by itself. `assets/sheet_pull.js`, `assets/native_sheets.js`, `_shee
   window or a card that stays it stays, and in the iPhone app for now: the strips behind its glass bars would stay dark.
 - **Back** in the apps, the one in the bar, the swipe and Android's own, closes what lies on top before it leaves the page. That
   holds for every window, list, menu and photo; a new kind goes into `assets/open_overlays.js`. Not yet on the pages of online events.
+  The iPhone's swipe also begins on the handle: a finger from the first 30px of the left edge that goes sideways is iOS's
+  (`isSwipeBack()` in `sheet_pull.js`); one that goes down still pulls the sheet.
 - **Grey shapes first**, so the tap is answered at once. Those of a result are as high as a sheet can be, those of a card as high as
   a card with one line (the MSP Rating card: with its chart); the content takes their place in one frame (`dynamic_modal_controller.js` `handleBeforeRender()`). A
   result or a card of another height goes there in one movement of 0.18s (`settleHeight()`).

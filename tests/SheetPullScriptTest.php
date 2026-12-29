@@ -117,6 +117,22 @@ final class SheetPullScriptTest extends TestCase
         ], $scrolled, 'Scrolled down only the handle and the name beside it hold the sheet');
     }
 
+    public function testTheIphonesSwipeBackIsNotHeldByTheHandle(): void
+    {
+        [$swipes] = $this->scenarios(['swipeBack']);
+
+        // [the page keeps the finger, the sheet closed by the pull]
+        self::assertSame([
+            'a browser' => [true, false],
+            'Android' => [true, false],
+            'the iPhone app' => [false, false],
+            'not from the edge' => [true, false],
+            'a pull from the edge' => [true, true],
+            'a pull from the edge, sideways first' => [true, true],
+            'a page of an online event' => [true, false],
+        ], $swipes, 'A finger that is held never reaches the app, and its Back does not close the sheet');
+    }
+
     public function testAWindowThatAsksForItIsASheet(): void
     {
         [$window, $asBefore, $closedWhileComing] = $this->scenarios(['window', 'asBefore', 'closedWhileComing']);

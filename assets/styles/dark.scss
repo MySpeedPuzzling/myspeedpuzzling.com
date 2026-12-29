@@ -132,7 +132,7 @@ $menu-ground:                  #0b1020; // the apps' menu under the page: the sh
 $menu-ground-lifted:           $card; // where the page beside it is dimmed more
 $menu-card-lifted:             $raised;
 $menu-card-lifted-pressed:     mix(#d6e2ff, $raised, 7%);
-$phone-menu-dim:               rgba(#000, .5); // the website's menu on a phone: the page behind it, its edge
+$phone-menu-dim:               rgba(#000, .5); // the website's menu on a phone, its edge below. Picked by Jan, on purpose not $window-dim
 $phone-menu-edge:              $edge;
 $phone-bar-ground:             #151c2e; // the website's bar and header on a phone, between the page and a card
 $phone-bar-lit-line:           #c4626b;

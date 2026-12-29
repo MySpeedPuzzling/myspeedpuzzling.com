@@ -4581,9 +4581,10 @@ badges:
   "rate_transaction": "Calificar transacción"
   "refused":
     "not_sent": "Tu mensaje no se envió."
-    "they_wrote_first": "%name% ya te escribió. Responde ahí."
+    "they_wrote_first": "%name% ya te escribió. Puedes responder en la conversación."
     "they_wrote_first_sent": "%name% ya te escribió. Tu texto no se pierde: cuando aceptes la solicitud, estará ahí en el campo del mensaje."
     "waiting_for_answer": "Tu primer mensaje para %name% sigue esperando respuesta."
+    "waiting_for_answer_sent": "Tu primer mensaje para %name% sigue esperando respuesta. Tu texto no se pierde: está ahí en el campo del mensaje."
     "open_conversation": "Abrir la conversación"
     "paused": "Tus mensajes están en pausa, así que ahora no puedes escribir."
     "offer_gone": "Esta oferta ya no está."

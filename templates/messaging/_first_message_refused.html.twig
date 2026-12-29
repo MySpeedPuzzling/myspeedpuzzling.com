@@ -1,11 +1,11 @@
 {#
-    Why a first message cannot be sent, with the way to the conversation the two already have: above the form with the words
-    that were refused, or in the place of the form (Services\FirstMessageAnswer).
+    Why a first message cannot be sent, with the way to the conversation the two already have: first of all above the words
+    that were refused, or in the place of the form when it is opened (Services\FirstMessageAnswer).
     Needs: refused (RefusedFirstMessage or null: draws nothing); recipient where the reason names them; in_window (bool).
 #}
 {%- if refused|default(null) is not null and refused.reason.name != 'Empty' -%}
     {%- set sent = app.request.isMethod('POST') -%}
-    <div class="mb-3"{{ sent ? ' role="alert"' }}>
+    <div{{ sent ? ' class="mb-3" role="alert"' }}>
         {{ include('_notice.html.twig', {
             kind: refused.reason.hasConversation ? 'info' : 'problem',
             inside: true,
@@ -14,7 +14,7 @@
             button: refused.conversationId is null ? null : {
                 url: path('conversation_detail', {conversationId: refused.conversationId}),
                 label: 'messaging.refused.open_conversation'|trans,
-                primary: not sent,
+                primary: true,
                 attributes: in_window ? {'data-turbo-frame': '_top'} : {},
             },
             testid: 'first-message-refused',

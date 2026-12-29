@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Messaging;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Event\PrePersistEventArgs;
+use Doctrine\ORM\Events;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
 use RuntimeException;
+use SpeedPuzzling\Web\Entity\ChatMessage;
 use SpeedPuzzling\Web\Exceptions\ConversationRequestAlreadyPending;
 use SpeedPuzzling\Web\Exceptions\DirectMessagesDisabled;
 use SpeedPuzzling\Web\Exceptions\MessagingMuted;
@@ -47,6 +51,8 @@ final class FirstMessageRefusalTest extends WebTestCase
     private const array WINDOW = ['HTTP_TURBO_FRAME' => 'modal-frame', 'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml'];
     private const string PAUSED = "UPDATE player SET messaging_muted = true WHERE id = '" . PlayerFixture::PLAYER_REGULAR . "'";
     private const string NOTICE = '[data-testid="first-message-refused"]';
+    /** The window's and the page's; the site's own windows end with buttons too */
+    private const string BODY = ':is(#modal-frame .modal-body, .first-message)';
 
     #[DataProvider('provideOpenRequests')]
     public function testAnOpenRequestIsSaidInsteadOfTheForm(string $address, null|string $about, bool $theyWrote, string $sentence): void
@@ -58,7 +64,7 @@ final class FirstMessageRefusalTest extends WebTestCase
             $answer = $browser->request('GET', $address, server: $server);
 
             self::assertResponseIsSuccessful($where);
-            self::assertCount(0, $answer->filter('textarea[name="message"]'), $where . ': nobody types in vain');
+            self::assertCount(0, $answer->filter('textarea'), $where . ': nobody types in vain');
             self::assertStringContainsString($sentence, $answer->filter(self::NOTICE)->text(), $where);
             $this->assertLeadsToTheConversation($answer, $server !== [], $where);
         }
@@ -78,15 +84,16 @@ final class FirstMessageRefusalTest extends WebTestCase
         foreach (['the page' => [], 'the window' => self::WINDOW] as $where => $server) {
             $answer = $browser->request('POST', $address, ['message' => self::WORDS], server: $server);
 
-            $this->assertWordsStandInTheForm($browser, $answer, $server !== [], $where);
+            $this->assertWordsToTakeAlong($browser, $answer, $server !== [], $where);
             self::assertStringContainsString($sentence, $answer->filter('[role="alert"] ' . self::NOTICE)->text(), $where);
             $this->assertLeadsToTheConversation($answer, $server !== [], $where);
-            self::assertSame(
-                'chat-' . ConversationFixture::CONVERSATION_PENDING,
-                $answer->filter('textarea[name="message"]')->attr('data-kept-words-place-value'),
-                $where . ': the words wait in the conversation the button leads to',
+            self::assertCount(0, $answer->filter('[data-controller="copy-link"]'), $where . ': the words go along by themselves');
+            $this->assertKept($answer, 'chat-' . ConversationFixture::CONVERSATION_PENDING, $address, $where . ': the words wait in the conversation the button leads to');
+            self::assertStringContainsString(
+                $theyWrote ? 'Your text is not lost: once you accept the request, you find it in the message field there.' : 'Your text is not lost: you find it in the message field there.',
+                $answer->filter(self::NOTICE)->text(),
+                $where,
             );
-            self::assertSame($theyWrote, str_contains($answer->filter(self::NOTICE)->text(), 'once you accept the request, you find it in the message field there'), $where);
         }
 
         self::assertSame($messages, $this->messages($browser), 'Nothing was sent');
@@ -106,6 +113,9 @@ final class FirstMessageRefusalTest extends WebTestCase
             $this->request($browser, theyWrote: false, about: null, status: $status);
             self::assertCount(1, $browser->request('GET', $conversation)->filter($field), $status);
         }
+
+        $this->block($browser);
+        self::assertCount(1, $browser->request('GET', $conversation)->filter($field), 'ignored and blocked');
 
         // The entities of the requests before are not read again
         $browser->enableReboot();
@@ -185,10 +195,7 @@ final class FirstMessageRefusalTest extends WebTestCase
             $database->executeStatement('DELETE FROM user_block WHERE blocked_id = :writer', ['writer' => PlayerFixture::PLAYER_REGULAR]);
 
             if (str_ends_with($state, 'blocked')) {
-                $database->executeStatement(
-                    "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :writer, '2026-01-01', 'self')",
-                    ['id' => Uuid::uuid7()->toString(), 'blocker' => PlayerFixture::PLAYER_WITH_STRIPE, 'writer' => PlayerFixture::PLAYER_REGULAR],
-                );
+                $this->block($browser);
             }
 
             foreach (['window' => self::WINDOW, 'page' => []] as $where => $server) {
@@ -251,12 +258,16 @@ final class FirstMessageRefusalTest extends WebTestCase
         foreach (['the page' => [], 'the window' => self::WINDOW] as $where => $server) {
             $opened = $browser->request('GET', $address, server: $server);
             self::assertResponseIsSuccessful($where);
-            self::assertCount(0, $opened->filter('textarea[name="message"]'), $where);
+            self::assertCount(0, $opened->filter('textarea'), $where);
             self::assertStringContainsString($sentence, $opened->filter(self::NOTICE)->text(), $where);
+            $this->assertCanBeClosed($opened, $server !== [], $where);
 
             $sent = $browser->request('POST', $address, ['message' => self::WORDS], server: $server);
-            $this->assertWordsStandInTheForm($browser, $sent, $server !== [], $where);
+            $this->assertWordsToTakeAlong($browser, $sent, $server !== [], $where);
             self::assertStringContainsString($sentence, $sent->filter('[role="alert"] ' . self::NOTICE)->text(), $where);
+            $this->assertCanBeCopied($sent, $where);
+            $this->assertCanBeClosed($sent, $server !== [], $where);
+            $this->assertKept($sent, null, $address, $where . ': there for the day they can write again');
         }
     }
 
@@ -282,7 +293,8 @@ final class FirstMessageRefusalTest extends WebTestCase
 
         $answer = $browser->request('POST', self::TO_PLAYER, ['message' => self::WORDS], server: self::WINDOW);
 
-        $this->assertWordsStandInTheForm($browser, $answer, true, 'the window');
+        $this->assertWordsToTakeAlong($browser, $answer, true, 'the window');
+        $this->assertCanBeCopied($answer, 'the window');
         self::assertStringContainsString('Your messaging is paused', $answer->filter(self::NOTICE)->text());
     }
 
@@ -298,6 +310,7 @@ final class FirstMessageRefusalTest extends WebTestCase
             self::assertResponseStatusCodeSame($server === [] ? 422 : 200, $where);
             self::assertSame('true', $answer->filter('textarea[name="message"].is-invalid')->attr('aria-invalid'), $where);
             self::assertSame('Message cannot be empty.', $answer->filter('#message_error')->text(), $where);
+            self::assertCount(1, $answer->filter('form button:contains("Send message")'), $where);
             self::assertSame([], $this->flashes($browser), $where);
         }
     }
@@ -317,11 +330,10 @@ final class FirstMessageRefusalTest extends WebTestCase
             foreach (['window' => self::WINDOW, 'page' => []] as $where => $server) {
                 $answer = $browser->request('POST', $address, ['message' => self::WORDS], server: $server);
 
-                self::assertResponseStatusCodeSame($where === 'window' ? 200 : 422, $why);
+                $this->assertWordsToTakeAlong($browser, $answer, $where === 'window', $why);
                 self::assertStringContainsString('This offer is no longer there.', $answer->filter('[role="alert"] ' . self::NOTICE)->text(), $why);
-                self::assertSame(self::WORDS, $answer->filter('textarea[readonly]')->text(normalizeWhitespace: false), $why);
-                self::assertCount(0, $answer->filter('button[type="submit"]:contains("Send message")'), $why . ': there is nobody to send it to');
-                self::assertSame([], $this->flashes($browser), $why);
+                $this->assertCanBeCopied($answer, $why);
+                $this->assertCanBeClosed($answer, $where === 'window', $why);
                 $answers[$where][$why] = $where === 'window' ? (string) $browser->getResponse()->getContent() : $answer->filter('#main-content')->outerHtml();
             }
 
@@ -352,9 +364,10 @@ final class FirstMessageRefusalTest extends WebTestCase
         $address = '/en/messages/new/' . Uuid::uuid7()->toString();
 
         $answer = $browser->request('POST', $address, ['message' => self::WORDS], server: self::WINDOW);
-        self::assertResponseIsSuccessful();
+        $this->assertWordsToTakeAlong($browser, $answer, true, 'the window');
         self::assertStringContainsString('This profile is not available.', $answer->filter(self::NOTICE)->text());
-        self::assertSame(self::WORDS, $answer->filter('textarea[readonly]')->text(normalizeWhitespace: false));
+        $this->assertCanBeCopied($answer, 'the window');
+        $this->assertCanBeClosed($answer, true, 'the window');
 
         $browser->request('GET', $address);
         self::assertResponseStatusCodeSame(404);
@@ -370,9 +383,55 @@ final class FirstMessageRefusalTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
 
         $answer = $browser->request('POST', self::TO_OFFER, ['message' => self::WORDS], server: self::WINDOW);
-        self::assertResponseIsSuccessful();
+        $this->assertWordsToTakeAlong($browser, $answer, true, 'the window');
         self::assertStringContainsString('not reserved for anybody', $answer->filter('[role="alert"] ' . self::NOTICE)->text());
-        self::assertSame(self::WORDS, $answer->filter('textarea[readonly]')->text(normalizeWhitespace: false));
+        $this->assertCanBeCopied($answer, 'the window');
+        $this->assertCanBeClosed($answer, true, 'the window');
+
+        // Nothing was typed: no empty text to take along
+        $spaces = $browser->request('POST', self::TO_OFFER, ['message' => '  '], server: self::WINDOW);
+        self::assertCount(1, $spaces->filter(self::NOTICE));
+        self::assertCount(0, $spaces->filter('textarea'));
+    }
+
+    /**
+     * Something breaks while the message is written: the form stays with the words, kept on the device too, and its button
+     */
+    #[DataProvider('provideAddresses')]
+    public function testWhatFailedCanBeSentAgain(string $address): void
+    {
+        $browser = $this->writer();
+        $this->withoutRequest($browser);
+        $browser->getContainer()->get(EntityManagerInterface::class)->getEventManager()->addEventListener(Events::prePersist, new class {
+            public function prePersist(PrePersistEventArgs $event): void
+            {
+                if ($event->getObject() instanceof ChatMessage) {
+                    throw new RuntimeException('Refused by the test');
+                }
+            }
+        });
+
+        foreach (['the page' => [], 'the window' => self::WINDOW] as $where => $server) {
+            $answer = $browser->request('POST', $address, ['message' => self::WORDS], server: $server);
+
+            self::assertResponseStatusCodeSame($server === [] ? 422 : 200, $where);
+            self::assertCount(1, $answer->filter(self::BODY . ' > :first-child')->filter('[role="alert"]')->filter(self::NOTICE), $where);
+            self::assertCount(1, $answer->filter(self::BODY . ' form button:contains("Send message")'), $where);
+            $field = $answer->filter('form textarea[name="message"]:not([readonly])');
+            self::assertSame(self::WORDS, $field->text(normalizeWhitespace: false), $where);
+            self::assertSame($field->attr('data-kept-words-place-value'), $field->attr('data-kept-words-refused-at-value'), $where);
+        }
+    }
+
+    /**
+     * "Send message" stays only where sending again can work
+     */
+    public function testOnlyWhatCanBeSentAgainKeepsItsButton(): void
+    {
+        self::assertSame(
+            [FirstMessageRefusal::Empty, FirstMessageRefusal::Failed],
+            array_values(array_filter(FirstMessageRefusal::cases(), static fn (FirstMessageRefusal $reason): bool => $reason->canBeSentAgain())),
+        );
     }
 
     /** @param null|string $change what is different, before the sign-in loads the player */
@@ -414,6 +473,14 @@ final class FirstMessageRefusalTest extends WebTestCase
         );
     }
 
+    private function block(KernelBrowser $browser): void
+    {
+        $this->database($browser)->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :writer, '2026-01-01', 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => PlayerFixture::PLAYER_WITH_STRIPE, 'writer' => PlayerFixture::PLAYER_REGULAR],
+        );
+    }
+
     private function messages(KernelBrowser $browser): mixed
     {
         return $this->database($browser)->fetchOne('SELECT COUNT(*) FROM chat_message');
@@ -430,12 +497,56 @@ final class FirstMessageRefusalTest extends WebTestCase
         return $session->getFlashBag()->peekAll();
     }
 
-    private function assertWordsStandInTheForm(KernelBrowser $browser, Crawler $answer, bool $inWindow, string $where): void
+    /**
+     * The reason first, then the words, to be read and not changed. No button that would be refused again
+     */
+    private function assertWordsToTakeAlong(KernelBrowser $browser, Crawler $answer, bool $inWindow, string $where): void
     {
         self::assertResponseStatusCodeSame($inWindow ? 200 : 422, $where);
         self::assertCount($inWindow ? 1 : 0, $answer->filter('turbo-frame#modal-frame .modal-body'), $where);
-        self::assertSame(self::WORDS, $answer->filter('form textarea[name="message"]')->text(normalizeWhitespace: false), $where);
+        self::assertCount(1, $answer->filter(self::BODY . ' > :first-child')->filter('[role="alert"]')->filter(self::NOTICE), $where);
+        self::assertSame(self::WORDS, $answer->filter('textarea.field-readonly[readonly]')->text(normalizeWhitespace: false), $where);
+        self::assertCount(0, $answer->filter('button:contains("Send message"), textarea[name="message"], #message_help'), $where);
         self::assertSame([], $this->flashes($browser), $where . ': nothing is said later, on another page');
+    }
+
+    /**
+     * What kept_words_controller.js needs to know: read-only or not, it takes the words along
+     *
+     * @param null|string $conversation null: they stay with the person and the offer they were written for
+     */
+    private function assertKept(Crawler $answer, null|string $conversation, string $address, string $where): void
+    {
+        $writtenFor = 'first-' . PlayerFixture::PLAYER_WITH_STRIPE . ($address === self::TO_OFFER ? '-' . SellSwapListItemFixture::SELLSWAP_01 : '');
+        $field = $answer->filter('textarea[readonly][data-controller="kept-words"]');
+
+        self::assertCount(1, $field, $where);
+        self::assertSame(PlayerFixture::PLAYER_REGULAR, $field->attr('data-kept-words-player-value'), $where);
+        self::assertSame($conversation ?? $writtenFor, $field->attr('data-kept-words-place-value'), $where);
+        self::assertSame($writtenFor, $field->attr('data-kept-words-refused-at-value'), $where);
+    }
+
+    /**
+     * Where copying is refused, copy_link_controller.js selects the field
+     */
+    private function assertCanBeCopied(Crawler $answer, string $where): void
+    {
+        $words = $answer->filter('[data-controller="copy-link"]');
+
+        self::assertSame(self::WORDS, $words->attr('data-copy-link-url-value'), $where);
+        self::assertCount(1, $words->filter('textarea[data-copy-link-target="field"]'), $where);
+        self::assertStringStartsWith('Copy', $words->filter('button[data-copy-link-target="button"]')->text(), $where);
+    }
+
+    private function assertCanBeClosed(Crawler $answer, bool $inWindow, string $where): void
+    {
+        $close = $answer->filter(self::BODY . ' .form-end button');
+
+        self::assertCount($inWindow ? 1 : 0, $close, $where . ': the page has Back');
+
+        if ($inWindow) {
+            self::assertSame(['Close', 'modal'], [$close->text(), $close->attr('data-bs-dismiss')], $where);
+        }
     }
 
     private function assertLeadsToTheConversation(Crawler $answer, bool $inWindow, string $where): void
@@ -446,5 +557,7 @@ final class FirstMessageRefusalTest extends WebTestCase
         self::assertSame('/en/messages/' . ConversationFixture::CONVERSATION_PENDING, $button->attr('href'), $where);
         // Inside the frame the conversation would answer with an empty one, and the window would close silently again
         self::assertSame($inWindow ? '_top' : null, $button->attr('data-turbo-frame'), $where);
+        self::assertStringContainsString('btn-primary', (string) $button->attr('class'), $where);
+        self::assertCount(0, $answer->filter(self::BODY . ' .form-end'), $where . ': one way on, the window has its ×');
     }
 }

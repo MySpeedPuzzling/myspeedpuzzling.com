@@ -12,7 +12,7 @@
         {{ include('_page_head.html.twig', {title: 'messaging.new_message'|trans}, with_context = false) }}
 
         <div class="card">
-            <div class="card-body">
+            <div class="card-body first-message">
                 {{ include('messaging/_first_message_refused.html.twig', {in_window: false}) }}
                 {% if recipient is defined %}
                     <div class="d-flex align-items-center mb-3">

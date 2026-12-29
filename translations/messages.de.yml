@@ -4580,9 +4580,10 @@ badges:
   "rate_transaction": "Transaktion bewerten"
   "refused":
     "not_sent": "Deine Nachricht wurde nicht gesendet."
-    "they_wrote_first": "%name% hat dir schon geschrieben. Antworte dort."
+    "they_wrote_first": "%name% hat dir schon geschrieben. Du kannst in der Konversation antworten."
     "they_wrote_first_sent": "%name% hat dir schon geschrieben. Dein Text geht nicht verloren: Sobald du die Anfrage annimmst, steht er dort im Nachrichtenfeld."
     "waiting_for_answer": "Deine erste Nachricht an %name% wartet noch auf eine Antwort."
+    "waiting_for_answer_sent": "Deine erste Nachricht an %name% wartet noch auf eine Antwort. Dein Text geht nicht verloren: Er steht dort im Nachrichtenfeld."
     "open_conversation": "Konversation öffnen"
     "paused": "Deine Nachrichten sind pausiert, daher kannst du gerade nicht schreiben."
     "offer_gone": "Dieses Angebot gibt es nicht mehr."

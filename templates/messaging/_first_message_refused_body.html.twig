@@ -1,7 +1,14 @@
 {#
-    "New message" without its form: who and what it is about, why it cannot be sent, and the words of somebody nobody is
-    left to send them to - to copy. Needs: refused, in_window; optional recipient, sell_swap_list_item, puzzle.
+    "New message" where it cannot be sent, so without a form: opened, the reason stands in its place. Sent, the reason comes
+    first and what was typed is a text to take along (docs/design-system/forms.md "A text to copy"): where the two have a
+    conversation it goes there by itself (kept_words_controller.js keeps it under that place), else there is "Copy".
+    A window without the button to the conversation ends with "Close"; the page has Back.
+    Needs: refused, in_window; optional recipient, sell_swap_list_item, puzzle.
 #}
+{%- set sent = app.request.isMethod('POST') -%}
+{%- set words = app.request.request.getString('message')|trim -%}
+{%- set has_conversation = refused.conversationId is not null -%}
+{% if sent %}{{ include('messaging/_first_message_refused.html.twig') }}{% endif %}
 {% if recipient is defined %}
     <div class="d-flex align-items-center mb-3">
         {{ include('messaging/_avatar.html.twig', recipient.isHidden ? {hidden: true, size: 40, class: 'me-2'} : {player_id: recipient.playerId, name: recipient.name, avatar: recipient.avatar, country: recipient.country, size: 40, class: 'me-2'}, with_context = false) }}
@@ -13,10 +20,29 @@
         {{ include('messaging/_puzzle_of_listing.html.twig', {puzzle: puzzle, item: sell_swap_list_item, link: false}, with_context = false) }}
     </div>
 {% endif %}
-{{ include('messaging/_first_message_refused.html.twig') }}
-{% if app.request.isMethod('POST') %}
-    <div class="field">
+{% if sent and words != '' %}
+    {%- set kept = null -%}
+    {%- if recipient is defined -%}
+        {%- set first_place = 'first-' ~ recipient.playerId ~ (sell_swap_list_item|default(null) is null ? '' : '-' ~ sell_swap_list_item.id) -%}
+        {%- set kept = {
+            'data-controller': 'kept-words',
+            'data-kept-words-player-value': logged_user.profile.playerId,
+            'data-kept-words-place-value': has_conversation ? 'chat-' ~ refused.conversationId : first_place,
+            'data-kept-words-refused-at-value': first_place,
+        } -%}
+    {%- endif -%}
+    <div class="field mb-0" data-testid="first-message-words"{% if not has_conversation %} data-controller="copy-link" data-copy-link-url-value="{{ words }}" data-copy-link-copied-value="{{ 'online_join.copied'|trans }}"{% endif %}>
         {{ include('form/_label.html.twig', {words: 'messaging.message_label'|trans, for: 'message'}, with_context: false) }}
-        <textarea id="message" class="form-control" rows="4" readonly>{{ app.request.request.getString('message')|trim }}</textarea>
+        {# `rows` for a browser that cannot size it by the text: about 34 letters stand in a line on a phone #}
+        <textarea id="message" class="form-control field-readonly is-whole-text" rows="{{ words|split("\n")|reduce((rows, line) => rows + max(1, (line|length / 34)|round(0, 'ceil')), 0) }}" readonly {{ html_attr({}, kept ?? {}) }}{% if not has_conversation %} data-copy-link-target="field"{% endif %}>{{ words }}</textarea>
+        {% if not has_conversation %}
+            <button type="button" class="btn btn-outline-secondary mt-2" data-copy-link-target="button" data-action="copy-link#copy">
+                <i class="bi bi-copy me-1" aria-hidden="true"></i><span>{{ 'online_join.copy'|trans }}</span><span class="visually-hidden">: {{ 'messaging.message_label'|trans }}</span>
+            </button>
+        {% endif %}
     </div>
+{% endif %}
+{% if not sent %}{{ include('messaging/_first_message_refused.html.twig') }}{% endif %}
+{% if in_window and not has_conversation %}
+    {{ include('form/_end.html.twig', {cancel: {words: 'forms.close'|trans, attributes: {'data-bs-dismiss': 'modal'}}}, with_context = false) }}
 {% endif %}

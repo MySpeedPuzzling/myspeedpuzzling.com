@@ -22,13 +22,13 @@ enum FirstMessageRefusal
     case Failed;
 
     /**
-     * @param bool $sent words were typed: they go along to the conversation, where a request has no field before "Accept"
+     * @param bool $sent words were typed: the sentence says where they are in the conversation - a request has no field there before "Accept"
      */
     public function text(bool $sent): string
     {
         return match ($this) {
             self::TheyWroteFirst => $sent ? 'messaging.refused.they_wrote_first_sent' : 'messaging.refused.they_wrote_first',
-            self::WaitingForAnswer => 'messaging.refused.waiting_for_answer',
+            self::WaitingForAnswer => $sent ? 'messaging.refused.waiting_for_answer_sent' : 'messaging.refused.waiting_for_answer',
             self::Paused => 'messaging.refused.paused',
             self::DirectMessagesOff => 'messaging.direct_messages_disabled',
             self::Empty => 'messaging.message_empty',
@@ -40,14 +40,11 @@ enum FirstMessageRefusal
     }
 
     /**
-     * There is still somebody to write to: the form stays open with what was typed. Otherwise only the words stay, to copy
+     * Only then the form stays with its "Send message". Otherwise what was typed is a text to take along
      */
-    public function keepsTheForm(): bool
+    public function canBeSentAgain(): bool
     {
-        return match ($this) {
-            self::OfferGone, self::PlayerGone, self::NotReserved => false,
-            default => true,
-        };
+        return $this === self::Empty || $this === self::Failed;
     }
 
     /**

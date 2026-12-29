@@ -14,8 +14,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Twig\Environment;
 
 /**
- * "New message" as a window and as a page: the form, the form with the words that could not be sent under the reason, or
- * the reason alone. It is always in the answer itself - a flash is not drawn in the window and would come up later, on
+ * "New message" as a window and as a page: the form, also with the words that can be sent again, or the reason why not
+ * without it, above the words as a text to take along. It is always in the answer itself - a flash is not drawn in the window and would come up later, on
  * another page.
  */
 readonly final class FirstMessageAnswer
@@ -34,11 +34,9 @@ readonly final class FirstMessageAnswer
         null|string $prefill = null,
     ): Response {
         $inWindow = $this->isWindow($request);
-        $sent = $request->isMethod('POST');
 
-        // Opened: nobody types in vain
         $template = match (true) {
-            $refused !== null && ($sent === false || $refused->reason->keepsTheForm() === false) => $inWindow ? 'first_message_refused_modal' : 'first_message_refused',
+            $refused !== null && $refused->reason->canBeSentAgain() === false => $inWindow ? 'first_message_refused_modal' : 'first_message_refused',
             $inWindow === false => 'start_conversation',
             $offer !== null => 'start_marketplace_conversation_modal',
             default => 'start_conversation_modal',

@@ -268,12 +268,18 @@ changing behaviour; update both when behaviour changes.
   `setVoices()`; own Microphone and Let speak = one rule `LiveVideoKeys::hallIdentityOf()`). Chat =
   `online_message` channel `lounge` (≤ 500, paced), blocked writers left out by `GetLoungeMessages::forViewer()`, names
   only from `people`; Reports → `content_report`; Block = `compete_lounge_block`. Panel `lounge_panel.js` (textContent,
-  non-modal `<dialog>`), `lounge_talk_panel.js` ("Hear the stage" while solving, key `hearTalk`: the stage's voices only).
+  non-modal `<dialog>`), `lounge_talk_panel.js` (while solving: the stage's voices only).
   Hosts: `online_moderation` (+ `/list`, `/act`; forms post `act`, never `action`; redraw: `formControlKeyOf()`), take out / ban. Hosts hear it by `heard` ≤ 15 s old: `lounge_sound.js`.
 - **Lounge F2 cameras, F3 tables** (venue-parts.md §4 "As built: F2"/"F3"; tables: one read rule `LoungeTables`): the server decides as for voices (`ShowLoungeCamera`, venue `cameras` / `seen`), shown only while its person may be in the lounge NOW (`stillSolvingAmong()`, scheduled ≤ 60 s counts);
   the answer drives tiles (`video` refs), the strip only `people.strip`; camera device only, by its heartbeat's connection (unknown = hidden), Off kept on the server; page-enforced.
+- **Hearing the hosts** (venue-parts.md §2 "As built: hearing the hosts"): camera rounds play the Stage's voices by themselves, also while
+  puzzling; the simple timer after "Hear the hosts" (its page is in no hall before). One row, one height, one state
+  (`_hosts_row.html.twig`, `hosts_voice.js`); "Sound off" per round and device, beeps and alarm stay; received and how loud are
+  two decisions (`receivesHosts()` / `syncVolume()`). A draft: voices + `live` for every link, picture for the team. **Finished stays
+  whole and still on 320x460, 360x560, 667x331**: `CompetePageLayoutTest` + `node tests/compete-layout.mjs` before a push that touches
+  the running screen.
 - **The round's screens** (venue-parts.md §2 "As built: screens"): switches in `round_settings.js` only (`localStorage`
-  `msp:compete:<name>`, Live results = the board's key; Hear the talk wired by F1 (`hearTheTalk()`); Beeps gate the
+  `msp:compete:<name>`, Live results = the board's key; `hearTalk` = the Lounge's toggle alone; Beeps gate the
   countdown via `startBeepsHere()`), panels `settings` (in the `options` sheet, never on a camera-only device -
   `device()` = `deviceLook()`), `lobby` (board answer's count, 20 s, +1 right after this page's "I'm ready"; lends line, card, stage), `practice` (browser only:
   `practiceStep/Board/Undone()`, closes by `practiceEndsNow()`), `result` (the window after Done: status only from
@@ -326,7 +332,7 @@ changing behaviour; update both when behaviour changes.
     never the voice: their own Mute keeps them on, muted (`muted` / `me.muted`), a host's mute ends it (`RemovedGuestsLeave`); the answer's `voices` = the only
     stage voices a page plays (`host_voices.js` list), `standing` publishes camera + mic by a read after the join
     (`standsNow()`); `audience` = `StageAudience` (45 s); prompt = own `<dialog>` above the result's; call layout =
-    `stage_call.js` (panel + hosts' preview); "Hear the stage" reads `…/stage?hear=1`, never the Lounge; hosts'
+    `stage_call.js` (panel + hosts' preview); solvers read `…/stage?hear=1`, never the Lounge; hosts'
     "Listen to the Lounge" off (`msp:stage:listen-lounge`), stage voices always heard; "Watch the stage here" =
     `watchStage()`. A draft's Stage = its team's rehearsal only (`StageDraftTeam`: the link's proven player with
     `COMPETITION_EDIT`; anybody else `stage: null` and refused `draft_team_only`; `forPublic()` never); hosts are not

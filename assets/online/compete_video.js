@@ -69,7 +69,7 @@ export const PARTICIPANT_REMOVED = 4;
 
 // The screens a ready camera device publishes on (the camera runs there - compete_flow.js cameraWanted())
 const PUBLISH_SCREENS = ['waiting', 'countdown', 'running', 'finished', 'timeup', 'after'];
-// A simple timer's hall (talkingHallPlan()): the screens of a solve - only "Hear the stage" there, never a camera - and the
+// A simple timer's hall (talkingHallPlan()): the screens of a solve - only the hosts' voices there, never a camera - and the
 // screens of the Stage and the Lounge, where a talking camera may be open
 const SOLVING_SCREENS = ['countdown', 'running'];
 const TALKING_SCREENS = ['waiting', 'finished', 'timeup', 'after'];

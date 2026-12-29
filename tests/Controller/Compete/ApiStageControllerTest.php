@@ -346,7 +346,7 @@ final class ApiStageControllerTest extends WebTestCase
 
         $this->round("starts_at = '2026-10-14 11:50:00', stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00'");
         self::assertSame('still_solving', $this->refused());
-        self::assertSame($before, $audience->count($day, $nowMs), 'solving without "Hear the stage": not watching');
+        self::assertSame($before, $audience->count($day, $nowMs), 'solving without hearing the hosts: not watching');
         $this->read(OnlineRoundsFixture::TOKEN_CONNECTED, '?hear=1');
         self::assertSame($before + 1, $audience->count($day, $nowMs));
         self::assertSame($before + 1, $audience->count($day, $nowMs + StageAudience::SEEN_FOR_MS));

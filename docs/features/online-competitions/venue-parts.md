@@ -365,7 +365,6 @@ Left the camera with the existing checks, right "While I puzzle - you can change
 | Switch | Default | Kept |
 |---|---|---|
 | Live results | on | on the device |
-| Hear the talk | off | on the device |
 | Beeps before the start | on | on the device |
 | Add my result to my profile | on | server (part B) |
 | Make my time-lapse | by part G | server |
@@ -396,10 +395,11 @@ with an answer folds and the next one opens; a tapped line opens itself. **None 
 - **The test sound takes the way of the hosts' voices** (`sound_check.js`, the page's voice context). The beeps play through an
   iPhone's silent mode, the voices do not: a beep as the test would say "I hear it" to somebody who will hear no host. No
   website can read silent mode or the volume, the person's answer is the only proof.
-- **"Can't hear?"** (`hear_help.js`, `_speaking.html.twig`) stands beside "… is speaking" and 10 s after the last word, over the
-  picture, so nothing moves. It opens the same help with the same test and the same two answers. A sheet from the bottom;
-  **while puzzling it stands at the top and ends above Finished** (beside it on a phone held sideways), in short words so that
-  the clock stays in sight too, and the page under it stays alive.
+- **"Can't hear?"** (`hear_help.js`) is in the hosts' row ("As built: hearing the hosts" below; "?" while puzzling) and on the
+  second screen beside "… is speaking". It opens the same help with the same test and the same two answers. A sheet from the
+  bottom; **while puzzling it stands at the top and ends above the clock** (beside it on a phone held sideways), in short
+  words; only its tips scroll, so the question and both buttons are always in view, and the page under it stays alive.
+  After "I hear nothing" nobody is told, so nothing is promised: the same tips and "Try again".
 - **Who can watch the camera** stands above the list and says only what is true for the round shown (`compete_flow.js`
   `cameraWatchers()`, texts `compete.checklist.watched_*`): the hosts; with "Participants see each other" also the others,
   before the start (the strip) and once they have finished (the wall). A third sentence, "also while they puzzle", is only
@@ -408,6 +408,45 @@ with an answer folds and the next one opens; a tapped line opens itself. **None 
 - The tip names the charger and Do Not Disturb.
 - The hosts' pages (control room, Stage) keep their screen on (`hosts_awake.js`).
 - Tests: `OnlineReadyTodosScriptTest` + `online-ready-todos-harness.mjs`.
+
+### As built: hearing the hosts
+
+Decided 2026-12-29 (`onhear` / `onlive`). Before, whoever puzzled heard the hosts only with the switch "Hear the stage", off by
+default - most people never heard them and nobody knew why.
+
+- **A round with the camera: everybody hears the hosts and whoever stands on the Stage by themselves**, from the lobby to
+  after Done, also while puzzling. No switch before. Never the Lounge while solving, never a picture.
+- **One row says it** (`_hosts_row.html.twig`, `hosts_voice.js`, painted by `compete_video_page.js paintHosts()`): "Ida is
+  talking" / "Nobody is talking", "?" (= "Can't hear?"; in the lobby the words, under the row) and "Sound off". One state at a
+  time, one height: 48 px between the puzzle's row and the clock, kept free also while it is empty. It appears once a host
+  was live in this round and then stays. Who talks is the voice's level, not the open microphone; "Nobody is talking" comes
+  after 10 s without a word (`QUIET_AFTER_MS`), so the words do not blink with every breath.
+- **"Sound off"** is one tap, for this round, on this device, also after a reload (`msp:compete:hosts-silenced` = the round's
+  id); the next round begins with the sound. It silences the hosts, their guests and calls from the control room. The beeps,
+  GO, the time's-up alarm and messages stay, and the row says so. **Whether a voice is received and how loud it plays are two
+  decisions** (`compete_video_runtime.js receivesHosts()` / `syncVolume()`): beside the Stage's picture a silenced voice is still
+  received at volume 0 (the tile's ring lives from it), without a picture it is not received at all, and nothing is read.
+- **The simple timer**: its page is in no video hall (every connection is billed), so while the hosts are live the row offers
+  "Hear the hosts"; the tap counts for the round (`msp:compete:hosts-heard`). Until then the page only reads whether they
+  are live, without `?hear=1` - it is not counted as watching.
+- **One request to tap at a time**: "Tap here to hear the hosts" stands in the row only when nothing else asks for a tap. After a
+  reload in the middle of a run that is the page's own banner, and its one tap brings the beeps, the host's voice and the
+  screen lock. The row asks only after 600 ms (`TAP_AFTER_MS`): right after a tap the sound is still on its way.
+- **Something is wrong**: "Ida lost the connection. Keep puzzling, your time goes on." only while no other host of the Stage is
+  there (6 s, `HOST_LOST_MS`; kept 2 minutes at most); "No connection. Keep puzzling. Finished works too." instead of the page's
+  banner while solving.
+- **The countdown** plays the lobby's voices on until the first answer (`voicesJustNow()`): a host counting down is not cut off.
+  The page's own read comes within 2 s, not at once from every page (`lounge_talk_panel.js`, `spread`).
+- **A draft event**: its Stage's picture stays its team's, the voices are for every personal link - an organiser who tests
+  with a friend is heard by them.
+- **Finished is whole on the first screen and never moves** - at 320x460, 360x560 and 667x331 too, in every state of the row, with
+  every puzzle, after a reload, before and after the first hour. The camera's picture gives way, never the button; on a phone
+  held sideways the time left stands beside the clock; while puzzling banners hang over the picture and take no height. Measured
+  by a real browser: `tests/compete-layout.mjs` on the pages of `CompetePageLayoutTest` (6 languages, 10 sizes). Run both
+  before changing anything on the running screen.
+- Tests: `online-host-voices-harness.mjs` (who hears whom), `online-lounge-panel-harness.mjs` (the reads),
+  `online-compete-video-harness.mjs` ("the row …"), `online-compete-page-harness.mjs` (the one tap on the real controller),
+  `ApiStageControllerTest`, `BlocklistCanaryTest`, `DraftCanaryTest`.
 
 ### Practice
 
@@ -427,9 +466,8 @@ itself. Robots never appear outside this screen.
 - **Done with undo** is built (part C): 10 s, any device of the entry.
 - **Live results**: the last finishers with place and time, "12 finished, 138 still puzzling". Own row marked. Off = the
   page does not even read them.
-- **Hear the talk**: on = the page plays the voices that may be heard (`voices`), off = it subscribes to none. Off takes
-  effect at once (the element is muted). No pictures while solving, only sound. On two devices it plays on the one with
-  the sound.
+- **The hosts' voices** play by themselves, "Sound off" is one tap ("As built: hearing the hosts" above). No pictures while
+  solving, only sound. On two devices it plays on the one with the sound.
 - **Message the hosts**: a quiet link under the results. A sheet with "I'm done - my time is 1:02:14", "I have a problem"
   and a text field (300 characters). The moment is the tap on the link's button, by the synchronised clock, and the
   server keeps the arrival beside it. This is the backup for a time: it works without video, from any device that opened
@@ -645,7 +683,7 @@ message to the hosts.
 Get ready, the lobby, the practice and the window after Done - panels on the seam, plus a minimal change to the
 controller, listed below.
 
-- **Switches** (`assets/online/round_settings.js`, the one reader): Live results (on), Hear the talk (off), Beeps before
+- **Switches** (`assets/online/round_settings.js`, the one reader): Live results (on), Beeps before
   the start (on), each `on`/`off` in `localStorage` under `msp:compete:<name>`. Panels get the storage from
   `deviceStorage()`, which never throws (a browser may throw on merely reading `localStorage`). Live results is the board's switch (same
   key as before, `board_panel.js` reads it through here). The panel `settings_panel.js` shows them on `checklist`
@@ -664,9 +702,8 @@ controller, listed below.
   asks the system permission. The apps need no native change: the iOS shell grants media capture for our host
   (`requestMediaCapturePermissionFor`), Android has `RECORD_AUDIO` + `MODIFY_AUDIO_SETTINGS` and Hotwire's permission
   delegate. Only the iOS `NSMicrophoneUsageDescription` text does not mention this yet (docs/TODO.md).
-- **Hear the talk**: wired by part F (§4 "As built: F1"): one key of the device, `hearTalk` - while solving the
-  lounge's voices play by it (off by default, `lounge_talk_panel.js`), in the lounge after one's round it is on unless
-  the device said off, and the lounge's speaker toggle writes the same key.
+- **Hear the talk** is no switch here any more: the hosts are heard by themselves (§2 "As built: hearing the hosts"), and
+  `hearTalk` is the Lounge's own speaker toggle, on unless it said off on this device.
 - **Beeps before the start**: the controller's countdown beeps (real and practice) play only when `startBeepsHere()`
   (the switch on and `soundsHere()`).
 - **Lobby** (`lobby_panel.js`, `waiting`): "96 of 150 people are ready" (`compete.lobby.ready`, plural) from the board
@@ -763,7 +800,7 @@ control. A first-timer meets 215 words before "I'm ready" (welcome 162 + Get rea
 - **The sheet** (`options_panel.js`, mount `options`, first in `_panels.html.twig`, screens `checklist` + `waiting`):
   "More options" on Get ready, "Change my settings" in the lobby - the link and the sheet's title. It **lends**
   (comment marker, given back on a screen change and on unmount, a steady screen moves nothing - like the result
-  window): the `settings` panel (beeps, live results, hear the talk, microphone test), `profile`, `timelapse`, the
+  window): the `settings` panel (beeps, live results, microphone test), `profile`, `timelapse`, the
   second device (`.compete-devices`), on Get ready also "How to set up" and the camera-seen note
   (`[data-compete-options-item]`), in the lobby its "Try it first". Get ready's "Try it first" is lent beside the link.
   A `<dialog>` shown non-modal + backdrop: a bottom sheet with a grab bar on phones (swipe down ≥ 96 px or a flick
@@ -832,7 +869,7 @@ Studio page opens on "Stage" and has "Public broadcast" as a second tab = today'
   the hosts' message form, counts (ready, solving, finished). Tabs Lounge - Stage - Moderation like the mockups.
 - **Puzzlers before the start**: the stage above the clock in the lobby; the round's clock and the countdown are always
   in front of it. At "10" it goes away by itself.
-- **During the round**: no picture. Sound only with "Hear the talk".
+- **During the round**: no picture, the voices only (§2 "As built: hearing the hosts").
 - **After Done**: the stage is the big tile of the lounge (view "Speaker").
 - A camera-only device never shows the stage; the Done device does, or the computer of the same person.
 
@@ -1002,7 +1039,7 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   lounge's answer stays as it is). **Decided on every read** (`StageAccess`): banned for the event = `taken_out`, the
   day is over (`LoungeDay::closesAt()`) = `closed`, entered in the running round without a standing finish =
   `still_solving` ("During the round: no picture") - each `{stage: null, refused}`, `still_solving` with `live` (the only
-  thing somebody solving learns of the stage, for "Hear the talk"). Unlike the lounge, the stage is
+  thing somebody solving learns of the stage, to hear its voices). Unlike the lounge, the stage is
   there before the first start (the lobby). A ban - the moderation page's Ban and the control room's live-video ban -
   sends `online.stage` after the commit (the shared stopwatch topic: every page reads again, the banned one gets its
   refusal); "Take out" for now only leaves the lounge. The day's end has no hook of its own: pages learn it at their
@@ -1015,7 +1052,7 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
 - **Whose microphone is heard** - one rule, `assets/online/host_voices.js`, the table in
   `tests/online-host-voices-harness.mjs`. A host's microphone is a **call** (push-to-talk, the control room: always heard
   by everybody) or the **stage's** (heard only while the server's last answer says `live`; while solving the page asks for
-  that answer only with "Hear the talk" on, `lounge_talk_panel.js` - also while the lounge is closed). No answer = not heard,
+  that answer itself, `lounge_talk_panel.js` - also while the lounge is closed). No answer = not heard,
   not even subscribed. Which one it is says the id our server gives with the key: `h:{id}call` only to the control room
   (`online_video_token` `"call": true`, `LiveVideoIdentity::call()`), so no page can claim it. A host's page that says
   nothing (a control room opened before the deploy) is the stage's: a call nobody hears is repeated, a stranger's talk in
@@ -1779,7 +1816,7 @@ Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §1
   (`stageHoldsCamera`). Two paired devices: the filming one shows no stage and receives none of it, but gets `standing`
   - it holds the camera role, so it is the one on air; the other device shows the guest line.
 - **`audience`** (`StageAudience`): who read the Stage in the last 45 s (presence key `stage-audience:{event}:{day}`,
-  every Stage read and every "Hear the stage" read, `?hear=1`, beats). The guest's `me.audience` (only invited or
+  every Stage read and every read of a solver who hears the hosts, `?hear=1`, beats). The guest's `me.audience` (only invited or
   standing) counts the others - never their own page (`count(besides:)`); the hosts' counts line "… · 23 watching"
   (`compete.stage.watching`, plural in 6 locales) counts everybody. Hosts are not in either number. **Decided (Jan,
   2026-12-25): it stays so** - the hosts watching the preview are not counted in the guest's "N watching"; the number
@@ -1809,7 +1846,7 @@ Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §1
   two otherwise), the live results beside it on a computer and under it on a phone (`[data-main="call"]`). Without a
   guest the layout stays (`stage_layout.js`). The hosts' preview draws the same call inside "What everybody sees",
   each tile named (a guest by `people.person()`); an empty Stage shows the event's logo above "The stage is empty".
-- **"Hear the stage"** (`lounge_talk_panel.js`, the solver's switch, key `msp:compete:hear-talk` as before): reads
+- **The voices while solving** (`lounge_talk_panel.js`, since 2026-12-29 without a switch, §2 "As built: hearing the hosts"): reads
   `…/stage?hear=1`, which tells somebody still solving `live` + `voices` only, and plays those voices - never the
   Lounge, never a picture, never a microphone. The Lounge (`…/venue`) is not read while solving any more.
 - **"Listen to the Lounge"** (hosts, `lounge_sound.js`): off by default, a new key `msp:stage:listen-lounge` (the old
@@ -1829,8 +1866,8 @@ Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §1
   (`COMPETITION_EDIT`'s set: creator, maintainers, the series' and organization's team; an admin). The link's API is
   stateless, so the signed-in browser does not count - only whose link it is; a join-link guest without a player is
   never the team. Readers: `ApiStageController` (the answer via `OnlineStageView::forViewer(…, draftTeam:)` and the
-  solver's `live` / `voices` for "Hear the stage"; a stranger's read of a draft counts in nobody's "N watching" -
-  `StageAudience` hears only the team's), `isLive()` (no caller today); `StageGuestRules::assertMayStand()` refuses anybody
+  solver's `live` / `voices`). **Since 2026-12-29 the voices and `live` of a draft go to every personal link**, only the picture
+  is the team's: a stranger's answer is `{stage: null, live, voices}`, `isLive()` (no caller today); `StageGuestRules::assertMayStand()` refuses anybody
   else on a draft (`draft_team_only`, "This event is a draft: only its team is on the stage…", 6 locales), so a
   stranger is never asked onto it nor stands there. Unchanged and closed: `forPublic()` (spectators, the program
   page) and every public surface of a draft (`DraftCanaryTest` reads through a stranger's link and a guest's).
@@ -1884,20 +1921,20 @@ off. It gets a **hall for talking** all the same: `OnlineRound::hasHall()` = `vi
   The control room console (camera tiles), the Puzzle wall (`LoungeWall`), the studio and its handlers are unchanged.
 - **The phone joins the hall only for a reason it has now** (`compete_video.js talkingHallPlan()`, `hallOn()` / `talkingHall()`
   in `compete_video_basics.js`; the controller loads the video chunk for it): while solving (countdown, running) only when
-  "Hear the stage" plays a live Stage (`lounge_talk_panel.js` → `stage({live, voices})` without a container) - sound only,
-  never a camera there; in the lobby (waiting) only with "Hear the stage" switched on while the Stage is live, or after
+  "Hear the hosts" was tapped and the Stage is live (`lounge_talk_panel.js` → `stage({live, voices})` without a container) - sound
+  only, never a camera there; in the lobby (waiting) only once the hosts are heard in this round and the Stage is live, or after
   their own tap in the Lounge (talking camera open, Microphone let speak, sat down at a table) - never because the Stage
   is live or the Lounge open, also between two rounds (the Lounge there shows no one's camera until such a tap). **A
   live Stage in the lobby offers "Watch the stage here"** (the pair partner's button and words, `compete.stage.watch_here`,
   without its line about a partner's phone): the tap joins the hall with the device's camera role, publishing nothing,
   for the Stage's picture and sound alone (`talkingHallPlan()` `stageOnly`, `compete_video_page.js lobbyWatchable()`;
   the runtime gets the Lounge panel's "leaving" plan meanwhile - `forwardLounge()` - so no Lounge voice or tile), until
-  the Stage panel goes at the countdown; from there "Hear the stage" decides as while solving. The tap is also the one
+  the Stage panel goes at the countdown; from there the voices go on (the tap counts as "Hear the hosts"). The tap is also the one
   the browser needs for sound. Nothing reads or polls for it; on Done, time's up and after
-  while the person is inside the Lounge, their talking camera is open, or the Stage is live with "Hear the stage" on.
-  RealtimeKit bills every connection, so what this costs is: nothing for a phone in the lobby or solving with "Hear the
-  stage" off (no hall connection, no `video-token` request); one receiving connection for each finisher in the Lounge and
-  each phone with "Hear the stage" on (sound only while solving); a sending one only for a camera turned on by its tap.
+  while the person is inside the Lounge, their talking camera is open, or the Stage is live and the hosts were heard in this round.
+  RealtimeKit bills every connection, so what this costs is: nothing for a phone in the lobby or solving that never
+  tapped "Hear the hosts" (no hall connection, no `video-token` request); one receiving connection for each finisher in the Lounge and
+  each phone that hears the hosts (sound only while solving); a sending one only for a camera turned on by its tap.
   The device holding the entry only, never a second screen (a pair's partner phone keeps "Watch the stage here"). Out of
   the hall the Stage shows its logo and words without the picture, never "Video can't be reached" (`loungeStatus()` says
   `videoRole: false`).
@@ -1938,7 +1975,7 @@ off. It gets a **hall for talking** all the same: `OnlineRound::hasHall()` = `vi
   to the Stage then; the control room's console has no camera tiles for such a round, so Bring is in the Lounge
   moderation only.
 - Tests: `tests/online-compete-video-harness.mjs` (the plan per screen and wish, the talking camera from tap to
-  countdown, its close told at once, a camera arriving after its stop, "Hear the stage" sound only, the lobby's "Watch
+  countdown, its close told at once, a camera arriving after its stop, the hosts' voices sound only, the lobby's "Watch
   the stage here" without the Lounge until the countdown), `tests/online-stage-harness.mjs` (the lobby's offer without
   the partner line),
   `tests/online-lounge-panel-harness.mjs` (the line before the browser's question, a refusal sends nothing, a reload,
@@ -2528,7 +2565,8 @@ out.
     host's Let speak both ask it with what the person's personal link resolves to (`OnlineAccess::forToken()`: the round
     they are entered in that day, their next; Let speak only when that round is the page's day) - no video there =
     `not_in_room` for both; the voice's heartbeat is that round.
-  - **One "Hear the talk"** (`round_settings.js` `hearTalk`, `msp:compete:hear-talk`; `hearTheTalk()` decides):
+  - **One "Hear the talk"** (`round_settings.js` `hearTalk`, `msp:compete:hear-talk`) - since 2026-12-29 the Lounge's toggle
+    alone (§2 "As built: hearing the hosts"); as it was built:
     while solving it follows the switch, off by default - `lounge_talk_panel.js` (running screen, nothing to see) reads
     the venue only while it is on and plays `heard` while the lounge is open and the person is not taken out, only on
     the device with the sound, never a microphone; in the lounge after one's round it is on unless the device said off

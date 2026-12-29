@@ -2404,7 +2404,7 @@ const scenarios = {
         assert.equal(camera.opening, null);
     },
 
-    'a simple timer: "Hear the stage" joins the hall while solving, sound only; its end leaves it'() {
+    'a simple timer: hearing the hosts joins the hall while solving, sound only; its end leaves it'() {
         const page = videoPage({ talkingCamera: new TalkingCamera({ getUserMedia: async () => { throw new Error('never'); } }) });
         const running = { ...pageInput(), state: simpleTimerState(), cameraTrack: null, cameraStatus: 'off' };
 
@@ -2467,11 +2467,11 @@ const scenarios = {
         page.page.watchStage(false);
         page.page.plan({ ...waiting, screen: 'countdown' });
         page.page.tick();
-        assert.equal(page.applied.at(-1).hall, null, '"Hear the stage" off: no connection while solving');
+        assert.equal(page.applied.at(-1).hall, null, 'nobody heard: no connection while solving');
         assert.equal(page.lounge.hear, true, 'given back unchanged');
 
-        // "Hear the stage" on: the solve hears it from the countdown on, sound only (lounge_talk_panel.js)
-        storage.setItem('msp:compete:hear-talk', 'on');
+        // The tap counts as "Hear the hosts": the solve hears them from the countdown on, sound only (lounge_talk_panel.js)
+        assert.equal(page.page.hostsWish(), 'hear');
         page.page.stage({ live: true, voices: ['h:host'] });
         page.page.plan({ ...waiting, screen: 'running' });
         page.page.tick();

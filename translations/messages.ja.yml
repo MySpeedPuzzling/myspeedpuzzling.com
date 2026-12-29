@@ -17208,6 +17208,33 @@ competition_toolkit:
         usual: "ペナルティなし。欠場したラウンドがある人は順位なしで最後に並びます。"
         no_show_counts: "欠場したラウンドは0ピースとして計算"
         now: "現在の順位"
+    secret_puzzles:
+        list: "非公開のパズル"
+        title: "非公開のパズル"
+        title_numbered: "非公開のパズル%number%"
+        until_go: "開始まで非公開"
+        until_after_go: "開始%minutes%分後まで非公開"
+        until_time: "%time%まで非公開"
+        held: "まだ非公開：別のラウンドがまだ公開していません"
+        picture_until_go: "絵柄は開始まで非公開"
+        picture_until_after_go: "絵柄は開始%minutes%分後まで非公開"
+        picture_until_time: "絵柄は%time%まで非公開"
+        picture_held: "絵柄はまだ非公開：別のラウンドがまだ公開していません"
+        picture_until_results: "絵柄は結果の公開まで非公開"
+        revealed_at: "%time%に公開済み"
+        question:
+            only: "非公開のパズルを今すぐ公開しますか？"
+            numbered: "非公開のパズル%number%を今すぐ公開しますか？"
+            picture: "「%name%」の絵柄を今すぐ公開しますか？"
+        text:
+            all: "絵柄と名前がすぐに全員に表示され、あなたにも見えます。二度と非公開に戻せません。"
+            name: "名前がすぐに全員に表示され、あなたにも見えます。絵柄は後で公開されます。二度と非公開に戻せません。"
+            picture: "すぐに全員に表示され、あなたにも見えます。二度と非公開に戻せません。"
+            held: "別のラウンドも非公開にしているため、まだ誰にも見えません。そのラウンドが公開すると表示されます。この操作は取り消せません。"
+        at_start:
+            only: "パズル"
+            numbered: "非公開のパズル%number%"
+            several: "{1}非公開のパズル%count%個|]1,Inf[非公開のパズル%count%個"
     reveal_stopwatch:
         checkbox: "[0,1]ストップウォッチ開始時にパズルを公開|]1,Inf[ストップウォッチ開始時に%count%個のパズルを公開"
         help: "テスト実行ではチェックを外したままにしてください。その場合は何も公開されません。本番の開始ではチェックを入れてください。パズルは開始時（カウントダウンを設定した場合はその後）に公開され、二度と非公開に戻せません。"

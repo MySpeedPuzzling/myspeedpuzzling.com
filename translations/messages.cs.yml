@@ -17215,6 +17215,33 @@ competition_toolkit:
         usual: "Bez penalizace. Kdo vynechal kolo, je na konci bez umístění."
         no_show_counts: "vynechané kolo se počítá, jako by nic nesložil"
         now: "Jak vypadá teď"
+    secret_puzzles:
+        list: "Tajná puzzle"
+        title: "Tajné puzzle"
+        title_numbered: "Tajné puzzle %number%"
+        until_go: "Tajné do startu"
+        until_after_go: "Tajné ještě %minutes% min po startu"
+        until_time: "Tajné do %time%"
+        held: "Stále tajné: jiné kolo ho ještě neodhalilo"
+        picture_until_go: "Obrázek tajný do startu"
+        picture_until_after_go: "Obrázek tajný ještě %minutes% min po startu"
+        picture_until_time: "Obrázek tajný do %time%"
+        picture_held: "Obrázek stále tajný: jiné kolo ho ještě neodhalilo"
+        picture_until_results: "Obrázek tajný do zveřejnění výsledků"
+        revealed_at: "Odhaleno v %time%"
+        question:
+            only: "Odhalit tajné puzzle teď?"
+            numbered: "Odhalit tajné puzzle %number% teď?"
+            picture: "Odhalit obrázek puzzle „%name%“ teď?"
+        text:
+            all: "Všichni hned uvidí jeho obrázek a název, ty taky. Už nikdy ho nepůjde skrýt."
+            name: "Všichni hned uvidí jeho název, ty taky. Obrázek přijde později. Už nikdy ho nepůjde skrýt."
+            picture: "Všichni ho hned uvidí, ty taky. Už nikdy ho nepůjde skrýt."
+            held: "Tají ho i jiné kolo, takže ho zatím nikdo neuvidí. Ukáže se, až ho odhalí i to kolo. Vzít zpět to nepůjde."
+        at_start:
+            only: "puzzle"
+            numbered: "tajné puzzle %number%"
+            several: "{1}%count% tajné puzzle|[2,4]%count% tajná puzzle|[5,Inf[%count% tajných puzzlí"
     reveal_stopwatch:
         checkbox: "{0}Odhalit puzzle při spuštění stopek|{1}Odhalit puzzle při spuštění stopek|[2,4]Odhalit %count% puzzle při spuštění stopek|[5,Inf[Odhalit %count% puzzlí při spuštění stopek"
         help: "[0,1]Pro zkušební běh nech nezaškrtnuté - pak se nic neodhalí. Pro ostrý start zaškrtni: puzzle se odhalí při startu (po odpočtu, pokud ho naplánuješ) a už nikdy nepůjde znovu skrýt.|]1,Inf[Pro zkušební běh nech nezaškrtnuté - pak se nic neodhalí. Pro ostrý start zaškrtni: puzzle se odhalí při startu (po odpočtu, pokud ho naplánuješ) a už nikdy nepůjdou znovu skrýt."

@@ -17219,6 +17219,33 @@ competition_toolkit:
         usual: "Sin penalización. Quien se perdió una ronda queda al final, sin puesto."
         no_show_counts: "una ronda perdida cuenta como nada colocado"
         now: "Cómo está ahora"
+    secret_puzzles:
+        list: "Puzzles secretos"
+        title: "Puzzle secreto"
+        title_numbered: "Puzzle secreto %number%"
+        until_go: "Secreto hasta el inicio"
+        until_after_go: "Secreto hasta %minutes% min después del inicio"
+        until_time: "Secreto hasta las %time%"
+        held: "Aún secreto: otra ronda todavía no lo ha revelado"
+        picture_until_go: "Imagen secreta hasta el inicio"
+        picture_until_after_go: "Imagen secreta hasta %minutes% min después del inicio"
+        picture_until_time: "Imagen secreta hasta las %time%"
+        picture_held: "Imagen aún secreta: otra ronda todavía no la ha revelado"
+        picture_until_results: "Imagen secreta hasta que se publiquen los resultados"
+        revealed_at: "Revelado a las %time%"
+        question:
+            only: "¿Revelar el puzzle secreto ahora?"
+            numbered: "¿Revelar el puzzle secreto %number% ahora?"
+            picture: "¿Revelar la imagen de «%name%» ahora?"
+        text:
+            all: "Todos verán enseguida su imagen y su nombre, tú también. Nunca se podrá volver a ocultar."
+            name: "Todos verán enseguida su nombre, tú también. Su imagen llegará después. Nunca se podrá volver a ocultar."
+            picture: "Todos la verán enseguida, tú también. Nunca se podrá volver a ocultar."
+            held: "Otra ronda también lo mantiene en secreto, así que nadie lo verá todavía. Saldrá cuando esa ronda lo revele. Esto no se puede deshacer."
+        at_start:
+            only: "el puzzle"
+            numbered: "el puzzle secreto %number%"
+            several: "{1}%count% puzzle secreto|]1,Inf[%count% puzzles secretos"
     reveal_stopwatch:
         checkbox: "[0,1]Revelar el puzzle al iniciar el cronómetro|]1,Inf[Revelar los %count% puzzles al iniciar el cronómetro"
         help: "[0,1]Déjalo sin marcar para una prueba: entonces no se revela nada. Márcalo para el inicio real: el puzzle se revela al inicio (tras la cuenta atrás, si programas una) y nunca puede volver a ocultarse.|]1,Inf[Déjalo sin marcar para una prueba: entonces no se revela nada. Márcalo para el inicio real: los puzzles se revelan al inicio (tras la cuenta atrás, si programas una) y nunca pueden volver a ocultarse."

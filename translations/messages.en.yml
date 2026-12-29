@@ -17460,6 +17460,33 @@ competition_toolkit:
         usual: "No penalty. Whoever missed a round comes last, without a place."
         no_show_counts: "a missed round counts as nothing placed"
         now: "How it looks now"
+    secret_puzzles:
+        list: "Secret puzzles"
+        title: "Secret puzzle"
+        title_numbered: "Secret puzzle %number%"
+        until_go: "Secret until GO"
+        until_after_go: "Secret until %minutes% min after GO"
+        until_time: "Secret until %time%"
+        held: "Still secret: another round has not revealed it yet"
+        picture_until_go: "Picture secret until GO"
+        picture_until_after_go: "Picture secret until %minutes% min after GO"
+        picture_until_time: "Picture secret until %time%"
+        picture_held: "Picture still secret: another round has not revealed it yet"
+        picture_until_results: "Picture secret until the results are published"
+        revealed_at: "Revealed at %time%"
+        question:
+            only: "Reveal the secret puzzle now?"
+            numbered: "Reveal secret puzzle %number% now?"
+            picture: "Reveal the picture of “%name%” now?"
+        text:
+            all: "Everybody sees its picture and name at once, you too. It can never be hidden again."
+            name: "Everybody sees its name at once, you too. Its picture comes later. It can never be hidden again."
+            picture: "Everybody sees it at once, you too. It can never be hidden again."
+            held: "Another round keeps it secret too, so nobody sees it yet. It comes out when that round reveals it. You cannot take this back."
+        at_start:
+            only: "the puzzle"
+            numbered: "secret puzzle %number%"
+            several: "{1}%count% secret puzzle|]1,Inf[%count% secret puzzles"
     reveal_stopwatch:
         checkbox: "[0,1]Reveal the puzzle when the stopwatch starts|]1,Inf[Reveal the %count% puzzles when the stopwatch starts"
         help: "[0,1]Leave it unticked for a test run - nothing is revealed then. Tick it for the real start: the puzzle comes out at the start (after the countdown, if you schedule one) and can never be hidden again.|]1,Inf[Leave it unticked for a test run - nothing is revealed then. Tick it for the real start: the puzzles come out at the start (after the countdown, if you schedule one) and can never be hidden again."

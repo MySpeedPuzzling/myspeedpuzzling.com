@@ -17212,6 +17212,33 @@ competition_toolkit:
         usual: "Pas de pénalité. Qui a manqué une manche est à la fin, sans place."
         no_show_counts: "une manche manquée compte comme rien de posé"
         now: "Où il en est"
+    secret_puzzles:
+        list: "Puzzles secrets"
+        title: "Puzzle secret"
+        title_numbered: "Puzzle secret %number%"
+        until_go: "Secret jusqu'au départ"
+        until_after_go: "Secret jusqu'à %minutes% min après le départ"
+        until_time: "Secret jusqu'à %time%"
+        held: "Encore secret : une autre manche ne l'a pas encore dévoilé"
+        picture_until_go: "Image secrète jusqu'au départ"
+        picture_until_after_go: "Image secrète jusqu'à %minutes% min après le départ"
+        picture_until_time: "Image secrète jusqu'à %time%"
+        picture_held: "Image encore secrète : une autre manche ne l'a pas encore dévoilée"
+        picture_until_results: "Image secrète jusqu'à la publication des résultats"
+        revealed_at: "Dévoilé à %time%"
+        question:
+            only: "Dévoiler le puzzle secret maintenant ?"
+            numbered: "Dévoiler le puzzle secret %number% maintenant ?"
+            picture: "Dévoiler l'image de « %name% » maintenant ?"
+        text:
+            all: "Tout le monde voit aussitôt son image et son nom, vous aussi. Il ne pourra plus jamais être caché."
+            name: "Tout le monde voit aussitôt son nom, vous aussi. Son image viendra plus tard. Il ne pourra plus jamais être caché."
+            picture: "Tout le monde la voit aussitôt, vous aussi. Elle ne pourra plus jamais être cachée."
+            held: "Une autre manche le garde secret aussi, donc personne ne le voit encore. Il apparaîtra quand cette manche le dévoilera. Impossible de revenir en arrière."
+        at_start:
+            only: "le puzzle"
+            numbered: "le puzzle secret %number%"
+            several: "{1}%count% puzzle secret|]1,Inf[%count% puzzles secrets"
     reveal_stopwatch:
         checkbox: "[0,1]Révéler le puzzle au démarrage du chronomètre|]1,Inf[Révéler les %count% puzzles au démarrage du chronomètre"
         help: "[0,1]Laissez la case décochée pour un essai - rien n'est alors révélé. Cochez-la pour le vrai départ : le puzzle est dévoilé au départ (après le compte à rebours, si vous en programmez un) et ne peut plus jamais être masqué.|]1,Inf[Laissez la case décochée pour un essai - rien n'est alors révélé. Cochez-la pour le vrai départ : les puzzles sont dévoilés au départ (après le compte à rebours, si vous en programmez un) et ne peuvent plus jamais être masqués."

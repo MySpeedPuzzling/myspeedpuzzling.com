@@ -17216,6 +17216,33 @@ competition_toolkit:
         usual: "Keine Strafzeit. Wer eine Runde verpasst hat, steht am Ende ohne Platz."
         no_show_counts: "eine verpasste Runde zählt wie nichts gelegt"
         now: "So sieht sie jetzt aus"
+    secret_puzzles:
+        list: "Geheime Puzzles"
+        title: "Geheimes Puzzle"
+        title_numbered: "Geheimes Puzzle %number%"
+        until_go: "Geheim bis zum Start"
+        until_after_go: "Geheim bis %minutes% Min. nach dem Start"
+        until_time: "Geheim bis %time%"
+        held: "Noch geheim: Eine andere Runde hat es noch nicht enthüllt"
+        picture_until_go: "Bild geheim bis zum Start"
+        picture_until_after_go: "Bild geheim bis %minutes% Min. nach dem Start"
+        picture_until_time: "Bild geheim bis %time%"
+        picture_held: "Bild noch geheim: Eine andere Runde hat es noch nicht enthüllt"
+        picture_until_results: "Bild geheim, bis die Ergebnisse veröffentlicht sind"
+        revealed_at: "Um %time% enthüllt"
+        question:
+            only: "Das geheime Puzzle jetzt enthüllen?"
+            numbered: "Geheimes Puzzle %number% jetzt enthüllen?"
+            picture: "Das Bild von „%name%“ jetzt enthüllen?"
+        text:
+            all: "Alle sehen sofort sein Bild und seinen Namen, du auch. Es lässt sich nie wieder verbergen."
+            name: "Alle sehen sofort seinen Namen, du auch. Sein Bild kommt später. Er lässt sich nie wieder verbergen."
+            picture: "Alle sehen es sofort, du auch. Es lässt sich nie wieder verbergen."
+            held: "Eine andere Runde hält es auch geheim, also sieht es noch niemand. Es erscheint, sobald jene Runde es enthüllt. Das lässt sich nicht zurücknehmen."
+        at_start:
+            only: "Das Puzzle"
+            numbered: "Geheimes Puzzle %number%"
+            several: "{1}%count% geheimes Puzzle|]1,Inf[%count% geheime Puzzles"
     reveal_stopwatch:
         checkbox: "{0}Puzzles beim Start der Stoppuhr enthüllen|{1}Das Puzzle beim Start der Stoppuhr enthüllen|]1,Inf[Die %count% Puzzles beim Start der Stoppuhr enthüllen"
         help: "[0,1]Lass es für einen Testlauf leer – dann wird nichts enthüllt. Hake es für den echten Start an: Das Puzzle wird beim Start enthüllt (nach dem Countdown, falls du einen planst) und kann nie wieder verborgen werden.|]1,Inf[Lass es für einen Testlauf leer – dann wird nichts enthüllt. Hake es für den echten Start an: Die Puzzles werden beim Start enthüllt (nach dem Countdown, falls du einen planst) und können nie wieder verborgen werden."

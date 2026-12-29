@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionDisplaysPresence;
 use SpeedPuzzling\Web\Services\OnlineVenue\PartnersOfEvent;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
+use SpeedPuzzling\Web\Services\RoundSecretPuzzles;
 use SpeedPuzzling\Web\Services\SecretRevealPreview;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -38,6 +39,7 @@ final class ManageRoundStopwatchController extends AbstractController
         private readonly OnlineRoundRepository $onlineRoundRepository,
         private readonly ClockInterface $clock,
         private readonly SecretRevealPreview $secretRevealPreview,
+        private readonly RoundSecretPuzzles $roundSecretPuzzles,
         private readonly CompetitionDisplaysPresence $displaysPresence,
         private readonly PartnersOfEvent $partnersOfEvent,
     ) {
@@ -64,8 +66,8 @@ final class ManageRoundStopwatchController extends AbstractController
         $roundOverview = $this->getRoundResultsOverview->forRound($roundId);
         $now = $this->clock->now();
         $timezone = $round->displayTimezone();
-        // "Reveal the puzzles" next to the start: the round's puzzles waiting for the stopwatch start (organisers see
-        // their names), and the list + stopwatch the tick confirms - nothing of it without such a puzzle
+        // "Reveal the puzzles" next to the start: the round's puzzles waiting for the stopwatch start (nameless until everybody
+        // sees them - the page stands on a screen), and the list + stopwatch the tick confirms - nothing of it without one
         $stopwatchReveal = $this->secretRevealPreview->byStopwatchStart($round, $now);
 
         $onlineRound = $this->onlineRoundRepository->ofRound($round->id->toString());
@@ -91,10 +93,8 @@ final class ManageRoundStopwatchController extends AbstractController
             // round's zone, the zone the organiser reads every start of the round in
             'start_at_value' => RoundTimezone::toLocal(self::startAtSuggestion($round->startsAt, $now), $timezone)->format('Y-m-d\TH:i:s'),
             'start_at_min' => RoundTimezone::toLocal($now, $timezone)->format('Y-m-d\TH:i'),
-            'stopwatch_reveal' => $stopwatchReveal,
+            'stopwatch_reveal' => $stopwatchReveal === [] ? [] : RoundSecretPuzzles::atStopwatchStart($round, $stopwatchReveal, $this->roundSecretPuzzles->ofRound($round, $now)),
             'stopwatch_reveal_hash' => $stopwatchReveal !== [] ? SecretRevealPreview::stopwatchStartHash($stopwatchReveal, $round) : null,
-            // An unboxed puzzle's picture waits for the results, not for the reveal (spws-demo-ux-leftovers.md §7)
-            'stopwatch_reveal_unboxed' => $stopwatchReveal !== [] ? SecretRevealPreview::unboxedPuzzleIds($round) : [],
             // "Spotlight on displays" (competition toolkit v2 L2): only for an event with displays - the cached answer the
             // display signals keep warm (0 statements); COMPETITION_EDIT above is exactly COMPETITION_TOOLKIT_MANAGE
             'display_spotlight' => $this->displaysPresence->forRound($round->id->toString())->displays,

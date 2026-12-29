@@ -209,6 +209,32 @@ const seen = () => [...document.querySelectorAll('#list > *')]
     .map(({ item }) => item.dataset.puzzleId ?? item.dataset.name);
 
 const scenarios = {
+    // Where the focus goes after "Remove from" and Undo, and whether its frame is seen: only for who uses the keyboard
+    async undoRing() {
+        const rings = [];
+        const plain = window.HTMLElement.prototype.focus;
+        window.HTMLElement.prototype.focus = function (options) { rings.push([this.closest('[data-puzzle-id]')?.dataset.puzzleId ?? null, options?.focusVisible ?? 'the browser decides', options?.preventScroll === true]); plain.call(this, options); };
+        const walk = async (hand) => {
+            await mount(CARDS);
+            document.querySelectorAll('#list > *').forEach((item) => { item.id = `card-${item.dataset.puzzleId}`; item.insertAdjacentHTML('beforeend', '<a href="#" class="puzzle-row-name">name</a>'); });
+            document.activeElement.blur();
+            rings.length = 0;
+            hand();
+            takeOff('card-p2');
+            await settle();
+            document.activeElement.blur();
+            putBack('card-p2');
+            await settle();
+
+            return [...rings];
+        };
+        const finger = await walk(() => document.body.dispatchEvent(new window.Event('pointerdown', { bubbles: true })));
+        const keys = await walk(() => document.body.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+        window.HTMLElement.prototype.focus = plain;
+
+        return { finger, keys };
+    },
+
     // A card taken off at one tap and put back with Undo (assets/taken_off.js, docs/features/undo.md)
     async undo() {
         window.localStorage.clear();

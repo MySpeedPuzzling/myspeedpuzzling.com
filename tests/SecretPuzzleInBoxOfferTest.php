@@ -127,13 +127,14 @@ final class SecretPuzzleInBoxOfferTest extends WebTestCase
             }
 
             // Its pages, as a guest gets them
-            TestingViewer::signOut($browser->getContainer());
+            $this->look(null);
 
-            foreach (['/en/marketplace', '/en/sell-swap-list/' . self::SELLER] as $url) {
+            // The list writes no offer's id for a guest, but the words its search field finds the offer by
+            foreach (['/en/marketplace' => $offer, '/en/sell-swap-list/' . self::SELLER => 'happy days'] as $url => $tells) {
                 $browser->restart();
                 $browser->request('GET', $url);
                 self::assertResponseIsSuccessful();
-                self::assertSame($case === 'all of them are known', str_contains((string) $browser->getResponse()->getContent(), $offer), "{$case}: {$url}");
+                self::assertSame($case === 'all of them are known', str_contains((string) $browser->getResponse()->getContent(), $tells), "{$case}: {$url}");
             }
 
             $database->executeStatement('DELETE FROM feed_event WHERE listing_id = :id', ['id' => $offer]);

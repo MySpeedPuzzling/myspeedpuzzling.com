@@ -110,7 +110,7 @@ export class RowsWindow {
 
             line.forEach((record) => this.lineOf.set(record, this.lines.length));
             this.lines.push(line);
-            this.tops.push(this.tops.at(-1) + (known.length > 0 ? Math.max(...known) : average));
+            this.tops.push(this.tops[this.tops.length - 1] + (known.length > 0 ? Math.max(...known) : average));
         }
     }
 

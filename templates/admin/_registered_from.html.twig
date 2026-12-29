@@ -1,13 +1,23 @@
-{# Where the player signed up (player.registered_from, set once by the sign-up) - null = before it was recorded #}
+{#
+    When and where the player signed up: "joined 29 Dec · iOS app" this month, "joined June 2025 · web" before.
+
+    Parameters: registered_at (UTC, as stored), registered_from (player.registered_from, set once by the sign-up),
+    timezone (optional, the one of the dates beside it), ago (optional, true = also how long ago)
+
+    An account without a device is older than the sign-in log its device would come from. The apps are public since
+    14 December 2026, so before that day it joined on the website; only a later one is unknown (docs/features/revenue.md)
+#}
 {%- set registered_from_labels = {
     ios_app: ['bi-apple', 'iOS app'],
     android_app: ['bi-android2', 'Android app'],
     web_ios: ['bi-globe2', 'web on iPhone'],
     web_android: ['bi-globe2', 'web on Android'],
     web_computer: ['bi-globe2', 'web on a computer'],
+    web: ['bi-globe2', 'web'],
 } -%}
-{%- if registered_from and registered_from_labels[registered_from] is defined -%}
-    <span class="text-nowrap" data-registered-from="{{ registered_from }}"><i class="bi {{ registered_from_labels[registered_from][0] }}"></i> {{ registered_from_labels[registered_from][1] }}</span>
-{%- else -%}
-    <span class="text-nowrap" data-registered-from="unknown">unknown</span>
-{%- endif -%}
+{%- set zone = timezone|default('Europe/Prague') -%}
+{%- set joined_day = registered_at|date('Y-m-d', zone) -%}
+{%- set device = registered_from ?: (joined_day < '2026-12-14' ? 'web' : 'unknown') -%}
+{%- set this_month = joined_day|slice(0, 7) == now()|date('Y-m', zone) -%}
+<span data-registered title="{{ registered_at|format_datetime('medium', 'short', timezone: zone, locale: 'en') }}{{ zone == 'UTC' ? ' UTC' }}"><span class="text-nowrap">joined {{ registered_at|format_date(pattern: this_month ? 'd MMM' : 'MMMM y', timezone: zone, locale: 'en') }}{% if ago ?? false %} ({{ registered_at|ago(null, 'en') }}){% endif %} ·</span> <span class="text-nowrap" data-registered-from="{{ device }}">{% if registered_from_labels[device] is defined %}<i class="bi {{ registered_from_labels[device][0] }}"></i> {{ registered_from_labels[device][1] }}{% else %}unknown{% endif %}</span></span>
+{#- -#}

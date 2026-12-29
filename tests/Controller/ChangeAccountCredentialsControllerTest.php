@@ -107,7 +107,6 @@ final class ChangeAccountCredentialsControllerTest extends WebTestCase
     public function testAnAccountWithoutAPasswordChangesItsBouncingAddress(): void
     {
         $browser = self::createClient();
-        $browser->disableReboot();
         $userAccount = $this->seedSignedInAccount($browser);
         $previousEmail = $userAccount->email;
         $entityManager = $browser->getContainer()->get(EntityManagerInterface::class);
@@ -115,6 +114,10 @@ final class ChangeAccountCredentialsControllerTest extends WebTestCase
         $entityManager->persist(new EmailSuppression(Uuid::uuid7(), $previousEmail, TestClock::now(), 'General', 'smtp; 550 5.1.1 user unknown', 'unread_digest'));
         $entityManager->flush();
         $entityManager->clear();
+        // Signed in as it is without the password: losing it ends a session
+        $withoutPassword = $browser->getContainer()->get(UserAccountRepository::class)->findByUserId($userAccount->userId);
+        self::assertNotNull($withoutPassword);
+        $browser->loginUser($withoutPassword, 'main');
 
         $crawler = $browser->request('GET', '/en/edit-profile/change-email');
         self::assertResponseIsSuccessful();
@@ -128,7 +131,10 @@ final class ChangeAccountCredentialsControllerTest extends WebTestCase
 
         $browser->submit($form, [$form->getName() . '[newEmail]' => 'works.again@example.com']);
         self::assertResponseRedirects('/en/settings/security');
-        self::assertEmailCount(1);
+        $messages = self::getMailerMessages();
+        self::assertCount(1, $messages);
+        self::assertInstanceOf(Email::class, $messages[0]);
+        self::assertSame('works.again@example.com', $messages[0]->getTo()[0]->getAddress());
 
         $entityManager->clear();
         $reloaded = $browser->getContainer()->get(UserAccountRepository::class)->findByUserId($userAccount->userId);

@@ -4,6 +4,13 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Web base image (`docs/ci-pipeline.md` "Base image", 2026-12-29)
+
+- [ ] Move from Debian 12 to Debian 13 soon: libheif with security updates from Debian instead of our own build, ImageMagick 7
+  (compare every generated image and upload) - the plan is in #2157, separately from PHP 8.6 (#479)
+- [ ] Until then look at libheif's security advisories now and then, nothing reports a new version:
+  <https://github.com/strukturag/libheif/security/advisories>
+
 ## Get ready of an online round (`docs/features/online-competitions/venue-parts.md` §2 "As built: four short things", 2026-12-29)
 
 - [ ] The round that shows cameras while people puzzle (`settings.callsWhilePuzzling`): ask again whoever agreed before it was on, before the

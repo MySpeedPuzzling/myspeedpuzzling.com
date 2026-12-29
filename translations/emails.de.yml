@@ -306,14 +306,16 @@ sign_in_link:
     not_requested: "Du hast das nicht angefordert? Dann kannst du diese E-Mail einfach ignorieren — ohne den Code oder den Link kann sich niemand anmelden."
 
 verify_email:
-    subject: "Bestätige deine E-Mail-Adresse für MySpeedPuzzling.com"
-    preheader: "Ein Klick bestätigt deine E-Mail-Adresse – dann kann es losgehen."
+    subject: "%code% ist dein Bestätigungscode für MySpeedPuzzling"
+    preheader: "Gib %code% bei MySpeedPuzzling ein oder bestätige mit einem Tippen."
     title: "Bestätige deine E-Mail-Adresse"
     content: |
         <p>Willkommen bei MySpeedPuzzling — du bist in guter Gesellschaft von über 10000 weiteren Puzzlern!</p>
         <p>Bestätige einfach deine E-Mail-Adresse und schon kann es losgehen: Zeiten stoppen, Ergebnisse mit der Community vergleichen und zusehen, wie deine persönlichen Bestzeiten purzeln.</p>
     button: "Meine E-Mail-Adresse bestätigen"
-    expires: "Der Link ist %hours% Stunden gültig."
+    enter_code: "Gib diesen Code bei MySpeedPuzzling ein:"
+    or_link: "Oder bestätige mit einem Tippen:"
+    expires: "Der Code und der Link sind %hours% Stunden gültig."
     not_requested: "Du hast dieses Konto nicht erstellt? Dann kannst du diese E-Mail einfach ignorieren."
 
 password_reset:

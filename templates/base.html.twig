@@ -520,8 +520,8 @@
                     {% endif %}
                 {% endfor %}
             {% endfor %}
-            {# The account's notices (the e-mail banners) - in the apps inside the region that native_page_refresh.js brings up to date when a page is shown again (native_account_notices) #}{% if is_native_app() and not page_notice_first|default(false) %}<div id="msp-account-notices">{% endif %}
-            {{ include('_account_notices.html.twig') }}{% if is_native_app() and not page_notice_first|default(false) %}</div>{% endif %}{% include 'push/_sync.html.twig' %}
+            {# The account's notices (the e-mail banners) - in the apps inside the region that native_page_refresh.js brings up to date when a page is shown again (native_account_notices) #}{% if is_native_app() and not page_notice_first|default(false) and not hide_account_notices|default(false) %}<div id="msp-account-notices">{% endif %}
+            {{ include('_account_notices.html.twig') }}{% if is_native_app() and not page_notice_first|default(false) and not hide_account_notices|default(false) %}</div>{% endif %}{% include 'push/_sync.html.twig' %}
             {# "Kateřina added to your comparison" + the way there (AddComparisonSubjectController) #}
             {% for added in app.request.hasPreviousSession ? app.flashes(comparison_added_flash) : [] %}
                 {% set floating_flashes = floating_flashes|merge([{type: 'success', message: added.message, link_url: path('comparison', added.kind ? {kind: added.kind} : {}), link_label: 'comparison_entry.flash.open'|trans}]) %}

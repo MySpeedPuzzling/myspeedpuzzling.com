@@ -306,14 +306,16 @@ sign_in_link:
     not_requested: "Nebylo to od tebe? Tento e-mail můžeš klidně ignorovat — bez kódu nebo odkazu se nikdo nepřihlásí."
 
 verify_email:
-    subject: "Potvrď svou e-mailovou adresu pro MySpeedPuzzling.com"
-    preheader: "Jedním kliknutím potvrdíš e-mailovou adresu – a můžeš začít."
+    subject: "%code% je tvůj potvrzovací kód pro MySpeedPuzzling"
+    preheader: "Zadej %code% na MySpeedPuzzling, nebo adresu potvrď jedním klepnutím."
     title: "Potvrď svou e-mailovou adresu"
     content: |
         <p>Vítej na MySpeedPuzzling — jsi v dobré společnosti více než 10000 dalších puzzlerů!</p>
         <p>Stačí potvrdit e-mailovou adresu a můžeš začít: měřit si skládání, porovnávat výsledky s komunitou a sledovat, jak padají tvoje osobní rekordy.</p>
     button: "Potvrdit mou e-mailovou adresu"
-    expires: "Odkaz platí %hours% hodin."
+    enter_code: "Zadej tento kód na MySpeedPuzzling:"
+    or_link: "Nebo adresu potvrď jedním klepnutím:"
+    expires: "Kód i odkaz platí %hours% hodin."
     not_requested: "Není tento účet tvůj? Tento e-mail můžeš klidně ignorovat."
 
 password_reset:

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Membership;
+use SpeedPuzzling\Web\Exceptions\FreeTrialNeedsConfirmedEmail;
 use SpeedPuzzling\Web\Exceptions\FreeTrialNotAvailable;
 use SpeedPuzzling\Web\Exceptions\FreeTrialNotUnlockedYet;
 use SpeedPuzzling\Web\Exceptions\MembershipNotFound;
@@ -14,6 +15,7 @@ use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\StartFreeTrial;
 use SpeedPuzzling\Web\Repository\MembershipRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Repository\UserAccountRepository;
 use SpeedPuzzling\Web\Value\FreeTrial;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -23,6 +25,7 @@ readonly final class StartFreeTrialHandler
     public function __construct(
         private PlayerRepository $playerRepository,
         private MembershipRepository $membershipRepository,
+        private UserAccountRepository $userAccountRepository,
         private ClockInterface $clock,
     ) {
     }
@@ -30,6 +33,7 @@ readonly final class StartFreeTrialHandler
     /**
      * @throws FreeTrialNotAvailable
      * @throws FreeTrialNotUnlockedYet
+     * @throws FreeTrialNeedsConfirmedEmail
      * @throws PlayerNotFound
      */
     public function __invoke(StartFreeTrial $message): void
@@ -47,6 +51,13 @@ readonly final class StartFreeTrialHandler
             // Keeps accounts made only to collect trials out: they are new (no waiting period while the minimum age is 0)
             if (FreeTrial::unlocksAt($player->registeredAt) > $this->clock->now()) {
                 throw new FreeTrialNotUnlockedYet();
+            }
+
+            // Accounts from before the rule are never asked (UserAccount::$emailConfirmationDue)
+            $userAccount = $player->userId === null ? null : $this->userAccountRepository->findByUserId($player->userId);
+
+            if ($userAccount?->emailConfirmationDue === true) {
+                throw new FreeTrialNeedsConfirmedEmail();
             }
 
             $this->membershipRepository->save(

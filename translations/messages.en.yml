@@ -3296,6 +3296,8 @@ membership:
       keep_yearly: "Keep the yearly plan"
       keep_monthly: "Keep the monthly plan"
     have_voucher_code: "Have a voucher code?"
+    receipts_to: "Receipts go to %email%."
+    receipts_to_link: "Confirm or change it"
     redeem_voucher: "Enter a voucher code"
     discount_ready: "%discount%% discount ready!"
     discount_ready_info: "Your discount will be applied automatically at checkout."
@@ -8269,7 +8271,6 @@ auth:
         newsletter: "Keep me in the loop: one e-mail a month about what's new on MySpeedPuzzling. Strictly feature updates – no marketing, no promotions. Unsubscribe anytime."
     welcome:
         title: "Welcome to MySpeedPuzzling!"
-        verification_sent: "We sent a confirmation link to %email%. Open it to confirm the address is yours."
     verify_email:
         success:
             headline: "Email address confirmed"
@@ -9282,6 +9283,9 @@ onboarding:
 
 free_trial:
     topbar_badge: "Trial"
+    confirm_first:
+        button: "Confirm your e-mail first"
+        note: "Then the free trial is one tap away."
     offer:
         title: "Try membership free for %days% days"
         reassurance: "No card. Nothing to cancel. It ends by itself."
@@ -13691,22 +13695,53 @@ online_rounds:
 
 email_unverified:
     title: "Confirm your e-mail"
-    text: "Open the link we sent to %email%."
-    resend: "Send the link again"
+    text: "We'll send a 6-digit code to %email%."
+    resend: "Send me the code"
     change_address: "Change address"
+    not_arrived: "Our e-mail to %email% didn't arrive"
 email_undeliverable:
     blocked_title: "We have stopped sending any e-mails to %email%."
     blocked_check: "Please check your address and change it if it is wrong."
     title: "We can't deliver e-mails to %email%."
     paused: "We have paused notifications to this address. Important e-mails, like sign-in links, are still sent."
+    paused_until_space: "We have paused notifications to this address. They start again with the next e-mail that gets through."
     reason:
-        no_email: "The receiving mail server says this address does not exist."
+        no_email: "%provider% says this address doesn't exist. Is there a typo?"
+        mailbox_unavailable: "%provider% says this mailbox isn't available. Is there a typo, or is the mailbox closed?"
         suppressed: "E-mails to this address have bounced before."
-        general: "The receiving mail server refused our e-mails."
-        domain_not_found: "The domain of this address does not exist (no mail server could be found for it)."
-        mailbox_full: "The inbox of this address is full, so our e-mails bounce. Free up some space - notifications start again with the next e-mail that gets through."
+        general: "The mail server refused our e-mail and didn't say clearly why."
+        domain_not_found: "There is no mail server for %provider%. Is there a typo?"
+        mailbox_full: "The inbox is full. Free up some space or use another address."
+        blocked: "%provider% is blocking our e-mails right now. It's nothing you did, and we are looking into it. Another address may work."
+        temporary: "%provider% hasn't accepted our e-mail yet. It often works a little later."
     server_said: "The server's answer: %answer%"
     change_address: "Change your e-mail address"
+email_confirmation:
+    title: "Confirm your e-mail"
+    sent_to: "We sent a 6-digit code to"
+    will_send_to: "We'll send a 6-digit code to"
+    sent_code_to: "We sent a 6-digit code to %email%."
+    not_arrived: "Our e-mail didn't arrive"
+    or_link: "Or open the link in the e-mail. Both work for 24 hours."
+    nothing_arrived: "Nothing arrived? Check your spam folder and whether the address is right."
+    send: "Send me the code"
+    later: "Not now"
+    confirmed: "Your e-mail is confirmed."
+    what_to_do: "What you can do"
+    code:
+        label: "6-digit code from the e-mail"
+        submit: "Confirm"
+        malformed: "Enter the 6 digits from the e-mail."
+        wrong: "That code isn't right. Check the newest e-mail from us."
+        too_many: "Too many tries. Open the link in the e-mail instead, or try again tomorrow."
+    correct:
+        title: "Check your e-mail address"
+        why: "Sign-in links and notifications go there, so it has to work before you go on. Everything you've saved is safe."
+        address: "E-mail address"
+        submit: "Save and send the code"
+        again: "This address is right, try again"
+        trying_title: "We sent it again"
+        trying_text: "Waiting for the answer from %provider%. It takes a minute at most."
 player_birth_year:
     label: "Year of birth"
     help: "Optional and private. Your year of birth is never shown to anyone and never shared – not with other players, organisers or partners. We'll use it only for age groups (for example 40–49) in statistics and filters, so others may see which group you're in, but never your year. You can remove it at any time."
@@ -25061,8 +25096,8 @@ settings:
         email: "E-mail"
         confirmed: "Confirmed"
         not_confirmed: "Not confirmed yet"
-        not_confirmed_help: "Open the link we sent to this address"
-        send_again: "Send again"
+        not_confirmed_help: "We'll send a code to this address"
+        send_again: "Send code"
         password_help: "Change it with your current one"
         add_password_help: "Then you can also sign in with your e-mail"
         one_tap: "Sign in with one tap"

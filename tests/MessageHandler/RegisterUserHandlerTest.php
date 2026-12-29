@@ -49,6 +49,7 @@ final class RegisterUserHandlerTest extends KernelTestCase
         self::assertSame('register.one@example.com', $userAccount->email);
         self::assertFalse($userAccount->legacyAuth0);
         self::assertNull($userAccount->emailVerifiedAt);
+        self::assertTrue($userAccount->emailConfirmationDue, 'Accounts from before the rule never owe one');
 
         // Never the plaintext, and the stored hash must actually verify against it
         self::assertNotNull($userAccount->password);

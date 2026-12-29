@@ -311,6 +311,14 @@ a:where(:not(#{$focus-kept})):focus-visible,
   @include focus-ring;
 }
 
+// A line, a notice or a heading that only a script can give the focus to, so a screen reader reads it: nothing to press, no ring. Safari
+// would draw its own blue one after a tap. The rule has no weight: a row that shows where the list goes on keeps the ring it draws itself
+$focus-no-control: '[tabindex="-1"]:not(a, button, input, select, textarea, summary, tr, [role="button"], [role="menuitem"], [role="option"], [role="radio"], [role="tab"])';
+
+:where(body:not(.links-as-before) #{$focus-no-control}:not(#{$focus-kept}):focus-visible) {
+  outline: 0;
+}
+
 // "Skip to content" stands in the corner of the screen
 .visually-hidden-focusable:focus-visible {
   @include focus-ring($inside: true);

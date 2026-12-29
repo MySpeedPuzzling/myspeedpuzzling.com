@@ -6552,6 +6552,7 @@ guest_registration:
         cancel_forgets: "We remove your e-mail address from the registration, and this link stops working."
         ends: "Without a round your registration ends. We remove your e-mail address and this link stops working."
         ends_button: "Cancel my registration"
+        not_saved: "Not saved yet: %rounds%"
     flash:
         forgotten: "The request is deleted. Nobody is registered."
         cancelled: "Your registration is cancelled. We removed your e-mail address from it."

@@ -5993,6 +5993,7 @@ guest_registration:
         cancel_forgets: "Wir entfernen deine E-Mail-Adresse aus der Anmeldung, und dieser Link funktioniert nicht mehr."
         ends: "Ohne Runde endet deine Anmeldung. Wir entfernen deine E-Mail-Adresse, und dieser Link funktioniert nicht mehr."
         ends_button: "Anmeldung stornieren"
+        not_saved: "Noch nicht gespeichert: %rounds%"
     flash:
         forgotten: "Die Anfrage ist gelöscht. Niemand ist angemeldet."
         cancelled: "Deine Anmeldung ist storniert. Wir haben deine E-Mail-Adresse daraus entfernt."

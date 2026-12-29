@@ -6073,6 +6073,7 @@ guest_registration:
         cancel_forgets: "Tvoji e-mailovou adresu z registrace odebereme a tento odkaz přestane fungovat."
         ends: "Bez kola tvoje registrace končí. E-mailovou adresu z ní odebereme a tento odkaz přestane fungovat."
         ends_button: "Zrušit registraci"
+        not_saved: "Ještě neuloženo: %rounds%"
     flash:
         forgotten: "Žádost je smazaná. Nikdo není zaregistrovaný."
         cancelled: "Tvoje registrace je zrušená. E-mailovou adresu jsme z ní odebrali."

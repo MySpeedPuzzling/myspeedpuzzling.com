@@ -388,8 +388,9 @@ to `guest_registration.email`** - what the organiser types in the sheet never re
   registration with "Add or change rounds" open and those rounds ticked (`?ticked=<id>.<id>#change-rounds`). **Nothing is added
   before they press Save there**: whoever knows the name and the address can cause such a mail, never a change. A round that is
   not on offer any more, theirs already, or asked for after the registration closed is not ticked; a registration the organiser
-  manages or an account took over gets the plain mail. The division is asked on that page again.
-- The form says to everybody, whatever the address has: "Registered here before? The button in our e-mails about it lets you add or change rounds…".
+  manages or an account took over gets the plain mail. The division is asked on that page again. The bar there says "Not saved yet:"
+  before what the button will do (`guest_registration.link.not_saved`), so ticks that came with the link are not taken for a registration.
+- The form says to everybody, whatever the address has: "Registered here before? Add or change rounds by the button in our e-mail…".
 - "Send it again" on "Check your e-mail" says the same whether a mail went or not ("If another e-mail can go to this address today…").
 - The e-mail before the confirmation never repeats the typed name (a stranger's address must not become a way to deliver
   somebody's text): only the event, the rounds, and "if this was not you, ignore it - we delete it within a day".

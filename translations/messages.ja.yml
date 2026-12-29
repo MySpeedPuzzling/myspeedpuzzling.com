@@ -5983,6 +5983,7 @@ guest_registration:
         cancel_forgets: "登録からメールアドレスを削除し、このリンクは使えなくなります。"
         ends: "ラウンドがなくなると登録は終わります。メールアドレスを削除し、このリンクは使えなくなります。"
         ends_button: "登録を取り消す"
+        not_saved: "未保存：%rounds%"
     flash:
         forgotten: "申し込みを削除しました。登録はされていません。"
         cancelled: "登録を取り消し、登録からメールアドレスを削除しました。"

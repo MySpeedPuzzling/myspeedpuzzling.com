@@ -157,6 +157,7 @@
                               data-action="change->round-choice#update"
                               {{ include('_registration_rounds_controller.html.twig', {
                                   paid_ahead: paid_ahead and not choice.hasRoundsOver,
+                                  adds: 'guest_registration.link.not_saved'|trans,
                                   ends: ends ? {text: 'guest_registration.link.ends'|trans, button: 'guest_registration.link.ends_button'|trans} : null,
                               }, with_context: false) }}>
                             <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">

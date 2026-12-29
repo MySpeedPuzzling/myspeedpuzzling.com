@@ -5994,6 +5994,7 @@ guest_registration:
         cancel_forgets: "Quitamos tu dirección de correo de la inscripción y este enlace deja de funcionar."
         ends: "Sin ninguna ronda, tu inscripción termina. Quitamos tu dirección de correo y este enlace deja de funcionar."
         ends_button: "Cancelar mi inscripción"
+        not_saved: "Aún sin guardar: %rounds%"
     flash:
         forgotten: "La solicitud se ha borrado. No hay ninguna inscripción."
         cancelled: "Tu inscripción está cancelada. Hemos quitado de ella tu dirección de correo."

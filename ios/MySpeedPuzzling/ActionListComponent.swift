@@ -1,0 +1,125 @@
+import HotwireNative
+import UIKit
+import WebKit
+
+/// Bridge component "action-list" (docs/design-system/action-lists.md "In the apps", web: assets/native_action_list.js;
+/// Android ActionListComponent.kt): the list behind ⋯ as Apple's own menu at the button. The page sends the lines, the
+/// reply is the number of the tapped one (none = closed without a choice) and the page clicks its own line.
+final class ActionListComponent: BridgeComponent {
+    override class var name: String { "action-list" }
+
+    override func onReceive(message: Message) {
+        guard message.event == "open" else { return }
+
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            guard let list: ActionList = message.data(), !list.lines.isEmpty,
+                  let web = (self.delegate?.destination as? Visitable)?.visitableView.webView, web.window != nil else {
+                self.answer(message, line: nil)
+                return
+            }
+
+            ActionListButton.open(list, in: web) { [weak self] line in self?.answer(message, line: line) }
+        }
+    }
+
+    private func answer(_ message: Message, line: Int?) {
+        Task { try? await self.reply(with: message.replacing(data: Answer(line: line))) }
+    }
+
+    struct Answer: Encodable {
+        let line: Int?
+    }
+}
+
+struct ActionList: Decodable {
+    struct Place: Decodable {
+        let x, y, width, height: Double
+    }
+
+    struct Line: Decodable {
+        let label: String
+        let note: String?
+        let end: String?
+        /// The words for a line only members have ("Members only")
+        let members: String?
+        let icon: String?
+        let group: Int
+        let chosen: Bool
+        let danger: Bool
+        let off: Bool
+    }
+
+    let title: String
+    let button: Place
+    let lines: [Line]
+
+    /// Pure (ActionListTests): the page's lines as a menu, its groups parted by lines. Apple's menu has no place at a line's end,
+    /// so what stands there is said under the words
+    func menu(chosen: @escaping (Int) -> Void) -> UIMenu {
+        var groups: [[UIAction]] = []
+        var last: Int?
+
+        for (index, line) in lines.enumerated() {
+            var attributes: UIMenuElement.Attributes = []
+            if line.danger { attributes.insert(.destructive) }
+            if line.off { attributes.insert(.disabled) }
+            let small = [line.note, line.members, line.end].compactMap { $0 }.joined(separator: " · ")
+            let action = UIAction(
+                title: line.label,
+                subtitle: small.isEmpty ? nil : small,
+                image: Self.picture(line.icon),
+                attributes: attributes,
+                state: line.chosen ? .on : .off
+            ) { _ in chosen(index) }
+
+            if line.group != last { groups.append([]) }
+            groups[groups.count - 1].append(action)
+            last = line.group
+        }
+
+        guard groups.count > 1 else { return UIMenu(children: groups.first ?? []) }
+        return UIMenu(children: groups.map { UIMenu(options: .displayInline, children: $0) })
+    }
+
+    private static func picture(_ address: String?) -> UIImage? {
+        guard let address, let comma = address.firstIndex(of: ","), let data = Data(base64Encoded: String(address[address.index(after: comma)...])) else { return nil }
+        return UIImage(data: data, scale: 3)?.withRenderingMode(.alwaysTemplate)
+    }
+}
+
+/// Nothing to see: it lies over the page's ⋯, because Apple opens a menu only from a button
+final class ActionListButton: UIButton {
+    private var ended: ((Int?) -> Void)?
+    private var line: Int?
+
+    @MainActor static func open(_ list: ActionList, in web: WKWebView, ended: @escaping (Int?) -> Void) {
+        let scale = web.scrollView.zoomScale
+        let button = ActionListButton(frame: CGRect(
+            x: list.button.x * scale, y: list.button.y * scale, width: list.button.width * scale, height: list.button.height * scale
+        ))
+        button.ended = ended
+        button.isAccessibilityElement = false
+        button.showsMenuAsPrimaryAction = true
+        // What deletes stays last, also when the menu opens upwards
+        button.preferredMenuElementOrder = .fixed
+        button.menu = list.menu { [weak button] in button?.line = $0 }
+        web.scrollView.addSubview(button)
+        button.performPrimaryAction()
+    }
+
+    override func contextMenuInteraction(_ interaction: UIContextMenuInteraction, willEndFor configuration: UIContextMenuConfiguration, animator: (any UIContextMenuInteractionAnimating)?) {
+        super.contextMenuInteraction(interaction, willEndFor: configuration, animator: animator)
+        let finish = { [self] in
+            removeFromSuperview()
+            ended?(line)
+            ended = nil
+        }
+
+        if let animator {
+            animator.addCompletion(finish)
+        } else {
+            finish()
+        }
+    }
+}

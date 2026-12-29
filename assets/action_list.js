@@ -21,6 +21,7 @@ import { giveFocus } from './give_focus.js';
 import { dropKeptDim, keepDim } from './list_dim.js';
 import { visitsWaitUntilDrawn } from './native_way_out.js';
 import { fillRowMenu } from './row_menu.js';
+import { openNativeList } from './native_action_list.js';
 import { isPageAsBefore } from './sheet_pull.js';
 
 const PHONE = '(max-width: 575.98px)';
@@ -51,6 +52,13 @@ export function installActionLists(Dropdown) {
             if (event.target.href) {
                 window.location.assign(event.target.href);
             }
+
+            return;
+        }
+
+        // In the apps the phone's own menu or sheet, then nothing opens here
+        if (menu && phone.matches && openNativeList(event.target, menu)) {
+            event.preventDefault();
         }
     });
     document.addEventListener('shown.bs.dropdown', (event) => {

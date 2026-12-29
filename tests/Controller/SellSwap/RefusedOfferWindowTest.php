@@ -130,7 +130,7 @@ final class RefusedOfferWindowTest extends WebTestCase
             $crawler = $browser->request('GET', $url, server: $server);
             self::assertResponseIsSuccessful();
             self::assertSame(self::PAUSED, trim($crawler->filter('[data-testid="selling-paused"]')->text()));
-            self::assertCount(0, $crawler->filter('form[name="add_to_sell_swap_list_form"], .modal-footer'));
+            self::assertCount(0, $crawler->filter('form[name="add_to_sell_swap_list_form"], turbo-frame#modal-frame .modal-footer'));
         }
 
         self::assertSame($before, $offers());

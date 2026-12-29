@@ -35,6 +35,9 @@ The rules: "The One Button Rule", "The Focus Rule". Why: [decisions](decisions/c
 - Always one row: what does not fit on a phone is a round button with only its icon.
 - A button that fits keeps its one line; only one wider than its place (a long German word at 320px) takes a second. Its neighbours
   never squeeze it. If a long label does not fit, its plus goes first.
+- **Alone over the whole width** (`w-100`, `.d-grid`) is for a phone. From 576 px such a button takes `.lone-button`: at most 28rem, about
+  as wide as on the sign-in pages, and it grows with the letters. It begins where the text begins; on a page whose text stands in the middle it
+  gets `mx-auto`. Two that belong together: the class on the box around them. In a window it fills the window. A form's end has a row of its own ([forms.md](forms.md#the-end-of-a-form)).
 - **Only an icon:** `.btn-icon`, a circle of 44 px (48 in the Android app; `.btn-sm` and `.btn-xs` as high as the buttons beside them).
   `.btn-icon-until-sm` / `-until-xl`: a circle only below that width, where the word is hidden; `.btn-icon-md-until-xxl`: only between the
   two. Only the stopwatch and ⋯ go without a word, always with an `aria-label`.

@@ -27,7 +27,7 @@
         </div>
     {% else %}
         {# The page's own action; while an import waits for the player its card carries the filled button #}
-        <div class="d-grid d-md-block mb-4">
+        <div class="d-grid d-md-block lone-button mb-4">
             <a href="{{ path('data_import_new') }}" class="btn {{ waiting_cards is empty ? 'btn-primary' : 'btn-outline-primary' }} d-inline-flex align-items-center justify-content-center" style="min-height: 48px;" data-testid="import-a-spreadsheet">
                 {{ own_icon('plus', 'line', 'bi me-2') }}{{ 'data_import.home.import_button'|trans }}
             </a>

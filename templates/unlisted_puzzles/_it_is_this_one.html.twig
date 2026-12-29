@@ -30,5 +30,5 @@
             under_facts: include('data_import/_catalogue_puzzle_why.html.twig', {puzzle: catalogue, file_pieces: file_pieces}, with_context = false),
         }, with_context = false) }}
     </div>
-    <button type="submit" class="btn btn-{{ main|default(false) ? 'primary' : 'outline-secondary' }} w-100 mt-2" aria-describedby="{{ name_id }}">{{ 'unlisted_puzzles.pair.this_one'|trans }}</button>
+    <button type="submit" class="btn btn-{{ main|default(false) ? 'primary' : 'outline-secondary' }} w-100 lone-button mt-2" aria-describedby="{{ name_id }}">{{ 'unlisted_puzzles.pair.this_one'|trans }}</button>
 </form>

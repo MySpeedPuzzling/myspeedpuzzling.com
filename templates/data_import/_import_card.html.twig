@@ -25,12 +25,12 @@
         {# The file may be up although the confirmation never arrived - checked again here #}
         <form action="{{ path(card.route, card.parameters) }}" method="post">
             <input type="hidden" name="_token" value="{{ csrf }}">
-            <button type="submit" class="btn {{ button_class }} w-100 text-wrap" style="min-height: 48px;" data-testid="finish-upload">
+            <button type="submit" class="btn {{ button_class }} w-100 lone-button text-wrap" style="min-height: 48px;" data-testid="finish-upload">
                 {{- include('data_import/_flow_text.html.twig', {text: card.button}, with_context = false) -}}
             </button>
         </form>
     {% else %}
-        <a href="{{ path(card.route, card.parameters) }}" class="btn {{ button_class }} w-100 text-wrap d-flex align-items-center justify-content-center" style="min-height: 48px;" data-testid="data-import-button" rel="nofollow">
+        <a href="{{ path(card.route, card.parameters) }}" class="btn {{ button_class }} w-100 lone-button text-wrap d-flex align-items-center justify-content-center" style="min-height: 48px;" data-testid="data-import-button" rel="nofollow">
             {{- include('data_import/_flow_text.html.twig', {text: card.button}, with_context = false) -}}
         </a>
     {% endif %}

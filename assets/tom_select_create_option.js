@@ -48,7 +48,8 @@ export const realMatchesFirst = (tomSelect) => {
     tomSelect.wrapper?.classList.add('ts-create-last');
 
     // Tom Select scrolls the highlighted row into the list's full height - the bottom one would end up under the
-    // sticky card. The same scroll, with the card's height (and the white above it) taken off the bottom
+    // sticky card. The same scroll, with the card's height (and the white above it) taken off the bottom - where the card
+    // is not sticky it covers nothing
     tomSelect.hook('instead', 'scrollToOption', (option, behavior) => {
         if (!option) {
             return;
@@ -56,7 +57,8 @@ export const realMatchesFirst = (tomSelect) => {
 
         const content = tomSelect.dropdown_content;
         const card = content.lastElementChild;
-        const covered = card && card !== option && card.classList.contains('create') ? card.offsetHeight + 8 : 0;
+        const covers = card && card !== option && card.classList.contains('create') && getComputedStyle(card).position === 'sticky';
+        const covered = covers ? card.offsetHeight + 9 : 0;
         const height = content.clientHeight - covered;
         const scrollTop = content.scrollTop || 0;
         const top = option.getBoundingClientRect().top - content.getBoundingClientRect().top + scrollTop;
@@ -89,6 +91,11 @@ export const realMatchesFirst = (tomSelect) => {
         // While the list is on its way too: "Add as new" under the loading sign, not above it
         if (hasMatch || tomSelect.loading) {
             content.append(create);
+
+            // Tom Select scrolled to the first match while the card still stood above it: in a low list its top was cut off
+            if (tomSelect.activeOption && tomSelect.activeOption === content.querySelector('[data-selectable]')) {
+                tomSelect.scroll(0, 'auto');
+            }
         }
     });
 };

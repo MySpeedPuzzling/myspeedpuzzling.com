@@ -17,7 +17,7 @@ Until 28 February 2027 the pages of online events, the results desk and the part
   a photo over the whole screen goes on in its black. A handle only where a finger can pull the window down
   ([the sheet in the apps](#the-sheet-in-the-apps)); anywhere else it promises a drag that is not there.
 - **From 576px:** a card in the middle, 16px corners, 1.5rem inside.
-- **The buttons** are always in view: in a window that can be taller than the screen they stand in the `.modal-footer` and only
+- **The buttons** are always in view, with one exception ([while somebody types into a list](#a-list-over-the-keyboard)): in a window that can be taller than the screen they stand in the `.modal-footer` and only
   the fields scroll. That is for windows; on a page the end of a form is never a bar that stays ([forms.md](forms.md#the-end-of-a-form)).
   On a phone on its side (`$window-low-screen`) only the title with × stays, the buttons come after the last line.
   A window with one list to choose from (`.window-list-room`) keeps them there too, and its list gets lower.
@@ -69,13 +69,17 @@ On a phone the keyboard leaves a window with a list to choose from little room. 
 - **What exists comes first, "Add as a new …" last,** in every picker that can add something new. A field gets it by naming the row
   (`data-create-label` in the form type); one that builds its own Tom Select calls `realMatchesFirst()` (`assets/tom_select_create_option.js`).
 - **While somebody types into the list the buttons step aside** and come back as soon as something is chosen or the keyboard goes.
-  Only where the keyboard leaves the window at most 26rem and only on a touch screen (`_window.scss`, `low-window`). The × stays.
+  Only on a touch screen, only where the keyboard leaves the window at most 26rem and only while the list is open (`_window.scss`,
+  `low-window`). The exception to "the buttons are always in view", because there they hid the very rows somebody was looking for,
+  and before something is chosen there is nothing to press them for. The × stays.
 - **The field goes to the top, the list takes the rest,** down to the end of the fields and never behind the buttons
   (`fit()` in `native_keyboard_fields_controller.js`, in the apps).
-- **At most 18.75rem left** (the smallest phones): the window takes most of the strip above it too, and "Add as a new …" gets lower.
-- **A phone on its side:** the title goes up with the page, and "Add as a new …" comes after the last row instead of staying in view.
+- **A row that exists is whole:** 44px on a touch screen, its words in the middle. "Add as a new …" begins under it. Only a list
+  longer than its box goes under that card, and a single match never does (`_tom-select.scss`, `ts-create-last`).
+- **At most 18.75rem left** (the smallest phones, a phone on its side): "Add as a new …" is lower and comes after the last row instead
+  of staying in view. A small phone's window takes most of the strip above it too; on its side the title goes up with the page.
 
-At 320 px with the keyboard up there are two and a half lines and "Add as a new …", on its side nearly three lines.
+At 320 px with the keyboard up nearly three lines are seen, on its side two.
 
 ## The sheet in the apps
 

@@ -494,7 +494,10 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   chosen collection. The filters do the same.
 - **Turned down:** a lower title or field (still under two lines on a small phone); a list over the buttons (it hides what it lies
   on, and a tap beside a line presses them); hiding the title too, except on a phone on its side: it says what is being moved.
-- **Lost:** Cancel is one tap further away while the keyboard is up; the × is there.
+- **Rows of 44px on touch** in every list with "Add as a new …", also Brand in the add form: they were 32px, and the card lay on
+  the lower 5px of the only match.
+- **Lost:** Cancel is one tap further away while the keyboard is up; the × is there. The higher rows cost about a line and a half. In
+  the lowest windows "Add as a new …" is no longer always in view.
 
 ### The computer's top bar with two menus, More and Me (`menu`, 27 December)
 

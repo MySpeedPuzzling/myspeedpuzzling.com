@@ -487,7 +487,8 @@ export default class extends Controller {
             // with them
             const help = [...dropdown.querySelectorAll('.ts-list-help, .ts-list-failed')].reduce((sum, line) => sum + line.offsetHeight, 0);
             const wanted = Math.min(content.scrollHeight, 320) + help;
-            const above = margin + this.labelAbove(wrapperRect, visibleBottom - visibleTop - 3 * margin);
+            // Under a window's title a little less, or the lowest strokes of the words above the field show there
+            const above = (fields ? margin / 2 : margin) + this.labelAbove(wrapperRect, visibleBottom - visibleTop - 3 * margin);
 
             if (wrapperRect.bottom + wanted + margin > visibleBottom && wrapperRect.top > visibleTop + above) {
                 // The field to the top of what is left: room for the list below it. The page's own scroller (or a

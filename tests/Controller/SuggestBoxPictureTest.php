@@ -158,8 +158,8 @@ final class SuggestBoxPictureTest extends WebTestCase
         self::assertNotEmpty($crawler->filter('input[name="photo_stash[photo]"]')->attr('value'));
         self::assertNotEmpty($crawler->filter('input[name="photo_stash[boxPhoto]"]')->attr('value'));
 
+        self::assertSame('1500', $crawler->filter('input[name="propose_puzzle_changes_form[piecesCount]"]')->attr('value'));
         $form = $crawler->filter('form[name="propose_puzzle_changes_form"]')->form();
-        self::assertSame('1500', $form['propose_puzzle_changes_form[piecesCount]']->getValue());
 
         // The picture of the box left for later: the rest goes, with the photo that stayed
         $values = $form->getPhpValues();

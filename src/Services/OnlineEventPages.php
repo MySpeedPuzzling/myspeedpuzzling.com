@@ -20,10 +20,14 @@ final readonly class OnlineEventPages
      * The Results desk and the participants sheet stay light as well, for the check-in and the results of those events -
      * only that: they have the site's links already, so they are no part of includes(). Canonical names of everything a
      * browser can show at their addresses, an error of their forms too; what only their scripts read is not here.
-     * The same two pages stand in PAGES_AS_BEFORE of assets/native_window_dim.js. All of it goes after 28 February 2027
+     * The editor of a display and the form for a new one are here because their names do not begin as those of the other
+     * displays' pages do: the editor's sheet has light colours only. A new page of the kind: OnlineEventPagesTest asks.
+     * The desk and the sheet stand in PAGES_AS_BEFORE of assets/native_window_dim.js. All of it goes after 28 February 2027
      * (docs/TODO.md).
      */
     private const array STAYS_LIGHT = [
+        'add_competition_display',
+        'edit_competition_display',
         'results_desk',
         'results_desk_export',
         'results_desk_unofficial_add',

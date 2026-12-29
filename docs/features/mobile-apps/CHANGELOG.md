@@ -61,6 +61,8 @@ Opened on 2026-12-29, the day 1.4.0 came out. What else is meant to go in: "Plan
 - "Your registration" in the registration e-mails opens in the app, on the Home tab, in all six languages. Android needs this version
   (its list of links is part of the app); on the iPhone every installed version does it once the website is out *(both)* -
   [links-and-quick-actions.md](links-and-quick-actions.md)
+- The bundled path configuration knows that the editor of a display stays light, as the other pages of the displays do: the bars
+  around it are light too. A copy of the server's, which reaches every installed version *(both)* - [dark-mode.md](dark-mode.md)
 
 ## 1.4.0 - public 2026-12-29 in both stores: App Store build 1842, Google Play build 2158
 

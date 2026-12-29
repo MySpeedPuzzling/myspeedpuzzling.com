@@ -1,0 +1,60 @@
+{% extends 'base.html.twig' %}
+
+{#
+    "Only a puzzle", first the search (docs/features/data-import/unlisted-puzzles.md "Added by hand"): a tap on a found puzzle
+    opens its page, "None of these, add it as new" the form. The typed name never stands in an address.
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'only_a_puzzle.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+{{ include('_page_crumbs.html.twig', {levels: [{name: 'puzzle_add.title'|trans, url: path('puzzle_add')}]}) }}
+
+<div class="mx-auto" style="max-width: 624px;" data-testid="only-a-puzzle-page">
+    {{ include('_page_head.html.twig', {title: 'only_a_puzzle.title'|trans}, with_context = false) }}
+    <p class="text-muted">{{ 'only_a_puzzle.intro'|trans }}</p>
+
+    <form action="{{ path('only_a_puzzle') }}" method="post" role="search" class="mb-3">
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Services\\Unlisted\\OnlyAPuzzlePage::CSRF_TOKEN_ID')) }}">
+        <label for="only-a-puzzle-search" class="visually-hidden">{{ 'only_a_puzzle.search_label'|trans }}</label>
+        <div class="d-flex gap-2">
+            <input type="search" id="only-a-puzzle-search" name="search" value="{{ typed }}" class="form-control" maxlength="200" autocomplete="off" enterkeyhint="search" placeholder="{{ 'only_a_puzzle.search_label'|trans }}"{% if not searched %} autofocus{% endif %} data-testid="only-a-puzzle-search">
+            <button type="submit" class="btn btn-icon btn-primary">{{ own_icon('search', 'line', 'bi') }}<span class="visually-hidden">{{ 'data_import.puzzles.chooser.search_button'|trans }}</span></button>
+        </div>
+    </form>
+
+    {% if too_short %}
+        <p class="text-muted" role="status">{{ 'data_import.puzzles.chooser.search_short'|trans }}</p>
+    {% elseif searched %}
+        {% if found is not empty %}
+            <h2 class="part-title mb-0">{{ 'only_a_puzzle.one_of_these'|trans }}</h2>
+            <ul class="puzzle-rows-compact list-unstyled" data-testid="only-a-puzzle-found">
+                {% for puzzle in found %}
+                    {% set count %}{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% endset %}
+                    <li>
+                        {{ include('puzzle/_row_compact.html.twig', {
+                            puzzle_id: puzzle.puzzleId,
+                            name: puzzle.name,
+                            names: puzzle.alternativeNames,
+                            image: puzzle.image,
+                            ratio: puzzle.imageRatio,
+                            brand: puzzle.brandName,
+                            meta: [count, puzzle.brandName],
+                            position: loop.index0,
+                        }, with_context = false) }}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="text-muted" role="status" data-testid="only-a-puzzle-nothing">{{ 'only_a_puzzle.nothing_found'|trans }}</p>
+        {% endif %}
+        <a href="{{ path('only_a_puzzle_new') }}" class="add-as-new" rel="nofollow" data-testid="only-a-puzzle-new">
+            <span class="add-as-new-icon">{{ own_icon('plus') }}</span>
+            <span class="add-as-new-words"><span>{{ (found is empty ? 'only_a_puzzle.add_as_new' : 'only_a_puzzle.none_of_these')|trans }}</span><strong>{{ typed }}</strong></span>
+        </a>
+    {% endif %}
+</div>
+{% endblock %}

@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Entity\GuestRegistration;
 use SpeedPuzzling\Web\Entity\HiddenResult;
 use SpeedPuzzling\Web\Entity\OnlineCheckInRequest;
 use SpeedPuzzling\Web\Entity\OnlineVenue;
+use SpeedPuzzling\Web\Message\AddUnlistedPuzzle;
 use SpeedPuzzling\Web\Message\CaptionCopyPhoto;
 use SpeedPuzzling\Web\Message\AnswerVenueCheckInRequest;
 use SpeedPuzzling\Web\Message\ChangeRegistrationAnswers;
@@ -75,6 +76,8 @@ final class GenericObjectSerializer
         // The owner's caption of a photo of their copy (docs/features/collections/home-collection/README.md)
         CaptionCopyPhoto::class => ['caption'],
         CopyPhoto::class => ['caption'],
+        // The name of a puzzle only its player sees (docs/features/data-import/unlisted-puzzles.md "Added by hand")
+        AddUnlistedPuzzle::class => ['name', 'brandText', 'picture'],
         // A phone's push token (docs/features/mobile-apps/push-notifications.md) - never in Sentry
         RegisterPushDevice::class => ['token'],
         RemovePushDevice::class => ['token'],

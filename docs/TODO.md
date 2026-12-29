@@ -4,6 +4,11 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Data export: what is still missing (`docs/features/data-import/unlisted-puzzles.md`, 2026-12-30)
+
+- [ ] The data export holds neither the puzzles outside the puzzle database (with their own picture) nor the photos of a copy (only
+  their number). Both are the player's own data and belong into it.
+
 ## Links to a place on the same page (`docs/features/mobile-apps/native-chrome.md` "Links to a place on the same page", 2026-12-30)
 
 - [ ] In the apps these still load the page again (nothing typed is lost): event page ("I'm going", the next round), brands and artists by

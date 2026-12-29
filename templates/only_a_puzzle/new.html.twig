@@ -1,0 +1,88 @@
+{% extends 'base.html.twig' %}
+
+{#
+    "Only a puzzle", a new one (docs/features/data-import/unlisted-puzzles.md "Added by hand"): who can see it decides which of
+    the two forms is shown (only_a_puzzle_controller.js) and sent. What was typed goes along to the other one, a photo does not.
+#}
+
+{% set hide_comparison_launcher = true %}
+{% form_theme own_form 'form/fields.html.twig' %}
+{% form_theme everybodys_form 'form/fields.html.twig' %}
+
+{% block title %}{{ 'only_a_puzzle.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% macro hidden_fields(new_puzzle_id, looked_at) %}
+    <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Services\\Unlisted\\OnlyAPuzzlePage::CSRF_TOKEN_ID')) }}">
+    <input type="hidden" name="new_puzzle_id" value="{{ new_puzzle_id }}">
+    {% if looked_at != '' %}<input type="hidden" name="looked_at" value="{{ looked_at }}">{% endif %}
+{% endmacro %}
+
+{% macro photo(field, kept_photo, hint) %}
+    <div class="field">
+        {{ form_label(field) }}
+        {{ include('photo_stash/_photo_drop_area.html.twig', {field: field, stash_field: 'photo', kept_photo: kept_photo, hint: hint}, with_context = false) }}
+    </div>
+{% endmacro %}
+
+{% block content %}
+{{ include('_page_crumbs.html.twig', {levels: [
+    {name: 'puzzle_add.title'|trans, url: path('puzzle_add')},
+    {name: 'only_a_puzzle.title'|trans, url: path('only_a_puzzle')},
+]}) }}
+
+<div class="mx-auto" style="max-width: 624px;" data-controller="only-a-puzzle" data-testid="only-a-puzzle-new-page">
+    {{ include('_page_head.html.twig', {title: 'only_a_puzzle.title'|trans}, with_context = false) }}
+
+    {% if notice is not null %}
+        <div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'problem', inside: true, text: notice}, with_context = false) }}</div>
+    {% endif %}
+
+    <fieldset class="field" data-action="change->only-a-puzzle#choose">
+        {{ include('form/_label.html.twig', {words: 'only_a_puzzle.who.question'|trans, tag: 'legend'}, with_context = false) }}
+        {{ include('form/_choice.html.twig', {kind: 'circle', id: 'who-everybody', name: 'who', value: 'everybody', checked: for_everybody, words: 'only_a_puzzle.who.everybody'|trans, help: 'only_a_puzzle.who.everybody_help'|trans, help_stays: true}, with_context = false) }}
+        {{ include('form/_choice.html.twig', {kind: 'circle', id: 'who-me', name: 'who', value: 'me', checked: not for_everybody, words: 'only_a_puzzle.who.only_me'|trans, help: 'only_a_puzzle.who.only_me_help'|trans, help_stays: true}, with_context = false) }}
+    </fieldset>
+
+    <div data-only-a-puzzle-target="form" data-who="me"{{ for_everybody ? ' hidden' }}>
+        {{ form_start(own_form, {action: path('only_a_puzzle_new'), attr: {'data-testid': 'only-a-puzzle-own-form'}}) }}
+            {{ _self.hidden_fields(new_puzzle_id, '') }}
+            {{ form_errors(own_form) }}
+            {{ include('form/_fill_in.html.twig', {form: own_form}, with_context = false) }}
+            {{ form_row(own_form.name, {attr: {'data-carry': 'name'}}) }}
+            {{ _self.photo(own_form.photo, for_everybody ? null : kept_photo, 'only_a_puzzle.form.picture_help'|trans) }}
+            {{ form_row(own_form.piecesCount, {attr: {'data-carry': 'pieces'}}) }}
+            {{ form_row(own_form.brand, {attr: {'data-carry': 'brand'}}) }}
+            {{ include('form/_end.html.twig', {main: 'only_a_puzzle.form.save_for_me'|trans, form: own_form}, with_context = false) }}
+        {{ form_end(own_form) }}
+    </div>
+
+    <div data-only-a-puzzle-target="form" data-who="everybody"{{ for_everybody ? '' : ' hidden' }}>
+        {% if already_there is not empty %}
+            <div class="grey-tile p-3 mb-3" role="status" tabindex="-1" autofocus data-testid="only-a-puzzle-already-there">
+                <h2 class="part-title mb-0">{{ 'only_a_puzzle.one_of_these'|trans }}</h2>
+                <ul class="puzzle-rows-compact list-unstyled mb-2">
+                    {% for puzzle in already_there %}
+                        {% set count %}{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% endset %}
+                        <li>{{ include('puzzle/_row_compact.html.twig', {puzzle_id: puzzle.puzzleId, name: puzzle.name, names: puzzle.alternativeNames, image: puzzle.image, ratio: puzzle.imageRatio, brand: puzzle.brandName, meta: [count, puzzle.brandName]}, with_context = false) }}</li>
+                    {% endfor %}
+                </ul>
+                <p class="fs-sm text-muted mb-0">{{ 'only_a_puzzle.another_one'|trans }}</p>
+            </div>
+        {% endif %}
+        {{ form_start(everybodys_form, {action: path('only_a_puzzle_new', {who: 'everybody'}), attr: {'data-testid': 'only-a-puzzle-everybodys-form'}}) }}
+            {{ _self.hidden_fields(new_puzzle_id, looked_at) }}
+            {{ form_errors(everybodys_form) }}
+            {{ include('form/_fill_in.html.twig', {form: everybodys_form}, with_context = false) }}
+            {{ form_row(everybodys_form.name, {label: 'only_a_puzzle.form.name', attr: {'data-carry': 'name'}}) }}
+            <div class="row gx-3">
+                <div class="col-7">{{ form_row(everybodys_form.brand, {attr: {'data-carry': 'brand'}}) }}</div>
+                <div class="col-5">{{ form_row(everybodys_form.piecesCount, {attr: {'data-carry': 'pieces'}}) }}</div>
+            </div>
+            {{ _self.photo(everybodys_form.photo, for_everybody ? kept_photo : null, 'only_a_puzzle.form.photo_help'|trans) }}
+            {{ form_row(everybodys_form.ean) }}
+            {{ include('form/_end.html.twig', {main: 'unlisted_puzzles.catalogue.button'|trans, form: everybodys_form}, with_context = false) }}
+        {{ form_end(everybodys_form) }}
+    </div>
+</div>
+{% endblock %}

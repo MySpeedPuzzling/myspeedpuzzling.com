@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\FormData\UnlistedCatalogueProposalFormData;
 use SpeedPuzzling\Web\Value\PhotoUploadLimits;
 use SpeedPuzzling\Web\Value\PuzzleBoxPhoto;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -66,12 +67,22 @@ final class UnlistedCatalogueProposalFormType extends AbstractType
             'label' => 'unlisted_puzzles.catalogue.form.photo',
             'help' => 'unlisted_puzzles.catalogue.form.photo_help',
             'help_translation_parameters' => ['%megabytes%' => intdiv(self::MAX_PHOTO_BYTES, 1_000_000)],
-            'required' => true,
+            // With a picture of the player's own either of the two will do: the server says it, the browser must not stop the form
+            'required' => $options['own_picture'] === false,
             // The add form's rule for a box photo (which kinds of picture), with a smaller size: nothing shrinks the
             // photo in the browser here, and what is sent is one plain request
             'constraints' => [new Image(maxSize: self::MAX_PHOTO_BYTES, mimeTypes: PhotoUploadLimits::MIME_TYPES, mimeTypesMessage: PuzzleBoxPhoto::constraint()->mimeTypesMessage)],
             'attr' => ['accept' => 'image/*'],
         ]);
+
+        if ($options['own_picture']) {
+            // Never ticked for them: the picture is private until its player says otherwise
+            $builder->add('useOwnPicture', CheckboxType::class, [
+                'label' => 'unlisted_puzzles.catalogue.form.own_picture',
+                'help' => 'unlisted_puzzles.catalogue.form.own_picture_help',
+                'required' => false,
+            ]);
+        }
 
         $builder->add('ean', TextType::class, [
             'label' => 'forms.ean',
@@ -79,11 +90,13 @@ final class UnlistedCatalogueProposalFormType extends AbstractType
             'attr' => [...$input, 'inputmode' => 'numeric', 'maxlength' => 100],
         ]);
 
-        $builder->add('brandCode', TextType::class, [
-            'label' => 'forms.puzzle_identification_number',
-            'required' => false,
-            'attr' => [...$input, 'maxlength' => 100],
-        ]);
+        if ($options['short'] === false) {
+            $builder->add('brandCode', TextType::class, [
+                'label' => 'forms.puzzle_identification_number',
+                'required' => false,
+                'attr' => [...$input, 'maxlength' => 100],
+            ]);
+        }
 
         $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event): void {
             $form = $event->getForm();
@@ -107,7 +120,7 @@ final class UnlistedCatalogueProposalFormType extends AbstractType
             }
 
             // The rule of every place a new puzzle is made: never without a photo of its box
-            if ($data->photo === null && $form->get('photo')->getErrors()->count() === 0) {
+            if ($data->photo === null && $data->useOwnPicture === false && $form->get('photo')->getErrors()->count() === 0) {
                 $form->get('photo')->addError(new FormError($this->translator->trans('unlisted_puzzles.catalogue.form.photo_required')));
             }
         });
@@ -119,7 +132,13 @@ final class UnlistedCatalogueProposalFormType extends AbstractType
             'data_class' => UnlistedCatalogueProposalFormData::class,
             // The CSRF token of the unlisted pages is checked by the controller, like every action of theirs
             'csrf_protection' => false,
+            // "Only a puzzle" asks for no brand code
+            'short' => false,
+            // The unlisted puzzle has a private picture of its player that can become the photo
+            'own_picture' => false,
         ]);
+        $resolver->setAllowedTypes('short', 'bool');
+        $resolver->setAllowedTypes('own_picture', 'bool');
     }
 
     public function getBlockPrefix(): string

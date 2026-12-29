@@ -1,0 +1,328 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller\OnlyAPuzzle;
+
+use Doctrine\DBAL\Connection;
+use League\Flysystem\Filesystem;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Controller\OnlyAPuzzle\NewOnlyAPuzzleController;
+use SpeedPuzzling\Web\Services\CopyPhotos\CopyPhotoUrls;
+use SpeedPuzzling\Web\Tests\ExifPhotos;
+use SpeedPuzzling\Web\Tests\MessageHandler\DataImport\UnlistedScenario;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\CopyPhotoLimits;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+
+/**
+ * "Only a puzzle" (docs/features/data-import/unlisted-puzzles.md "Added by hand"): from the ⋯ beside "Add..." through the
+ * search to a puzzle only its player sees, or to one for everybody. Every puzzle here is made up.
+ */
+final class OnlyAPuzzlePagesTest extends WebTestCase
+{
+    use UnlistedScenario;
+
+    private const string SEARCH = '/en/only-a-puzzle';
+    private const string NEW = '/en/only-a-puzzle/new';
+    private const string FOR_EVERYBODY = self::NEW . '?who=' . NewOnlyAPuzzleController::EVERYBODY;
+
+    private KernelBrowser $browser;
+    private Connection $database;
+
+    protected function setUp(): void
+    {
+        $this->browser = self::createClient();
+        $this->browser->disableReboot();
+        $this->database = self::getContainer()->get(Connection::class);
+    }
+
+    public function testTheListBesideAddLeadsToEveryOtherWayOfAdding(): void
+    {
+        TestingLogin::asPlayer($this->browser, $this->seedPairingPlayer('alone-list')->id->toString());
+        $lines = $this->browser->request('GET', '/en/puzzle-add')->filter('.page-head .action-list .dropdown-item');
+
+        self::assertSame(
+            ['Only a puzzle', 'Stopwatch', 'Scan several puzzles', 'Many results at once', 'An event'],
+            $lines->each(static fn (Crawler $line): string => trim((string) $line->filter('.action-list-words')->getNode(0)?->firstChild?->textContent)),
+        );
+        self::assertSame(self::SEARCH, $lines->first()->attr('href'));
+
+        foreach ($lines->each(static fn (Crawler $line): string => (string) $line->attr('href')) as $address) {
+            $this->browser->request('GET', $address);
+            self::assertResponseIsSuccessful($address);
+        }
+    }
+
+    public function testTheSearchShowsWhatIsThereAndTheNameNeverStandsInAnAddress(): void
+    {
+        $brand = $this->seedBrand('Zqalone');
+        $puzzleId = $this->seedCataloguePuzzle('Zq Alone Lighthouse', 500, $brand);
+        TestingLogin::asPlayer($this->browser, $this->seedPairingPlayer('alone-search')->id->toString());
+
+        $crawler = $this->browser->request('GET', self::SEARCH);
+        self::assertResponseIsSuccessful();
+        self::assertPrivate($this->browser);
+        self::assertCount(0, $crawler->filter('[data-testid="only-a-puzzle-new"]'), 'The search comes first');
+        $token = (string) $crawler->filter('main input[name="_token"], [data-testid="only-a-puzzle-page"] input[name="_token"]')->first()->attr('value');
+
+        // Found: a tap opens the page of the puzzle, and a new one is still possible
+        $crawler = $this->browser->request('POST', self::SEARCH, ['_token' => $token, 'search' => 'Alone Lighthouse']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString($puzzleId, (string) $crawler->filter('[data-testid="only-a-puzzle-found"] a')->first()->attr('href'));
+        $new = $crawler->filter('[data-testid="only-a-puzzle-new"]');
+        self::assertStringContainsString('None of these, add it as new', $new->text());
+        self::assertStringContainsString('Alone Lighthouse', $new->text());
+        self::assertSame(self::NEW, $new->attr('href'), 'What was typed may be the name of a private puzzle');
+
+        // The name came along all the same
+        $crawler = $this->browser->request('GET', self::NEW);
+        self::assertSame('Alone Lighthouse', $crawler->filter('input[name="own_puzzle[name]"]')->attr('value'));
+
+        // Nothing found, too short, a forged form
+        $crawler = $this->browser->request('POST', self::SEARCH, ['_token' => $token, 'search' => 'Zq Nowhere At All Xylo']);
+        self::assertCount(1, $crawler->filter('[data-testid="only-a-puzzle-nothing"]'));
+        self::assertStringContainsString('Add it as new', $crawler->filter('[data-testid="only-a-puzzle-new"]')->text());
+        self::assertCount(0, $this->browser->request('POST', self::SEARCH, ['_token' => $token, 'search' => ' '])->filter('[data-testid="only-a-puzzle-new"]'));
+        $this->browser->request('POST', self::SEARCH, ['_token' => 'wrong', 'search' => 'Lighthouse']);
+        self::assertResponseStatusCodeSame(403);
+
+        // A new start does not remember the last one
+        $this->browser->request('GET', self::SEARCH);
+        self::assertSame('', (string) $this->browser->request('GET', self::NEW)->filter('input[name="own_puzzle[name]"]')->attr('value'));
+    }
+
+    public function testOnlyMeNeedsANameAloneAndNobodyElseEverSeesIt(): void
+    {
+        $owner = $this->seedPairingPlayer('alone-owner')->id->toString();
+        $other = $this->seedPairingPlayer('alone-other')->id->toString();
+        TestingLogin::asPlayer($this->browser, $owner);
+
+        $crawler = $this->browser->request('GET', self::NEW);
+        self::assertResponseIsSuccessful();
+        self::assertPrivate($this->browser);
+        // Everybody first, Only me second - and chosen: a wrong tap never shows a private picture to anybody
+        self::assertSame(['everybody', 'me'], $crawler->filter('input[name="who"]')->each(static fn (Crawler $choice): string => (string) $choice->attr('value')));
+        self::assertSame('me', $crawler->filter('input[name="who"][checked]')->attr('value'));
+        self::assertNull($crawler->filter('[data-who="me"]')->attr('hidden'));
+        self::assertNotNull($crawler->filter('[data-who="everybody"]')->attr('hidden'));
+        $fields = $this->fieldsOf($crawler, 'only-a-puzzle-own-form');
+
+        // No name: refused, and nothing is lost
+        $crawler = $this->browser->request('POST', self::NEW, [...$fields, 'own_puzzle' => ['name' => ' ', 'brand' => 'Zq Made By Me']]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Zq Made By Me', $crawler->filter('input[name="own_puzzle[brand]"]')->attr('value'));
+        self::assertCount(1, $crawler->filter('input[name="own_puzzle[name]"].is-invalid'));
+
+        $this->browser->request('POST', self::NEW, [...$fields, 'own_puzzle' => ['name' => 'Zq Alone Wedding']], ['own_puzzle' => ['photo' => self::photo()]]);
+        self::assertResponseRedirects('/en/unlisted-puzzles');
+        $id = $fields['new_puzzle_id'];
+
+        // The list: it stands there, once with "Saved just now", with its picture and the way to the database
+        $crawler = $this->browser->request('GET', '/en/unlisted-puzzles');
+        $row = $crawler->filter('#unlisted-puzzle-' . $id);
+        self::assertCount(1, $row->filter('[data-testid="unlisted-just-saved"]'));
+        $picture = (string) $row->filter('[data-testid="unlisted-puzzle-picture"]')->attr('src');
+        self::assertStringContainsString(CopyPhotoLimits::directoryOf($owner), $picture);
+        self::assertStringContainsString('X-Amz-Signature=', $picture);
+        self::assertStringContainsString('Add to the puzzle database', $row->text());
+        self::assertCount(0, $crawler->filter('a[href="/en/import"]')->reduce(static fn (Crawler $link): bool => str_contains((string) $link->ancestors()->first()->attr('class'), 'crumb')), 'No "Your imports" above it without an import');
+        self::assertCount(0, $this->browser->request('GET', '/en/unlisted-puzzles')->filter('[data-testid="unlisted-just-saved"]'), 'Said once');
+
+        // Its page: added by hand, can be matched and added to the database, holds no result
+        $crawler = $this->browser->request('GET', '/en/unlisted-puzzles/' . $id);
+        self::assertStringContainsString('Added by you on', $crawler->filter('[data-testid="unlisted-source"]')->text());
+        self::assertCount(1, $crawler->filter('[data-testid="unlisted-pair"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="unlisted-add-to-catalogue"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="unlisted-puzzle-picture"]'));
+
+        // The same puzzle once more: the one that is there
+        $fields = $this->fieldsOf($this->browser->request('GET', self::NEW), 'only-a-puzzle-own-form');
+        $this->browser->request('POST', self::NEW, [...$fields, 'own_puzzle' => ['name' => 'zq alone wedding']]);
+        self::assertResponseRedirects('/en/unlisted-puzzles/' . $id);
+
+        // Its address: only its player gets one, whoever asks - and only in their own directory. Good for 15 minutes, as a copy's photos
+        $path = $this->database->fetchOne('SELECT picture_path FROM unlisted_puzzle WHERE id = :id', ['id' => $id]);
+        self::assertIsString($path);
+        self::assertStringContainsString('X-Amz-Expires=' . CopyPhotoUrls::URL_SECONDS, $picture);
+
+        // A code on it, as a spreadsheet may bring one: a scan of it by anybody else finds and suggests nothing of it
+        $this->database->executeStatement('UPDATE unlisted_puzzle SET eans = :eans WHERE id = :id', ['eans' => '["4005556999972"]', 'id' => $id]);
+
+        // Another player and a guest: "not found", and nothing anywhere names it
+        foreach ([$other, null] as $viewer) {
+            $this->browser->getCookieJar()->clear();
+
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($this->browser, $viewer);
+            }
+
+            foreach (['', '/remove', '/add-to-catalogue'] as $page) {
+                $this->browser->request('GET', '/en/unlisted-puzzles/' . $id . $page);
+                self::assertResponseStatusCodeSame(404);
+            }
+
+            foreach (['/en/player-profile/' . $owner, '/en/puzzle-library/' . $owner, '/en/puzzle?search=Alone', '/en/recent-activity', '/en/puzzle-by-ean-search/4005556999972'] as $page) {
+                $this->browser->request('GET', $page);
+                $content = (string) $this->browser->getResponse()->getContent();
+                self::assertStringNotContainsString('Zq Alone Wedding', $content, $page);
+                self::assertStringNotContainsString(basename($path, '.jpg'), $content, $page);
+                self::assertStringNotContainsString(CopyPhotoLimits::STORAGE_PREFIX, $content, $page);
+            }
+        }
+
+        // A guest signs in first
+        $this->browser->request('GET', self::NEW);
+        self::assertResponseRedirects();
+    }
+
+    /**
+     * The private picture is offered as the photo of the box - it becomes public only by its player's own tick
+     */
+    public function testThePrivatePictureIsOfferedForTheDatabaseAndNeverPublicByItself(): void
+    {
+        $this->seedBrand('Zqoffer');
+        TestingLogin::asPlayer($this->browser, $this->seedPairingPlayer('alone-offer')->id->toString());
+        $ids = [];
+
+        foreach (['Zq Offer Orchid' => self::photo(), 'Zq Offer Plain' => null] as $name => $photo) {
+            $fields = $this->fieldsOf($this->browser->request('GET', self::NEW), 'only-a-puzzle-own-form');
+            $this->browser->request('POST', self::NEW, [...$fields, 'own_puzzle' => ['name' => $name, 'piecesCount' => '500', 'brand' => 'Zqoffer']], $photo === null ? [] : ['own_puzzle' => ['photo' => $photo]]);
+            $ids[$name] = $fields['new_puzzle_id'];
+        }
+
+        // Without a picture nothing is offered
+        self::assertCount(0, $this->browser->request('GET', '/en/unlisted-puzzles/' . $ids['Zq Offer Plain'] . '/add-to-catalogue')->filter('[data-testid="catalogue-own-picture"]'));
+
+        $address = '/en/unlisted-puzzles/' . $ids['Zq Offer Orchid'] . '/add-to-catalogue';
+        $crawler = $this->browser->request('GET', $address);
+        self::assertStringContainsString('X-Amz-Signature=', (string) $crawler->filter('[data-testid="catalogue-own-picture"] img')->attr('src'));
+        self::assertCount(1, $crawler->filter('input[name="catalogue[useOwnPicture]"]'));
+        self::assertCount(0, $crawler->filter('input[name="catalogue[useOwnPicture]"][checked]'), 'Never ticked for them');
+        $fields = [...$this->fieldsOf($crawler, 'catalogue-form'), 'catalogue' => ['name' => 'Zq Offer Orchid', 'brand' => 'Zqoffer', 'piecesCount' => '500', 'ean' => '', 'brandCode' => '']];
+
+        // Not ticked, no photo: refused, no puzzle, nothing public
+        $this->browser->request('POST', $address, $fields);
+        self::assertResponseStatusCodeSame(422);
+        self::assertFalse($this->puzzle($fields['new_puzzle_id']));
+
+        // Ticked: the picture is the photo of the new puzzle, a file of its own
+        $this->browser->request('POST', $address, [...$fields, 'catalogue' => [...$fields['catalogue'], 'useOwnPicture' => '1']]);
+        self::assertResponseRedirects();
+        $image = $this->database->fetchOne('SELECT image FROM puzzle WHERE id = :id', ['id' => $fields['new_puzzle_id']]);
+        self::assertIsString($image);
+        self::assertStringStartsNotWith(CopyPhotoLimits::STORAGE_PREFIX, $image);
+        $storage = self::getContainer()->get(Filesystem::class);
+        self::assertTrue($storage->fileExists($image));
+        // Matched now: the private one waits with the Undo, then it is deleted (AddUnlistedPuzzleHandlerTest)
+        self::assertSame($fields['new_puzzle_id'], $this->database->fetchOne('SELECT paired_puzzle_id FROM unlisted_puzzle WHERE id = :id', ['id' => $ids['Zq Offer Orchid']]));
+    }
+
+    public function testEverybodyIsANewPuzzleOfTheDatabaseAndASimilarOneIsShownFirst(): void
+    {
+        $brand = $this->seedBrand('Zqcrowd');
+        $known = $this->seedCataloguePuzzle('Zq Crowd Orchard', 1000, $brand);
+        $player = $this->seedPairingPlayer('alone-everybody')->id->toString();
+        TestingLogin::asPlayer($this->browser, $player);
+
+        $crawler = $this->browser->request('GET', self::FOR_EVERYBODY);
+        self::assertSame('everybody', $crawler->filter('input[name="who"][checked]')->attr('value'));
+        self::assertCount(0, $crawler->filter('input[name="catalogue[brandCode]"]'));
+        $fields = [...$this->fieldsOf($crawler, 'only-a-puzzle-everybodys-form'), 'catalogue' => ['name' => 'Zq Crowd Orchard', 'brand' => 'Zqcrowd', 'piecesCount' => '1000', 'ean' => '']];
+        $id = $fields['new_puzzle_id'];
+
+        // Never without a photo of the box
+        $this->browser->request('POST', self::FOR_EVERYBODY, $fields);
+        self::assertResponseStatusCodeSame(422);
+        self::assertFalse($this->puzzle($id));
+
+        // It is there already: shown once. The photo is kept, so the second try needs no new one
+        $crawler = $this->browser->request('POST', self::FOR_EVERYBODY, $fields, ['catalogue' => ['photo' => self::photo()]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString($known, $crawler->filter('[data-testid="only-a-puzzle-already-there"]')->html());
+        self::assertFalse($this->puzzle($id));
+
+        $token = (string) $crawler->filter('[data-testid="only-a-puzzle-everybodys-form"] input[name="photo_stash[photo]"]')->attr('value');
+        self::assertNotSame('', $token);
+        self::assertSame($known, $crawler->filter('[data-testid="only-a-puzzle-everybodys-form"] input[name="looked_at"]')->attr('value'));
+        $again = [...$fields, 'looked_at' => $known, 'photo_stash' => ['photo' => $token]];
+        $this->browser->request('POST', self::FOR_EVERYBODY, $again);
+        self::assertResponseRedirects('/en/puzzle/' . $id);
+        self::assertSame(['name' => 'Zq Crowd Orchard', 'pieces_count' => 1000, 'approved' => false, 'player_id' => $player], $this->puzzle($id));
+        self::assertStringContainsString('Everybody sees your new puzzle now. A moderator will check it.', $this->browser->followRedirect()->filter('[data-flash="info"]')->text());
+
+        // Sent twice: one puzzle. No result, no collection, nothing unlisted
+        $this->browser->request('POST', self::FOR_EVERYBODY, $again, ['catalogue' => ['photo' => self::photo()]]);
+        self::assertSame(1, $this->database->fetchOne('SELECT COUNT(*) FROM puzzle WHERE added_by_user_id = :player', ['player' => $player]));
+        self::assertSame(0, $this->database->fetchOne('SELECT (SELECT COUNT(*) FROM puzzle_solving_time WHERE player_id = :player) + (SELECT COUNT(*) FROM collection_item WHERE player_id = :player) + (SELECT COUNT(*) FROM unlisted_puzzle WHERE player_id = :player)', ['player' => $player]));
+
+        // Somebody else's puzzle id is user input: refused, and the form gets a fresh one
+        $crawler = $this->browser->request('POST', self::FOR_EVERYBODY, [...$fields, 'new_puzzle_id' => $known, 'catalogue' => ['name' => 'Zq Crowd Meadow', 'brand' => 'Zqcrowd', 'piecesCount' => '500', 'ean' => '']], ['catalogue' => ['photo' => self::photo()]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertNotSame($known, $this->fieldsOf($crawler, 'only-a-puzzle-everybodys-form')['new_puzzle_id']);
+    }
+
+    public function testThePagesRenderInEveryLanguage(): void
+    {
+        $owner = $this->seedPairingPlayer('alone-locales')->id->toString();
+        TestingLogin::asPlayer($this->browser, $owner);
+        $fields = $this->fieldsOf($this->browser->request('GET', self::NEW), 'only-a-puzzle-own-form');
+        $this->browser->request('POST', self::NEW, [...$fields, 'own_puzzle' => ['name' => 'Zq Alone Locale']]);
+        self::assertResponseRedirects('/en/unlisted-puzzles');
+
+        foreach (['en', 'cs', 'de', 'es', 'fr', 'ja'] as $locale) {
+            foreach (['/only-a-puzzle', '/only-a-puzzle/new', '/only-a-puzzle/new?who=everybody', '/unlisted-puzzles', '/unlisted-puzzles/' . $fields['new_puzzle_id']] as $path) {
+                $this->browser->request('GET', '/' . $locale . $path);
+                self::assertResponseIsSuccessful($locale . $path);
+                $page = (string) $this->browser->getResponse()->getContent();
+
+                foreach (['only_a_puzzle.', 'unlisted_puzzles.', 'puzzle_add.more'] as $key) {
+                    self::assertStringNotContainsString($key, $page, $locale . $path);
+                }
+            }
+        }
+    }
+
+    /**
+     * @return array{_token: string, new_puzzle_id: string, ...<string, string>}
+     */
+    private function fieldsOf(Crawler $crawler, string $form): array
+    {
+        $fields = [];
+
+        foreach ($crawler->filter('[data-testid="' . $form . '"] input[type="hidden"]')->each(static fn (Crawler $input): array => [(string) $input->attr('name'), (string) $input->attr('value')]) as [$name, $value]) {
+            $fields[$name] = $value;
+        }
+
+        self::assertArrayHasKey('_token', $fields);
+        self::assertArrayHasKey('new_puzzle_id', $fields);
+        self::assertTrue(Uuid::isValid($fields['new_puzzle_id']));
+
+        return $fields;
+    }
+
+    /**
+     * @return false|array<string, mixed>
+     */
+    private function puzzle(string $id): false|array
+    {
+        return $this->database->fetchAssociative('SELECT name, pieces_count, approved, added_by_user_id AS player_id FROM puzzle WHERE id = :id', ['id' => $id]);
+    }
+
+    private static function photo(): UploadedFile
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'only-a-puzzle');
+        file_put_contents($path, ExifPhotos::png(900, 600, ExifPhotos::iphoneExif()));
+
+        return new UploadedFile($path, 'picture.png', test: true);
+    }
+
+    private static function assertPrivate(KernelBrowser $browser): void
+    {
+        self::assertStringContainsString('noindex', (string) $browser->getResponse()->headers->get('X-Robots-Tag'));
+        self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
+    }
+}

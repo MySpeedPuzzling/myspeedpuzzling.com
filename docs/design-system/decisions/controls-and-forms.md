@@ -776,3 +776,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Asked once, changed in a fold of its own** (ours): on the page of the rounds it would stand between the rounds and their button every time.
 - **Turned down:** a field at every event (most need none); one free question of the organiser's own (nobody could then say who sees the answer
   and when it goes).
+
+### A puzzle on its own (`ponly`, 29 December)
+
+- **What:** a ⋯ beside "Add..." lists the other ways of adding: only a puzzle, stopwatch, scan several, many results from a spreadsheet, an
+  event. "Only a puzzle" searches first, then asks "Who can see it?": Everybody or Only me.
+- **The problem:** every way in wanted a time or a collection. A custom-made puzzle had no place at all, because every new puzzle was public.
+- **Why this one:** Jan's pick (a). The add form keeps its three choices, which nearly everybody needs, and the list has room for what comes next.
+- **"Everybody" stands first, "Only me" last, everywhere** (Jan's order for `pnewc`, one order on the whole site). Here "Only me" is the chosen one:
+  a wrong tap must never show a private picture to anybody.
+- **The search comes first** (ours): most puzzles are there already, and their page has time, collection and wish list.
+- **"Only me" asks for a name, nothing else** (ours): a custom-made puzzle has no brand, and nobody has to count its pieces.
+- **A chosen photo does not go along to "Everybody"** (ours): it was picked for the player alone.
+- **One name for the place: "puzzle database"**, also on "Unlisted puzzles", which said "catalogue".
+- **Turned down:** a line under the open puzzle list (seen only by whoever searches there), the library's ⋯ (nobody looks for it there), a fourth
+  choice "Other" in the switch (narrower for everybody, for a few).

@@ -59,7 +59,7 @@ final class UnlistedPuzzlesPagesTest extends WebTestCase
         self::assertCount(1, $crawler->filter('meta[name="robots"][content="noindex, nofollow"]'));
         self::assertSame(['3', '3'], [$crawler->filter('[data-testid="unlisted-puzzles-page"]')->attr('data-puzzles'), $crawler->filter('[data-testid="unlisted-puzzles-page"]')->attr('data-results')]);
         // The plain line: only they see these, and nothing counts until paired
-        self::assertSame('Only you see these. They do not count in statistics, charts or rankings until you pair them with a catalogue puzzle. We tell you when one appears in the catalogue, and you confirm it.', self::spaced($crawler->filter('[data-testid="unlisted-only-you"]')->text()));
+        self::assertSame('Only you see these. They do not count in statistics, charts or rankings until you pair them with a puzzle from the database. We tell you when one appears in the puzzle database, and you confirm it.', self::spaced($crawler->filter('[data-testid="unlisted-only-you"]')->text()));
         self::assertSame(
             ['Zq Pages Numbat Dream', 'Zq Pages Quokka Harbour', 'Zq Pages Wombat Meadow'],
             $crawler->filter('[data-testid="unlisted-puzzle-name"]')->each(static fn (Crawler $name): string => self::spaced($name->text())),
@@ -268,7 +268,7 @@ final class UnlistedPuzzlesPagesTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, $owner->id->toString());
         $crawler = $this->browser->request('GET', '/en/notifications');
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('Some of your unlisted puzzles may be in the catalogue now.', self::spaced($crawler->filter('body')->text()));
+        self::assertStringContainsString('Some of your unlisted puzzles may be in the puzzle database now.', self::spaced($crawler->filter('body')->text()));
         // It names no puzzle
         self::assertStringNotContainsString('Echidna', (string) $this->browser->getResponse()->getContent());
         // … next to the menu's own entry, which a player with unlisted puzzles has on every page

@@ -54,6 +54,8 @@ Opened on 2026-12-29, the day 1.4.0 came out. What else is meant to go in: "Plan
   the buttons "Clear", "Cancel" and "Set" in the darker coral of the website's words *(Android)* - [dark-mode.md](dark-mode.md)
   "Android's own windows"
 
+- The bundled path configuration knows the form of "Only a puzzle": pulling down does not reload it and lose what was typed. A copy of the
+  server's, which reaches every installed version *(both)*
 - The bundled path configuration knows the page "Suggest a change" of a box: pulling down does not reload it and lose what was
   typed, as on the same page of a puzzle. A copy of the server's, which reaches every installed version *(both)*
 - The bundled path configuration knows "Your registration" of an event: pulling down does not reload it and lose what was typed. A

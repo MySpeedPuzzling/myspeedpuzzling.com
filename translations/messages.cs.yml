@@ -601,6 +601,15 @@ puzzle_result:
     "paused": "Zastavené"
     "finished": "Složené puzzle"
 "puzzle_add":
+  more:
+    only_a_puzzle: "Bez času a bez sbírky"
+    stopwatch: "Změř si čas hned teď"
+    scan: "Skenovat více puzzlí"
+    scan_note: "Krabice za krabicí, pak jedna akce pro všechny"
+    many: "Mnoho výsledků najednou"
+    many_note: "Z tabulky"
+    event: "Událost"
+    event_note: "Oznam ji nebo ji uspořádej"
   "meta":
     "title": "Přidat puzzle"
   "title": "Přidat..."
@@ -16978,10 +16987,37 @@ import_guide:
         title: "Dobré vědět"
 
 # Puzzles of a spreadsheet that are not in the catalogue (docs/features/data-import/unlisted-puzzles.md)
+only_a_puzzle:
+    title: "Jen puzzle"
+    intro: "Bez času a bez sbírky. Nejdřív se podíváme, jestli ho máme."
+    search_label: "Název puzzle"
+    one_of_these: "Je to některé z těchto?"
+    nothing_found: "Zatím ho nemáme."
+    none_of_these: "Žádné z nich, přidat jako nové"
+    add_as_new: "Přidat jako nové"
+    another_one: "Je to jiné puzzle? Odešli formulář ještě jednou."
+    too_many: "To bylo hodně najednou. Zkus to za chvíli znovu."
+    already_yours: "Toto puzzle už máš."
+    saved_now: "Právě uloženo"
+    add_button: "Přidat puzzle"
+    who:
+        question: "Kdo ho uvidí?"
+        everybody: "Všichni"
+        everybody_help: "Přidá se do databáze puzzle, s fotkou krabice."
+        only_me: "Jen já"
+        only_me_help: "Třeba pro puzzle vyrobené na zakázku. Soukromý zůstane i jeho obrázek."
+    form:
+        name: "Název"
+        picture: "Obrázek"
+        picture_help: "Uvidíš ho jen ty."
+        photo_help: "Tuto fotku uvidí všichni."
+        brand_help: "Puzzle vyrobené na zakázku žádnou nemá."
+        save_for_me: "Uložit pro mě"
+
 unlisted_puzzles:
     title: "Puzzle mimo databázi"
     link: "Tvoje puzzle mimo databázi"
-    intro: "Tohle jsou puzzle z tvých tabulek, která zatím nejsou v databázi MySpeedPuzzling - zůstávají tady i s výsledky a s tím, zda je vlastníš."
+    intro: "Tohle jsou tvoje puzzle, která nejsou v databázi puzzle - zůstávají tady i s výsledky a s tím, zda je vlastníš."
     intro_actions: "Každé můžeš spárovat s puzzle z databáze, nebo ho do databáze přidat s fotkou krabice."
     import_link: "Puzzle ponechaná jen pro tebe najdeš na stránce Puzzle mimo databázi"
     matched:
@@ -17021,11 +17057,13 @@ unlisted_puzzles:
             photo_help: "Přední strana krabice s celým obrázkem, nejvýše %megabytes% MB."
             photo_too_large: "Fotka je příliš velká - nejvýše %megabytes% MB. Vyber menší, nebo ji vyfoť znovu v nižší kvalitě."
             photo_required: "Je potřeba fotka krabice - nové puzzle se bez ní nikdy nepřidává."
+            own_picture: "Použít můj obrázek jako tuto fotku"
+            own_picture_help: "Pak ho uvidí všichni."
             brand_help: "Značku, kterou známe, použijeme tak, jak je. Neznámá značka se přidá jako nová a také čeká na schválení."
     only_you: "Vidíš je jen ty. Do statistik, grafů ani žebříčků se nepočítají, dokud je nespáruješ s puzzle z databáze."
     we_tell_you: "Až se některé v databázi objeví, dáme ti vědět a ty ho potvrdíš."
     empty: "Nemáš žádná puzzle mimo databázi."
-    empty_text: "Když puzzle z tvé tabulky v databázi není, můžeš si ho ponechat tady."
+    empty_text: "Když puzzle v databázi není nebo je jen pro tebe, můžeš si ho nechat tady."
     results: "Výsledky: %number%"
     summary:
         puzzles: "Puzzle mimo databázi: %number%"
@@ -17088,6 +17126,8 @@ unlisted_puzzles:
         marks: "Vlastnictví a přání"
         from_file: "Z tvého souboru"
         from_import: "Z tvé tabulky importované %date%"
+        added_by_you: "Přidáno tebou %date%"
+        nothing_yet: "Žádné výsledky."
     remove:
         what: "Tímto se natrvalo odebere"
         results: "Výsledky mimo databázi"

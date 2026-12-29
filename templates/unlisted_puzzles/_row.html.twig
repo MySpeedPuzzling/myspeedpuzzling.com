@@ -7,15 +7,22 @@
 <div id="unlisted-puzzle-{{ puzzle.id }}" class="card card-body p-3" data-testid="unlisted-puzzle-row">
     <a href="{{ path('unlisted_puzzle', {unlistedPuzzleId: puzzle.id}) }}" class="d-flex justify-content-between align-items-start gap-2 text-reset text-decoration-none" style="min-height: 44px;"
        data-testid="unlisted-puzzle" data-unlisted-puzzle-id="{{ puzzle.id }}" data-results="{{ puzzle.results }}">
-        <span class="d-block" style="min-width: 0;">
+        {% if picture|default(null) is not null %}
+            {# The reader's own private picture of it (UnlistedPuzzlePictures) #}
+            <img src="{{ picture }}" alt="" width="56" height="56" loading="lazy" decoding="async" class="rounded flex-shrink-0" style="object-fit: cover;" data-testid="unlisted-puzzle-picture">
+        {% endif %}
+        <span class="d-block flex-grow-1" style="min-width: 0;">
             <span class="d-block fw-semibold text-break" data-testid="unlisted-puzzle-name">{{ puzzle.name }}</span>
             <span class="d-block fs-sm text-muted text-break">
                 {%- set facts = [] -%}
                 {%- if puzzle.brandText is not null %}{% set facts = facts|merge([puzzle.brandText]) %}{% endif -%}
                 {%- if puzzle.piecesCount is not null %}{% set facts = facts|merge(['data_import.columns.row.pieces'|trans({'%number%': puzzle.piecesCount|plain_number})]) %}{% endif -%}
-                {%- set facts = facts|merge(['unlisted_puzzles.results'|trans({'%number%': puzzle.results|plain_number})]) -%}
+                {%- if puzzle.results > 0 %}{% set facts = facts|merge(['unlisted_puzzles.results'|trans({'%number%': puzzle.results|plain_number})]) %}{% endif -%}
                 {{ facts|join(' · ') }}
             </span>
+            {% if just_saved|default(false) %}
+                <span class="d-block fs-sm text-success" role="status" data-testid="unlisted-just-saved"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'only_a_puzzle.saved_now'|trans }}</span>
+            {% endif %}
             <span class="d-block mt-1">
                 {% if puzzle.owned %}{{ include('_label.html.twig', {kind: 'owned', label: 'unlisted_puzzles.mark.owned'|trans, attributes: {'data-testid': 'unlisted-puzzle-owned'}}, with_context = false) }}{% endif %}
                 {% if puzzle.wishList %}{{ include('_label.html.twig', {kind: 'wishlist', label: 'unlisted_puzzles.mark.wish_list'|trans, attributes: {'data-testid': 'unlisted-puzzle-wish'}}, with_context = false) }}{% endif %}

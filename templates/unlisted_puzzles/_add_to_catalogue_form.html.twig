@@ -74,6 +74,13 @@
     {{ form_row(form.brand, {help: 'unlisted_puzzles.catalogue.form.brand_help'}) }}
     {{ form_row(form.piecesCount) }}
     {{ form_row(form.photo) }}
+    {% if form.useOwnPicture is defined %}
+        {# Their private picture, offered and never ticked: public only by this tick #}
+        <div class="d-flex align-items-start gap-3" data-testid="catalogue-own-picture">
+            {% if picture_thumbnail is not null %}<img src="{{ picture_thumbnail }}" alt="" width="56" height="56" class="rounded flex-shrink-0" style="object-fit: cover;">{% endif %}
+            <div class="flex-grow-1" style="min-width: 0;">{{ form_row(form.useOwnPicture) }}</div>
+        </div>
+    {% endif %}
     {{ form_row(form.ean) }}
     {{ form_row(form.brandCode) }}
 

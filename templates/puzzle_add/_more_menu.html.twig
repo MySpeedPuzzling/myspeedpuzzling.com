@@ -1,0 +1,29 @@
+{#
+    Behind the ⋯ beside "Add..." (_page_head.html.twig): what else can be added (docs/features/data-import/unlisted-puzzles.md
+    "Added by hand"). Each thing has the icon and the name it has where it lives. Variables: is_member
+#}
+<li>
+    <a class="dropdown-item" href="{{ path('only_a_puzzle') }}">
+        {{ include('action_list/_line.html.twig', {icon: 'unlisted', label: 'only_a_puzzle.title'|trans, note: 'puzzle_add.more.only_a_puzzle'|trans}, with_context = false) }}
+    </a>
+</li>
+<li>
+    <a class="dropdown-item" href="{{ path('stopwatch') }}">
+        {{ include('action_list/_line.html.twig', {icon: 'time', label: 'menu.stopwatch'|trans, note: 'puzzle_add.more.stopwatch'|trans}, with_context = false) }}
+    </a>
+</li>
+<li>
+    <a class="dropdown-item" href="{{ path('multiscan') }}">
+        {{ include('action_list/_line.html.twig', {icon: 'bi-upc-scan', label: 'puzzle_add.more.scan'|trans, note: 'puzzle_add.more.scan_note'|trans, members: not is_member}, with_context = false) }}
+    </a>
+</li>
+<li>
+    <a class="dropdown-item" href="{{ path('import_guide') }}">
+        {{ include('action_list/_line.html.twig', {icon: 'import', label: 'puzzle_add.more.many'|trans, note: 'puzzle_add.more.many_note'|trans}, with_context = false) }}
+    </a>
+</li>
+<li>
+    <a class="dropdown-item" href="{{ path('event_wizard') }}">
+        {{ include('action_list/_line.html.twig', {icon: 'event', label: 'puzzle_add.more.event'|trans, note: 'puzzle_add.more.event_note'|trans}, with_context = false) }}
+    </a>
+</li>

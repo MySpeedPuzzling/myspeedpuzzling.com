@@ -500,6 +500,7 @@
                 "^/ja/play/[^/?]+/send-your-time(?:\\?.*)?$",
                 "^/fr/play/[^/?]+/send-your-time(?:\\?.*)?$",
                 "^/de/play/[^/?]+/send-your-time(?:\\?.*)?$",
+                "^/(?:en|cs|de|es|fr|ja)/only-a-puzzle/new(?:\\?.*)?$",
                 "^/kolekce/[^/?]+/organizace(?:\\?.*)?$",
                 "^/en/collection/[^/?]+/organization(?:\\?.*)?$",
                 "^/es/coleccion/[^/?]+/organizacion(?:\\?.*)?$",

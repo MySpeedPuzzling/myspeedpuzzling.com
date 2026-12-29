@@ -31,6 +31,9 @@ final class UnlistedCatalogueProposalFormData
 
     public null|UploadedFile $photo = null;
 
+    /** "Use my picture as this photo": the private picture of the puzzle, only by this tick of its player */
+    public bool $useOwnPicture = false;
+
     #[Length(max: 100)]
     public null|string $ean = null;
 

@@ -47,6 +47,8 @@ final class UnlistedDataCoverageTest extends TestCase
         'Services/Unlisted/UnlistedPairer.php' => self::WORKER_STEP,
         'Services/Unlisted/UnlistedPuzzleMatcher.php' => 'Asks the catalogue what it has for unlisted puzzles it is handed (the owner\'s page, the daily look) - reads the catalogue, writes nothing, shows nothing.',
         'Services/Unlisted/UnlistedPuzzlePage.php' => 'What the page of one unlisted puzzle shows. Takes no player id: resolves the signed-in player itself.',
+        'Services/Unlisted/OnlyAPuzzlePage.php' => '"Is it one of these?" of "Only a puzzle": hands the matcher what the player just typed (never saved) to ask the catalogue - reads no unlisted puzzle.',
+        'Query/GetStoredFileReferences.php' => 'Which of the given storage keys a row still names (the private pictures among the other tables) - the clean-ups ask it before they delete a file; returns keys, never shown.',
         'Services/Unlisted/ViewerUnlistedPuzzles.php' => 'Whether the signed-in player has any unlisted puzzle - a yes/no for THEIR OWN menu, remembered in their session. Takes no player id: resolves the signed-in player itself; a guest is "no" without a statement.',
 
         // The pages
@@ -60,7 +62,11 @@ final class UnlistedDataCoverageTest extends TestCase
         'Controller/Unlisted/AddUnlistedPuzzleToCatalogueController.php' => self::OWNER_PAGE,
         'Controller/DataImport/ImportUndoConfirmController.php' => 'The signed-in player\'s own import, before its Undo: asks the one reader - with their own id - how many of the rows kept just for them were matched since (a count only), to say what the Undo removes and what stays.',
 
+        'Controller/OnlyAPuzzle/NewOnlyAPuzzleController.php' => 'The signed-in player keeps a puzzle for themselves ("Only a puzzle"): writes theirs through AddUnlistedPuzzle, remembers the yes / no of THEIR OWN menu - reads nobody\'s.',
+
         // The handlers
+        'MessageHandler/ForgetPicturesOfMatchedPuzzlesHandler.php' => 'Daily clean-up: drops the private picture of a puzzle whose match can not be taken back any more - shows nothing, returns a number.',
+        'MessageHandler/AddUnlistedPuzzleHandler.php' => 'Write side, the owner\'s own: one puzzle for the acting player, or the one of theirs with the same key - an id that is somebody else\'s is "not found".',
         'MessageHandler/PairUnlistedPuzzleHandler.php' => self::OWNER_WRITE,
         'MessageHandler/UndoUnlistedPairingHandler.php' => 'Write side, the owner\'s own: the pairing is looked up by id and refused ("not found") unless its unlisted puzzle is the acting player\'s.',
         'MessageHandler/RemoveUnlistedPuzzleHandler.php' => self::OWNER_WRITE,
@@ -106,7 +112,8 @@ final class UnlistedDataCoverageTest extends TestCase
 
     /**
      * The shared reads, the live components and the whole API know nothing of the unlisted tables at all - not in a
-     * comment either. The one reader is the only file of src/Query that may.
+     * comment either. The one reader is the only file of src/Query that may - and the list of files
+     * in use, which has to know every picture or the daily prune would delete it (it answers keys, nothing of a puzzle).
      */
     public function testNoSharedReadComponentOrApiKnowsTheUnlistedTables(): void
     {
@@ -120,7 +127,7 @@ final class UnlistedDataCoverageTest extends TestCase
 
             /** @var \SplFileInfo $file */
             foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root . '/' . $directory, \FilesystemIterator::SKIP_DOTS)) as $file) {
-                if ($file->getExtension() !== 'php' || $file->getPathname() === $root . '/Query/GetUnlistedPuzzles.php') {
+                if ($file->getExtension() !== 'php' || in_array($file->getPathname(), [$root . '/Query/GetUnlistedPuzzles.php', $root . '/Query/GetStoredFileReferences.php'], true)) {
                     continue;
                 }
 

@@ -145,7 +145,7 @@ async function mount(cards, { sortKey = 'collection-sort:abc', selection = false
             ${page === 'visitor' ? chips('ownerSolvedChip', 'ownerSolved', 'owner_solved') : ''}
             ${chips('lentChip', 'lent')}`}
             ${sorts(sortOptions)}
-            <span data-collection-filter-target="visibleCount"${remember === null ? '' : ' data-filter-words-of="%found% of %count% puzzles"'}></span>
+            <span data-collection-filter-target="visibleCount"${remember === null ? '' : ' data-filter-words-of="%found% of %count%[ puzzles]"'}></span>
             <div class="row${steps ? ' rows-in-steps' : ''}" id="list"${flex ? ' style="display: flex"' : ''}>${cards.map((c) => card(c, selection)).join('')}</div>
             ${steps ? end() : ''}
             ${selection ? '<form data-collection-selection-target="bar" hidden><span data-collection-selection-target="count"></span><div data-collection-selection-target="inputs"></div></form>' : ''}

@@ -178,7 +178,8 @@ nor on boards, a puzzle's times, events, Insights and the comparison: there a li
   The kept filters go into the address first and are read from there, so a filter that is gone (a brand, a lapsed
   membership) drops out by itself and the others stay.
 - **It is said:** "Opened with your filters from last time." under the count, until the first change. While filters are on the count
-  of a list of one's own is "12 of 214 puzzles". If they hide everything, the empty place says so, with "Clear all".
+  of a list of one's own is "12 of 214 puzzles"; a computer shows "12 of 214" (the title says the word), so "Clear all" keeps its place beside
+  the pills. If they hide everything, the empty place says so, with "Clear all".
 - **After a puzzle was added the list opens whole once,** so the new puzzle is in sight, and filtered again the next time. The page tells the
   day of its newest row and the number of rows (`seen`); only a rise of one of them counts. So removing, Undo and editing are no adding, and
   a puzzle that keeps its old day when it moves in from another collection still is one. Solved puzzles have no such day, there the number alone counts. Known miss: puzzles

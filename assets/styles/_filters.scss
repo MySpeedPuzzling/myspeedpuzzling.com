@@ -1151,6 +1151,13 @@ html:where(:not(.native-app)) body:where(:has(.filter-sheet:is(.showing, .show:n
     border-top: 0;
 }
 
+// "14 of 48 puzzles": on a computer the last word is only heard (writeCountOf())
+.filter-count-unit {
+    @include media-breakpoint-up(lg) {
+        @include visually-hidden;
+    }
+}
+
 // "Opened with your filters from last time.", under the count
 .filter-note {
     display: flex;

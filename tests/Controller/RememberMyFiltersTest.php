@@ -58,6 +58,7 @@ final class RememberMyFiltersTest extends WebTestCase
                     continue;
                 }
 
+                $this->assertWhatIsAboutTheRowsCanStepBack($page, $url);
                 $offered[] = $list;
                 $said = $this->remembers($page);
                 self::assertSame([self::OWNER, $list], [$said['player'], $said['list']]);
@@ -102,6 +103,22 @@ final class RememberMyFiltersTest extends WebTestCase
 
         $this->send($browser, $undo);
         self::assertSame($before, $this->remembers($browser->request('GET', $url)));
+    }
+
+    /** Between the filters and the rows nothing else pushes "Nothing found" under a phone's keyboard (nothing-here.md): a new line there gets the target too */
+    private function assertWhatIsAboutTheRowsCanStepBack(Crawler $page, string $url): void
+    {
+        foreach ($page->filter('.filter-place')->nextAll() as $line) {
+            self::assertInstanceOf(\DOMElement::class, $line);
+
+            if (str_ends_with($line->getAttribute('id'), '-container')) {
+                return;
+            }
+
+            self::assertSame('aboveRows', $line->getAttribute('data-collection-filter-target'), $url);
+        }
+
+        self::fail($url . ': no list after its filters');
     }
 
     private function wishForFour(Connection $database): void

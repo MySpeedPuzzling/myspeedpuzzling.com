@@ -63,6 +63,7 @@ export default class extends Controller {
         "priceMax",          // Price max input (sell-swap)
         "visibleCount",      // Counter showing visible items
         "noResults",         // No results message
+        "aboveRows",         // What stands between the count and the rows and is about the rows alone (links, "Display", "Estimates for")
         "remember",          // "Remember my filters", data-remembers = whose list it is and what it has - on the player's own lists only
         "rememberedNote",    // "Opened with your filters from last time."
         "end",               // "Show 50 more" under a list of more than 50 (_rows_in_steps.html.twig)
@@ -1007,6 +1008,10 @@ export default class extends Controller {
             this.offerWhatNarrows();
             this.pills.show(on, { found });
         }
+
+        // A search that finds nothing: the sentence stands above a phone's keyboard, not under it
+        const searchedInVain = found === 0 && this.hasSearchTarget && this.searchTarget.value.trim() !== '';
+        this.aboveRowsTargets.forEach((row) => row.classList.toggle('d-none', searchedInVain));
 
         if (this.hasNoResultsTarget) {
             const nothing = found === 0 && (this.hasItemTarget || this.away.size > 0 || (this.far?.records.size ?? 0) > 0);

@@ -468,6 +468,26 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame(['shelf' => '', 'cellar' => 'lake'], $facts['after']);
     }
 
+    /** On a phone the sentence lay under the keyboard. The keyboard has no say: nothing moves when it comes or goes */
+    public function testWhatIsAboutTheRowsStepsBackWhileASearchFindsNothing(): void
+    {
+        ['aboveRows' => $facts] = $this->scenarios(['aboveRows']);
+
+        self::assertSame([
+            'la: 2 found, there',
+            'lag: 1 found, there',
+            'lagx: 0 found, back',
+            'lagxy: 0 found, back',
+            'lag: 1 found, there',
+            'x: 0 found, back',
+            ': 3 found, there',
+        ], $facts['typed']);
+        self::assertSame(': 0 found, there', $facts['byFilter'], 'Filters alone: no keyboard is open');
+        self::assertSame('la: 0 found, back', $facts['both']);
+        self::assertSame(['d-flex d-none', 'd-flex', 'd-flex d-none', 'd-flex', 'd-flex d-none'], $facts['changes'], 'Letter by letter, never something in between');
+        self::assertTrue($facts['focus']);
+    }
+
     /**
      * @param list<string> $names
      * @return array<string, array<string, mixed>>

@@ -6195,8 +6195,8 @@ registration_phone:
         help: "Vidíš ho jen ty a ostatní organizátoři, v tabulce účastníků a v jejím exportu. Smažeme ho 60 dní po události."
         question:
             'off': "Neptat se"
-            optional: "Zeptat se, může zůstat prázdné"
-            required: "Zeptat se, musí se vyplnit"
+            optional: "Zeptat se, nepovinné"
+            required: "Zeptat se, povinné"
         needs_date: "Tvoje událost ještě nemá datum. Na číslo se začneme ptát, až ho bude mít, protože ho mažeme 60 dní po události."
     label: "Telefonní číslo"
     why: "Vidí ho jen organizátoři, aby se ti kvůli této události mohli ozvat."

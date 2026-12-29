@@ -205,14 +205,14 @@
                             <input type="text" class="form-control{% if name_error %} is-invalid{% endif %}" id="guest-name" name="name" value="{{ person.name }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\GuestName::MAX_LENGTH') }}" autocomplete="name" required{% if name_error %} aria-invalid="true" aria-describedby="guest-name-error" autofocus{% endif %}>
                             {% if name_error %}{{ include('form/_error.html.twig', {words: refusal|trans, id: 'guest-name-error'}, with_context: false) }}{% endif %}
                         </div>
-                        <div class="field">
-                            {{ include('form/_label.html.twig', {words: 'guest_registration.form.country'|trans, for: 'guest-country', mark: 'optional'}, with_context: false) }}
-                            {{ include('guest_registration/_country_select.html.twig', {id: 'guest-country', countries: countries, value: person.country}, with_context: false) }}
-                        </div>
                         {% if has_phone %}
                             <input type="hidden" name="had_phone" value="{{ person.had_phone }}">
                             {{ include('_registration_phone.html.twig', {needed: competition.registrationQuestions.needsPhone, value: person.phone, error: phone_error ? refusal|trans : null, autofocus: true}, with_context: false) }}
                         {% endif %}
+                        <div class="field">
+                            {{ include('form/_label.html.twig', {words: 'guest_registration.form.country'|trans, for: 'guest-country', mark: 'optional'}, with_context: false) }}
+                            {{ include('guest_registration/_country_select.html.twig', {id: 'guest-country', countries: countries, value: person.country}, with_context: false) }}
+                        </div>
                         <button type="submit" class="btn btn-primary">{{ 'round_registration.page.save'|trans }}</button>
                     </form>
                 {% endblock %}{% endembed %}

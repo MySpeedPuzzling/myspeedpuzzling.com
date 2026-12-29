@@ -6186,8 +6186,8 @@ registration_phone:
         help: "Vous et vos co-organisateurs êtes les seuls à le voir, dans le tableau des participants et son export. Nous le supprimons 60 jours après l'événement."
         question:
             'off': "Ne pas demander"
-            optional: "Demander, peut rester vide"
-            required: "Demander, à remplir obligatoirement"
+            optional: "Demander, facultatif"
+            required: "Demander, obligatoire"
         needs_date: "Votre événement n'a pas encore de date. Nous demanderons le numéro dès qu'il en aura une, car nous le supprimons 60 jours après l'événement."
     label: "Numéro de téléphone"
     why: "Seuls les organisateurs le voient, pour vous joindre au sujet de cet événement."

@@ -6116,8 +6116,8 @@ registration_phone:
         help: "Solo lo ven tú y los demás organizadores, en la hoja de participantes y en su exportación. Lo borramos 60 días después del evento."
         question:
             'off': "No preguntar"
-            optional: "Preguntar, puede quedar vacío"
-            required: "Preguntar, hay que rellenarlo"
+            optional: "Preguntar, es opcional"
+            required: "Preguntar, es obligatorio"
         needs_date: "Tu evento todavía no tiene fecha. Preguntaremos el número cuando la tenga, porque lo borramos 60 días después del evento."
     label: "Número de teléfono"
     why: "Solo lo ve la organización, para contactarte sobre este evento."

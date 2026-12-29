@@ -2,7 +2,8 @@
 // Tom Select in jsdom, for tests/CoPuzzlerPickerThirdPersonScriptTest.php: somebody else is picked for a pair that has a
 // person already. Prints {scenario: facts} for the scenarios given on stdin as a JSON list.
 //
-// Faked: fetch (the suggestions) and Date.now (moved on past the time in which a second tap counts as a double tap).
+// Faked: fetch (the suggestions) and the clock (moved on past the time in which a second tap counts as a double tap, and to
+// the days of `calendarDays`).
 //
 // By hand: echo '["cancel"]' | node tests/copuzzler-picker-third-harness.mjs
 
@@ -45,11 +46,20 @@ globalThis.fetch = window.fetch = async () => ({ ok: true, status: 200, json: as
 
 const { Application } = await import(modules['@hotwired/stimulus']);
 const { default: CopuzzlerPickerController } = await import('../assets/controllers/copuzzler_picker_controller.js');
-Application.start(document.documentElement).register('copuzzler-picker', CopuzzlerPickerController);
+const application = Application.start(document.documentElement);
+application.register('copuzzler-picker', CopuzzlerPickerController);
 
 const now = Date.now.bind(Date);
 let ahead = 0;
-Date.now = () => now() + ahead;
+globalThis.Date = class extends Date {
+    constructor(...given) {
+        super(...(given.length === 0 ? [now() + ahead] : given));
+    }
+
+    static now() {
+        return now() + ahead;
+    }
+};
 
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 const until = async (done, cap = 5000) => {
@@ -271,6 +281,52 @@ const scenarios = {
         await until(() => $(offered(TOM)) !== null);
 
         return { nobody, picked, offered: shown() };
+    },
+    // How long ago "together" was: by the calendar of the device, at every hour, in every zone, over a day of 23 or 25 hours
+    async calendarDays() {
+        await mount();
+        const picker = application.getControllerForElementAndIdentifier($('[data-controller="copuzzler-picker"]'), 'copuzzler-picker');
+        const clock = (zone, day, time) => {
+            process.env.TZ = zone;
+            ahead = new Date(`${day}T${time}:00`).getTime() - now();
+        };
+        const day = (from, days) => new Date(Date.parse(`${from}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
+        const words = {};
+        for (const [zone, today] of [
+            ['UTC', '2026-12-28'],
+            ['America/Los_Angeles', '2026-12-28'],
+            ['Pacific/Auckland', '2026-12-28'],
+            // The clocks change: the day itself, and the day after
+            ['Europe/Prague', '2027-03-28'],
+            ['Europe/Prague', '2027-03-29'],
+            ['Europe/Prague', '2026-10-25'],
+            ['Europe/Prague', '2026-10-26'],
+        ]) {
+            for (const time of ['00:10', '11:59', '12:01', '23:50']) {
+                clock(zone, today, time);
+                const said = [1, 0, -1, -2, -13, -14].map((days) => picker.relativeTime(day(today, days))).join(', ');
+                (words[said] ??= []).push(`${zone} ${today} ${time}`);
+            }
+        }
+
+        // On the card, late in the evening: together today, 30 days ago (still recent, before whoever was there more often) and 31
+        clock('UTC', '2026-12-28', '23:50');
+        teams = [{ id: 'today', name: null, size: 3, count: 4, together: 4, last: '2026-12-28', score: 1, archived: false, members: [TOM.key, EVA.key] }];
+        people = [
+            { ...TOM, count: 9, last: '2026-11-27' },
+            { ...EVA, count: 2, last: '2026-11-28' },
+            { ...JAN, count: 5, last: null },
+        ];
+        await mount();
+        press('[data-mode="team"]');
+        await until(() => $('[data-team-id]') !== null);
+        const card = $('[data-team-id]').textContent;
+        const order = [...document.querySelectorAll('[data-action="copuzzler-picker#pickPerson"]')].map((button) => button.dataset.key);
+        teams = [];
+        people = [TOM, EVA, JAN];
+        ahead = 0;
+
+        return { words, onTheCard: card.includes('today'), order };
     },
     async several() {
         const search = await pairWithTomThenTyped('Aunt Zoe, Uncle Bob');

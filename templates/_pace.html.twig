@@ -1,0 +1,8 @@
+{#-
+    The pace in words, the same everywhere: "16.13 PPM", of a pair or team with each one's own: "16.13 PPM (2× 8.07)". Always two
+    decimals ("6.90"), in the reader's language ("6,90"). It breaks only before the bracket.
+     {{ include('_pace.html.twig', {seconds: 1860, pieces: 500, people: null}, with_context = false) }}
+     people (null|int): how many solved it together, null for one person
+-#}
+<span class="tabular-nums text-nowrap">{{ ppm(seconds, pieces)|plain_number(2) }} PPM</span>
+{%- if people|default(null) is not null %} <span class="tabular-nums text-nowrap">({{ people }}× {{ ppm(seconds, pieces, people)|plain_number(2) }})</span>{% endif -%}

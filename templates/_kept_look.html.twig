@@ -1,0 +1,59 @@
+{# A page made before somebody chose another look: Back brings it whole, or from the browser's own cache, and a second tab
+   simply stays. It is dark while everything else is light (or the other way round) until it is loaded again. This turns it in
+   place, at once: every part of the dark look carries the same `media` (_dark_look.html.twig), so for Light they all go, and
+   for Dark and Automatic they get the one the server writes. The head is then what the server sends now, to the letter:
+   Turbo finds nothing to load again, and an answer to a form (422) keeps what was typed. A half-way like `disabled` or
+   `not all` would lose it (docs/features/dark-mode.md "A page from before the choice").
+
+   Only on a page of the website that has the dark sheet: a light one has nothing to take out, and the apps' pages follow the
+   shell. When it asks: as the page is read, whenever it comes in front, and before Turbo looks at an answer - so the choice
+   itself needs no load either. Before the site's own sheet: a script behind it would wait for it. The parts that come later
+   are caught as they are read. No cookies, no other look: nothing happens. The script never changes its text, or Turbo would
+   run it again. #}
+<script>
+        (function () {
+            var device = '(prefers-color-scheme: dark)';
+
+            function turn() {
+                var bar = document.querySelector('meta[name="theme-color"][media]');
+                var chosen, before, now;
+
+                try { chosen = (document.cookie.match(/(?:^|; ){{ constant('SpeedPuzzling\\Web\\Value\\AppearanceCookie::NAME') }}=([^;]*)/) || [])[1]; } catch (e) { return; }
+
+                before = bar && bar.getAttribute('media');
+                now = chosen === 'light' ? null : chosen === 'dark' ? 'all' : device;
+                if (!bar || before === now) return;
+
+                function parts() {
+                    var found = document.querySelectorAll('[media="' + before + '"]');
+
+                    for (var i = 0; i < found.length; i++) {
+                        if (now) found[i].setAttribute('media', now);
+                        else found[i].parentNode.removeChild(found[i]);
+                    }
+                }
+
+                var scheme = document.querySelector('meta[name="color-scheme"]');
+                if (scheme && now) scheme.setAttribute('content', now === device ? 'light dark' : 'dark');
+                else if (scheme) scheme.parentNode.removeChild(scheme);
+
+                parts();
+
+                if (document.readyState === 'loading') {
+                    var rest = new MutationObserver(parts);
+                    rest.observe(document.documentElement, { childList: true, subtree: true });
+                    document.addEventListener('DOMContentLoaded', function () { parts(); rest.disconnect(); });
+                }
+
+                {# Its copies of other pages have the look of before #}
+                if (window.Turbo) window.Turbo.cache.clear();
+                document.dispatchEvent(new CustomEvent('msp:look-turned'));
+            }
+
+            turn();
+            window.addEventListener('pageshow', turn);
+            window.addEventListener('focus', turn);
+            document.addEventListener('visibilitychange', turn);
+            document.addEventListener('turbo:before-fetch-response', turn);
+        })();
+        </script>

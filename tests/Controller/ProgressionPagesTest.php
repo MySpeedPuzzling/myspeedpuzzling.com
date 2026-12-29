@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Tests\TestDouble\FixedXpLaunchReadiness;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
@@ -406,6 +407,20 @@ final class ProgressionPagesTest extends WebTestCase
     public function testXpEstimateForAMemberCountsTheDifficultyIn(): void
     {
         self::assertStringContainsString('A solo solve earns 15 XP', $this->estimateLine(PlayerFixture::PLAYER_WITH_STRIPE), 'tier 6 adds 50 %');
+    }
+
+    /**
+     * A phone has no title to hover: why a repeat earns less stands in the line itself
+     */
+    public function testXpEstimateOfARepeatSaysSoInSight(): void
+    {
+        $browser = self::createClient();
+        // PLAYER_REGULAR has solved it three times
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $estimate = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_02)->filter('#xp-puzzle-estimate');
+
+        self::assertMatchesRegularExpression('/^\d+ XP, repeat$/', $estimate->text());
+        self::assertStringContainsString('25% of a first solve', $estimate->attr('title') ?? '');
     }
 
     /**

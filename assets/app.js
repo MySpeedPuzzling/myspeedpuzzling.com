@@ -42,6 +42,7 @@ import * as Turbo from '@hotwired/turbo';
 import './turbo-stream-actions.js'
 import { installQuestion } from './question.js';
 import { installWindowKeyboard } from './window_keyboard.js';
+import { installPhoneBar } from './phone_bar.js';
 import { installKeptWords } from './kept_words.js';
 import { installSending } from './sending.js';
 import { installFormSetAside } from './form_set_aside.js';
@@ -77,6 +78,7 @@ import { installNativeWindowDim } from './native_window_dim.js';
 import { installNativeWindowStrips } from './native_window_strips.js';
 import { installNativeTabFront } from './native_tab_front.js';
 import { installNativeHorizontalScroll } from './native_horizontal_scroll.js';
+import { installNativeRefreshHold } from './native_refresh_hold.js';
 import { installNativeWindowPull } from './native_window_pull.js';
 import { installViewerLockRelease } from './viewer_lock.js';
 import { installStaleScrollLockRelease } from './stale_scroll_lock.js';
@@ -111,6 +113,7 @@ Turbo.config.drive.progressBarDelay = 0;
 installQuestion(Turbo);
 // The end of a window above a phone browser's keyboard
 installWindowKeyboard();
+installPhoneBar();
 // The lists behind ⋯: from the bottom on a phone (action_list.js)
 installActionLists(Dropdown);
 // "Clear all" in an empty place: the focus goes to the list (cleared_filters.js)
@@ -199,6 +202,8 @@ installLeftPageRelease(document, [Modal, Dropdown, Collapse, Tab]);
 // page (native_horizontal_scroll.js) - Hotwire Android only spares vertical scrollers
 if (window.nativePlatform === 'android') {
     installNativeHorizontalScroll(window);
+    // Nor a flick that closes a card or a sheet (native_refresh_hold.js)
+    installNativeRefreshHold(window);
 }
 
 // A finger on a window's head or on the dim never pulls away the iPhone app's own sheet under it (native_window_pull.js)

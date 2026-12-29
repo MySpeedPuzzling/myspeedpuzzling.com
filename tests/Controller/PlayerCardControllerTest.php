@@ -43,7 +43,8 @@ final class PlayerCardControllerTest extends WebTestCase
         self::assertStringNotContainsString('<html', $content);
         self::assertStringContainsString('Turbo-Frame', (string) $browser->getResponse()->headers->get('Vary'));
 
-        self::assertSame('John Doe', trim($crawler->filter('#players-card-name')->text()));
+        self::assertSame('John Doe #PLAYER1', trim($crawler->filter('#players-card-name a')->text()));
+        self::assertSame('#PLAYER1', trim($crawler->filter('#players-card-name .players-card-code')->text()));
         self::assertSame('/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, $crawler->filter('#players-card-name a[data-turbo-frame="_top"]')->attr('href'));
         self::assertSame('Czechia', $crawler->filter('.players-card-who > .visually-hidden')->text());
         self::assertSame(['Solved', 'Pieces', 'Last solved'], $crawler->filter('.players-card-numbers dt')->each(static fn (Crawler $label): string => $label->text()));
@@ -54,6 +55,14 @@ final class PlayerCardControllerTest extends WebTestCase
         $profile = $crawler->filter('a.players-card-profile');
         self::assertSame('/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, $profile->attr('href'));
         self::assertSame('_top', $profile->attr('data-turbo-frame'));
+    }
+
+    public function testWhoHasNoNameIsCalledByTheCodeOnce(): void
+    {
+        $browser = $this->browser();
+        $this->database()->update('player', ['name' => null], ['id' => PlayerFixture::PLAYER_REGULAR]);
+
+        self::assertSame('#PLAYER1', trim($this->card($browser, PlayerFixture::PLAYER_REGULAR)->filter('#players-card-name')->text()));
     }
 
     /**
@@ -221,7 +230,7 @@ final class PlayerCardControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
         $crawler = $this->card($browser, PlayerFixture::PLAYER_PRIVATE);
         self::assertResponseIsSuccessful();
-        self::assertSame('Jane Smith', trim($crawler->filter('#players-card-name')->text()));
+        self::assertSame('Jane Smith #PLAYER2', trim($crawler->filter('#players-card-name a')->text()));
         self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
 
         // The page behind "both solved" opens for the friend as well and lists the same number
@@ -393,6 +402,20 @@ final class PlayerCardControllerTest extends WebTestCase
             self::assertCount(0, $app->filter('.players-card-buttons a.players-card-favorite'), $platform);
             self::assertCount(1, $app->filter('.players-card-head button.players-card-close[data-players-card-close]'), $platform);
         }
+    }
+
+    /** A guest's card has no line "puzzles you've both solved": in the apps' sheet its grey shapes are lower (players/_card.scss) */
+    public function testTheShapesOfAGuestsCardAreMarkedInTheApps(): void
+    {
+        $browser = self::createClient();
+        $app = ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['iOS']];
+        $shapes = static fn (array $server): Crawler => $browser->request('GET', '/en/faq', server: $server)->filter('#player-card-waiting .players-card-waiting');
+
+        self::assertSame('players-card players-card-waiting', $shapes([])->attr('class'));
+        self::assertSame('players-card players-card-waiting is-guest', $shapes($app)->attr('class'));
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        self::assertSame('players-card players-card-waiting', $shapes($app)->attr('class'));
     }
 
     private function browser(null|string $viewerId = null): KernelBrowser

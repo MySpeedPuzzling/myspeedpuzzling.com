@@ -9,7 +9,7 @@
   position: relative;
   isolation: isolate;
   // What is left of the first phone screen once everything up to Share has its place
-  --rp-height: clamp(8rem, 100svh - 26rem, 21rem);
+  --rp-height: clamp(8rem, 100svh - 26rem - var(--page-bar), 21rem);
 
   margin: -.5rem -1rem 0;
   padding-top: .5rem;

@@ -38,11 +38,11 @@ final class DeskBarTest extends WebTestCase
 
     /** Route => where a player on a computer still finds what the shared menu has and "Me" leaves out */
     private const array LEFT_OUT = [
-        'xp_history' => ['player_achievements', 'the level card of the own achievements'],
+        'xp_history' => ['player_achievements', '"XP history" beside the points of the own achievements'],
         'progression_hub' => ['faq', 'the footer, and Getting started'],
-        'unlisted_puzzles' => ['my_data', 'a tile of My data'],
-        'data_imports' => ['my_data', 'the import tile of My data'],
-        'export_puzzler_data' => ['my_data', 'the export tile of My data'],
+        'unlisted_puzzles' => ['my_data', 'a link under the head of My data'],
+        'data_imports' => ['my_data', 'a link under the head of My data'],
+        'export_puzzler_data' => ['my_data', 'a button of My data'],
         'getting_started' => ['faq', 'More, under Help'],
     ];
 
@@ -141,14 +141,17 @@ final class DeskBarTest extends WebTestCase
         $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR);
         $router = self::getContainer()->get(RouterInterface::class);
 
-        foreach (['xp_history', 'progression_hub', 'data_imports', 'export_puzzler_data', 'getting_started'] as $route) {
+        foreach (['xp_history', 'progression_hub', 'unlisted_puzzles', 'data_imports', 'export_puzzler_data', 'getting_started'] as $route) {
             [$from, $place] = self::LEFT_OUT[$route];
             $page = $browser->request('GET', $router->generate($from, ['_locale' => 'en', ...($from === 'player_achievements' ? ['playerId' => PlayerFixture::PLAYER_REGULAR] : [])]));
             self::assertResponseIsSuccessful();
             $links = $page->filter(match ($route) {
                 'getting_started' => '#desk-more a',
                 'progression_hub' => 'footer a[href]',
-                default => 'main a[href]',
+                // The level ring leads there too, but without a word
+                'xp_history' => 'main a[data-testid="xp-history"]',
+                // In sight, not behind the ⋯ that no line of the menu speaks of
+                default => 'main a[href]:not(.dropdown-item)',
             });
 
             self::assertContains($route, $this->routes($links), sprintf('"%s" is not at its place any more: %s', $route, $place));

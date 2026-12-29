@@ -84,7 +84,7 @@
   // Name, language, "Make main title", remove - on a phone the name and × on one line, language and the button under
   &__row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(8rem, 13rem) auto auto;
+    grid-template-columns: minmax(0, 1fr) minmax(8rem, 15rem) auto auto;
     grid-template-areas: "name lang mk rm";
     gap: .4rem;
     align-items: center;

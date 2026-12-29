@@ -2,7 +2,7 @@
     The player card and the MSP Rating card while they load (players_card_controller.js puts it into the frame): the way out
     works already, the shapes stand where the person, the numbers, the months and the buttons come.
 #}
-<div class="players-card players-card-waiting">
+<div class="players-card players-card-waiting{{ is_native_app() and logged_user.profile is null ? ' is-guest' }}">
     {% set shapes %}
         <div class="players-card-head"><i class="ls-face players-card-avatar"></i><span><i class="ls-bar" style="width: 62%"></i><i class="ls-bar mt-2" style="width: 38%"></i></span></div>
         <i class="ls-block" style="height: 4rem"></i>

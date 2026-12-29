@@ -24,6 +24,8 @@ registerHooks({
 const dom = new JSDOM(`<!doctype html><html><body data-controller="players-card">
     <a id="person" href="/anna" data-player-card="/card/anna">Anna</a>
     <template id="player-card-waiting"><div>shapes</div></template>
+    <a id="tier" href="/statistics" data-standing-card="/card/tier">Expert</a>
+    <template id="standing-card-waiting"><div>shapes of the tier</div></template>
     <button id="chip" data-controller="line-up-sheet" data-line-up-sheet-url-value="/line-ups" data-action="line-up-sheet#open"></button>
     <div id="line-up-sheet" data-controller="line-up-sheet">
         <turbo-frame id="line-up-chooser" data-line-up-sheet-frame></turbo-frame>
@@ -84,6 +86,9 @@ await click('#person');
 $('#player-card').dispatchEvent(new window.CustomEvent('turbo:frame-load', { bubbles: true }));
 missing('#player-card', false);
 out.card.push(card());
+// The line under a profile's tabs has shapes of its own in the same window
+await click('#tier');
+out.tier = card();
 
 const frame = $('#line-up-chooser');
 let reloads = 0;

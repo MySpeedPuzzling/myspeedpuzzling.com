@@ -1,15 +1,17 @@
 {#-
-    The share next to a rank on a puzzle: a short bar + "top 14.7 %" (RankShare, feature request #281).
+    The share next to a rank on a puzzle: "top 14.7 %" over a short bar (RankShare, feature request #281).
       {% set share = rank_share(rank, total) %}
-      {% if share %}{{ include('_rank_share.html.twig', {share: share}) }}{% endif %}
-    bar: false = the text alone, where it follows the rank in one line of words ("Your best" on the puzzle page).
-    The bar fills with the share of the others behind the rank; it is decoration, the text says it.
+      {% if share %}{{ include('_rank_share.html.twig', {share: share, you: true}) }}{% endif %}
+    The bar fills with the share of the others behind the rank; it is decoration, the text says it. It lies under the words and
+    takes neither width nor height, so no line breaks because of it.
+    you: true = the viewer's own place, in coral; anybody else's is grey (docs/design-system/progress.md).
+    bar: false = the text alone, where a bigger bar says the same right there (the result window).
 -#}
-<span class="rank-share" data-testid="rank-share">
-    {%- if bar ?? true -%}
-        <span class="rank-share-bar" aria-hidden="true"><span style="width: {{ (share.aheadFraction * 100)|round(1) }}%"></span></span>
-    {%- endif -%}
+<span class="rank-share{{ you|default(false) ? ' rank-share-you' }}" data-testid="rank-share">
     <span class="rank-share-text">
+        {%- if bar ?? true -%}
+            <span class="rank-share-bar" aria-hidden="true"><span style="width: {{ (share.aheadFraction * 100)|round(1) }}%"></span></span>
+        {%- endif -%}
         {%- if share.isFastest -%}
             {{ 'rank_share.fastest'|trans }}
         {%- else -%}

@@ -229,6 +229,48 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
     }
 }
 
+// A photo opens large; "Lv 12" is then a link of its own, with more room to tap than it takes
+.player-head-picture {
+    display: block;
+
+    > a {
+        display: block;
+        border-radius: 50%;
+        cursor: zoom-in;
+
+        &:focus-visible {
+            @include focus-ring;
+            outline-offset: 8px;
+        }
+    }
+
+    .lb-avatar {
+        display: block;
+        margin-right: 0;
+    }
+}
+
+a.xp-level-tab {
+    text-decoration: none;
+
+    &:hover {
+        color: var(--xp-level-ink-text, #{$white});
+    }
+
+    &:focus-visible {
+        @include focus-ring;
+    }
+
+    &::before {
+        content: '';
+        position: absolute;
+        // 44 x 24 on a phone, 44 x 28 on a computer: down it ends where the tabs begin, and the middle of the picture always opens the photo
+        inset: -9px auto -1px 50%;
+        width: max(100% + 4px, 44px);
+        transform: translateX(-50%);
+    }
+}
+
 // Phones and tablets: the header itself stays. Nothing in it changes when it gets there, so nothing can jump
 @media (max-width: 991.98px) {
     .player-header--slim .player-slim-inner {

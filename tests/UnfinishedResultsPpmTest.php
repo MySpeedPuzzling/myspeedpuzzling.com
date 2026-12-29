@@ -94,7 +94,7 @@ final class UnfinishedResultsPpmTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $content = (string) $this->browser->getResponse()->getContent();
         self::assertSame(1, substr_count($content, self::PPM));
-        self::assertStringContainsString('>3.9 PPM<', $content);
+        self::assertStringContainsString('>3.94 PPM<', $content);
     }
 
     public function testThePuzzlePageShowsThePpmNextToThePieces(): void
@@ -105,7 +105,7 @@ final class UnfinishedResultsPpmTest extends WebTestCase
 
         self::assertSame(1, substr_count($html, 'data-testid="unfinished-row"'));
         self::assertSame(1, substr_count($html, self::PPM));
-        self::assertStringContainsString('>3.9 PPM<', $html);
+        self::assertStringContainsString('>3.94 PPM<', $html);
     }
 
     public function testTheRoundPageShowsThePpmNextToThePieces(): void
@@ -127,6 +127,12 @@ final class UnfinishedResultsPpmTest extends WebTestCase
         $content = (string) $this->browser->getResponse()->getContent();
         self::assertSame(1, substr_count($content, self::PPM));
         self::assertMatchesRegularExpression('/>7\.5 PPM</', $content);
+        self::assertStringNotContainsString('is-not-narrow', $content, 'On a phone too');
+
+        // The rounds of online events stay as they are until 28 February 2027 (docs/TODO.md)
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition SET is_online = true WHERE slug = :slug', ['slug' => 'wjpc-2024']);
+        $page = $this->browser->request('GET', '/en/events/wjpc-2024/results/qualification-round');
+        self::assertCount(1, $page->filter('.times-fact.is-not-narrow > [data-testid="unfinished-result-ppm"]'));
     }
 
     /**

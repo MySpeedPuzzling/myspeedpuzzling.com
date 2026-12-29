@@ -355,6 +355,38 @@ final class TimeVerificationControllerTest extends WebTestCase
         self::assertSame(60.0, $this->slowThresholdOf($browser, SuspiciousTimesFixture::PUZZLE_ORCHARD));
     }
 
+    public function testASlowCardSaysItsBarAndShowsTheOthersOnThePuzzle(): void
+    {
+        $browser = $this->signedInModerator();
+        // Predicted 1:00:00 like Sam, whose 49:08:00 is raised
+        $this->cloneSolvingTime(SuspiciousTimesFixture::TIME_STEADY_TYPO, ['player_id' => SuspiciousTimesFixture::PLAYER_EDITION, 'seconds_to_solve' => 7200]);
+
+        $card = $browser->request('GET', '/admin/time-verification?tab=slow')->filter('#case-' . SuspiciousTimesFixture::CASE_PENDING_SLOW);
+        self::assertSame('Too slow from 3× their predicted time - the usual bar.', $card->filter('[data-role="slow-bar"]')->text());
+        $others = $card->filter('[data-testid="slow-comparison"]');
+        self::assertStringContainsString('0 of 1 other person was this slow too, over 3×', $others->text());
+        self::assertSame(['Eda Edition 02:00:00 2.0×', 'Sam Steady This time 49:08:00 49.1×'], $others->filter('tbody tr')->each(static fn (Crawler $row): string => $row->text()));
+
+        // A hard puzzle's own bar in force, with its day
+        $browser->getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO suspicious_time_puzzle_confirmation (puzzle_id, pieces_count, confirmed_at, slow_threshold) VALUES (:id, 520, '2026-10-02 08:00:00', 9)",
+            ['id' => SuspiciousTimesFixture::PUZZLE_ORCHARD],
+        );
+        $card = $browser->request('GET', '/admin/time-verification?tab=slow')->filter('#case-' . SuspiciousTimesFixture::CASE_PENDING_SLOW);
+        self::assertSame("Too slow here from 9× their predicted time - this puzzle's own bar, set on 2 Oct 2026.", $card->filter('[data-role="slow-bar"]')->text());
+
+        // On a puzzle card once, above its cases
+        $this->raiseCopyOf(SuspiciousTimesFixture::TIME_STEADY_TYPO, ['player_id' => SuspiciousTimesFixture::PLAYER_GROUP], trigger: \SpeedPuzzling\Web\Value\SuspiciousTimeReasonCode::SlowerThanUsual, score: 49.0, expectedSeconds: 3600);
+        $puzzle = $browser->request('GET', '/admin/time-verification?tab=slow')->filter('#puzzle-' . SuspiciousTimesFixture::PUZZLE_ORCHARD);
+        self::assertStringContainsString('too slow only from 9× the expected time, set on 2 Oct 2026', $puzzle->filter('.card-header')->text());
+        self::assertCount(1, $puzzle->filter('[data-testid="slow-comparison"]'));
+        self::assertStringContainsString('0 of 1 other person was this slow too, over 3×', $puzzle->filter('[data-testid="slow-comparison"]')->text());
+        self::assertCount(0, $puzzle->filter('.tv-case [data-role="slow-bar"]'));
+
+        // Fast times have neither
+        self::assertCount(0, $browser->request('GET', '/admin/time-verification?tab=fast')->filter('[data-role="slow-bar"], [data-testid="slow-comparison"]'));
+    }
+
     public function testADecisionOnACaseThatChangedMeanwhileIsRefused(): void
     {
         $browser = $this->signedInModerator();

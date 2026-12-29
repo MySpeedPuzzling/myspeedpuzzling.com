@@ -157,6 +157,7 @@ readonly final class StandingPageBuilder
             routeParams: $head->seriesSlug !== null
                 ? ['seriesSlug' => $head->seriesSlug, 'editionSlug' => (string) $head->eventSlug]
                 : ['slug' => (string) $head->eventSlug],
+            isOnline: $head->isOnline,
         );
     }
 }

@@ -807,7 +807,7 @@ sending:
   "highlight":
     "a": "Primer destacado"
     "b": "Segundo destacado"
-    "charts": "Comparar %a% con %b%"
+    "charts": "Comparación: %a% vs. %b%"
     "lead": "Mayor ventaja: %a% vs. %b%"
     "lag": "Mayor desventaja: %a% vs. %b%"
   "tabs":
@@ -1095,6 +1095,10 @@ sending:
     "as_one": "Mostrar como caja"
     "lent": "Prestados: %count%"
     "select": "Seleccionar la caja entera %name%"
+  "search":
+    "found_in": "En la caja"
+    "boxes": "Cajas"
+    "show_all": "{2}Mostrar las dos cajas|[0,Inf[Mostrar las %count% cajas"
   "page":
     "native_title": "Caja"
     "meta_title": "%name%: puzzles de la caja"
@@ -2086,6 +2090,7 @@ xp:
     estimate:
         line_first: "Resolverlo en solitario te da %xp% XP"
         line_repeat: "Resolverlo de nuevo en solitario te da %xp% XP (una repetición da el %percent% % de la primera vez)"
+        repeat: "%xp% XP, repetición"
     leaderboard:
         favorites_only: "Siguiendo"
         player: "Puzzlero"
@@ -5130,7 +5135,7 @@ puzzle_intelligence:
         prediction_ratios_gap_range: "Rango"
         prediction_personal_title: "Predicción personal (1+ resoluciones previas)"
         prediction_personal_desc: "Cuando ya resolviste el puzzle, predecimos tu próximo tiempo usando <strong>ratios de mejora</strong> combinados con <strong>suavizado de tendencia amortiguada de Holt</strong>. Con menos datos previos, domina el ratio de mejora. Con más historial, el modelo de tendencia toma el control."
-        prediction_personal_formula: "ratio_prediction = último_tiempo × ratio_mejora(N→N+1, intervalo)\n\nCombinación con tendencia amortiguada de Holt (α=0,5, β=0,4, φ=0,8):\n  N = 1:   100 % predicción por ratio\n  N = 2-5: combinación (peso Holt = (N-1)/5)\n  N ≥ 6:   100 % tendencia amortiguada de Holt\n\nMínimo: max(predicción, mejor_tiempo × 0,70)"
+        prediction_personal_formula: "ratio_prediction = último_tiempo × ratio_mejora(N→N+1, intervalo)\n\nCombinación con tendencia amortiguada de Holt (α=0,5, β=0,4, φ=0,8):\n  N = 1:   100 % predicción por ratio\n  N = 2–5: combinación (peso Holt = (N-1)/5)\n  N ≥ 6:   100 % tendencia amortiguada de Holt\n\nMínimo: max(predicción, mejor_tiempo × 0,70)"
         prediction_personal_dampening: "La combinación asegura transiciones suaves: con pocos datos, los patrones de mejora entre puzzles guían la predicción. A medida que crece el historial específico del puzzle, el modelo de tendencia toma el control. Después vienen ajustes calculados cada noche: tienen en cuenta cuánto hace que lo resolviste por última vez, cómo ha cambiado tu ritmo desde entonces, tus últimos tiempos en él y cuánto se desviaron nuestras predicciones anteriores para ti."
         prediction_statistical_title: "Predicción de primer intento (un puzzle nuevo para ti)"
         prediction_statistical_desc: "Cuando aún no has resuelto este puzzle, partimos de tu ritmo y de la dificultad del puzzle, y lo afinamos con lo que sabemos de ti:"
@@ -8360,6 +8365,8 @@ difficulty_ranking:
     methodology_link: "Cómo medimos la dificultad"
     breadcrumb_pieces: "Puzzles de %pieces% piezas"
     solo_solves: "%count% resolución en solo|%count% resoluciones en solo"
+    usual_time: "tiempo habitual en solitario"
+    solved_solo: "resoluciones en solo"
     members_scope: "Top %count% de %total% puzzles valorados, cada uno con su dificultad."
     members_scope_all: "Los %total% puzzles valorados, cada uno con su dificultad."
     all_pieces: "Todos los puzzles de %pieces% piezas"
@@ -9297,9 +9304,17 @@ player_header:
     tier_title: "Nivel de habilidad para %pieces% piezas"
     no_tier_yet: "Habilidad: aún no"
     no_tier_yet_title: "Aún no hay suficientes resultados de %pieces% piezas para un nivel de habilidad"
+    open_picture: "Abrir la foto de perfil de %name%"
     tier_locked_title: "Los niveles de habilidad son para miembros"
     tier_locked: "Para miembros"
-    tier_among: "Entre el %percent% mejor"
+    tier_soon: "En menos de 15 min"
+    tier_counting: "%count% de %needed% puzzles"
+    way_to_tier: "%percent% del camino a %tier%"
+    tier_card:
+        from: "desde %share% el %date%"
+        same: "igual que el %date%"
+        way_to_rating: "Tu camino al MSP Rating"
+        how: "Cómo funciona"
     karma: "Karma"
     more_actions: "Más acciones"
     compare: "Añadir a la comparación"
@@ -11431,7 +11446,6 @@ live_refresh:
 puzzle_result:
     meta_title: "Resultados en %puzzle%"
     close: "Cerrar"
-    team_page: "Página del equipo"
     best_time: "Mejor tiempo"
     chart:
         fastest: "El más rápido"
@@ -11442,6 +11456,7 @@ puzzle_result:
     place: "Puesto"
     to_place: "%time% hasta el puesto %place%"
     to_fastest: "%time% hasta el más rápido"
+    behind_best: "%time% más lento que el mejor"
     sentence:
         faster_than_first: "<b>%time% más rápido</b> que la primera vez"
         faster_than_median: "<b>%time% más rápido</b> que la mediana (%median%)"
@@ -11492,6 +11507,7 @@ player_progress:
     msp_chip_title: "Puesto %rank% en la clasificación MSP Rating (%pieces% piezas)"
     how_it_works: "Cómo funciona"
     showcase:
+        earned: "%earned% de %total%"
         teaser: "Has conseguido logros."
         teaser_link: "Hazte miembro para verlos."
         reveal_title: "{1}1 logro nuevo por descubrir|[0,Inf[%count% logros nuevos por descubrir"
@@ -11549,12 +11565,20 @@ karma:
         merge_request: "%count% duplicado fusionado|%count% duplicados fusionados"
         decision: "%count% decisión|%count% decisiones"
         direct_edit: "%count% edición|%count% ediciones"
+        box_suggestion: "%count% caja sugerida|%count% cajas sugeridas"
+        box_decision: "%count% decisión sobre cajas|%count% decisiones sobre cajas"
     item:
         time_decision: "Verificaste un tiempo"
         puzzle_added: "Puzzle nuevo con su EAN"
         change_request: "Se aceptó tu cambio sugerido"
         merge_request: "Se fusionó tu reporte de duplicado"
         direct_edit: "Editaste un puzzle"
+        box_suggestion: "Se confirmó tu sugerencia de que unos puzzles vienen en la misma caja"
+        box_decision:
+            box_confirmed: "Confirmaste qué puzzles vienen en la misma caja"
+            box_edited: "Editaste una caja con varios puzzles"
+            box_split: "Dividiste una caja en dos"
+            boxes_separate: "Confirmaste que unos puzzles vienen en cajas separadas"
         duplicate_puzzle: "Fusionado con un puzzle añadido antes"
         decision:
             change_request_approved: "Aceptaste un cambio sugerido"
@@ -11604,6 +11628,14 @@ karma:
             edit:
                 what: "Una edición directa de moderador"
                 when: "Corregir un puzzle sin una sugerencia."
+                value: "+1"
+            box:
+                what: "Una caja con varios puzzles que alguien sugiere"
+                when: "Cuando un moderador la confirma. Cuenta para quien la sugirió primero. Si la caja se deshace después, deja de contar."
+                value: "+1"
+            box_decision:
+                what: "El trabajo de un moderador en una caja"
+                when: "Confirmar, editar o dividir una caja con varios puzzles, o decidir que vienen en cajas separadas."
                 value: "+1"
             own_proposal:
                 what: "Un moderador que decide sobre su propia sugerencia"
@@ -13381,12 +13413,18 @@ event_duplicate:
     comes_details: "Los detalles, el contenido de la página, el equipo y los ajustes de inscripción y de nombres."
     check_again: "Revisa el enlace de inscripción, la cuota y el texto de pago: se copian tal como estaban."
     add_again: "Lo añades de nuevo"
-    again_people: "Los participantes, los puzzles y los resultados."
-    again_rest: "Los árbitros, las fotos y el enlace a resultados en otra web."
+    again_people: "Los participantes, los puzzles con la forma en que se revela cada uno y los resultados."
+    again_rest: "Los árbitros, las fotos, el plano de las mesas y el enlace a resultados en otra web."
+    again_league: "La liga: incluye de nuevo en ella las rondas de la copia."
+    again_collection: "La colección de puzzles que trae la gente: actívala de nuevo."
     slides_come: "Las diapositivas del escenario, en el mismo orden y con las mismas marcas \"No antes del inicio\"."
     online:
-        comes: "El cronometraje en línea, con los ajustes que tiene ahora cada ronda."
-        again: "Del cronometraje en línea: los enlaces personales, el enlace de inscripción, las personas que pueden hacer la ronda por adelantado, la emisión de YouTube, la imagen de referencia, los sorteos y los mensajes."
+        comes: "El cronometraje en línea, con los ajustes que tiene ahora cada ronda, y los interruptores del escenario."
+        door: "La puerta que elegiste para esta competición."
+        lounge_closed: "La sala sigue cerrada, porque ya estaba cerrada antes del inicio."
+        lounge: "Los interruptores de la sala: cómo funciona el chat y quién puede abrir el micrófono."
+        again: "Del cronometraje en línea: los enlaces personales, el enlace de inscripción, las personas que pueden hacer la ronda por adelantado, la emisión de YouTube, el enlace y los puestos de la retransmisión, la imagen de referencia, los sorteos y los mensajes."
+        lounge_again: "La sala volverá a estar abierta: se cerró después del inicio. Si no la quieres, ciérrala otra vez antes del inicio."
     flash_formats: "Después elige de nuevo cómo se resuelve."
     flash_marks: "También hay que volver a poner las etiquetas de los puzzles y los puzzles sin caja."
 puzzle_tags:
@@ -13548,6 +13586,11 @@ insights:
     pill:
         faster: "%percent% % más rápido · %verdict%"
         slower: "%percent% % más lento · %verdict%"
+        level: "0 % · %verdict%"
+    size:
+        faster: "%percent% % más rápido"
+        slower: "%percent% % más lento"
+        level: "0 %"
     none_in_selection: "Ninguno en esta selección"
     empty:
         title: "El análisis empieza con %count% resultados"
@@ -13658,8 +13701,8 @@ insights:
             slower: "{1}más lento · 1 resultado|[0,Inf[más lento · %count% resultados"
         form:
             label: "Forma frente a hace un año"
-            faster: "más rápido: los últimos 6 meses frente a hace 12-18 meses"
-            slower: "más lento: los últimos 6 meses frente a hace 12-18 meses"
+            faster: "más rápido: los últimos 6 meses frente a hace 12–18 meses"
+            slower: "más lento: los últimos 6 meses frente a hace 12–18 meses"
             needs_year: "Necesita un año de resultados"
         consistency:
             label: "Regularidad"
@@ -13711,6 +13754,7 @@ insights:
             usual: "Tu ritmo habitual"
         note: "Se mide tu tiempo frente al tiempo individual mediano de cada puzzle, para que un mes de puzzles difíciles no parezca un mal mes."
     skills:
+        row_results: "{1}1 resultado|[0,Inf[%count% resultados"
         question: "¿Cuáles son mis puntos fuertes? ¿Dónde puedo mejorar?"
         title: "Puntos fuertes y débiles"
         not_sure_yet: "Los puntos fuertes y débiles aparecen cuando tienes 10 resultados con mediana del puzzle en esta selección."
@@ -13869,8 +13913,8 @@ insights:
     break:
         "0": "El mismo día"
         "1": "1 día"
-        2-7: "2-7 días"
-        8-14: "8-14 días"
+        2-7: "2–7 días"
+        8-14: "8–14 días"
         15+: "15+ días"
     time_of_day:
         morning: "Mañana"
@@ -14719,7 +14763,7 @@ wishlist_availability:
         shipped: "{0}Ninguno se envía a tu país.|{1}1 de ellos se envía a tu país.|]1,Inf[%count% de ellos se envían a tu país."
         see_on_marketplace: "Verlos en el mercado"
         borrow: "{1}Gente que sigues podría prestarte <strong>1 puzzle</strong> de esta lista.|[0,Inf[Gente que sigues podría prestarte <strong>%count% puzzles</strong> de esta lista."
-        ask_fewest: "Pedir a las menos personas posibles el mayor número de puzzles"
+        ask_fewest: "Pedir a las menos personas posibles el mayor número de puzzles."
 listing_request:
     marketplace_hint: "Marca puzzles de uno o varios vendedores y pídelos todos a la vez."
     bar:
@@ -16484,7 +16528,7 @@ import_guide:
         people: "La fila 4 nombra a Anna. Se añade como invitada, solo un nombre en tu resultado, salvo que digas que es una jugadora que conoces. Un código de jugador en tu archivo se convierte en ese jugador; los nombres siguen siendo invitados salvo que digas quiénes son."
         puzzles:
             text: "Buscamos cada puzzle de tu archivo en nuestra base de datos. Un resultado va a una clasificación pública, así que nunca elegimos por ti entre dos puzzles."
-            matched: "Filas 1-4: encontrados por nombre, piezas y marca."
+            matched: "Filas 1–4: encontrados por nombre, piezas y marca."
             looks: "La fila 5 no tiene marca en el archivo: un puzzle encaja, y no se empareja nada hasta que tú lo digas."
             not_in_db: "La fila 6 es un puzzle cortado a mano: no lo tenemos. Lo guardas solo para ti o no lo importas."
         add:
@@ -16861,7 +16905,7 @@ my_data:
         partly_saved: "No se pudo guardar todo - abre la fila y revísala, por favor."
         fields_not_saved: "El resultado está guardado. Tus propios campos no se pudieron guardar - inténtalo de nuevo, por favor."
         read_only: "Este resultado viene de los resultados de un evento, por eso no se puede editar aquí."
-        time_invalid: "Escribe el tiempo en horas, minutos (0-59) y segundos (0-59)."
+        time_invalid: "Escribe el tiempo en horas, minutos (0–59) y segundos (0–59)."
         changed_meanwhile: "Esto cambió mientras tanto - no se guardó nada. Este es su valor ahora."
         collection_unknown: "Elige una de tus colecciones."
         collection_holds_it: "Esa colección ya tiene este puzzle."
@@ -18130,6 +18174,7 @@ public_standing:
         no_result: "– = sin resultado en esa ronda."
         stages: "Ordenado por la fase alcanzada, la más lejana primero; (n.) = el puesto en esa ronda."
         dropped: "Tachado = no cuenta: solo se suman las mejores rondas de cada jugador o equipo."
+        waiting: "Aún sin publicar: %rounds%"
     organiser:
         not_published: "Sin publicar"
         publish: "Publicar"
@@ -26872,6 +26917,7 @@ emails_stop:
 # The columns of a list of results on a computer (docs/features/result-row.md)
 result_row:
     you: "Tú"
+    best: "mejor %time%"
     column:
         picture: "Imagen"
         who: "Quién"

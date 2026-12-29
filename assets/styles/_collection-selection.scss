@@ -81,7 +81,7 @@ $select-check-edge: null !default;
 .collection-selection-bar {
     position: fixed;
     left: 50%;
-    bottom: calc(12px + env(safe-area-inset-bottom));
+    bottom: calc(12px + var(--page-end));
     transform: translateX(-50%);
     z-index: 1035; // above the comparison launcher and sticky header, below modals (1050) and the floating message
     width: max-content;

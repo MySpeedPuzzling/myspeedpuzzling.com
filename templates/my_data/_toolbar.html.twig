@@ -39,8 +39,8 @@
             {%- elseif all_rows > 0 -%}
                 {{ (criteria.tab.value == 'results' ? 'insights.filters.count' : 'comparison.list.count')|trans({'%count%': 0}) }}
             {%- endif -%}
-            {# No room for it beside "Clear all" on a phone #}
-            {%- if page.total != all_rows %}<span class="d-none d-lg-inline"> · {{ 'my_data.summary.all'|trans({'%all%': all_rows|plain_number}) }}</span>{% endif -%}
+            {# On a phone a line of its own under it: no room beside "Clear all" #}
+            {%- if page.total != all_rows %}<span class="d-none d-lg-inline"> · </span><span class="d-block d-lg-inline" data-testid="my-data-in-all">{{ 'my_data.summary.all'|trans({'%all%': all_rows|plain_number}) }}</span>{% endif -%}
         </div>
         {# Ticking results on a phone (result_selection_controller.js); the table's boxes are always there #}
         {% if selectable %}

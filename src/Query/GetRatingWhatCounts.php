@@ -98,6 +98,7 @@ SQL;
             $entries[] = new RatingWhatCountsEntry(
                 puzzleId: $row['puzzle_id'],
                 puzzleName: $row['puzzle_name'],
+                piecesCount: $piecesCount,
                 puzzleImage: $row['puzzle_image'],
                 brandName: $row['brand_name'],
                 portfolio: RatingPortfolio::from($row['portfolio']),

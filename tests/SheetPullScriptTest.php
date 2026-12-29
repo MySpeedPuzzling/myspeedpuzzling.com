@@ -167,6 +167,7 @@ final class SheetPullScriptTest extends TestCase
             'focusAfterAKey' => ['Big', false],
             'sameRow' => [false, 'harbour-picture', false],
             'under' => [['numbers', 'box'], true, null],
+            'covered' => 'https://msp.test/moon.jpg',
             'none' => [['numbers'], 'is-empty', false, 1],
             'person' => [true, null, '/card/anna', 'players-card-name'],
         ], $puzzle);
@@ -181,6 +182,17 @@ final class SheetPullScriptTest extends TestCase
             'personThere' => true,
             'noWaitingCard' => true,
         ], $links);
+    }
+
+    /**
+     * docs/features/puzzle-card.md "On Home": one card of the feed holds several puzzles, a busy player's covers and their rows
+     */
+    public function testOnHomeTheNearestRowIsThePuzzles(): void
+    {
+        self::assertSame([[
+            'cover' => ['/card/bay', 'https://msp.test/bay.jpg', ['other-cover']],
+            'row' => [true, '/card/hill', ['hill-row']],
+        ]], $this->scenarios(['feed']));
     }
 
     public function testThePuzzlesCardIsPulledLikeThePlayersCard(): void

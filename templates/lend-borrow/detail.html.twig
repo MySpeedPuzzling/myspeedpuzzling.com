@@ -24,6 +24,7 @@
             visibility.value == 'public' ? {html: share, label: 'share'|trans, icon: is_android() ? 'bi-share' : 'bi-box-arrow-up'} : null,
             edit_path is not null ? {label: 'edit'|trans, icon: ['edit'], url: edit_path, attr: {'data-turbo': 'true', 'data-turbo-frame': 'modal-frame'}} : null,
         ] : [],
+        on_computer: isOwnProfile ? {label: 'lend_borrow.history.button'|trans, icon: ['period'], url: path('lend_borrow_history', {playerId: player.playerId})} : null,
         menu: isOwnProfile ? include('lend-borrow/_more_menu.html.twig', {player_id: player.playerId, is_member: logged_user.profile.activeMembership}, with_context = false) : '',
     }, with_context = false) }}
 

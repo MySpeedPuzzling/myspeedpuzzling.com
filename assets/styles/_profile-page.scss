@@ -115,51 +115,25 @@ $profile-two-columns: 1200px;
             grid-column: 1;
         }
 
-        // The table of results in two thirds of the page: the puzzle has what the others leave
+        // The list of results beside the side column: only words of one length each, so the puzzle has the rest
         .result-table {
-            .result-col-picture {
-                width: 92px;
-            }
-
-            .result-row-picture {
-                padding-left: 14px;
-            }
-
-            .result-col-puzzle {
-                width: auto;
-            }
-
-            .result-col-labels {
-                width: 104px;
-            }
-
-            // "59 minutes ago" on one line in every language
-            .result-col-when {
-                width: 152px;
-            }
-
-            .result-col-time {
-                width: 124px;
-            }
-
-            .result-col-menu {
-                width: 56px;
-            }
+            --result-when: 152px;
+            --result-time: 120px;
         }
 
         // Where the words are shorter, the line under the newest result gets the room
-        &:not(.profile-body--others) .result-col-when:is(:lang(en), :lang(de), :lang(fr), :lang(ja)) {
-            width: 140px;
+        &:not(.profile-body--others) .result-table:is(:lang(en), :lang(de), :lang(fr), :lang(ja)) {
+            --result-when: 140px;
         }
 
         // A day in the place of "59 minutes ago", and "My time: 01:33:32" under the time
         &.profile-body--others .result-table {
-            .result-col-when {
-                width: 120px;
-            }
+            --result-when: 120px;
+            --result-time: 164px;
 
-            .result-col-time {
-                width: 164px;
+            // The same room: the time stands before the ⋯, not before the card's edge
+            &:has(.result-col-menu) {
+                --result-time: 144px;
             }
         }
     }

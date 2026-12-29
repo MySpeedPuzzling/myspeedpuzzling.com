@@ -22,6 +22,7 @@ readonly final class StatisticsPersonalBest
         public null|string $puzzleImage,
         public DateTimeImmutable $solvedAt,
         public DatePrecision $datePrecision,
+        public string $brandName,
     ) {
     }
 }

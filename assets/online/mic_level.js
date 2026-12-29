@@ -9,6 +9,8 @@
  * (tests/online-round-screens-harness.mjs).
  */
 
+import { audioSession } from './puzzler_away.js';
+
 export const MIC_TEST_MS = 10_000;
 export const LEVEL_EVERY_MS = 100;
 
@@ -36,6 +38,8 @@ export function levelOf(samples) {
  * @param {function('done'|'stopped'|'denied'|'failed'): void} [options.onEnd]   once, whichever way it ended
  * @param {number|null} [options.durationMs]           null = until stop()
  * @param {{set: function, clear: function}} [options.timers]
+ * @param {{microphoneOpen: function(boolean, *): void}} [options.session]   the page's audio session: told before the
+ *        microphone is asked for and once it is closed (puzzler_away.js AudioSessionHold)
  * @returns {{stop: function(): void, opened: Promise<boolean>}}
  */
 export function openMicLevel({
@@ -47,12 +51,21 @@ export function openMicLevel({
     onEnd = () => {},
     durationMs = MIC_TEST_MS,
     timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) },
+    session = audioSession,
 }) {
     let stream = null;
     let context = null;
     let ticker = null;
     let deadline = null;
     let ended = false;
+    // The system's question is open: what it gives still comes, also after stop()
+    let asking = false;
+    const holder = {};
+    const letGo = () => {
+        if (!asking) {
+            session.microphoneOpen(false, holder);
+        }
+    };
 
     const close = (how) => {
         if (ended) {
@@ -79,6 +92,7 @@ export function openMicLevel({
 
         stream = null;
         context = null;
+        letGo();
 
         try {
             onEnd(how);
@@ -106,10 +120,15 @@ export function openMicLevel({
         }
 
         let got;
+        asking = true;
+        session.microphoneOpen(true, holder);
 
         try {
             got = await getUserMedia({ audio: true, video: false });
+            asking = false;
         } catch (error) {
+            asking = false;
+            letGo();
             close(error?.name === 'NotAllowedError' || error?.name === 'SecurityError' ? 'denied' : 'failed');
 
             return false;
@@ -118,6 +137,7 @@ export function openMicLevel({
         // Stopped while the system asked
         if (ended) {
             got?.getTracks?.().forEach((track) => track.stop());
+            letGo();
 
             return false;
         }

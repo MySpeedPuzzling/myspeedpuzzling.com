@@ -67,6 +67,7 @@ const html = `<!doctype html><html><body>
     <form id="reloading" method="post" action="/en/settings/privacy" data-controller="settings-autosave" data-settings-autosave-reload-value="true">${row('ended', 'v[ended]', true)}</form>
     <div class="ns-toast"><span class="ns-toast-saved" hidden><i></i>Saved</span><span class="ns-toast-failed" hidden><i></i>Failed</span></div>
 </div>
+<div data-controller="native-leave-guard" data-native-leave-guard-windows-value="true"></div>
 <div id="profile" data-controller="profile-form native-leave-guard" data-action="native-leave-guard:back->profile-form#askBeforeNativeBack" data-profile-form-code-value="#EMMA" data-profile-form-refused-value="false">
     <form id="profile-form" data-profile-form-target="form" method="post" action="/en/edit-profile">
         <input id="name" name="p[name]" value="Emma" data-profile-form-target="name">
@@ -131,6 +132,11 @@ const helpOf = (id) => [...$(`row-${id}`).querySelectorAll('[data-ns-when]')].fi
 const beforeVisit = () => {
     const event = new window.CustomEvent('turbo:before-visit', { bubbles: true, cancelable: true, detail: { url: 'https://msp.test/en/puzzle' } });
     window.document.dispatchEvent(event);
+
+    // The page stays in this test
+    if (!event.defaultPrevented) {
+        queueMicrotask(() => window.document.dispatchEvent(new window.CustomEvent('turbo:load', { bubbles: true })));
+    }
 
     return !event.defaultPrevented;
 };

@@ -32,10 +32,17 @@
  * page follows the switch and mixes with the puzzler's own music: the hosts' voices, the lounge, the talk. Where
  * `navigator.audioSession` is missing (Chrome, Firefox, older iOS) nothing is set. The Beeps switch stays.
  *
+ * A microphone changes the iPhone's sound for good: WebKit goes to `play-and-record` (the volume of a call, sometimes
+ * the earpiece) and stays there as long as anything sounds, also with the microphone closed again (WebKit bugs 236219,
+ * 295889). So every microphone of the page says here when it opens and closes, and after the last one the session is
+ * `playback` for AFTER_MICROPHONE_MS, then the default. And WebKit refuses a microphone while the session is `playback`:
+ * whoever opens one says so BEFORE asking for it.
+ *
  * No DOM at import: the controller (`host`), the timers and the navigator come in - tests/online-compete-harness.mjs.
  */
 
 import { ALARM_PATTERN_MS, COUNTDOWN_BEEPS_MS, TONES } from './beeps.js';
+import { HOST_VOICE_COUNTS_AS_ALARM } from './host_sound.js';
 import { isMobileDevice } from './mobile_device.js';
 import { resumeContext } from './page_voice.js';
 
@@ -52,21 +59,43 @@ export const SESSION_PLAY_AND_RECORD = 'play-and-record';
 // until this long after GO / the alarm's last tone
 export const LOUD_BEFORE_MS = 2_000;
 export const LOUD_AFTER_MS = 1_500;
+// After the last microphone closed: long enough for iOS to let go of the capture, which ends a moment after stop()
+export const AFTER_MICROPHONE_MS = 1_000;
 const COUNTDOWN_LOUD_FROM_MS = Math.max(...COUNTDOWN_BEEPS_MS) + LOUD_BEFORE_MS;
 const ALARM_LOUD_MS = Math.max(...ALARM_PATTERN_MS) + TONES.alarm.durationMs + LOUD_AFTER_MS;
 const GO_LOUD_MS = TONES.go.durationMs + LOUD_AFTER_MS;
 
 /**
  * The audio session of the competition pages (navigator.audioSession, Safari 16.4+, also in WKWebView): `playback`
- * only while loud (around GO, time's up), `play-and-record` if a microphone is open then, else what it was before.
+ * while loud (around GO, time's up), `play-and-record` if a microphone is open then, else what it was before - with
+ * `playback` for a moment after the last microphone closed.
  */
 export class AudioSessionHold {
-    constructor(nav = globalThis.navigator) {
+    /**
+     * @param {object|null} nav
+     * @param {object} [options]
+     * @param {boolean} [options.hostVoiceIsLoud]   a talking host plays through silent mode (host_sound.js)
+     */
+    constructor(nav = globalThis.navigator, {
+        hostVoiceIsLoud = HOST_VOICE_COUNTS_AS_ALARM,
+        setTimer = (task, ms) => setTimeout(task, ms),
+        clearTimer = (timer) => clearTimeout(timer),
+    } = {}) {
         this.session = nav?.audioSession ?? null;
-        // What the site had before the first loud moment (the default, `auto`)
+        this.hostVoiceIsLoud = hostVoiceIsLoud;
+        this.setTimer = setTimer;
+        this.clearTimer = clearTimer;
+        // What the site had before this page changed it (the default, `auto`)
         this.before = null;
         this.loud = false;
-        this.microphone = false;
+        this.hostTalking = false;
+        // Who holds a microphone open: the video, a microphone test
+        this.microphones = new Set();
+        // The last microphone closed a moment ago
+        this.settling = false;
+        this.settleTimer = null;
+        // The page hidden on a phone
+        this.away = false;
     }
 
     supported() {
@@ -75,45 +104,98 @@ export class AudioSessionHold {
 
     /** Playing through the silent switch now (or no longer) */
     loudNow(on) {
-        if (this.loud === (on === true)) {
-            return;
-        }
-
-        if (on === true && this.before === null && this.supported()) {
-            this.before = this.session.type;
-        }
-
         this.loud = on === true;
         this.apply();
     }
 
-    /** A microphone of this page is open (or no longer) */
-    microphoneOpen(open) {
-        if (this.microphone === (open === true)) {
+    /** A host's voice plays on this page now (or no longer) */
+    hostTalks(on) {
+        this.hostTalking = on === true;
+        this.apply();
+    }
+
+    /**
+     * A microphone of this page is open (or no longer) - said before it is asked for: a session on `playback` refuses it
+     *
+     * @param {boolean} open
+     * @param {*} [holder]   whose it is; each says so for itself
+     */
+    microphoneOpen(open, holder = 'video') {
+        if (this.microphones.has(holder) === (open === true)) {
             return;
         }
 
-        this.microphone = open === true;
+        if (open === true) {
+            this.microphones.add(holder);
+            this.settled();
+        } else {
+            this.microphones.delete(holder);
 
-        if (this.loud) {
-            this.apply();
+            // While loud the session goes to `playback` right here
+            if (this.microphones.size === 0 && !this.isLoud()) {
+                this.settling = true;
+                this.settle();
+            }
         }
+
+        this.apply();
+    }
+
+    /**
+     * The page hidden on a phone (or shown again): nothing but the beeps' own windows holds `playback` in the
+     * background, where its timer may stand still - a microphone closed by the hiding settles once the page is back
+     */
+    awayNow(on) {
+        this.away = on === true;
+
+        if (this.away) {
+            this.clearTimer(this.settleTimer);
+        } else if (this.settling) {
+            this.settle();
+        }
+
+        this.apply();
+    }
+
+    settle() {
+        this.clearTimer(this.settleTimer);
+
+        if (!this.away) {
+            this.settleTimer = this.setTimer(() => {
+                this.settled();
+                this.apply();
+            }, AFTER_MICROPHONE_MS);
+        }
+    }
+
+    settled() {
+        this.clearTimer(this.settleTimer);
+        this.settleTimer = null;
+        this.settling = false;
+    }
+
+    isLoud() {
+        return this.loud || (this.hostVoiceIsLoud && this.hostTalking && !this.away);
     }
 
     type() {
-        if (!this.loud) {
-            return this.before ?? 'auto';
+        const loud = this.isLoud();
+
+        if (this.microphones.size > 0) {
+            return loud ? SESSION_PLAY_AND_RECORD : (this.before ?? 'auto');
         }
 
-        return this.microphone ? SESSION_PLAY_AND_RECORD : SESSION_PLAYBACK;
+        return loud || (this.settling && !this.away) ? SESSION_PLAYBACK : (this.before ?? 'auto');
     }
 
     apply() {
-        if (!this.supported() || this.before === null) {
+        if (!this.supported()) {
             return;
         }
 
         try {
+            this.before ??= this.session.type;
+
             if (this.session.type !== this.type()) {
                 this.session.type = this.type();
             }
@@ -124,8 +206,11 @@ export class AudioSessionHold {
 
     /** The page goes: the default again */
     release() {
-        this.microphone = false;
-        this.loudNow(false);
+        this.microphones.clear();
+        this.settled();
+        this.loud = false;
+        this.hostTalking = false;
+        this.apply();
     }
 }
 
@@ -208,6 +293,7 @@ export class PuzzlerAway {
         // A window whose end passed while its timer stood still (a frozen page) never keeps `playback` in the background
         this.quietEnded();
         const phone = this.isPhone();
+        this.session.awayNow(phone);
         this.call(() => this.host.videoPage?.pageAway?.(true, 0, { microphones: phone }));
 
         // The lounge and the talk out of the pocket; on a computer behind another tab they play on
@@ -224,6 +310,7 @@ export class PuzzlerAway {
         this.awaySent = false;
         const long = !Number.isFinite(awayMs) || awayMs > BACK_BY_ITSELF_MS;
         this.resumeSound();
+        this.session.awayNow(false);
         // The microphones: after a long while by a tap, in the apps too
         this.call(() => this.host.videoPage?.pageAway?.(false, long ? Number.POSITIVE_INFINITY : awayMs));
 

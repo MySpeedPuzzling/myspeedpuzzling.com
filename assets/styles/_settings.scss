@@ -726,11 +726,11 @@ form.ns-row-action {
 
     &.is-stuck {
         position: sticky;
-        bottom: 0;
+        bottom: var(--page-bar);
         z-index: $zindex-sticky - 10;
         margin-right: -$spacer;
         margin-left: -$spacer;
-        padding: .625rem $spacer calc(.625rem + env(safe-area-inset-bottom));
+        padding: .625rem $spacer calc(.625rem + var(--page-safe));
         border-top: 1px solid $line;
         background: rgba($page, .96);
         backdrop-filter: blur(8px);

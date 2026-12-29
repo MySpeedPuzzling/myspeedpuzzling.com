@@ -29,6 +29,32 @@ final class LeftPageReleaseScriptTest extends TestCase
         self::assertTrue($facts['current']);
     }
 
+    /**
+     * Turbo fires turbo:before-render a second time after a redirect, for the address alone: the windows of the page that had
+     * just come were disposed, and "Send feedback", messages and edit windows stayed shut until a reload.
+     */
+    public function testAWindowOpensOnThePageARedirectLedTo(): void
+    {
+        /** @var array{before: array{instance: bool, resize: int}, renders: list<string>, at: string, instance: bool, leftIsHeld: bool, resize: int, window: ?string, errors: list<string>} $facts */
+        $facts = $this->scenario('windowAfterARedirect');
+
+        self::assertSame(['Profile', 'Profile'], $facts['renders'], 'the page, then its address alone');
+        self::assertSame('/en/player-profile/1', $facts['at']);
+        self::assertTrue($facts['instance'], 'the window of the live page was disposed');
+        self::assertSame([], $facts['errors']);
+        self::assertSame('Send feedback', $facts['window']);
+
+        // And the page that was left is still let go of
+        self::assertTrue($facts['before']['instance']);
+        self::assertFalse($facts['leftIsHeld']);
+        self::assertSame($facts['before']['resize'], $facts['resize']);
+    }
+
+    public function testAWindowOpensAlsoWhenItsInstanceWasDisposed(): void
+    {
+        self::assertTrue($this->scenario('windowWithADisposedInstance')['open']);
+    }
+
     public function testBootstrapInstancesOfAPageThatWentAreDisposedAfterTheWait(): void
     {
         $facts = $this->scenario('bootstrapSweep');

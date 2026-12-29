@@ -35,5 +35,6 @@
 {% if preview.results is not empty %}
     <h2 class="part-title mb-2">{{ 'pairs_and_teams.guest_link.results_title'|trans }} <span class="text-muted">({{ preview.results|length }})</span></h2>
     {{ include('pairs_and_teams/_results.html.twig', {results: preview.results, testid: 'guest-claim-results'}, with_context = false) }}
+    {{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}
 {% endif %}
 {% endblock %}

@@ -582,14 +582,14 @@ $membership-shortcut-hover: darken($gray-200, 3%) !default;
 // phones: the next step stays a thumb away
 .membership-sticky {
   position: sticky;
-  bottom: 0;
+  bottom: var(--page-bar);
   z-index: 1010;
   display: flex;
   align-items: center;
   gap: .75rem;
   // Edge to edge on a phone: the page container is `px-3` (one $spacer)
   margin: 2rem (-$spacer) -3rem;
-  padding: .625rem 1rem calc(.625rem + env(safe-area-inset-bottom));
+  padding: .625rem 1rem calc(.625rem + var(--page-safe));
   border-top: 1px solid $line;
   background: rgba($page, .94);
   backdrop-filter: blur(8px);

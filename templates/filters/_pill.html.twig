@@ -43,6 +43,7 @@
     {%- else -%}
         {{ own_icon(pill.icon, pill.isOn ? 'on' : 'off') }}
         <span>{{ words }}</span>
+        {%- if pill.count is not null and not pill.isOn %} <span class="filter-pill-n">{{ pill.count|plain_number }}</span>{% endif -%}
     {%- endif %}
     {%- if pill.isOn %}<i class="bi bi-x-lg filter-pill-x" aria-hidden="true"></i>{% endif -%}
 </button>

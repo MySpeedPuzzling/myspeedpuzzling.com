@@ -8,7 +8,7 @@
     <title>MySpeedPuzzling</title>
     <style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#4b566b;max-width:30rem;margin:15vh auto;padding:0 1.5rem;text-align:center}h1{font-size:1.25rem;color:#373f50}</style>
     {# No sheet of the site: the colours before it are enough for two sentences, .text-dark is one of them #}
-    {{ include('_dark_look.html.twig', {part: 'bars'}) }}{{ include('_dark_look.html.twig', {part: 'first_paint'}) }}
+    {{ include('_dark_look.html.twig', {part: 'bars'}) }}{{ include('_dark_look.html.twig', {part: 'first_paint', with_script: false}) }}
 </head>
 <body>
     <h1 class="text-dark">{{ 'native_chrome.browser.used_title'|trans({}, 'messages', locale) }}</h1>

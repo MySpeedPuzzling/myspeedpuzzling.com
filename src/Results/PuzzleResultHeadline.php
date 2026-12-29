@@ -9,13 +9,13 @@ use SpeedPuzzling\Web\Value\RankShare;
 
 /**
  * What stands under the time of a result detail (docs/features/puzzle-result-detail.md "The time and the place"): how far
- * the next place and the fastest are, and one sentence. It only encourages: somebody in the slower half reads neither
- * their share nor how far the fastest is, and nobody reads "slower".
+ * the next place and the fastest are, and one sentence. The numbers are the same for every place (feature request #281);
+ * the sentence only encourages: nobody reads "slower" there.
  */
 readonly final class PuzzleResultHeadline
 {
     private function __construct(
-        // Whether the share ("top 5.2 %") and the line with the dot are shown
+        // Whether the share ("top 5.2 %") and the line with the dot are shown: from ten places on, whatever the place
         public bool $showsShare,
         // Where the dot stands on the line, in percent from the fastest
         public float $dotPosition,
@@ -33,15 +33,14 @@ readonly final class PuzzleResultHeadline
     public static function of(PuzzleResultDetail $result): self
     {
         $standing = $result->standing;
-        $isFasterHalf = $standing !== null && $standing->rank * 2 <= $standing->total;
         [$sentence, $seconds] = self::sentence($result);
 
         return new self(
-            showsShare: $isFasterHalf && $standing->total >= RankShare::MIN_TOTAL,
+            showsShare: $standing !== null && $standing->total >= RankShare::MIN_TOTAL,
             dotPosition: $standing === null ? 0.0 : round($standing->rank / $standing->total * 100, 1),
             gapToAbove: $standing?->closestFasterTime !== null ? $standing->subjectTime - $standing->closestFasterTime : null,
             placeAbove: $standing?->closestFasterRank,
-            gapToFastest: $isFasterHalf && $standing->gapToNextFaster() !== null ? $standing->gapToLeader() : null,
+            gapToFastest: $standing?->gapToNextFaster() !== null ? $standing->gapToLeader() : null,
             sentence: $sentence,
             sentenceSeconds: $seconds,
         );

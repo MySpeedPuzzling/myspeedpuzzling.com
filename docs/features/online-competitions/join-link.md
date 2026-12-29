@@ -523,10 +523,26 @@ timers and navigator injected); the controller only calls it.
   the beeps' own (practice too) - then the default (`auto`, what the site had) right after. Each window ends by itself
   (a cancelled countdown ends its own at once, never a sounding alarm's); hiding the page ends any window whose end has
   passed while its timer stood still. A countdown meeting a context stopped without a hiding (a call, Siri) asks it to
-  run again and is planned by the render after. `play-and-record` only if a microphone is open during such a window (`AudioSessionHold`, told by
-  the video page's tick). The rest of the time the page follows the switch and mixes with the puzzler's own music: the
+  run again and is planned by the render after. `play-and-record` only if a microphone is open during such a window
+  (`AudioSessionHold`). The rest of the time the page follows the switch and mixes with the puzzler's own music: the
   hosts' voices, the lounge, the talk. Nothing where the browser has none (Chrome, Firefox, iOS before 16.4; the effect
   on the switch from iOS 17), nothing while the beeps are not unlocked. The Beeps switch stays.
+- **After a microphone (2026-12-28).** An open microphone puts the iPhone on `play-and-record`: silent mode is ignored and
+  the sound has the volume of a call. WebKit stays there after the microphone closed, as long as anything sounds
+  (WebKit bugs 236219, 295889). So `AudioSessionHold.microphoneOpen(open, holder)` knows **every** microphone of the page -
+  the video's (Lounge, studio, Stage), "Test my microphone" and the practice's (`mic_level.js`) - and after the last one
+  the session is `playback` for `AFTER_MICROPHONE_MS` (1 s), then the default. Closed by hiding the page: on return.
+  **Said before `getUserMedia()`:** WebKit refuses a microphone while the session is `playback` (`InvalidStateError`), so
+  a microphone opened around GO or the alarm was refused before. From WebKit's source, not yet tried on a phone.
+- **A finger starts sound where it is lifted (2026-12-28).** The HTML standard counts `pointerup` for a finger, `pointerdown`
+  only for a mouse: `unlockSound()` runs at both ends of a tap, never for a scroll (`pointercancel`).
+- **"Tap here to hear the host" before the first word (2026-12-28).** In the hall also while nobody speaks, once the voice
+  context stood still for `AUDIO_STOPPED_MS` (1.5 s). Silent mode cannot be seen by a page: nothing is shown for it.
+- <a id="host-voice-rules"></a>**The host's voice: two open rules** (`assets/online/host_sound.js`, one word each, both
+  answers tested, **both off until decided**): `HOST_VOICE_COUNTS_AS_ALARM` - a talking host plays through silent mode, the
+  person's own music stops meanwhile; `STAGE_HOSTS_ALWAYS_HEARD` - whoever puzzles hears the Stage's hosts without
+  "Hear the stage", which then decides about the guests only. The second one costs: every puzzling page reads the stage
+  and counts as watching it, and a simple timer's page joins the video hall while the Stage is on air.
 - **Voice context helpers** moved to `assets/online/page_voice.js` (`createVoiceContext`, `unlockVoiceContext`,
   `resumeContext`) - `compete_controller.js` did not grow.
 - **Only a real phone can tell:** whether iOS suspends at once or keeps the page awake, whether a muted camera counts as

@@ -26,6 +26,9 @@ readonly final class ModerationEscalationOverview
         public null|DateTimeImmutable $returnedAt,
         public null|string $returnedByName,
         public null|string $returnNote,
+        // A marked time case whose player's reply it was made on is answered (or which was marked since): nothing of it
+        // concerns the case as it stands
+        public bool $settled = false,
     ) {
     }
 
@@ -42,6 +45,7 @@ readonly final class ModerationEscalationOverview
      *     returned_at: null|string,
      *     returned_by_name: null|string,
      *     return_note: null|string,
+     *     reply_settled: bool,
      *     ...
      * } $row
      */
@@ -59,6 +63,7 @@ readonly final class ModerationEscalationOverview
             returnedAt: $row['returned_at'] !== null ? new DateTimeImmutable($row['returned_at']) : null,
             returnedByName: $row['returned_by_name'],
             returnNote: $row['return_note'],
+            settled: $row['reply_settled'],
         );
     }
 
@@ -67,7 +72,7 @@ readonly final class ModerationEscalationOverview
      */
     public function isOpen(): bool
     {
-        return $this->returnedAt === null;
+        return $this->returnedAt === null && $this->settled === false;
     }
 
     public function escalatedByLabel(): string

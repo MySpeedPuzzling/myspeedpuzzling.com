@@ -43,7 +43,8 @@ export function setChartDefaults(Chart) {
     Chart.defaults.plugins.tooltip.backgroundColor = chartColour('hint-plain');
 }
 
-// The dark sheet and its first colours hang on the same question (templates/_dark_look.html.twig). Returns how to stop
+// The dark sheet and its first colours hang on the same question (templates/_dark_look.html.twig); a page from before another
+// choice turns by itself and says so (templates/_kept_look.html.twig). Returns how to stop
 export function onLookTurned(run) {
     const dark = window.matchMedia('(prefers-color-scheme: dark)');
     let before = chartColour('ink');
@@ -58,8 +59,12 @@ export function onLookTurned(run) {
     };
 
     dark.addEventListener('change', turned);
+    document.addEventListener('msp:look-turned', turned);
 
-    return () => dark.removeEventListener('change', turned);
+    return () => {
+        dark.removeEventListener('change', turned);
+        document.removeEventListener('msp:look-turned', turned);
+    };
 }
 
 export function installChartColours(application) {

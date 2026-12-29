@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\DatePrecision;
+use SpeedPuzzling\Web\Value\PuzzleCardLines;
 
 /**
  * The public page of a pair/team (docs/features/pairs-and-teams/README.md).
@@ -69,8 +70,10 @@ readonly final class GetPuzzlingTeamDetail
     /**
      * @return list<PuzzlingTeamTime>
      */
-    public function times(string $teamId, int $limit = 200): array
+    public function times(string $teamId, null|string $viewerPlayerId, int $limit = 200): array
     {
+        // The viewer's own times on the puzzles, for their cards: in this statement, never one more (a guest has none)
+        $cardLines = $viewerPlayerId === null ? 'NULL' : PuzzleCardLines::sqlListed('puzzle.id', ':viewerId');
         $query = <<<SQL
 SELECT
     time.id AS time_id,
@@ -92,7 +95,8 @@ SELECT
     -- NULL / 0 for every other result, which reads no extra row. Its link is the result detail, which leads a relay
     -- result to the event's round (PuzzleResultDetailController)
     relay_result.seconds AS relay_total_seconds,
-    CASE WHEN time.relay_result_id IS NOT NULL THEN (SELECT COUNT(*) FROM puzzle_solving_time leg WHERE leg.relay_result_id = time.relay_result_id) ELSE 0 END AS relay_puzzle_count
+    CASE WHEN time.relay_result_id IS NOT NULL THEN (SELECT COUNT(*) FROM puzzle_solving_time leg WHERE leg.relay_result_id = time.relay_result_id) ELSE 0 END AS relay_puzzle_count,
+    {$cardLines} AS card_lines
 FROM puzzle_solving_time time
 INNER JOIN puzzle ON puzzle.id = time.puzzle_id
 INNER JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
@@ -122,12 +126,14 @@ SQL;
          *     manufacturer_name: string,
          *     relay_total_seconds: null|int,
          *     relay_puzzle_count: int,
+         *     card_lines: null|string,
          * }> $rows
          */
         $rows = $this->database->fetchAllAssociative($query, [
             'teamId' => $teamId,
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),
             'limit' => $limit,
+            ...($viewerPlayerId === null ? [] : ['viewerId' => $viewerPlayerId]),
         ]);
 
         return array_map(static fn(array $row): PuzzlingTeamTime => new PuzzlingTeamTime(
@@ -148,6 +154,7 @@ SQL;
             relayTotalSeconds: $row['relay_total_seconds'],
             relayPuzzleCount: (int) $row['relay_puzzle_count'],
             timeLimitSeconds: $row['time_limit_seconds'],
+            cardLines: PuzzleCardLines::ofListed($row['card_lines']),
         ), $rows);
     }
 

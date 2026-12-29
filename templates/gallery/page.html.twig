@@ -96,6 +96,7 @@
                     add_to_gallery: 'none',
                 }) }}
             </div>
+            {{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}
         {% else %}
             {{ include('_nothing_here.html.twig', {rows: 'photos', title: 'gallery.page.empty'|trans, test_id: 'gallery-empty'}, with_context = false) }}
         {% endif %}

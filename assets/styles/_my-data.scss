@@ -30,7 +30,7 @@
     // The small table (_small-table.scss) with many columns: it scrolls inside its card, both ways, so the page itself never
     // scrolls sideways and the column names stay in sight
     .my-data-scroll {
-        max-height: calc(100vh - 140px);
+        max-height: calc(100vh - 140px - var(--page-bar));
         overflow: auto;
         // A cell reached by the keyboard stops beside the names and under the heads, not behind them
         scroll-padding: 2.5rem 0 0 24rem;

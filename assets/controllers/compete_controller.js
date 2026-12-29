@@ -1862,7 +1862,7 @@ export default class extends Controller {
         this.onOffline = () => this.wentOffline();
         this.onOnline = () => this.cameOnline();
         this.onFirstTap = () => this.anyTap();
-        this.onTapOver = () => this.tapOver();
+        this.onTapOver = (event) => this.tapOver(event?.type === 'pointerup');
         this.onPageHide = () => {
             markAlive(this.storage, this.participantId, this.roundId, Date.now());
             this.away.hidden();
@@ -3070,13 +3070,21 @@ export default class extends Controller {
         this.touched = true;
         this.requestRender();
 
-        // Every tap may unlock what needs one: the beeps, the wake lock (Safari), a camera that stopped
-        if (this.progress.ready || this.practice !== null) {
-            this.beeps.unlock();
-        }
+        // Every tap may unlock what needs one: the sound, the wake lock (Safari), a camera that stopped
+        this.unlockSound();
 
         if (this.progress.ready && this.wakeLock.state !== 'active') {
             this.wakeLock.request();
+        }
+    }
+
+    /**
+     * In a tap, at its start and at its end: a browser lets a mouse start sound when the button goes down, a finger only
+     * when it is lifted (the HTML standard's activation triggering input events)
+     */
+    unlockSound() {
+        if (this.progress.ready || this.practice !== null) {
+            this.beeps.unlock();
         }
 
         // The host's voice held back by the browser (a reload, iOS interrupted the audio) - only then: the Finished
@@ -3087,10 +3095,15 @@ export default class extends Controller {
     }
 
     /**
-     * The tap that took "Tap here once" away is over: its click (if any) comes right after
+     * The tap that took "Tap here once" away is over: its click (if any) comes right after. `lifted` = really lifted, not
+     * a scroll the browser took over
      */
-    tapOver() {
+    tapOver(lifted = false) {
         this.wakeHold.up(performance.now());
+
+        if (lifted) {
+            this.unlockSound();
+        }
     }
 
     visibilityChanged() {

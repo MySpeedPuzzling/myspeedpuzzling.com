@@ -34,7 +34,19 @@
             <div class="container player-slim-inner">
                 <div class="player-head">
                     <div class="player-head-avatar">
-                        <twig:XpRing :player="player" variant="slim">{{ include('_player_avatar.html.twig', avatar_args|merge({size: 'xl'})) }}</twig:XpRing>
+                        {# A photo opens large in the viewer of the results' photos (docs/features/player-header.md) - never of a private player hidden from the viewer #}
+                        {% set picture_opens = player.avatar is not null and not this.isHidden %}
+                        <twig:XpRing :player="player" variant="slim" :pictureOpens="picture_opens">
+                            {%- if picture_opens -%}
+                                <span class="player-head-picture" data-controller="photo-viewer" data-photo-viewer-platform-value="{{ is_ios() ? 'ios' : (is_android() ? 'android' : 'web') }}" data-photo-viewer-texts-value="{{ {close: 'forms.close'|trans}|json_encode }}">
+                                    <a href="{{ player.avatar|thumbnail('puzzle_large') }}" data-turbo="false" data-photo-viewer-target="item" data-action="photo-viewer#open" data-thumb="{{ player.avatar|thumbnail('puzzle_small') }}" data-alt="{{ display_name }}" aria-label="{{ 'player_header.open_picture'|trans({'%name%': display_name}) }}">
+                                        {{- include('_player_avatar.html.twig', avatar_args|merge({size: 'xl'})) -}}
+                                    </a>
+                                </span>
+                            {%- else -%}
+                                {{ include('_player_avatar.html.twig', avatar_args|merge({size: 'xl'})) }}
+                            {%- endif -%}
+                        </twig:XpRing>
                     </div>
 
                     <div class="player-head-info">

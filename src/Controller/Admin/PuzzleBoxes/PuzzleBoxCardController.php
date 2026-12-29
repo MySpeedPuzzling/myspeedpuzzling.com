@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Results\PuzzleBoxCard;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use SpeedPuzzling\Web\Services\DecidedMeanwhile;
+use SpeedPuzzling\Web\Services\PuzzleBoxes\BoxNamesForm;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\SubmittedBoxPicture;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\EscalationSubject;
@@ -56,6 +57,7 @@ final class PuzzleBoxCardController extends AbstractController
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly MessageBusInterface $messageBus,
         private readonly SubmittedBoxPicture $submittedBoxPicture,
+        private readonly BoxNamesForm $boxNamesForm,
     ) {
     }
 
@@ -105,9 +107,11 @@ final class PuzzleBoxCardController extends AbstractController
             return $this->redirectToRoute('admin_puzzle_boxes', status: Response::HTTP_SEE_OTHER);
         }
 
+        $namesForm = $error !== null ? $this->boxNamesForm->sent($request) : $this->boxNamesForm->of($editor);
+
         if ($error !== null) {
             $submitted = SubmittedPuzzleBox::fromRequest($request);
-            $editor = $this->getPuzzleBoxForEditing->resubmitted($editor, $submitted->name, $submitted->puzzlesCount, $submitted->places);
+            $editor = $this->getPuzzleBoxForEditing->resubmitted($editor, $editor->name, $submitted->puzzlesCount, $submitted->places);
         }
 
         $isAdmin = $this->isGranted(AdminAccessVoter::ADMIN_ACCESS);
@@ -116,6 +120,7 @@ final class PuzzleBoxCardController extends AbstractController
         return $this->render('admin/puzzle_box_card.html.twig', [
             'card' => $card,
             'editor' => $editor,
+            'names' => $namesForm->createView(),
             'error' => $error,
             // Asked once whether really all of more than two pictures are one puzzle - the same answer again says yes
             'confirm_all_same' => $error !== null && $request->request->getString('answer') === self::SAME && array_diff($card->puzzleIds, SubmittedPuzzleBox::puzzleIds($request)) === [],
@@ -142,20 +147,29 @@ final class PuzzleBoxCardController extends AbstractController
 
         switch ($request->request->getString('answer')) {
             case self::ONE_BOX:
+                $namesForm = $this->boxNamesForm->sent($request);
+
+                if ($namesForm->isValid() === false) {
+                    throw new InvalidPuzzleBox('The box is not saved: check its names.');
+                }
+
+                $names = $namesForm->getData();
                 $boxId = $request->request->getString('box');
                 $newBoxId = Uuid::uuid7();
                 $closed = $this->messageBus->dispatch(new ConfirmPuzzleBoxSuggestion(
                     suggestionId: $card->id,
                     moderatorId: $moderatorId,
-                    name: $submitted->name,
+                    name: $names->mainTitle(),
                     places: $submitted->places,
                     puzzlesCount: $submitted->puzzlesCount,
                     newBoxId: $newBoxId,
                     shownPuzzleIds: SubmittedPuzzleBox::shownPuzzleIds($request),
                     existingBoxId: $boxId !== '' ? strtolower($boxId) : null,
                     mergeRequestId: $mergeRequestId,
+                    alternativeNames: $names->toPuzzleNames(),
+                    nameLanguage: $names->nameLanguage,
                 ))->last(HandledStamp::class)?->getResult();
-                $this->addFlash('success', sprintf('"%s" is one box now.', $submitted->name));
+                $this->addFlash('success', sprintf('"%s" is one box now.', $names->mainTitle()));
                 $problem = $this->submittedBoxPicture->save($request, $boxId !== '' ? strtolower($boxId) : $newBoxId->toString(), $moderatorId);
 
                 if ($problem !== null) {

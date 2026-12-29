@@ -46,6 +46,26 @@
         <item name="colorSurfaceContainer">?attr/mspBarLift</item>
         <item name="colorSurfaceContainerHigh">?attr/mspBarLift</item>
         <item name="colorSurfaceContainerHighest">?attr/mspBarLift</item>
+        <!-- Android's own windows (a page's date, time and choice list) and our long-press menu take these, not the names
+             above: without them the days are black on dark blue, and a time is on white. The list is ThemeOverlay.Material3.Dark's, less its "Inverse" names: they are the
+             words on coral, which stay white -->
+        <item name="android:colorBackgroundFloating">?attr/mspBarLift</item>
+        <item name="android:textColorPrimary">@color/msp_words</item>
+        <item name="android:textColorPrimaryDisableOnly">@color/msp_words</item>
+        <item name="android:textColorSecondary">@color/msp_words_second</item>
+        <item name="android:textColorTertiary">@color/msp_words_second</item>
+        <item name="android:textColorAlertDialogListItem">@color/msp_words</item>
+        <item name="android:textColorHint">?attr/mspQuiet</item>
+        <item name="android:alertDialogTheme">@style/MspDarkLook.AndroidDialog</item>
+    </style>
+
+    <!-- Android's own dialog (date with time, a page's choice list): a theme of its own, light with our light parent -->
+    <style name="MspDarkLook.AndroidDialog" parent="ThemeOverlay.MaterialComponents.Dialog.Alert.Framework">
+        <item name="android:colorBackgroundFloating">?attr/mspBarLift</item>
+        <item name="android:colorAccent">?attr/mspCoral</item>
+        <item name="android:textColorPrimary">@color/msp_words</item>
+        <item name="android:textColorSecondary">@color/msp_words_second</item>
+        <item name="android:textColorAlertDialogListItem">@color/msp_words</item>
     </style>
 
     <style name="MspTheme.ActionMenuText" parent="TextAppearance.Material3.LabelLarge">

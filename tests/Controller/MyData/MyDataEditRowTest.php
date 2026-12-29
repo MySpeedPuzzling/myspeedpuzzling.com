@@ -362,7 +362,7 @@ final class MyDataEditRowTest extends WebTestCase
 
         $crawler = $browser->request('POST', '/en/my-data/result/' . $timeId, [...$fields, 'minutes' => '75'], [], self::SAME_ORIGIN);
         self::assertResponseStatusCodeSame(422);
-        self::assertSame('Enter the time as hours, minutes (0-59) and seconds (0-59).', trim($crawler->filter('[data-testid="my-data-row-time-error"]')->text()));
+        self::assertSame('Enter the time as hours, minutes (0–59) and seconds (0–59).', trim($crawler->filter('[data-testid="my-data-row-time-error"]')->text()));
         // What was typed stays in the form
         self::assertSame('75', $crawler->filter('input[name="minutes"]')->attr('value'));
         self::assertSame('never stored', trim($crawler->filter('textarea[name="comment"]')->text()));
@@ -671,8 +671,8 @@ final class MyDataEditRowTest extends WebTestCase
 
         foreach (
             [
-                [['column' => 'time', 'from' => '5:00:00', 'value' => 'five hours'], 'Enter the time as hours, minutes (0-59) and seconds (0-59).'],
-                [['column' => 'time', 'from' => '5:00:00', 'value' => '4:75:00'], 'Enter the time as hours, minutes (0-59) and seconds (0-59).'],
+                [['column' => 'time', 'from' => '5:00:00', 'value' => 'five hours'], 'Enter the time as hours, minutes (0–59) and seconds (0–59).'],
+                [['column' => 'time', 'from' => '5:00:00', 'value' => '4:75:00'], 'Enter the time as hours, minutes (0–59) and seconds (0–59).'],
                 [['column' => 'time', 'from' => '5:00:00', 'value' => '0:00:00'], self::trans('forms.time_required')],
                 [['column' => 'date', 'from' => $day, 'value' => ''], 'Date completed is required for speed puzzling.'],
                 [['column' => 'date', 'from' => $day, 'value' => '2024-02-31'], 'This value is not a valid date.'],

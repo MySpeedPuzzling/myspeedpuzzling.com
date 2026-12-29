@@ -15,7 +15,7 @@ $live-event-pill-edge: #e3e6ec !default;
 $live-event-pill-word: #6c727f !default;
 
 .live-event-pill {
-    --live-event-pill-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --live-event-pill-safe-bottom: var(--page-end);
     --live-event-pill-offset: #{$live-event-pill-offset};
     --live-event-pill-room: 0px;
 
@@ -244,7 +244,7 @@ $live-event-pill-word: #6c727f !default;
 
 // Room under the footer's last links, the launcher's (one rule for both when both show); none once its day is over
 body:has(> .live-event-pill:not([hidden])) .footer-bar-inner {
-    padding-bottom: calc(1.125rem + #{$live-event-pill-height-sm + $live-event-pill-offset-sm + 8px} + env(safe-area-inset-bottom));
+    padding-bottom: calc(1.125rem + #{$live-event-pill-height-sm + $live-event-pill-offset-sm + 8px} + var(--page-safe));
 }
 
 // A bar at the bottom of the screen has that place to itself: the comparison launcher and this pill step aside while it

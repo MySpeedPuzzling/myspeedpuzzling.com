@@ -190,14 +190,14 @@ const checkedChips = () => [...document.querySelectorAll('input[type="radio"]:ch
 // A full box in front of its first puzzle's card (collections/_box_card.html.twig)
 function putBox(name, ids) {
     ids.forEach((id) => document.querySelector(`[data-puzzle-id="${id}"]`).classList.add('collection-in-box'));
-    document.querySelector('.collection-in-box').insertAdjacentHTML('beforebegin', `<div class="col-12 collection-box" data-collection-filter-target="box" data-name="${name}" data-box-puzzles='${JSON.stringify(ids)}'>
+    document.querySelector('.collection-in-box').insertAdjacentHTML('beforebegin', `<div class="col-12 collection-box" data-collection-filter-target="box" data-name="${name}" data-search="\n${name}\n" data-box-puzzles='${JSON.stringify(ids)}'>
         <input type="checkbox" data-collection-selection-target="boxCheckbox" data-action="click->collection-selection#toggleBox">
         <a href="#box">${name}</a>
         <button type="button" aria-expanded="false" data-action="collection-filter#toggleBox">One by one</button><span data-box-lent hidden><span data-box-lent-count>0</span></span></div>`);
 }
 
 const root = () => document.querySelector('[data-controller~="collection-filter"]');
-const isHidden = (item) => item.style.display === 'none' || item.classList.contains('row-waits') || (root().classList.contains('collection-boxes-apart') ? item.classList.contains('collection-box') : item.matches('.collection-in-box:not(.is-open)'));
+const isHidden = (item) => item.style.display === 'none' || item.classList.contains('row-waits') || item.matches('.collection-in-box:not(.is-open), .collection-box.is-apart');
 // What a person sees, in the order they see it: a box by its name, a puzzle by its id
 const seen = () => [...document.querySelectorAll('#list > *')]
     .map((item, index) => ({ item, order: item.style.order === '' ? index : Number(item.style.order) }))
@@ -302,9 +302,18 @@ const scenarios = {
         await back('n70');
         facts.steps = { without, back: [seen().length, seen().at(-1), seen()[69]] };
 
-        // Another page in between
+        // Turbo corrects the address and the page stays (after a redirect); then another page in between
+        const turboRenders = () => {
+            const detail = { render() {} };
+            document.dispatchEvent(new CustomEvent('turbo:before-render', { detail }));
+
+            return detail.render;
+        };
         await off('n70');
-        document.dispatchEvent(new Event('turbo:before-render'));
+        turboRenders();
+        facts.samePage = await back('n70');
+        await off('n70');
+        turboRenders()(document.body, document.createElement('body'));
         facts.otherPage = await back('n70');
 
         return facts;
@@ -378,6 +387,93 @@ const scenarios = {
         document.querySelector('[data-puzzle-id="p4"]').remove();
         await settle();
         facts.takenApart = seen();
+
+        return facts;
+    },
+
+    // Under a filter: one card while all of its puzzles pass, one by one when only some do, gone with none
+    async boxFilters() {
+        window.localStorage.clear();
+        const cards = CARDS.map((c) => ({ ...c, tier: c.id === 'p2' ? '1' : '0', offers: c.id === 'p2' || c.id === 'p4' ? '2' : '0', pieces: c.id === 'p4' ? 500 : c.pieces, brand: c.id === 'p4' ? 'trefl' : c.brand }));
+        await mount(cards, { selection: true, place: true });
+        putBox('happy days', ['p4', 'p2']);
+        // Beside the pills: Tom Select is not part of this page
+        document.getElementById('list').insertAdjacentHTML('beforebegin', '<select data-collection-filter-target="manufacturer"><option value=""></option><option>trefl</option><option>ravensburger</option></select>');
+        await settle();
+        controller().tomSelect = { clear: () => { document.querySelector('select').value = ''; }, destroy() {} };
+
+        const selection = application.getControllerForElementAndIdentifier(root(), 'collection-selection');
+        // jsdom has no layout: what is hidden has no boxes
+        const rects = window.Element.prototype.getClientRects;
+        window.Element.prototype.getClientRects = function () {
+            const hidden = this.closest('#list > *');
+            return hidden !== null && isHidden(hidden) ? [] : [{}];
+        };
+        const facts = {};
+        const look = (name) => {
+            selection.selectAll();
+            facts[name] = {
+                seen: seen(),
+                count: document.querySelector('[data-collection-filter-target="visibleCount"]').textContent,
+                all: [...document.querySelectorAll('[data-collection-selection-target="inputs"] input')].map((input) => input.value).sort(),
+                nothing: !document.querySelector('[data-collection-filter-target="noResults"]').classList.contains('hidden'),
+            };
+            selection.clear();
+        };
+        const type = (words) => {
+            document.getElementById('list-search').value = words;
+            controller().typed();
+        };
+        const brand = (name) => {
+            document.querySelector('select').value = name;
+            controller().filter();
+        };
+        const tick = (selector, on) => {
+            document.querySelector(selector).checked = on;
+            controller().filter();
+        };
+
+        look('page');
+        brand('trefl');
+        look('brandOfAll');
+        brand('ravensburger');
+        look('brandOfNone');
+        brand('');
+        pick('lent', '1');
+        look('lentAll');
+        pick('solved', '1');
+        look('lentAndSolvedSome');
+        pick('lent', '');
+        look('solvedSome');
+        pick('solved', '');
+        tick('[value="offers"]', true);
+        look('offersAll');
+        tick('[value="offers"]', false);
+        tick('[data-collection-filter-target="difficultyTier"][value="1"]', true);
+        look('difficultySome');
+        tick('[data-collection-filter-target="difficultyTier"][value="1"]', false);
+        document.querySelector('[data-collection-filter-target="piecesMax"]').value = '600';
+        controller().customPieces();
+        look('piecesAll');
+        controller().clearFilters();
+        type('alpine');
+        look('typedOne');
+        type('Happy');
+        look('typedBox');
+        document.querySelector('.collection-box button').click();
+        look('typedBoxOpened');
+        document.querySelector('.collection-box button').click();
+        pick('solved', '0');
+        look('typedBoxSolvedSome');
+        pick('solved', '');
+        sortBy('hardest');
+        look('typedBoxByDifficulty');
+        sortBy('');
+        type('nothing at all');
+        look('typedNothing');
+        type('');
+        look('again');
+        window.Element.prototype.getClientRects = rects;
 
         return facts;
     },

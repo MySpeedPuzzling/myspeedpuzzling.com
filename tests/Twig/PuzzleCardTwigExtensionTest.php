@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Twig;
 
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\TestingViewer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\HttpFoundation\Request;
@@ -35,6 +37,21 @@ final class PuzzleCardTwigExtensionTest extends KernelTestCase
 
         $this->onPage('online_watch');
         self::assertSame('', $this->render('{{ puzzle_card(id, "Cat", 500, null) }}'), 'They stay as they are until March 2027 (docs/TODO.md)');
+    }
+
+    public function testTheLinesOfAListAreTheViewers(): void
+    {
+        $lines = '{% set lines = puzzle_card_lines(ids) %}{{ lines|keys|join(",") }}';
+        $ids = [PuzzleFixture::PUZZLE_500_01, null, PuzzleFixture::PUZZLE_500_01];
+        $this->onPage('xp_history');
+        $twig = self::getContainer()->get(Environment::class);
+
+        self::assertSame('', $twig->createTemplate($lines)->render(['ids' => $ids]), 'A guest has none');
+
+        TestingViewer::signIn(self::getContainer(), PlayerFixture::PLAYER_REGULAR);
+
+        self::assertSame(PuzzleFixture::PUZZLE_500_01, $twig->createTemplate($lines)->render(['ids' => $ids]));
+        self::assertSame('', $twig->createTemplate($lines)->render(['ids' => [null]]));
     }
 
     public function testNoTemplateWritesTheAttributeByHand(): void

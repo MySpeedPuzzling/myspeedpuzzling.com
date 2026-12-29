@@ -58,6 +58,8 @@ use SpeedPuzzling\Web\Tests\OnlineBroadcast\BroadcastWatchScene;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
+use SpeedPuzzling\Web\Tests\DataFixtures\SuspiciousTimesFixture;
+use SpeedPuzzling\Web\Message\GrantModeratorRole;
 
 /**
  * A private player is shown to the players on their allow list and to NOBODY else
@@ -86,6 +88,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
     use InsightsLadderSeeding;
     use HomeFeedSeeding;
     use LiveVideoTesting;
+    use ClonesSolvingTimes;
 
     private const string OWNER = PlayerFixture::PLAYER_PRIVATE;
     private const string OWNER_NAME = 'Jane Smith';
@@ -97,6 +100,31 @@ final class PrivateProfileCanaryTest extends WebTestCase
         'member' => PlayerFixture::PLAYER_WITH_STRIPE,
         'admin' => PlayerFixture::PLAYER_ADMIN,
     ];
+
+    /**
+     * The other people's times beside a time raised as too slow: hers are for admins only, like her own cases
+     * (TimeVerificationPrivacy) - a moderator gets neither her line nor a count she is in, not even a friend of hers.
+     */
+    public function testTheTimeVerificationPageShowsHerTimesToAdminsOnly(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new GrantModeratorRole(self::FRIEND));
+        $this->cloneSolvingTime(SuspiciousTimesFixture::TIME_STEADY_TYPO, ['player_id' => self::OWNER, 'seconds_to_solve' => 7200]);
+        $others = static function (string $viewer) use ($browser): Crawler {
+            TestingLogin::asPlayer($browser, $viewer);
+
+            return $browser->request('GET', '/admin/time-verification?tab=slow')->filter('#case-' . SuspiciousTimesFixture::CASE_PENDING_SLOW . ' [data-testid="slow-comparison"]');
+        };
+
+        $moderator = $others(self::FRIEND);
+        self::assertSame("Nobody else's time here to compare with yet.", $moderator->text());
+        self::assertStringNotContainsString(self::OWNER, (string) $browser->getResponse()->getContent());
+
+        $admin = $others(PlayerFixture::PLAYER_ADMIN);
+        self::assertStringContainsString(self::OWNER_NAME, $admin->text());
+        self::assertStringContainsString('(private profile)', $admin->text());
+        self::assertStringContainsString('0 of 1 other person', $admin->text());
+    }
 
     /**
      * Messages of an online round (venue-parts.md §2): the hosts' list names a private player who wrote to them by the
@@ -1798,6 +1826,29 @@ final class PrivateProfileCanaryTest extends WebTestCase
         self::assertStringContainsString(self::OWNER_NAME, $friends);
         self::assertStringContainsString('data-player-card="' . self::HER_CARD . '"', $friends);
         self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
+    }
+
+    /**
+     * The photo in the head opens large: for the friend and herself, for anybody else it is not in the page at all
+     */
+    public function testHerPhotoOpensLargeForTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE player SET avatar = 'players/portrait-of-jane-canary.jpg' WHERE id = :owner", ['owner' => self::OWNER]);
+
+        foreach (['a guest' => null, ...self::STRANGERS, 'friend' => self::FRIEND, 'herself' => self::OWNER] as $who => $viewerId) {
+            $browser->getCookieJar()->clear();
+
+            if ($viewerId !== null) {
+                TestingLogin::asPlayer($browser, $viewerId);
+            }
+
+            $crawler = $browser->request('GET', '/en/player-profile/' . self::OWNER);
+            self::assertResponseIsSuccessful();
+            $sees = in_array($who, ['friend', 'herself'], true);
+            self::assertCount($sees ? 1 : 0, $crawler->filter('.player-head-avatar a[data-action="photo-viewer#open"]'), $who);
+            self::assertSame($sees, str_contains((string) $browser->getResponse()->getContent(), 'portrait-of-jane-canary'), $who);
+        }
     }
 
     /**
@@ -5105,5 +5156,37 @@ final class PrivateProfileCanaryTest extends WebTestCase
             self::assertStringNotContainsString(self::OWNER, $content, $surface);
             self::assertStringNotContainsStringIgnoringCase('#' . $code, $content, $surface);
         }
+    }
+
+    /**
+     * The tier of a private player has a name for those who may see the profile, never a number: no card, for the friend and
+     * for herself neither
+     */
+    public function testAPrivatePlayersSkillTierHasNoCard(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement(
+            "INSERT INTO player_skill (id, player_id, pieces_count, skill_score, skill_tier, skill_percentile, confidence, qualifying_puzzles_count, computed_at)
+             VALUES (gen_random_uuid(), :id, 500, 0.8, 5, 87.64, 'high', 12, " . TestClock::SQL_NOW . ')',
+            ['id' => self::OWNER],
+        );
+        $url = '/en/skill-tier/card/' . self::OWNER;
+
+        foreach ([PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE, self::FRIEND, self::OWNER] as $viewer) {
+            TestingLogin::asPlayer($browser, $viewer);
+            $browser->request('GET', $url, server: ['HTTP_TURBO_FRAME' => 'player-card']);
+            $card = (string) $browser->getResponse()->getContent();
+            self::assertResponseStatusCodeSame(404, $viewer);
+            self::assertDoesNotMatchRegularExpression('/12\.4|87\.6|Expert|' . self::OWNER_NAME . '/', $card);
+
+            $profile = $this->get($browser, '/en/player-profile/' . self::OWNER);
+            self::assertStringNotContainsString($url, $profile);
+            self::assertStringNotContainsString('Top 12.4%', $profile);
+        }
+
+        $database->executeStatement('UPDATE player SET is_private = false WHERE id = :id', ['id' => self::OWNER]);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        self::assertStringContainsString('Top 12.4%', $this->get($browser, $url, ['HTTP_TURBO_FRAME' => 'player-card']), 'No canary: a public player has no card.');
     }
 }

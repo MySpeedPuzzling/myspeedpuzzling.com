@@ -25,7 +25,7 @@ Your puzzle library
 Leaderboards on every puzzle
 • The fastest and the median time on every puzzle, and where your time lands
 • Leaderboards by piece count for solo, pairs and teams
-• The MSP Rating ladder measures your overall speed
+• The MSP Rating leaderboard measures your overall speed
 • Earn XP and level up as you puzzle
 • Collect achievements from Bronze to Diamond and show them on your profile
 

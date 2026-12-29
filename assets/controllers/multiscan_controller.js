@@ -327,6 +327,9 @@ export default class extends Controller {
             this.scannerResume();
         }
 
+        // One of the tray's sheets may have opened or closed: the apps' Back (open_overlays.js)
+        document.dispatchEvent(new CustomEvent('msp:overlay-changed'));
+
         if (notice === '') {
             return;
         }

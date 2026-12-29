@@ -95,6 +95,14 @@ final class PuzzleResultDetailControllerTest extends WebTestCase
         self::assertCount(1, OwnIconFinder::find($attempts->eq(1)->filter('.pr-best-mark[title="Personal best"]'), 'best'));
         self::assertSame('3:20 faster', $attempts->eq(1)->filter('.pr-delta.is-faster')->text());
         self::assertCount(0, $attempts->eq(3)->filter('.pr-delta'), 'Nothing before the first one');
+        // How far behind the best, with the pace: not said where the one before is the best
+        self::assertSame(['', '', '3:20 slower than the best one', '8:20 slower than the best one'], $attempts->each(static fn (Crawler $attempt): string => $attempt->filter('.pr-behind-best')->text('')));
+        self::assertSame('12.50 PPM', $attempts->eq(0)->filter('.pr-attempt-pace')->text());
+        // A phone says both on one line, at every attempt and not only at the opened one
+        self::assertSame(
+            [['12.50 PPM'], ['17.65 PPM'], ['15.79 PPM', '3:20 slower than the best one'], ['13.64 PPM', '8:20 slower than the best one']],
+            $attempts->each(static fn (Crawler $attempt): array => $attempt->filter('.pr-attempt-facts > span')->each(static fn (Crawler $fact): string => $fact->text())),
+        );
         self::assertSame('4 attempts', $crawler->filter('.pr-attempts-head h2')->text());
 
         // Leaderboard for a guest: 22:30, 28:20, 33:20, 35:00
@@ -118,9 +126,8 @@ final class PuzzleResultDetailControllerTest extends WebTestCase
         $crawler = $this->modal($browser, $timeId);
 
         self::assertStringContainsString('#3 of 4', $crawler->text());
-        // Slower half: only the next place, never how far the fastest is
-        self::assertSame('5:00 to place 2', $crawler->filter('[data-testid="result-gaps"]')->text());
-        self::assertStringNotContainsString('10:50', $crawler->text());
+        // The slower half reads both gaps too
+        self::assertSame(['5:00 to place 2', '10:50 to the fastest'], $crawler->filter('[data-testid="result-gaps"] > span')->each(static fn (Crawler $gap): string => $gap->text()));
     }
 
     public function testPairShowsOnlyThatExactPair(): void
@@ -162,7 +169,7 @@ final class PuzzleResultDetailControllerTest extends WebTestCase
         $this->nameTeamOf($timeId, 'JOHN Doe');
         $crawler = $this->modal($browser, $timeId);
         self::assertStringContainsString('John Doe', $crawler->filter('.lb-people')->text());
-        self::assertSame('Team page', $crawler->filter('.pr-team-link')->text());
+        self::assertSame('Pair page', $crawler->filter('.pr-team-link')->text());
     }
 
     public function testPrivatePlayerIsNotFoundForStrangersButShownToTheOwnerAndTheFriend(): void

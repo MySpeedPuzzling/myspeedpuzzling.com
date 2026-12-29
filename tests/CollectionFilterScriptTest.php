@@ -166,6 +166,37 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame(['p1', 'p2', 'p3', 'p5'], $facts['takenApart']);
     }
 
+    public function testAFilteredBoxStaysOneCardWhileAllOfItsPuzzlesPass(): void
+    {
+        ['boxFilters' => $facts] = $this->scenarios(['boxFilters']);
+        // "Total found" counts puzzles, "Select all" takes the ones that pass: both ask the puzzles' cards
+        $list = static fn (array $seen, array $puzzles): array => ['seen' => $seen, 'count' => (string) count($puzzles), 'all' => $puzzles, 'nothing' => $puzzles === []];
+
+        $page = $list(['p1', 'happy days', 'p3', 'p5'], ['p1', 'p2', 'p3', 'p4', 'p5']);
+        $box = $list(['happy days'], ['p2', 'p4']);
+        // A card drawn again by a stream carries no lent and no solved state, no filter hides it
+        $boxAndRedrawn = $list(['happy days', 'p5'], ['p2', 'p4', 'p5']);
+        self::assertSame([
+            'page' => $page,
+            'brandOfAll' => $box,
+            'brandOfNone' => $list(['p1'], ['p1']),
+            'lentAll' => $boxAndRedrawn,
+            'lentAndSolvedSome' => $list(['p4', 'p5'], ['p4', 'p5']),
+            'solvedSome' => $list(['p1', 'p4', 'p5'], ['p1', 'p4', 'p5']),
+            'offersAll' => $box,
+            'difficultySome' => $list(['p2'], ['p2']),
+            'piecesAll' => $box,
+            'typedOne' => $list(['p2'], ['p2']),
+            // The name of a box finds its puzzles, and the other filters still ask each of them
+            'typedBox' => $box,
+            'typedBoxOpened' => $list(['happy days', 'p4', 'p2'], ['p2', 'p4']),
+            'typedBoxSolvedSome' => $list(['p2'], ['p2']),
+            'typedBoxByDifficulty' => $list(['p4', 'p2'], ['p2', 'p4']),
+            'typedNothing' => $list([], []),
+            'again' => $page,
+        ], $facts);
+    }
+
     public function testARangeAndAllTakeTheBoxesOneSeesAndTheDialogFollowsTheCollection(): void
     {
         ['boxRange' => $range, 'boxChoice' => $choice] = $this->scenarios(['boxRange', 'boxChoice']);
@@ -341,6 +372,7 @@ final class CollectionFilterScriptTest extends TestCase
 
         // "Show 50 more" was tapped once: it stays so
         self::assertSame(['without' => [100, 'n101'], 'back' => [100, 'n100', 'n70']], $facts['steps']);
+        self::assertTrue($facts['samePage'], 'Only the address was corrected: the page is still there, and so is its Undo.');
         self::assertFalse($facts['otherPage'], 'Nothing is kept for another page.');
     }
 

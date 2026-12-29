@@ -36,7 +36,7 @@ card has it by itself. `assets/sheet_pull.js`, `assets/native_sheets.js`, `_shee
 - **On top** a strip of 28px with the handle (36 × 5px, 10px from the edge, `$quiet`): a real button named "Close", the first
   stop of VoiceOver and TalkBack. It stays while the content scrolls. Under it a result keeps one line (48px) with the
   puzzle's name and ⋯, a player's card nothing.
-- **No ×** where there is nothing to send: the handle, a pull, a tap beside it and Android's Back close it. The × is still in the
+- **No ×** where there is nothing to send: the handle, a pull, a tap beside it and Back close it. The × is still in the
   page: `$sheets-have-a-cross` in `_sheet.scss` brings it back on all of them.
 - **One tool** at most stands right of the name, 44px (Android 48): the star on the card, ⋯ on the result.
 - **The pull:** from the strip, and from whatever stays on top (`data-sheet-grip`), at any time; from the content only at its top.
@@ -48,7 +48,10 @@ card has it by itself. `assets/sheet_pull.js`, `assets/native_sheets.js`, `_shee
 - **Never moved by a finger on** something that scrolls sideways or is dragged itself: a chart, a row of photos, tiles to sort, a
   range, the field someone types in, the list behind ⋯. What the script cannot see says `data-sheet-still`.
 - **Coming and going** are one movement for all, 0.22s up and 0.18s down, however it is closed, and the dim goes with it. While a
-  finger pulls the dim stays. With reduced motion nothing slides.
+  finger pulls the dim stays. With reduced motion nothing slides. The time down runs from the first frame the phone draws
+  (`assets/after_closing.js`): counted from the tap, a busy phone showed no slide at all.
+- **Back** in the apps, the one in the bar, the swipe and Android's own, closes what lies on top before it leaves the page. That
+  holds for every window, list, menu and photo; a new kind goes into `assets/open_overlays.js`. Not yet on the pages of online events.
 - **Grey shapes first**, so the tap is answered at once. Those of a result are as high as a sheet can be, those of a card as high as
   a card with one line (the MSP Rating card: with its chart); the content takes their place in one frame (`dynamic_modal_controller.js` `handleBeforeRender()`). A
   result or a card of another height goes there in one movement of 0.18s (`settleHeight()`).

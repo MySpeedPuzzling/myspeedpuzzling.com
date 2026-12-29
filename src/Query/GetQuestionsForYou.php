@@ -164,6 +164,8 @@ SELECT
     puzzle.id::text AS puzzle_id,
     puzzle.name AS puzzle_name,
     CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp THEN NULL ELSE puzzle.image END AS puzzle_image,
+    puzzle.pieces_count,
+    brand.name AS brand_name,
     {$askerPrivate} AS asker_is_private,
     CASE WHEN {$askerPrivate} THEN NULL ELSE asker.id::text END AS asker_id,
     CASE WHEN {$askerPrivate} THEN NULL ELSE asker.name END AS asker_name,
@@ -189,6 +191,7 @@ SELECT
 FROM puzzle_question_ask a
     INNER JOIN puzzle_qa_entry q ON q.id = a.question_id
     INNER JOIN puzzle ON puzzle.id = q.puzzle_id
+    LEFT JOIN manufacturer brand ON brand.id = puzzle.manufacturer_id
     INNER JOIN player asker ON asker.id = q.player_id
 WHERE a.player_id = CAST(:viewer AS UUID)
     AND a.asked_at >= :since
@@ -245,6 +248,8 @@ SQL;
             puzzleId: $row['puzzle_id'],
             puzzleName: $row['puzzle_name'],
             puzzleImage: $string($row['puzzle_image']),
+            piecesCount: is_numeric($row['pieces_count']) ? (int) $row['pieces_count'] : 0,
+            brandName: $string($row['brand_name']),
             content: $row['content'],
             language: $row['language'],
             answerCount: is_numeric($row['answer_count']) ? (int) $row['answer_count'] : 0,

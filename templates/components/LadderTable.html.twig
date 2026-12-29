@@ -59,6 +59,7 @@
                 component's endpoint -#}
             {% set board_social = result_social_for(items|map(i => i.timeId)) %}
             {% set board_return_url = app.request.attributes.get('_route') == 'ux_live_component' ? path('records') : app.request.requestUri %}
+            {% set card_lines = puzzle_card_lines(items|map(i => i.puzzleId)) %}
             {% for solving_time in items %}
                 {# Full board: "⋯ N more" reveals exactly the rows it counts. Overview: a quiet "⋯" before the viewer's own row #}
                 {% if gaps_before[loop.index0] is defined %}

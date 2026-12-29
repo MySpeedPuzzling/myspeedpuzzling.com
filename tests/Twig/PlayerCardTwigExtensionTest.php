@@ -26,12 +26,22 @@ final class PlayerCardTwigExtensionTest extends KernelTestCase
         self::assertSame('', $this->render('{{ player_card(id, hidden: false) }}', null), 'A guest of a team has no account');
     }
 
+    public function testTheLineUnderAProfilesTabsOpensItsOwnCards(): void
+    {
+        self::getContainer()->get(RouterInterface::class)->getContext()->setParameter('_locale', 'en');
+        $id = PlayerFixture::PLAYER_REGULAR;
+
+        self::assertSame(' data-standing-card="/en/skill-tier/card/' . $id . '"', $this->render('{{ tier_card(id) }}', $id));
+        self::assertSame(' data-standing-card="/en/msp-rating/card/' . $id . '?standing=1" data-rating-card', $this->render('{{ place_card(id) }}', $id));
+    }
+
     public function testNoTemplateWritesTheAttributeByHand(): void
     {
         $uses = 0;
 
         foreach (Finder::create()->files()->in(__DIR__ . '/../../templates')->name('*.twig') as $file) {
             self::assertStringNotContainsString('data-player-card=', $file->getContents(), $file->getRelativePathname());
+            self::assertStringNotContainsString('data-standing-card=', $file->getContents(), $file->getRelativePathname());
             $uses += substr_count($file->getContents(), '{{ player_card(');
         }
 

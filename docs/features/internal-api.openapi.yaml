@@ -1515,6 +1515,94 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
 
+  /internal-api/rounds/{roundId}/teams:
+    post:
+      summary: Create pairs/teams in a pair or team round and put people into them
+      operationId: addRoundTeams
+      description: |
+        Backfilling past events: one change set of the participants sheet
+        (`ApplyParticipantSheetChanges`, one group - all or nothing) - new participants,
+        new pairs/teams, then each member's place in this round. `members: []` = a pair/team
+        without named people (kept; its result goes on by `"entry": "team:<teamId>"` in
+        `PUT /internal-api/rounds/{roundId}/results`). Idempotent: a pair/team is matched to
+        the round's one of that name (case and repeated whitespace do not matter) and only
+        its missing members are added; members are matched to the event's participants like
+        `POST …/participants`. `422` `not_a_team_round` (solo round), `pair_too_big` (more
+        than 2 in a pair), `in_another_team` (never moved silently), `refused` (the sheet's
+        rules); `409` `ambiguous_name`, `ambiguous_team_name`, `changed_meanwhile`.
+      parameters:
+        - $ref: "#/components/parameters/RoundId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [teams]
+              properties:
+                teams:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [name]
+                    properties:
+                      name: { type: string, maxLength: 255, example: Puzzle Pals }
+                      members:
+                        type: array
+                        maxItems: 20
+                        default: []
+                        items:
+                          type: object
+                          additionalProperties: false
+                          required: [name]
+                          properties:
+                            name: { type: string, maxLength: 255, example: Robin Example }
+                            country: { type: [string, "null"], example: us, description: Country code (lower or upper case) }
+      responses:
+        "201":
+          description: Every pair/team of the body, in its order
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  roundId: { type: string, format: uuid }
+                  teams:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        teamId: { type: string, format: uuid }
+                        name: { type: string, description: As stored }
+                        created: { type: boolean, description: Created by this request (false = matched by name) }
+                        members:
+                          type: array
+                          description: The people the body named for it
+                          items:
+                            type: object
+                            properties:
+                              participantId: { type: string, format: uuid }
+                              name: { type: string, description: As stored }
+                              created: { type: boolean }
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          description: Refused (`code` = `not_a_team_round`, `pair_too_big`, `in_another_team` or `refused`), nothing added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
   /internal-api/competitions/{competitionId}/online-links:
     get:
       summary: The personal links of everybody going
@@ -7326,8 +7414,11 @@ components:
             `null` is a 400.
           example: America/Chicago
         minutesLimit:
-          type: integer
+          type: [integer, "null"]
           minimum: 1
+          description: |
+            Whole minutes. `null` = no time limit - on create only (a past event
+            backfilled); a PATCH with `null` is a 400.
         revealDelayMinutes:
           type: integer
           minimum: 0
@@ -7381,7 +7472,7 @@ components:
         category: { type: string, enum: [solo, duo, team] }
         startsAt: { type: string, format: date-time, example: "2026-11-14T09:00:00+00:00" }
         timezone: { type: string, example: Europe/Prague, description: The round's own zone }
-        minutesLimit: { type: integer }
+        minutesLimit: { type: [integer, "null"], description: null = no time limit }
         revealDelayMinutes:
           type: integer
           minimum: 0

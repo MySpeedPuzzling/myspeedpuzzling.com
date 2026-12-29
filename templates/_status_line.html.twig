@@ -7,13 +7,14 @@
     `text`    one sentence or two
     `link`    {url, label}; a form with a button.status-line-link goes into the block `action` of an embed
     `note`    a second, softer sentence under it; `note_testid`
+    `small`   true: a remark beside something more important - all of it small and soft, the note runs on after the text
     `testid`, `class` (the space around the line where it stands in a card or a menu)
 
     Always `with_context = false` (an embed: `only`).
 #}
 {% set action %}{% block action %}{% endblock %}{% endset %}
 {% set link = link|default(null) %}
-<div class="status-line{{ class|default(null) ? ' ' ~ class }}"{% if testid|default %} data-testid="{{ testid }}"{% endif %}>
+<div class="status-line{{ small|default(false) ? ' status-line--small' }}{{ class|default(null) ? ' ' ~ class }}"{% if testid|default %} data-testid="{{ testid }}"{% endif %}>
     <span class="status-line-icon">{{ include('_icon_named.html.twig', {name: icon}, with_context = false) }}</span>
     <div>
         <span>{{ text }}</span>

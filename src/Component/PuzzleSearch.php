@@ -8,6 +8,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetArtists;
 use SpeedPuzzling\Web\Query\GetPlayerBestSoloTimes;
 use SpeedPuzzling\Web\Query\GetPlayerCollections;
+use SpeedPuzzling\Web\Query\GetPuzzleBoxes;
 use SpeedPuzzling\Web\Query\GetPuzzleDifficulty;
 use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Query\GetTags;
@@ -16,7 +17,9 @@ use SpeedPuzzling\Web\Query\SearchPuzzle;
 use SpeedPuzzling\Web\Results\CollectionOverview;
 use SpeedPuzzling\Web\Results\PopularPuzzle;
 use SpeedPuzzling\Web\Results\PopularPuzzlesView;
+use SpeedPuzzling\Web\Results\PuzzleBoxView;
 use SpeedPuzzling\Web\Results\PuzzleDifficultyResult;
+use SpeedPuzzling\Web\Results\PuzzleInBox;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Results\PuzzleTag;
 use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
@@ -65,6 +68,9 @@ final class PuzzleSearch
 
     /** Rows of a popular window rendered with the page - "Show more" appends PuzzleSearchCriteria::PAGE_SIZE at a time */
     public const int POPULAR_FIRST_PAGE = 10;
+
+    /** Boxes above the puzzles they were found by: one row on a computer, one box on a phone. "Show all 9 boxes" opens the others */
+    public const int BOXES_IN_A_ROW = 3;
 
     #[LiveProp(writable: true, url: new UrlMapping(as: 'brand'))]
     public null|string $brandId = null;
@@ -154,6 +160,20 @@ final class PuzzleSearch
     /** @var array<string, PuzzleDifficultyResult> */
     private array $difficultyData = [];
 
+    /**
+     * The boxes named like the typed words with a puzzle the filters leave
+     *
+     * @var list<PuzzleBoxView>
+     */
+    private array $boxes = [];
+
+    /**
+     * The box a listed puzzle was found by
+     *
+     * @var array<string, PuzzleBoxView>
+     */
+    private array $foundInBox = [];
+
     private bool $dataLoaded = false;
 
     /**
@@ -191,6 +211,7 @@ final class PuzzleSearch
         private readonly GetArtists $getArtists,
         private readonly PopularPuzzles $popularPuzzles,
         private readonly SearchQueryRecorder $searchQueryRecorder,
+        private readonly GetPuzzleBoxes $getPuzzleBoxes,
     ) {
         $this->puzzleStatuses = UserPuzzleStatuses::empty();
         $this->criteria = PuzzleSearchCriteria::fromUserInput(null, null, null, null, [], null, false);
@@ -465,11 +486,59 @@ final class PuzzleSearch
             artistId: $this->criteria->artistId,
         );
 
+        // Nothing found = no box found either
+        if ($this->puzzles !== []) {
+            $this->loadBoxes($playerId);
+        }
+
         if ($this->searchTextChanged && $this->criteria->hasSearchTerm()) {
             $this->searchQueryRecorder->record(SearchSurface::PuzzleSearch, (string) $this->criteria->search, $this->totalCount);
         }
 
         return false;
+    }
+
+    private function loadBoxes(null|string $playerId): void
+    {
+        $boxes = $this->getPuzzleBoxes->named((string) $this->criteria->search);
+        $this->foundInBox = PuzzleBoxView::byPuzzle($boxes);
+
+        if ($boxes === [] || $this->criteria->hasFilters() === false) {
+            $this->boxes = $boxes;
+
+            return;
+        }
+
+        $passing = array_fill_keys($this->searchPuzzle->passingAmong(
+            array_keys($this->foundInBox),
+            $this->criteria->brandId,
+            $this->criteria->piecesRange(),
+            $this->criteria->tagId,
+            $this->criteria->difficultyTiers,
+            $this->criteria->list,
+            $playerId,
+            $this->criteria->artistId,
+        ), true);
+        $this->boxes = array_values(array_filter($boxes, static fn (PuzzleBoxView $box): bool => array_any(
+            [...$box->puzzles, ...$box->wholes],
+            static fn (PuzzleInBox $puzzle): bool => isset($passing[$puzzle->puzzleId]),
+        )));
+    }
+
+    /**
+     * @return list<PuzzleBoxView>
+     */
+    public function getBoxes(): array
+    {
+        return $this->boxes;
+    }
+
+    /**
+     * @return array<string, PuzzleBoxView>
+     */
+    public function getFoundInBox(): array
+    {
+        return $this->foundInBox;
     }
 
     private function loadUserData(): void

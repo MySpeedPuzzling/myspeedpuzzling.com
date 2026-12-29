@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Component;
 
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Component\PlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Services\RequestedKeptRows;
+use SpeedPuzzling\Web\Tests\CustomFieldsScenario;
+use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\LeaderboardSeeding;
@@ -13,6 +16,7 @@ use SpeedPuzzling\Web\Tests\LiveComponentBrowserRequests;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\TimesBoardOnScreen;
+use SpeedPuzzling\Web\Value\CustomFieldType;
 use SpeedPuzzling\Web\Value\KeptRows;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -148,6 +152,105 @@ final class KeptRowsTest extends WebTestCase
         self::assertEquals(new KeptRows('x', KeptRows::UP_TO), KeptRows::capped('x', 90_000, 90_000, 90_000));
         self::assertEquals(new KeptRows('x', 100, 40, 60), KeptRows::capped('x', 100, 900, 60));
         self::assertEquals(new KeptRows('x', 0), KeptRows::capped('x', -5, -5, -5));
+    }
+
+    /**
+     * The owner's collection and own fields are private, so not in the address: Back's request says them. The list is made anew,
+     * a puzzle put into a collection meanwhile is gone from "Not in any collection". A fresh visit starts without them, and
+     * nobody but the owner gets anything of them
+     */
+    public function testBackBringsThePrivateFiltersToTheOwnerAlone(): void
+    {
+        $url = '/en/player-results/' . PlayerFixture::PLAYER_WITH_STRIPE;
+        $puzzles = static fn (Crawler $list): array => $list->filter('tr[id^="solved-solo-"]')->each(static fn (Crawler $row): string => substr((string) $row->attr('id'), strlen('solved-solo-')));
+        $scenario = new CustomFieldsScenario(self::getContainer());
+        $acquired = $scenario->field(PlayerFixture::PLAYER_WITH_STRIPE, 'Acquired', CustomFieldType::Choice, ['Bought']);
+        $scenario->setValues($scenario->result(PlayerFixture::PLAYER_WITH_STRIPE_USER_ID), PlayerFixture::PLAYER_WITH_STRIPE, [$acquired => 'Bought']);
+        $scenario->forgetLoadedEntities();
+        TestingLogin::asPlayer($this->client, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $all = $this->listOf('PlayerSolvedPuzzles', $this->client->request('GET', $url));
+        self::assertNull($all->attr('data-kept-rows'));
+
+        // The browser says its address and gets the new one
+        $this->client->setServerParameter('HTTP_X_LIVE_URL', $url);
+        $filtered = $this->listOf('PlayerSolvedPuzzles', $this->browserLiveRequest($this->client, $all, updated: ['collection' => PlayerSolvedPuzzles::COLLECTION_NONE]));
+        $address = (string) $this->client->getResponse()->headers->get('X-Live-Url');
+        $kept = (string) $filtered->attr('data-kept-rows');
+        $uncollected = $puzzles($filtered);
+        self::assertGreaterThan(0, count($uncollected));
+        self::assertLessThan(count($puzzles($all)), count($uncollected));
+        self::assertStringContainsString('sort=newest', $address, 'The other filters are in it');
+        self::assertStringNotContainsString('none', $address, 'Not in the address');
+
+        $back = $this->listOf('PlayerSolvedPuzzles', $this->back($url, $kept));
+        self::assertSame($uncollected, $puzzles($back));
+        self::assertSame($kept, $back->attr('data-kept-rows'), 'Back a second time');
+        self::assertCount(1, $back->filter('.filter-pill--chosen'));
+
+        // Added on the puzzle's page
+        $this->collect(array_shift($uncollected));
+        self::assertSame($uncollected, $puzzles($this->listOf('PlayerSolvedPuzzles', $this->back($url, $kept))));
+
+        // The last one too: nothing is left, and the filter can be taken off
+        array_walk($uncollected, $this->collect(...));
+        $empty = $this->listOf('PlayerSolvedPuzzles', $this->back($url, $kept));
+        self::assertSame([], $puzzles($empty));
+        self::assertCount(1, $empty->filter('.filter-pill--chosen .filter-pill-remove'));
+
+        // A collection for members, and an own field
+        $trefl = $this->listOf('PlayerSolvedPuzzles', $this->browserLiveRequest($this->client, $all, updated: ['collection' => CollectionFixture::COLLECTION_STRIPE_TREFL]));
+        $keptTrefl = (string) $trefl->attr('data-kept-rows');
+        self::assertSame($puzzles($trefl), $puzzles($this->listOf('PlayerSolvedPuzzles', $this->back($url, $keptTrefl))));
+
+        $chip = $this->browserLiveRequest($this->client, $all, 'openOwnFields')->filter('[data-testid="profile-own-field"][data-field="' . $acquired . '"] [data-testid="profile-own-chip"]')->first();
+        self::assertSame('Bought', trim($chip->text()));
+        $own = $this->listOf('PlayerSolvedPuzzles', $this->browserLiveRequest($this->client, $all, 'toggleOwn', args: ['field' => $acquired, 'token' => (string) $chip->attr('data-live-token-param')]));
+        $address = (string) $this->client->getResponse()->headers->get('X-Live-Url');
+        self::assertStringContainsString('sort=newest', $address);
+        self::assertStringNotContainsString($acquired, $address, 'Not in the address');
+        $keptOwn = (string) $own->attr('data-kept-rows');
+        self::assertCount(1, $puzzles($own));
+        self::assertSame($puzzles($own), $puzzles($this->listOf('PlayerSolvedPuzzles', $this->back($url, $keptOwn))));
+
+        // A fresh visit, and a collection that is not the owner's
+        self::assertSame($puzzles($all), $puzzles($this->listOf('PlayerSolvedPuzzles', $this->client->request('GET', $url))));
+        self::assertSame($puzzles($all), $puzzles($this->listOf('PlayerSolvedPuzzles', $this->back($url, str_replace(CollectionFixture::COLLECTION_STRIPE_TREFL, CollectionFixture::COLLECTION_FAVORITES, $keptTrefl)))));
+
+        // The membership ended: the main collection only, as with a tap
+        self::getContainer()->get(Connection::class)->executeStatement('DELETE FROM membership WHERE player_id = :player', ['player' => PlayerFixture::PLAYER_WITH_STRIPE]);
+        $lapsed = $this->listOf('PlayerSolvedPuzzles', $this->back($url, $keptTrefl));
+        self::assertSame($puzzles($all), $puzzles($lapsed));
+        self::assertNull($lapsed->attr('data-kept-rows'));
+
+        // Another account in the same tab, and nobody
+        TestingLogin::asPlayer($this->client, PlayerFixture::PLAYER_REGULAR);
+        $this->assertNothingPrivate($url, [$kept, $keptTrefl, $keptOwn], $puzzles($all), $puzzles);
+        $this->client->request('GET', '/logout');
+        $this->client->getCookieJar()->clear();
+        $this->assertNothingPrivate($url, [$kept, $keptTrefl, $keptOwn], $puzzles($all), $puzzles);
+    }
+
+    /**
+     * @param list<string> $keptByTheOwner
+     * @param array<string> $all
+     * @param \Closure(Crawler): array<string> $puzzles
+     */
+    private function assertNothingPrivate(string $url, array $keptByTheOwner, array $all, \Closure $puzzles): void
+    {
+        foreach ($keptByTheOwner as $kept) {
+            $list = $this->listOf('PlayerSolvedPuzzles', $this->back($url, $kept));
+            self::assertSame($all, $puzzles($list));
+            self::assertNull($list->attr('data-kept-rows'));
+        }
+    }
+
+    private function collect(string $puzzleId): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'INSERT INTO collection_item (id, added_at, collection_id, player_id, puzzle_id) VALUES (gen_random_uuid(), ' . TestClock::SQL_NOW . ', NULL, :player, :puzzle)',
+            ['player' => PlayerFixture::PLAYER_WITH_STRIPE, 'puzzle' => $puzzleId],
+        );
     }
 
     /**

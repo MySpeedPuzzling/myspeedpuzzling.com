@@ -476,6 +476,20 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Its buttons are round** like every button here (Jan: "Round"); the drawing had soft corners.
 - **Large letters** that do not fit: the header of before, until the phones have their new one.
 
+### The website's bar on a phone (`bar`, `mshell`, 26 and 27 December, being built)
+
+- **What:** the five places of the apps at the bottom of the website on a phone, ☰ on the left of a lower header. "The Phone Bar Rule".
+- **The problem:** two rows of 101 px on top, nine lines behind ☰ and more than twenty behind the picture, in another order than in the apps.
+- **The same as in the apps:** who uses both finds everything in the same place.
+- **It never moves,** also on a page with a bar of its own: both stand there. A bar that leaves with the first letter and comes back after
+  Save is two jumps for 56 px, and while somebody types it is away anyway.
+- **The address decides which place is lit,** not the place somebody came from as in the apps: a website has no pile of pages per place, and
+  a reload or Back would show another one.
+- **The level ring stays** around the picture in the bar, and is around the large picture on Me.
+- **A guest's header keeps "Sign in",** "Create an account" moves into ☰ and on Me: both do not fit beside the search at 320 px.
+- **Turned down:** one column of tiles on Me on a narrow phone (hyphens instead, as in the apps' menu); room for another bar by
+  letting this one step aside.
+
 ### One dim for the whole screen (27 December, being built)
 
 - **What:** in the apps every window dims the page in the same dark blue, once, and in the iPhone app the strips behind the glass
@@ -498,6 +512,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The handle is a button:** ours. Who cannot pull, or uses a screen reader, closes it with a tap.
 - **The dim stays while the finger pulls** and goes with the slide. Apple's own gets lighter with the finger; here the iPhone would
   have to colour the strips behind its bars again in every frame of the pull.
+- **Back closes what is on top** (28 December, being built): with a window open, the Back in the app's bar and the iPhone's swipe
+  left the whole page; only Android's own Back closed the window first. Now all of them do.
 - **While a result scrolls** the handle and one line with the puzzle's name and ⋯ stay, as before. **Turned down** by us: the whole
   head. It has three lines and would take about 100px of a small phone.
 - **The grey shapes are as high as what comes:** ours. They answer the tap at once, and the sheet comes up once. As high as an

@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Message\ConfirmSeparatePuzzleBoxes;
 use SpeedPuzzling\Web\Message\CreatePuzzleBox;
 use SpeedPuzzling\Web\Message\DeletePuzzleBox;
 use SpeedPuzzling\Web\Message\EditPuzzleBox;
+use SpeedPuzzling\Web\Message\RebuildPuzzleBoxSearchKeys;
 use SpeedPuzzling\Web\Message\SplitPuzzleBox;
 use SpeedPuzzling\Web\Query\IsPuzzleInUse;
 use SpeedPuzzling\Web\Repository\PuzzleBoxRepository;
@@ -26,8 +27,11 @@ use SpeedPuzzling\Web\Tests\PuzzleBoxSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
 use SpeedPuzzling\Web\Value\PuzzleModerationAction;
+use SpeedPuzzling\Web\Value\PuzzleName;
+use SpeedPuzzling\Web\Value\PuzzleNames;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
  * Confirming, changing, splitting and undoing a box, and "separate boxes" (docs/features/multi-box/README.md)
@@ -174,6 +178,55 @@ final class PuzzleBoxHandlersTest extends KernelTestCase
         // Saved again without a change: nothing to log
         $this->messageBus->dispatch($edit);
         self::assertSame(1, $this->rows('puzzle_moderation_decision', "action = 'box_edited'"));
+    }
+
+    public function testABoxHasNamesInOtherLanguagesAndTheLogKeepsThem(): void
+    {
+        $german = ['name' => 'Fröhliche-Tage', 'language' => 'de'];
+        $boxId = PuzzleBoxSeeding::box($this->messageBus, [self::A, self::B, self::C, self::D], alternativeNames: new PuzzleNames([
+            new PuzzleName(' Fröhliche-Tage ', 'DE'),
+            new PuzzleName('happy days', 'fr'),
+        ]));
+        self::assertSame([$german], $this->boxes->get($boxId)->alternativeNames, 'the main name again is no other name');
+        self::assertSame("\nhappy days\nfrohliche-tage\nfrohliche tage\nfrohlichetage\n", $this->boxes->get($boxId)->nameKey);
+
+        $places = [new PuzzleBoxPlace(self::A), new PuzzleBoxPlace(self::B), new PuzzleBoxPlace(self::C), new PuzzleBoxPlace(self::D)];
+        $edit = fn (null|PuzzleNames $names, null|string $language = null) => $this->messageBus->dispatch(new EditPuzzleBox($boxId, PlayerFixture::PLAYER_ADMIN, 'Happy Days', $places, 4, [], alternativeNames: $names, nameLanguage: $language));
+
+        // Whoever does not ask for the names (a new puzzle joins its box) leaves them alone
+        $edit(null);
+        self::assertSame([$german], $this->boxes->get($boxId)->alternativeNames);
+
+        $edit(new PuzzleNames([new PuzzleName('Jours heureux', 'fr')]), 'nl');
+        $box = $this->boxes->get($boxId);
+        self::assertSame([[['name' => 'Jours heureux', 'language' => 'fr']], 'nl'], [$box->alternativeNames, $box->nameLanguage]);
+        $details = $this->decision(PuzzleModerationAction::BoxEdited)->details;
+        self::assertEquals([['name' => 'Jours heureux', 'language' => 'fr']], $details['alternativeNames'] ?? null);
+        self::assertSame('nl', $details['nameLanguage'] ?? null);
+        $before = $details['before'] ?? null;
+        self::assertIsArray($before);
+        self::assertEquals([$german], $before['alternativeNames'] ?? null);
+
+        // They are the names of the whole box: the part that leaves it has only its own
+        $newBoxId = Uuid::uuid7();
+        $this->messageBus->dispatch(new SplitPuzzleBox($boxId, $newBoxId, PlayerFixture::PLAYER_ADMIN, 'Other days', [self::A, self::B]));
+        self::assertNotNull($this->boxes->get($boxId)->alternativeNames);
+        self::assertNull($this->boxes->get($newBoxId->toString())->alternativeNames);
+
+        // A key from before the other names is completed without a word, a wrong one is told
+        $store = function (string $key) use ($boxId): void {
+            $this->database->executeStatement('UPDATE puzzle_box SET name_key = :key WHERE id = :id', ['key' => $key, 'id' => $boxId]);
+            $this->entityManager->clear();
+        };
+        $rebuilt = fn (): mixed => $this->messageBus->dispatch(new RebuildPuzzleBoxSearchKeys())->last(HandledStamp::class)?->getResult();
+        $store('happy days');
+        self::assertSame([], $rebuilt());
+        self::assertSame("\nhappy days\njours heureux\n", $this->database->fetchOne('SELECT name_key FROM puzzle_box WHERE id = :id', ['id' => $boxId]));
+        $store("\nhappy\n");
+        self::assertSame([$boxId], $rebuilt());
+
+        $this->expectException(InvalidPuzzleBox::class);
+        $edit(new PuzzleNames(array_map(static fn (int $number): PuzzleName => new PuzzleName('Name ' . $number, null), range(1, 21))));
     }
 
     public function testOneBoxBecomesTwo(): void

@@ -19,6 +19,7 @@
 import { hideRing, showRing } from './button_ring.js';
 import { giveFocus } from './give_focus.js';
 import { hasNativeBridgeComponent, sendToNative } from './native_bridge.js';
+import { whenPageIsReplaced } from './page_replaced.js';
 import { markTapped } from './tapped.js';
 
 // The bridge component of an app that takes the verb for its box
@@ -117,7 +118,7 @@ class Question {
         // The page goes, or comes back from the browser's memory after the form was sent. `before-cache`: in the copy Turbo
         // keeps for Back an open dialog would come back with nobody listening
         document.addEventListener('turbo:before-cache', () => this.end(), { signal });
-        document.addEventListener('turbo:before-render', () => this.end(), { signal });
+        whenPageIsReplaced(document, () => this.end(), { signal });
         window.addEventListener('pageshow', (event) => event.persisted && this.end(), { signal });
 
         this.openedAt = Date.now();

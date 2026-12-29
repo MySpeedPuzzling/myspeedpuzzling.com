@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests;
 
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\TestWith;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Message\EnableOnlineJoin;
+use SpeedPuzzling\Web\Services\Native\NativeAuthHandoffStore;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoorKeys;
 use SpeedPuzzling\Web\Services\PrivateAddress;
 use SpeedPuzzling\Web\Services\SocialLogin\SocialLoginStateStore;
@@ -13,10 +16,12 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionParticipantFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Value\NativeAuthPendingConfirmation;
 use SpeedPuzzling\Web\Value\OauthProvider;
 use SpeedPuzzling\Web\Value\SocialUserProfile;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,6 +30,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouterInterface;
+use Symfony\WebpackEncoreBundle\Asset\EntrypointLookup;
 use Twig\Environment;
 
 /**
@@ -32,9 +38,13 @@ use Twig\Environment;
  * page, the address in no Feedback link (PrivateAddress, .claude/rules/frontend.md "Private addresses"). Every route is
  * asked, so a new page with a token is checked by itself; a new name in an address has to be decided here. What Google
  * Analytics hears of the other pages: AnalyticsScriptTest.
+ *
+ * The pages are asked for with the dark look on for everybody, whatever its switch says today: it puts more into them.
  */
 final class PrivateAddressCanaryTest extends WebTestCase
 {
+    use OverridesFeatureFlagEnv;
+
     /** Names of `{variables}` that say what is shown, not who may see it. An `…Id` is the same: it opens nothing by itself */
     private const string ORDINARY_VARIABLES = '_locale action analyzer answer cardLocale countryCode decision ean edition
         editionSlug ext format group id idOrSlug kind list modal mode month name page part period photoFingerprint pieces piecesCount
@@ -51,7 +61,7 @@ final class PrivateAddressCanaryTest extends WebTestCase
         path people period photo pieces plan player popover priceLookupKey productId prompt propose puzzle puzzlers q query
         recurring ref request resolution return returnTo return_title round round_choice row rows saved scope search seconds seed
         seen select sent series sheet show shown signals_page since skip social social_link_provider social_link_result sort
-        source sourceCollectionId start status step store structure suggested_for suggested_seconds summary surface tab table tag
+        source sourceCollectionId standing start status step store structure suggested_for suggested_seconds summary surface tab table tag
         taken team tests theme ticked tier time to total type tz view viewer waitlist was weak_signals week';
 
     /**
@@ -106,7 +116,15 @@ final class PrivateAddressCanaryTest extends WebTestCase
         'email_preferences', 'newsletter_confirm', 'newsletter_confirmed', 'newsletter_unsubscribe', 'newsletter_unsubscribed',
     ];
 
+    private const string DARK_SHEET = '/build/dark.test.css';
+
     private const string CLAIM_TOKEN = 'C1aimJaneUnconnected22';
+
+    protected function tearDown(): void
+    {
+        $this->restoreFeatureFlagEnv();
+        parent::tearDown();
+    }
 
     public function testEveryNameInAnAddressIsDecided(): void
     {
@@ -194,6 +212,7 @@ final class PrivateAddressCanaryTest extends WebTestCase
 
         // The control: an ordinary page has both
         $html = $this->open($browser, '/en/contact');
+        self::assertStringContainsString(self::DARK_SHEET, $html);
         self::assertStringContainsString('data-analytics-tracking-id-value="G-TESTING"', $html);
         self::assertMatchesRegularExpression('~/en/feedback\?url=[^"]*contact~', $html);
 
@@ -291,23 +310,41 @@ final class PrivateAddressCanaryTest extends WebTestCase
     }
 
     /**
-     * The pages of the apps' sign-in open in the phone's browser, where analytics would load: each is a page of its own
+     * The pages of the apps' sign-in open in the phone's browser, where analytics would load: each is a page of its own,
+     * without any script, light or dark
      */
-    public function testTheAppsSignInPagesHaveNoAnalytics(): void
+    #[TestWith(['nobody'])]
+    #[TestWith(['everybody'])]
+    public function testTheAppsSignInPagesHaveNoAnalytics(string $darkMode): void
     {
-        $browser = $this->browser();
-        $html = $this->open($browser, '/native/auth/callback?callback=https&token=' . str_repeat('a', 64));
+        $browser = $this->browser($darkMode);
+        $confirmation = self::getContainer()->get(NativeAuthHandoffStore::class)->parkConfirmation(new NativeAuthPendingConfirmation(
+            provider: OauthProvider::Google,
+            challenge: 'canary',
+            expiresAt: self::getContainer()->get(ClockInterface::class)->now()->modify('+1 hour'),
+            csrfNonce: 'canary',
+            registrationToken: 'canary',
+        ));
+        $browser->getCookieJar()->set(new Cookie('msp_native_confirm', $confirmation));
 
-        self::assertResponseIsSuccessful();
-        self::assertStringContainsString('native-auth-callback', $html);
-        self::assertStringNotContainsString('G-TESTING', $html);
-        self::assertStringNotContainsString('<script', $html);
-        self::assertStringNotContainsString('<a ', $html);
+        $pages = [
+            // The page of a finished sign-in, which leads nowhere
+            '/native/auth/callback?callback=https&token=' . str_repeat('a', 64) => [Response::HTTP_OK, 'native-auth-callback'],
+            '/native/auth/google/confirm' => [Response::HTTP_OK, 'native-confirm-sign-in'],
+            // A one-time link of the app, used up
+            '/native/browser/t/' . str_repeat('a', 64) => [Response::HTTP_GONE, '<h1 class="text-dark">'],
+        ];
 
-        $confirmation = file_get_contents(dirname(__DIR__) . '/templates/native/confirm_sign_in.html.twig');
-        self::assertIsString($confirmation);
-        self::assertStringNotContainsString('{% extends', $confirmation);
-        self::assertStringNotContainsString('<script', $confirmation);
+        foreach ($pages as $path => [$status, $page]) {
+            $html = $this->open($browser, $path);
+
+            self::assertResponseStatusCodeSame($status, $path);
+            self::assertStringContainsString($page, $html);
+            self::assertSame($darkMode === 'everybody', str_contains($html, '<style media='), $path . ' with its dark colours');
+            self::assertStringNotContainsString('G-TESTING', $html, $path);
+            self::assertStringNotContainsString('<script', $html, $path);
+            self::assertStringNotContainsString('<a ', $html, $path);
+        }
     }
 
     private function assertTellsNobody(string $html, string $path): void
@@ -324,13 +361,26 @@ final class PrivateAddressCanaryTest extends WebTestCase
         return (string) $browser->getResponse()->getContent();
     }
 
-    private function browser(): KernelBrowser
+    private function browser(string $darkMode = 'everybody'): KernelBrowser
     {
+        $this->overrideFeatureFlagEnvValue('DARK_MODE', $darkMode);
         $browser = self::createClient();
         // One kernel for all the requests - a reboot would drop the global set here
         $browser->disableReboot();
         // Empty in the test environment - set, so "no analytics" cannot pass by itself
         self::getContainer()->get(Environment::class)->addGlobal('ga_tracking', 'G-TESTING');
+
+        // The build's own sheets and a dark one, as in AppearanceTest
+        /** @var array{entrypoints: array<string, array{css?: list<string>, js?: list<string>}>} $built */
+        $built = json_decode((string) file_get_contents(dirname(__DIR__) . '/public/build/entrypoints.json'), true, flags: JSON_THROW_ON_ERROR);
+        $built['entrypoints']['dark'] = ['css' => [self::DARK_SHEET]];
+        $file = sys_get_temp_dir() . '/' . uniqid('entrypoints', true) . '.json';
+        file_put_contents($file, json_encode($built, JSON_THROW_ON_ERROR));
+        $sheets = new EntrypointLookup($file);
+        $sheets->getCssFiles('dark');
+        $sheets->reset();
+        unlink($file);
+        self::getContainer()->set('webpack_encore.entrypoint_lookup[_default]', $sheets);
 
         return $browser;
     }

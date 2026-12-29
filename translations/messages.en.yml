@@ -437,7 +437,6 @@ puzzle_overview:
 puzzle_result:
     meta_title: "Results on %puzzle%"
     close: "Close"
-    team_page: "Team page"
     best_time: "Personal best"
     chart:
         fastest: "Fastest"
@@ -448,6 +447,8 @@ puzzle_result:
     place: "Place"
     to_place: "%time% to place %place%"
     to_fastest: "%time% to the fastest"
+    # In the list of attempts, beside or under the pace
+    behind_best: "%time% slower than the best one"
     sentence:
         faster_than_first: "<b>%time% faster</b> than the first time"
         faster_than_median: "<b>%time% faster</b> than the median (%median%)"
@@ -1878,6 +1879,10 @@ puzzle_box:
         as_one: "Show as one box"
         lent: "Lent out: %count%"
         select: "Select the whole box %name%"
+    search:
+        found_in: "In the box"
+        boxes: "Boxes"
+        show_all: "{2}Show both boxes|[0,Inf[Show all %count% boxes"
     page:
         native_title: "Box"
         meta_title: "%name%: puzzles in the box"
@@ -2596,6 +2601,7 @@ xp:
     estimate:
         line_first: "A solo solve earns %xp% XP"
         line_repeat: "Solving it solo again earns %xp% XP (a repeat earns %percent%% of a first solve)"
+        repeat: "%xp% XP, repeat"
     leaderboard:
         board:
             xp:
@@ -5807,7 +5813,7 @@ puzzle_intelligence:
         prediction_ratios_gap_range: "Range"
         prediction_personal_title: "Personal prediction (1+ prior solves)"
         prediction_personal_desc: "When you've solved the puzzle before, we predict your next time using <strong>improvement ratios</strong> blended with <strong>Holt's damped trend smoothing</strong>. With fewer prior solves, the improvement ratio dominates. With more history, Holt's trend takes over."
-        prediction_personal_formula: "ratio_prediction = last_time × improvement_ratio(N→N+1, gap)\n\nBlending with Holt's damped trend (α=0.5, β=0.4, φ=0.8):\n  N = 1:   100% ratio prediction\n  N = 2-5: blend (Holt's weight = (N-1)/5)\n  N ≥ 6:   100% Holt's damped trend\n\nFloor: max(predicted, best_time × 0.70)"
+        prediction_personal_formula: "ratio_prediction = last_time × improvement_ratio(N→N+1, gap)\n\nBlending with Holt's damped trend (α=0.5, β=0.4, φ=0.8):\n  N = 1:   100% ratio prediction\n  N = 2–5: blend (Holt's weight = (N-1)/5)\n  N ≥ 6:   100% Holt's damped trend\n\nFloor: max(predicted, best_time × 0.70)"
         prediction_personal_dampening: "The blending ensures smooth transitions: with few data points, cross-puzzle improvement patterns guide the prediction. As puzzle-specific history grows, the trend model takes over. Then come adjustments fitted every night: for how long ago you last solved it, how your pace has changed since, your last times on it, and how far off our earlier predictions for you were."
         prediction_statistical_title: "First-try prediction (a puzzle new to you)"
         prediction_statistical_desc: "When you haven't solved this puzzle before, we start from your pace and the puzzle's difficulty, then refine it with what we know about you:"
@@ -8517,7 +8523,7 @@ comparison_charts:
         percent: "%value%%"
     lead_lag:
         title: "Who's ahead, puzzle by puzzle"
-        summary: "Time difference per puzzle between %a% and %b%, sorted from the biggest lead of %a% to the biggest lead of %b%."
+        summary: "Time difference per puzzle, %a% vs %b%, sorted from the biggest lead (%a%) to the biggest lead (%b%)."
         faster: "%name% faster"
         faster_by: "%name% faster by %time%"
         axis_start: "← %name% faster"
@@ -8535,7 +8541,7 @@ comparison_charts:
             a_you: "Your time vs %name%'s"
             b_you: "%name%'s time vs yours"
             other: "%a%'s time vs %b%'s"
-        summary: "Each puzzle both solved as a dot: the time of %a% up, the time of %b% across. Below the dashed line %a% was faster."
+        summary: "Each puzzle both solved as a dot: the time up (%a%), the time across (%b%). Faster below the dashed line: %a%."
         same_time: "Same time"
         axis_y:
             you: "↑ Your time"
@@ -8864,6 +8870,8 @@ difficulty_ranking:
     methodology_link: "How we measure puzzle difficulty"
     breadcrumb_pieces: "%pieces%-Piece Puzzles"
     solo_solves: "%count% solo solve|%count% solo solves"
+    usual_time: "usual solo time"
+    solved_solo: "times solved solo"
     members_scope: "Top %count% of %total% rated puzzles, each with its difficulty rating."
     members_scope_all: "All %total% rated puzzles, each with its difficulty rating."
     all_pieces: "All %pieces%-piece puzzles"
@@ -9800,9 +9808,17 @@ player_header:
     tier_title: "Skill tier for %pieces% pieces"
     no_tier_yet: "No tier yet"
     no_tier_yet_title: "Not enough %pieces%-piece results for a skill tier yet"
+    open_picture: "Open the profile picture of %name%"
     tier_locked_title: "Skill tiers are for members"
     tier_locked: "For members"
-    tier_among: "Among the top %percent%"
+    tier_soon: "Within 15 minutes"
+    tier_counting: "%count% of %needed% puzzles"
+    way_to_tier: "%percent% of the way to %tier%"
+    tier_card:
+        from: "from %share% on %date%"
+        same: "the same as on %date%"
+        way_to_rating: "Your way to an MSP Rating"
+        how: "How it works"
     karma: "Karma"
     more_actions: "More actions"
     compare: "Add to comparison"
@@ -9814,6 +9830,7 @@ player_progress:
     msp_chip_title: "Place %rank% on the MSP Rating leaderboard (%pieces% pieces)"
     how_it_works: "How it works"
     showcase:
+        earned: "%earned% of %total%"
         teaser: "You have earned achievements."
         teaser_link: "Become a member to see them."
         reveal_title: "{1}1 new achievement to reveal|[0,Inf[%count% new achievements to reveal"
@@ -11791,12 +11808,20 @@ karma:
         merge_request: "%count% merged duplicate|%count% merged duplicates"
         decision: "%count% decision|%count% decisions"
         direct_edit: "%count% edit|%count% edits"
+        box_suggestion: "%count% suggested box|%count% suggested boxes"
+        box_decision: "%count% box decision|%count% box decisions"
     item:
         time_decision: "You decided a time verification"
         puzzle_added: "New puzzle with its EAN"
         change_request: "Your suggested change was accepted"
         merge_request: "Your duplicate report was merged"
         direct_edit: "You edited a puzzle"
+        box_suggestion: "Your suggestion that puzzles come in one box was confirmed"
+        box_decision:
+            box_confirmed: "You confirmed which puzzles come in one box"
+            box_edited: "You edited a box with several puzzles"
+            box_split: "You split a box into two"
+            boxes_separate: "You confirmed that puzzles come in separate boxes"
         duplicate_puzzle: "Merged into a puzzle added earlier"
         decision:
             change_request_approved: "You accepted a suggested change"
@@ -11846,6 +11871,14 @@ karma:
             edit:
                 what: "A moderator's direct edit"
                 when: "Correcting a puzzle without a suggestion."
+                value: "+1"
+            box:
+                what: "A suggested box with several puzzles"
+                when: "Once a moderator confirms it. It counts for whoever suggested it first. If the box is undone later, it stops counting."
+                value: "+1"
+            box_decision:
+                what: "A moderator's work on a box"
+                when: "Confirming, editing or splitting a box with several puzzles, or deciding that they come in separate boxes."
                 value: "+1"
             own_proposal:
                 what: "A moderator deciding their own suggestion"
@@ -13624,12 +13657,18 @@ event_duplicate:
     comes_details: "The details, the page content, the team, and how registration and names are set."
     check_again: "Check the registration link, the fee and the payment text - they are copied as they were."
     add_again: "You add again"
-    again_people: "The people, the puzzles and the results."
-    again_rest: "The referees, the photos and the link to results on another website."
+    again_people: "The people, the puzzles with the way each one is revealed, and the results."
+    again_rest: "The referees, the photos, the plan of the tables and the link to results on another website."
+    again_league: "The league: put the rounds of the copy into it again."
+    again_collection: "The collection of puzzles people bring - turn it on again."
     slides_come: "The slides of the stage, in the same order and with the same \"Not before the start\" marks."
     online:
-        comes: "Online timing, set the way each round has it now."
-        again: "From online timing: the personal links, the join link, the people you let solve in advance, the YouTube stream, the reference image, the giveaways and the messages."
+        comes: "Online timing, set the way each round has it now, and the switches of the Stage."
+        door: "The door you chose for this competition in the online venue."
+        lounge_closed: "The lounge stays closed, as you closed it before the start."
+        lounge: "The lounge's switches: how its chat works and who may open a microphone."
+        again: "From online timing: the personal links, the join link, the people you let solve in advance, the YouTube stream, the link and the seats of the Broadcast, the reference image, the giveaways and the messages."
+        lounge_again: "The lounge will be open again: it was closed only after the start. If you don't want one, close it again before the start."
     flash_formats: "Then choose again how it is solved."
     flash_marks: "Puzzle labels and puzzles unboxed on their own have to be set again too."
 puzzle_tags:
@@ -13791,6 +13830,11 @@ insights:
     pill:
         faster: "%percent%% faster · %verdict%"
         slower: "%percent%% slower · %verdict%"
+        level: "0% · %verdict%"
+    size:
+        faster: "%percent%% faster"
+        slower: "%percent%% slower"
+        level: "0%"
     none_in_selection: "None in this selection"
     empty:
         title: "Insights start at %count% results"
@@ -13901,8 +13945,8 @@ insights:
             slower: "{1}slower · 1 result|[0,Inf[slower · %count% results"
         form:
             label: "Form vs. a year ago"
-            faster: "faster: the last 6 months vs. 12-18 months ago"
-            slower: "slower: the last 6 months vs. 12-18 months ago"
+            faster: "faster: the last 6 months vs. 12–18 months ago"
+            slower: "slower: the last 6 months vs. 12–18 months ago"
             needs_year: "Needs a year of results"
         consistency:
             label: "Consistency"
@@ -13954,6 +13998,7 @@ insights:
             usual: "Your usual"
         note: "Measured as your time against each puzzle's median solo time, so a month of hard puzzles does not look like a bad month."
     skills:
+        row_results: "{1}1 result|[0,Inf[%count% results"
         question: "What are my strengths? Where can I improve?"
         title: "Strengths and weak spots"
         not_sure_yet: "Strengths and weak spots show once you have 10 results with a puzzle median in this selection."
@@ -14112,8 +14157,8 @@ insights:
     break:
         "0": "Same day"
         "1": "1 day"
-        2-7: "2-7 days"
-        8-14: "8-14 days"
+        2-7: "2–7 days"
+        8-14: "8–14 days"
         15+: "15+ days"
     time_of_day:
         morning: "Morning"
@@ -14962,7 +15007,7 @@ wishlist_availability:
         shipped: "{0}None of them ships to you.|{1}1 of them ships to you.|]1,Inf[%count% of them ship to you."
         see_on_marketplace: "See them on the marketplace"
         borrow: "{1}People you follow could lend you <strong>1 puzzle</strong> from this list.|[0,Inf[People you follow could lend you <strong>%count% puzzles</strong> from this list."
-        ask_fewest: "Ask the fewest people for the most puzzles"
+        ask_fewest: "Ask the fewest people for the most puzzles."
 listing_request:
     marketplace_hint: "Tick puzzles from one or more sellers and ask for all of them at once."
     bar:
@@ -16727,7 +16772,7 @@ import_guide:
         people: "Row 4 names Anna. She is added as a guest - just a name on your result - unless you say she is a player you know. A player code in your file becomes that player; names stay guests unless you say who they are."
         puzzles:
             text: "We look each puzzle of your file up in our database. A result goes on a public leaderboard, so we never choose between two puzzles for you."
-            matched: "Rows 1-4: found by name, pieces and brand."
+            matched: "Rows 1–4: found by name, pieces and brand."
             looks: "Row 5 has no brand in the file: one puzzle fits, and nothing is matched until you say so."
             not_in_db: "Row 6 is hand-cut - we do not have it. You keep it just for you, or you do not import it."
         add:
@@ -17101,7 +17146,7 @@ my_data:
         partly_saved: "Not everything could be saved - please open the row and check it."
         fields_not_saved: "The result is saved. Your own fields could not be saved - please try again."
         read_only: "This result comes from an event's results, so it can not be edited here."
-        time_invalid: "Enter the time as hours, minutes (0-59) and seconds (0-59)."
+        time_invalid: "Enter the time as hours, minutes (0–59) and seconds (0–59)."
         changed_meanwhile: "This was changed in the meantime - nothing was saved. This is what it holds now."
         collection_unknown: "Choose one of your collections."
         collection_holds_it: "That collection already holds this puzzle."
@@ -18376,6 +18421,7 @@ public_standing:
         no_result: "– = no result in that round."
         stages: "Listed by the stage reached - the furthest first; (n.) = the place in that round."
         dropped: "Struck through = not counted: only the best rounds of each player or team add up."
+        waiting: "Not published yet: %rounds%"
     organiser:
         not_published: "Not published"
         publish: "Publish"
@@ -27130,6 +27176,7 @@ emails_stop:
 # The columns of a list of results on a computer (docs/features/result-row.md)
 result_row:
     you: "You"
+    best: "best %time%"
     column:
         picture: "Picture"
         who: "Who"

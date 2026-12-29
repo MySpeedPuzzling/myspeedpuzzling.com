@@ -768,9 +768,9 @@ sending:
   "h2h":
     "title": "Direktvergleich"
     "wins": "Siege"
-    "bar_label": "%a% gewann %wins_a%, %b% gewann %wins_b% von %count% Puzzle, das beide gelöst haben|%a% gewann %wins_a%, %b% gewann %wins_b% von %count% Puzzles, die beide gelöst haben"
+    "bar_label": "Siege – %a%: %wins_a%, %b%: %wins_b%, von %count% Puzzle, das beide gelöst haben|Siege – %a%: %wins_a%, %b%: %wins_b%, von %count% Puzzles, die beide gelöst haben"
     "shared": "{0}Noch kein Puzzle von beiden gelöst|{1}1 Puzzle von beiden gelöst|]1,Inf[%count% Puzzles von beiden gelöst"
-    "bar_compared": "%a% gewann %wins_a%, %b% gewann %wins_b% von %count% verglichenen Puzzle|%a% gewann %wins_a%, %b% gewann %wins_b% von %count% verglichenen Puzzles"
+    "bar_compared": "Siege – %a%: %wins_a%, %b%: %wins_b%, von %count% verglichenen Puzzle|Siege – %a%: %wins_a%, %b%: %wins_b%, von %count% verglichenen Puzzles"
     "compared": "{0}Noch nichts zu vergleichen|{1}1 Puzzle verglichen|]1,Inf[%count% Puzzles verglichen"
     "you_faster": "Du bist %percent% % schneller"
     "faster": "%name% ist %percent% % schneller"
@@ -805,7 +805,7 @@ sending:
   "highlight":
     "a": "Erste Hervorhebung"
     "b": "Zweite Hervorhebung"
-    "charts": "%a% mit %b% vergleichen"
+    "charts": "Vergleich: %a% vs. %b%"
     "lead": "Größter Vorsprung: %a% vs. %b%"
     "lag": "Größter Rückstand: %a% vs. %b%"
   "tabs":
@@ -1379,6 +1379,10 @@ competition_referees:
     "as_one": "Als Schachtel anzeigen"
     "lent": "Verliehen: %count%"
     "select": "Ganze Schachtel %name% auswählen"
+  "search":
+    "found_in": "In der Schachtel"
+    "boxes": "Schachteln"
+    "show_all": "{2}Beide Schachteln anzeigen|[0,Inf[Alle %count% Schachteln anzeigen"
   "page":
     "native_title": "Schachtel"
     "meta_title": "%name%: Puzzles in der Schachtel"
@@ -2076,6 +2080,7 @@ xp:
     estimate:
         line_first: "Ein Solo-Ergebnis bringt %xp% XP"
         line_repeat: "Ein weiteres Solo-Ergebnis bringt %xp% XP (eine Wiederholung bringt %percent% % des ersten Mals)"
+        repeat: "%xp% XP, Wiederholung"
     leaderboard:
         favorites_only: "Folge ich"
         player: "Puzzler"
@@ -5129,7 +5134,7 @@ puzzle_intelligence:
         prediction_ratios_gap_range: "Bereich"
         prediction_personal_title: "Persönliche Vorhersage (1+ vorherige Lösungen)"
         prediction_personal_desc: "Wenn du das Puzzle schon gelöst hast, sagen wir deine nächste Zeit mithilfe von <strong>Verbesserungsverhältnissen</strong> kombiniert mit <strong>Holts gedämpfter Trendglättung</strong> vorher. Bei weniger Daten dominiert das Verbesserungsverhältnis. Mit mehr Historie übernimmt das Trendmodell."
-        prediction_personal_formula: "ratio_prediction = letzte_zeit × verbesserungsverhältnis(N→N+1, abstand)\n\nKombination mit Holts gedämpftem Trend (α=0,5, β=0,4, φ=0,8):\n  N = 1:   100 % Verhältnisvorhersage\n  N = 2-5: Kombination (Holt-Gewicht = (N-1)/5)\n  N ≥ 6:   100 % Holts gedämpfter Trend\n\nMinimum: max(Vorhersage, Bestzeit × 0,70)"
+        prediction_personal_formula: "ratio_prediction = letzte_zeit × verbesserungsverhältnis(N→N+1, abstand)\n\nKombination mit Holts gedämpftem Trend (α=0,5, β=0,4, φ=0,8):\n  N = 1:   100 % Verhältnisvorhersage\n  N = 2–5: Kombination (Holt-Gewicht = (N-1)/5)\n  N ≥ 6:   100 % Holts gedämpfter Trend\n\nMinimum: max(Vorhersage, Bestzeit × 0,70)"
         prediction_personal_dampening: "Die Kombination sorgt für fließende Übergänge: mit wenig Daten leiten puzzle-übergreifende Verbesserungsmuster die Vorhersage. Wenn die puzzlespezifische Historie wächst, übernimmt das Trendmodell. Danach folgen Anpassungen, die jede Nacht neu bestimmt werden: Sie berücksichtigen, wie lange deine letzte Lösung her ist, wie sich dein Tempo seitdem verändert hat, deine letzten Zeiten bei diesem Puzzle und wie weit unsere früheren Vorhersagen für dich danebenlagen."
         prediction_statistical_title: "Vorhersage für den ersten Versuch (ein Puzzle, das neu für dich ist)"
         prediction_statistical_desc: "Wenn du dieses Puzzle noch nicht gelöst hast, starten wir mit deinem Tempo und der Schwierigkeit des Puzzles und verfeinern das mit dem, was wir über dich wissen:"
@@ -8012,7 +8017,7 @@ comparison_charts:
         percent: "%value% %"
     lead_lag:
         title: "Wer liegt vorn, Puzzle für Puzzle"
-        summary: "Zeitunterschied pro Puzzle zwischen %a% und %b%, sortiert vom größten Vorsprung von %a% bis zum größten Vorsprung von %b%."
+        summary: "Zeitunterschied pro Puzzle, %a% vs. %b%, sortiert vom größten Vorsprung (%a%) bis zum größten Vorsprung (%b%)."
         faster: "%name% schneller"
         faster_by: "%name% schneller um %time%"
         axis_start: "← %name% schneller"
@@ -8030,7 +8035,7 @@ comparison_charts:
             a_you: "Deine Zeit im Vergleich zu %name%"
             b_you: "Zeit von %name% im Vergleich zu deiner"
             other: "Zeit von %a% im Vergleich zu %b%"
-        summary: "Jedes von beiden gelöste Puzzle als Punkt: die Zeit von %a% nach oben, die Zeit von %b% nach rechts. Unterhalb der gestrichelten Linie war %a% schneller."
+        summary: "Jedes von beiden gelöste Puzzle als Punkt: senkrecht die Zeit (%a%), waagerecht die Zeit (%b%). Unterhalb der gestrichelten Linie schneller: %a%."
         same_time: "Gleiche Zeit"
         axis_y:
             you: "↑ Deine Zeit"
@@ -8074,8 +8079,8 @@ comparison_charts:
                 you: "Am stärksten bist du bei Schwierigkeit %tier%"
                 other: "%name% ist am stärksten bei Schwierigkeit %tier%"
         h2h:
-            title: "Direktvergleich: %a% gegen %b%"
-            caption: "Direktvergleich je Schwierigkeit, %a% gegen %b%: Siege bei den Puzzles, die beide gelöst haben."
+            title: "Direktvergleich: %a% vs. %b%"
+            caption: "Direktvergleich je Schwierigkeit, %a% vs. %b%: Siege bei den Puzzles, die beide gelöst haben."
             row: "%tier%: %a% %wins_a% – %wins_b% %b%"
             none: "%tier%: kein gemeinsames Puzzle"
     form:
@@ -8084,15 +8089,15 @@ comparison_charts:
         axis_start: "↑ schneller · ↓ langsamer als der Median"
         axis_end: "%from% – %to%"
         takeaway:
-            gained: "%name% hat seit %month% %count% Punkt gegenüber der Aufstellung gutgemacht|%name% hat seit %month% %count% Punkte gegenüber der Aufstellung gutgemacht"
-            lost: "%name% hat seit %month% %count% Punkt gegenüber der Aufstellung verloren|%name% hat seit %month% %count% Punkte gegenüber der Aufstellung verloren"
-            steady: "%name% ist seit %month% gegenüber der Aufstellung konstant geblieben"
+            gained: "%name%: seit %month% %count% Punkt gegenüber der Aufstellung gutgemacht|%name%: seit %month% %count% Punkte gegenüber der Aufstellung gutgemacht"
+            lost: "%name%: seit %month% %count% Punkt gegenüber der Aufstellung verloren|%name%: seit %month% %count% Punkte gegenüber der Aufstellung verloren"
+            steady: "%name%: seit %month% gegenüber der Aufstellung konstant"
     matrix:
         title: "Direktvergleich"
         summary: "Zeilenweise lesen: wie oft jede Zeile jede Spalte geschlagen hat, gezählt bei den Puzzles, die beide gelöst haben."
-        takeaway: "Zeilenweise gelesen: %row% hat %column% bei %count% Puzzle geschlagen|Zeilenweise gelesen: %row% hat %column% bei %count% Puzzles geschlagen"
-        cell: "%row% hat %column% bei %wins% von %count% Puzzle geschlagen, das beide gelöst haben|%row% hat %column% bei %wins% von %count% Puzzles geschlagen, die beide gelöst haben"
-        cell_none: "%row% und %column% haben kein Puzzle gemeinsam"
+        takeaway: "Zeilenweise gelesen: %row% vs. %column% – %count% Sieg|Zeilenweise gelesen: %row% vs. %column% – %count% Siege"
+        cell: "%row% vs. %column%: Siege bei %wins% von %count% Puzzle, das beide gelöst haben|%row% vs. %column%: Siege bei %wins% von %count% Puzzles, die beide gelöst haben"
+        cell_none: "%row% vs. %column%: kein gemeinsames Puzzle"
         ramp_low: "Weniger Siege"
         ramp_high: "Mehr"
 
@@ -8359,6 +8364,8 @@ difficulty_ranking:
     methodology_link: "So messen wir die Schwierigkeit"
     breadcrumb_pieces: "%pieces%-teilige Puzzles"
     solo_solves: "%count% Solo-Ergebnis|%count% Solo-Ergebnisse"
+    usual_time: "übliche Solozeit"
+    solved_solo: "Solo-Ergebnisse"
     members_scope: "Top %count% von %total% bewerteten Puzzles, jeweils mit ihrer Schwierigkeit."
     members_scope_all: "Alle %total% bewerteten Puzzles, jeweils mit ihrer Schwierigkeit."
     all_pieces: "Alle %pieces%-teiligen Puzzles"
@@ -9294,9 +9301,17 @@ player_header:
     tier_title: "Stufe für %pieces% Teile"
     no_tier_yet: "Noch keine Stufe"
     no_tier_yet_title: "Noch nicht genug Ergebnisse mit %pieces% Teilen für eine Stufe"
+    open_picture: "Profilbild von %name% öffnen"
     tier_locked_title: "Stufen sind für Mitglieder"
     tier_locked: "Für Mitglieder"
-    tier_among: "Unter den besten %percent%"
+    tier_soon: "Binnen 15 Minuten"
+    tier_counting: "%count% von %needed% Puzzles"
+    way_to_tier: "%percent% des Wegs zu %tier%"
+    tier_card:
+        from: "von %share% am %date%"
+        same: "gleich wie am %date%"
+        way_to_rating: "Dein Weg zum MSP Rating"
+        how: "So funktioniert es"
     karma: "Karma"
     more_actions: "Weitere Aktionen"
     compare: "Zum Vergleich hinzufügen"
@@ -11434,6 +11449,8 @@ karma:
         change_request: "%count% angenommene Änderung|%count% angenommene Änderungen"
         decision: "%count% Entscheidung|%count% Entscheidungen"
         direct_edit: "%count% Bearbeitung|%count% Bearbeitungen"
+        box_suggestion: "%count% vorgeschlagene Schachtel|%count% vorgeschlagene Schachteln"
+        box_decision: "%count% Entscheidung über Schachteln|%count% Entscheidungen über Schachteln"
         merge_request: "%count% zusammengeführtes Duplikat|%count% zusammengeführte Duplikate"
         puzzle_added: "%count% neues Puzzle|%count% neue Puzzles"
     chip_title: "Karma: angenommene Beiträge zur Puzzle-Datenbank"
@@ -11471,6 +11488,14 @@ karma:
                 value: "+1"
                 what: "Ein gemeldetes Duplikat"
                 when: "Sobald die Puzzles zusammengeführt sind."
+            box:
+                what: "Eine vorgeschlagene Schachtel mit mehreren Puzzles"
+                when: "Sobald ein Moderator sie bestätigt. Es zählt für die Person, die sie zuerst vorgeschlagen hat. Wird die Schachtel später aufgelöst, zählt es nicht mehr."
+                value: "+1"
+            box_decision:
+                what: "Die Arbeit eines Moderators an einer Schachtel"
+                when: "Eine Schachtel mit mehreren Puzzles bestätigen, bearbeiten oder aufteilen oder entscheiden, dass die Puzzles in getrennten Schachteln sind."
+                value: "+1"
             own_proposal:
                 value: "+1 insgesamt"
                 what: "Ein Moderator entscheidet über seinen eigenen Vorschlag"
@@ -11504,6 +11529,12 @@ karma:
             merge_request_rejected: "Du hast eine Duplikatmeldung abgelehnt"
             puzzle_approved: "Du hast ein neues Puzzle genehmigt"
         direct_edit: "Du hast ein Puzzle bearbeitet"
+        box_suggestion: "Dein Vorschlag, dass Puzzles in einer Schachtel sind, wurde bestätigt"
+        box_decision:
+            box_confirmed: "Du hast bestätigt, welche Puzzles in einer Schachtel sind"
+            box_edited: "Du hast eine Schachtel mit mehreren Puzzles bearbeitet"
+            box_split: "Du hast eine Schachtel in zwei aufgeteilt"
+            boxes_separate: "Du hast bestätigt, dass Puzzles in getrennten Schachteln sind"
         duplicate_puzzle: "Mit einem früher hinzugefügten Puzzle zusammengeführt"
         merge_request: "Deine Duplikatmeldung wurde zusammengeführt"
         puzzle_added: "Neues Puzzle mit seiner EAN"
@@ -11611,6 +11642,7 @@ player_progress:
     ring_label: "Level %level%, %xp% XP. So funktionieren Level"
     ring_label_own: "Level %level%, %xp% XP. Woher deine XP kamen"
     showcase:
+        earned: "%earned% von %total%"
         teaser: "Du hast Erfolge verdient."
         teaser_link: "Werde Mitglied, um sie zu sehen."
         reveal_title: "{1}1 neuer Erfolg zum Aufdecken|[0,Inf[%count% neue Erfolge zum Aufdecken"
@@ -11657,11 +11689,11 @@ puzzle_result:
     finished_photo: "Foto des fertigen Puzzles"
     meta_title: "Ergebnisse bei %puzzle%"
     personal_best: "Persönliche Bestzeit"
-    team_page: "Team-Seite"
     time: "Zeit"
     place: "Platz"
     to_place: "%time% bis Platz %place%"
     to_fastest: "%time% bis zur schnellsten Zeit"
+    behind_best: "%time% langsamer als die Bestzeit"
     sentence:
         faster_than_first: "<b>%time% schneller</b> als beim ersten Mal"
         faster_than_median: "<b>%time% schneller</b> als der Median (%median%)"
@@ -13381,12 +13413,18 @@ event_duplicate:
     comes_details: "Details, Seiteninhalt, Team und die Einstellungen für Anmeldung und Namen."
     check_again: "Prüfe den Anmeldelink, die Gebühr und den Zahlungstext – sie werden kopiert, wie sie waren."
     add_again: "Das fügst du neu hinzu"
-    again_people: "Teilnehmer, Puzzles und Ergebnisse."
-    again_rest: "Schiedsrichter, Fotos und der Link zu Ergebnissen auf einer anderen Website."
+    again_people: "Teilnehmer, Puzzles samt der Art, wie jedes enthüllt wird, und Ergebnisse."
+    again_rest: "Schiedsrichter, Fotos, der Tischplan und der Link zu Ergebnissen auf einer anderen Website."
+    again_league: "Die Liga: Nimm die Runden der Kopie wieder in sie auf."
+    again_collection: "Die Sammlung der Puzzles, die mitgebracht werden – schalte sie wieder ein."
     slides_come: "Die Folien der Bühne, in derselben Reihenfolge und mit denselben Markierungen \"Nicht vor dem Start\"."
     online:
-        comes: "Die Online-Zeitmessung, so eingestellt wie jetzt in jeder Runde."
-        again: "Von der Online-Zeitmessung: persönliche Links, Anmeldelink, die Leute, die im Voraus puzzeln dürfen, YouTube-Stream, Referenzbild, Verlosungen und Nachrichten."
+        comes: "Die Online-Zeitmessung, so eingestellt wie jetzt in jeder Runde, und die Schalter der Bühne."
+        door: "Die Tür, die du für diesen Wettbewerb gewählt hast."
+        lounge_closed: "Die Lounge bleibt geschlossen, weil sie schon vor dem Start geschlossen war."
+        lounge: "Die Schalter der Lounge: wie ihr Chat funktioniert und wer ein Mikrofon einschalten darf."
+        again: "Von der Online-Zeitmessung: persönliche Links, Anmeldelink, die Leute, die im Voraus puzzeln dürfen, YouTube-Stream, Link und Plätze der Übertragung, Referenzbild, Verlosungen und Nachrichten."
+        lounge_again: "Die Lounge ist wieder offen: Sie wurde erst nach dem Start geschlossen. Wenn du keine willst, schließe sie vor dem Start wieder."
     flash_formats: "Wähle danach neu, wie sie gelöst wird."
     flash_marks: "Auch Puzzle-Bezeichnungen und einzelne Puzzles „ohne Schachtel“ musst du neu festlegen."
 puzzle_tags:
@@ -13548,6 +13586,11 @@ insights:
     pill:
         faster: "%percent% % schneller · %verdict%"
         slower: "%percent% % langsamer · %verdict%"
+        level: "0 % · %verdict%"
+    size:
+        faster: "%percent% % schneller"
+        slower: "%percent% % langsamer"
+        level: "0 %"
     none_in_selection: "Keine in dieser Auswahl"
     empty:
         title: "Einblicke beginnen ab %count% Ergebnissen"
@@ -13658,8 +13701,8 @@ insights:
             slower: "{1}langsamer · 1 Ergebnis|[0,Inf[langsamer · %count% Ergebnisse"
         form:
             label: "Form gegenüber dem Vorjahr"
-            faster: "schneller: die letzten 6 Monate gegenüber vor 12-18 Monaten"
-            slower: "langsamer: die letzten 6 Monate gegenüber vor 12-18 Monaten"
+            faster: "schneller: die letzten 6 Monate gegenüber vor 12–18 Monaten"
+            slower: "langsamer: die letzten 6 Monate gegenüber vor 12–18 Monaten"
             needs_year: "Braucht ein Jahr an Ergebnissen"
         consistency:
             label: "Beständigkeit"
@@ -13711,6 +13754,7 @@ insights:
             usual: "Dein übliches Tempo"
         note: "Gemessen als deine Zeit gegenüber der mittleren Solozeit jedes Puzzles, damit ein Monat mit schweren Puzzles nicht wie ein schlechter Monat aussieht."
     skills:
+        row_results: "{1}1 Ergebnis|[0,Inf[%count% Ergebnisse"
         question: "Was sind meine Stärken? Wo kann ich mich verbessern?"
         title: "Stärken und Schwachstellen"
         not_sure_yet: "Stärken und Schwachstellen werden angezeigt, sobald du in dieser Auswahl 10 Ergebnisse mit Puzzle-Median hast."
@@ -13869,8 +13913,8 @@ insights:
     break:
         "0": "Am selben Tag"
         "1": "1 Tag"
-        2-7: "2-7 Tage"
-        8-14: "8-14 Tage"
+        2-7: "2–7 Tage"
+        8-14: "8–14 Tage"
         15+: "15+ Tage"
     time_of_day:
         morning: "Morgen"
@@ -14719,7 +14763,7 @@ wishlist_availability:
         shipped: "{0}Keines davon wird zu dir versendet.|{1}1 davon wird zu dir versendet.|]1,Inf[%count% davon werden zu dir versendet."
         see_on_marketplace: "Auf dem Marktplatz ansehen"
         borrow: "{1}Leute, denen du folgst, könnten dir <strong>1 Puzzle</strong> von dieser Liste leihen.|[0,Inf[Leute, denen du folgst, könnten dir <strong>%count% Puzzles</strong> von dieser Liste leihen."
-        ask_fewest: "Möglichst wenige Leute nach möglichst vielen Puzzles fragen"
+        ask_fewest: "Möglichst wenige Leute nach möglichst vielen Puzzles fragen."
 listing_request:
     marketplace_hint: "Hake Puzzles von einem oder mehreren Verkäufern an und frage nach allen auf einmal."
     bar:
@@ -16484,7 +16528,7 @@ import_guide:
         people: "Zeile 4 nennt Anna. Sie wird als Gast hinzugefügt - nur ein Name an deinem Ergebnis - es sei denn, du sagst, dass sie eine Spielerin ist, die du kennst. Ein Spielercode in deiner Datei wird zu diesem Spieler; Namen bleiben Gäste, solange du nicht sagst, wer sie sind."
         puzzles:
             text: "Wir suchen jedes Puzzle deiner Datei in unserer Datenbank. Ein Ergebnis kommt in eine öffentliche Rangliste, deshalb entscheiden wir nie für dich zwischen zwei Puzzles."
-            matched: "Zeilen 1-4: gefunden über Name, Teilezahl und Marke."
+            matched: "Zeilen 1–4: gefunden über Name, Teilezahl und Marke."
             looks: "Zeile 5 hat in der Datei keine Marke: Ein Puzzle passt, und nichts wird zugeordnet, bevor du es sagst."
             not_in_db: "Zeile 6 ist handgesägt - das haben wir nicht. Du behältst es nur für dich oder importierst es nicht."
         add:
@@ -16858,7 +16902,7 @@ my_data:
         partly_saved: "Nicht alles konnte gespeichert werden - bitte öffne die Zeile und prüfe sie."
         fields_not_saved: "Das Ergebnis ist gespeichert. Deine eigenen Felder konnten nicht gespeichert werden - bitte versuche es noch einmal."
         read_only: "Dieses Ergebnis stammt aus den Ergebnissen eines Events und kann hier nicht bearbeitet werden."
-        time_invalid: "Gib die Zeit als Stunden, Minuten (0-59) und Sekunden (0-59) ein."
+        time_invalid: "Gib die Zeit als Stunden, Minuten (0–59) und Sekunden (0–59) ein."
         changed_meanwhile: "Das wurde inzwischen geändert - nichts wurde gespeichert. Das ist der aktuelle Wert."
         collection_unknown: "Wähle eine deiner Sammlungen."
         collection_holds_it: "In dieser Sammlung ist dieses Puzzle schon."
@@ -18127,6 +18171,7 @@ public_standing:
         no_result: "– = kein Ergebnis in dieser Runde."
         stages: "Nach erreichter Phase sortiert - die weiteste zuerst; (n.) = der Platz in dieser Runde."
         dropped: "Durchgestrichen = zählt nicht: Nur die besten Runden jeder Person oder jedes Teams werden zusammengezählt."
+        waiting: "Noch nicht veröffentlicht: %rounds%"
     organiser:
         not_published: "Nicht veröffentlicht"
         publish: "Veröffentlichen"
@@ -26869,6 +26914,7 @@ emails_stop:
 # The columns of a list of results on a computer (docs/features/result-row.md)
 result_row:
     you: "Du"
+    best: "Bestzeit %time%"
     column:
         picture: "Bild"
         who: "Wer"

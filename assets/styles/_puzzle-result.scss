@@ -59,20 +59,26 @@
     color: $success-ink;
 }
 
-// The share next to a rank on a puzzle (_rank_share.html.twig): a short bar filled with the share of the others behind
+// The share next to a rank on a puzzle (_rank_share.html.twig): "top 14.7 %", under it a short bar filled with the share of
+// the others behind. The bar takes no room, neither below the words nor beside them: no line breaks because of it
 .rank-share {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
+    display: inline-block;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
 
-.rank-share-bar {
+.rank-share-text {
     position: relative;
-    flex: none;
-    width: 28px;
-    height: 4px;
+    display: inline-block;
+}
+
+.rank-share-bar {
+    position: absolute;
+    bottom: -3px;
+    left: 0;
+    // As wide as "Top 100,0 %", the longest in all languages, so the bars can be compared; "schnellste Zeit" has a longer one
+    width: max(100%, 5.7em);
+    height: 3px;
     border-radius: 999px;
     background: $progress-track;
     overflow: hidden;
@@ -81,8 +87,18 @@
         position: absolute;
         inset: 0 auto 0 0;
         border-radius: inherit;
-        background: $primary;
+        background: $progress-fill;
     }
+}
+
+// Coral is about you, grey is not (docs/design-system/progress.md)
+.rank-share-you .rank-share-bar > span {
+    background: $primary;
+}
+
+// On the light coral of the own card
+.numbers__own .rank-share-bar {
+    background: mix($primary, $primary-tint, 18%);
 }
 
 // --- The head: the puzzle and whose results --------------------------------------------------------------------------
@@ -358,7 +374,7 @@ a.pr-team-link {
     white-space: nowrap;
 }
 
-// Where in the field: everybody on one line, the fastest left (only in the faster half - PuzzleResultHeadline)
+// Where in the field: everybody on one line, the fastest left (from ten places on - PuzzleResultHeadline)
 .pr-scale {
     position: relative;
     height: 4px;
@@ -572,6 +588,26 @@ a.pr-team-link {
     color: $text-soft;
     font-size: .8125rem;
     text-align: right;
+}
+
+// How far behind the best attempt: a line of its own under the time, only on a computer (pr-columns). Never inside a column
+// there, which would take the width of its words from all the others
+.pr-behind-best {
+    display: none;
+    color: $text-soft;
+    font-size: .8125rem;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+}
+
+// A phone has no column for the pace: a line under each attempt says it, and how far the attempt is behind the best one
+.pr-attempt-facts {
+    grid-column: 1 / -1;
+    margin-top: .125rem;
+    color: $text-soft;
+    font-size: .8125rem;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
 }
 
 .pr-attempt-result {
@@ -1046,20 +1082,57 @@ a.pr-team-link {
 
     .pr-attempt-pace {
         display: block;
+
+        // Each one's share of a pair or team under it: the pills keep their room
+        .text-nowrap + .text-nowrap {
+            display: block;
+        }
     }
 
-    .pr-attempt-result small {
+    .pr-attempt-facts {
+        display: none;
+    }
+
+    .pr-delta {
         white-space: nowrap;
     }
 
-    // A time that waits for verification says that instead of its pace
+    // An estimate wraps: it ends where the times end
+    .unfinished-result-estimate {
+        white-space: normal !important; // over .text-nowrap
+    }
+
+    // Ends where the times end
+    .pr-behind-best {
+        display: block;
+        grid-column: 1 / -2;
+        grid-row: 2;
+        text-align: right;
+    }
+
+    // Nothing to compare the first attempt with: the line comes as close to its time as it does to "faster" elsewhere
+    // - unless a pair's share stands under the pace there
+    .pr-attempt-line:not(:has(.pr-delta, .pr-attempt-pace .text-nowrap + .text-nowrap)) > .pr-behind-best,
+    .pr-attempt-line:not(:has(.pr-delta)) > .pr-attempt-facts {
+        margin-top: -.5rem;
+    }
+
+    // A time that waits for verification says that in the place of its pace, which moves to the line below
     .pr-attempt-line:has(.result-pill-verification) {
         .pr-attempt-pills {
             grid-column: 2 / 4;
         }
 
-        .pr-attempt-pace {
+        .pr-attempt-pace,
+        .pr-behind-best {
             display: none;
+        }
+
+        .pr-attempt-facts {
+            display: flex;
+            grid-column: 1 / -2;
+            grid-row: 2;
+            justify-content: flex-end;
         }
     }
 }
@@ -1174,6 +1247,10 @@ $pr-large-letters: 15.5rem;
             grid-column: 2;
             width: auto;
             min-width: 3.25rem;
+        }
+
+        .pr-attempt-facts {
+            grid-row: 3;
         }
     }
 }

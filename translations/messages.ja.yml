@@ -1762,6 +1762,10 @@ competition_referees:
     "as_one": "箱でまとめて表示"
     "lent": "貸出中：%count%"
     "select": "箱「%name%」をすべて選択"
+  "search":
+    "found_in": "箱："
+    "boxes": "箱"
+    "show_all": "%count%個の箱をすべて表示"
   "page":
     "native_title": "箱"
     "meta_title": "%name%：箱に入っているパズル"
@@ -2349,6 +2353,7 @@ xp:
     estimate:
         line_first: "ソロで完成させると%xp% XP"
         line_repeat: "もう一度ソロで完成させると%xp% XP（リピートは初回の%percent%%）"
+        repeat: "%xp% XP（リピート）"
     leaderboard:
         favorites_only: "フォロー中"
         player: "パズラー"
@@ -5119,7 +5124,7 @@ puzzle_intelligence:
         prediction_ratios_gap_range: "範囲"
         prediction_personal_title: "個人予測（1回以上の完成歴）"
         prediction_personal_desc: "パズルを以前に解いたことがある場合、<strong>改善率</strong>と<strong>ホルトの減衰トレンド平滑法</strong>を組み合わせて次のタイムを予測します。データが少ない場合は改善率が主導します。履歴が増えるとトレンドモデルが引き継ぎます。"
-        prediction_personal_formula: "ratio_prediction = 最終タイム × 改善率(N→N+1, 間隔)\n\nホルトの減衰トレンドとの組み合わせ（α=0.5, β=0.4, φ=0.8）：\n  N = 1：  100% 改善率予測\n  N = 2-5：ブレンド（ホルト重み = (N-1)/5）\n  N ≥ 6：  100% ホルトの減衰トレンド\n\n下限：max(予測, ベストタイム × 0.70)"
+        prediction_personal_formula: "ratio_prediction = 最終タイム × 改善率(N→N+1, 間隔)\n\nホルトの減衰トレンドとの組み合わせ（α=0.5, β=0.4, φ=0.8）：\n  N = 1：  100% 改善率予測\n  N = 2–5：ブレンド（ホルト重み = (N-1)/5）\n  N ≥ 6：  100% ホルトの減衰トレンド\n\n下限：max(予測, ベストタイム × 0.70)"
         prediction_personal_dampening: "ブレンドにより滑らかな移行が保証されます：データが少ない場合、パズル間の改善パターンが予測を導きます。パズル固有の履歴が増えると、トレンドモデルが引き継ぎます。そのあと、毎晩調整される補正で、前回の完成からどれだけ時間が経ったか、その後あなたのペースがどう変わったか、そのパズルでの最近のタイム、これまでのあなたへの予測がどれだけずれていたかを考慮します。"
         prediction_statistical_title: "初回予測（初めて解くパズル）"
         prediction_statistical_desc: "まだ解いたことのないパズルでは、あなたのペースとパズルの難易度から出発し、あなたについてわかっていることで微調整します："
@@ -8349,6 +8354,8 @@ difficulty_ranking:
     methodology_link: "難易度の測り方"
     breadcrumb_pieces: "%pieces%ピースパズル"
     solo_solves: "ソロ記録%count%件"
+    usual_time: "ソロの標準的な時間"
+    solved_solo: "ソロ記録の件数"
     members_scope: "評価済み%total%個のうち上位%count%個（各パズルの難易度つき）"
     members_scope_all: "評価済みの全%total%個（各パズルの難易度つき）"
     all_pieces: "%pieces%ピースパズルをすべて見る"
@@ -9285,9 +9292,17 @@ player_header:
     tier_title: "%pieces%ピースのティア"
     no_tier_yet: "ティアはまだありません"
     no_tier_yet_title: "ティアの判定に必要な%pieces%ピースの記録がまだ足りません"
+    open_picture: "%name%さんのプロフィール写真を開く"
     tier_locked_title: "ティアはメンバー限定です"
     tier_locked: "メンバー限定"
-    tier_among: "上位%percent%以内"
+    tier_soon: "15分以内"
+    tier_counting: "%needed%個中%count%個"
+    way_to_tier: "%tier%への道のり%percent%"
+    tier_card:
+        from: "%date%の%share%から"
+        same: "%date%と同じ"
+        way_to_rating: "MSP Ratingまでの道のり"
+        how: "仕組み"
     karma: "カルマ"
     more_actions: "その他の操作"
     compare: "比較に追加"
@@ -11422,7 +11437,6 @@ live_refresh:
 puzzle_result:
     meta_title: "%puzzle%の結果"
     close: "閉じる"
-    team_page: "チームページ"
     best_time: "ベストタイム"
     chart:
         fastest: "最速"
@@ -11433,6 +11447,7 @@ puzzle_result:
     place: "順位"
     to_place: "%place%位まで%time%"
     to_fastest: "最速まで%time%"
+    behind_best: "ベストより%time%遅い"
     sentence:
         faster_than_first: "初回より<b>%time%速い</b>"
         faster_than_median: "中央値（%median%）より<b>%time%速い</b>"
@@ -11483,6 +11498,7 @@ player_progress:
     msp_chip_title: "MSP Ratingランキング（%pieces%ピース）で%rank%位"
     how_it_works: "仕組み"
     showcase:
+        earned: "%total%個中%earned%個"
         teaser: "実績を獲得しています。"
         teaser_link: "メンバーになると確認できます。"
         reveal_title: "{1}公開待ちの新しい実績が1件あります|[0,Inf[公開待ちの新しい実績が%count%件あります"
@@ -11540,12 +11556,20 @@ karma:
         merge_request: "統合された重複%count%件|統合された重複%count%件"
         decision: "判断%count%件|判断%count%件"
         direct_edit: "編集%count%件|編集%count%件"
+        box_suggestion: "提案した箱%count%件|提案した箱%count%件"
+        box_decision: "箱の判断%count%件|箱の判断%count%件"
     item:
         time_decision: "タイムを確認しました"
         puzzle_added: "EAN付きの新しいパズル"
         change_request: "あなたの変更の提案が承認されました"
         merge_request: "あなたの重複の報告が統合されました"
         direct_edit: "パズルを編集しました"
+        box_suggestion: "パズルが同じ箱に入っているというあなたの提案が承認されました"
+        box_decision:
+            box_confirmed: "同じ箱に入っているパズルを確認しました"
+            box_edited: "複数のパズルが入った箱を編集しました"
+            box_split: "箱を2つに分けました"
+            boxes_separate: "パズルが別々の箱に入っていることを確認しました"
         duplicate_puzzle: "先に追加されたパズルに統合"
         decision:
             change_request_approved: "変更の提案を承認しました"
@@ -11595,6 +11619,14 @@ karma:
             edit:
                 what: "モデレーターによる直接編集"
                 when: "提案を経ずにパズルを修正したとき。"
+                value: "+1"
+            box:
+                what: "複数のパズルが入った箱の提案"
+                when: "モデレーターが承認したとき。最初に提案した人にカウントされます。あとで箱の登録が取り消されると、カウントされなくなります。"
+                value: "+1"
+            box_decision:
+                what: "モデレーターによる箱の作業"
+                when: "複数のパズルが入った箱を承認、編集、分割したとき、または別々の箱だと判断したとき。"
                 value: "+1"
             own_proposal:
                 what: "モデレーターが自分の提案を判断した場合"
@@ -13372,12 +13404,18 @@ event_duplicate:
     comes_details: "詳細、ページの内容、チーム、参加登録と名前表示の設定。"
     check_again: "登録リンク、参加費、支払いの案内を確認してください。そのままコピーされます。"
     add_again: "もう一度追加するもの"
-    again_people: "参加者、パズル、結果。"
-    again_rest: "審判、写真、ほかのサイトにある結果へのリンク。"
+    again_people: "参加者、パズルとそれぞれの公開方法、結果。"
+    again_rest: "審判、写真、テーブルの配置、ほかのサイトにある結果へのリンク。"
+    again_league: "リーグ（コピーのラウンドをもう一度リーグに入れてください）。"
+    again_collection: "みんなが持ってくるパズルのコレクション（もう一度オンにしてください）。"
     slides_come: "ステージのスライド（同じ順番、「スタート前は表示しない」の設定もそのまま）。"
     online:
-        comes: "オンライン計時（各ラウンドの今の設定のまま）。"
-        again: "オンライン計時のうち：専用リンク、参加リンク、事前に組んでもよい人、YouTube配信、参照画像、プレゼント抽選、メッセージ。"
+        comes: "オンライン計時（各ラウンドの今の設定のまま）と、ステージのスイッチ。"
+        door: "この大会のために選んだ入口の設定。"
+        lounge_closed: "ラウンジは閉じたままです（スタート前に閉じられていたため）。"
+        lounge: "ラウンジのスイッチ：チャットの使い方と、マイクをオンにできる人。"
+        again: "オンライン計時のうち：専用リンク、参加リンク、事前に組んでもよい人、YouTube配信、配信のリンクと席、参照画像、プレゼント抽選、メッセージ。"
+        lounge_again: "ラウンジは再び開いた状態になります（閉じられたのがスタート後だったため）。不要なら、スタート前にもう一度閉じてください。"
     flash_formats: "その後、解き方をもう一度選んでください。"
     flash_marks: "パズルのラベルと個別の「箱なし」も設定し直してください。"
 puzzle_tags:
@@ -13539,6 +13577,11 @@ insights:
     pill:
         faster: "%percent%%速い · %verdict%"
         slower: "%percent%%遅い · %verdict%"
+        level: "0% · %verdict%"
+    size:
+        faster: "%percent%%速い"
+        slower: "%percent%%遅い"
+        level: "0%"
     none_in_selection: "この条件では該当なし"
     empty:
         title: "インサイトは%count%件の結果から始まります"
@@ -13702,6 +13745,7 @@ insights:
             usual: "いつものペース"
         note: "各パズルのソロ中央値タイムと比べて測るので、難しいパズルが続いた月が不調な月に見えることはありません。"
     skills:
+        row_results: "%count%件の結果"
         question: "得意なところは？どこを伸ばせる？"
         title: "得意と苦手"
         not_sure_yet: "この条件でパズル中央値のある結果が10件そろうと表示されます。"
@@ -14710,7 +14754,7 @@ wishlist_availability:
         shipped: "{0}あなたの国へ発送されるものはありません。|]0,Inf[そのうち%count%個はあなたの国へ発送されます。"
         see_on_marketplace: "マーケットプレイスで見る"
         borrow: "フォロー中の人が、このリストの<strong>%count%個</strong>を貸してくれるかもしれません。"
-        ask_fewest: "最少の人数で最多のパズルをお願いする"
+        ask_fewest: "最少の人数で最多のパズルをお願いする。"
 listing_request:
     marketplace_hint: "1人または複数の出品者のパズルにチェックを入れて、まとめてリクエストできます。"
     bar:
@@ -18119,6 +18163,7 @@ public_standing:
         no_result: "– = そのラウンドの結果なし。"
         stages: "到達したステージ順（最も先が最初）。(n.) = そのラウンドでの順位。"
         dropped: "取り消し線 = 集計外：各プレイヤーまたはチームのベストのラウンドだけを合計します。"
+        waiting: "未公開：%rounds%"
     organiser:
         not_published: "非公開"
         publish: "公開"
@@ -26861,6 +26906,7 @@ emails_stop:
 # The columns of a list of results on a computer (docs/features/result-row.md)
 result_row:
     you: "あなた"
+    best: "ベスト %time%"
     column:
         picture: "画像"
         who: "パズラー"

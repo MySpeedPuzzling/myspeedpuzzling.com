@@ -699,9 +699,10 @@ html.native-app .lg-board {
     --lg-top: 0px;
 }
 
+// The table on other people's websites (standing_embed.scss) has no app.scss, so the page's lengths need their own value here
 .lg-grid-wrap--long.custom-table-wrapper {
-    max-height: calc(100vh - var(--lg-top) - 1rem);
-    max-height: calc(100dvh - var(--lg-top) - 1rem);
+    max-height: calc(100vh - var(--lg-top) - 1rem - var(--page-bar, 0px));
+    max-height: calc(100dvh - var(--lg-top) - 1rem - var(--page-bar, 0px));
     overflow-y: auto;
 
     // A finger needs page around the box to get past it

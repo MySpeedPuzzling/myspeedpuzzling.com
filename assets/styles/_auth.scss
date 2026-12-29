@@ -8,7 +8,7 @@
 .auth-page {
     max-width: 440px;
     // viewport-fit=cover: keep the last button off the home indicator
-    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    padding-bottom: max(1.5rem, var(--page-safe));
 
     // 16px or iOS Safari zooms into every focused field; 48px tall for thumbs
     .form-control {

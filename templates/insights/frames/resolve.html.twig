@@ -49,8 +49,8 @@
                             number: 'insights.percent'|trans({'%value%': '−' ~ (candidate.likelyGain * 100)|round}),
                             note: '→ ' ~ candidate.window|prediction_window_range,
                             meta: [
-                                {text: 'insights.skills.pieces'|trans({'%count%': puzzle.piecesCount}), wide: true},
-                                {text: puzzle.brandName, wide: true},
+                                'insights.skills.pieces'|trans({'%count%': puzzle.piecesCount}),
+                                puzzle.brandName,
                                 'insights.resolve.best'|trans({'%best%': candidate.bestSeconds|puzzlingTime}),
                                 'insights.resolve.ago'|trans({'%count%': candidate.monthsSinceLastSolve|round}),
                                 candidate.onShelf ? 'insights.resolve.on_shelf'|trans : null,

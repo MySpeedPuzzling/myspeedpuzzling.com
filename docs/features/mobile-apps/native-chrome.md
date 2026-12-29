@@ -58,7 +58,7 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 | `top-bar-lift` (Android only) | none (a name: `native_bridge_component('top-bar-lift')` in `base.html.twig` → `html.native-top-bar-lift`) | - | - | - ("Glass top bar" below: a docked strip takes the lifted bar's grey) |
 | `photo-camera` (Android only) | none (a name: `native_bridge_component('photo-camera')` in `result_photos/_form_row.html.twig` → the add form's "Take photo" tile) | - | - | - (`PhotoCamera.kt`: the file picker asks for CAMERA before offering the camera, `capture` opens the camera at once - [result-photos.md](../result-photos.md) "Camera on Android") |
 | `overlay` (Android only) | `native_overlay_controller.js` (in `base.html.twig`) | `change` | `{open: bool}` - search bar, modal, offcanvas, dropdown or `<dialog>` open over the page | `change` (the last one) on system Back → the page closes its topmost overlay ([rc-fixes.md](rc-fixes.md)) |
-| `leave-guard` | `native_leave_guard_controller.js` (on the element of a page that can hold Back; only when advertised) | `change`; `asked`; `leave` | `change` → `{held: bool}` - something typed is not saved; `asked` (at once after Back), `leave` (the player leaves) → none | `change` (the last one) on Back → the page asks ("Back over unsaved text" below) |
+| `leave-guard` | `native_leave_guard_controller.js` (one in `base.html.twig` for what is open; one on the element of a page that can hold Back; only when advertised) | `change`; `asked`; `leave` | `change` → `{held: bool}` - something is open over the page or typed and not saved; `asked` (at once after Back), `leave` (the player leaves) → none | `change` (the last one) on Back → the page closes what is on top ("Back closes what is open" below) or asks ("Back over unsaved text") |
 | `search` | `native_search_controller.js` (`/native/{locale}/search`, [site-search.md](../site-search.md)) | `connect`; `fill` | `connect` → `{placeholder, scanTitle, scanLocked, query}`; `fill` → `{query}` (a recent search or a scanned code for the native field) | `connect` → `{action: query\|submit\|scan, query?}` - the native field's text, Search, the scan button |
 | `link-menu` | iOS: none (a name: `native_bridge_component('link-menu')` in `base.html.twig` → `html.native-link-menu`); Android: `native_link_menu_controller.js` (in `base.html.twig`) | Android: `show` | `{url, title}` - a long-pressed link the page counts as a navigation | `show` → `{action: open}` - Open in the sheet: the page clicks the link ("Link menu" below) |
 
@@ -424,14 +424,11 @@ tile columns are `minmax(min(100%, max(9.5em, 50% - gap/2)), 1fr)` - never more 
 guest buttons and the language row (`max(3.25em, a sixth)`) wrap the same way. **Android's** `textZoom` does not touch
 `em` (Blink resolves it from the specified size - measured: the grid stayed two columns at 2.0 and labels broke
 mid-word), but the computed font size shows it (the root's 16 px reads 32 px). `native_menu_controller.js` therefore
-adds `is-large-text` (one column) when the text scale is 1.25 or more, **or when any word of a tile's label is wider
-than the tile's line** (measured with the label's computed font, so it covers both platforms, every width and every
-locale; Japanese breaks anywhere and is left out; a sheet not laid out yet - width 0 - is measured again on the
-next animation frame, at most 10 times, and keeps two columns meanwhile). Measured on a 360 dp Android: all 6 locales two columns at 1.0;
-at 1.15 German and Spanish switch to one ("Veranstaltungen", "Clasificaciones"), the others stay two; on the iPhone 17
-English keeps two columns up to XXXL, German goes to one from XXL. Labels clamp at two
-lines (`overflow-wrap: anywhere` for a word longer than a line, no hyphenation - Safari hyphenated "Exporter les
-don-nées"; Japanese `line-break: strict`, `word-break: auto-phrase`). Short labels where the page's own name is long:
+adds `is-large-text` (one column) when the text scale is 1.25 or more (a sheet not laid out yet - width 0 - is measured
+again on the next animation frame, at most 10 times, and keeps two columns meanwhile). **A long word never makes one
+column (2026-12-28):** it is hyphenated ("Veranstal-tungen", at least four letters on each side), and a label has as many
+lines as it needs, none is cut; below 360 px 8 px instead of 12 at a tile's sides, so "Einstellungen" is whole at 320
+(Japanese `line-break: strict`, `word-break: auto-phrase`). Short labels where the page's own name is long:
 `native_app.menu.short.*` (latest times, brands, improve puzzles, WJPC, guides, import; activity calendar, favourite
 puzzlers and artists are short only in Japanese - カレンダー, お気に入り, アーティスト - where the katakana words broke
 mid-word; German "Kalender", since "Aktivitätskalender" did not fit a 360 dp tile), heading `native_app.menu.learn`.
@@ -633,6 +630,38 @@ asks too, with the page's own window - one question everywhere, no texts in the 
   "Go back on air".
 - Tests: `LeaveGuardTests` / `LeaveGuardTest` (one table), `HeldBackTest`, `SettingsPagesScriptTest` (the page's side),
   `LeaveGuardWalkTests` (a walk with real touches, skipped on CI).
+
+## Back closes what is open (2026-12-28, web only, works from 1.2.1)
+
+With a window, a card, a filter, a list or a photo open, the iPhone's Back and its swipe left the whole page, and so did the
+arrow in Android's bar; only Android's own Back closed it first (`overlay`, rc-fixes.md). Now all of them close what lies on
+top, the next Back leaves.
+
+- `base.html.twig` renders one more `native-leave-guard` with `windows` for a shell that advertises `leave-guard`. It holds
+  Back while something is open and closes the topmost on Back. `assets/open_overlays.js` knows what can be open and in which
+  order it closes; the Android `overlay` uses the same list. **A new kind of window goes in there**, not into a controller.
+  New in it: the organisers' ⋯ menu and the scan tray's sheets (the server closes those: a second Back waits for it).
+- **One voice**: the shell keeps one `held` per screen and answers the last `change`. So the page's guards tell together:
+  what is open first, then the page's own unsaved text. A window closed over typed text leaves Back held for the text.
+- It closes a window the way its × does, so a window that asks before typed words are lost asks here too.
+- **Never a dead Back**: `asked` goes out first; nothing to close, or an error while closing → `leave`.
+- **One Back, asked twice** (2026-12-28): Android asks `overlay` first, for the arrow too. Without an answer within 400 ms it passes
+  Back on, to the leave guard, which waits another second. A page busy for that long hears both when it is free again: the first
+  closed the photo, the second found nothing open and left the page. Now a question right after `overlay` closed something
+  (250 ms) does no second step (`isSameBack()`). A page silent for longer than both, 1.4 s, is left by the app itself.
+- **Leaving with a window open** (2026-12-28): a name tapped in a player's card or a result led to a page where the iPhone's
+  swipe back was dead (6 of 8 tries on the simulator, iOS 27.2; the arrow in the bar worked). `LeaveGuardComponent.swift`
+  gives the swipe back in `onViewWillDisappear`, with the next screen already coming in, and that does not always hold. So
+  the page says `change {held: false}` before the visit (`turbo:before-visit`, only when nobody stopped it; for a visit the
+  app begins itself, the bell, at `turbo:visit`), and the visit waits for the app ("Leaving a page that held Back" above). From then on **nothing of the page holds Back until it is surely in front
+  again, however slow the answer is**: the shell takes what the page says for the screen that is coming, and the swipe was
+  dead there (3 of 3 with a page that held again after a second). In front again = a finished touch, a click, a moved focus
+  or the app coming back, and half a second later no visit has begun (a link that opens elsewhere) or the last one led back
+  to its own address (Back before the next page came). Without such a sign the next Back leaves, the window still open.
+  Typed words wait for no sign: held again as soon as no visit has begun.
+- **Not on the pages of online events until March 2027** (`links_as_before`): their panels hold Back themselves, each for
+  itself as before.
+- Tests: `NativeBackScriptTest`, `ViewerLockScriptTest` (`overlay`).
 
 ## Choosing the language
 
@@ -1430,6 +1459,10 @@ least 90 % as wide as the page, 4 px inside it), and it looks **only when a fixe
   each edge is replaced in every frame by a new one with the colour the page has in that frame. The colour is read from the
   real dim (its colour and `opacity`), so a window needs no line of its own: a new kind of sheet from the bottom
   goes into `SHEET_DIMS`. Dims and windows are laid in the order they lie on the screen: a window over a card dims the card there too.
+- **In the dark look** the script reads what the dims lie on: the ground of `<body>`, and at the lower edge that of what stands there
+  (`.modal-content`, the sheet beside its dim: `SHEETS`). A new kind of sheet needs its line there too, else the strip behind the
+  menu keeps the dimmed page's colour. In the light look both count as white, also on a grey page (Settings): as it was. When the
+  phone turns dark or light with a window open the strips turn with it.
 - **The box:** 14 px high, 8 px of it outside the page, in a popover of its own, shown after the last `<dialog>` or ⋯ list that
   opened, so it lies above everything. An opaque colour, hidden from people by a `mask`. No taps, `aria-hidden`. While the boxes are
   there `.bottom-edge` is hidden the same way: 6 px of it lie inside the page, a white line above the strip as long as the window
@@ -2994,8 +3027,7 @@ leading ☰ or the drawer to a build that would draw it wrong.
   in the menu's language through the router (`/en/events` → `/eventy` in Czech); a page of the menu itself or an unknown
   path marks nothing (`NativeMoreController::pageUnderTheMenu()`). A language switch inside the drawer is a replace
   visit whose `Referer` is the menu, so the drawer's language links carry the page on as `?under=` (same checks); `native_menu_controller.js` marks that tile or chip `aria-current="page"`
-  (exact path, else the longest prefix). The word check that turns the sheet into one column is off in the drawer (a
-  long word is hyphenated instead); a text scale ≥ 1.25 still gives one column. Slim content as the sheet (Variant C): the account
+  (exact path, else the longest prefix). A long word is hyphenated, a text scale ≥ 1.25 gives one column. Slim content as the sheet (Variant C): the account
   block on top is the guest's sign-in card; a signed-in player's things stay on the Me tab.
 - Web, iOS and Android without `nav-drawer` render byte for byte as before (checked by rendering hub, FAQ, puzzle,
   Puzzlers, events, a profile, `/menu`, `/more`, welcome for web, iOS, iOS 1.0.0, Android with and without `top-bar`,

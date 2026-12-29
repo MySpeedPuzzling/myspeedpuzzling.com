@@ -137,6 +137,17 @@ export function visibleClientTop(viewport, scrollY) {
     return viewport.offsetTop;
 }
 
+/**
+ * How much of the page's room (native_keyboard_fields_controller.js `ensureRoom()`) is needed for the page to stand where it
+ * is: 0 = it can go and nothing moves.
+ *
+ * @param {number} pageHeight  the page's height with the room
+ * @param {number} roomHeight  the room's
+ */
+export function roomInUse(scrollY, layoutHeight, pageHeight, roomHeight) {
+    return Math.max(0, Math.ceil(scrollY + layoutHeight - Math.max(layoutHeight, pageHeight - roomHeight)));
+}
+
 /** How much of the layout viewport the keyboard covers (0 = down): the visual viewport's height against the tallest */
 export function keyboardOverlap(layoutHeight, visualHeight) {
     const overlap = Math.round(layoutHeight - visualHeight);

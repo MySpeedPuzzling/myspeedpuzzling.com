@@ -24,6 +24,10 @@ for (const name of ['document', 'Element', 'HTMLElement', 'Node', 'Event', 'Cust
 }
 
 globalThis.window = window;
+// The frames of a page nothing holds up, unless a scenario lets them come late
+let framesAfter = 0;
+globalThis.requestAnimationFrame = (callback) => setTimeout(callback, framesAfter);
+globalThis.cancelAnimationFrame = (frame) => clearTimeout(frame);
 const popovers = (on) => {
     for (const name of ['showPopover', 'hidePopover']) {
         if (on) {
@@ -39,6 +43,7 @@ Object.defineProperty(window.HTMLElement.prototype, 'popover', { set(value) { th
 window.HTMLElement.prototype.getClientRects = () => [{}];
 
 const { installActionLists, CLOSING_MS } = await import('../assets/action_list.js');
+const { LATEST_MS } = await import('../assets/after_closing.js');
 installActionLists(require('bootstrap').Dropdown);
 
 const $ = (selector) => window.document.querySelector(selector);
@@ -185,6 +190,32 @@ const scenarios = {
         delete list.clientHeight;
         delete list.scrollHeight;
         delete list.offsetHeight;
+    },
+    async 'a phone that draws late still shows it go down, and one that draws nothing does not keep it'() {
+        framesAfter = 300;
+        tap($('#dots'));
+        tap($('#dots'));
+        await wait(framesAfter + CLOSING_MS - 100);
+        const lateFrame = $('.action-list-shade') !== null;
+        await wait(200);
+        const afterIt = $('.action-list-shade');
+
+        framesAfter = 60_000;
+        tap($('#dots'));
+        tap($('#dots'));
+        await wait(LATEST_MS + 100);
+        const never = $('.action-list-shade');
+        assert.deepEqual([lateFrame, afterIt, never], [true, null, null]);
+
+        window.document.body.classList.add('links-as-before');
+        tap($('#dots'));
+        tap($('#dots'));
+        const goes = $('.action-list-shade') !== null;
+        await wait(CLOSING_MS + 50);
+        const online = $('.action-list-shade');
+        window.document.body.classList.remove('links-as-before');
+        framesAfter = 0;
+        assert.deepEqual([goes, online], [true, null], 'the pages of online events count from the tap, as before');
     },
     async 'other menus are left alone'() {
         tap($('#other'));

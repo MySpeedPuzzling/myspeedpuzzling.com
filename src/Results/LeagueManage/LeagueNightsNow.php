@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results\LeagueManage;
 
+use DateTimeImmutable;
 use SpeedPuzzling\Web\Results\RoundToWorkOn;
 use SpeedPuzzling\Web\Value\League\LeagueNightState;
 
 /**
  * What a league's nights ask of their organiser now: the next one, the ones that wait - and the ONE that gets the solid
  * button of the page (docs/features/organizer-pages.md "Buttons"): today's, else the oldest that waits - one published with
- * a time missing after those that nobody sees yet. An event's rounds ask the same (EventRounds).
+ * a time missing after those that nobody sees yet. One whose results wait for the awards night is never the one that says
+ * "publish". An event's rounds ask the same (EventRounds).
  *
  * @template T of RoundToWorkOn
  */
@@ -29,6 +31,22 @@ readonly final class LeagueNightsNow
         public array $waitingForTimes,
         public array $waitingToPublish,
     ) {
+    }
+
+    /**
+     * The awards night that the last week's results wait for, null while none of them does
+     *
+     * @param iterable<LeagueNight> $nights
+     */
+    public static function awardsNight(iterable $nights): null|DateTimeImmutable
+    {
+        foreach ($nights as $night) {
+            if ($night->waitsForAwardsNight()) {
+                return $night->awardsNight;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -68,6 +86,11 @@ readonly final class LeagueNightsNow
                 $today ??= $night;
             } elseif ($night->state === LeagueNightState::Entered) {
                 $waitingToPublish[] = $night;
+
+                if ($night instanceof LeagueNight && $night->waitsForAwardsNight()) {
+                    continue;
+                }
+
                 $todayToPublish ??= $night->today ? $night : null;
             } elseif ($night->state->needsWork()) {
                 $waitingForTimes[] = $night;

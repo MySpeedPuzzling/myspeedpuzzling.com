@@ -6,9 +6,11 @@ namespace SpeedPuzzling\Web\Controller;
 
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
+use SpeedPuzzling\Web\Query\GetLeaguesOfRounds;
 use SpeedPuzzling\Web\Query\GetRoundPuzzlesForManagement;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
+use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -22,6 +24,7 @@ final class ManageRoundPuzzlesController extends AbstractController
         private readonly GetCompetitionEvents $getCompetitionEvents,
         private readonly GetRoundPuzzlesForManagement $getRoundPuzzlesForManagement,
         private readonly ClockInterface $clock,
+        private readonly GetLeaguesOfRounds $getLeaguesOfRounds,
     ) {
     }
 
@@ -56,6 +59,8 @@ final class ManageRoundPuzzlesController extends AbstractController
             'puzzles' => $puzzles,
             'reveal_error' => $revealError,
             'now' => $this->clock->now(),
+            // Several puzzles and one result on a league night: right when everybody solves them all, wrong for a rotation
+            'asks_one_result' => count($puzzles) > 1 && $round->puzzleFormat === RoundPuzzleFormat::Total && $this->getLeaguesOfRounds->ofRounds([$roundId]) !== [],
         ]);
     }
 }

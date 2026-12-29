@@ -97,7 +97,7 @@
                 <li class="mng-row" data-round-puzzle-format="{{ round.puzzleFormat.value }}">
                     <div class="mng-row-main mng-setting">
                         <div class="mng-setting-name">{{ 'event_manage.round_form.solved'|trans }}</div>
-                        <div class="mng-setting-value">{{ include('competition_toolkit/_round_format_summary.html.twig', {puzzle_format: round.puzzleFormat.value, puzzles_to_solve: round.puzzlesToSolve, puzzles_count: puzzles|length}, with_context: false)|trim }}</div>
+                        <div class="mng-setting-value">{{ include('competition_toolkit/_round_format_summary.html.twig', {puzzle_format: round.puzzleFormat.value, puzzles_to_solve: round.puzzlesToSolve, puzzles_count: puzzles|length}, with_context: false)|trim }}{% if asks_one_result and toolkit_manage %}<p class="mng-row-sub" data-round-one-result-hint>{{ 'event_manage.puzzles.one_result_hint'|trans({'%count%': puzzles|length, '%pick%': 'event_manage.round_form.format.pick.title'|trans}) }}</p>{% endif %}</div>
                     </div>
                     <div class="mng-row-aside mng-row-aside--edit"><a href="{{ path('edit_competition_round', {roundId: round.id}|merge(here)) }}#round-format" class="mng-quiet" title="{{ 'organizer.edit'|trans }}">{{ own_icon('edit', 'line', 'bi mng-edit-icon') }}<span class="mng-edit-word">{{ 'organizer.edit'|trans }}</span><span class="visually-hidden">: {{ 'event_manage.round_form.solved'|trans }}</span></a></div>
                 </li>

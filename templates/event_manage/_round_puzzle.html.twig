@@ -27,7 +27,10 @@
         <ul class="mng-facts mng-facts--small">
             {% if puzzle.manufacturerName %}<li>{{ puzzle.manufacturerName }}</li>{% endif %}
             <li>{{ 'event_manage.puzzles.pieces'|trans({'%count%': puzzle.piecesCount}) }}</li>
+            {% if not puzzle.puzzleImage %}<li class="mng-fact-action"><a href="{{ path('puzzle_suggest_change', {puzzleId: puzzle.puzzleId, field: 'photo'}) }}" class="mng-quiet" rel="nofollow" data-turbo-frame="modal-frame" data-round-puzzle-add-picture>{{ own_icon('photo', 'line', 'bi') }} {{ 'event_manage.puzzles.add_picture'|trans }}<span class="visually-hidden">: {{ puzzle.puzzleName }}</span></a></li>{% endif %}
         </ul>
+        {# While the site hides the puzzle its suggestions wait for the reveal too (PuzzleSecrecy) #}
+        {% if not puzzle.puzzleImage and status.kind in ['hidden', 'image_hidden'] and (status.everywhere or status.elsewhereUntil is not null) %}<p class="mng-row-sub" data-round-puzzle-picture-waits>{{ 'event_manage.puzzles.picture_after_reveal'|trans }}</p>{% endif %}
         {% if not same %}<p class="mng-puzzle-status">{{ include('_icon_named.html.twig', {name: status.kind in ['not_secret', 'revealed'] ? 'public' : 'hidden'}, with_context = false) }}<span>{{ short }}</span></p>{% endif %}
     </div>
     {% set remove_form = 'remove-round-puzzle-' ~ puzzle.roundPuzzleId %}

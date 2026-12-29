@@ -66,7 +66,7 @@
                                 {% endfor %}
                             </ul>
                         {% endif %}
-                        <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
+                        <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}"{% if extras.isOnline %} data-player-search-autocomplete-town-value="false"{% endif %}>
                             {{ form_row(form.judgePlayers) }}
                         </div>
                         <p class="form-text mb-0">{{ 'event_wizard.extras.judges_link'|trans }}</p>

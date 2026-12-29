@@ -26,7 +26,7 @@
         <section class="mng-form-section">
             {{ include('organizer/_section_head.html.twig', {title: 'event_manage.details.basics'|trans}, with_context: false) }}
             <div class="mng-card mng-form-card" id="series-basics">
-                {{ form_row(form.name, {label: 'series_manage.name'}) }}
+                {{ form_row(form.name, {label: 'series_manage.name', help: 'series_manage.name_help'}) }}
                 {{ form_row(form.description) }}
                 {{ include('event_wizard/_types.html.twig', {field: form.eventTypes}, with_context: false) }}
                 {{ form_row(form.eligibility) }}
@@ -75,7 +75,7 @@
             {{ include('organizer/_section_head.html.twig', {title: 'event_manage.details.team'|trans, help: 'series_manage.team_help'|trans}, with_context: false) }}
             <div class="mng-card mng-form-card" id="series-team">
                 {% if form.organizationId is defined %}{{ form_row(form.organizationId) }}{% endif %}
-                <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
+                <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}"{% if series.isOnline %} data-player-search-autocomplete-town-value="false"{% endif %}>
                     {{ form_row(form.maintainers) }}
                 </div>
                 {{ form_row(form.link) }}

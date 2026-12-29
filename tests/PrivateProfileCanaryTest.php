@@ -1737,6 +1737,10 @@ final class PrivateProfileCanaryTest extends WebTestCase
         self::assertStringContainsString(self::OWNER, $content);
         self::assertStringNotContainsString(self::OWNER_NAME, $content);
         self::assertStringNotContainsString('Jane', $content);
+        // Nor the town the list shows beside a name - the friend reads it
+        self::assertStringNotContainsString('New York', $content);
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        self::assertStringContainsString('New York', $this->get($browser, '/en/player-search-autocomplete/?query=player2'));
     }
 
     /**

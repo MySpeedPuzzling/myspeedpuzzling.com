@@ -45,7 +45,7 @@ readonly final class SearchPlayers
     }
 
     /**
-     * @param array{player_id: string, player_name: null|string, player_country: null|string, player_code: string, player_avatar: null|string, is_private: bool, total_count?: int} $row
+     * @param array{player_id: string, player_name: null|string, player_country: null|string, player_code: string, player_avatar: null|string, is_private: bool, player_city: null|string, total_count?: int} $row
      */
     private static function identification(array $row): PlayerIdentification
     {
@@ -55,15 +55,15 @@ readonly final class SearchPlayers
     }
 
     /**
-     * @return list<array{player_id: string, player_name: null|string, player_country: null|string, player_code: string, player_avatar: null|string, is_private: bool, total_count?: int}>
+     * @return list<array{player_id: string, player_name: null|string, player_country: null|string, player_code: string, player_avatar: null|string, is_private: bool, player_city: null|string, total_count?: int}>
      */
     private function rows(string $search, null|int $limit, bool $includeHidden, bool $withTotal): array
     {
         $notHidden = $includeHidden ? '' : $this->hiddenPlayers->sqlExclude('player.id');
 
         // A private player is found by their exact player code only - the handle they hand out
-        // themselves, e.g. to be added to a pair/team time - and then without name, avatar or
-        // country. Players on their allow list find them like anybody else.
+        // themselves, e.g. to be added to a pair/team time - and then without name, avatar,
+        // country or town. Players on their allow list find them like anybody else.
         $isPrivate = $this->privateProfileAccess->sqlIsPrivate('player');
 
         // A search of 3+ characters is answered by the trigram index custom_player_search_trgm, which
@@ -83,6 +83,7 @@ SELECT
     code AS player_code,
     CASE WHEN {$isPrivate} THEN NULL ELSE avatar END AS player_avatar,
     {$isPrivate} AS is_private,
+    CASE WHEN {$isPrivate} THEN NULL ELSE city END AS player_city,
     (
       CASE
         WHEN LOWER(code) = LOWER(:searchQuery) THEN 6 -- Exact match on code with diacritics
@@ -119,7 +120,7 @@ SQL;
             $query .= ' LIMIT ' . $limit;
         }
 
-        /** @var list<array{player_id: string, player_name: null|string, player_country: null|string, player_code: string, player_avatar: null|string, is_private: bool, total_count?: int}> $rows */
+        /** @var list<array{player_id: string, player_name: null|string, player_country: null|string, player_code: string, player_avatar: null|string, is_private: bool, player_city: null|string, total_count?: int}> $rows */
         $rows = $this->database
             ->executeQuery($query, [
                 'searchQuery' => $search,

@@ -512,6 +512,50 @@ be filled in". `RegistrationPhoneQuestion`, `Competition::$registrationPhoneQues
 - Somebody who picks their name from the organiser's list after registering takes the number (and the moment of the tick) along
   (`CompetitionParticipant::takeRegistrationAnswersOf()`); an approval in the sheet does the same for the number.
 
+## Own questions
+
+An organiser adds questions of their own to the registration: a T-shirt size, a pair's or team's name, who comes along. **Built so far:
+the tables, the rules and the messages. No page asks or shows anything yet** (docs/TODO.md "Own questions in the registration").
+
+- **Kinds** (`RegistrationQuestionKind`): short text, long text, number, one of a list, several of a list, yes or no, people (names, up to
+  the number the organiser says) and "Pair or team" (name of the pair or team and / or the names of the others). A preset (`RegistrationQuestionPreset`,
+  the shirt size) brings its words in every language; the organiser's own words win.
+- **Limits** are constants of `RegistrationQuestion`, all checked on the server, also against a request no form of ours sends: 10 questions
+  asked, 30 kept with those put aside, 2 to 20 options (60 kept), 10 people, the lengths. Option ids are made on the server; an unknown one that
+  is sent becomes a new option (organiser) or is refused (person).
+- **"Pair or team" never has to be answered**: whoever still looks for a partner could not register. It belongs to rounds of pairs or teams only;
+  a round made a solo one since asks nobody. Naming somebody registers nobody.
+- **Whom it asks:** everybody, or the people of chosen rounds (`only_chosen_rounds`, a flag: with its last round deleted or moved to another event
+  a question asks nobody, never everybody). Where people do not choose rounds everybody meets such a question and nobody has to answer it.
+- **When:** at a new registration; with a round added later only what comes with that round, never what is
+  answered already. Picking one's name from the organiser's list asks nothing; registering on one's own instead of that name is a new
+  registration and asks everything. **An event without a
+  date asks nothing**, as with the phone: there would be no day to count the deleting from.
+- **"No answer" is no row** in `competition_registration_answer`, so an optional answer can be taken back. "No" and "0" are answers.
+- **Changed by the person** (`ChangeRegistrationAnswers`) to the end of `registration_answers_until`, at the latest until the event begins. Only
+  what they changed on their page is written: an organiser's correction stays. A question that has to be answered since they registered
+  locks nobody out. An answer about a round given up later stays on the row until the registration ends.
+- **The organiser changes a question:** a renamed option keeps its id, so the answers follow; one left out is put aside when somebody chose it, else
+  gone. A question is put aside (not asked, answers stay) before it can be deleted (answers go too). The kind never changes.
+- **Without an account** the answers wait in `guest_registration.own_answers`. The confirmation refuses nothing, whatever the organiser
+  changed meanwhile: answers to what is gone are dropped.
+- **Who sees them:** the person and the event's organisers. `RegistrationAnswersCoverageTest` lists every file that touches one with its reason;
+  Sentry gets none (`GenericObjectSerializer`).
+- **Deleted** with the registration (cancelled, disconnected), with the account (also the account's name where others picked it; a typed name stays), and
+  by `erase-participant-emails` 60 days after the event, or by the phone's rule at an event that lost its date.
+- **Along with the person:** picking their name from the organiser's list, or an approval in the sheet, moves the answers to the row that stays; what is
+  answered there wins.
+- **A copy of the event** takes the questions that are asked, their offered options and rounds along, and no answer.
+- `competition.registration_has_own_questions` is true while the event has any question, put aside or not: without it registering and leaving
+  run no statement for them (tested).
+
+| Table | Holds |
+| --- | --- |
+| `competition_registration_question` | the question; its options as JSON (id, label, aside) |
+| `competition_registration_question_round` | the rounds it is about |
+| `competition_registration_answer` | one person's answer: text, option ids; one row per question and person |
+| `competition_registration_named_puzzler` | somebody named in an answer: the name, and the account when picked from one |
+
 ## Import / export
 
 The export of a **managed** event appends `registration_status`, `paid_at`, `checked_in_at` (event's zone) after

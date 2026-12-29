@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests;
+
+use PHPUnit\Framework\TestCase;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
+
+/**
+ * What people answer to an organiser's own questions - names of others among it - is seen by the person and the event's
+ * organisers only, and deleted 60 days after the event (docs/features/competitions-management/registration.md "Own questions").
+ * Never a public page, an API, somebody else's e-mail, the search, a log. Every file that touches an answer is listed with its
+ * reason: a new one fails here until somebody decided that it keeps the promise.
+ */
+final class RegistrationAnswersCoverageTest extends TestCase
+{
+    private const array ALLOWED = [
+        'src/Entity/CompetitionRegistrationAnswer.php' => 'the answer itself',
+        'src/Entity/CompetitionRegistrationNamedPuzzler.php' => 'somebody named in it',
+        'src/Entity/CompetitionParticipant.php' => 'the person\'s answers: given, taken back, taken along, forgotten',
+        'src/Entity/GuestRegistration.php' => 'wait there for the confirmation',
+        'src/Value/RegistrationAnswers.php' => 'what a form sent',
+        'src/Value/RegistrationOwnAnswer.php' => 'one answer on its way',
+        'src/Value/RegistrationOwnAnswers.php' => 'all of a person on their way',
+        'src/Value/RegistrationOwnAnswersRead.php' => 'the same, checked',
+        'src/Value/RegistrationQuestion.php' => 'the rules of an answer',
+        'src/Message/ChangeRegistrationAnswers.php' => 'the person changes them',
+        'src/MessageHandler/ChangeRegistrationAnswersHandler.php' => 'the person changes them',
+        'src/MessageHandler/JoinCompetitionHandler.php' => 'a registration with an account',
+        'src/MessageHandler/ChooseRegistrationRoundsHandler.php' => 'a registration to rounds',
+        'src/MessageHandler/RequestGuestRegistrationHandler.php' => 'a registration without an account',
+        'src/MessageHandler/ConfirmGuestRegistrationHandler.php' => 'its confirmation',
+        'src/Services/RegistrationOwnQuestions.php' => 'reads what was sent, and the person\'s own change',
+        'src/Repository/CompetitionRegistrationQuestionRepository.php' => 'which options somebody chose, without whom',
+        'src/Services/ParticipantImport/ParticipantImportApplier.php' => 'the person goes on with another row',
+        'src/MessageHandler/EraseParticipantEmailsHandler.php' => 'deletes them 60 days after the event',
+        'src/Query/GetEventsWithParticipantEmails.php' => 'which events have any to delete',
+        'src/Query/GetRegistrationPhones.php' => 'whose are to be deleted at an event that lost its date',
+        'src/Services/ParticipantLinking/ParticipantLinksOfDeletedAccount.php' => 'deletes them with the account',
+        'src/Services/Sentry/GenericObjectSerializer.php' => 'withholds them from Sentry',
+    ];
+
+    private const string TOUCHES = '/competition_registration_answer|competition_registration_named_puzzler|\bown_answers\b|CompetitionRegistrationAnswer\b|CompetitionRegistrationNamedPuzzler\b|own(?:Registration)?Answers?(?:Of|To)?\b/i';
+
+    public function testOnlyTheListedFilesTouchAnAnswer(): void
+    {
+        $root = dirname(__DIR__);
+        $found = [];
+
+        foreach (['src', 'templates', 'assets'] as $directory) {
+            /** @var SplFileInfo $file */
+            foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/' . $directory)) as $file) {
+                if ($file->isFile() === false || in_array($file->getExtension(), ['php', 'twig', 'js'], true) === false) {
+                    continue;
+                }
+
+                $code = (string) preg_replace(['~^\s*(?:\*|//|/\*\*).*$~m', '~\{#.*?#\}~s'], '', (string) file_get_contents($file->getPathname()));
+
+                if (preg_match(self::TOUCHES, $code) === 1) {
+                    $found[] = substr($file->getPathname(), strlen($root) + 1);
+                }
+            }
+        }
+
+        sort($found);
+        $allowed = array_keys(self::ALLOWED);
+        sort($allowed);
+
+        self::assertSame($allowed, $found, 'A new reader of people\'s answers - make sure only they and the organisers see them, and that they go after 60 days, then list it here with the reason');
+    }
+}

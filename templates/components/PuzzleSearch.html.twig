@@ -235,8 +235,7 @@
             {% set ps_wider = ps_popular.window.wider() %}
             <div class="mt-2 mb-4" id="puzzle-search-popular-empty">
                 {{ include('_nothing_here.html.twig', {
-                    rows: 'puzzles',
-                    short: true,
+                    icon: 'puzzle',
                     title: ('popular_puzzles.empty.' ~ ps_popular.window.value)|trans,
                     button: ps_wider is null ? null : {
                         url: path('puzzles', {period: ps_wider.value}),
@@ -294,7 +293,7 @@
             attributes: {'data-controller': 'press', 'data-press-for-value': '.puzzle-search [data-barcode-scanner-target="toggleButton"]', 'data-action': 'press#press'},
         } %}
         {{ include('_nothing_found.html.twig', {
-            rows: 'puzzles',
+            icon: 'puzzle',
             filters: this.activeFilters|length,
             query: ps_typed,
             hint: ps_member and not ps_code ? 'nothing_here.found.hint_scan'|trans : null,

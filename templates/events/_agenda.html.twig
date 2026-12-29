@@ -69,8 +69,7 @@
     {% set last_one = page.scopeLast ? 'events_page.empty.last_one'|trans({'%name%': page.scopeLast.title, '%month%': page.scopeLast.from|events_date('yMMMM')}) : 'events_page.empty.none_yet'|trans %}
     <div data-ev-empty {{ not searching and now_rows is empty and month_rows_shown == 0 and tba_rows is empty and running_rows is empty ? '' : 'hidden' }}>
         {{ include('_nothing_here.html.twig', {
-            rows: 'events',
-            short: true,
+            icon: 'event',
             title: page.scope.isEverywhere ? 'events_page.summary.dates'|trans({'%count%': 0}) : 'events_page.empty.none_in'|trans({'%scope%': scope_name}),
             title_attributes: {'data-ev-empty-title': true},
             text: last_one ~ ' ' ~ know_one,

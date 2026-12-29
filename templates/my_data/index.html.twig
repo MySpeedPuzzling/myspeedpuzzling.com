@@ -60,7 +60,7 @@
     {% elseif all_rows > 0 %}
         {% set pills_on = filter_pills|filter(pill => pill.isOn) %}
         {{ include('_nothing_found.html.twig', {
-            rows: tab == 'results' ? 'results' : 'puzzles',
+            icon: 'data',
             fits: tab == 'results' ? 'results' : 'puzzles',
             filters: pills_on|length,
             query: criteria.search,
@@ -68,7 +68,7 @@
             clear_search: {url: path('my_data', criteria.query({q: null})), label: 'filters.clear_search'|trans, attributes: {rel: 'nofollow'}},
         }, with_context = false) }}
     {% else %}
-        {{ include('_nothing_here.html.twig', {rows: tab == 'results' ? 'results' : 'puzzles', title: ('my_data.empty.' ~ tab)|trans}, with_context = false) }}
+        {{ include('_nothing_here.html.twig', {icon: 'data', title: ('my_data.empty.' ~ tab)|trans}, with_context = false) }}
     {% endif %}
 </div>
 {% endblock %}

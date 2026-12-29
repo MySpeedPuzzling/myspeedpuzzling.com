@@ -15,7 +15,7 @@
     <div class="result-rows-empty">
         {% if this.searchQuery is not empty or this.activeFiltersCount > 0 %}
             {{ include('_nothing_found.html.twig', {
-                rows: 'results',
+                icon: 'puzzle',
                 filters: this.activeFiltersCount,
                 query: this.searchQuery,
                 clear: {attributes: {'data-action': 'live#action', 'data-live-action-param': 'resetFilters'}},
@@ -25,7 +25,7 @@
                 },
             }, with_context = false) }}
         {% else %}
-            {{ include('_nothing_here.html.twig', {rows: 'results', short: true, title: 'nothing_here.others.puzzles'|trans}, with_context = false) }}
+            {{ include('_nothing_here.html.twig', {icon: 'puzzle', title: 'nothing_here.others.puzzles'|trans}, with_context = false) }}
         {% endif %}
     </div>
 {% else %}

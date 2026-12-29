@@ -27,7 +27,7 @@
     {% if blocks|length == 0 %}
         {# With a result and no XP (a repeat without a time) another result is not what helps #}
         {{ include('_nothing_here.html.twig', {
-            rows: 'results',
+            icon: 'xp',
             title: 'nothing_here.xp.title'|trans,
             text: 'nothing_here.xp.text'|trans,
             button: has_result ? null : {url: path('puzzle_add'), label: 'nothing_here.solved.button'|trans, icon: 'time'},

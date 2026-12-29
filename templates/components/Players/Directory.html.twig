@@ -208,14 +208,14 @@
     {% else %}
         {% if nothing_fits %}
             {{ include('_nothing_found.html.twig', {
-                rows: 'people',
+                icon: 'team',
                 fits: 'people',
                 filters: pills_on|length,
                 clear: {url: this.clearFiltersUrl, attributes: {rel: 'nofollow'}},
             }, with_context = false) }}
         {% else %}
             {{ include('_nothing_here.html.twig', {
-                rows: 'people',
+                icon: 'team',
                 title: criteria.scope.country is not null ? 'players_per_country.empty'|trans : 'players.directory.empty'|trans,
             }, with_context = false) }}
         {% endif %}

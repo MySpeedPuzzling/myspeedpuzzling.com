@@ -39,13 +39,13 @@
     {% if items is empty %}
         {% if this.activeFiltersCount > 0 %}
             {{ include('_nothing_found.html.twig', {
-                rows: 'puzzles',
+                icon: 'tip',
                 fits: 'requests',
                 filters: this.activeFiltersCount,
                 clear: {attributes: {'data-action': 'live#action', 'data-live-action-param': 'clearFilters'}},
             }, with_context = false) }}
         {% else %}
-            {{ include('_nothing_here.html.twig', {rows: 'puzzles', title: 'feature_requests.no_requests_yet'|trans}, with_context = false) }}
+            {{ include('_nothing_here.html.twig', {icon: 'tip', title: 'feature_requests.no_requests_yet'|trans}, with_context = false) }}
         {% endif %}
     {% else %}
         <div class="d-flex flex-column gap-3">

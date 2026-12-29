@@ -70,15 +70,19 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 
 ## When there is nothing, or not yet
 
-### Nothing here yet (`none`, 23 December, live)
+### Nothing here yet (`none`, 23 December, taken back on 29 December; now `empty`, being built)
 
-- **What:** a faint drawing of the rows that will be here, one sentence, one button. "The Nothing Here Rule".
+- **What:** a small icon in two colours, one sentence, one button, in the middle, no card. "The Nothing Here Rule".
 - **The problem:** some 35 ways to say it, mostly with nothing to tap, and a yellow warning after a search.
-- **Why this one:** reason not recorded. The lab said for it: nice for somebody new, it shows how the list will look. Against
-  it: it can look like loading, and after a filter it promises what isn't there. So the frames are dashed and stand still,
-  and after a filter there is one row only.
-- **Turned down:** a short white card (ours); in the middle with a big icon (the most room, and the button can end up under
-  the keyboard).
+- **Before:** a faint, dashed drawing of the rows that will be here, the words over its end (`none`, reason not recorded). The lab had warned
+  that it can look like loading; dashed frames that stand still were to prevent that.
+- **Why it was taken back:** a faint list looks as if the page had not finished loading. Jan: "Placeholders allowed for loading", and for an
+  empty list never again drawn rows or frames, anywhere.
+- **Why this one:** ours: it looks least like loading (grey rows start at the left, this stands in the middle), it says what will be here, and
+  people know it from other apps. The button stays in view, because the icon steps aside while the keyboard is open.
+- **Turned down:** on 29 December only the words and the button (bare for somebody new, and somebody else's list is one lonely
+  sentence), and from the left with the icon beside the words (closer to the shape of a row). On 23 December a short white card
+  (ours), and a big icon in the middle (the most room, the button could end up under the keyboard).
 
 ### A picker's search without a hit (28 December, being built)
 

@@ -1,7 +1,7 @@
 {# The search box of the A–Z directories (artists, brands) and its line under it - directory_search_controller.js
    narrows the list while typing, so the element with `data-controller="directory-search"` must wrap this and the list.
    Without JavaScript it is a plain GET form (?q=, the server hides what does not match).
-   Expects: action, query, matching, label, placeholder, button, show_all, rows (the drawing of _nothing_here.html.twig) #}
+   Expects: action, query, matching, label, placeholder, button, show_all, icon (of the empty place, _nothing_here.html.twig) #}
 <form method="get" action="{{ action }}" class="directory-search" role="search" data-action="submit->directory-search#submit">
     {{ include('filters/_search.html.twig', {
         id: 'directory-search-input',
@@ -25,8 +25,7 @@
 </p>
 <div role="status" data-directory-search-no-match data-directory-search-target="noMatch"{{ nothing ? '' : ' hidden' }}>
     {{ include('_nothing_here.html.twig', {
-        rows: rows,
-        short: true,
+        icon: icon,
         title: 'nothing_here.found.title'|trans({'%query%': query}),
         title_attributes: {'data-nothing-found': ['nothing_here.found.title'|trans({'%query%': '%query%'})]|json_encode},
         text: 'nothing_here.found.hint'|trans,

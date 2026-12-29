@@ -284,8 +284,7 @@
         <div class="ls-list">
             {% if mp_chosen|keys == ['wishlist'] and mp_typed == '' and this.puzzleName is null %}
                 {{ include('_nothing_here.html.twig', {
-                    rows: 'offers',
-                    short: true,
+                    icon: 'offer',
                     title: 'marketplace.no_wishlist_results'|trans,
                     button: mp_clear_filters|merge({label: 'puzzle_search.filters.clear_all'|trans}),
                     quiet: {label: 'marketplace.go_to_wishlist'|trans, url: path('wish_list_detail', {playerId: logged_user.profile.playerId})},
@@ -293,7 +292,7 @@
                 }, with_context = false) }}
             {% elseif mp_chosen is not empty or mp_typed != '' %}
                 {{ include('_nothing_found.html.twig', {
-                    rows: 'offers',
+                    icon: 'offer',
                     fits: 'offers',
                     filters: this.activeFilters|length,
                     query: mp_typed,
@@ -306,8 +305,7 @@
             {% else %}
                 {# One puzzle nobody offers ("Show all" stands above it), or no offers at all #}
                 {{ include('_nothing_here.html.twig', {
-                    rows: 'offers',
-                    short: true,
+                    icon: 'offer',
                     title: (this.puzzleName is not null ? 'nothing_here.offers.of_puzzle' : 'nothing_here.offers.none')|trans,
                 }, with_context = false) }}
             {% endif %}

@@ -63,7 +63,7 @@
 
             {% if others is empty %}
                 {{ include('_nothing_here.html.twig', {
-                    rows: 'people',
+                    icon: 'pplus',
                     title: 'partner_finder.page.empty_title'|trans,
                     text: (own ? 'partner_finder.page.empty_text_listed' : 'partner_finder.page.empty_text')|trans,
                     button: own is null ? {url: list_me_url, label: 'partner_finder.page.list_me'|trans, attributes: {'data-turbo-frame': 'modal-frame', rel: 'nofollow'}} : null,
@@ -85,7 +85,7 @@
 
                 <div data-partner-finder-target="noMatch" role="status" hidden>
                     {{ include('_nothing_found.html.twig', {
-                        rows: 'people',
+                        icon: 'pplus',
                         fits: 'people',
                         in_browser: 2,
                         clear: {attributes: {'data-action': 'partner-finder#clearFilters'}},

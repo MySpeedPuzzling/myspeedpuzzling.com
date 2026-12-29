@@ -8,17 +8,21 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Exceptions\GuestRegistrationNotFound;
 use SpeedPuzzling\Web\Exceptions\GuestRegistrationRefused;
+use SpeedPuzzling\Web\Exceptions\RegistrationAnswersMissing;
 use SpeedPuzzling\Web\Exceptions\RegistrationNotOpen;
 use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
 use SpeedPuzzling\Web\Message\CancelGuestRegistration;
 use SpeedPuzzling\Web\Message\ChangeGuestRegistration;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
+use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Repository\GuestRegistrationRepository;
+use SpeedPuzzling\Web\Results\RoundChoicePlacement;
 use SpeedPuzzling\Web\Results\RoundChoicePlan;
 use SpeedPuzzling\Web\Services\CompetitionRegistrationMailer;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePersonalLinks;
 use SpeedPuzzling\Web\Services\GuestRegistrationAccess;
+use SpeedPuzzling\Web\Services\RegistrationOwnQuestions;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\GuestRegistrationRefusal;
 use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
@@ -43,6 +47,8 @@ readonly final class ChangeGuestRegistrationHandler
         private CompetitionRegistrationMailer $registrationMailer,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
+        private GetRoundRegistrations $getRoundRegistrations,
+        private RegistrationOwnQuestions $ownQuestions,
     ) {
     }
 
@@ -50,6 +56,7 @@ readonly final class ChangeGuestRegistrationHandler
      * @throws CompetitionNotFound
      * @throws GuestRegistrationNotFound
      * @throws GuestRegistrationRefused
+     * @throws RegistrationAnswersMissing
      * @throws RegistrationNotOpen
      * @throws RoundRegistrationRefused
      */
@@ -85,7 +92,23 @@ readonly final class ChangeGuestRegistrationHandler
             return $plan;
         }
 
+        // As in ChooseRegistrationRoundsHandler: what comes with a round that is new to them
+        $heldRoundIds = array_keys($this->getRoundRegistrations->ofParticipant($message->competitionId, $participant->id->toString())->rounds);
+        $asked = $this->ownQuestions->askedOf(
+            $competition,
+            array_map(static fn (RoundChoicePlacement $placement): string => $placement->round->id, $plan->added),
+            $participant,
+            $heldRoundIds === [],
+            $heldRoundIds,
+        );
+        $own = $this->ownQuestions->read($competition, $asked, $message->ownAnswers);
+
+        if ($own->refusals !== []) {
+            throw new RegistrationAnswersMissing([], $own->refusals);
+        }
+
         // Everything is decided - from here on, the writes
+        $this->ownQuestions->keep($participant, $asked, $own->answers, $now);
         $wasGoing = $participant->isGoing();
         $this->roundRegistrations->apply($participant, $plan, $now);
 

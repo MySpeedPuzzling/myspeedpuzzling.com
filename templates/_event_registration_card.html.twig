@@ -62,6 +62,7 @@
                 {% endif %}
             {% endif %}
 
+            {{ include('_registration_answers_row.html.twig', {competition_id: competition_id, registration: registration}, with_context: false) }}
             <div class="d-flex flex-wrap align-items-start gap-2">
                 {% if attendance.canChangeParticipant %}
                     <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm btn-outline-secondary">

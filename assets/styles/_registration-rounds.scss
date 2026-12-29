@@ -584,3 +584,93 @@ html.native-keyboard-up .rr-bar-ground::before {
         width: 100%;
     }
 }
+
+// The organiser's own questions (_registration_question.html.twig)
+.own-questions .field:last-child {
+    margin-bottom: 0;
+}
+
+// Without JavaScript nothing brings a question in when its round is ticked: all of them are there, each says its rounds
+@media (scripting: none) {
+    .own-questions[hidden],
+    .own-questions .field[hidden] {
+        display: block !important;
+    }
+}
+
+// Sizes, letters, Yes and No: short enough to stand beside each other
+.own-question-marks--grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 5rem);
+    gap: 0 .5rem;
+
+    .field-choice {
+        align-items: center;
+        min-height: 44px;
+    }
+}
+
+.own-question-back {
+    display: none;
+    min-height: 44px;
+
+    fieldset:has(input:checked) > & {
+        display: inline-block;
+    }
+
+    @media (scripting: none) {
+        display: none !important;
+    }
+}
+
+.own-question-person + .own-question-person {
+    margin-top: .5rem;
+}
+
+.own-question-number {
+    max-width: 10rem;
+}
+
+.own-question-more {
+    > summary {
+        display: inline-flex;
+        align-items: center;
+        gap: .5rem;
+        min-height: 44px;
+        font-weight: 500;
+        color: $text-soft;
+        cursor: pointer;
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+
+    // It did what it says: the field stands there now
+    &[open] > summary {
+        display: none;
+    }
+}
+
+// "Your answers" after the last day for changes
+.own-answers {
+    margin: 0;
+
+    > div {
+        padding: .75rem 0;
+
+        + div {
+            border-top: 1px solid $line;
+        }
+    }
+
+    dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+.own-answers-row {
+    min-height: 44px;
+}

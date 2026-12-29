@@ -53,6 +53,49 @@ readonly final class RegistrationQuestion
     }
 
     /**
+     * Its rounds as they count: a pair round the organiser made a solo one since has no pairs to ask about
+     *
+     * @param list<RegistrationQuestionRound> $rounds
+     *
+     * @return list<RegistrationQuestionRound>
+     */
+    public static function roundsThatCount(RegistrationQuestionKind $kind, array $rounds): array
+    {
+        return array_values(array_filter(
+            $rounds,
+            static fn (RegistrationQuestionRound $round): bool => $kind !== RegistrationQuestionKind::PairOrTeam || $round->category !== RoundCategory::Solo,
+        ));
+    }
+
+    /**
+     * The others in the largest pair or team of the rounds - a team round whose size the organiser did not say takes as many as
+     * a question may
+     *
+     * @param list<RegistrationQuestionRound> $rounds
+     */
+    public static function partnersIn(array $rounds): int
+    {
+        $partners = array_map(static fn (RegistrationQuestionRound $round): int => ($round->expectedTeamSize ?? self::MAX_PEOPLE + 1) - 1, $rounds);
+
+        return $partners === [] ? 0 : min(max($partners), self::MAX_PEOPLE);
+    }
+
+    /**
+     * Whether a registration, or a round added to one, asks it: with the registration everything about these rounds, with a
+     * round added later only what comes with it. Never what the person has answered already.
+     *
+     * @param list<string> $roundIds the rounds registered for now, where people choose them
+     * @param list<string> $heldRoundIds rounds they have already
+     */
+    public function isAsked(array $roundIds, bool $choosesRounds, bool $isFirstTime, array $heldRoundIds, bool $isAnswered): bool
+    {
+        return $this->isAside === false
+            && $isAnswered === false
+            && $this->isAbout($roundIds, $choosesRounds)
+            && ($isFirstTime || $this->isAbout($heldRoundIds, $choosesRounds) === false);
+    }
+
+    /**
      * Whether it is about somebody in these rounds, also after it was put aside
      *
      * @param list<string> $roundIds their places and waits

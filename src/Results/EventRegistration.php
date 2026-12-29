@@ -41,6 +41,10 @@ readonly final class EventRegistration
         public bool $withoutAccount = false,
         /** @var list<OwnGuestRegistration> registered without the viewer's account, by its verified address */
         public array $ownGuestRegistrations = [],
+        // The organiser's own questions with what the viewer answered - null: the event has none, or the viewer is not registered
+        public null|PersonsRegistrationQuestions $ownQuestions = null,
+        // The last day for changes of those answers is not over
+        public bool $answersCanChange = false,
     ) {
     }
 
@@ -65,6 +69,7 @@ readonly final class EventRegistration
             'playerStatus' => null,
             'playerWaitlistPosition' => null,
             'choice' => $this->choice !== null ? new RoundChoice($this->choice->rounds, letGoOf: $this->choice->ownChoices()) : null,
+            'ownQuestions' => $this->ownQuestions?->ofSomebodyNew(),
         ]);
     }
 

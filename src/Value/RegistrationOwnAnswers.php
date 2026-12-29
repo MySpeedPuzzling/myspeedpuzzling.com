@@ -79,6 +79,18 @@ readonly final class RegistrationOwnAnswers
         );
     }
 
+    /**
+     * As much of each as a question may take: for what is kept unchecked (the form of a robot is, too)
+     */
+    public function cut(): self
+    {
+        return new self(array_map(static fn (RegistrationOwnAnswer $answer): RegistrationOwnAnswer => new RegistrationOwnAnswer(
+            mb_substr($answer->text, 0, RegistrationQuestion::LONG_TEXT_MAX_LENGTH),
+            array_map(static fn (string $id): string => mb_substr($id, 0, 36), $answer->optionIds),
+            array_map(static fn (string $name): string => mb_substr($name, 0, RegistrationQuestion::PERSON_NAME_MAX_LENGTH), $answer->people),
+        ), $this->byQuestion));
+    }
+
     public function to(string $questionId): RegistrationOwnAnswer
     {
         return $this->byQuestion[$questionId] ?? new RegistrationOwnAnswer();

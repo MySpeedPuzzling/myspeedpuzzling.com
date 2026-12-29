@@ -84,6 +84,14 @@ readonly final class RoundChoice
         return array_values($divisions);
     }
 
+    /**
+     * @return list<string> the rounds the page lists: each of them can be ticked, or is
+     */
+    public function listedIds(): array
+    {
+        return array_map(static fn (RegistrationRound $round): string => $round->id, array_merge(...array_values($this->months())));
+    }
+
     public function offeredCount(): int
     {
         return count(array_filter($this->rounds, static fn (RegistrationRound $round): bool => $round->isOffered()));

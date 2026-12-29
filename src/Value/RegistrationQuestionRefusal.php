@@ -19,4 +19,15 @@ enum RegistrationQuestionRefusal: string
     case ChooseAgain = 'choose_again';
     case TooManyPeople = 'too_many_people';
     case PersonNameTooLong = 'person_name_too_long';
+
+    /** The part of a form a question is, and the id its mistakes are linked to */
+    public static function fieldOf(string $questionId): string
+    {
+        return 'own-' . $questionId;
+    }
+
+    public function message(): string
+    {
+        return 'registration_question.refusal.' . $this->value;
+    }
 }

@@ -14,13 +14,14 @@ use SpeedPuzzling\Web\Message\ChooseRegistrationRounds;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetEventAttendance;
 use SpeedPuzzling\Web\Query\GetRegistrationPhones;
+use SpeedPuzzling\Web\Query\GetRegistrationQuestions;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Results\CompetitionEvent;
+use SpeedPuzzling\Web\Results\RegistrationQuestionForm;
 use SpeedPuzzling\Web\Results\RoundChoicePlan;
 use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
 use SpeedPuzzling\Web\Services\ParticipantsSheetLiveUpdates;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
-use SpeedPuzzling\Web\Value\RegistrationAnswerRefusal;
 use SpeedPuzzling\Web\Value\RegistrationAnswers;
 use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -55,6 +56,7 @@ final class ChooseRegistrationRoundsController extends AbstractController
         private readonly ParticipantsSheetLiveUpdates $sheetLiveUpdates,
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
+        private readonly GetRegistrationQuestions $getRegistrationQuestions,
     ) {
     }
 
@@ -125,6 +127,9 @@ final class ChooseRegistrationRoundsController extends AbstractController
             return $this->redirect($competitionUrl . '#registration');
         }
 
+        // What was ticked stays ticked after a refusal
+        $ticked = $request->isMethod('POST') && $changesPhone === false ? self::ids($request, 'rounds') : $registration->choice->tickedFirst();
+
         return $this->render('choose_registration_rounds.html.twig', [
             'competition' => $competition,
             'competition_url' => $competitionUrl,
@@ -137,11 +142,15 @@ final class ChooseRegistrationRoundsController extends AbstractController
             'missing' => $missing,
             'own_phone' => $registration->isFirstTime() ? null : $this->ownPhone($competition, $profile->playerId, $changesPhone ? $request : null, $phoneError),
             'not_on_list' => $notOnTheList,
-            // What was ticked stays ticked after a refusal
-            'ticked' => match (true) {
-                $request->isMethod('POST') && $changesPhone === false => self::ids($request, 'rounds'),
-                default => $registration->choice->tickedFirst(),
-            },
+            'ticked' => $ticked,
+            'own_questions' => $registration->isOpen() ? RegistrationQuestionForm::ofRegistration(
+                $registration->ownQuestions ?? $this->getRegistrationQuestions->forSomebodyNew($competition),
+                $answers->ownAnswers,
+                $missing,
+                $registration->choice->listedIds(),
+                $ticked,
+                choosesRounds: true,
+            ) : null,
             'division_id' => $request->request->getString('division'),
             'csrf_id' => self::CSRF_PREFIX . $competitionId,
         ], $refusal !== null || $missing !== [] || $phoneError !== null ? new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY) : null);
@@ -173,7 +182,7 @@ final class ChooseRegistrationRoundsController extends AbstractController
                 ? 'competition_registration.flash.form_expired'
                 : 'round_registration.refusal.' . $refused->refusal->value;
         } catch (RegistrationAnswersMissing $e) {
-            $missing = RegistrationAnswerRefusal::messages($e->refusals);
+            $missing = $e->messages();
 
             return null;
         } catch (HandlerFailedException $e) {
@@ -205,7 +214,7 @@ final class ChooseRegistrationRoundsController extends AbstractController
                 shownPhone: $request->request->getString('had_phone'),
             ));
         } catch (RegistrationAnswersMissing $e) {
-            return $e->refusals[0]->message();
+            return array_first($e->messages());
         }
 
         $this->sheetLiveUpdates->changedAfterResponse($competitionId);

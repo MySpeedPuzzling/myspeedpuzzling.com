@@ -1,0 +1,131 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Controller;
+
+use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
+use SpeedPuzzling\Web\Exceptions\RegistrationAnswersClosed;
+use SpeedPuzzling\Web\Exceptions\RegistrationAnswersMissing;
+use SpeedPuzzling\Web\Message\ChangeRegistrationAnswers;
+use SpeedPuzzling\Web\Query\GetCompetitionEvents;
+use SpeedPuzzling\Web\Query\GetEventAttendance;
+use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
+use SpeedPuzzling\Web\Results\OwnRegistrationAnswers;
+use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * "Your answers" to the organiser's own questions, for somebody registered with their account
+ * (docs/features/competitions-management/registration.md "Own questions"). Without an account they are on the personal link
+ * (GuestRegistrationLinkController).
+ */
+#[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
+final class RegistrationAnswersController extends AbstractController
+{
+    /** Per event - a token of one event changes nothing at another */
+    public const string CSRF_PREFIX = 'registration-answers-';
+    /** What the page showed: only what they changed is written */
+    public const string SHOWN_FIELD = 'had_own';
+
+    public function __construct(
+        private readonly GetCompetitionEvents $getCompetitionEvents,
+        private readonly GetEventAttendance $getEventAttendance,
+        private readonly IsCompetitionPubliclyVisible $isCompetitionPubliclyVisible,
+        private readonly CompetitionDetailUrl $competitionDetailUrl,
+        private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        private readonly MessageBusInterface $messageBus,
+        private readonly TranslatorInterface $translator,
+    ) {
+    }
+
+    #[Route(
+        path: [
+            'cs' => '/moje-odpovedi/{competitionId}',
+            'en' => '/en/your-answers/{competitionId}',
+            'es' => '/es/your-answers/{competitionId}',
+            'ja' => '/ja/your-answers/{competitionId}',
+            'fr' => '/fr/your-answers/{competitionId}',
+            'de' => '/de/your-answers/{competitionId}',
+        ],
+        name: 'registration_answers',
+        requirements: ['competitionId' => FirstTryConflictsController::ID_REQUIREMENT],
+    )]
+    public function __invoke(string $competitionId, Request $request): Response
+    {
+        if ($this->isCompetitionPubliclyVisible->check($competitionId) === false) {
+            throw new CompetitionNotFound();
+        }
+
+        $competition = $this->getCompetitionEvents->byId($competitionId);
+        $competitionUrl = $this->competitionDetailUrl->of($competitionId);
+        $profile = $this->retrieveLoggedUserProfile->getProfile();
+
+        if ($profile === null || $competition->asksOwnRegistrationQuestions() === false) {
+            return $this->redirect($competitionUrl);
+        }
+
+        $typed = null;
+        $shown = null;
+        $errors = [];
+
+        if ($request->isMethod('POST')) {
+            $typed = RegistrationOwnAnswers::fromRequest($request);
+            $shown = RegistrationOwnAnswers::fromRequest($request, self::SHOWN_FIELD);
+            $errors = $this->isCsrfTokenValid(self::CSRF_PREFIX . $competitionId, $request->request->getString('_token'))
+                ? $this->change($competitionId, $profile->playerId, $typed, $shown)
+                : ['form' => 'competition_registration.flash.form_expired'];
+
+            if ($errors === []) {
+                $this->addFlash('success', $this->translator->trans('registration_answers.saved'));
+
+                return $this->redirect($competitionUrl . '#registration', Response::HTTP_SEE_OTHER);
+            }
+        }
+
+        $registration = $this->getEventAttendance->forEvent($competition, $profile->playerId, true)->registration;
+        $answers = $registration !== null ? OwnRegistrationAnswers::of($competition, $registration, $typed, $shown, $errors) : null;
+
+        if ($answers === null) {
+            // Not registered, or nothing is asked about what they have
+            return $this->redirect($competitionUrl . '#registration', $request->isMethod('POST') ? Response::HTTP_SEE_OTHER : Response::HTTP_FOUND);
+        }
+
+        $response = $this->render('registration_answers.html.twig', [
+            'competition' => $competition,
+            'competition_url' => $competitionUrl,
+            'answers' => $answers,
+            'errors' => $errors,
+            'csrf_id' => self::CSRF_PREFIX . $competitionId,
+        ], $errors !== [] ? new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY) : null);
+        // Names of others stand here: nothing of it stays in the service worker's pages
+        $response->headers->set('Cache-Control', 'no-store, private');
+
+        return $response;
+    }
+
+    /**
+     * @return array<string, string> field => translation key; empty = saved
+     */
+    private function change(string $competitionId, string $playerId, RegistrationOwnAnswers $typed, RegistrationOwnAnswers $shown): array
+    {
+        try {
+            $this->messageBus->dispatch(new ChangeRegistrationAnswers($competitionId, $playerId, $typed, $shown));
+        } catch (RegistrationAnswersMissing $missing) {
+            return $missing->messages();
+        } catch (RegistrationAnswersClosed) {
+            return ['form' => 'registration_answers.closed_meanwhile'];
+        }
+
+        return [];
+    }
+}

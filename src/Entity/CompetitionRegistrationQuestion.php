@@ -23,7 +23,7 @@ use SpeedPuzzling\Web\Value\RegistrationQuestionDraft;
 use SpeedPuzzling\Web\Value\RegistrationQuestionKind;
 use SpeedPuzzling\Web\Value\RegistrationQuestionOption;
 use SpeedPuzzling\Web\Value\RegistrationQuestionPreset;
-use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\RegistrationQuestionRound;
 
 /**
  * A question the organiser adds to the registration of their event (docs/features/competitions-management/registration.md
@@ -190,11 +190,13 @@ class CompetitionRegistrationQuestion
 
     public function question(): RegistrationQuestion
     {
-        // A pair round the organiser made a solo one since has no pairs to ask about
-        $rounds = array_values(array_filter(
-            $this->askedRounds(),
-            fn (CompetitionRound $round): bool => $this->kind !== RegistrationQuestionKind::PairOrTeam || $round->category !== RoundCategory::Solo,
-        ));
+        $rounds = RegistrationQuestion::roundsThatCount($this->kind, array_map(static fn (CompetitionRound $round): RegistrationQuestionRound => new RegistrationQuestionRound(
+            $round->id->toString(),
+            $round->name,
+            $round->generatedName,
+            $round->category,
+            $round->expectedTeamSize(),
+        ), $this->askedRounds()));
 
         return new RegistrationQuestion(
             id: $this->id->toString(),
@@ -203,11 +205,11 @@ class CompetitionRegistrationQuestion
             help: $this->help,
             isRequired: $this->isRequired,
             options: array_map(RegistrationQuestionOption::fromStored(...), $this->options),
-            maxPeople: $this->kind === RegistrationQuestionKind::PairOrTeam ? self::partnersIn($rounds) : $this->maxPeople ?? 0,
+            maxPeople: $this->kind === RegistrationQuestionKind::PairOrTeam ? RegistrationQuestion::partnersIn($rounds) : $this->maxPeople ?? 0,
             asksTeamName: $this->asksTeamName,
             asksPeople: $this->asksPeople,
             onlyChosenRounds: $this->onlyChosenRounds,
-            roundIds: array_map(static fn (CompetitionRound $round): string => $round->id->toString(), $rounds),
+            roundIds: array_map(static fn (RegistrationQuestionRound $round): string => $round->id, $rounds),
             isAside: $this->isAside(),
             preset: $this->preset,
         );
@@ -219,19 +221,6 @@ class CompetitionRegistrationQuestion
     private function askedRounds(): array
     {
         return array_values($this->rounds->map(static fn (CompetitionRegistrationQuestionRound $asked): CompetitionRound => $asked->round)->toArray());
-    }
-
-    /**
-     * The others in the largest pair or team of the rounds - a team round whose size the organiser did not say takes as many as
-     * a question may
-     *
-     * @param list<CompetitionRound> $rounds
-     */
-    private static function partnersIn(array $rounds): int
-    {
-        $partners = array_map(static fn (CompetitionRound $round): int => ($round->expectedTeamSize() ?? RegistrationQuestion::MAX_PEOPLE + 1) - 1, $rounds);
-
-        return $partners === [] ? 0 : min(max($partners), RegistrationQuestion::MAX_PEOPLE);
     }
 
     /**

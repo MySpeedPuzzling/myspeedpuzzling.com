@@ -48,6 +48,8 @@ use SpeedPuzzling\Web\Value\RegistrationQuestions;
  *     registration_privacy_text?: null|string,
  *     registration_privacy_tick?: null|bool|string,
  *     registration_phone_question?: null|string,
+ *     registration_answers_until?: null|string,
+ *     registration_has_own_questions?: null|bool|string,
  *     capacity?: null|int|string,
  *     registration_opens_at?: null|string,
  *     registration_closes_at?: null|string,
@@ -126,6 +128,8 @@ readonly final class CompetitionEvent
         public bool $registrationWithoutAccount = false,
         // What the registration asks and says (registration.md "Who gets my data?") - as saved
         public RegistrationQuestions $registrationQuestions = new RegistrationQuestions(),
+        // The organiser wrote questions of their own (GetRegistrationQuestions) - only while registration is managed
+        public bool $registrationHasOwnQuestions = false,
         // How the event's public pages show names - null = in full
         public null|ParticipantNamesShown $participantNames = null,
         // An organiser-written section shows on the page (GetCompetitionPageSections) - only GetCompetitionEvents::byId()
@@ -223,7 +227,9 @@ readonly final class CompetitionEvent
                 self::parseBool($row['registration_privacy_tick'] ?? false),
                 RegistrationPhoneQuestion::tryFrom($row['registration_phone_question'] ?? '') ?? RegistrationPhoneQuestion::Off,
                 hasEventDate: $row['date_from'] !== null || $row['date_to'] !== null,
+                answersUntil: isset($row['registration_answers_until']) ? new DateTimeImmutable($row['registration_answers_until']) : null,
             ),
+            registrationHasOwnQuestions: self::parseBool($row['registration_managed'] ?? false) && self::parseBool($row['registration_has_own_questions'] ?? false),
             participantNames: ParticipantNamesShown::tryFrom($row['participant_names'] ?? ''),
             hasPageSections: self::parseBool($row['has_page_sections'] ?? false),
             hasPublishedOfficialResults: self::parseBool($row['has_published_official_results'] ?? false),
@@ -240,6 +246,12 @@ readonly final class CompetitionEvent
             hasGiveaways: self::parseBool($row['has_giveaways'] ?? false),
             effectiveLogo: EventLogo::fromRow($row['effective_logo'] ?? null, $row['effective_logo_source'] ?? null),
         );
+    }
+
+    /** Competition::asksOwnRegistrationQuestions(): without a day there would be none to count the deleting from */
+    public function asksOwnRegistrationQuestions(): bool
+    {
+        return $this->registrationHasOwnQuestions && ($this->dateFrom !== null || $this->dateTo !== null);
     }
 
     /**

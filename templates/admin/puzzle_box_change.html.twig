@@ -112,7 +112,6 @@
 {% endblock %}
 
 {% block review_form %}
-    {% if editor|default(null) is not null %}
     {% set proposal = review.proposal %}
     {% set other_names = review.others|filter(other => other.names is not empty)|map(other => {who: other.who, lines: other.names, submittedAt: other.submittedAt, url: path('admin_puzzle_box_change', {changeRequestId: other.id})}) %}
     {% set other_counts = review.others|filter(other => other.puzzlesCount is not null)|map(other => {who: other.who, lines: [other.puzzlesCount], submittedAt: other.submittedAt, url: path('admin_puzzle_box_change', {changeRequestId: other.id})}) %}
@@ -158,7 +157,7 @@
                 {% else %}
                     <div class="small text-muted mb-2 d-none" data-role="current-hint">Current: {{ review.box.puzzlesCount }}</div>
                 {% endif %}
-                <input type="number" class="form-control puzzle-box-count" id="box-count" name="puzzles_count" value="{{ editor.puzzlesCount }}" min="1" max="200" required inputmode="numeric">
+                <input type="number" class="form-control puzzle-box-count" id="box-count" name="puzzles_count" value="{{ editor.puzzlesCount }}" min="2" max="200" required inputmode="numeric">
                 {{ ui.links(count_proposed) }}
             </div>
 
@@ -227,11 +226,9 @@
             {% endif %}
         </fieldset>
     </form>
-    {% endif %}
 {% endblock %}
 
 {% block outcome %}
-    {% if editor|default(null) is null %}
     {% if review.outdatedReason is not null %}
         <div class="alert alert-secondary small" data-role="outdated">
             {{- {
@@ -254,5 +251,4 @@
         <div class="alert alert-danger text-break" data-role="reason"><strong>Declined, because:</strong><br>{{ review.rejectionReason|nl2br }}</div>
     {% endif %}
     {% if review.decidedAt is not null %}<p class="small text-muted">{{ review.decidedAt|ago }}</p>{% endif %}
-    {% endif %}
 {% endblock %}

@@ -2544,6 +2544,19 @@ notifications:
         change_lost_to_another: "Another suggestion was used this time. Thank you!"
         merge_approved: "Your duplicate report was approved and puzzles were merged"
         merge_rejected: "Your duplicate report was rejected"
+    puzzle_box_change:
+        approved: "Your suggestion for a box was approved"
+        approved_with_changes: "Your suggestion for a box was approved with changes"
+        went_in: "What went in: %parts%."
+        declined: "Your suggestion for a box was declined"
+        already_applied: "Your suggestion was closed: this box has it already. Thank you!"
+        box_gone: "Your suggestion was closed: this box is not listed any more. Thank you!"
+        part:
+            name: "the name “%name%”"
+            other_names: "names in other languages"
+            puzzles_count: "%count% puzzle inside|%count% puzzles inside"
+            added: "%count% puzzle added|%count% puzzles added"
+            removed: "%count% puzzle taken out|%count% puzzles taken out"
     conversation_request:
         general: "%player% sent you a conversation request"
         marketplace: "%player% sent you a message about %puzzle%"

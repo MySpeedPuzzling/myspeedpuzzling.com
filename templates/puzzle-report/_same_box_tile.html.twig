@@ -26,7 +26,7 @@
     {% if labels %}
         <span class="badge mt-1 d-none" data-role="badge"></span>
         {% if change is not null %}
-            <div class="d-grid justify-items-start">
+            <div class="d-grid">
                 <button type="button" class="btn btn-link btn-sm p-0 text-start d-none" data-role="use-proposed" data-action="puzzle-record#useProposed">Use proposed</button>
                 <button type="button" class="btn btn-link btn-sm p-0 text-start d-none" data-role="use-current" data-action="puzzle-record#useCurrent">{{ change == 'added' ? 'Leave it out' : 'Keep it in the box' }}</button>
             </div>

@@ -14,8 +14,14 @@ import { clearPhoto, hasPhoto } from '../photo_drop_area.js';
 // is the codes typed, in order, data-current / data-proposed hold them as a JSON list.
 // The artists' card (data-artists - artist_picker_controller.js) holds a multiple <select>: its value is the picked
 // values in order, data-current holds the artists as JSON [{value, text}].
+// A puzzle of a box (data-tile - puzzle-report/_same_box_tile.html.twig) is ticked or not, with its number: data-current /
+// data-proposed hold {label, whole} as JSON, null = not in the box. Its badge says "Added" / "Removed", the summary
+// "+ Name" / "- Name"; the card around the tiles (target group) is marked by all of them. data-choice: radios with a plain
+// file input beside them (the picture of a box).
+// On a suggested change of a box (value nothingGoesIn) the save button is off while no suggested part goes in: any other
+// value than the current one counts, as in PuzzleBoxProposal::wentIn() - the server refuses it too.
 export default class extends Controller {
-    static targets = ['field', 'summary'];
+    static targets = ['field', 'summary', 'group', 'save'];
     static values = {
         proposedLabel: String,
         editLabel: String,
@@ -23,6 +29,7 @@ export default class extends Controller {
         changesHeading: String,
         keptHeading: String,
         noChanges: String,
+        nothingGoesIn: String,
     };
 
     // Proposed = orange, the moderator's edit = indigo (the theme's primary is too close to orange to tell apart)
@@ -50,13 +57,19 @@ export default class extends Controller {
             this.mark(field, state);
 
             if (state === 'proposed' || state === 'edit') {
-                changes.push({ label: field.dataset.label, state });
+                changes.push({ label: this.labelOf(field), state });
             } else if (state === 'kept') {
-                kept.push(field.dataset.label);
+                kept.push(this.labelOf(field, this.proposedOf(field)));
             }
         });
 
-        this.renderSummary(changes, kept);
+        this.groupTargets.forEach((group) => this.markGroup(group));
+
+        const nothingGoesIn = this.nothingGoesIn();
+        this.saveTargets.forEach((button) => {
+            button.disabled = nothingGoesIn;
+        });
+        this.renderSummary(changes, kept, nothingGoesIn);
     }
 
     useProposed(event) {
@@ -93,22 +106,45 @@ export default class extends Controller {
         return 'edit';
     }
 
-    mark(field, state) {
-        const badge = field.querySelector('[data-role="badge"]');
-        const labels = { proposed: this.proposedLabelValue, edit: this.editLabelValue, kept: this.keptLabelValue };
+    // proposed as soon as one of its tiles is, so the card says there is something of the player's in it
+    markGroup(group) {
+        const states = this.fieldTargets.filter((field) => group.contains(field)).map((field) => this.stateOf(field));
+        const state = ['proposed', 'edit', 'kept'].find((one) => states.includes(one)) || 'unchanged';
+        this.markBadge(group.querySelector('[data-role="group-badge"]'), state);
+        this.markBorder(group, state);
+    }
 
-        badge.classList.remove(...Object.values(this.constructor.badgeClasses).flat());
+    markBadge(badge, state, words = {}, proposedClass = null) {
+        const labels = { proposed: this.proposedLabelValue, edit: this.editLabelValue, kept: this.keptLabelValue };
+        const classes = state === 'proposed' && proposedClass ? [proposedClass] : this.constructor.badgeClasses[state];
+
+        badge.classList.remove(...Object.values(this.constructor.badgeClasses).flat(), ...(proposedClass ? [proposedClass] : []));
         badge.classList.toggle('d-none', state === 'unchanged');
-        badge.textContent = labels[state] || '';
+        badge.textContent = words[state] || labels[state] || '';
 
         if (state !== 'unchanged') {
-            badge.classList.add(...this.constructor.badgeClasses[state]);
+            badge.classList.add(...classes);
         }
+    }
 
-        field.classList.remove('border-2', ...Object.values(this.constructor.borderClasses));
+    markBorder(card, state) {
+        card.classList.remove('border-2', ...Object.values(this.constructor.borderClasses));
 
         if (this.constructor.borderClasses[state]) {
-            field.classList.add('border-2', this.constructor.borderClasses[state]);
+            card.classList.add('border-2', this.constructor.borderClasses[state]);
+        }
+    }
+
+    mark(field, state) {
+        this.markBadge(
+            field.querySelector('[data-role="badge"]'),
+            state,
+            { proposed: field.dataset.proposedWords, kept: field.dataset.keptWords },
+            field.dataset.proposedClass,
+        );
+
+        if (!this.isTile(field)) {
+            this.markBorder(field, state);
         }
 
         const value = this.valueOf(field);
@@ -129,13 +165,58 @@ export default class extends Controller {
         this.toggleRole(field, 'current-hint', state === 'edit');
     }
 
-    renderSummary(changes, kept) {
+    // Something is suggested and nothing of it is in what would be saved
+    nothingGoesIn() {
+        const proposed = this.hasNothingGoesInValue ? this.fieldTargets.filter((field) => 'proposed' in field.dataset) : [];
+
+        return proposed.length > 0 && !proposed.some((field) => this.goesIn(field));
+    }
+
+    goesIn(field) {
+        if (this.isTile(field)) {
+            return (this.valueOf(field) !== '') === (this.proposedOf(field) !== '');
+        }
+
+        if (this.isNames(field)) {
+            const [name, language, others] = JSON.parse(this.valueOf(field));
+            const [currentName, currentLanguage, currentOthers] = JSON.parse(this.currentOf(field));
+            const parts = (field.dataset.proposes || '').split(' ');
+
+            return (parts.includes('main') && name !== currentName)
+                || (parts.includes('others') && JSON.stringify([language, others]) !== JSON.stringify([currentLanguage, currentOthers]));
+        }
+
+        return this.valueOf(field) !== this.currentOf(field);
+    }
+
+    // A tile is named by what happens to the puzzle, any other field by its name
+    labelOf(field, value = this.valueOf(field)) {
+        if (!this.isTile(field)) {
+            return field.dataset.label;
+        }
+
+        const sign = (value === '') === (this.currentOf(field) === '') ? '' : (value === '' ? '- ' : '+ ');
+
+        return sign + field.dataset.label;
+    }
+
+    renderSummary(changes, kept, nothingGoesIn = false) {
         if (!this.hasSummaryTarget) {
             return;
         }
 
         const summary = this.summaryTarget;
         summary.replaceChildren();
+
+        if (nothingGoesIn) {
+            const decline = document.createElement('p');
+            decline.className = 'mb-0';
+            decline.dataset.role = 'nothing-goes-in';
+            decline.textContent = this.nothingGoesInValue;
+            summary.append(decline);
+
+            return;
+        }
 
         if (changes.length === 0) {
             const nothing = document.createElement('p');
@@ -175,6 +256,16 @@ export default class extends Controller {
     }
 
     valueOf(field) {
+        if (this.isTile(field)) {
+            return this.checkboxOf(field).checked
+                ? this.tileKey({ label: this.numberOf(field).value, whole: field.querySelector('[data-role="whole"] input').checked })
+                : '';
+        }
+
+        if (this.isChoice(field)) {
+            return field.querySelector('input[type="file"]').files.length > 0 ? 'upload' : this.checkedImage(field);
+        }
+
         if (this.isNames(field)) {
             return this.namesKey(this.namesEditorState(field));
         }
@@ -213,6 +304,10 @@ export default class extends Controller {
     }
 
     comparable(field, value) {
+        if (this.isTile(field)) {
+            return this.tileKey(JSON.parse(value || 'null'));
+        }
+
         if (this.isCodes(field)) {
             return this.codesKey(JSON.parse(value || '[]'));
         }
@@ -226,6 +321,26 @@ export default class extends Controller {
     }
 
     setValue(field, value) {
+        if (this.isTile(field)) {
+            const place = JSON.parse(value || 'null');
+
+            if (place !== null) {
+                this.numberOf(field).value = place.label;
+                field.querySelector('[data-role="whole"] input').checked = place.whole;
+            }
+
+            this.checkboxOf(field).checked = place !== null;
+            return;
+        }
+
+        if (this.isChoice(field)) {
+            field.querySelector('input[type="file"]').value = '';
+            field.querySelectorAll('input[type="radio"]').forEach((radio) => {
+                radio.checked = radio.value === value;
+            });
+            return;
+        }
+
         if (this.isNames(field)) {
             const editor = field.querySelector('[data-controller~="names-editor"]');
             this.application.getControllerForElementAndIdentifier(editor, 'names-editor')?.load(JSON.parse(value || '{}'));
@@ -264,6 +379,27 @@ export default class extends Controller {
         } else {
             input.value = value || '';
         }
+    }
+
+    isTile(field) {
+        return 'tile' in field.dataset;
+    }
+
+    isChoice(field) {
+        return 'choice' in field.dataset;
+    }
+
+    checkboxOf(field) {
+        return field.querySelector('label > input[type="checkbox"]');
+    }
+
+    numberOf(field) {
+        return field.querySelector('[data-role="number"]');
+    }
+
+    // '' = not in the box
+    tileKey(place) {
+        return place === null ? '' : JSON.stringify([(place.label || '').trim(), Boolean(place.whole)]);
     }
 
     isNames(field) {

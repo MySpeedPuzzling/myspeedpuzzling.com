@@ -1,8 +1,9 @@
 {# "Picture of the box" of the card and the box editor (Services\PuzzleBoxes\SubmittedBoxPicture): the photo it has, a photo of
-   a box one of its puzzles has, a new photo, or none. Needs `editor` (PuzzleBoxEditor) #}
+   a box one of its puzzles has, a new photo, or none. Needs `editor` (PuzzleBoxEditor);
+   card: it stands in a card that says the words above it #}
 {% set chosen = app.request.request.get('picture', editor.suggestedPicture ?? (editor.image is null ? 'none' : '')) %}
-<fieldset class="mt-4" data-role="box-picture">
-    <legend class="form-label small mb-1">Picture of the box</legend>
+<fieldset{% if not card|default(false) %} class="mt-4"{% endif %} data-role="box-picture">
+    <legend class="{{ card|default(false) ? 'visually-hidden' : 'form-label small mb-1' }}">Picture of the box</legend>
     <p class="small text-muted mb-2">A photo of the whole box. The puzzles keep their own pictures.</p>
     <ul class="same-box-tiles box-pictures mb-2">
         {% if editor.image is not null %}

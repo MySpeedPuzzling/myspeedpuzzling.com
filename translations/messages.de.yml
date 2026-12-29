@@ -2022,6 +2022,19 @@ competition_referees:
     "change_lost_to_another": "Diesmal wurde ein anderer Vorschlag übernommen. Danke!"
     "merge_approved": "Deine Duplikat-Meldung wurde genehmigt und die Puzzles wurden zusammengeführt"
     "merge_rejected": "Deine Duplikat-Meldung wurde abgelehnt"
+  "puzzle_box_change":
+    "approved": "Dein Vorschlag zu einer Schachtel wurde genehmigt"
+    "approved_with_changes": "Dein Vorschlag zu einer Schachtel wurde mit Änderungen genehmigt"
+    "went_in": "Das wurde übernommen: %parts%."
+    "declined": "Dein Vorschlag zu einer Schachtel wurde abgelehnt"
+    "already_applied": "Dein Vorschlag wurde geschlossen: Diese Schachtel hat die Angaben schon. Danke!"
+    "box_gone": "Dein Vorschlag wurde geschlossen: Diese Schachtel ist nicht mehr im Katalog. Danke!"
+    "part":
+      "name": "der Name „%name%“"
+      "other_names": "Namen in anderen Sprachen"
+      "puzzles_count": "%count% Puzzle darin|%count% Puzzles darin"
+      "added": "%count% Puzzle hinzugefügt|%count% Puzzles hinzugefügt"
+      "removed": "%count% Puzzle herausgenommen|%count% Puzzles herausgenommen"
   "conversation_request":
     "general": "%player% hat dir eine Konversationsanfrage gesendet"
     "marketplace": "%player% hat dir eine Nachricht über %puzzle% gesendet"

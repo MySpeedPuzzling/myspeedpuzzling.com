@@ -67,6 +67,16 @@
     {%- endset -%}
     {%- set quote = approved or lost ? null : (merge ? n.mergeRequestRejectionReason : n.changeRequestRejectionReason) -%}
     {%- set image = merge ? n.mergeRequestPuzzleImage : n.changeRequestPuzzleImage -%}
+{%- elseif n.boxChange is not null -%}
+    {#- A change of a box the reader suggested (multi-box/README.md "part 8"): approved with changes says what the box got -#}
+    {%- set outcome = n.boxChange.outcome(n.notificationType) -%}
+    {%- set who = {name: null, icon: 'several'}|merge(outcome starts with 'approved' ? {tone: 'good'} : (outcome == 'declined' ? {tone: 'bad'} : {})) -%}
+    {%- set text -%}
+        {{ ('notifications.puzzle_box_change.' ~ outcome)|trans }}
+        <span class="ntf-about">{% if n.boxChange.boxId is not null %}{{ m.go(path('puzzle_box', {boxId: n.boxChange.boxId}), n.boxChange.name) }}{% else %}{{ n.boxChange.name }}{% endif %}</span>
+        {%- if outcome == 'approved_with_changes' %} {{ 'notifications.puzzle_box_change.went_in'|trans({'%parts%': n.boxChange.wentInParts|map(part => ('notifications.puzzle_box_change.part.' ~ part.key)|trans(part.values))|join(', ')}) }}{% endif -%}
+    {%- endset -%}
+    {%- set quote = outcome == 'declined' ? n.boxChange.reason : null -%}
 {%- elseif n.isRatingNotification -%}
     {%- set who = target_who|merge({icon: 'bi-star'}) -%}
     {%- set rate_url = path('rate_transaction', {soldSwappedItemId: n.soldSwappedItemId, return: path('notifications')}) -%}

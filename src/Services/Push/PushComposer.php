@@ -51,8 +51,9 @@ final readonly class PushComposer
         // every Notification records NotificationCreated, and no composition is how a type says "no push"
         // "<Kate> found your answer helpful" too - a thank-you is no reason to buzz a phone (phase-5-puzzle-qa.md)
         // A suggestion closed because the puzzle has it already too - nobody judged it (puzzle-approvals.md "Outdated requests")
+        // ... and one about a box that has it, or that is gone (multi-box/README.md "part 8")
         // A recording to check too: a secret of the hosts stays off a lock screen (venue-parts.md §7)
-        if ($type === null || $type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::AdvanceRecordingSent || $type === NotificationType::AdvanceSolveAsked || $type === NotificationType::PuzzleAnswerHelpful || $type === NotificationType::PuzzleChangeRequestAlreadyApplied) {
+        if ($type === null || $type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::AdvanceRecordingSent || $type === NotificationType::AdvanceSolveAsked || $type === NotificationType::PuzzleAnswerHelpful || $type === NotificationType::PuzzleChangeRequestAlreadyApplied || $type === NotificationType::PuzzleBoxChangeClosed) {
             return null;
         }
 
@@ -135,6 +136,12 @@ final readonly class PushComposer
                 $this->trans($type === NotificationType::PuzzleMergeRequestApproved ? 'notifications.puzzle_report.merge_approved' : 'notifications.puzzle_report.merge_rejected')
                     . ' - ' . ($n->mergeRequestPuzzleName ?? ''),
                 $n->mergeRequestPuzzleId !== null ? $this->path('puzzle_detail', ['puzzleId' => $n->mergeRequestPuzzleId]) : $notifications,
+            ],
+            NotificationType::PuzzleBoxChangeApproved,
+            NotificationType::PuzzleBoxChangeDeclined,
+            NotificationType::PuzzleBoxChangeClosed => [
+                $this->trans('notifications.puzzle_box_change.' . ($n->boxChange?->outcome($type) ?? 'approved')) . ' - ' . ($n->boxChange->name ?? ''),
+                $n->boxChange?->boxId !== null ? $this->path('puzzle_box', ['boxId' => $n->boxChange->boxId]) : $notifications,
             ],
             NotificationType::RateYourTransaction => [
                 $this->trans('native_app.push.rate_transaction', [

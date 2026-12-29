@@ -56,7 +56,7 @@
         {% endfor %}
     </fieldset>
 
-    <a data-turbo-prefetch="false" class="btn {{ trial_offered|default(false) ? 'btn-outline-primary' : 'btn-primary' }} btn-lg w-100 text-wrap" href="{{ picked.url }}" data-membership-plan-target="button">
+    <a data-turbo-prefetch="false" class="btn {{ trial_offered|default(false) ? 'btn-outline-primary' : 'btn-primary' }} btn-lg w-100 lone-button mx-auto text-wrap" href="{{ picked.url }}" data-membership-plan-target="button">
         {# The words and the price are two parts, so that the price may stand on a line of its own #}
         <span class="btn-facts"><span>{{ 'membership.plans.continue'|trans({'%price%': ''})|split(' · ')|first }}</span> <span data-membership-plan-target="label">{{ picked.label }}</span></span>
     </a>

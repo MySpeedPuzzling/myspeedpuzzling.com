@@ -13,6 +13,13 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   a phone and called "Stopwatch". Why round and not the gently rounded ones: reason not recorded.
 - **Turned down:** gently rounded corners; a second button on pale coral (warmer, louder).
 
+### A button that stands alone on a wide screen (29 December, being built)
+
+- **What:** from 576 px it is at most 28rem wide, on a computer too. In the middle where the page's text stands in the middle, else
+  where the text begins.
+- **The problem:** the phone's button over the whole width became a bar of 700 px on a tablet and 1,040 px on a computer.
+- **Why 28rem:** the buttons of the two-step sign-in pages have it already, and it grows with the letters.
+
 ### A button while it works (`sending`, 28 December, being built)
 
 - **What:** after .4 s a ring turns in the pressed button, in the place of its icon or left of the words. The words stay, a second press
@@ -313,6 +320,9 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** a bar that stays (covers a part of every screen, little room with the keyboard up); side by side on a
   phone (German gets tight, and Cancel is as easy to hit as Save); full width on a computer (a very long bar).
 - **Use something else when:** the form is in a window: there the buttons do stay in view.
+- **From 576 px on a page too (29 December, being built):** a small tablet held upright and a phone on its side had the phone's
+  long bars, one below the other. They get the computer's row; three buttons fit in it in German. A window keeps 768 px, its width
+  is not the screen's.
 
 ### The event wizard's bar (`wbar`, 26 December, live)
 

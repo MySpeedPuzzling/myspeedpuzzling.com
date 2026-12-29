@@ -124,8 +124,9 @@ names the forms without big marks, so a new one is a decision.
 
 Its buttons are the family's (44px, 48 on Android, round ends).
 
-On a phone the main button takes the whole width, Cancel stands below, Delete after a line; a computer has one row on the right, Delete
-alone on the left. The place of Cancel only ever leads away and changes nothing: another answer that sends or saves ("I solved them
+On a phone the main button takes the whole width, Cancel stands below, Delete after a line. Anything wider has one row on the right,
+Delete alone on the left: a page from 576 px (a small tablet, a phone on its side), a window from 768, and so do the pages of online
+events until after 28 February. The place of Cancel only ever leads away and changes nothing: another answer that sends or saves ("I solved them
 alone") is the `second`, under the main button or left of it.
 
 On a page nothing stays: the end comes after the last field, never a bar over the page. Two exceptions: Back and Continue in "Add an

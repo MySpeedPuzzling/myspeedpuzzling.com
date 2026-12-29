@@ -44,7 +44,7 @@
         </div>
         {% if said.step_done|default(false) %}
             <p class="fs-sm fw-medium mt-2 mb-2" data-testid="import-answer-step-done">{{ 'data_import.puzzles.next.nothing'|trans }}</p>
-            <a href="{{ path('data_import_detail', {importId: said.import_id, after: 'puzzles'}) }}" class="btn btn-primary w-100 text-wrap d-flex align-items-center justify-content-center mb-1" style="min-height: 48px;" rel="nofollow" data-testid="import-answer-next-step">
+            <a href="{{ path('data_import_detail', {importId: said.import_id, after: 'puzzles'}) }}" class="btn btn-primary w-100 lone-button text-wrap d-flex align-items-center justify-content-center mb-1" style="min-height: 48px;" rel="nofollow" data-testid="import-answer-next-step">
                 {{ 'data_import.flow.continue'|trans }}<i class="bi bi-arrow-right ms-2" aria-hidden="true"></i>
             </a>
         {% endif %}

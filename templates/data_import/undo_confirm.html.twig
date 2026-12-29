@@ -59,10 +59,10 @@
             {% if row is not null %}<input type="hidden" name="row" value="{{ row.rowId }}">{% endif %}
             {% for id in several %}<input type="hidden" name="rows[]" value="{{ id }}">{% endfor %}
             {% if batch is not null %}<input type="hidden" name="batch" value="{{ batch.id }}">{% endif %}
-            <button type="submit" class="btn btn-primary btn-lg text-wrap" style="min-height: 52px;" data-testid="import-undo-button">
+            <button type="submit" class="btn btn-primary btn-lg lone-button text-wrap" style="min-height: 52px;" data-testid="import-undo-button">
                 <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>{{ several is empty ? ('data_import.undo.confirm.button_' ~ scope)|trans : 'data_import.after.list.confirm.button'|trans({'%count%': counts.added, '%number%': counts.added|plain_number}) }}
             </button>
-            <a href="{{ back_url }}" class="btn btn-outline-secondary text-wrap d-flex align-items-center justify-content-center" style="min-height: 44px;">{{ 'data_import.undo.confirm.cancel'|trans }}</a>
+            <a href="{{ back_url }}" class="btn btn-outline-secondary lone-button text-wrap d-flex align-items-center justify-content-center" style="min-height: 44px;">{{ 'data_import.undo.confirm.cancel'|trans }}</a>
         </form>
     {% endif %}
 

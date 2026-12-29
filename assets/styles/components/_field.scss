@@ -457,9 +457,14 @@ a.field-label-aside {
 }
 
 
+// Where the end of a form stands in one row from 576px already: on a page. Not in a window, whose width is another one, and not on
+// the pages of online events (docs/TODO.md). Both without weight of their own, so they change nothing about what wins
+$form-end-later: '.modal *, .offcanvas *, dialog *, .multiscan-sheet *, .links-as-before *';
+$form-end-on-a-page: ':where(:not(#{$form-end-later}))';
+
 // The end of a form (_end.html.twig), on a page and in a window alike. Phone: the main button over the whole width, a second
-// one outlined and the way out as plain words below it, deleting after a line. Computer: one row on the right, deleting alone
-// on the left
+// one outlined and the way out as plain words below it, deleting after a line. Wider: one row on the right, deleting alone on
+// the left - on a page from 576px, everywhere else from 768px
 // --------------------------------------------------
 
 .form-end {
@@ -492,20 +497,25 @@ a.field-label-aside {
   }
 }
 
+// Above the main button, its icon beside the words
+@mixin form-end-wrong-on-the-right {
+  text-align: right;
+
+  &.invalid-feedback:not(:empty)::before {
+    position: static;
+    display: inline-block;
+    margin-right: .375rem;
+    vertical-align: -4px;
+  }
+}
+
 // Only after a refused form: how much is left, and the way there
 .form-end-wrong {
   flex: 0 0 100%;
   margin: 0 0 .375rem;
 
   @include media-breakpoint-up(md) {
-    text-align: right;
-
-    &.invalid-feedback:not(:empty)::before {
-      position: static;
-      display: inline-block;
-      margin-right: .375rem;
-      vertical-align: -4px;
-    }
+    @include form-end-wrong-on-the-right;
   }
 }
 
@@ -550,8 +560,8 @@ a.field-label-aside {
 }
 
 // One row: the main button on the right, the way out beside it, deleting alone on the left
-@mixin form-end-row {
-  .form-end {
+@mixin form-end-row($where: '') {
+  .form-end#{$where} {
     flex-flow: row-reverse wrap;
     align-items: center;
     justify-content: flex-start;
@@ -562,13 +572,13 @@ a.field-label-aside {
     }
   }
 
-  .form-end-cancel.btn {
+  .form-end-cancel.btn#{$where} {
     --#{$prefix}btn-border-color: #{$edge};
     --#{$prefix}btn-bg: #{$button};
     --#{$prefix}btn-hover-border-color: #{$edge};
   }
 
-  .form-end-delete {
+  .form-end-delete#{$where} {
     margin: 0 auto 0 0;
     padding: 0;
     border: 0;
@@ -581,6 +591,15 @@ a.field-label-aside {
 
 @include media-breakpoint-up(md) {
   @include form-end-row;
+}
+
+// A small tablet held upright and a phone on its side
+@media (min-width: 576px) and (max-width: 767.98px) {
+  @include form-end-row($form-end-on-a-page);
+
+  .form-end-wrong#{$form-end-on-a-page} {
+    @include form-end-wrong-on-the-right;
+  }
 }
 
 // A window that is low because of the keyboard, on any phone (the container is in _window.scss): one row leaves the fields more

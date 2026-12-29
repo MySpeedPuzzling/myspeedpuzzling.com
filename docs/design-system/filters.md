@@ -59,7 +59,7 @@ the page renders them with `include()` and hands them on (`FilterPartsGuardTest`
 "Filters" opens all of them, a pill only its own part. `filter_sheet_controller.js` drives both; the row and the sheet stand
 together in one place (`_place.html.twig`, `data-controller="filter-sheet"`).
 
-- **A phone, and the apps at every width:** a sheet from the bottom, "Clear all" and "Show 25 puzzles" at its foot. ×, Escape,
+- **A phone, and the apps at every width:** a sheet from the bottom, at most 640 px wide and then in the middle, "Clear all" and "Show 25 puzzles" at its foot. ×, Escape,
   the page behind it, a pull down and Android's Back close it. No keyboard comes up by itself.
 - **A computer (from 992 px):** a small panel under the pill. The panel hangs under its pill, so the pills keep their
   places while it is open; what was chosen moves to the front once it is closed. The cursor stands in the field of a single opened filter. Escape or a click beside it closes it. So does a click on

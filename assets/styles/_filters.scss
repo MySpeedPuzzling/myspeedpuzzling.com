@@ -611,6 +611,9 @@
     // Above the on-screen keyboard while a picker is typed into (filter_sheet_controller.js fitAboveKeyboard())
     bottom: var(--filter-sheet-keyboard, 0px);
     left: 0;
+    // On a tablet and a phone on its side in the middle, not from edge to edge
+    max-width: 640px;
+    margin-inline: auto;
     z-index: $zindex-offcanvas;
     display: flex;
     max-height: calc(100vh - 36px);

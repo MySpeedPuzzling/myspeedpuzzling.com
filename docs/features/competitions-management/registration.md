@@ -523,8 +523,8 @@ the tables, the rules and the messages. No page asks or shows anything yet** (do
 - **Limits** are constants of `RegistrationQuestion`, all checked on the server, also against a request no form of ours sends: 10 questions
   asked, 30 kept with those put aside, 2 to 20 options (60 kept), 10 people, the lengths. Option ids are made on the server; an unknown one that
   is sent becomes a new option (organiser) or is refused (person).
-- **"Pair or team" never has to be answered**: whoever still looks for a partner could not register. It belongs to rounds of pairs or teams only;
-  a round made a solo one since asks nobody. Naming somebody registers nobody.
+- **"Pair or team" never has to be answered**: whoever still looks for a partner could not register. It belongs to exactly one round, of pairs or
+  teams: whoever plays in two has two partners to name, and a question has one answer. A round made a solo one since asks nobody. Naming somebody registers nobody.
 - **Whom it asks:** everybody, or the people of chosen rounds (`only_chosen_rounds`, a flag: with its last round deleted or moved to another event
   a question asks nobody, never everybody). Where people do not choose rounds everybody meets such a question and nobody has to answer it.
 - **When:** at a new registration; with a round added later only what comes with that round, never what is

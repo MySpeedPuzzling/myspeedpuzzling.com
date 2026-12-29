@@ -68,6 +68,7 @@ readonly final class RegistrationQuestionDraft
             RegistrationQuestionProblem::NeverHasToBeAnswered->value => $this->isRequired && $kind->mayHaveToBeAnswered() === false,
             RegistrationQuestionProblem::NoRound->value => $asksInRounds && $this->roundIds === [],
             RegistrationQuestionProblem::WrongRound->value => $asksInRounds && $wrongRounds !== [],
+            RegistrationQuestionProblem::OneRoundOnly->value => $kind === RegistrationQuestionKind::PairOrTeam && count($this->roundIds) > 1,
         ])));
     }
 

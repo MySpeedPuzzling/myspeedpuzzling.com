@@ -105,7 +105,7 @@ final class RegistrationQuestionTest extends TestCase
     #[DataProvider('provideDrafts')]
     public function testTheOrganiserIsToldEverythingAtOnce(Kind $kind, RegistrationQuestionDraft $draft, Problem ...$problems): void
     {
-        self::assertSame(array_values($problems), $draft->problems($kind, null, ['solo' => false, 'pairs' => true]));
+        self::assertSame(array_values($problems), $draft->problems($kind, null, ['solo' => false, 'pairs' => true, 'teams' => true]));
     }
 
     /**
@@ -130,6 +130,7 @@ final class RegistrationQuestionTest extends TestCase
         yield 'some rounds, none chosen' => [Kind::ShortText, new RegistrationQuestionDraft('Q', onlyChosenRounds: true), Problem::NoRound];
         yield 'a round of another event' => [Kind::ShortText, new RegistrationQuestionDraft('Q', onlyChosenRounds: true, roundIds: ['solo', 'elsewhere']), Problem::WrongRound];
         yield 'a pair' => [Kind::PairOrTeam, new RegistrationQuestionDraft(asksPeople: true, roundIds: ['pairs'])];
+        yield 'pairs and teams in one question' => [Kind::PairOrTeam, new RegistrationQuestionDraft(asksPeople: true, roundIds: ['pairs', 'teams']), Problem::OneRoundOnly];
         yield 'a pair in a solo round, and it has to be answered' => [Kind::PairOrTeam, new RegistrationQuestionDraft(isRequired: true, asksPeople: true, roundIds: ['solo']), Problem::NeverHasToBeAnswered, Problem::WrongRound];
         yield 'a pair without a round that asks nothing' => [Kind::PairOrTeam, new RegistrationQuestionDraft(), Problem::AsksNothing, Problem::NoRound];
     }

@@ -15031,6 +15031,7 @@ borrow_request:
         waiting: "En attente"
         yes: "Oui"
         not_owned: "Ne l'a plus"
+        not_owned_lender: "N'est plus là"
         declined: "Pas cette fois"
         withdrawn: "Retirée"
         expired: "Expirée"

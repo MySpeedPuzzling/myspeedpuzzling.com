@@ -15027,6 +15027,7 @@ borrow_request:
         waiting: "返事待ち"
         yes: "OK"
         not_owned: "もう持っていない"
+        not_owned_lender: "もう持っていない"
         declined: "今回は見送り"
         withdrawn: "取り下げ"
         expired: "期限切れ"

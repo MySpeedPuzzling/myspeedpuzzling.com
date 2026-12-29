@@ -15035,6 +15035,7 @@ borrow_request:
         waiting: "Čeká"
         yes: "Ano"
         not_owned: "Už ho nemá"
+        not_owned_lender: "Už tu není"
         declined: "Tentokrát ne"
         withdrawn: "Stažená"
         expired: "Vypršela"

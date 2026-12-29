@@ -4281,6 +4281,9 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 - [ ] A long collection holds every row on the page: a list whose page does not grow with the collection or with the scrolling
 - [ ] With it: right after a note was added in "Your copy" the row's "Remove from …" does not ask first, only after a reload
       (nothing is lost, the server refuses)
+- [ ] iPhone app, "Move to…" with three ticked puzzles: at the tap into the field the page behind scrolls by about 100 points and the
+      window bounces once. Probably iOS itself; scrolling the page back while the keyboard is up was tried and dropped
+      (`docs/features/mobile-apps/keyboard.md`). Try on the simulator.
 
 ## Lists behind ⋯ (DESIGN.md "The List Rule", `assets/action_list.js`, 2026-12-24)
 

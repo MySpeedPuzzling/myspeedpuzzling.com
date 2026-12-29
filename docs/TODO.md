@@ -85,6 +85,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Players' reports have no number: neither in the moderators' list (`_admin_menu_items.html.twig` "Reports") nor in "Waiting for a moderator" (`AdminQueueCounts::waitingFor()`). An admin can read that nothing waits while a report does.
 
 ## The page "Appearance" (`docs/features/dark-mode.md` "The page", 2026-12-28)
+- [ ] Offline page: round "Try again" like the site's buttons, together with the next `CACHE_VERSION` bump that is needed anyway
+
 On both phones with an app 1.4.0:
 - [ ] The word before the arrow in the apps' menu after a change and Back (the menu stays loaded behind the page)
 - [ ] The message on the first dark page: not in a tab nobody looks at, and above the tab bar

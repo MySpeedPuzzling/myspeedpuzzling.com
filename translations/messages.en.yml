@@ -3386,7 +3386,7 @@ membership:
             compare:
                 title: "Compare up to 10 people"
                 text: "Instead of 2, with charts, more filters (also by 2nd or 3rd try) and suggestions of puzzlers at your speed."
-                short: "Up to 10 people"
+                short: "Side by side, with charts"
             partner_speed:
                 title: "A partner at your speed"
                 text: "The partner finder sorts people by how close their speed is to yours."

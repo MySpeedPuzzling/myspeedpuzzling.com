@@ -452,6 +452,19 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** side by side (tight in German); on top as in Apple's own apps (the keyboard never covers them, but they
   are far from the thumb).
 
+### A window that stands still (29 December, being built)
+
+- **What:** "Move to…" opens with the tap at its final height, its list open and without the keyboard on a touch screen; the rows
+  leave once the window has gone; the bar and the message share one place. How: [windows.md](../windows.md#a-window-that-stands-still).
+- **The problem:** on a phone with a long list the window came up in two steps, the header behind it jumped with the keyboard,
+  the list lay over the button, and rows, bar and message changed while the window was still closing.
+- **Why this one:** decided while repairing it, Jan has not picked it from drawings. What moves without a touch makes people tap
+  the wrong thing. The list is what the window is for, so
+  it is there at once; most people have few collections and never need the keyboard. After ten seconds "Try again" stands where the
+  coral button was: a window with only the × would be a dead end.
+- **Turned down:** the grey shapes of any window (another height, so it jumped when the content came); the keyboard at once (half
+  of the screen gone before anybody wants to type); a list that lies over the buttons.
+
 ### The computer's top bar with two menus, More and Me (`menu`, 27 December)
 
 - **What:** the site's sections as words with an icon above them, two menus (Me, More), one row of 64 px. "The Top Bar Rule".

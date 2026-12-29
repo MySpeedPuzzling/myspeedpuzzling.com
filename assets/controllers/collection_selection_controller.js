@@ -20,7 +20,7 @@ import { chooseTranslation } from '../translation_choice.js';
  */
 export default class extends Controller {
     // boxCheckbox: on a full box's card - stands for the checkboxes of its puzzles (docs/features/multi-box/README.md)
-    static targets = ['checkbox', 'boxCheckbox', 'bar', 'count', 'inputs'];
+    static targets = ['waiting', 'checkbox', 'boxCheckbox', 'bar', 'count', 'inputs'];
 
     static values = {
         countText: Object,
@@ -256,13 +256,22 @@ export default class extends Controller {
             return;
         }
 
+        if (this.barTarget.hidden && count > 0) {
+            // The bar takes the place of what the last action said (toast_controller.js)
+            document.dispatchEvent(new CustomEvent('msp:bar-comes'));
+        }
+
         this.barTarget.hidden = count === 0;
 
+        if (count > 0) {
+            // The windows of the bar say how many with the tap that opens them, before the server's answer
+            this.waitingTargets.forEach((template) => template.content.querySelectorAll('[data-count-words]').forEach((place) => {
+                place.textContent = this.words(JSON.parse(place.dataset.countWords), count);
+            }));
+        }
+
         if (this.hasCountTarget) {
-            const text = this.countTextValue;
-            this.countTarget.textContent = text && typeof text.message === 'string'
-                ? chooseTranslation(text.message, count, text.locale) ?? String(count)
-                : String(count);
+            this.countTarget.textContent = this.words(this.countTextValue, count);
 
             // On a phone the list behind the bar's ⋯ covers the bar: the count stands on top of it (action_list.js)
             const list = this.barTarget.querySelector('.action-list');
@@ -279,5 +288,11 @@ export default class extends Controller {
             input.value = [...this.selected].join(',');
             this.inputsTarget.replaceChildren(...(count > 0 ? [input] : []));
         }
+    }
+
+    words(text, count) {
+        return text && typeof text.message === 'string'
+            ? chooseTranslation(text.message, count, text.locale) ?? String(count)
+            : String(count);
     }
 }

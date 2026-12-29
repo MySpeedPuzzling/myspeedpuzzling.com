@@ -305,12 +305,21 @@ a.xp-level-tab {
 
     // It would take half of a phone held sideways, or of one with letters twice as large (`em` here follows the browser's
     // letters): there it scrolls away like the rest. slim_header_controller.js asks the same question
+    @mixin slim-row-stays {
+        position: sticky;
+        // 0 in the newer apps, where no site's header is
+        top: max(0px, calc(var(--header-height, 97px) - #{$slim-tuck}));
+    }
+
     @media (min-height: 26em) {
         .player-slim {
-            position: sticky;
-            // 0 in the newer apps, where no site's header is
-            top: max(0px, calc(var(--header-height, 97px) - #{$slim-tuck}));
+            @include slim-row-stays;
         }
+    }
+
+    // Behind an open window, however low the keyboard makes the page (slim_header_controller.js)
+    .player-header--slim.is-kept .player-slim {
+        @include slim-row-stays;
     }
 
     // Without tabs there is no line under it: it gets one while the page runs under it

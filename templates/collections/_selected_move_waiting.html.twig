@@ -1,0 +1,36 @@
+{#
+    The window "Move to…" / "Copy to…" while its answer is on the way (data-window-waiting, dynamic_modal_controller.js): the
+    boxes of selected_move_modal.html.twig, so the window has its height from the first frame. "Move 2 puzzles" is put in by
+    collection_selection_controller.js with every tick (`data-count-words`); the grey bar is there only until then.
+    `data-window-slow` shows after ten seconds in the place of `data-window-soon`. Expects: mode ('move' | 'copy'), collection_name
+#}
+<template id="window-waiting-{{ mode }}" data-collection-selection-target="waiting">
+    <div data-modal-size="" data-modal-scrollable>
+        <div class="modal-header">
+            <h5 class="modal-title" data-count-words="{{ browser_translation('collection_selection.' ~ mode ~ '_title')|json_encode }}"><span class="visually-hidden">{{ ('collection_selection.' ~ mode)|trans }}</span><i class="ls-bar" style="width: 9rem" aria-hidden="true"></i></h5>
+            <button type="button" class="btn-close" data-action="dynamic-modal#dismiss" aria-label="{{ 'forms.close'|trans }}"></button>
+        </div>
+        <div class="modal-body">
+            <div class="window-list-room">
+                <p class="text-muted small mb-3">{{ ('collection_selection.' ~ mode ~ '_from')|trans({'%collection%': collection_name}) }}</p>
+                <div class="field" aria-hidden="true">
+                    <div class="field-label"><span class="field-label-text">{{ 'forms.add_puzzle_to_collection.collection'|trans }}</span></div>
+                    <div class="form-control">&nbsp;</div>
+                    <div class="form-text mb-0 help-text">{{ 'forms.add_puzzle_to_collection.collection_help'|trans }}</div>
+                </div>
+                {% if mode == 'copy' %}
+                    <p class="text-muted small mb-0">{{ 'collection_selection.copy_help'|trans({'%collection%': collection_name}) }}</p>
+                {% endif %}
+                <p class="mt-4 mb-0 text-center" role="status" data-window-slow hidden>{{ 'loading_place.slow'|trans }}</p>
+                <span class="visually-hidden" data-window-soon>{{ 'loading_place.loading'|trans }}</span>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <div class="form-end">
+                <span class="btn btn-primary form-end-main disabled" aria-hidden="true" data-window-soon data-count-words="{{ browser_translation('collection_selection.' ~ mode ~ '_submit')|json_encode }}">&nbsp;</span>
+                <button type="button" class="btn btn-primary form-end-main" data-action="dynamic-modal#retry" data-window-slow hidden>{{ 'loading_place.again'|trans }}</button>
+                <button type="button" class="btn form-end-cancel" data-action="dynamic-modal#dismiss">{{ 'forms.cancel'|trans }}</button>
+            </div>
+        </div>
+    </div>
+</template>

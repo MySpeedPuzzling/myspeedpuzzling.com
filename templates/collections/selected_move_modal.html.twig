@@ -1,35 +1,48 @@
-{# "Move to…" / "Copy to…" for the puzzles selected on a collection page (MoveSelectedPuzzlesController) #}
+{#
+    "Move to…" / "Copy to…" for the puzzles selected on a collection page (MoveSelectedPuzzlesController). Its waiting form,
+    which stands while this comes, is _selected_move_waiting.html.twig: what changes the height here changes it there.
+#}
 {% form_theme form 'form/fields.html.twig' %}
 <turbo-frame id="modal-frame">
-    <div class="modal-header">
-        <h5 class="modal-title">{{ ('collection_selection.' ~ mode ~ '_title')|trans({'%count%': selection.puzzleIds|length}) }}</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
-    </div>
-
-    <div class="modal-body" data-controller="puzzle-collection-form" data-puzzle-collection-form-system-id-value="{{ system_collection_id }}">
+    <div data-modal-size="" data-modal-scrollable data-controller="puzzle-collection-form" data-puzzle-collection-form-system-id-value="{{ system_collection_id }}" data-puzzle-collection-form-open-list-value="true">
+        {% set head %}
+            <div class="modal-header">
+                <h5 class="modal-title">{{ ('collection_selection.' ~ mode ~ '_title')|trans({'%count%': selection.puzzleIds|length}) }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+            </div>
+        {% endset %}
         {% if selection.puzzleIds is empty %}
-            {{ include('_notice.html.twig', {kind: 'waiting', inside: true, text: 'collection_selection.nothing_selected'|trans}, with_context = false) }}
+            {{ head }}
+            <div class="modal-body">
+                {{ include('_notice.html.twig', {kind: 'waiting', inside: true, text: 'collection_selection.nothing_selected'|trans}, with_context = false) }}
+            </div>
         {% else %}
-            <p class="text-muted small mb-3">
-                {{ ('collection_selection.' ~ mode ~ '_from')|trans({'%collection%': selection.collectionName}) }}
-            </p>
-
             {{ form_start(form, {
                 action: path('collection_selected_move', {collectionId: selection.routeCollectionId, mode: mode}),
                 attr: {'data-turbo-frame': 'modal-frame', 'data-collection-selection-form': ''},
             }) }}
-                {{ include('collections/_selected_hidden_inputs.html.twig') }}
+                {{ head }}
+                <div class="modal-body">
+                    <div class="window-list-room">
+                        <p class="text-muted small mb-3">
+                            {{ ('collection_selection.' ~ mode ~ '_from')|trans({'%collection%': selection.collectionName}) }}
+                        </p>
 
-                {{ form_row(form.collection, {attr: {'data-puzzle-collection-form-target': 'collection'}}) }}
+                        {{ include('collections/_selected_hidden_inputs.html.twig') }}
 
-                {# A typed name creates the collection #}
-                {{ include('collections/_new_collection_fields.html.twig', {form: form}, with_context = false) }}
+                        {{ form_row(form.collection, {attr: {'data-puzzle-collection-form-target': 'collection'}}) }}
 
-                {% if mode == 'copy' %}
-                    <p class="text-muted small">{{ 'collection_selection.copy_help'|trans({'%collection%': selection.collectionName}) }}</p>
-                {% endif %}
+                        {# A typed name creates the collection #}
+                        {{ include('collections/_new_collection_fields.html.twig', {form: form}, with_context = false) }}
 
-                {{ include('form/_end.html.twig', {main: ('collection_selection.' ~ mode ~ '_submit')|trans({'%count%': selection.puzzleIds|length}), main_attributes: {'data-loading-text': 'forms.saving'|trans}, cancel: {attributes: {'data-bs-dismiss': 'modal'}}, form: form}, with_context: false) }}
+                        {% if mode == 'copy' %}
+                            <p class="text-muted small mb-0">{{ 'collection_selection.copy_help'|trans({'%collection%': selection.collectionName}) }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    {{ include('form/_end.html.twig', {main: ('collection_selection.' ~ mode ~ '_submit')|trans({'%count%': selection.puzzleIds|length}), main_attributes: {'data-loading-text': 'forms.saving'|trans}, cancel: {attributes: {'data-bs-dismiss': 'modal'}}, form: form}, with_context: false) }}
+                </div>
             {{ form_end(form, {render_rest: false}) }}
         {% endif %}
     </div>

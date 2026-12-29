@@ -20,8 +20,8 @@
     {label: 'borrow_request.ask_action'|trans, short: 'borrow_request.ask_action_short'|trans, icon: 'borrowed', url: path('borrow_ask_sheet')},
 ] : [] %}
 {% set member_actions = not can_select ? [] : [
-    {label: 'collection_selection.move'|trans, icon: 'bi bi-folder-symlink', url: path('collection_selected_move', {collectionId: route_collection_id, mode: 'move'})},
-    {label: 'collection_selection.copy'|trans, icon: 'bi bi-copy', url: path('collection_selected_move', {collectionId: route_collection_id, mode: 'copy'})},
+    {label: 'collection_selection.move'|trans, icon: 'bi bi-folder-symlink', url: path('collection_selected_move', {collectionId: route_collection_id, mode: 'move'}), waiting: 'window-waiting-move'},
+    {label: 'collection_selection.copy'|trans, icon: 'bi bi-copy', url: path('collection_selected_move', {collectionId: route_collection_id, mode: 'copy'}), waiting: 'window-waiting-copy'},
 ]|merge(collection.countsAsOwned ? [{label: 'collection_selection.lend'|trans, icon: 'lent', url: path('collection_selected_lend', {collectionId: route_collection_id})}] : [])|merge([
     {label: 'mark_solved.action'|trans, icon: 'solved', url: path('collection_selected_mark_solved', {collectionId: route_collection_id}), menu: true},
     {label: 'collection_tools.set_field.action'|trans, icon: 'bi bi-input-cursor-text', url: path('collection_selected_set_field', {collectionId: route_collection_id}), menu: true},
@@ -30,3 +30,8 @@
 ]) %}
 {# Coming from an event, its action is the one a phone shows first #}
 {{ include('_puzzle_selection_bar.html.twig', {actions: ask_action|merge(event_collection_id|default(null) or not can_select ? to_event|merge(member_actions) : member_actions|slice(0, 1)|merge(to_event|map(action => action|merge({menu: true})))|merge(member_actions|slice(1)))}) }}
+{% if can_select %}
+    {% for mode in ['move', 'copy'] %}
+        {{ include('collections/_selected_move_waiting.html.twig', {mode: mode, collection_name: collection.name ?? 'collections.system_name'|trans}, with_context = false) }}
+    {% endfor %}
+{% endif %}

@@ -36,6 +36,11 @@ final class EventsCalendarTest extends WebTestCase
         // The side calendar belongs to the list view
         self::assertNotNull($crawler->filter('.ev-rail-calendar')->attr('hidden'));
 
+        // What the script shows in a month without events: the icon and the words, no frame
+        $empty = $calendar->filter('template[data-events-calendar-target="empty"] .nothing-here--small');
+        self::assertCount(1, $empty->filter('.nothing-here-icon > .own-icon'));
+        self::assertSame('Nothing on the calendar in %month% Try the next month.', $empty->text());
+
         // Without JavaScript the list comes back and the calendar says why
         self::assertStringContainsString('.ev-list-view[hidden]', $calendar->filter('noscript')->html());
         self::assertStringContainsString('The calendar needs JavaScript', $calendar->filter('noscript')->html());

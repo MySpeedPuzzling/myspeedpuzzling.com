@@ -522,6 +522,27 @@
 .ts-create-last .ts-dropdown-content > .create.create--new.active {
     background: linear-gradient(rgba($primary, 0.14), rgba($primary, 0.14)), $raised;
 }
+// With a mouse, on the website, such a list takes the room under it (`fitToRoom()`, at most 24rem). A touch screen keeps the 200 px
+// beside its keyboard, the apps fit the list themselves; the online events' pages stay as they are until March 2027 (docs/TODO.md)
+@media (hover: hover) and (pointer: fine) {
+    :where(html:not(.native-app) body:not(.links-as-before)) .ts-create-last .ts-dropdown-content {
+        max-height: var(--ts-list-height, 200px);
+    }
+
+    // The picture of a puzzle (PuzzleChoicesBuilder, "max-width: 60px") has its room before it is here: the rows do not grow under the
+    // mouse. Tall and square ones are whole in it, and no row is higher for its picture
+    :where(html:not(.native-app) body:not(.links-as-before)) .ts-create-last .option .icon:has(> img[style*="max-width: 60px"]) {
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 60px;
+        height: 48px;
+    }
+    :where(html:not(.native-app) body:not(.links-as-before)) .ts-create-last .option .icon > img[style*="max-width: 60px"] {
+        max-height: 48px !important; // over the 60 px written in the HTML
+    }
+}
 // One match: it is never half under the card, however low the list is
 .ts-create-last .ts-dropdown-content:not(:has(.option ~ .option)) > .create.create--new {
     position: static;

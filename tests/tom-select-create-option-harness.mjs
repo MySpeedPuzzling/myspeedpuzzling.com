@@ -200,10 +200,88 @@ async function personPicker({ groups, found, searchTakes, typed, keys = [], bran
     return { beforeTyping, whileSearching, rows: rowsShown, value, afterMove };
 }
 
+// How high the list may be (`fitToRoom()`) and where the row the arrows go to ends. jsdom lays nothing out: the boxes are given,
+// rows of 75 px, the card of 64 px on the list's lower edge, a line of `under` px beneath the rows
+async function room({ window: height, top, under = 0, field = 0, bar = 0, fieldsEnd = null, rows = 12, found = 75, resizedTo, downs = 0 }) {
+    const { window } = dom;
+    const document = window.document;
+    const holder = document.createElement('div');
+    holder.innerHTML = `<style>:root { --page-end: ${bar}px; } .create { position: sticky; } .ts-dropdown-content { padding-bottom: 5px; }</style><div class="modal-dialog${fieldsEnd === null ? '' : ' modal-dialog-scrollable'}"><div class="modal-body"><input type="text" id="room"></div></div>`;
+    document.body.append(holder);
+    let windowHeight = height;
+    let reads = 0;
+    Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, get: () => windowHeight });
+    holder.querySelector('.modal-body').getBoundingClientRect = () => ({ bottom: fieldsEnd ?? 5000 });
+
+    const tom = new TomSelect(holder.querySelector('#room'), {
+        create: true,
+        maxItems: 1,
+        valueField: 'value',
+        labelField: 'name',
+        searchField: ['name'],
+        options: Array.from({ length: rows }, (_, at) => ({ value: `c${at}`, name: `Cat ${at}` })),
+        render: { option_create: (data, escape) => renderCreateOption('Add as a new puzzle', data.input, escape) },
+    });
+    realMatchesFirst(tom);
+
+    tom.control.getBoundingClientRect = () => ({ top: field });
+    const content = tom.dropdown_content;
+    const heights = () => content.style.getPropertyValue('--ts-list-height');
+    const listHeight = () => Number.parseFloat(heights()) || 200;
+    Object.defineProperty(content, 'clientHeight', { get: listHeight });
+    content.getBoundingClientRect = () => ({ top, bottom: top + listHeight() });
+    tom.dropdown.getBoundingClientRect = () => {
+        reads++;
+
+        return { bottom: top + listHeight() + under };
+    };
+    Object.defineProperty(window.HTMLElement.prototype, 'offsetHeight', { configurable: true, get() { return this.classList.contains('create') ? 64 : (content.querySelector('.create') ? found : 75); } });
+
+    tom.focus();
+    await pause(20);
+    const opened = heights();
+    type(tom, 'cat');
+    await pause(350);
+    const typed = heights();
+    const readsWhileTyping = reads;
+
+    const rowBoxes = () => [...content.querySelectorAll('.option')].map((row, at) => {
+        row.getBoundingClientRect = () => ({ top: top + 5 + at * 75 - content.scrollTop });
+
+        return row;
+    });
+    const rowsThere = rowBoxes();
+    const ends = [];
+
+    for (let down = 1; down <= downs; down++) {
+        press(tom, 'ArrowDown');
+        ends.push(rowsThere[down].getBoundingClientRect().top + 75);
+    }
+
+    let resized = null;
+
+    if (resizedTo !== undefined) {
+        windowHeight = resizedTo;
+        window.dispatchEvent(new window.Event('resize'));
+        resized = heights();
+        tom.close();
+        windowHeight = height;
+        window.dispatchEvent(new window.Event('resize'));
+    }
+
+    const closed = heights();
+    tom.destroy();
+    delete window.HTMLElement.prototype.offsetHeight;
+    delete document.documentElement.clientHeight;
+    holder.remove();
+
+    return { opened, typed, reads: readsWhileTyping, ends, resized, closed };
+}
+
 const results = [];
 
 for (const item of input.scenarios) {
-    results.push(await (item.groups ? personPicker(item) : scenario(item)));
+    results.push(await (item.groups ? personPicker(item) : (item.window ? room(item) : scenario(item))));
 }
 
 process.stdout.write(JSON.stringify(results));

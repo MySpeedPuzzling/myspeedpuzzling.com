@@ -499,6 +499,17 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Lost:** Cancel is one tap further away while the keyboard is up; the × is there. The higher rows cost about a line and a half. In
   the lowest windows "Add as a new …" is no longer always in view.
 
+### The same list with a mouse (29 December)
+
+- **What:** on a computer a list with "Add as a new …" is as high as the room under it, up to 24rem: about four puzzles
+  above the card. Without room it keeps the 200 px it had. Phones and the apps did not change.
+- **The problem:** since the card stays in view, the 200 px showed one puzzle and a half above it, beside an empty half of the window.
+- **Why this one:** ours. The height is chosen before the list is seen and stays while somebody types, so nothing jumps. The
+  list ends in the middle of a row, never at its edge, so that everybody sees that it goes on. The
+  pictures of puzzles have their room before they are loaded: square and tall ones made the rows higher under the mouse. They
+  are a little smaller for it.
+- **Turned down:** one higher number for every list: it would reach below a low window.
+
 ### The computer's top bar with two menus, More and Me (`menu`, 27 December)
 
 - **What:** the site's sections as words with an icon above them, two menus (Me, More), one row of 64 px. "The Top Bar Rule".

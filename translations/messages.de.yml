@@ -19430,6 +19430,8 @@ event_wizard_evening:
     add_round: "Runde hinzufügen"
     secret: "Jedes Puzzle bleibt geheim, bis du die Stoppuhr seiner Runde startest."
     defaults: "Jede Runde bekommt Online-Zeitmessung mit automatischen Ergebnissen und den Beitrittslink. Alles lässt sich später auf der Seite „%online_timing%“ ändern."
+    like_last: "Die Online-Zeitmessung wird wie bei %event% eingestellt, der Beitrittslink ist an. Alles lässt sich später auf der Seite „%online_timing%“ ändern."
+    like_last_list: "Die Online-Zeitmessung wird wie bei %event% eingestellt. Alles lässt sich später auf der Seite „%online_timing%“ ändern."
     more: "Weitere Optionen"
     more_later: "Logo, Links und alles Weitere findest du auf der Bearbeitungsseite der Veranstaltung."
     day_past: "Wähle heute oder einen späteren Tag."

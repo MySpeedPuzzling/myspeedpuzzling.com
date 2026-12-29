@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\OwnIconFinder;
+use SpeedPuzzling\Web\Tests\RowMenus;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -49,6 +50,46 @@ final class LibraryRowsTest extends WebTestCase
         self::assertCount(1, $this->row($page, PuzzleFixture::PUZZLE_500_01)->filter('[data-testid="library-row-wish"]'));
         // ... her best once, on the facts line or below it (an estimate led by it)
         self::assertSame(1, substr_count($this->row($page, PuzzleFixture::PUZZLE_500_01)->filter('.puzzle-row-body')->text(), '35:00'));
+    }
+
+    /**
+     * docs/design-system/action-lists.md "In a long list": the lines behind ⋯ are the owner's, also the ones that stand once on the page
+     */
+    public function testEveryListOfTheLibraryHasItsLinesForTheOwnerAlone(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        self::getContainer()->get(Connection::class)->update('player', array_fill_keys(
+            ['puzzle_collection_visibility', 'unsolved_puzzles_visibility', 'solved_puzzles_visibility', 'wish_list_visibility', 'lend_borrow_list_visibility'],
+            'public',
+        ), ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
+        $pages = array_map(
+            static fn (string $list): string => "/en/{$list}/" . PlayerFixture::PLAYER_WITH_STRIPE,
+            ['puzzle-collection', 'unsolved-puzzles', 'solved-puzzles', 'wish-list', 'lend-borrow-list'],
+        );
+
+        foreach ([null, PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE] as $viewer) {
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach ($pages as $url) {
+                $page = $browser->request('GET', $url);
+                self::assertResponseIsSuccessful($url);
+                $rows = $page->filter('.puzzle-row')->count();
+                self::assertGreaterThan(0, $rows, $url);
+
+                if ($viewer !== PlayerFixture::PLAYER_WITH_STRIPE) {
+                    self::assertCount(0, $page->filter('[data-lines], #row-menu-lines, .puzzle-row-menu .dropdown-item'), $url);
+
+                    continue;
+                }
+
+                $lines = RowMenus::opened($page)->filter('.puzzle-row-menu')->each(static fn (Crawler $menu): int => $menu->filter('.dropdown-item')->count());
+                self::assertCount($rows, $lines, $url);
+                self::assertGreaterThan(1, min($lines), $url);
+            }
+        }
     }
 
     /**

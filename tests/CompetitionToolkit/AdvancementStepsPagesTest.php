@@ -69,6 +69,11 @@ final class AdvancementStepsPagesTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', self::STEPS . '/new');
         self::assertResponseIsSuccessful();
+        // Which rounds are asked where they go: one rule a round, in this page and not in the site's sheet (HasRulesGuardTest)
+        $rounds = $crawler->filter('.mng-step-sources input')->count();
+        self::assertGreaterThan(1, $rounds);
+        $rules = fn (): int => substr_count((string) $this->browser->getResponse()->getContent(), 'input:not(:checked)) .mng-step-maps');
+        self::assertSame($rounds, $rules());
         $form = $crawler->filter('[data-advancement-step-form] form')->form();
         self::tick($crawler, $form, 'sourceRoundIds', OfficialResultsFixture::ROUND_GROUP_A);
         self::tick($crawler, $form, 'sourceRoundIds', OfficialResultsFixture::ROUND_GROUP_B);
@@ -95,6 +100,7 @@ final class AdvancementStepsPagesTest extends WebTestCase
         $this->browser->submit($form);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('[data-advancement-step-form]', 'fed by another step already');
+        self::assertSame($rounds, $rules(), 'a refused form has them too');
 
         $stepId = (string) $step->attr('data-advancement-step');
         $crawler = $this->browser->request('GET', self::STEPS . '/' . $stepId . '/edit');

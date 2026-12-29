@@ -176,6 +176,7 @@
         <div data-event-collection-tick>{{ include('_notice.html.twig', {kind: 'tip', icon: 'bi-basket', text: 'event_collection.selected.hint'|trans}, with_context = false) }}</div>
     {% endif %}
 
+    {% set menus = puzzle_row_menus() %}
     <div id="collection-list-container">
     {% if items is empty %}
         {{ include('collections/_empty_state.html.twig', {own_collection: own_collection_page, at_home: collection.countsAsOwned, all_done: own_collection_page and has_done_items|default(false) ? collection.type : null}) }}
@@ -219,6 +220,7 @@
                     removes_any: removes_any|default(false),
                     source_collection_id: collection.collectionId ?? '__system_collection__',
                     currentCollectionId: collection.collectionId ?? '__system_collection__',
+                    menus: menus,
                 }) }}
             {% endfor %}
         </div>
@@ -235,6 +237,8 @@
     {% if looks_after %}
         {{ include('organization_collection/_lent_off_the_list.html.twig', {loans: lent_off_the_list|default([]), collection_id: collection.collectionId}, with_context = false) }}
     {% endif %}
+
+    {{ include('puzzle/_row_menus.html.twig', {menus: menus}, with_context = false) }}
 
     {# To do and Ordered: what is finished, for the owner alone - the component asks who is looking #}
     {% if own_collection_page %}

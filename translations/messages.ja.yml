@@ -26259,6 +26259,11 @@ online_stage:
         ended_by_stop: "「今すぐ終了」で終了"
         ended_by_limit: "制限時間により終了"
         extra_ended: "延長時間は終了しました"
+        test_start: "テスト開始"
+        secret_at_go: "[0,1]非公開のパズルは開始時に公開されます。|]1,Inf[非公開のパズル%count%個は開始時に公開されます。"
+        secret_after_go: "[0,1]非公開のパズルは開始%minutes%分後に公開されます。|]1,Inf[非公開のパズル%count%個は開始%minutes%分後に公開されます。"
+        secret_stays: "[0,1]非公開のパズルは非公開のままです。|]1,Inf[非公開のパズル%count%個は非公開のままです。"
+        secret_out: "[0,1]非公開だったパズルが公開されました。|]1,Inf[非公開だったパズル%count%個が公開されました。"
     counts:
         before: "準備完了: %total%人中%ready%人"
         running: "挑戦中: %solving%人 · 完成: %total%人中%finished%人"

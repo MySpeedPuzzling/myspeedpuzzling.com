@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Value\OnlineTimeUpStop;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
+use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 
 /**
  * What the control room of an online round shows (`online_live`, docs/features/online-competitions/implementation-plan.md
@@ -202,7 +203,9 @@ readonly final class OnlineLiveState
      * what they did - that page is shared on a screen, and forRound() says who solved in advance. `startReach` = the control
      * room's own count (review_control.js startReach()): of the phones here now, how many hold the scheduled start.
      *
-     * @return array{serverNowMs: int, asOfMs: int, round: array<string, mixed>, presenceAvailable: bool, startReach: null|array{have: int, present: int}, mercure: null|array{url: string, topics: list<string>, token: string, expiresAt: string, expiresIn: int}}
+     * `secretAtStart` = secretAtStart(), without a name.
+     *
+     * @return array{serverNowMs: int, asOfMs: int, round: array<string, mixed>, presenceAvailable: bool, startReach: null|array{have: int, present: int}, secretAtStart: null|array{count: int, startedAtMs: null|int, revealAtMs: null|int}, mercure: null|array{url: string, topics: list<string>, token: string, expiresAt: string, expiresIn: int}}
      */
     public function forClock(CompetitionRound $round, OnlineRound $onlineRound): array
     {
@@ -228,8 +231,39 @@ readonly final class OnlineLiveState
             'round' => self::round($round, $clock),
             'presenceAvailable' => $presenceAvailable,
             'startReach' => $clock->status === RoundClock::SCHEDULED ? $this->startReach($round, $clock, $presence, RoundClock::milliseconds($asOf)) : null,
+            'secretAtStart' => self::secretAtStart($round, $clock),
             'mercure' => $this->officialResultsSubscription->forOnlineParticipant($roundId),
         ];
+    }
+
+    /**
+     * The round's puzzles that wait for the stopwatch start, as a number: before a start how many wait, after it what that
+     * start does with them - `revealAtMs` is their moment, null = a test start, they stay secret. Whichever page started it.
+     *
+     * @return null|array{count: int, startedAtMs: null|int, revealAtMs: null|int}
+     */
+    private static function secretAtStart(CompetitionRound $round, RoundClock $clock): null|array
+    {
+        $waiting = 0;
+        $moments = [];
+
+        foreach ($round->roundPuzzles as $row) {
+            if ($row->hideUntilRoundStarts === false || $row->revealMode !== RoundPuzzleReveal::Stopwatch) {
+                continue;
+            }
+
+            if ($row->revealAt === null) {
+                $waiting++;
+            } elseif ($clock->startedAtMs !== null && RoundClock::milliseconds($row->revealAt) >= $clock->startedAtMs) {
+                $moments[] = RoundClock::milliseconds($row->revealAt);
+            }
+        }
+
+        if ($waiting > 0) {
+            return ['count' => $waiting, 'startedAtMs' => $clock->startedAtMs, 'revealAtMs' => null];
+        }
+
+        return $moments === [] ? null : ['count' => count($moments), 'startedAtMs' => $clock->startedAtMs, 'revealAtMs' => max($moments)];
     }
 
     /**

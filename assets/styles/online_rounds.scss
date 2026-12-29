@@ -1209,20 +1209,6 @@ $online-danger: #b92740;
         }
     }
 
-    // "Reveal … at GO" and "Test start" go at the tap that starts, their place stays until GO: "Join the stage" and "Mute"
-    // below never move while a host reaches for them
-    &:is([data-screen='scheduled'], [data-screen='countdown']):not([data-reveal-gone]) &__reveal {
-        > [hidden] {
-            display: block !important;
-            visibility: hidden;
-        }
-
-        // The help under the tick goes with the tick: as tall as it was
-        [data-online-control-reveal-help='real'][hidden] {
-            display: inline !important;
-        }
-    }
-
     // Nothing moves at the start: the clock counts by itself, "Starts in 9 s" says it again
     &[data-screen="countdown"] &__limit {
         display: none;

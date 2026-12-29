@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Controller\AbstractRoundStopwatchController;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineRound;
+use SpeedPuzzling\Web\Results\ControlRoomSecretPuzzles;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetOnlineAdvanceRounds;
 use SpeedPuzzling\Web\Query\GetOnlineHostMessages;
@@ -20,8 +21,8 @@ use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineControlSecretPuzzles;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineLiveState;
-use SpeedPuzzling\Web\Services\SecretRevealPreview;
 use SpeedPuzzling\Web\Services\Stage\StageDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
 use SpeedPuzzling\Web\Services\Stage\StageSignal;
@@ -56,7 +57,7 @@ final class OnlineStageController extends AbstractController
         private readonly OnlineStageSettingsRepository $settingsRepository,
         private readonly OnlineRoundRepository $onlineRoundRepository,
         private readonly OnlineLiveState $onlineLiveState,
-        private readonly SecretRevealPreview $secretRevealPreview,
+        private readonly OnlineControlSecretPuzzles $onlineControlSecretPuzzles,
     ) {
     }
 
@@ -137,10 +138,10 @@ final class OnlineStageController extends AbstractController
     }
 
     /**
-     * What templates/online_stage/_clock.html.twig draws - the round's clock without anybody of it (OnlineLiveState::forClock()) and the control room's reveal list
-     * (OnlineControlRoomController), null for a round whose online timing is gone
+     * What templates/online_stage/_clock.html.twig draws - the round's clock without anybody of it (OnlineLiveState::forClock()) and the control
+     * room's "Reveal … at GO", nameless while secret (OnlineControlSecretPuzzles) - null for a round whose online timing is gone
      *
-     * @return null|array{round: CompetitionRound, online_round: OnlineRound, state: array<string, mixed>, csrf_token_id: string, reveal: array<mixed>, reveal_hash: null|string, reveal_unboxed: array<mixed>}
+     * @return null|array{round: CompetitionRound, online_round: OnlineRound, state: array<string, mixed>, csrf_token_id: string, secret_puzzles: ControlRoomSecretPuzzles}
      */
     private function clock(CompetitionRound $round, DateTimeImmutable $now): null|array
     {
@@ -150,16 +151,12 @@ final class OnlineStageController extends AbstractController
             return null;
         }
 
-        $reveal = $this->secretRevealPreview->byStopwatchStart($round, $now);
-
         return [
             'round' => $round,
             'online_round' => $onlineRound,
             'state' => $this->onlineLiveState->forClock($round, $onlineRound),
             'csrf_token_id' => AbstractRoundStopwatchController::CSRF_TOKEN_ID,
-            'reveal' => $reveal,
-            'reveal_hash' => $reveal !== [] ? SecretRevealPreview::stopwatchStartHash($reveal, $round) : null,
-            'reveal_unboxed' => $reveal !== [] ? SecretRevealPreview::unboxedPuzzleIds($round) : [],
+            'secret_puzzles' => $this->onlineControlSecretPuzzles->ofRound($round, $now),
         ];
     }
 }

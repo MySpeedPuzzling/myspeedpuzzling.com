@@ -140,6 +140,34 @@ final class OnlineControlRoomScriptTest extends WebTestCase
             'errorsAfterRemoval' => 0,
         ], $results['stage']);
 
+        // The secret puzzle around GO: counting down from ten at the tap, one line in the place that keeps its height until
+        // ten seconds after GO, and a test start says that it is one for as long as its clock runs
+        [$atGo, $stays] = ['The secret puzzle is revealed at GO.', 'The secret puzzle stays secret.'];
+        $waitsForGo = ['00:00:00', 'Not started', '', '', ''];
+        self::assertSame([
+            'waiting' => $waitsForGo,
+            'real' => [
+                ['00:00:10', 'Counting down', '', '151px', $atGo],
+                ['00:00:10', 'Counting down', '', '151px', $atGo],
+                ['00:00:00', 'Running', '', '151px', 'The secret puzzle is revealed.'],
+                ['00:00:09', 'Running', '', '151px', 'The secret puzzle is revealed.'],
+                ['00:00:10', 'Running', '', null, ''],
+            ],
+            'back' => $waitsForGo,
+            'test' => [
+                ['00:00:10', 'Counting down', 'Test start', '151px', $stays],
+                ['00:00:09', 'Running', 'Test start', '151px', $stays],
+                ['00:00:10', 'Running', 'Test start', null, ''],
+            ],
+            'planned' => [
+                ['00:15:00', 'Start scheduled', '', '151px', 'The 2 secret puzzles are revealed 5 min after GO.'],
+                ['00:00:05', 'Running', '', '151px', 'The 2 secret puzzles are revealed 5 min after GO.'],
+            ],
+            'plannedLine' => 'Starts at TIME (Central European Time)',
+            'unknown' => ['00:15:00', 'Start scheduled', '', '151px', ''],
+            'reads' => true,
+        ], $results['stageSecret']);
+
         // Opened during the countdown: its own cancel gives the tick back with the hash of the round after the cancel,
         // and the ticked start sends that one (the page's own would be refused - the puzzle kept secret by accident). A
         // cancel it only hears of keeps the tick off and says "Reload the page" - the start then is a test run, as said

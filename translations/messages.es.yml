@@ -26270,6 +26270,11 @@ online_stage:
         ended_by_stop: "Detenida con «Finalizar ahora»"
         ended_by_limit: "Detenida por el límite de tiempo"
         extra_ended: "El tiempo extra terminó"
+        test_start: "Inicio de prueba"
+        secret_at_go: "[0,1]El puzzle secreto se revela al inicio.|]1,Inf[Los %count% puzzles secretos se revelan al inicio."
+        secret_after_go: "[0,1]El puzzle secreto se revela %minutes% min después del inicio.|]1,Inf[Los %count% puzzles secretos se revelan %minutes% min después del inicio."
+        secret_stays: "[0,1]El puzzle secreto sigue en secreto.|]1,Inf[Los %count% puzzles secretos siguen en secreto."
+        secret_out: "[0,1]El puzzle secreto ya está revelado.|]1,Inf[Los %count% puzzles secretos ya están revelados."
     counts:
         before: "Listos: %ready% de %total%"
         running: "Resolviendo: %solving% · Terminados: %finished% de %total%"

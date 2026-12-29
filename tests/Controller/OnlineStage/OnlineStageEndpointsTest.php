@@ -219,7 +219,7 @@ final class OnlineStageEndpointsTest extends WebTestCase
         $round = ['id', 'name', 'minutesLimit', 'status', 'stopwatchStatus', 'startedAtMs', 'stoppedAtMs', 'endsAtMs', 'stateHash'];
 
         foreach ([$first, $answer] as $state) {
-            self::assertSame(['serverNowMs', 'asOfMs', 'round', 'presenceAvailable', 'startReach', 'mercure'], array_keys($state));
+            self::assertSame(['serverNowMs', 'asOfMs', 'round', 'presenceAvailable', 'startReach', 'secretAtStart', 'mercure'], array_keys($state));
             self::assertIsArray($state['round']);
             self::assertSame($round, array_keys($state['round']));
             self::assertSame('scheduled', $state['round']['status']);

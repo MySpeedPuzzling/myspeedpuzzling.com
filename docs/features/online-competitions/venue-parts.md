@@ -1860,7 +1860,15 @@ round has puzzles waiting for it.
 - **A double tap never undoes itself**: "Start in 10 s" and "Cancel the start" stand in one place, so whichever comes rests
   for a second (`online_control_controller.js` `REST_MS`) - in the control room too, and when another host started.
 - **One height on phones** in every phase and language: "Join the stage" and "Mute" below never move in the ten seconds
-  before GO. "Reveal … at GO" and "Test start" leave their place empty until GO for the same reason.
+  before GO.
+- **A secret puzzle around GO**: the page names it no earlier than a puzzler's page does - "Reveal … at GO" comes from
+  `OnlineControlSecretPuzzles` as in the control room, its list read again on a reveal elsewhere (`secret_puzzles.js`, here
+  without rows). From the tap until ten seconds after GO its place keeps its height and says one line: revealed at GO /
+  stays secret / is revealed - in the ten seconds on both sides of GO nothing below moves. `event_round_clock` says it as
+  numbers (`secretAtStart`: how many, and their moment - null = a test start), so a start from the control room reads the
+  same; a test start is marked "Test start" beside the state for as long as its clock runs.
+- **"Counting down" from the tap**: a start is stored in whole seconds, so ten seconds begin at up to eleven; the card says ten
+  (`stage_clock.js countingDown()`). "Start scheduled" is a start planned at a time.
 
 ### As built: A4 - the Stage and the Lounge video for simple-timer rounds (2026-12-24, branch `online-stage-simple-timer`)
 

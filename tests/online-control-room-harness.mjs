@@ -688,6 +688,64 @@ if (pages.stage) {
     results.stage = steps;
 }
 
+// What the card says about the round's secret puzzle from the tap to eleven seconds after GO, on a clock of the harness's own.
+// Its place is as high as "Reveal … at GO" was until ten seconds after GO, then it goes, once
+if (pages.stage) {
+    const page = await open(pages.stage);
+    const doc = page.window.document;
+    const go = (Math.floor(Date.now() / 1000) + 3600) * 1000;
+    let now = go;
+    page.controller.clock.serverNow = () => now;
+    const place = doc.querySelector('[data-online-control-target="secretPlace"]');
+    Object.defineProperty(place, 'offsetHeight', { configurable: true, get: () => 151 });
+    const target = (name) => doc.querySelector(`[data-online-control-target="${name}"]`);
+    const at = (seconds) => {
+        now = go + seconds * 1000;
+        page.controller.renderClock();
+
+        return [
+            target('clock').textContent,
+            target('statusBadge').textContent,
+            target('testMark').hidden ? '' : target('testMark').textContent,
+            place.hidden ? null : place.style.minHeight,
+            target('secretLine').hidden ? '' : target('secretLine').textContent,
+        ];
+    };
+    const press = async (action, seconds) => {
+        now = go + seconds * 1000;
+        doc.querySelector(`[data-action="online-control#${action}"]`).click();
+        await settle();
+    };
+    page.answer = (route) => ({ status: 200, body: { stopwatch: route === 'schedule' ? clock(page, 'scheduled', go) : clock(page, null) } });
+    const steps = { waiting: at(-20) };
+    // Stored in whole seconds: the first moment is up to eleven seconds before GO
+    await press('startInTen', -10.9);
+    steps.real = [-10.9, -9.5, 0, 9.9, 10].map(at);
+    page.controller.received(clock(page, null));
+    await settle();
+    // The puzzle came out at that start on this page - as after a reload of a round still waiting
+    page.controller.revealGone = false;
+    page.controller.giveRevealTickBack();
+    steps.back = at(-20);
+    await press('testStart', -10.4);
+    steps.test = [-10.4, 9.9, 10].map(at);
+    // Started at a time from the control room: the server's answer alone says what it does
+    page.controller.received(clock(page, null));
+    await settle();
+    page.controller.ownStart = null;
+    at(-1000);
+    page.controller.state = { ...page.controller.state, round: { ...page.controller.state.round, startedAtMs: go, stopwatchStatus: 'scheduled' }, secretAtStart: { count: 2, startedAtMs: go, revealAtMs: go + 300_000 } };
+    steps.planned = [-900, 5].map(at);
+    steps.plannedLine = (at(-900), target('clockLine').textContent.replace(/\d\d:\d\d:\d\d/, 'TIME'));
+    // Another start than the one the answer was about: nothing is said until it is known
+    page.controller.state = { ...page.controller.state, secretAtStart: { count: 2, startedAtMs: go - 1000, revealAtMs: go } };
+    steps.unknown = at(-900);
+    // The words and the list change while the page is open, without rows of puzzles
+    steps.reads = page.controller.secretPuzzles !== null && doc.querySelector('[data-secret-puzzle]') === null;
+    page.stop();
+    results.stageSecret = steps;
+}
+
 results.errors = errors;
 // ---------------------------------------------------------------- the secret puzzles above the start
 

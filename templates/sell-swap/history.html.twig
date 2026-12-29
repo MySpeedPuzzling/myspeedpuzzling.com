@@ -18,7 +18,7 @@
     }, with_context = false) }}
 
     {% if items is empty %}
-        {{ include('_nothing_here.html.twig', {rows: 'puzzles', title: 'nothing_here.sold_history'|trans}, with_context = false) }}
+        {{ include('_nothing_here.html.twig', {icon: 'period', title: 'nothing_here.sold_history'|trans}, with_context = false) }}
     {% else %}
         <div class="small-table-card d-none d-lg-block" data-testid="history-table">
             <table class="small-table small-table-words history-table">

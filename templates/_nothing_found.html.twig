@@ -1,8 +1,8 @@
 {#
-    What a list says when a filter or a search leaves nothing of it (DESIGN.md "The Nothing Here Rule"): one faint row, so the
-    button stays above the keyboard, the sentence and the way out. A list with nothing in it at all is _nothing_here.html.twig.
+    What a list says when a filter or a search leaves nothing of it (DESIGN.md "The Nothing Here Rule"): the icon of the
+    list, the sentence and the way out. A list with nothing in it at all is _nothing_here.html.twig.
 
-    rows: see _nothing_here.html.twig
+    icon, small: see _nothing_here.html.twig
     fits: 'puzzles'|'results'|'people'|'requests'|'offers'|'dates'|'other_dates' - whom the filters suit: "No puzzle fits both filters"
     filters: int - how many are on (a member's filter only while the viewer is one)
     in_browser: null|int - a list filtered by a script: how many filters it has at most; the script writes the sentence
@@ -38,8 +38,8 @@
         : ('nothing_here.fits.' ~ fits|default('puzzles'))|trans({'%count%': count})]) -%}
 {%- endfor -%}
 {{- include('_nothing_here.html.twig', {
-    rows: rows,
-    short: true,
+    icon: icon,
+    small: small|default(false),
     title: in_browser is not null
         ? sentences|first
         : (searched

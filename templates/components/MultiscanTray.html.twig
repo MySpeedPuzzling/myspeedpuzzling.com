@@ -93,7 +93,7 @@
         {% endif %}
 
         {% if rows|length == 0 %}
-            {{ include('_nothing_here.html.twig', {rows: 'puzzles', short: true, title: 'multiscan.tray.empty'|trans, text: 'multiscan.tray.empty_hint'|trans, test_id: 'multiscan-empty'}, with_context = false) }}
+            {{ include('_nothing_here.html.twig', {icon: 'puzzle', small: true, title: 'multiscan.tray.empty'|trans, text: 'multiscan.tray.empty_hint'|trans, test_id: 'multiscan-empty'}, with_context = false) }}
         {% else %}
             <div class="list-group list-group-flush multiscan-rows">
                 {# newest scan first: on a phone it must be the row right under the camera #}

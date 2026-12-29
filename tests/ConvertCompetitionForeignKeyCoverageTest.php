@@ -41,6 +41,10 @@ final class ConvertCompetitionForeignKeyCoverageTest extends KernelTestCase
         'competition_division.competition_id' => self::CASCADES,
         // SeriesConversionBlocker::Participants unless dropParticipants - then deleted (removed ones always)
         'competition_participant.competition_id' => self::DELETED,
+        // The organiser's own questions of its registration (competitions-management/registration.md "Own questions"): an event
+        // with participants converts only with dropParticipants, so the questions belong to a registration that goes, and the
+        // answers cascade with the participants. Kept as an edition (the web button) the event keeps all of it
+        'competition_registration_question.competition_id' => self::CASCADES,
         // SeriesConversionBlocker::Referees
         'competition_referee.competition_id' => self::REFUSED,
         // SeriesConversionBlocker::Rounds (and with them OfficialResults)

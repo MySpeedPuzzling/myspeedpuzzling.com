@@ -4,12 +4,17 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## The database refuses at the very end (`docs/features/marketplace/02-messaging.md` "A first message that cannot be sent", 2026-12-29)
+
+- [ ] Forms that catch only `HandlerFailedException` still end on the 500 page when the database refuses at the flush or the commit: that
+  error comes after the handler and is not wrapped (`doctrine_transaction`). The first message catches both; one answer for all forms is open.
+
 ## Web base image (`docs/ci-pipeline.md` "Base image", 2026-12-29)
 
-- [ ] Move from Debian 12 to Debian 13 soon: libheif with security updates from Debian instead of our own build, ImageMagick 7
-  (compare every generated image and upload) - the plan is in #2157, separately from PHP 8.6 (#479)
-- [ ] Until then look at libheif's security advisories now and then, nothing reports a new version:
-  <https://github.com/strukturag/libheif/security/advisories>
+- [ ] Hardening: Dependabot alerts of this repository are off, and no gate looks for known holes in PHP and JavaScript packages
+- [ ] Hardening: the web containers run as root with Docker's default capabilities - a user of their own, `cap_drop`
+- [ ] Hardening: npm, git and other build tools are in the production image (most findings with a fix are in npm's packages)
+- [ ] Hardening: a Content Security Policy (none on the home page)
 
 ## Online rounds without the box picture (`docs/features/online-competitions/venue-parts.md` §7 "A round without the box picture", 2026-12-29)
 
@@ -17,8 +22,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Somebody who still solves an Unboxed round later ("Also after the round") can see finished tables in the lounge, and the
   photos of its results
 - [ ] Get ready says "Other puzzlers see it before the start and once they have finished" - in such a round only once it is over
-- [ ] A guest of such a round on the Stage is heard, but named nowhere on the others' pages: a small pill with the microphone and
-  the name under the Stage's picture (the host's "What everybody sees" too), "Speaking: …" in the lounge
+- [ ] A guest of such a round on the Stage is heard, but not named on "Watch the stage" (the phones and the hosts' preview name
+  them in a small pill, `stage_heard.js`)
 - [ ] Once such a round is over, the camera of a guest already on the Stage waits for their own tap
 - [ ] While such a round runs, two texts about the finish photo are not exact: "Others see it too" after adding a photo to the
   result (`added_public`), and "Only me" on it in the album's picker (`gallery.item.only_you`) - others see it once the round is over
@@ -84,6 +89,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The stopwatch (`_undoTextZoom()` in `stopwatch_controller.js`) and the app menu (`native_menu_controller.js`) still measure the
   letters themselves: they should read `data-letters` / `--letters` of `<html>`
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `large-letters` goes, the pages of online events get the same
+- [ ] At 200 % letters on 320 px a merge request's page scrolls sideways: the first line of "Always verify"
+      (`templates/admin/_moderation_traps.html.twig`) does not wrap.
 - [ ] In a phone's browser at 200 % the header is wider than the screen, so the whole page scrolls sideways
 - [ ] Letters twice as large on a phone: a window's buttons over the whole width, one under the other, as with normal letters. Every
       window with a form's end in its foot (`form/_end.html.twig`).
@@ -222,6 +229,8 @@ On both phones with an app 1.4.0:
   and `together()` in `native_leave_guard_controller.js` go, the panels' own guards with them (`options_panel.js`, `result_panel.js`)
 - [ ] After 28 February: the Results desk and the participants sheet turn dark with the site: `OnlineEventPages::STAYS_LIGHT` goes, both bundled path
   configurations are written anew; first the light colours typed in `_results-desk.scss` and the sheet move and both pages get a look in the dark
+- [ ] After 28 February: the organisers' empty place (`organizer/_empty.html.twig`, a white card with an icon) gets the look of `_nothing_here.html.twig`:
+  no card. Pages of online events use it too
 - [ ] Results overview and Results desk (table, folds, filter pills, part titles): after 28 February, together with the pages of
   online events, which share parts with them
 - [ ] After 28 February: the pages of online events, the displays, the projector stopwatch and results entry get the one link colour. Then `links_as_before` in
@@ -629,9 +638,6 @@ On both phones with an app 1.4.0:
   automatic writes started leaving `result_entered_by_id` empty (walk of #1003, 2026-12-18)
 
 ## Store visibility (`docs/features/activity-analytics.md` "Official store badges", 2026-12-18)
-- [ ] Apps: ask for a rating with the system prompt (iOS `SKStoreReviewController`, Android In-App Review API) after a happy
-      moment - a new personal best or the 5th saved result, never on the first launch; the systems cap how often it shows.
-      Ship with the version after 1.4.0 (normal icon)
 - [ ] App Store keywords: before the next iOS version, compare `ios/fastlane/metadata/*/keywords.txt` with the queries
       Search Console shows; "puzzle tracker" matters more to Jan than "speed puzzling"
 - [ ] Early January: is the app found by Google for "myspeedpuzzling" (store pages) and by Google Play search for "puzzle tracker" /
@@ -1678,8 +1684,19 @@ every modal and sheet on the site and in the apps and unify:
 
 - [ ] A walk on an iPhone and an Android phone: the welcome screen's code field with the keyboard up, the code offered from the
       notification, the page for correcting the address
+- [ ] The first real "try again" to an address that bounced, on production read-only (`email_audit_log`): it is really sent
 - [ ] Two weeks after the release, on production read-only: new accounts held up, addresses corrected, share confirmed (31 % did
       not before), and trials started by new accounts against the weeks before
+
+## "Your e-mail address was changed" (`docs/features/auth-hardening/email-change-notice.md`, 2026-12-29)
+
+- [ ] The first real change on production (live since 2026-12-29 20:52 UTC, none by then): an `email_changed` row in
+      `email_audit_log`, nothing in the failure transport. The worker has not sent one yet, only tests and a local walk
+- [ ] Jan decides: two-factor sign-in turned on less than a day before a change goes with the undo - also the owner's own, when
+      they secure the account and leave an old mailbox in one sitting
+- [ ] Notices for the other silent changes: a password added to an account that had none, a sign-in method disconnected
+- [ ] Jan decides: hold an account deletion back while an undo of its address is open (whoever took the account over can delete
+      it before the owner reads the notice)
 
 ## Free trial without a waiting period (`docs/features/free-trial/README.md`, 2026-12-02)
 
@@ -2930,9 +2947,11 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       (Jan 2026-12-15: separately, it does not block iOS).
 - [x] Moderators earn karma for time verifications (a decision on a suspicious time), like for other moderator
       decisions; done 2026-12-15 (`docs/features/karma.md`). Promised to Vroni (MSP #664, follow-up F317).
-- [ ] Puzzle catalogue: a separate box picture field and more pictures per puzzle, so a moderator does not have to
+- [x] Puzzle catalogue: a separate box picture field and more pictures per puzzle, so a moderator does not have to
       choose between the box and the artwork; update the moderator guide's picture advice too. Promised to Vroni (MSP
-      #664, follow-up F318).
+      #664, follow-up F318). Built 2026-12-29 ([puzzle-pictures.md](features/puzzle-pictures.md), steps 1 to 2b).
+- [ ] Players send a photo of the box with a new puzzle or a suggestion ([puzzle-pictures.md](features/puzzle-pictures.md),
+      step 3).
 - [ ] Apps: no blank white page and no endless loading. Done: a tab whose web process iOS ended loads itself again; a
       hanging connection ends in the error screen with Try again (iOS, and pages opened inside the Android app). The
       error screen names the reason and loads the page by itself (both). A page that stays white is reported, and loaded
@@ -3047,6 +3066,18 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] API v1 (`CompetitionDetailResponseProvider`, `CompetitionListResponseProvider`) returns `registrationLink: null`
       for a managed event - clients cannot tell registration happens on MSP. Additive field, e.g. `registrationManaged`
       plus the event page URL (no BC break); left unchanged in the port on purpose.
+
+## Own questions in the registration (`docs/features/competitions-management/registration.md` "Own questions")
+
+Built: tables, rules, messages. The privacy sentences and the privacy policy change before the first page asks anything.
+
+- [ ] The forms ask: with an account, at the choice of rounds, without an account; a refused form keeps every answer, also after the session ended
+- [ ] "Your answers": the person sees and changes them, with and without an account
+- [ ] The organiser's settings: add, change, order, put aside, delete; the last day for changes; "See the form as people see it"
+- [ ] The participants sheet, its export and the summary per question; an event without questions stays the same to the byte
+- [ ] "Put together" for pairs and teams from the names people gave
+- [ ] A named player gets a line in the bell with "This is not me"
+- [ ] One e-mail to people registered before a question was added, sent by the organiser
 
 ## Registration per round (`docs/features/competitions-management/registration.md` "Per round")
 
@@ -4351,6 +4382,10 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 
 ## Long lists (`docs/features/collections/bulk-actions.md`, `docs/design-system/action-lists.md` "In a long list", 2026-12-29)
 - [ ] Then somebody else's collection, solved, unsolved, the wishlist
+- [ ] A reload in the browser after "Show all" of a list opened in steps can end below the list, at the page's foot: the browser scrolls
+  before the rows are open again. Any length, older than the big lists; not in the apps
+- [ ] A gallery saved, "My fields" values saved and a Partner Finder listing saved still load the page again from its top (a plain
+  `<turbo-stream action="refresh">`): `_refresh_in_place_stream.html.twig`, as after every other save in a window
 - [ ] A big collection with VoiceOver on a real iPhone (a simulator has none): "Show all", then row by row past the rows that were in
       the page, down and up. What a screen reader finds was checked: every row in its order, none left out
 - [ ] "Print the list" of a collection: "Lent to …" at the end of a puzzle's grey line (tells why a box is not on the shelf; the page does
@@ -4422,6 +4457,13 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 - [x] The words of the questions that stay: an offer, a time, a loan with a note.
 - [x] The address `remove_puzzle_from_collection` (`RemovePuzzleFromCollectionController` in `src/Controller/`) has no link on the site any more: remove it (the handler stays, the ⋯ list uses it).
 - [x] The Undo of an *added* wish removes the wish of that puzzle, not the one it was made for: the same after it was taken out and wished for again.
+
+## Revenue, net (`docs/features/revenue.md` "The rules", 2026-12-29)
+
+- [ ] Are we in Apple's Small Business Program? The page counts with 15 %. If not, correct `StoreShare::PERCENT`, then run `myspeedpuzzling:revenue:sync --full`.
+- [ ] Exact amounts for Google Play (`orders.batchget`: tax and our share per payment) in place of the estimate; it also settles whether the price holds the tax.
+- [ ] Exact amounts for the App Store: needs a key for the sales reports.
+- [ ] Look at the first real second payment of a store subscription and the first Google plan change: both rules have made-up cases only.
 
 ## My months (`docs/features/my-months.md`, a trial, 2026-12-27)
 

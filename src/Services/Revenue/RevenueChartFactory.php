@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\Revenue;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Results\Revenue\RevenueMonth;
+use SpeedPuzzling\Web\Value\ChartColour;
 use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
 use Symfony\UX\Chartjs\Model\Chart;
 
 /**
  * The charts of /admin/revenue (docs/features/revenue.md "Dashboard"). One measure per chart, never a second axis.
- * Platform colours follow the platform on every chart and card (checked for colour-blind separation in this stack
- * order: vouchers, web, iOS, Android); a single total is slate, never a platform's colour.
+ * Platform colours follow the platform on every chart (checked for colour-blind separation in this stack order:
+ * vouchers, web, iOS, Android); a single total is slate, never a platform's colour. The parts of the revenue have the
+ * colours of the bars above them on the page.
  */
 final readonly class RevenueChartFactory
 {
@@ -29,6 +32,7 @@ final readonly class RevenueChartFactory
     ];
     private const string TOTAL_COLOR = '#334155';
     private const string ENDED_COLOR = '#adb5bd';
+    private const string MONEY_BACK_COLOR = '#a8393b';
 
     public function __construct(
         private ChartBuilderInterface $chartBuilder,
@@ -66,46 +70,51 @@ final readonly class RevenueChartFactory
     }
 
     /**
-     * @param list<array{month: string, mrr_czk: int, active: int, new: int, ended: int, revenue_czk: int}> $months
+     * @param list<RevenueMonth> $months
      */
     public function mrr(array $months): Chart
     {
-        return $this->line($months, 'MRR', array_map(static fn (array $month): float => round($month['mrr_czk'] / 100), $months), money: true);
+        return $this->line($months, 'MRR', array_map(static fn (RevenueMonth $month): int => $month->mrr, $months), money: true);
     }
 
     /**
-     * @param list<array{month: string, mrr_czk: int, active: int, new: int, ended: int, revenue_czk: int}> $months
+     * @param list<RevenueMonth> $months
      */
     public function activeSubscribers(array $months): Chart
     {
-        return $this->line($months, 'Paying subscribers', array_map(static fn (array $month): int => $month['active'], $months), money: false);
+        return $this->line($months, 'Paying subscribers', array_map(static fn (RevenueMonth $month): int => $month->paying, $months), money: false);
     }
 
     /**
      * New subscriptions up, ended ones down - like Stripe's "Active subscribers growth"
      *
-     * @param list<array{month: string, mrr_czk: int, active: int, new: int, ended: int, revenue_czk: int}> $months
+     * @param list<RevenueMonth> $months
      */
     public function growth(array $months): Chart
     {
         return $this->chart(Chart::TYPE_BAR, self::monthLabels($months), [
-            self::bar('New', array_map(static fn (array $month): int => $month['new'], $months), self::TOTAL_COLOR),
-            self::bar('Ended', array_map(static fn (array $month): int => -$month['ended'], $months), self::ENDED_COLOR),
+            self::bar('New', array_map(static fn (RevenueMonth $month): int => $month->new, $months), ChartColour::Other->value),
+            self::bar('Ended', array_map(static fn (RevenueMonth $month): int => -$month->ended, $months), self::ENDED_COLOR),
         ], stacked: true, money: false);
     }
 
     /**
-     * @param list<array{month: string, mrr_czk: int, active: int, new: int, ended: int, revenue_czk: int}> $months
+     * The parts stacked, money back and Stripe's own invoices below the line
+     *
+     * @param list<RevenueMonth> $months
      */
     public function revenuePerMonth(array $months): Chart
     {
         return $this->chart(Chart::TYPE_BAR, self::monthLabels($months), [
-            self::bar('Revenue', array_map(static fn (array $month): float => round($month['revenue_czk'] / 100), $months), self::TOTAL_COLOR),
-        ], stacked: false, money: true);
+            self::bar('Renewals', array_map(static fn (RevenueMonth $month): int => $month->revenue->renewals, $months), ChartColour::Ink->value),
+            self::bar('New', array_map(static fn (RevenueMonth $month): int => $month->revenue->new, $months), ChartColour::Other->value),
+            self::bar('One time', array_map(static fn (RevenueMonth $month): int => $month->revenue->once, $months), ChartColour::Rest->value),
+            self::bar('Money back and Stripe\'s invoices', array_map(static fn (RevenueMonth $month): int => $month->revenue->moneyBack + $month->revenue->ownFees, $months), self::MONEY_BACK_COLOR),
+        ], stacked: true, money: true);
     }
 
     /**
-     * @param list<array{month: string, mrr_czk: int, active: int, new: int, ended: int, revenue_czk: int}> $months
+     * @param list<RevenueMonth> $months
      * @param list<int|float> $values
      */
     private function line(array $months, string $label, array $values, bool $money): Chart
@@ -149,12 +158,12 @@ final readonly class RevenueChartFactory
     }
 
     /**
-     * @param list<array{month: string, mrr_czk: int, active: int, new: int, ended: int, revenue_czk: int}> $months
+     * @param list<RevenueMonth> $months
      * @return list<string>
      */
     private static function monthLabels(array $months): array
     {
-        return array_map(static fn (array $month): string => (new DateTimeImmutable($month['month'] . '-01'))->format('M Y'), $months);
+        return array_map(static fn (RevenueMonth $month): string => $month->month->format('M Y'), $months);
     }
 
     /**

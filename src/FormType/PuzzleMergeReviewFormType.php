@@ -32,7 +32,7 @@ final class PuzzleMergeReviewFormType extends AbstractType
     }
 
     /**
-     * @param array{puzzle_ids: list<string>, image_puzzle_ids: list<string>} $options
+     * @param array{puzzle_ids: list<string>, image_puzzle_ids: list<string>, offers_box_picture: bool} $options
      */
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
@@ -97,6 +97,18 @@ final class PuzzleMergeReviewFormType extends AbstractType
                 'placeholder' => false,
             ]);
         }
+
+        // Drawn by admin/_merge_box_picture.html.twig: a tick box per picture, at most one ticked (merge_review_controller.js)
+        if ($options['offers_box_picture']) {
+            $builder
+                ->add('keptAsBoxPuzzleId', ChoiceType::class, [
+                    'choices' => $options['image_puzzle_ids'],
+                    'required' => false,
+                ])
+                ->add('boxPicturesShown', CollectionType::class, [
+                    'entry_type' => HiddenType::class,
+                ]);
+        }
     }
 
     public function configureOptions(OptionsResolver $resolver): void
@@ -106,7 +118,8 @@ final class PuzzleMergeReviewFormType extends AbstractType
             'translation_domain' => false,
         ]);
 
-        $resolver->setRequired(['puzzle_ids', 'image_puzzle_ids']);
+        $resolver->setRequired(['puzzle_ids', 'image_puzzle_ids', 'offers_box_picture']);
+        $resolver->setAllowedTypes('offers_box_picture', 'bool');
         $resolver->setAllowedTypes('puzzle_ids', 'string[]');
         $resolver->setAllowedTypes('image_puzzle_ids', 'string[]');
     }

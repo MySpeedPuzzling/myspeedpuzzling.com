@@ -55,3 +55,8 @@ $chart-card-ink:         $ink !default;
     --chart-card-line: #{$chart-card-line};
     --chart-card-ink: #{$chart-card-ink};
 }
+
+// The same colours beside a chart: a legend's square, a bar made of its parts (the Revenue page)
+.chart-key-ink { background-color: $chart-ink; }
+.chart-key-other { background-color: $chart-other; }
+.chart-key-rest { background-color: $chart-rest; }

@@ -53,7 +53,7 @@ final class DuplicatedEventDecisionsTest extends KernelTestCase
     private const array COPIED_TABLES = [
         'competition', 'competition_round', 'competition_standing', 'competition_division', 'competition_round_division',
         'competition_advancement_step', 'competition_display', 'competition_page_section', 'online_slide', 'online_stage_settings',
-        'online_lounge',
+        'online_lounge', 'competition_registration_question', 'competition_registration_question_round',
     ];
 
     private const array COPIED_ELSEWHERE = [
@@ -82,6 +82,8 @@ final class DuplicatedEventDecisionsTest extends KernelTestCase
         'competition_display_control' => self::HAPPENED,
         'competition_participant' => self::HAPPENED,
         'competition_participant_round' => self::HAPPENED,
+        // What people answered at that event
+        'competition_registration_answer' => self::HAPPENED,
         'competition_round_registration' => self::HAPPENED,
         'competition_round_spotlight' => self::HAPPENED,
         'competition_team' => self::HAPPENED,
@@ -126,7 +128,7 @@ final class DuplicatedEventDecisionsTest extends KernelTestCase
             'name', 'shortcut', 'logo', 'description', 'link', 'registration_link', 'location', 'location_country_code', 'is_online',
             'series_id', 'organization_id', 'eligibility', 'event_types', 'registration_managed', 'capacity', 'registration_timezone',
             'registration_by_round', 'registration_division_question', 'registration_without_account', 'registration_privacy_text',
-            'registration_privacy_tick', 'registration_phone_question', 'entry_fee_text',
+            'registration_privacy_tick', 'registration_phone_question', 'registration_has_own_questions', 'entry_fee_text',
             'payment_instructions', 'competitor_pages', 'competitor_pages_live_results', 'time_proposals', 'qr_tag_mode',
             'participant_claims', 'participant_names', 'participant_name_order', 'online_door',
             'online_lounge_opens',
@@ -148,6 +150,11 @@ final class DuplicatedEventDecisionsTest extends KernelTestCase
         'online_slide' => ['position', 'not_before_start', 'bytes', 'width', 'height'],
         'online_stage_settings' => ['spectators_allowed', 'broadcast_enabled', 'stage_screen_share'],
         'online_lounge' => ['chat', 'hands_forced'],
+        'competition_registration_question' => [
+            'kind', 'preset', 'label', 'help', 'is_required', 'position', 'options', 'max_people', 'asks_team_name', 'asks_people',
+            'only_chosen_rounds',
+        ],
+        'competition_registration_question_round' => [],
     ];
 
     /** Every other column of a copied table: the copy's own, what happened, or the text that says it is not copied */
@@ -156,6 +163,7 @@ final class DuplicatedEventDecisionsTest extends KernelTestCase
             'id' => self::ITS_OWN, 'slug' => self::ITS_OWN, 'date_from' => self::ITS_OWN, 'date_to' => self::ITS_OWN,
             'registration_opens_at' => self::ITS_OWN, 'registration_closes_at' => self::ITS_OWN, 'created_at' => self::ITS_OWN,
             'added_by_player_id' => self::ITS_OWN, 'is_draft' => self::ITS_OWN,
+            'registration_answers_until' => self::ITS_OWN,
             'submitted_at' => self::HAPPENED, 'approved_at' => self::HAPPENED, 'approved_by_player_id' => self::HAPPENED,
             'rejected_at' => self::HAPPENED, 'rejected_by_player_id' => self::HAPPENED, 'rejection_reason' => self::HAPPENED,
             'results_link' => self::REST,
@@ -208,6 +216,11 @@ final class DuplicatedEventDecisionsTest extends KernelTestCase
             'id' => self::ITS_OWN, 'competition_id' => self::ITS_OWN, 'scope' => self::ITS_OWN,
             'closed_at' => self::LOUNGE, 'kept_open' => self::HAPPENED,
         ],
+        // One put aside is not copied, as an option put aside
+        'competition_registration_question' => [
+            'id' => self::ITS_OWN, 'competition_id' => self::ITS_OWN, 'created_at' => self::ITS_OWN, 'put_aside_at' => self::HAPPENED,
+        ],
+        'competition_registration_question_round' => ['id' => self::ITS_OWN, 'question_id' => self::ITS_OWN, 'round_id' => self::ITS_OWN],
     ];
 
     /** A value away from its default for every column of SAME, so a forgotten one shows */
@@ -218,7 +231,7 @@ final class DuplicatedEventDecisionsTest extends KernelTestCase
             'organization_id' => OrganizationFixture::ORGANIZATION_RIVERBEND, 'eligibility' => '18+', 'event_types' => '["marathon"]',
             'registration_managed' => true, 'capacity' => 42, 'registration_timezone' => 'Pacific/Fiji', 'registration_by_round' => true,
             'registration_division_question' => 'required', 'registration_without_account' => true, 'registration_privacy_text' => 'We keep a list',
-            'registration_privacy_tick' => true, 'registration_phone_question' => 'required', 'entry_fee_text' => '20 FJD',
+            'registration_privacy_tick' => true, 'registration_phone_question' => 'required', 'registration_has_own_questions' => true, 'entry_fee_text' => '20 FJD',
             'payment_instructions' => 'At the door', 'competitor_pages' => true, 'competitor_pages_live_results' => true,
             'time_proposals' => true, 'qr_tag_mode' => 'table', 'participant_claims' => 'approval', 'participant_names' => 'always',
             'participant_name_order' => 'last_first',
@@ -249,6 +262,11 @@ final class DuplicatedEventDecisionsTest extends KernelTestCase
             'uses_results' => true,
         ],
         'competition_page_section' => ['type' => 'rich_text', 'position' => 7, 'title' => 'How to get here', 'visible' => false],
+        'competition_registration_question' => [
+            'kind' => 'one_of_list', 'preset' => 'shirt_size', 'label' => 'Your shirt', 'help' => 'They run small', 'is_required' => true,
+            'position' => 4, 'options' => '[{"id": "a", "aside": false, "label": "Small"}, {"id": "b", "aside": false, "label": "Large"}]',
+            'max_people' => 3, 'asks_team_name' => true, 'asks_people' => true, 'only_chosen_rounds' => true,
+        ],
         'online_slide' => ['position' => 0, 'not_before_start' => true, 'bytes' => 123, 'width' => 640, 'height' => 360],
     ];
 
@@ -329,6 +347,7 @@ final class DuplicatedEventDecisionsTest extends KernelTestCase
         $this->insert('competition_advancement_step', ['source_round_ids' => $rounds, 'target_round_ids' => $rounds, 'created_at' => '2026-10-01 10:00:00']);
         $this->insert('competition_display', ['token' => 'a-display-of-the-first', 'design' => '{}', 'created_at' => '2026-10-01 10:00:00', 'updated_at' => '2026-10-01 10:00:00', 'pinned_round_id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         $this->insert('competition_page_section', ['content' => '{"text": "By bus"}', 'created_at' => '2026-10-01 10:00:00']);
+        $this->insert('competition_registration_question', ['created_at' => '2026-10-01 10:00:00']);
         $picture = 'private/online-slides/' . self::COMPETITION . '/decided.jpg';
         self::getContainer()->get(Filesystem::class)->write($picture, 'jpeg');
         $this->insert('online_slide', ['path' => $picture, 'added_at' => '2026-10-01 10:00:00']);

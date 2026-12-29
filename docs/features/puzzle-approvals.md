@@ -105,10 +105,10 @@ modal, so it works inside one), and so has the box photo in multiscan.
   proposal goes in), *Your edit* (indigo `accent` - the theme's primary is too close to orange), *Keeping current*
   (the proposal is struck through) - with "Use proposed" / "Keep current" / "Undo my edit" links. Above the approve
   button a summary lists what approving saves and which proposals are not applied.
-- **Image**: keep current / the proposed image (radios only when an image was proposed; thumbnails open in the
-  lightbox), and a drop area (`file-drop-area`, cropping via `image-editor` like the add form). A dropped photo is used
-  automatically (`PuzzleImageChoice::Upload`, `PuzzleRecordFormData::toValues()`) - picking keep / proposed again
-  drops it. The field is `puzzlePhoto` so `FormPhotoStash` keeps it on a refused submit. The file gets the SEO name
+- **Image**: the picture now and the proposed one (thumbnails open in the lightbox), the four answers of
+  [puzzle-pictures.md](puzzle-pictures.md) as radios (only when an image was proposed), and a drop area (`file-drop-area`, cropping via `image-editor` like the add form). A dropped photo is used
+  automatically (`PuzzleImageChoice::Upload`, `PuzzleRecordFormData::toValues()`) - picking an answer
+  again drops it. The field is `puzzlePhoto` so `FormPhotoStash` keeps it on a refused submit. The file gets the SEO name
   built from the *final* brand, name and pieces.
 - The EAN goes through `EanList` like the add form (codes the puzzle already carries pass).
 - An optional **note for the history** goes into the decision log.
@@ -148,7 +148,8 @@ proposable field is a new case there + a line in `PuzzleProposalChanges`).
   moderators, the internal API and the image pipeline have no limit. The scanner's quiet proposal (`proposeOnly`) stops
   there without a word - nobody asked for it.
 - **"Take it back"** under the player's own waiting suggestion (`WithdrawPuzzleChangeRequest`, a POST with a question; a
-  request goes as a whole, so with several things in it the question names them). It closes as `outdated` with the reason `withdrawn`, its picture
+  request goes as a whole, so with several things in it the question names them). The tapped line itself
+  answers, at its place (`_taken_back_stream.html.twig`). It closes as `outdated` with the reason `withdrawn`, its picture
   and a brand it created and nobody uses are deleted; the review and the history say "Taken back". Also when it is with the
   team. Never one the internal API filed in the player's name.
 - **The review** shows what other waiting requests propose for the same field beside this one's proposal, below it on a
@@ -262,15 +263,14 @@ artwork crops (`?tag=artwork_crop`; `?tag=all` = every proposed picture, `?sourc
 first** (no confidence last, then by filing), 24 a page. Admins and moderators (`PUZZLE_MODERATION_ACCESS`, under the
 `^/admin/puzzle-…change-requests` rule); not behind the Insights flag. English like the other review pages.
 
-- **One card per request** (`admin/_picture_proposal_card.html.twig`): the puzzle's picture now and the proposed one side
-  by side (stacked below 576 px), `puzzle_medium` thumbnails, lazy-loaded, the lightbox for full size; the badge with the
-  confidence and the model version; Approve / Reject (48 px tall, full width on a phone); "Reject with a reason of your
-  own" folded underneath; links to the request and the puzzle's history.
+- **One card per request** (`admin/_picture_proposal_card.html.twig`): the puzzle's picture now and the proposed one side by side, `puzzle_medium` thumbnails, lazy-loaded, the lightbox for full size; which box picture it has now; the badge
+  with the confidence and the model version; the four answers ([puzzle-pictures.md](puzzle-pictures.md)), one tap decides;
+  "Keep as it is, with a reason of your own" folded underneath; links to the request and the puzzle's history.
 - **Decisions go through the existing messages and are recorded as today** (decision log, karma, notification):
-  approve = `ApprovePuzzleChangeRequest` with `selectedFields: ['image']` (the proposed picture only, everything else as
+  the first three = `ApprovePuzzleChangeRequest` with `selectedFields: ['image']` and the `PictureAnswer` (the proposed picture only, everything else as
   the puzzle has it now; the card's `PuzzleRecordVersion` - a puzzle saved since the grid loaded refuses it; the image
   pipeline's picture is archived first, a crop of a picture the puzzle no longer has is refused - the card says so and
-  shows Approve disabled); reject = `RejectPuzzleChangeRequest` with the moderator's reason, or the default
+  only "Keep as it is" works); "Keep as it is" = `RejectPuzzleChangeRequest` with the moderator's reason, or the default
   "Thank you - the current picture stays." (`DecidePictureProposalController::DEFAULT_REJECTION_REASON`).
 - **A picture only.** A request that proposes more than a picture (a player's photo together with a name, pieces, EAN,
   brand or brand code) shows "Also proposes: … - open the request" and no active buttons, and the decision endpoint
@@ -280,8 +280,8 @@ first** (no confidence last, then by filing), 24 a page. Admins and moderators (
   or still pending with what stopped it - 422). Without JavaScript it redirects back to the same grid page with a flash
   (303). A decided card stays until the page is loaded again.
 - **Keys** (`picture_review_controller.js`, hints above the grid from 768 px): <kbd>J</kbd>/<kbd>→</kbd> next card,
-  <kbd>K</kbd>/<kbd>←</kbd> previous, <kbd>A</kbd> approve, <kbd>R</kbd> reject with the default reason, <kbd>O</kbd>
-  open the request. A and R act on the focused card and move the focus to the next pending one at once; a held key does
+  <kbd>K</kbd>/<kbd>←</kbd> previous, <kbd>1</kbd> to <kbd>4</kbd> the answers (<kbd>A</kbd> = 1, <kbd>R</kbd> = 4,
+  as before the four), <kbd>O</kbd> open the request. An answer acts on the focused card and moves the focus to the next pending one at once; a held key does
   not repeat, a card whose decision is on its way is not decided again, nothing reacts while typing in a field or with a
   modifier key, and up/down keep scrolling.
 
@@ -339,7 +339,8 @@ button says what approving keeps, deletes and moves. Brand picker = every brand 
 autocomplete). Image: one of the reported puzzles' images (a choice when more of them have one), or a **new photo**
 dropped in the same card - used instead of all of them (`ApprovePuzzleMergeRequest::$uploadedImage`, stored by
 `PuzzleImageStorage` like the record form's upload, named after the merged brand/name/pieces; cropped with
-image-editor). Optional note → `ApprovePuzzleMergeRequest::$decisionNote`. The form (`PuzzleMergeReviewFormType`)
+image-editor). "Keep the other one as the box picture" in the same card: [puzzle-pictures.md](puzzle-pictures.md) "Merges".
+Optional note → `ApprovePuzzleMergeRequest::$decisionNote`. The form (`PuzzleMergeReviewFormType`)
 posts back to the page (422 keeps what was typed, the dropped photo too - `FormPhotoStash`) and carries every puzzle's
 record version - a puzzle saved in between refuses the merge. The approval queue's "merge" can say which language the new puzzle's name is in.
 

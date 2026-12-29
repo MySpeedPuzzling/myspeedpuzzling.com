@@ -49,7 +49,8 @@
                 {% endfor %}
                 <div data-events-page-target="sheetEmpty" role="status" hidden>
                     {{ include('_nothing_found.html.twig', {
-                        rows: 'events',
+                        icon: 'country',
+                        small: true,
                         in_browser: 0,
                         query: '%query%',
                         hint: 'events_page.sheet.empty'|trans,

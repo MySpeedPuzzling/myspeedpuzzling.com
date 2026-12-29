@@ -179,7 +179,7 @@
 
     {% if items is empty %}
         {{ include('_nothing_here.html.twig', {
-            rows: 'photos',
+            icon: 'photo',
             title: 'nothing_here.gallery'|trans,
             button: {url: path('gallery_pick', {galleryId: gallery.galleryId}), label: 'gallery.manage.add_photos'|trans, icon: 'photo', test_id: 'my-gallery-add-photos'},
             test_id: 'my-gallery-empty',

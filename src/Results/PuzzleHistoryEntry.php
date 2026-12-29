@@ -51,6 +51,30 @@ readonly final class PuzzleHistoryEntry
         public null|string $previousImageArchivePath = null,
         // The box picture this decision replaced or took away - "Use as the box picture" brings it back
         public null|string $previousBoxImage = null,
+        // Who had added that one - null when nobody is known (an account deleted by then, a line older than this)
+        public null|string $previousBoxAddedById = null,
     ) {
+    }
+
+    /**
+     * This line replaced the main picture and changed the box picture in one save, and the puzzle still has what it left -
+     * "Put both pictures back" undoes it.
+     */
+    public function leftBothPictures(null|string $mainNow, null|string $boxNow): bool
+    {
+        if ($this->decisionId === null || $this->previousImage === null) {
+            return false;
+        }
+
+        $left = [];
+
+        foreach ($this->changes as $change) {
+            $left[$change->label] = $change->after;
+        }
+
+        $main = PuzzleHistoryChange::label('image');
+        $box = PuzzleHistoryChange::label('boxImage');
+
+        return array_key_exists($box, $left) && ($left[$main] ?? null) === $mainNow && $left[$box] === $boxNow;
     }
 }

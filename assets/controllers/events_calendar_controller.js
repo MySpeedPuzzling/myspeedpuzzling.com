@@ -29,7 +29,7 @@ import { chooseTranslation } from '../translation_choice.js';
 // ({scope, query, view}) on its element; this controller reads the same state from that element's values on connect,
 // so it never depends on having heard the first announcement.
 export default class extends Controller {
-    static targets = ['title', 'grid', 'runs', 'selection', 'selectionText', 'list', 'todayButton'];
+    static targets = ['title', 'grid', 'runs', 'selection', 'selectionText', 'list', 'empty', 'todayButton'];
 
     static values = {
         mode: { type: String, default: 'full' },
@@ -497,7 +497,8 @@ export default class extends Controller {
     }
 
     buildEmpty() {
-        const box = element('div', 'ev-cal-empty');
+        // A page from before the template says the words alone
+        const box = this.hasEmptyTarget ? this.emptyTarget.content.cloneNode(true) : document.createDocumentFragment();
         const title = String(this.state.query.trim() !== '' ? this.messagesValue.emptyMatching : this.messagesValue.empty)
             .replace('%month%', this.monthTitle());
         // Towards the side that has matches; "Everywhere" while a country or Online is picked
@@ -508,10 +509,11 @@ export default class extends Controller {
             previous: scoped ? this.messagesValue.emptyHintScopePrevious : this.messagesValue.emptyHintPrevious,
         }[direction] ?? (scoped ? this.messagesValue.emptyHintScopeNone : this.messagesValue.emptyHintNone);
 
-        box.append(element('p', 'ev-cal-empty-title', title));
-
-        if (hint) {
-            box.append(element('p', 'ev-cal-empty-hint', String(hint)));
+        if (this.hasEmptyTarget) {
+            box.querySelector('.nothing-here-title').textContent = title;
+            box.querySelector('.nothing-here-text').textContent = String(hint);
+        } else {
+            box.append(element('p', '', title), element('p', '', String(hint)));
         }
 
         return box;

@@ -351,15 +351,21 @@ final class ProposeChangesControllerTest extends WebTestCase
         self::assertSame('Keep it', $form->attr('data-question-no-words'));
         $url = (string) $form->attr('action');
         $token = ['_token' => $form->filter('input[name="_token"]')->attr('value')];
+        self::assertSame(['place', 'names'], [$crawler->filter('#waiting-names button')->attr('name'), $crawler->filter('#waiting-names button')->attr('value')]);
 
-        // In place: the lines as they are now and the message, the rest of the form untouched
-        $browser->request('POST', $url, $token, server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html']);
+        // In place: the line that was tapped says it, the rest of the form untouched
+        $browser->request('POST', $url, [...$token, 'place' => 'names'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html']);
         self::assertResponseIsSuccessful();
         $answer = (string) $browser->getResponse()->getContent();
-        self::assertStringContainsString('target="waiting-names"', $answer);
+        self::assertStringContainsString('action="replace" target="own-waiting-names-' . $own . '"', $answer);
         self::assertStringContainsString('Your suggestion is taken back.', $answer);
-        self::assertStringContainsString('Waiting for review: 1500', $answer);
-        self::assertStringNotContainsString('nazwa', $answer);
+        self::assertStringNotContainsString('toast', $answer, 'it would lie over the buttons');
+
+        // A second tap, meanwhile decided: the same line says why not. A window from before the button named its part: the site's message
+        $browser->request('POST', $url, [...$token, 'place' => 'names'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html']);
+        self::assertStringContainsString('it can no longer be taken back', (string) $browser->getResponse()->getContent());
+        $browser->request('POST', $url, [...$token, 'place' => 'elsewhere'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html']);
+        self::assertStringContainsString('toast', (string) $browser->getResponse()->getContent());
 
         self::assertSame(['status' => 'outdated', 'outdated_reason' => 'withdrawn'], self::getContainer()->get(Connection::class)->fetchAssociative(
             'SELECT status, outdated_reason FROM puzzle_change_request WHERE id = :id',

@@ -91,7 +91,7 @@ $progress-fill:         #6b768c !default;
 
 // The line around a white button, a shade darker than a card's border so the button is seen on white (DESIGN.md "edge")
 $edge:                  #cfd7e2 !default;
-// The bars that stand for a row: grey while it loads (_loading.scss), in a list that is empty (_nothing-here.scss)
+// The bars that stand for a row while it loads (_loading.scss) - never in a list that is empty (_nothing-here.scss)
 $shape-bar:             $track !default;
 $shape-bar-as-before:   #e9edf2 !default; // only the pages of online events, until March 2027 (docs/TODO.md)
 

@@ -158,10 +158,10 @@ One coral button, for what most people came to do. The same time, switch or diff
 
 Not a principle yet. Where a calm version was colder than another one, Jan often picked the friendlier or fuller one.
 
-- **Seen in:** the covered achievements kept their pink box; a private player kept hat and glasses; an empty list shows a
-  faint drawing of what will be there; the site's line in a chat shows the puzzle.
+- **Seen in:** the covered achievements kept their pink box; a private player kept hat and glasses; the site's line in a
+  chat shows the puzzle. An empty list showed a faint drawing of what will be there; Jan took that one back on 29 December.
 - **Not in** a page that says one thing: the running mascot left it, because one of these pages deletes an account.
-- Jan's reason for the last three of the first line is not recorded. Until he says it, do not use this as a reason.
+- Jan's reason for these is not recorded. Until he says it, do not use this as a reason.
 
 ## Where Jan chose something else than we suggested
 
@@ -178,7 +178,7 @@ These teach the most: they show what we did not see. Details are in the entries.
 | Form fields (`fld`) | the fields as drawn first | a star, the switch on the left, a line between parts | what a form needs is said beside the field (3) |
 | Organisers' option cards | plain lines | the cards stay | not everything gets better when it gets flatter (7) |
 | A page that says one thing (`one`) | a white card | no card, a big icon | reason not recorded |
-| Nothing here yet (`none`) | a short card | a faint list behind the words | reason not recorded |
+| Nothing here yet (`none`) | a short card | a faint list behind the words | taken back on 29 December: it looks as if the page had not finished loading |
 | The list behind ⋯ (`dots`) | from the bottom everywhere | as each phone does it | reason not recorded |
 | A private player's face (`priv`) | the crossed eye | hat and glasses, in our own line | reason not recorded |
 | Team and token (`shm`) | one shield for the team, the plain key for the token | the shield, and a key on a card | reason not recorded |
@@ -243,7 +243,7 @@ reason: "Reason not recorded" is an answer. Put it in the area's file and add a 
 | something for members, somebody hidden | the glass, lending without a membership, the trial, private players | [What is locked](decisions/messages-and-states.md#what-is-locked-and-who-is-hidden) |
 | an icon, a face, a flag | our set, new signs, one icon with two meanings, private player, no photo, the Master sign | [Icons](decisions/icons-colours-words.md#icons) |
 | a colour, a shadow, a link | the four shared colours, names by job, white on coral, the iPhone's tab bar, shadows, links | [Colours](decisions/icons-colours-words.md#colours) |
-| words, dates, numbers | capitals, tone, dates, "Add a time", "Follow", thousands, prices, countries, round names | [Words and numbers](decisions/icons-colours-words.md#words-and-numbers) |
+| words, dates, numbers | capitals, tone, dates, "Add a time", "Follow", thousands, prices, countries, round names, net amounts on the Revenue page | [Words and numbers](decisions/icons-colours-words.md#words-and-numbers) |
 
 ## Not decided yet
 

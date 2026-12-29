@@ -48,6 +48,7 @@ Disallow: /clenstvi
 Disallow: /koupit-clenstvi
 Disallow: /feedback
 Disallow: /puzzle/*/navrhnout-zmenu
+Disallow: /krabice/*/navrhnout-zmenu
 Disallow: /puzzle/*/navrhnout-nazev
 Disallow: /puzzle/*/cekajici-navrhy
 Disallow: /kolekce/*/pridat
@@ -74,6 +75,7 @@ Disallow: /en/membership
 Disallow: /en/buy-membership
 Disallow: /en/feedback
 Disallow: /en/puzzle/*/suggest-change
+Disallow: /en/box/*/suggest-change
 Disallow: /en/puzzle/*/pending-proposals
 Disallow: /en/collections/
 Disallow: /en/create-collection
@@ -94,6 +96,7 @@ Disallow: /es/membresia
 Disallow: /es/comprar-membresia
 Disallow: /es/comentarios
 Disallow: /es/puzzle/*/sugerir-cambio
+Disallow: /es/caja/*/sugerir-cambio
 Disallow: /es/puzzle/*/sugerir-nombre
 Disallow: /es/puzzle/*/propuestas-pendientes
 Disallow: /es/colecciones/
@@ -114,6 +117,7 @@ Disallow: /fr/adhesion
 Disallow: /fr/acheter-adhesion
 Disallow: /fr/commentaires
 Disallow: /fr/puzzle/*/suggerer-modification
+Disallow: /fr/boite/*/suggerer-modification
 Disallow: /fr/puzzle/*/suggerer-nom
 Disallow: /fr/puzzle/*/propositions-en-attente
 Disallow: /fr/puzzle-chronometre
@@ -136,6 +140,7 @@ Disallow: /de/mitgliedschaft
 Disallow: /de/mitgliedschaft-kaufen
 Disallow: /de/feedback
 Disallow: /de/puzzle/*/aenderung-vorschlagen
+Disallow: /de/schachtel/*/aenderung-vorschlagen
 Disallow: /de/puzzle/*/namen-vorschlagen
 Disallow: /de/puzzle/*/ausstehende-vorschlaege
 Disallow: /de/puzzle-stoppuhr
@@ -158,6 +163,7 @@ Disallow: /ja/メンバーシップ
 Disallow: /ja/メンバーシップ購入
 Disallow: /ja/フィードバック
 Disallow: /ja/puzzle/*/suggest-change
+Disallow: /ja/box/*/suggest-change
 Disallow: /ja/puzzle/*/pending-proposals
 Disallow: /ja/collections/
 Disallow: /ja/コレクションを作成

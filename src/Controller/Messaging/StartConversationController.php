@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Messaging;
 
+use Doctrine\DBAL\Exception as DbalException;
 use SpeedPuzzling\Web\Exceptions\ConversationNotFound;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\SendMessage;
@@ -108,7 +109,8 @@ final class StartConversationController extends AbstractController
         } catch (ConversationNotFound) {
             // Deleted this very moment: sent again, it begins a new one
             return $this->firstMessageAnswer->form($request, $recipient, new RefusedFirstMessage(FirstMessageRefusal::Failed));
-        } catch (HandlerFailedException $exception) {
+        } catch (HandlerFailedException | DbalException $exception) {
+            // Bare from the database: refused only when all was written, after the handler (doctrine_transaction)
             return $this->firstMessageAnswer->form($request, $recipient, $this->firstMessageRefusals->after($exception, $loggedPlayerEntity, $recipientEntity));
         }
 

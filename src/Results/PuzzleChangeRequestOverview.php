@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Query\GetPuzzlePictures;
 use SpeedPuzzling\Web\Value\ArtistChoices;
 use SpeedPuzzling\Web\Value\ChangeRequestArtists;
+use SpeedPuzzling\Web\Value\PictureAnswer;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
 use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 use SpeedPuzzling\Web\Value\PuzzleName;
@@ -103,6 +105,10 @@ readonly final class PuzzleChangeRequestOverview
         // deleted since has `id` null and its name then (ChangeRequestArtists::sql())
         public null|ChangeRequestArtists $proposedArtists = null,
         public null|ChangeRequestArtists $originalArtists = null,
+        // The box picture beside the main one (GetPuzzlePictures) - never while the puzzle or its picture is hidden, and
+        // none may come then (PuzzleBoxPicture)
+        public null|string $puzzleBoxImage = null,
+        public bool $puzzleHidden = false,
     ) {
     }
 
@@ -203,6 +209,8 @@ readonly final class PuzzleChangeRequestOverview
             proposedEanAbsent: is_bool($row['proposed_ean_absent'] ?? null) ? $row['proposed_ean_absent'] : null,
             originalEanAbsent: ($row['original_ean_absent'] ?? false) === true,
             puzzleArtists: $puzzleArtists,
+            puzzleBoxImage: GetPuzzlePictures::fromJson(is_string($row['puzzle_box_picture'] ?? null) ? $row['puzzle_box_picture'] : null)?->path,
+            puzzleHidden: ($row['puzzle_hidden'] ?? false) === true,
             proposedArtists: ChangeRequestArtists::fromJson($row['proposed_artists'] ?? null),
             originalArtists: ChangeRequestArtists::fromJson($row['original_artists'] ?? null),
         );
@@ -238,6 +246,19 @@ readonly final class PuzzleChangeRequestOverview
         }
 
         return PuzzleImageFingerprint::of($this->puzzleImage) !== $this->sourceImageFingerprint;
+    }
+
+    /**
+     * What may become of the proposed picture, in their fixed order. Without a main picture there is nothing to stand
+     * beside, and a hidden puzzle gets no box picture - its photo says what the puzzle is.
+     *
+     * @return list<PictureAnswer>
+     */
+    public function pictureAnswers(): array
+    {
+        return $this->puzzleImage === null || $this->puzzleHidden
+            ? [PictureAnswer::NewMain, PictureAnswer::Keep]
+            : PictureAnswer::cases();
     }
 
     /**

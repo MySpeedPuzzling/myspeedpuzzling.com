@@ -23,8 +23,10 @@ use SpeedPuzzling\Web\Results\RoundChoicePlacement;
 use SpeedPuzzling\Web\Results\RoundChoicePlan;
 use SpeedPuzzling\Web\Services\CompetitionRegistrationMailer;
 use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
+use SpeedPuzzling\Web\Services\RegistrationOwnQuestions;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\ParticipantSource;
+use SpeedPuzzling\Web\Value\RegistrationQuestions;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -51,6 +53,7 @@ readonly final class ChooseRegistrationRoundsHandler
         private CompetitionRegistrationMailer $registrationMailer,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
+        private RegistrationOwnQuestions $ownQuestions,
     ) {
     }
 
@@ -104,11 +107,19 @@ readonly final class ChooseRegistrationRoundsHandler
         }
 
         // Asked with the first choice only: whoever has rounds already answered then, or was there before the question
-        $isFirstChoice = $participant === null || $this->getRoundRegistrations->ofParticipant($message->competitionId, $participant->id->toString())->rounds === [];
+        $heldRoundIds = $participant === null ? [] : array_keys($this->getRoundRegistrations->ofParticipant($message->competitionId, $participant->id->toString())->rounds);
+        $isFirstChoice = $heldRoundIds === [];
+        // The organiser's own questions also when a round added later brings one that is new to them
+        $asked = $this->ownQuestions->askedOf(
+            $competition,
+            array_map(static fn (RoundChoicePlacement $placement): string => $placement->round->id, $plan->added),
+            $participant,
+            $isFirstChoice,
+            $heldRoundIds,
+        );
+        $own = $this->ownQuestions->read($competition, $asked, $message->answers->ownAnswers);
 
-        if ($isFirstChoice) {
-            RegistrationAnswersMissing::check($competition->registrationQuestions(), $message->answers);
-        }
+        RegistrationAnswersMissing::check($isFirstChoice ? $competition->registrationQuestions() : new RegistrationQuestions(), $message->answers, $own->refusals);
 
         // Everything is decided - from here on, the writes
         if ($leaving !== null) {
@@ -124,6 +135,8 @@ readonly final class ChooseRegistrationRoundsHandler
         if ($isFirstChoice) {
             $participant->answerRegistration($competition->registrationQuestions()->asked($message->answers), $now);
         }
+
+        $this->ownQuestions->keep($participant, $asked, $own->answers, $now);
 
         $wasGoing = $participant->isGoing();
         $this->roundRegistrations->apply($participant, $plan, $now);

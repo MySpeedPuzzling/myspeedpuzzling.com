@@ -61,7 +61,7 @@ final class PrivateAddressCanaryTest extends WebTestCase
         path people period photo pieces plan player popover priceLookupKey productId prompt propose puzzle puzzlers q query
         recurring ref request resolution return returnTo return_title round round_choice row rows saved scope search seconds seed
         seen select sent series sheet show shown signals_page since skip social social_link_provider social_link_result sort
-        source sourceCollectionId standing start status step store structure suggested_for suggested_seconds summary surface tab table tag
+        source sourceCollectionId standing start status step store structure suggest suggested_for suggested_seconds summary surface tab table tag taken_back
         taken team tests theme ticked tier time to total type tz view viewer waitlist was weak_signals week';
 
     /**
@@ -112,7 +112,7 @@ final class PrivateAddressCanaryTest extends WebTestCase
     /** They draw the layout also for a token that opens nothing - so the walk below can not pass by finding no page */
     private const array PAGES = [
         'compete_page', 'online_join_page', 'participant_claim', 'guest_registration_link', 'gallery', 'password_reset',
-        'confirm_account_deletion',
+        'confirm_account_deletion', 'undo_email_change',
         'email_preferences', 'newsletter_confirm', 'newsletter_confirmed', 'newsletter_unsubscribe', 'newsletter_unsubscribed',
     ];
 

@@ -67,7 +67,7 @@ readonly final class UseEarlierPictureAsBoxPictureHandler
         $values = PuzzleRecordValues::ofPuzzle($puzzle, boxPicture: BoxPictureChange::copyOf($earlier->stored))
             ->withBoxPhotoAsOnlyPicture($puzzle);
 
-        $change = $this->puzzleRecordUpdater->update($puzzle, $values, allowSecret: $moderator->isAdmin, boxPictureAddedBy: $moderator);
+        $change = $this->puzzleRecordUpdater->update($puzzle, $values, allowSecret: $moderator->isAdmin, boxPictureAddedBy: $this->earlierPuzzlePictures->uploader($earlier, $moderator));
 
         $this->puzzleModerationDecisionRecorder->record(
             action: PuzzleModerationAction::PuzzleEdited,

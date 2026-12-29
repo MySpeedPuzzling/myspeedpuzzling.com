@@ -98,7 +98,7 @@
             </div>
             {{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}
         {% else %}
-            {{ include('_nothing_here.html.twig', {rows: 'photos', title: 'gallery.page.empty'|trans, test_id: 'gallery-empty'}, with_context = false) }}
+            {{ include('_nothing_here.html.twig', {icon: 'photo', title: 'gallery.page.empty'|trans, test_id: 'gallery-empty'}, with_context = false) }}
         {% endif %}
 
         {{ include('_page_numbers.html.twig', {page: page.number, pages: page.pages, route: 'gallery', parameters: {token: gallery.shareToken}}, with_context = false) }}

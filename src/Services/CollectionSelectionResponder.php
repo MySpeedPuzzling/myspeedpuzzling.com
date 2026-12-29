@@ -58,7 +58,7 @@ readonly final class CollectionSelectionResponder
                 $this->flash($toast);
 
                 return new Response(
-                    $this->twig->render('_modal_close_stream.html.twig') . '<turbo-stream action="refresh"></turbo-stream>',
+                    $this->twig->render('_refresh_in_place_stream.html.twig'),
                     headers: ['Content-Type' => TurboBundle::STREAM_MEDIA_TYPE],
                 );
             }

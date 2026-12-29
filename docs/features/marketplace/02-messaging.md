@@ -228,7 +228,7 @@ conversation" is the one coral button; else "Copy" stands under them, and a wind
 | Offer sold, taken back, or its puzzle hidden; player gone | 404 | sentence, the words + "Copy" |
 | The seller's own offer, not reserved for anybody (any more) | window: sentence, page: the list of messages | sentence, the words + "Copy" |
 | Only spaces | - | form, said at the field |
-| It failed, nobody knows why (logged) | - | sentence, form with the words |
+| It failed, nobody knows why (logged), also when the database refuses it at the very end | - | sentence, form with the words |
 
 A conversation about the same thing (the same offer; no offer at all) opens instead of the form, as above.
 

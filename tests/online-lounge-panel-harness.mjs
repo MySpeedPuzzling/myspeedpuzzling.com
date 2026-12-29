@@ -1251,6 +1251,61 @@ const scenarios = {
         panel.unmount();
     },
 
+    'who talks in the lounge is named in one line, also whoever has no camera there; its place stays while a microphone is open': async () => {
+        const video = fakeVideo();
+        let told = null;
+        let asked = null;
+        video.onVoices = (listener, options) => {
+            told = listener;
+            asked = options;
+
+            return () => { told = null; };
+        };
+        const { element, panel, timers } = await mounted({ video, names: { [ID(1)]: 'Anna', [ID(2)]: 'Ben', [ID(3)]: 'Cora' }, venues: [venue({ voices: [ID(1)] }), venue()] });
+        const line = element.find(byClass('compete-lounge__talking'));
+        const talk = (...lounge) => told({ stage: new Set(), lounge });
+        assert.deepEqual(asked, { lounge: true });
+        assert.deepEqual([line.hidden, line.textContent], [false, ''], 'the place is kept, nobody talks');
+        talk({ identity: 'p:1', id: ID(1), name: 'name of the room' }, { identity: 'p:2', id: ID(2), name: '' });
+        assert.equal(line.textContent, 'lounge_speaking_now Anna, Ben', 'the names this viewer may see');
+        // Blocked by the viewer, or not known to them: never by the name the video carries
+        talk({ identity: 'p:9', id: ID(9), name: 'Raw Name' }, { identity: 'p:8', id: null, name: 'Raw Name' });
+        assert.equal(line.textContent, '', 'nobody named');
+        talk({ identity: 'p:9', id: ID(9), name: 'Raw Name' }, { identity: 'p:1', id: ID(1), name: 'Raw Name' });
+        assert.equal(line.textContent, 'lounge_speaking_now Anna');
+        // One line: whole names as far as they fit, "+1" for the rest - whom a screen reader hears by name
+        const names = element.find(byClass('compete-lounge__talking-names'));
+        const more = element.find(byClass('compete-lounge__talking-more'));
+        const rest = line.children.find((node) => node.className === 'visually-hidden');
+        const said = () => [names.textContent, more.textContent, rest.textContent];
+        let room = 27;
+        Object.defineProperty(names, 'scrollWidth', { get: () => names.textContent.length });
+        Object.defineProperty(names, 'clientWidth', { get: () => room });
+        const three = [{ identity: 'p:1', id: ID(1), name: '' }, { identity: 'p:2', id: ID(2), name: '' }, { identity: 'p:3', id: ID(3), name: '' }];
+        talk(...three);
+        assert.deepEqual(said(), ['lounge_speaking_now Anna', '+2', ', Ben, Cora']);
+        assert.equal(more.getAttribute('aria-hidden'), 'true');
+        room = 30;
+        talk(...three);
+        assert.deepEqual(said(), ['lounge_speaking_now Anna, Ben', '+1', ', Cora']);
+        room = 5;
+        talk(three[0], three[1]);
+        assert.deepEqual(said(), ['lounge_speaking_now Anna', '+1', ', Ben'], 'the first one always');
+        room = 100;
+        talk(...three);
+        assert.deepEqual(said(), ['lounge_speaking_now Anna, Ben, Cora', '', '']);
+        talk();
+        assert.deepEqual([line.hidden, line.textContent], [false, '']);
+        element.find(byClass('compete-lounge__hear')).click();
+        assert.equal(line.hidden, true, 'the talk muted: no line');
+        element.find(byClass('compete-lounge__hear')).click();
+        panel.received({ type: 'online.venue', roundId: 'r1' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(line.hidden, true, 'no microphone open: no empty place');
+        panel.unmount();
+        assert.equal(told, null);
+    },
+
     'their round without the box picture is not over: a guest on the stage reads it too, and no "You" as if the lounge saw them': async () => {
         const track = { kind: 'video', readyState: 'live' };
         const video = Object.assign(fakeVideo(), { standsOnStage: () => true, onStageStanding: () => () => {}, ownLoungePicture: () => ({ track, mirrored: true }) });

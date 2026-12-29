@@ -9,6 +9,7 @@ use DateTimeZone;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Message\BookStoreReferralPayout;
+use SpeedPuzzling\Web\Message\EstimateStoreShares;
 use SpeedPuzzling\Web\Message\RecordExchangeRates;
 use SpeedPuzzling\Web\Message\RecordRevenuePayments;
 use SpeedPuzzling\Web\Message\RecordStripeSubscriptions;
@@ -22,6 +23,8 @@ use SpeedPuzzling\Web\Services\Revenue\StripeRevenueReader;
 use SpeedPuzzling\Web\Value\Revenue\FallbackExchangeRates;
 use SpeedPuzzling\Web\Value\Revenue\RevenuePaymentFacts;
 use SpeedPuzzling\Web\Value\Revenue\RevenuePaymentKind;
+use SpeedPuzzling\Web\Value\Revenue\StoreShare;
+use SpeedPuzzling\Web\Value\Revenue\StoreVat;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -66,6 +69,12 @@ readonly final class SyncRevenueHandler
         if ($message->store) {
             $this->part('exchange rates', fn () => $this->ensureRate($this->today(), 'EUR', $rates));
             $this->part('store payments', fn () => $this->syncStorePayments($rates));
+
+            // A normal sync sees each subscription's newest payment: the older ones follow a corrected rate or share here
+            if ($message->full) {
+                $this->part('store shares', fn () => $this->messageBus->dispatch(new EstimateStoreShares()));
+            }
+
             $this->part('store referral payouts', fn () => $this->syncStoreReferralPayouts($startedAt));
         }
     }
@@ -141,7 +150,14 @@ readonly final class SyncRevenueHandler
             }
 
             $amountCzk = (int) round($payment['amount'] / $payment['minorUnits'] * (float) $rate * 100);
-            $feeCzk = (int) round($amountCzk * StorePayments::STORE_FEE_PERCENT / 100);
+            $share = StoreShare::of($amountCzk, $payment['source'], $payment['country'], $payment['paidAt']);
+
+            if (!StoreVat::isKnown($payment['country'])) {
+                $this->logger->info('No tax rate for the country of a store payment - it counts as a price without tax', [
+                    'country' => $payment['country'],
+                    'external_id' => $payment['externalId'],
+                ]);
+            }
 
             $payments[] = new RevenuePaymentFacts(
                 externalId: $payment['externalId'],
@@ -152,10 +168,12 @@ readonly final class SyncRevenueHandler
                 amount: $payment['amount'],
                 currency: $payment['currency'],
                 amountCzk: $amountCzk,
-                feeCzk: $feeCzk,
+                feeCzk: $share->feeCzk,
                 billingInterval: $payment['interval'],
                 subscriptionRef: $row['id'],
                 playerId: $row['player_id'],
+                taxCzk: $share->taxCzk,
+                country: $payment['country'],
             );
 
             if ($payment['revokedAt'] !== null) {
@@ -167,11 +185,13 @@ readonly final class SyncRevenueHandler
                     amount: -$payment['amount'],
                     currency: $payment['currency'],
                     amountCzk: -$amountCzk,
-                    feeCzk: -$feeCzk,
+                    feeCzk: -$share->feeCzk,
                     billingInterval: $payment['interval'],
                     subscriptionRef: $row['id'],
                     chargeRef: $payment['externalId'],
                     playerId: $row['player_id'],
+                    taxCzk: -$share->taxCzk,
+                    country: $payment['country'],
                 );
             }
         }

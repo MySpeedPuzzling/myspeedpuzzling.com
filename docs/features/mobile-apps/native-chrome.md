@@ -2044,8 +2044,9 @@ server, so every installed version has them after its next start. The website le
 - **`query_string_presentation: replace`** (Hotwire's own property) stands on the marked address *and* on the plain one of the same
   pages (`FORM_LEADS_TO_ROUTES`). Both libraries compare addresses by the property of the one that is asked for, and then by the path
   only. On the marked address: "Add puzzle" on a collection's page, saved into the same collection, still goes back to it. On the plain
-  one: a form on the marked page (show the hidden result now, edit the collection) leads to the plain address and stays on the page, it
-  does not lay the same page over itself. The price: a plain link to a collection that lies directly below with a search goes back to
+  one: a form on the marked page (edit the collection) leads to the plain address and stays on the page, it does not lay the same page
+  over itself. The buttons of "Hidden for now" go back to the marked address itself (`HiddenResultReturn`): the change of address was
+  a change of screens, white for 0.3 to 0.5 s after "Show now". The price: a plain link to a collection that lies directly below with a search goes back to
   it as it was left. An address with another query is a page of its own, as before.
 - **Which apps read it:** every version of ours, 1.0.0 included: they were all built with Hotwire iOS 1.3.1 (`URL+Compare.swift`, from
   1.2.1 on) and Hotwire Android 1.4.1 (`NavigatorRule.locationsAreSame`). `form_result` needs our own add flow (WP13). An app that

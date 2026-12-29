@@ -210,15 +210,15 @@
         <div data-testid="statistics-empty">
             {% if left_out %}
                 {{ include('_nothing_found.html.twig', {
-                    rows: 'results',
+                    icon: 'stats',
                     filters: pills_on|length ?: 1,
                     clear: {attributes: {'data-action': 'live#action', 'data-live-action-param': 'clearFiltersAndKind'}},
                 }, with_context = false) }}
             {% elseif this.nothingSolvedEver %}
-                {{ include('solved_puzzles/_empty_state.html.twig', {own: this.isOwner, rows: 'results'}, with_context = false) }}
+                {{ include('solved_puzzles/_empty_state.html.twig', {own: this.isOwner, icon: 'stats'}, with_context = false) }}
             {% else %}
                 {{ include('_nothing_here.html.twig', {
-                    rows: 'results',
+                    icon: 'stats',
                     title: 'nothing_here.period.title'|trans,
                     text: this.isOwner ? 'nothing_here.period.text'|trans : null,
                     button: this.isOwner ? {url: path('puzzle_add'), label: 'my_activity.add_time'|trans, icon: 'time'} : null,

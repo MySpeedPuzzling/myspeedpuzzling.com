@@ -43,7 +43,8 @@ final class BorrowPuzzleForm extends AbstractController
     public string $collectionId = '';
 
     // The box picked in a refused form, or the one whose page the window was opened from (context box)
-    #[LiveProp]
+    // Writable: what is picked in the window is a field of this form (data-model in puzzle/_box_choice.html.twig)
+    #[LiveProp(writable: true)]
     public string $boxId = '';
 
     /** @var null|list<BoxLoan> What the controller asked already. Null when the component draws itself again */

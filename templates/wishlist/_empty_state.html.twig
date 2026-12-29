@@ -1,11 +1,11 @@
 {# Nothing on the wish list. Optional: isOwnProfile (the viewer's own page) - anybody else reads only that there is nothing #}
 {% if isOwnProfile|default(false) %}
     {{ include('_nothing_here.html.twig', {
-        rows: 'puzzles',
+        icon: 'wish',
         title: 'nothing_here.wishlist.title'|trans,
         text: 'nothing_here.wishlist.text'|trans,
         button: {url: path('puzzles'), label: 'nothing_here.look_for_puzzles'|trans, icon: 'pieces'},
     }, with_context = false) }}
 {% else %}
-    {{ include('_nothing_here.html.twig', {rows: 'puzzles', title: 'nothing_here.others.puzzles'|trans}, with_context = false) }}
+    {{ include('_nothing_here.html.twig', {icon: 'wish', title: 'nothing_here.others.puzzles'|trans}, with_context = false) }}
 {% endif %}

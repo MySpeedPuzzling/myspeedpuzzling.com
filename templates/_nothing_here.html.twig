@@ -1,11 +1,12 @@
 {#
-    A list with nothing in it (DESIGN.md "The Nothing Here Rule"): a faint drawing of the list it will be, one sentence, one
-    button that helps. Somebody else's empty list says only the sentence. The drawing stands still and its pictures are
-    dashed frames: a page that is still loading has filled shapes. Plain values only, nothing here asks for the visitor or the
-    database.
+    A list with nothing in it (DESIGN.md "The Nothing Here Rule"): a small icon that says what will be here, one sentence, one
+    button that helps. Somebody else's empty list says only the sentence. In the middle, no card, no frame and nothing that looks
+    like a row: grey shapes mean only "still loading" (_loading.scss). Plain values only, nothing here asks for the visitor or
+    the database.
 
-    rows: 'puzzles'|'results'|'people'|'events'|'offers'|'photos' - what the list is made of
-    short: bool - one row only: after a search, so the button stays above the keyboard, and where other lists follow on the page
+    icon: a name of our own set that has a filling (docs/design-system/icons.md): 'puzzle', 'time', 'team', 'event', 'offer',
+        'photo', or the page's own one in the menu ('wish', 'fav', 'bell' …). One per page, also after a filter or a search
+    small: bool - in a window, or one of several parts of a page
     title: the sentence
     title_attributes: null|map - for a script that writes the sentence
     text: null|string - what to do, or what will be here
@@ -16,13 +17,8 @@
     quiet: null|{url, label, test_id?, attributes?} - at most one more way, underlined; the same without `url`
     test_id: null|string
 #}
-{% set short = short|default(false) %}
-<div class="nothing-here nothing-here--{{ rows }}{{ short ? ' nothing-here--short' }}" data-testid="{{ test_id|default('nothing-here') }}">
-    <div class="nothing-here-rows" aria-hidden="true">
-        {%- for i in 1..(short ? 2 : 6) -%}
-            <div><i></i><span><b></b><b></b></span>{% if rows == 'results' %}<em></em>{% endif %}</div>
-        {%- endfor -%}
-    </div>
+<div class="nothing-here{{ small|default(false) ? ' nothing-here--small' }}" data-testid="{{ test_id|default('nothing-here') }}">
+    <div class="nothing-here-icon">{{ own_icon(icon, 'off') }}</div>
     <div class="nothing-here-words">
         <p class="nothing-here-title"{% for name, value in title_attributes|default({}) %} {{ name }}="{{ value }}"{% endfor %}>{{ title }}</p>
         {% if text|default(null) %}<p class="nothing-here-text"{% for name, value in text_attributes|default({}) %} {{ name }}="{{ value }}"{% endfor %}>{{ text }}</p>{% endif %}

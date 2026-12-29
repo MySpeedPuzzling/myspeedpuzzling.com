@@ -33,6 +33,7 @@ final class AppearanceLayoutsTest extends KernelTestCase
 
     /** File in public/ => why it tells nothing */
     private const array FIXED_PAGES = [
+        '404.html' => 'a fixed file the web server shows for a missing picture, script or style: no page of the apps links to one',
         'offline.html' => 'a fixed file of the service worker, which the apps do not run: they show an error screen of their own',
     ];
 

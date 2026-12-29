@@ -13,17 +13,9 @@ What goes into which coming version, so every change to `ios/` or `android/` kno
 request moves its item from here to the version's lines below when it merges; a new idea for the apps gets its line here first.
 
 - **1.4.1 (probably January, earlier only for a critical fix; 1.5.0 if something big joins - Jan, 2026-12-29):** the normal icon instead of the
-  Santa hat (both; only in a January release, a fix in December keeps the hat), the system rating
-  prompt after a happy moment (both), App Store keywords checked ("puzzle tracker" first); the lists behind ⋯ as each
+  Santa hat (both; only in a January release, a fix in December keeps the hat), App Store keywords checked ("puzzle tracker" first); the lists behind ⋯ as each
   phone shows them, Apple's menu and Google's sheet (both; the page sends the lines and hears which one was tapped,
   installed versions keep the page's own list from the bottom)
-- **1.4.1:** never a comma between the thousands in what the apps write themselves (both; Jan,
-  2026-12-26): the widgets print "18380", from 100000 on "610 000", and the store texts and pictures "610 000+" instead of
-  "610,000+", as our pages do (`Value/PlainNumber.php`, `Value/RoundedDownCount.php`)
-- **1.4.1:** the website's words (Jan, 2026-12-26). "Add a time" on the icon's quick action and the quick-add
-  widget (both; en "Add time", de "Zeit eintragen" is "Zeit hinzufügen", es "Añadir tiempo" is "Añadir un tiempo"; cs, fr, ja
-  say it already); "People you follow" for the widget of the people one follows (both) and for Android's notification channel
-  `push_channel_followed`, six languages
 - **1.4.1:** the pages in the look just chosen (built, see below): tried on a real phone before the review
 - **Later:** a scanner that reads several codes in a row inside the apps
 
@@ -31,6 +23,12 @@ request moves its item from here to the version's lines below when it merges; a 
 
 Opened on 2026-12-29, the day 1.4.0 came out. What else is meant to go in: "Planned versions" above.
 
+- Never a comma between the thousands in what the apps write themselves, as on the site: the widgets print "18380", from 100000 on
+  "610 000" (`PlainNumber.swift`, `PlainNumber.kt`). The store texts too: "49000", "610 000+"; the store pictures get it when they are
+  made anew *(both)* - [updating-listings.md](store/updating-listings.md)
+- The website's words: "Add a time" on the icon's quick action and the quick-add widget (en; de "Zeit hinzufügen", es "Añadir un
+  tiempo"), and "People you follow" instead of "Puzzlers you follow" for that widget and Android's notification channel, in six
+  languages *(both)* - [widget.md](widget.md)
 - The page beside the open menu is easier to tell from the menu: in the light it is dimmed 45 % instead of 30 %, in the dark 50 %, with a
   fine light line along its round side, and the menu's own ground is lighter there, behind the clock too (`#1c243a`). The site sends
   that ground only to this version and newer ones *(both)* - [side-menu.md](side-menu.md)
@@ -49,9 +47,15 @@ Opened on 2026-12-29, the day 1.4.0 came out. What else is meant to go in: "Plan
 - The bundled path configuration knows the two pages of confirming the e-mail address: pulling down does not load them again over
   a code or an address being typed. A copy of the server's, which already reaches every installed version *(both)* -
   [email-confirmation.md](../email-confirmation.md)
+- The bundled path configuration knows the page that puts an account's old e-mail address back (`/undo-email-change/…`): its
+  address carries a secret, so a long press offers no sharing. A copy of the server's as well *(both)* -
+  [email-change-notice.md](../auth-hardening/email-change-notice.md)
 - The windows of a choice list, a date and a time in the light look: the chosen dot in our coral instead of Android's green, and
   the buttons "Clear", "Cancel" and "Set" in the darker coral of the website's words *(Android)* - [dark-mode.md](dark-mode.md)
   "Android's own windows"
+
+- The bundled path configuration knows the page "Suggest a change" of a box: pulling down does not reload it and lose what was
+  typed, as on the same page of a puzzle. A copy of the server's, which reaches every installed version *(both)*
 
 ## 1.4.0 - public 2026-12-29 in both stores: App Store build 1842, Google Play build 2158
 

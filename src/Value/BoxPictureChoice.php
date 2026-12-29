@@ -14,4 +14,8 @@ enum BoxPictureChoice: string
     case Upload = 'upload';
     // A picture the storage has already - an earlier one from the puzzle's history
     case Copy = 'copy';
+    // A suggestion's picture is the new main one, the picture it replaces becomes the box picture
+    case FromMain = 'from_main';
+    // A suggestion's picture becomes the box picture, the main one stays
+    case FromProposal = 'from_proposal';
 }

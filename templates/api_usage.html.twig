@@ -23,7 +23,7 @@
 
         {% if options is empty %}
             {{ include('_nothing_here.html.twig', {
-                rows: 'results',
+                icon: 'token',
                 title: 'api_usage.nothing_to_show'|trans,
                 button: {url: path('settings_developers'), label: 'api_usage.back_to_profile'|trans},
                 test_id: 'api-usage-nothing',

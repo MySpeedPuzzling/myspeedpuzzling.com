@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Value;
 
+use DateTimeImmutable;
 use SpeedPuzzling\Web\Exceptions\RegistrationAnswersMissing;
 
 /**
@@ -22,6 +23,8 @@ readonly final class RegistrationQuestions
         public RegistrationPhoneQuestion $phoneQuestion = RegistrationPhoneQuestion::Off,
         // The number goes a set time after the event's last day: an event without one asks for none
         public bool $hasEventDate = true,
+        // The last day people can change their answers to the organiser's own questions - null: until the event begins
+        public null|DateTimeImmutable $answersUntil = null,
     ) {
     }
 
@@ -75,7 +78,7 @@ readonly final class RegistrationQuestions
         return $url === null ? null : rtrim((string) preg_replace('~^https?://~i', '', $url), '/');
     }
 
-    /** Only what was asked is ever kept, whatever was sent */
+    /** Only what was asked is ever kept, whatever was sent - the organiser's own questions: RegistrationOwnQuestions */
     public function asked(RegistrationAnswers $answers): RegistrationAnswers
     {
         return new RegistrationAnswers(

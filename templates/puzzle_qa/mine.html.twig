@@ -87,7 +87,7 @@
                         {{ include('_status_line.html.twig', {icon: 'comment', text: 'nothing_here.no_more'|trans, testid: 'no-more'}, with_context = false) }}
                     {% elseif own is empty %}
                         {{ include('_nothing_here.html.twig', {
-                            rows: 'people',
+                            icon: 'comment',
                             title: 'nothing_here.questions.title'|trans,
                             text: 'nothing_here.questions.text'|trans,
                             button: {url: path('puzzles'), label: 'nothing_here.look_for_puzzles'|trans, icon: 'pieces'},

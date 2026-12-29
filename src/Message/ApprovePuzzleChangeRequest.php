@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Message;
 
 use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
 use SpeedPuzzling\Web\Value\MergeDecisionSource;
+use SpeedPuzzling\Web\Value\PictureAnswer;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleRecordValues;
 use SpeedPuzzling\Web\Value\PuzzleRecordVersion;
@@ -41,6 +42,10 @@ readonly final class ApprovePuzzleChangeRequest implements SerializedByLock
         // The internal API: the puzzle's record as the caller read it (PuzzleRecordVersion) - a puzzle changed since
         // refuses the approval; null checks nothing. The admin review sends it in $reviewed
         public null|string $recordVersion = null,
+        // The picture review: what the proposed picture becomes ($selectedFields with 'image'; the internal API always
+        // takes it as the main one) and the box picture its card showed, '' for none. The admin review sends both in $reviewed
+        public PictureAnswer $picture = PictureAnswer::NewMain,
+        public null|string $boxPictureShown = null,
     ) {
     }
 

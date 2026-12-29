@@ -232,7 +232,7 @@ final class LeagueManagersTest extends WebTestCase
         $button = $night->filter('[data-league-night-publish="publish"]');
         self::assertSame('league-night-results', $button->attr('form'));
         // Which night, by its full name - its division and time included -, how many results, and who then sees what
-        self::assertMatchesRegularExpression('/^Publish .+, Competitive, \w{3}, .+\d{2}:\d{2}\?$/', (string) $button->attr('data-mng-confirm'));
+        self::assertMatchesRegularExpression('/^Publish .+, Competitive, \w{3} .+\d{2}:\d{2}\?$/', (string) $button->attr('data-mng-confirm'));
         self::assertMatchesRegularExpression('/^\d+ of \d+ pairs ha(s|ve) a result\. The results, with the names of the pairs and their members, become public\. Players with a finished result get one message\.$/', (string) $button->attr('data-mng-confirm-text'));
         // A result is still missing: said with the count, and again on the button that does it
         $this->database->executeStatement('UPDATE competition_team SET result_seconds = NULL, result_puzzles = NULL WHERE id = (SELECT id FROM competition_team WHERE round_id = :id ORDER BY id LIMIT 1)', ['id' => LeagueFixture::round('b', 'competitive', 5)]);
@@ -248,7 +248,7 @@ final class LeagueManagersTest extends WebTestCase
         $page = $this->browser->followRedirect();
         self::assertSame('night-' . $roundId, $page->filter('[data-organizer-landing-target-value]')->attr('data-organizer-landing-target-value'));
         self::assertCount(1, $page->filter('#night-' . $roundId));
-        self::assertMatchesRegularExpression('/Published: .+, Competitive, \w{3}, [^:]+\./', $page->filter('[data-flash="success"]')->text());
+        self::assertMatchesRegularExpression('/Published: .+, Competitive, \w{3} [^:]+\./', $page->filter('[data-flash="success"]')->text());
         $button = $page->filter('[data-league-week-round="' . $roundId . '"] [data-league-night-publish="unpublish"]')->first();
         $this->browser->request('POST', (string) $button->attr('formaction'), ['_token' => $token, 'publish' => '0']);
         self::assertResponseStatusCodeSame(303);

@@ -143,7 +143,7 @@
         </div>
         {{ include('_rows_in_steps.html.twig', {total: items|length}, with_context = false) }}
 
-        {{ include('filters/_list_nothing_found.html.twig', {rows: 'offers', fits: 'offers'}, with_context = false) }}
+        {{ include('filters/_list_nothing_found.html.twig', {icon: 'offer', fits: 'offers'}, with_context = false) }}
     {% endif %}
     </div>
 

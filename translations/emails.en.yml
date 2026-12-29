@@ -383,6 +383,28 @@ free_trial_ending:
         <p>If it turned out useful, you can become a member on the <a href="%membershipUrl%">membership page</a>. Subscribe before the trial ends and the remaining days stay yours - your first payment comes only after them.</p>
         <p>Whatever you decide - thank you for giving it a try, and happy puzzling!</p>
 
+email_changed:
+    subject: "Your MySpeedPuzzling e-mail address was changed"
+    preheader: "Wasn't you? You can put your address back within 7 days."
+    title: "Your e-mail address was changed"
+    content: |
+        <p>The e-mail address of your MySpeedPuzzling account was changed from <strong>%old%</strong> to <strong>%new%</strong> (%changedAt%). From now on we write to the new one.</p>
+        <p>If this was you, there is nothing else to do.</p>
+    not_you_title: "Wasn't you?"
+    not_you: |
+        <p>Then somebody else may be in your account. Put your address back: we sign out every device, and only you get back in. The button works until <strong>%until%</strong>.</p>
+    button: "Put my address back"
+
+email_changed_back:
+    subject: "Your MySpeedPuzzling e-mail address was changed back"
+    preheader: "Wasn't you? Write to us and we will sort it out."
+    title: "Your e-mail address was changed back"
+    content: |
+        <p>The e-mail address of your MySpeedPuzzling account was changed back from <strong>%old%</strong> to <strong>%new%</strong> (%changedAt%), with the link we had sent to that address. Every device is signed out.</p>
+        <p>If this was you, there is nothing else to do.</p>
+    not_you: |
+        <p>Then please <a href="%contactUrl%">write to us</a>. We will look into it and sort it out with you.</p>
+
 oauth_identity_linked:
     subject: "%provider% sign-in was connected to your MySpeedPuzzling account"
     preheader: "You can now sign in with %provider%. Wasn't you? Here is what to do."

@@ -297,7 +297,7 @@ Multi-day occurrences mark every day; long-running ones get a bar under the grid
 instead. Below the grid: the month's rows (agenda rows for live/upcoming, archive lines for past). Desktop shows a
 bigger grid with up to 2 names per cell and "+2 more". The calendar honours scope and search, works for every month
 with data (past ones from the index), and keeps the month in the URL (`?view=calendar&month=2026-11`). An empty month
-points to the side with matches ("Try the next month" / "Try an earlier month", plus "or Everywhere" in a scope), or
+is the shared empty place (a calendar icon, `_nothing_here.html.twig` in a `<template>`) and points to the side with matches ("Try the next month" / "Try an earlier month", plus "or Everywhere" in a scope), or
 says other months have nothing either.
 
 ## Follow

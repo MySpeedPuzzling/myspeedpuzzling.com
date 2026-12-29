@@ -204,6 +204,8 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame(['p3', 'p5'], $range['besideTheBox']);
         self::assertSame(['p1', 'p2', 'p3', 'p4'], $range['overTheBox']);
         self::assertSame(['p1', 'p2', 'p3', 'p4', 'p5'], $range['all']);
+        // A puzzle on both tabs of lend/borrow: ticked once, both rows show it, and either one unticks it
+        self::assertSame([[['p5'], 2], [[], 0]], $range['twoRows']);
 
         // Where this puzzle is already the rest of the box is meant, elsewhere this puzzle alone
         self::assertSame(['box-1', '', 'box-1', ''], $choice['answers']);
@@ -347,7 +349,7 @@ final class CollectionFilterScriptTest extends TestCase
         // The focus never falls to the top of the page: on the next card's menu, then on the card that is back
         self::assertSame(['seen' => ['p1', 'p3', 'p4', 'p5'], 'count' => '4', 'focus' => 'p3'], $facts['off']);
         self::assertTrue($facts['answer']);
-        self::assertSame(['seen' => $all, 'dom' => $all, 'count' => '5', 'focus' => 'p2', 'same' => true, 'ticked' => false], $facts['back']);
+        self::assertSame(['seen' => $all, 'dom' => $all, 'count' => '5', 'focus' => 'p2', 'same' => true, 'ticked' => false, 'look' => false], $facts['back']);
 
         // Twice, or never taken off: nothing
         self::assertSame([true, $all], $facts['again']);

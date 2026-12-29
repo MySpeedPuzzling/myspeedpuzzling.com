@@ -58,8 +58,8 @@ export default class extends Controller {
                 return;
             }
 
-            gone.forEach((box) => this.selected.delete(box.value));
-            this.update();
+            // Unticked as well: Undo brings the very same card back (taken_off.js)
+            this.set(gone, false);
         });
     }
 
@@ -78,9 +78,14 @@ export default class extends Controller {
         this.update();
     }
 
+    // A tick is about the puzzle: lent and borrowed, it has a row on both tabs
+    rowsOf(checkbox) {
+        return this.element.querySelectorAll(`[data-collection-selection-target~="checkbox"][value="${checkbox.value}"]`);
+    }
+
     toggle(event) {
         const checkbox = event.currentTarget;
-        const changed = [checkbox];
+        const changed = [...this.rowsOf(checkbox)];
 
         if (event.shiftKey && this.lastToggled !== null && this.lastToggled !== checkbox) {
             const shown = this.shownCheckboxes();
@@ -153,7 +158,7 @@ export default class extends Controller {
 
         event.preventDefault();
         this.lastToggled = checkbox;
-        this.set([checkbox], !checkbox.checked);
+        this.set(this.rowsOf(checkbox), !checkbox.checked);
     }
 
     selectAll() {

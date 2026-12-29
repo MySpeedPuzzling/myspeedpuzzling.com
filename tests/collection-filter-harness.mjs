@@ -239,7 +239,7 @@ const scenarios = {
         facts.off = { seen: seen(), count: count(), focus: focus() };
         document.activeElement.blur();
         facts.answer = await back('p2');
-        facts.back = { seen: seen(), dom: inTheDom(), count: count(), focus: focus(), same: document.getElementById('card-p2') === card, ticked: card.querySelector('input').checked };
+        facts.back = { seen: seen(), dom: inTheDom(), count: count(), focus: focus(), same: document.getElementById('card-p2') === card, ticked: card.querySelector('input').checked, look: card.classList.contains('collection-item-selected') };
         facts.again = [await back('p2'), seen()];
         facts.unknown = await back('p9');
 
@@ -690,8 +690,19 @@ const scenarios = {
         selection.selectAll();
         const all = picked();
         window.Element.prototype.getClientRects = rects;
+        selection.clear();
 
-        return { besideTheBox, overTheBox, all };
+        // Lent and borrowed: one puzzle, a row on each tab
+        const other = document.querySelector('[data-puzzle-id="p5"]').cloneNode(true);
+        document.getElementById('list').append(other);
+        await settle();
+        const twoRows = [];
+        for (const row of [other, document.querySelector('[data-puzzle-id="p5"]')]) {
+            row.querySelector('input').click();
+            twoRows.push([posted(), document.querySelectorAll('#list input:checked').length]);
+        }
+
+        return { besideTheBox, overTheBox, all, twoRows };
     },
 
     // The add dialog: "The whole box" follows the picked collection until the player chooses

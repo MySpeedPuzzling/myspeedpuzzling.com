@@ -72,9 +72,12 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
   reads the answer (`PuzzleBoxAlreadyKnown`), the nightly job skips it; a new puzzle with the barcode is a new question.
 - **Nightly job** `myspeedpuzzling:detect-puzzle-boxes` (`GetPuzzleBoxCandidates`, 0.27 s on production): puzzles of one brand
   with one barcode where a name ("2 of 4", "Day 7", "4-in-1") or the text on the box photo says there are more, or where
-  every one of them has another barcode too - sold alone and in the box, as the four of "Happy Days No6" (production
+  every one of them has another barcode that none of the others has - sold alone and in the box, as the four of "Happy Days No6" (production
   2026-12-23: 21 barcodes, about a dozen boxes, nearly all Ravensburger 2 x 500). A shared barcode alone is no reason - about
   900 of those are separate boxes. It also closes cards with fewer than two puzzles left.
+- **The card says only what holds now** (`PuzzleBoxEvidence`, 2026-12-29): the source of a card is stored, but barcodes, names and
+  pictures change and cards are joined. So "Each has a barcode of its own", "The names say" and "The photo of the box says" are
+  checked against the card's puzzles as they are; who suggested it and "Left out of another box" are history and stay.
 - **The card is prepared** (`PuzzleBoxDrafter`): name, order, labels, how many are inside, which one is "all as one". When a
   puzzle of it is in a box already, the card adds the others to that box. Two or more pictures left out become a card of
   their own.
@@ -144,7 +147,7 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
   500" (`AddFormSameBox`, `ScannedBoxesForForm`). It is saved after the result and never blocks it. After saving, "More from this
   box?" opens the form with brand, pieces and barcode filled in (`?box_with=`). Switch: `BOXES_IN_ADD_FORM`.
 - A new puzzle joins its box with the approval (`NewPuzzleJoinsItsBox`, a ticked box on the review).
-- **The box page** `/en/box/{id}` (every puzzle, the player's times and progress), linked from the strip; the puzzle search
+- **The box page** `/en/box/{id}` (every puzzle, the player's times and progress; "Edit box" for moderators), linked from the strip; the puzzle search
   finds a box by its name - only what the box page shows: two or more approved puzzles without a secret.
 - A barcode of separate boxes, or of two boxes, suggests nothing from the add form: it does not say which box it is.
 - Tests: `GetScannedBarcodeMeaningTest`, `MultiscanBoxTest`, `AddFormSameBoxTest`, `AddFormBoxScriptTest`,

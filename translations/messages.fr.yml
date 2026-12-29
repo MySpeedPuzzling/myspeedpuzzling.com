@@ -1432,6 +1432,7 @@ competition_referees:
     "show_all": "{2}Afficher les deux boîtes|[0,Inf[Afficher les %count% boîtes"
   "page":
     "native_title": "Boîte"
+    "edit": "Modifier la boîte"
     "meta_title": "%name% : les puzzles de la boîte"
     "meta_description": "{1}%name% : 1 puzzle dans une seule boîte. Découvrez l'image et les meilleurs temps.|[0,Inf[%name% : %count% puzzles dans une seule boîte. Découvrez chaque image et les meilleurs temps."
     "pieces_each": "%count% pièces chacun"

@@ -47,7 +47,8 @@ like the same work on a puzzle, backwards too - everything is read from the sugg
   its own (only `image` differs from `details.before`, the same person's row of the same box at most 30 seconds before); a
   duplicate report closed by the answer is a `merge_request_rejected` within 10 seconds that shares a puzzle with it. The
   rows carry no mark for it, so it is recognised by that.
-- **Suggested and decided by the same person = 1**, like every own proposal.
+- **Suggested and decided by the same person = 1**, like every own proposal. The suggestion belongs to the answer's row, never to
+  the picture's, which may carry the same second (until 2026-12-29 such a box counted twice).
 - **A box undone** (`box_deleted`): undoing earns nothing. The suggester loses the point whoever undid it; the moderator
   who undid it loses all they earned on that box themselves (also for a split, when either of its two boxes goes); what
   another moderator decided about it stays - it was their work.

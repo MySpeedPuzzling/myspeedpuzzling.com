@@ -182,10 +182,12 @@ karma_box_suggestions AS (
             AND v.source IN ('player', 'duplicate_report') AND v.player_id IS NOT NULL
         CROSS JOIN LATERAL jsonb_array_elements_text(g.puzzle_ids) suggested(puzzle_id)
         LEFT JOIN (
-            SELECT l.id, l.action, l.decided_by_id, l.decided_at, l.box_id, l.name, unnest(l.puzzle_ids) AS puzzle_id
+            SELECT l.id, l.action, l.decided_by_id, l.decided_at, l.box_id, l.name, l.same_press, unnest(l.puzzle_ids) AS puzzle_id
             FROM karma_box_log l
         ) l ON l.puzzle_id = suggested.puzzle_id
             AND l.action IN ('box_confirmed', 'box_edited')
+            -- its picture may be saved in the same second, and is no answer
+            AND NOT l.same_press
             AND l.decided_by_id = g.decided_by_id
             AND l.decided_at BETWEEN g.decided_at - INTERVAL '10 seconds' AND g.decided_at
         WHERE g.status = 'one_box'

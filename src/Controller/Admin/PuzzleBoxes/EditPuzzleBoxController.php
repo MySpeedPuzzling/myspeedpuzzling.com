@@ -71,7 +71,10 @@ final class EditPuzzleBoxController extends AbstractController
                         $this->messageBus->dispatch(new DeletePuzzleBox($boxId, $moderatorId));
                         $this->addFlash('success', 'The box is undone. The puzzles and everything recorded on them stay.');
 
-                        return $this->redirect((string) (ReturnUrl::tryFrom($request->query->getString('return')) ?? $this->generateUrl('admin_puzzle_boxes')), Response::HTTP_SEE_OTHER);
+                        $return = (string) ReturnUrl::tryFrom($request->query->getString('return'));
+
+                        // From the box's own page: that is gone with it
+                        return $this->redirect($return === '' || stripos($return, $boxId) !== false ? $this->generateUrl('admin_puzzle_boxes') : $return, Response::HTTP_SEE_OTHER);
 
                     case 'split':
                         $newBoxId = Uuid::uuid7();

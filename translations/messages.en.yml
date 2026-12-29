@@ -1886,6 +1886,7 @@ puzzle_box:
         show_all: "{2}Show both boxes|[0,Inf[Show all %count% boxes"
     page:
         native_title: "Box"
+        edit: "Edit box"
         meta_title: "%name%: puzzles in the box"
         meta_description: "{1}%name%: 1 puzzle that comes in one box. See its picture and the fastest times.|[0,Inf[%name%: %count% puzzles that come in one box. See each picture and the fastest times."
         pieces_each: "%count% pieces each"

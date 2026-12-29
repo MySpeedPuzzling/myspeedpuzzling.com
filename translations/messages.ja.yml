@@ -1770,6 +1770,7 @@ competition_referees:
     "show_all": "%count%個の箱をすべて表示"
   "page":
     "native_title": "箱"
+    "edit": "箱を編集"
     "meta_title": "%name%：箱に入っているパズル"
     "meta_description": "%name%：1つの箱に%count%個のパズル。それぞれの絵とベストタイムを見られます。"
     "pieces_each": "各%count%ピース"

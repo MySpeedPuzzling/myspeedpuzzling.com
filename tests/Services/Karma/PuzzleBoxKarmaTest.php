@@ -155,6 +155,22 @@ final class PuzzleBoxKarmaTest extends KernelTestCase
         $this->assertGained([self::SUGGESTER => 1, self::MODERATOR => 2, self::ANOTHER_MODERATOR => 1]);
     }
 
+    /**
+     * The picture's row has the second of the answer: the suggestion belongs to the answer, not to the picture
+     */
+    public function testOnesOwnSuggestionConfirmedWithAPictureCountsOnce(): void
+    {
+        $boxId = $this->confirm($this->suggest(self::MODERATOR, self::A, self::B), [self::A, self::B], self::MODERATOR);
+        $this->changePicture($boxId, self::MODERATOR);
+        self::assertSame(
+            1,
+            $this->database->fetchOne("SELECT count(DISTINCT decided_at) FROM (SELECT decided_at FROM puzzle_box_suggestion WHERE status = 'one_box' UNION ALL SELECT decided_at FROM puzzle_moderation_decision WHERE details->>'boxId' = :box) answered", ['box' => $boxId]),
+        );
+
+        $this->assertGained([self::MODERATOR => 1]);
+        self::assertSame(KarmaKind::BoxSuggestion, $this->getPlayerKarma->items(self::MODERATOR, 1, 0)[0]->kind);
+    }
+
     public function testADuplicateReportClosedByTheAnswerIsTheSamePress(): void
     {
         $card = $this->suggest(self::SUGGESTER, self::A, self::B, source: PuzzleBoxSuggestionSource::DuplicateReport);

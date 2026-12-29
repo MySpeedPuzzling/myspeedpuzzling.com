@@ -1443,6 +1443,7 @@ competition_referees:
     "show_all": "{2}Zobrazit obě krabice|{3,4}Zobrazit všechny %count% krabice|[0,Inf[Zobrazit všech %count% krabic"
   "page":
     "native_title": "Krabice"
+    "edit": "Upravit krabici"
     "meta_title": "%name%: puzzle v krabici"
     "meta_description": "{1}%name%: 1 puzzle v jedné krabici. Podívej se na obrázek a nejlepší časy.|[2,4]%name%: %count% puzzle v jedné krabici. Podívej se na každý obrázek a nejlepší časy.|[0,Inf[%name%: %count% puzzlí v jedné krabici. Podívej se na každý obrázek a nejlepší časy."
     "pieces_each": "každé má %count% dílků"

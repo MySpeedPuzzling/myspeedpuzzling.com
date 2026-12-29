@@ -55,8 +55,8 @@ Jan does not type design commands: pick the step by the size of the change and j
   `#…` of a redirect, so `AnchorAfterFormSubscriber` names the place in the header `X-Page-Anchor` of the page the redirect ends at
   (session, only for the request that follows, known by Turbo's `Accept` of a form), and `anchor_after_form.js` goes there in
   `turbo:load`, before the paint (in `turbo:render` Turbo still scrolls to the top after it). The address stays without the `#`, so
-  Back and a reload never jump - and a script that reads `location.hash` hears nothing. Below the site's bars also without a
-  `scroll-margin`. Not to a place in a shut fold, not when the page says above its content what did not work or is left to do (flash
+  Back and a reload never jump - and a script that reads `location.hash` hears nothing. At least 12 px below the bars, the
+  app's too, also without a `scroll-margin`. Not to a place in a shut fold, not when the page says above its content what did not work or is left to do (flash
   `warning`, `danger`, `stays`, `waiting`: it starts at its top), not for a visitor without a session. Tests: `AnchorAfterFormScriptTest`, `AnchorAfterFormSubscriberTest`
 - **A save in a window over a list** answers `_refresh_in_place_stream.html.twig`; a new list of own results with filters
   calls `EditedResultInList` (`docs/design-system/long-lists.md`)

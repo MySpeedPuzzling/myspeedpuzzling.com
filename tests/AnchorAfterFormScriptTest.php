@@ -56,6 +56,16 @@ final class AnchorAfterFormScriptTest extends TestCase
         ], $this->walk('nothing'));
     }
 
+    /** The app's bar is not on the page, so nothing covers the place - it keeps its distance from it all the same */
+    public function testInTheAppThePlaceDoesNotTouchTheBar(): void
+    {
+        self::assertSame([
+            'form' => self::page(1218 - 12),
+            // Its own scroll-margin is enough
+            'margin' => self::page(1700 - 16),
+        ], $this->walk('app'));
+    }
+
     /** Whichever of the scripts that hear of a new page comes first: error_page.js, native_new_page_at_top.js and ours */
     public function testTheIphoneAppsSecondPageStandsThereToo(): void
     {

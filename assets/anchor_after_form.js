@@ -26,7 +26,8 @@ export const HEADER = 'X-Page-Anchor';
 /** From the answer to the start of its visit, which the apps begin themselves */
 export const WAITS_MS = 10 * 1000;
 
-// Between the bars and a target that has no scroll-margin
+// Between the bars and a target whose own scroll-margin leaves less: in the apps the bar is not the page's, nothing is covered
+// there and yet the target would touch it
 const ROOM = 12;
 
 // Not `success` and `info`: those float unless they are long (flash_floats())
@@ -34,7 +35,7 @@ const MUST_BE_READ = '[data-flash]:not([data-flash="success"]):not([data-flash="
 
 const isAsBefore = (doc) => doc.body.classList.contains('links-as-before');
 
-/** Where the page's own bars end: a target without a scroll-margin of its own would lie under them */
+/** Where the page's own bars end, 0 where it has none */
 function endOfBars(win) {
     const root = win.getComputedStyle(win.document.documentElement);
     const height = (name) => Number.parseFloat(root.getPropertyValue(name)) || 0;
@@ -52,10 +53,10 @@ function goTo(place, win) {
 
     // At once: the site glides
     target.scrollIntoView({ block: 'start', behavior: 'instant' });
-    const covered = endOfBars(win) - target.getBoundingClientRect().top;
+    const missing = endOfBars(win) + ROOM - target.getBoundingClientRect().top;
 
-    if (covered > 0) {
-        win.scrollBy({ top: -covered - ROOM, left: 0, behavior: 'instant' });
+    if (missing > 0) {
+        win.scrollBy({ top: -missing, left: 0, behavior: 'instant' });
     }
 }
 

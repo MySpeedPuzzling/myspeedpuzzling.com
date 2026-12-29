@@ -8,9 +8,10 @@ const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
 const [, , walk = 'web', plain] = process.argv;
 
-const BAR = 95;
+// The app's bar is not on the page
+const BAR = walk === 'app' ? 0 : 95;
 // Where the places stand on their pages, and the scroll-margin they have
-const PLACES = { place: { top: 1218, margin: 0 }, 'with-margin': { top: 2000, margin: 111 }, 'místo': { top: 1500, margin: 111 }, folded: { top: 0, margin: 0, isHidden: true } };
+const PLACES = { place: { top: 1218, margin: 0 }, 'with-margin': { top: 2000, margin: 111 }, 'with-1rem': { top: 1700, margin: 16 }, 'místo': { top: 1500, margin: 111 }, folded: { top: 0, margin: 0, isHidden: true } };
 
 const page = (title, { main = '', body = '' } = {}) => `<!DOCTYPE html><html style="--header-height: ${BAR}px"><head><title>${title}</title>
     <meta name="turbo-cache-control" content="no-cache"></head><body${body}><h1>${title}</h1><main>${main}
@@ -81,9 +82,9 @@ globalThis.fetch = w.fetch = async (request) => {
     return response;
 };
 
-const isApp = walk.startsWith('ios');
-w.isNativeApp = isApp;
-w.nativePlatform = isApp ? 'ios' : 'web';
+const isIphone = walk.startsWith('ios');
+w.isNativeApp = isIphone || walk === 'app';
+w.nativePlatform = isIphone ? 'ios' : walk === 'app' ? 'android' : 'web';
 
 const Turbo = await import('@hotwired/turbo');
 const { installErrorPage } = await import('../assets/error_page.js');
@@ -151,7 +152,10 @@ if (walk === 'web') {
     out.toOnline = await send({ leadsTo: '/online', place: 'place' });
     saved = toPlace;
     out.fromOnline = await step(() => w.document.querySelector('form').requestSubmit());
-} else if (isApp) {
+} else if (walk === 'app') {
+    out.form = await send(toPlace);
+    out.margin = await send({ leadsTo: '/profile', place: 'with-1rem' });
+} else if (isIphone) {
     out.on = await send(toPlace);
     // iOS speaks of the old page's place (600) just after the new one came: undone in its own event, seen by nobody
     scrolledTo(600);

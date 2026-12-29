@@ -31,10 +31,12 @@ readonly final class RegistrationQuestionField
         public null|string $error = null,
         // The round it comes with is not ticked
         public bool $isHidden = false,
-        // "Your answers": as the page showed it first
+        // "Your registration": as the page showed it first
         public null|RegistrationOwnAnswer $shown = null,
         // As it is kept
         private RegistrationOwnAnswer $kept = new RegistrationOwnAnswer(),
+        // "I don't know yet" is an answer
+        public bool $offersNotKnownYet = false,
     ) {
     }
 
@@ -76,7 +78,7 @@ readonly final class RegistrationQuestionField
     {
         $most = max($this->asked->question->maxPeople, count($this->answer->people));
 
-        return $most <= self::MOST_PEOPLE_AT_ONCE ? $most : max(self::MOST_PEOPLE_AT_ONCE, count($this->answer->people));
+        return $most <= self::MOST_PEOPLE_AT_ONCE ? max($most, 1) : max(self::MOST_PEOPLE_AT_ONCE, count($this->answer->people));
     }
 
     /**

@@ -49,7 +49,7 @@ readonly final class PersonsRegistrationQuestions
     }
 
     /**
-     * What is about them now - "Your answers", which RegistrationOwnQuestions::change() takes changes of. Nothing before they have
+     * What is about them now - "Your registration", which RegistrationOwnQuestions::change() takes changes of. Nothing before they have
      * a round: the questions come with the first one.
      *
      * @return array<string, RegistrationQuestionAsked>
@@ -62,15 +62,23 @@ readonly final class PersonsRegistrationQuestions
         );
     }
 
+    /** They answered something, "I don't know yet" too */
+    public function saidSomething(): bool
+    {
+        return array_any($this->theirs(), fn (RegistrationQuestionAsked $asked): bool => $this->answers->to($asked->question->id)->isEmpty() === false);
+    }
+
     /**
      * @return array<string, RegistrationQuestionAsked>
      */
     public function answered(): array
     {
-        return array_filter($this->theirs(), fn (RegistrationQuestionAsked $asked): bool => $this->answers->to($asked->question->id)->isEmpty() === false);
+        return array_filter($this->theirs(), fn (RegistrationQuestionAsked $asked): bool => $this->answers->to($asked->question->id)->isOpen() === false);
     }
 
     /**
+     * Not answered, or not known yet
+     *
      * @return array<string, RegistrationQuestionAsked>
      */
     public function open(): array

@@ -8,7 +8,7 @@
    ticked, asks_for_more (the e-mail's link ticks rounds that are not theirs yet), person (name, country and phone as
    typed, had_name … as the page showed them first), has_phone (the event asks for a number, or they gave one),
    division_id, countries, csrf_id, own_questions (null|RegistrationQuestionForm: what comes with a round they add), answers
-   (null|OwnRegistrationAnswers), missing (field => translation key: what a refused form lacks, where it is about a field). #}
+   (null|OwnRegistrationAnswers), contact_url (with them), missing (field => translation key: what a refused form lacks, where it is about a field). #}
 
 {% set hide_comparison_launcher = true %}
 {% set title = 'guest_registration.link.title'|trans %}
@@ -200,13 +200,13 @@
                     {% endblock %}{% endembed %}
                 {% endif %}
                 {% if answers %}
-                    {% embed '_fold.html.twig' with {fold: {title: 'registration_answers.title'|trans, count: answers.canChange and answers.open ? 'registration_answers.still_open'|trans({'%count%': answers.open.fields|length}) : null, id: 'answers', open: refused_action == 'answers', wide: true, test_id: 'guest-change-answers'}} %}{% block body %}
+                    {% embed '_fold.html.twig' with {fold: {title: 'registration_answers.title'|trans, count: answers.canChange and answers.open ? 'registration_answers.still_open'|trans({'%count%': answers.open.fields|length}) : null, id: 'answers', open: refused_action == 'answers' or (answers.canChange and answers.open), wide: true, test_id: 'guest-change-answers'}} %}{% block body %}
                         {{ include('_registration_answers.html.twig', {
                             answers: answers,
                             action: form_url,
                             csrf_id: csrf_id,
                             hidden: {action: 'answers'},
-                            contact_url: competition.organization and competition.organization.isPublic ? path('organization_detail', {slug: competition.organization.slug}) : competition.link,
+                            contact_url: contact_url,
                             inside: true,
                         }, with_context: false) }}
                     {% endblock %}{% endembed %}

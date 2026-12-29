@@ -56,6 +56,8 @@ Opened on 2026-12-29, the day 1.4.0 came out. What else is meant to go in: "Plan
 
 - The bundled path configuration knows the page "Suggest a change" of a box: pulling down does not reload it and lose what was
   typed, as on the same page of a puzzle. A copy of the server's, which reaches every installed version *(both)*
+- The bundled path configuration knows "Your registration" of an event: pulling down does not reload it and lose what was typed. A
+  copy of the server's as well *(both)* - [registration.md](../competitions-management/registration.md) "Own questions"
 
 ## 1.4.0 - public 2026-12-29 in both stores: App Store build 1842, Google Play build 2158
 

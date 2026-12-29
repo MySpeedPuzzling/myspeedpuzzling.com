@@ -66,7 +66,7 @@ final class GetRegistrationQuestionsTest extends KernelTestCase
         self::assertSame([], $log->getData());
 
         $this->ask(Kind::OneOfList, new Draft(isRequired: true, options: [new Option('S'), new Option('M')]), Preset::ShirtSize);
-        $this->ask(Kind::ShortText, new Draft('Where from?', 'In a few words', onlyChosenRounds: true, roundIds: [self::ROUND]));
+        $this->ask(Kind::ShortText, new Draft('Where from?', 'In a few words', onlyChosenRounds: true, roundIds: [self::ROUND], mayStayOpen: false));
         $this->ask(Kind::People, new Draft('Who comes along?', maxPeople: 4));
         $this->ask(Kind::PairOrTeam, new Draft(asksTeamName: true, asksPeople: true, roundIds: [self::PAIRS]));
         $aside = $this->ask(Kind::YesNo, new Draft('Dinner?'));

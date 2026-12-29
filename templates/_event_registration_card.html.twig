@@ -45,24 +45,9 @@
         {% if registration.choice %}
             {{ include('_event_registration_rounds.html.twig', {competition_id: competition_id, attendance: attendance, registration: registration, choice: registration.choice}, with_context: false) }}
         {% elseif registration.isRegistered %}
-            {% if registration.isWaitlisted %}
-                <div class="mb-3" role="status">{{ include('_notice.html.twig', {kind: 'waiting', icon: 'wait', inside: true, text: 'competition_registration.card.you_are_waitlisted'|trans({'%position%': registration.playerWaitlistPosition ?? 1})}, with_context = false) }}</div>
-            {% elseif registration.isPaid %}
-                <div class="mb-3" role="status">{{ include('_notice.html.twig', {kind: 'done', inside: true, text: 'competition_registration.card.you_are_paid'|trans}, with_context = false) }}</div>
-            {% else %}
-                <div class="mb-3" role="status">{{ include('_notice.html.twig', {kind: 'done', inside: true, text: 'competition_registration.card.you_are_reserved'|trans}, with_context = false) }}</div>
-                {% if registration.paymentInstructions %}
-                    <div class="grey-tile small mb-2" data-registration-payment-instructions>
-                        <strong>{{ 'competition_registration.card.payment_instructions'|trans }}</strong><br>
-                        {{ registration.paymentInstructions|nl2br }}
-                    </div>
-                {% endif %}
-                {% if registration.entryFeeText or registration.paymentInstructions %}
-                    <p class="small text-muted mb-2">{{ 'competition_registration.card.no_payment_processing'|trans }}</p>
-                {% endif %}
-            {% endif %}
+            {{ include('_registration_status.html.twig', {registration: registration}, with_context: false) }}
 
-            {{ include('_registration_answers_row.html.twig', {competition_id: competition_id, registration: registration}, with_context: false) }}
+            {{ include('_my_registration_row.html.twig', {competition_id: competition_id, registration: registration}, with_context: false) }}
             <div class="d-flex flex-wrap align-items-start gap-2">
                 {% if attendance.canChangeParticipant %}
                     <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm btn-outline-secondary">

@@ -44,6 +44,11 @@ class CompetitionRegistrationQuestion
     #[Column(options: ['default' => false])]
     public bool $isRequired = false;
 
+    /** Where it has to be answered, "I don't know yet" is an answer - off where the organiser needs it at once */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(options: ['default' => true])]
+    public bool $mayStayOpen = true;
+
     /** @var list<array{id: string, label: string, aside?: bool}> RegistrationQuestionOption::toStored(), in the organiser's order */
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '[]'])]
@@ -112,6 +117,7 @@ class CompetitionRegistrationQuestion
         $this->label = $draft->label;
         $this->help = $draft->help;
         $this->isRequired = $draft->isRequired && $this->kind->mayHaveToBeAnswered();
+        $this->mayStayOpen = $draft->mayStayOpen;
         $this->maxPeople = $this->kind === RegistrationQuestionKind::People ? $draft->maxPeople : null;
         $this->asksTeamName = $this->kind === RegistrationQuestionKind::PairOrTeam && $draft->asksTeamName;
         $this->asksPeople = $this->kind === RegistrationQuestionKind::PairOrTeam && $draft->asksPeople;
@@ -178,6 +184,7 @@ class CompetitionRegistrationQuestion
         $copy->label = $this->label;
         $copy->help = $this->help;
         $copy->isRequired = $this->isRequired;
+        $copy->mayStayOpen = $this->mayStayOpen;
         $copy->maxPeople = $this->maxPeople;
         $copy->asksTeamName = $this->asksTeamName;
         $copy->asksPeople = $this->asksPeople;
@@ -212,6 +219,7 @@ class CompetitionRegistrationQuestion
             roundIds: array_map(static fn (RegistrationQuestionRound $round): string => $round->id, $rounds),
             isAside: $this->isAside(),
             preset: $this->preset,
+            mayStayOpen: $this->mayStayOpen,
         );
     }
 

@@ -8,8 +8,8 @@ use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
 
 /**
- * "Your answers" (docs/features/competitions-management/registration.md "Own questions"): what is still open first, then what
- * they answered; after the last day for changes the same as plain lines
+ * The answers on "Your registration" and on the personal link (docs/features/competitions-management/registration.md "Own
+ * questions"): what is still open first, then what they answered; after the last day for changes the same as plain lines
  */
 readonly final class OwnRegistrationAnswers
 {

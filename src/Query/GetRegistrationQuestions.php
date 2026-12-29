@@ -62,10 +62,10 @@ readonly final class GetRegistrationQuestions
      */
     public function ofCompetition(string $competitionId): array
     {
-        /** @var list<array{id: string, kind: string, preset: null|string, label: null|string, help: null|string, is_required: bool, options: string, max_people: null|int, asks_team_name: bool, asks_people: bool, only_chosen_rounds: bool, is_aside: bool, rounds: string}> $rows */
+        /** @var list<array{id: string, kind: string, preset: null|string, label: null|string, help: null|string, is_required: bool, may_stay_open: bool, options: string, max_people: null|int, asks_team_name: bool, asks_people: bool, only_chosen_rounds: bool, is_aside: bool, rounds: string}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
-SELECT q.id, q.kind, q.preset, q.label, q.help, q.is_required, q.options, q.max_people, q.asks_team_name, q.asks_people,
+SELECT q.id, q.kind, q.preset, q.label, q.help, q.is_required, q.may_stay_open, q.options, q.max_people, q.asks_team_name, q.asks_people,
     q.only_chosen_rounds, q.put_aside_at IS NOT NULL AS is_aside,
     (
         SELECT COALESCE(json_agg(json_build_object('id', cr.id, 'name', cr.name, 'generated_name', cr.generated_name, 'category', cr.category, 'team_size', cr.team_size) ORDER BY cr.starts_at, cr.id), '[]')
@@ -109,14 +109,16 @@ SQL,
             $optionIds = json_decode($row['option_ids'], true, flags: JSON_THROW_ON_ERROR);
             /** @var list<string> $people */
             $people = json_decode($row['people'], true, flags: JSON_THROW_ON_ERROR);
-            $answers[$row['question_id']] = new RegistrationOwnAnswer($row['text'] ?? '', $optionIds, $people);
+            $answer = new RegistrationOwnAnswer($row['text'] ?? '', $optionIds, $people);
+            // As CompetitionRegistrationAnswer::answer()
+            $answers[$row['question_id']] = $answer->isOpen() ? new RegistrationOwnAnswer(isNotKnownYet: true) : $answer;
         }
 
         return new RegistrationOwnAnswers($answers);
     }
 
     /**
-     * @param array{id: string, kind: string, preset: null|string, label: null|string, help: null|string, is_required: bool, options: string, max_people: null|int, asks_team_name: bool, asks_people: bool, only_chosen_rounds: bool, is_aside: bool, rounds: string} $row
+     * @param array{id: string, kind: string, preset: null|string, label: null|string, help: null|string, is_required: bool, may_stay_open: bool, options: string, max_people: null|int, asks_team_name: bool, asks_people: bool, only_chosen_rounds: bool, is_aside: bool, rounds: string} $row
      */
     private static function asked(array $row): RegistrationQuestionAsked
     {
@@ -139,6 +141,7 @@ SQL,
             roundIds: array_map(static fn (RegistrationQuestionRound $round): string => $round->id, $rounds),
             isAside: $row['is_aside'],
             preset: $row['preset'] !== null ? RegistrationQuestionPreset::from($row['preset']) : null,
+            mayStayOpen: $row['may_stay_open'],
         ), $rounds);
     }
 

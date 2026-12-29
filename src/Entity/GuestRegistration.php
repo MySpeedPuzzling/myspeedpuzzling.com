@@ -60,7 +60,7 @@ class GuestRegistration
     #[Column(length: 32, nullable: true)]
     public null|string $phone = null;
 
-    /** @var null|array<string, array{text: string, options: list<string>, people: list<string>}> to the organiser's own questions (RegistrationOwnAnswers), until the confirmation */
+    /** @var null|array<string, array{text: string, options: list<string>, people: list<string>, unknown?: true}> to the organiser's own questions (RegistrationOwnAnswers), until the confirmation */
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::JSON, nullable: true, options: ['jsonb' => true])]
     public null|array $ownAnswers = null;

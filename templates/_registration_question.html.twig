@@ -1,7 +1,7 @@
 {#
     One of the organiser's own questions as a field of a form (docs/features/competitions-management/registration.md "Own
-    questions"). Sends `own[<question>][text|options[]|people[]]` and always `[asked]`: marks that are all off send nothing of
-    their own, and an answer taken back would look like a question nobody asked. "Your answers" sends what it showed as `had`.
+    questions"). Sends `own[<question>][text|options[]|people[]|unknown]` and always `[asked]`: marks that are all off send nothing of
+    their own, and an answer taken back would look like a question nobody asked. "Your registration" sends what it showed as `had`.
 
     - field: SpeedPuzzling\Web\Results\RegistrationQuestionField
     - marks (bool): the star and "optional" (default true)
@@ -12,7 +12,7 @@
 {% set id = field.id %}
 {% set name = 'own[' ~ question.id ~ ']' %}
 {% set words = registration_question_label(field.asked) %}
-{% set mark = marks|default(true) ? (field.isNeeded ? 'needed' : 'optional') : 'none' %}
+{% set mark = (marks ?? true) ? (field.isNeeded ? 'needed' : 'optional') : 'none' %}
 {% set help = kind != 'pair_or_team' and question.onlyChosenRounds
     ? ('registration_question.for_rounds'|trans({'%rounds%': field.asked.rounds|map(round => round_name(round.name, round.generatedName))|join(', ')}) ~ ' ' ~ question.help)|trim
     : question.help %}
@@ -21,7 +21,7 @@
 {% set outer = {class: 'field', 'data-registration-question': kind}
     |merge(in_rounds|default(false) and question.onlyChosenRounds ? {'data-round-choice-target': 'question', 'data-rounds': question.roundIds|join(' ')} : {})
     |merge(field.isHidden ? {hidden: 'hidden'} : {}) %}
-{% set field_attributes = {id: id, class: ['form-control', field.error ? 'is-invalid' : '']|filter(name => name), required: field.isNeeded, 'aria-invalid': field.error ? 'true' : null, 'aria-describedby': described} %}
+{% set field_attributes = {id: id, class: ['form-control', field.error ? 'is-invalid' : '']|filter(name => name), required: field.isNeeded and not field.offersNotKnownYet, 'aria-invalid': field.error ? 'true' : null, 'aria-describedby': described} %}
 {% set marks_of = kind == 'yes_no'
     ? [{value: 'yes', words: 'registration_question.yes'|trans}, {value: 'no', words: 'registration_question.no'|trans}]
     : field.options|map(option => {value: option.id, words: option.label}) %}
@@ -35,7 +35,7 @@
     {% for number in 1..field.peopleAtOnce %}{{ _self.person(name, id, number, field.answer.people[number - 1]|default(''), field.error) }}{% endfor %}
     {% if most > field.peopleAtOnce %}
         <details class="own-question-more">
-            <summary data-action="click->registration-question#reveal"><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'registration_question.people.more'|trans }}</summary>
+            <summary data-action="click->registration-question#reveal">{{ own_icon('plus') }} {{ 'registration_question.people.more'|trans }}</summary>
             {% for number in (field.peopleAtOnce + 1)..most %}{{ _self.person(name, id, number, '', false) }}{% endfor %}
         </details>
     {% endif %}
@@ -51,11 +51,25 @@
     <input type="hidden" name="{{ had }}[text]" value="{{ field.shown.text }}">
     {% for option in field.shown.optionIds %}<input type="hidden" name="{{ had }}[options][]" value="{{ option }}">{% endfor %}
     {% for person in field.shown.people %}<input type="hidden" name="{{ had }}[people][]" value="{{ person }}">{% endfor %}
+    {% if field.shown.isNotKnownYet %}<input type="hidden" name="{{ had }}[unknown]" value="1">{% endif %}
 {% endif %}
 {% endset %}
+{# Below the field. The script empties the field when it is ticked, and takes the tick off when something is written #}
+{% set not_known_yet %}
+{% if field.offersNotKnownYet %}
+    {{ include('form/_choice.html.twig', {
+        id: id ~ '-unknown',
+        name: name ~ '[unknown]',
+        words: 'registration_question.not_known_yet'|trans,
+        checked: field.answer.isNotKnownYet,
+        input_attributes: {'data-registration-question-target': 'unknown', 'data-action': 'registration-question#notKnownYet'},
+    }, with_context: false) }}
+{% endif %}
+{% endset %}
+{% set acts = {'data-controller': 'registration-question', 'data-action': 'input->registration-question#known change->registration-question#known'} %}
 
 {% if is_group %}
-<fieldset {{ html_attr(outer, {id: id, tabindex: '-1', 'aria-describedby': described, 'data-controller': 'registration-question'}) }}>
+<fieldset {{ html_attr(outer, {id: id, tabindex: '-1', 'aria-describedby': described}, field.offersNotKnownYet ? acts : {'data-controller': 'registration-question'}) }}>
     {{ include('form/_label.html.twig', {words: words, tag: 'legend', mark: mark}, with_context: false) }}
     <input type="hidden" name="{{ name }}[asked]" value="1">
     {% if kind == 'people' %}
@@ -70,7 +84,7 @@
         {% endif %}
         {% if question.asksTeamName and question.asksPeople and field.isPair %}
             <details class="own-question-more"{{ field.answer.text != '' ? ' open' }}>
-                <summary data-action="click->registration-question#reveal"><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'registration_question.pair.add_name'|trans }}</summary>
+                <summary data-action="click->registration-question#reveal">{{ own_icon('plus') }} {{ 'registration_question.pair.add_name'|trans }}</summary>
                 {{ include('form/_label.html.twig', {words: 'registration_question.pair.name'|trans, for: id ~ '-name', class: 'mt-3'}, with_context: false) }}
                 {{ _self.team_name(field, name, id, null) }}
             </details>
@@ -99,10 +113,11 @@
     {% elseif help %}
         {{ include('form/_help.html.twig', {words: help, id: id ~ '-help'}, with_context: false) }}
     {% endif %}
+    {{ not_known_yet }}
     {{ shown_before }}
 </fieldset>
 {% else %}
-<div {{ html_attr(outer) }}>
+<div {{ html_attr(outer, field.offersNotKnownYet ? acts : {}) }}>
     {{ include('form/_label.html.twig', {words: words, for: id, mark: mark}, with_context: false) }}
     <input type="hidden" name="{{ name }}[asked]" value="1">
     {% if kind == 'one_of_list' %}
@@ -122,6 +137,7 @@
     {% elseif help %}
         {{ include('form/_help.html.twig', {words: help, id: id ~ '-help'}, with_context: false) }}
     {% endif %}
+    {{ not_known_yet }}
     {{ shown_before }}
 </div>
 {% endif %}

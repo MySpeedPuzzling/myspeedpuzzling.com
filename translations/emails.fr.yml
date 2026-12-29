@@ -194,7 +194,6 @@ competition_registration:
     privacy_text: "De la part des organisateurs de cet événement, au sujet de vos données :"
     event_page_button: "Ouvrir la page de l'événement"
     your_registration_button: "Voir ou modifier mon inscription"
-    your_answers: "Voir ou modifier mes réponses aux organisateurs"
     rounds:
         preheader: "Vos manches à %competitionName%."
         chosen: "<p>Voici ce que vous avez maintenant à <strong>%competitionName%</strong> :</p>"

@@ -60,17 +60,24 @@ readonly final class EventRegistration
     }
 
     /**
-     * "Your answers" has something to say: they can be changed, or there are some. Not when the last day is over and nothing is
+     * The answers have something to say: they can be changed, or there are some. Not when the last day is over and nothing is
      * there - sixty days after the event they are deleted, and "Not answered" would be wrong.
      */
     public static function hasOwnAnswersToShow(null|PersonsRegistrationQuestions $questions, bool $canChange): bool
     {
-        return $questions !== null && ($canChange ? $questions->theirs() : $questions->answered()) !== [];
+        return $questions !== null && ($canChange ? $questions->theirs() !== [] : $questions->saidSomething());
     }
 
-    public function showsOwnAnswers(): bool
+    /** Where the organiser asks questions of their own the card leads to "Your registration" - also with none about them */
+    public function hasPageOfItsOwn(): bool
     {
-        return self::hasOwnAnswersToShow($this->ownQuestions, $this->answersCanChange);
+        return $this->ownQuestions !== null && $this->isRegistered() && $this->isFirstTime() === false;
+    }
+
+    /** What the organisers still wait for, while it can be answered */
+    public function openAnswers(): int
+    {
+        return $this->answersCanChange ? count($this->ownQuestions?->open() ?? []) : 0;
     }
 
     /**

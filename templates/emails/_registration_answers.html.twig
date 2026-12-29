@@ -1,4 +1,0 @@
-{% trans_default_domain 'emails' %}
-{# Under the button, where the organiser asks questions of their own: the way to what somebody answered. Never an answer
-   itself - an e-mail stays where it is, the answers are deleted 60 days after the event. Variable: answersUrl #}
-{% if answersUrl|default(null) %}<p><a href="{{ answersUrl }}">{{ 'competition_registration.your_answers'|trans }}</a></p>{% endif %}

@@ -533,6 +533,10 @@ anything** (docs/TODO.md "Own questions in the registration").
   registration and asks everything. **An event without a
   date asks nothing**, as with the phone: there would be no day to count the deleting from.
 - **"No answer" is no row** in `competition_registration_answer`, so an optional answer can be taken back. "No" and "0" are answers.
+- **"I don't know yet"** is offered below a question that has to be answered, unless the organiser needs it at once (`may_stay_open`): people register
+  before they have a partner or know their time. It is a row without any content, so three states stay apart: no row = not answered, a row without
+  content = not known yet, content = answered. For the person it stays open (counted on the card, first on their page), a new round does not ask it
+  again. What was written wins over the tick; the script lets only one of the two stand (`registration_question_controller.js`).
 - **Changed by the person** (`ChangeRegistrationAnswers`) to the end of `registration_answers_until`, at the latest until the event begins. Only
   what they changed on their page is written: an organiser's correction stays. A question that has to be answered since they registered
   locks nobody out. An answer about a round given up later stays on the row until the registration ends.
@@ -556,10 +560,15 @@ anything** (docs/TODO.md "Own questions in the registration").
   ended and "keep me signed in" brought the person back answers 422 with all of it: one more tap sends it. Somebody signed out for good lands on the
   sign-in page and what they typed is gone: it is not kept in the session, because the names of others may be in it.
 - **Marks that are all off send nothing**, so every field sends `own[<question>][asked]`: a missing one was not asked, an empty one is taken back.
-- **"Your answers"** (`registration_answers`, `/en/your-answers/<event>`; without an account a fold on the personal link): what is still open first, then
-  what they answered. The page sends along what it showed (`had_own`), and only what differs is written. A question still open holds nothing back. After the
-  last day the same as plain lines, always what is kept. The registration card leads there and counts what is open while it can be answered. Never cached.
-- **The e-mails** of a registration hold a link to that page, never an answer.
+- **"Your registration"** (`my_registration`, `/en/my-registration/<event>`, `MyRegistrationController`): the page of somebody registered with their account
+  at an event that manages registration: their spot, wait or rounds with the payment (the same parts as the registration card), the way to change the rounds, their
+  answers, until when these can be changed and whom to write to (`OrganisersContactUrl`: the organisation's page, also of the series, else the event's or the series' own address, else the event's page here). Always there, also after the
+  last day. Without an account the personal link is that page, the answers a fold on it that stands open while something is not answered. The registration card, "Your events" and the e-mails lead
+  there where the organiser asks questions of their own; other events look as before. Never cached.
+- **The answers on it:** what is still open first, then what they answered. The page sends along what it showed (`had_own`), and only what differs is
+  written. A question still open holds nothing back. After the last day the same as plain lines, always what is kept; nothing once they are deleted. The card
+  counts what is open while it can be answered.
+- **The e-mails** of a registration hold a link to that page, also after the last day, never an answer.
 - **"Who gets my data?"** lists the questions, also with an account.
 - `competition.registration_has_own_questions` is true while the event has any question, put aside or not: without it registering and leaving
   run no statement for them (tested).

@@ -290,6 +290,38 @@ const scenarios = {
         return { solo, teams, back, more, none, pairs: { ...facts(), typed: document.getElementById('both').value } };
     },
 
+    // "I don't know yet" and an answer never stand together
+    async notKnownYet() {
+        await mount([{ name: 'Pairs' }], {
+            questions: `<fieldset data-controller="registration-question" data-action="input->registration-question#known change->registration-question#known">
+                <input type="hidden" id="asked" value="1">
+                <input id="name"><input type="checkbox" id="friday">
+                <input type="checkbox" id="unknown" data-registration-question-target="unknown" data-action="registration-question#notKnownYet">
+            </fieldset>`,
+        });
+        const [name, friday, unknown] = ['name', 'friday', 'unknown'].map((id) => document.getElementById(id));
+        const type = (words) => {
+            name.value = words;
+            name.dispatchEvent(new Event('input', { bubbles: true }));
+        };
+        const facts = () => [name.value, friday.checked, unknown.checked];
+        type('Kim');
+        friday.click();
+        unknown.click();
+        const ticked = facts();
+        unknown.click();
+        const back = facts();
+        unknown.click();
+        type(' ');
+        const space = facts();
+        type('Sam');
+        const typed = facts();
+        unknown.click();
+        friday.click();
+
+        return { ticked, back, space, typed, marked: facts(), asked: document.getElementById('asked').value };
+    },
+
     async sameTime() {
         await mount([{ name: 'Evening 1', start: '100' }, { name: 'Evening 2', start: '100' }, { name: 'Night', start: '200' }, { name: 'Some day' }, { name: 'Another day' }]);
         ['Evening 1', 'Evening 2', 'Night', 'Some day', 'Another day'].forEach(tick);

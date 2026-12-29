@@ -73,12 +73,14 @@ readonly final class RegistrationOwnQuestions
             $question = $entity->question();
             $answer = $question->read($sent->to($id));
 
+            if ($answer instanceof RegistrationOwnAnswer && $answer->isEmpty()) {
+                $answer = $question->refusalOfNoAnswer($competition->takesRegistrationsByRound());
+            }
+
             if ($answer instanceof RegistrationQuestionRefusal) {
                 $refusals[$id] = $answer;
-            } elseif ($answer->isEmpty() === false) {
+            } elseif ($answer !== null) {
                 $answers[$id] = $answer;
-            } elseif ($question->hasToBeAnswered($competition->takesRegistrationsByRound())) {
-                $refusals[$id] = RegistrationQuestionRefusal::Missing;
             }
         }
 
@@ -166,8 +168,10 @@ readonly final class RegistrationOwnQuestions
             if ($answer instanceof RegistrationQuestionRefusal) {
                 $refusals[$id] = $answer;
             } elseif ($answer->equals(self::asKept($question, $shown->to($id), $current)) === false) {
-                if ($answer->isEmpty() && $question->hasToBeAnswered($choosesRounds)) {
-                    $refusals[$id] = RegistrationQuestionRefusal::Missing;
+                $refusal = $answer->isEmpty() ? $question->refusalOfNoAnswer($choosesRounds) : null;
+
+                if ($refusal !== null) {
+                    $refusals[$id] = $refusal;
                 }
 
                 $changed[$id] = [$entity, $answer];

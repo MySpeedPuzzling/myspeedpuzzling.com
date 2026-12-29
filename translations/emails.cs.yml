@@ -166,7 +166,6 @@ competition_registration:
     privacy_text: "Od organizátorů této události o tvých údajích:"
     event_page_button: "Otevřít stránku události"
     your_registration_button: "Zobrazit nebo změnit registraci"
-    your_answers: "Zobrazit nebo změnit moje odpovědi organizátorům"
     rounds:
         preheader: "Tvoje kola na %competitionName%."
         chosen: "<p>Na <strong>%competitionName%</strong> teď máš:</p>"

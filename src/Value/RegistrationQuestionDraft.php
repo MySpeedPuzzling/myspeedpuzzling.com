@@ -31,6 +31,7 @@ readonly final class RegistrationQuestionDraft
         public bool $asksPeople = false,
         public bool $onlyChosenRounds = false,
         array $roundIds = [],
+        public bool $mayStayOpen = true,
     ) {
         $this->label = self::tidy($label ?? '');
         $this->help = self::tidy($help ?? '', multiline: true);

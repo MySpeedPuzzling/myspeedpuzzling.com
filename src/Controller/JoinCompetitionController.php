@@ -412,7 +412,7 @@ final class JoinCompetitionController extends AbstractController
      * @param-out null|ClaimOutcome $outcome a pick's claim outcome (participant-linking.md §5.1), null for a self-join
      * @return bool whether the player joined
      *
-     * @throws RegistrationAnswersMissing
+     * @throws RegistrationAnswersMissing only where the page asked: with $answers
      */
     private function join(
         string $competitionId,
@@ -420,7 +420,7 @@ final class JoinCompetitionController extends AbstractController
         null|string $participantId,
         bool $releasesOwnRegistration = false,
         null|ClaimOutcome &$outcome = null,
-        RegistrationAnswers $answers = new RegistrationAnswers(),
+        null|RegistrationAnswers $answers = null,
     ): bool {
         try {
             $envelope = $this->messageBus->dispatch(new JoinCompetition(
@@ -428,7 +428,7 @@ final class JoinCompetitionController extends AbstractController
                 playerId: $playerId,
                 participantId: $participantId,
                 releasesOwnRegistration: $releasesOwnRegistration,
-                answers: $answers,
+                answers: $answers ?? new RegistrationAnswers(),
             ));
 
             $result = $envelope->last(HandledStamp::class)?->getResult();
@@ -438,6 +438,15 @@ final class JoinCompetitionController extends AbstractController
             $this->sheetLiveUpdates->changedAfterResponse($competitionId);
 
             return true;
+        } catch (RegistrationAnswersMissing $missing) {
+            if ($answers !== null) {
+                throw $missing;
+            }
+
+            // The page asked nothing: the organiser took the registration over while it was open - the next one asks
+            $this->addFlash('warning', $this->translator->trans('competition_registration.flash.form_expired'));
+
+            return false;
         } catch (HandlerFailedException $e) {
             $notOpen = $e->getPrevious();
 

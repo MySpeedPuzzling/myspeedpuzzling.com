@@ -39,13 +39,14 @@ readonly final class RegistrationQuestionForm
                 isNeeded: $one->question->hasToBeAnswered($choosesRounds),
                 error: $errors[RegistrationQuestionRefusal::fieldOf($one->question->id)] ?? null,
                 isHidden: $one->question->isAbout($tickedRoundIds, $choosesRounds) === false,
+                offersNotKnownYet: $one->question->offersNotKnownYet($choosesRounds),
             ),
             $asked,
         )));
     }
 
     /**
-     * Of "Your answers"
+     * Of "Your registration"
      *
      * @param array<string, RegistrationQuestionAsked> $asked
      * @param null|RegistrationOwnAnswers $typed what was sent and refused
@@ -62,6 +63,7 @@ readonly final class RegistrationQuestionForm
                 error: $errors[RegistrationQuestionRefusal::fieldOf($one->question->id)] ?? null,
                 shown: ($shown ?? $questions->answers)->to($one->question->id),
                 kept: $questions->answers->to($one->question->id),
+                offersNotKnownYet: $one->question->offersNotKnownYet($choosesRounds),
             ),
             $asked,
         )));

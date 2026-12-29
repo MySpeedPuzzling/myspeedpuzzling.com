@@ -114,6 +114,20 @@ final class RoundChoiceScriptTest extends TestCase
         self::assertSame(['card' => true, 'asked' => [true, false], 'said' => '1 more question', 'typed' => 'Typed'], $facts['pairs']);
     }
 
+    public function testNotKnownYetAndAnAnswerNeverStandTogether(): void
+    {
+        ['notKnownYet' => $facts] = $this->scenarios(['notKnownYet']);
+
+        self::assertSame([
+            'ticked' => ['', false, true],
+            'back' => ['Kim', true, false],
+            'space' => [' ', false, true],
+            'typed' => ['Sam', false, false],
+            'marked' => ['', true, false],
+            'asked' => '1',
+        ], $facts);
+    }
+
     /**
      * @param list<string> $names
      * @return array<string, array<string, mixed>>

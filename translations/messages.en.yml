@@ -6773,6 +6773,7 @@ registration_question:
     'no': "No"
     choose: "Choose…"
     take_back: "Take my answer back"
+    not_known_yet: "I don't know yet"
     added: "{1}1 more question below|[0,Inf[%count% more questions below"
     for_rounds: "For: %rounds%."
     preset:
@@ -6793,6 +6794,7 @@ registration_question:
         more: "Add more people"
     refusal:
         missing: "Please answer this question."
+        missing_or_not_known: "Please answer this question, or tick “I don't know yet”."
         text_invalid: "Some characters in the answer cannot be saved. Please write it again."
         text_too_long: "The answer is too long. Please make it shorter."
         number_invalid: "Please write a whole number."
@@ -6808,12 +6810,15 @@ registration_answers:
     open: "Not answered yet"
     answered: "What you answered"
     not_answered: "Not answered"
+    not_known_yet: "Not known yet"
     save: "Save"
     saved: "Your answers are saved."
     closed_day: "The last day for changes was %date%."
     closed_event: "Answers can no longer be changed."
     closed_then: "To change something, %write%."
     write_to_organisers: "write to the organisers"
+    a_question: "A question about the event?"
+    write_to_them: "Write to the organisers"
     closed_meanwhile: "The last day for changes is over. Nothing was changed."
 
 round_registration:

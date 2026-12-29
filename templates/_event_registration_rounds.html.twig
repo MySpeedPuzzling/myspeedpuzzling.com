@@ -7,7 +7,7 @@
 {% if registration.isRegistered %}
     {{ include('_registration_rounds_status.html.twig', {choice: choice, registration: registration, paid_ahead: registration.isPaidAhead}, with_context: false) }}
 
-    {{ include('_registration_answers_row.html.twig', {competition_id: competition_id, registration: registration}, with_context: false) }}
+    {{ include('_my_registration_row.html.twig', {competition_id: competition_id, registration: registration}, with_context: false) }}
     {# gap-1 and the buttons' own margins: 8px #}
     <div class="d-flex flex-wrap align-items-start gap-1">
     {% if choice.canChange(registration.isOpen) %}

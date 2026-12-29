@@ -9,8 +9,12 @@ use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AddRegistrationQuestion;
 use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
+use SpeedPuzzling\Web\Query\GetCompetitionEvents;
+use SpeedPuzzling\Web\Services\OrganisersContactUrl;
+use SpeedPuzzling\Web\Tests\Controller\Native\NativeChromeTest;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -26,7 +30,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * The organiser's own questions on the pages (docs/features/competitions-management/registration.md "Own questions"): each way to
- * register asks them, a refused form keeps every answer, and "Your answers" changes them until the last day. The rules
+ * register asks them, a refused form keeps every answer, and "Your registration" changes them until the last day. The rules
  * themselves are RegistrationOwnQuestionsTest's.
  */
 final class RegistrationOwnQuestionsControllerTest extends WebTestCase
@@ -38,7 +42,7 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
     private const string JOIN = '/en/join-event/' . self::EVENT;
     private const string CHOOSE = '/en/choose-rounds/' . self::EVENT;
     private const string GUEST = '/en/register-without-account/' . self::EVENT;
-    private const string ANSWERS = '/en/your-answers/' . self::EVENT;
+    private const string ANSWERS = '/en/my-registration/' . self::EVENT;
     private const string CONFIRM = '[data-registration-confirm] form';
 
     private KernelBrowser $browser;
@@ -56,13 +60,22 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
         $this->browser->submit($this->browser->request('GET', self::JOIN)->filter(self::CONFIRM)->form());
         self::assertResponseRedirects();
-        self::assertStringNotContainsString('your-answers', $this->newestMail());
+        self::assertStringNotContainsString('my-registration', $this->newestMail());
 
         foreach ([self::JOIN, self::EVENT_PAGE] as $page) {
             $this->browser->request('GET', $page);
-            self::assertSelectorNotExists('[data-registration-question], [data-registration-answers], [name^="own"]');
+            self::assertSelectorNotExists('[data-registration-question], [data-my-registration], [name^="own"]');
         }
 
+        // The page is there, with where they stand - only nothing leads to it yet
+        $crawler = $this->browser->request('GET', self::ANSWERS);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('h1', 'Your registration');
+        self::assertSelectorTextContains('[data-my-registration-status]', 'spot');
+        self::assertCount(0, $crawler->filter('.rr-page form, .own-answers'));
+
+        // An event that manages no registration has no such page
+        $this->database()->executeStatement('UPDATE competition SET registration_managed = false WHERE id = ?', [self::EVENT]);
         $this->browser->request('GET', self::ANSWERS);
         self::assertResponseRedirects(self::EVENT_PAGE);
     }
@@ -91,7 +104,7 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         $crawler = $this->post(self::JOIN, $crawler->filter(self::CONFIRM), ['self_join' => '1', 'own' => $typed]);
         self::assertResponseStatusCodeSame(422);
         self::assertSame(
-            ["#own-$size" => 'Shirt size: Please answer this question.', "#own-$age" => 'How many chairs?: Please write a whole number.'],
+            ["#own-$size" => 'Shirt size: Please answer this question, or tick “I don\'t know yet”.', "#own-$age" => 'How many chairs?: Please write a whole number.'],
             array_column($crawler->filter('[data-registration-mistakes="2"] a')->each(static fn (Crawler $link): array => [(string) $link->attr('href'), $link->text()]), 1, 0),
         );
         self::assertCount(2, $crawler->filter("#own-$size, #own-{$age}[aria-invalid=\"true\"]"));
@@ -128,7 +141,7 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         [$small, $medium] = $this->optionIds($size);
         [$friday] = $this->optionIds($days);
         $this->browser->request('GET', self::EVENT_PAGE);
-        self::assertSelectorTextContains('[data-registration-answers="3"]', '3 still open');
+        self::assertSelectorTextContains('[data-my-registration="3"]', '3 still open');
 
         $crawler = $this->browser->request('GET', self::ANSWERS);
         self::assertResponseIsSuccessful();
@@ -144,15 +157,25 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         self::assertSelectorTextSame("#own-$note", 'Two lines');
         self::assertSame(0, $this->rows('competition_registration_answer'));
 
-        // As the page made it, with what it showed them
+        // "I don't know yet" is an answer: it is kept, the page still counts it as open, and nothing asks for it again
+        $this->post(self::ANSWERS, $crawler->filter('.rr-page form'), ['own' => [$size => ['asked' => '1', 'unknown' => '1']], 'had_own' => [$size => ['text' => '']]]);
+        self::assertResponseRedirects(self::ANSWERS, 303);
+        self::assertSame(1, $this->rows('competition_registration_answer'));
+        $this->browser->request('GET', self::EVENT_PAGE);
+        self::assertSelectorTextContains('[data-my-registration="3"]', '3 still open');
+        $crawler = $this->browser->request('GET', self::ANSWERS);
+        self::assertSame(["own[$size][unknown]"], $crawler->filter($form . ' input[type="checkbox"][checked]')->each(static fn (Crawler $tick): string => (string) $tick->attr('name')));
+        self::assertCount(1, $crawler->filter('[name$="[unknown]"][type="checkbox"]'), 'What may be left empty needs none');
+
+        // As the page made it, with what it showed them: an answer wins over the tick
         $this->browser->request('POST', self::ANSWERS, array_replace_recursive($crawler->filter('.rr-page form')->form()->getPhpValues(), [
             'own' => [$size => ['options' => [$small]], $days => ['options' => [$friday]], $note => ['text' => "One\r\nTwo"]],
         ]));
-        self::assertResponseRedirects(self::EVENT_PAGE . '#registration', 303);
+        self::assertResponseRedirects(self::ANSWERS, 303);
         self::assertSame(3, $this->rows('competition_registration_answer'));
         $this->browser->request('GET', self::EVENT_PAGE);
-        self::assertSelectorExists('[data-registration-answers="0"]');
-        self::assertSelectorNotExists('[data-registration-answers] .text-muted');
+        self::assertSelectorExists('[data-my-registration="0"]');
+        self::assertSelectorNotExists('[data-my-registration] .text-muted');
 
         // The organiser corrects the size while the page is open. A browser sends line breaks its own way: saving what nobody
         // touched changes nothing. All marks off send nothing of their own and are an answer taken back
@@ -183,12 +206,18 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         self::assertSelectorTextSame('[data-own-answer="several_of_list"] dd', 'Not answered');
         self::assertSame('One Two', $this->text('SELECT text FROM competition_registration_answer WHERE question_id = ?', $note));
 
+        // Three states, never two of them the same
+        $this->database()->executeStatement("UPDATE competition_registration_answer SET option_ids = '[]' WHERE question_id = ?", [$size]);
+        $this->browser->request('GET', self::ANSWERS);
+        self::assertSelectorTextSame('[data-own-answer="one_of_list"] dd', 'Not known yet');
+
         // Deleted sixty days after the event: nothing says that they did not answer
         $this->database()->executeStatement('DELETE FROM competition_registration_answer');
         $this->browser->request('GET', self::ANSWERS);
-        self::assertResponseRedirects(self::EVENT_PAGE . '#registration');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('.own-answers');
         $this->browser->request('GET', self::EVENT_PAGE);
-        self::assertSelectorNotExists('[data-registration-answers]');
+        self::assertSelectorExists('[data-my-registration="0"]');
 
         // Cancelled in another window meanwhile: to the event, not to an error
         $this->database()->executeStatement('UPDATE competition SET registration_answers_until = NULL WHERE id = ?', [self::EVENT]);
@@ -202,6 +231,46 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
         $this->browser->request('GET', self::ANSWERS);
         self::assertResponseRedirects(self::EVENT_PAGE . '#registration');
+    }
+
+    /**
+     * Whoever did not know something yet comes back to it: from the e-mail and from "Your events", on the web and in both apps
+     */
+    public function testOneTapLeadsToWhatIsStillOpenAndAfterTheLastDayToTheOrganisers(): void
+    {
+        $this->settings();
+        $partner = $this->ask(Kind::ShortText, new Draft('Who do you puzzle with?', isRequired: true));
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $this->post(self::JOIN, $this->browser->request('GET', self::JOIN)->filter(self::CONFIRM), ['self_join' => '1', 'own' => [$partner => ['asked' => '1', 'unknown' => '1']]]);
+        self::assertResponseRedirects();
+        self::assertSame(1, preg_match('~href="[^"]*(/en/my-registration/[^"]+)"~', $this->newestMail(), $mailed));
+        $this->database()->executeStatement("UPDATE competition_participant SET registration_status = 'waitlisted' WHERE competition_id = ? AND player_id = ?", [self::EVENT, PlayerFixture::PLAYER_ADMIN]);
+
+        foreach (['web' => NativeChromeTest::WEB, 'ios' => NativeChromeTest::ios(), 'android' => NativeChromeTest::android()] as $where => $userAgent) {
+            $this->browser->setServerParameter('HTTP_USER_AGENT', $userAgent);
+            $card = $this->browser->request('GET', '/en/events')->filter('.ev-your-event:has([data-your-registration])');
+            self::assertCount(1, $card, $where);
+            self::assertSame('On the waitlist', $card->filter('.ev-mark-waiting')->text(), $where);
+
+            foreach ([$mailed[1], (string) $card->filter('[data-your-registration]')->attr('href')] as $address) {
+                $page = $this->browser->request('GET', $address);
+                self::assertResponseIsSuccessful($where);
+                self::assertCount(1, $page->filter("[data-own-answers=\"open\"] input[name=\"own[$partner][text]\"]"), $where);
+                self::assertNotNull($page->filter("[name=\"own[$partner][unknown]\"]")->attr('checked'), $where);
+                self::assertCount(1, $page->filter('.rr-page button[type="submit"]'), $where);
+            }
+        }
+
+        // Nothing to press after the last day: whom to write to, at an event without any address its page here
+        $this->database()->executeStatement("UPDATE competition SET registration_answers_until = '2026-10-13', link = NULL WHERE id = ?", [self::EVENT]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $page = $this->browser->request('GET', $mailed[1]);
+        self::assertCount(0, $page->filter('.rr-page button, .rr-page input, .rr-page form'));
+        self::assertStringContainsString('To change something, write to the organisers.', $page->filter('.rr-page')->text());
+        self::assertSame(self::EVENT_PAGE, $page->selectLink('write to the organisers')->attr('href'));
+
+        $edition = self::getContainer()->get(GetCompetitionEvents::class)->byId(OrganizationFixture::EDITION_LANTERN_1);
+        self::assertStringEndsWith('/' . OrganizationFixture::ORGANIZATION_RIVERBEND_SLUG, self::getContainer()->get(OrganisersContactUrl::class)->of($edition), 'An edition has the organisation of its series');
     }
 
     public function testChoosingRoundsAsksWhatComesWithThem(): void
@@ -241,14 +310,14 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         self::assertCount(2, $crawler->filter('[data-own-answers="answered"] [data-registration-question]'));
         self::assertInputValueSame("own[$pair][people][]", 'Kim');
         $this->browser->request('GET', self::EVENT_PAGE);
-        self::assertSelectorExists('[data-registration-answers="0"]');
+        self::assertSelectorExists('[data-my-registration="0"]');
     }
 
     public function testWithoutAnAccountTheAnswersComeWithTheConfirmationAndAreChangedByTheLink(): void
     {
         self::getContainer()->get('limiter.guest_registration_email')->create('own@example.com')->reset();
         $this->settings(byRound: true);
-        $size = $this->ask(Kind::ShortText, new Draft('Where from?', isRequired: true));
+        $size = $this->ask(Kind::ShortText, new Draft('Where from?', isRequired: true, mayStayOpen: false));
         $pair = $this->ask(Kind::PairOrTeam, new Draft(asksPeople: true, roundIds: [self::PAIRS]));
         $crawler = $this->browser->request('GET', self::GUEST);
         $fields = ['name' => 'Robin Reed', 'email' => 'own@example.com', 'country' => '', 'rounds' => [self::ROUND], 'cf-turnstile-response' => TurnstileHttpMock::PASSING_GUEST_TOKEN];
@@ -264,10 +333,18 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         self::assertSame(1, preg_match('~/en/registration/\w+~', $this->newestMail(), $link));
         self::assertStringNotContainsString('Brno', $this->newestMail());
 
-        // Back to the form before the confirmation: it holds what was typed
-        $this->browser->submit($this->browser->followRedirect()->filter('[data-guest-registration-sent] button[value="again"], [data-guest-registration-sent] button')->form());
+        // Back to the form before the confirmation, in this browser and by the link: it holds what was typed
+        $this->browser->submit($this->browser->followRedirect()->filter('button[value="other"]')->form());
+        self::assertResponseRedirects(self::GUEST, 303);
+        $this->browser->followRedirect();
+        self::assertInputValueSame("own[$size][text]", 'Brno');
         $crawler = $this->browser->request('GET', $link[0]);
         self::assertSelectorNotExists('[data-testid="guest-change-answers"]');
+        $this->post($link[0], $crawler->filter('form:has([data-guest-confirm])'), ['action' => 'again']);
+        self::assertResponseRedirects(self::GUEST, 303);
+        $this->browser->followRedirect();
+        self::assertInputValueSame("own[$size][text]", 'Brno');
+        $crawler = $this->browser->request('GET', $link[0]);
         $this->browser->submit($crawler->filter('[data-guest-confirm]')->form());
         self::assertResponseRedirects($link[0], 303);
         self::assertSame('Brno', $this->text('SELECT text FROM competition_registration_answer WHERE question_id = ?', $size));
@@ -295,6 +372,14 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         $this->post($link[0], $crawler->filter('[data-controller="round-choice"]'), ['action' => 'rounds', 'rounds' => [self::ROUND, self::PAIRS], 'own' => [$pair => ['asked' => '1', 'people' => ['Kim']]]]);
         self::assertResponseRedirects($link[0], 303);
         self::assertSame(2, $this->rows('competition_registration_answer'));
+
+        // Something still open is what the page opens with
+        $crawler = $this->browser->request('GET', $link[0]);
+        self::assertSelectorNotExists($answers . '[open]');
+        $this->post($link[0], $crawler->filter($answers . ' form'), ['action' => 'answers', 'own' => [$pair => ['asked' => '1']], 'had_own' => [$pair => ['text' => '', 'people' => ['Kim']]]]);
+        self::assertResponseRedirects($link[0], 303);
+        $this->browser->request('GET', $link[0]);
+        self::assertSelectorExists($answers . "[open] [data-own-answers=\"open\"] #own-$pair");
     }
 
     /**

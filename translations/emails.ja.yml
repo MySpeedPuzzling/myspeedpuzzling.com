@@ -194,7 +194,6 @@ competition_registration:
     privacy_text: "データの扱いについて、このイベントの主催者より："
     event_page_button: "イベントページを開く"
     your_registration_button: "登録を確認・変更する"
-    your_answers: "主催者への回答を確認・変更する"
     rounds:
         preheader: "%competitionName%のあなたのラウンドです。"
         chosen: "<p><strong>%competitionName%</strong>の登録内容です：</p>"

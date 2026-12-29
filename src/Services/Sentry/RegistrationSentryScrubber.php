@@ -20,7 +20,7 @@ final readonly class RegistrationSentryScrubber
         . '|registrace|registration'
         . '|prihlasit-se-na-udalost|join-event|unirse-evento|イベント参加|rejoindre-evenement|event-beitreten'
         . '|vyber-kol|choose-rounds'
-        . '|moje-odpovedi|your-answers'
+        . '|moje-registrace|my-registration'
         // The organisers' sheet: what they type into its cells, people's phone numbers too
         . '|participants-sheet-api'
         . ')/~iu';

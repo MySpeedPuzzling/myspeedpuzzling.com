@@ -4,7 +4,7 @@
 
     - answers: SpeedPuzzling\Web\Results\OwnRegistrationAnswers
     - action (url), csrf_id, hidden (name => value): of the form
-    - contact_url (null|string): where the organisers can be written to
+    - contact_url: where the organisers can be written to (OrganisersContactUrl)
     - inside (bool): it stands in a fold - no cards
 #}
 {% set is_inside = inside|default(false) %}
@@ -16,7 +16,7 @@
                 : (field.answer.text ? [field.answer.text] : [])|merge(field.chosenWords)|merge(field.answer.people) %}
             <div data-own-answer="{{ kind }}">
                 <dt class="field-label mb-0">{{ registration_question_label(field.asked) }}</dt>
-                <dd>{% if said is empty %}<span class="text-muted">{{ 'registration_answers.not_answered'|trans }}</span>{% elseif kind == 'long_text' %}{{ field.answer.text|nl2br }}{% else %}{{ said|join(kind == 'pair_or_team' ? ' · ' : ', ') }}{% endif %}</dd>
+                <dd>{% if said is empty %}<span class="text-muted">{{ ('registration_answers.' ~ (field.answer.isNotKnownYet ? 'not_known_yet' : 'not_answered'))|trans }}</span>{% elseif kind == 'long_text' %}{{ field.answer.text|nl2br }}{% else %}{{ said|join(kind == 'pair_or_team' ? ' · ' : ', ') }}{% endif %}</dd>
             </div>
         {% endfor %}
     </dl>
@@ -39,7 +39,7 @@
         {{ include('form/_end.html.twig', {main: 'registration_answers.save'|trans}, with_context: false) }}
     </form>
 {% else %}
-    {% set write %}{% if contact_url|default(null) %}<a href="{{ contact_url }}" class="link-underline text-reset"{% if contact_url starts with 'http' %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ 'registration_answers.write_to_organisers'|trans }}</a>{% else %}{{ 'registration_answers.write_to_organisers'|trans }}{% endif %}{% endset %}
+    {% set write %}<a href="{{ contact_url }}" class="link-underline text-reset"{% if contact_url starts with 'http' %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ 'registration_answers.write_to_organisers'|trans }}</a>{% endset %}
     <p>{{ answers.lastDay ? 'registration_answers.closed_day'|trans({'%date%': answers.lastDay|events_date('yMMMMd')}) : 'registration_answers.closed_event'|trans }} {{ 'registration_answers.closed_then'|trans|e|replace({'%write%': write})|raw }}</p>
     {% if is_inside %}{{ _self.lines(answers.all) }}{% else %}<div class="card mb-3"><div class="card-body py-2">{{ _self.lines(answers.all) }}</div></div>{% endif %}
 {% endif %}

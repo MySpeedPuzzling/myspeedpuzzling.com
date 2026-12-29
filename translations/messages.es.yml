@@ -6213,6 +6213,7 @@ registration_question:
     'no': "No"
     choose: "Elige…"
     take_back: "Quitar mi respuesta"
+    not_known_yet: "Todavía no lo sé"
     added: "{1}Hay 1 pregunta más abajo|[0,Inf[Hay %count% preguntas más abajo"
     for_rounds: "Para: %rounds%."
     preset:
@@ -6233,6 +6234,7 @@ registration_question:
         more: "Añadir más personas"
     refusal:
         missing: "Responde a esta pregunta."
+        missing_or_not_known: "Responde a esta pregunta o marca «Todavía no lo sé»."
         text_invalid: "Algunos caracteres de la respuesta no se pueden guardar. Escríbela de nuevo."
         text_too_long: "La respuesta es demasiado larga. Acórtala."
         number_invalid: "Escribe un número entero."
@@ -6248,12 +6250,15 @@ registration_answers:
     open: "Aún sin responder"
     answered: "Lo que respondiste"
     not_answered: "Sin responder"
+    not_known_yet: "Todavía no se sabe"
     save: "Guardar"
     saved: "Tus respuestas están guardadas."
     closed_day: "El último día para hacer cambios fue el %date%."
     closed_event: "Las respuestas ya no se pueden cambiar."
     closed_then: "Para cambiar algo, %write%."
     write_to_organisers: "escribe a la organización"
+    a_question: "¿Tienes una pregunta sobre el evento?"
+    write_to_them: "Escribe a la organización"
     closed_meanwhile: "El último día para hacer cambios ya pasó. No se cambió nada."
 
 round_registration:

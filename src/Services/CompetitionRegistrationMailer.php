@@ -141,8 +141,8 @@ readonly final class CompetitionRegistrationMailer
                     : $this->guestRegistrationLinks->of($guest, $locale),
                 'guest' => $guest !== null,
                 // Only the way to them, never an answer. A guest's own link leads there already
-                'answersUrl' => $guest === null && $competition->asksOwnRegistrationQuestions() && $competition->takesChangedRegistrationAnswers($this->clock->now())
-                    ? $this->urlGenerator->generate('registration_answers', ['competitionId' => $competition->id->toString(), '_locale' => $locale], UrlGeneratorInterface::ABSOLUTE_URL)
+                'registrationUrl' => $guest === null && $competition->asksOwnRegistrationQuestions()
+                    ? $this->urlGenerator->generate('my_registration', ['competitionId' => $competition->id->toString(), '_locale' => $locale], UrlGeneratorInterface::ABSOLUTE_URL)
                     : null,
                 'entryFeeText' => $paymentDetails ? $competition->entryFeeText : null,
                 'paymentInstructions' => $paymentDetails ? $competition->paymentInstructions : null,

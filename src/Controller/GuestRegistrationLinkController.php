@@ -32,6 +32,7 @@ use SpeedPuzzling\Web\Results\RoundChoicePlan;
 use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
 use SpeedPuzzling\Web\Services\GuestRegistrationLinks;
 use SpeedPuzzling\Web\Services\GuestRegistrationMemo;
+use SpeedPuzzling\Web\Services\OrganisersContactUrl;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ClaimPageLimit;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ClaimTokenMemo;
 use SpeedPuzzling\Web\Services\ParticipantsSheetLiveUpdates;
@@ -64,6 +65,7 @@ final class GuestRegistrationLinkController extends AbstractController
         private readonly GetRoundRegistrations $getRoundRegistrations,
         private readonly IsCompetitionPubliclyVisible $isCompetitionPubliclyVisible,
         private readonly CompetitionDetailUrl $competitionDetailUrl,
+        private readonly OrganisersContactUrl $organisersContactUrl,
         private readonly ClaimPageLimit $pageLimit,
         private readonly ClaimTokenMemo $tokenMemo,
         private readonly ParticipantsSheetLiveUpdates $sheetLiveUpdates,
@@ -177,11 +179,12 @@ final class GuestRegistrationLinkController extends AbstractController
                 $ticked,
                 choosesRounds: true,
             ) : null,
+            'contact_url' => $own !== null ? $this->organisersContactUrl->of($competition) : null,
             'answers' => $registration !== null && $own !== null ? OwnRegistrationAnswers::of(
                 $competition,
                 $registration,
                 $refusal !== null && $action === 'answers' ? RegistrationOwnAnswers::fromRequest($request) : null,
-                $refusal !== null && $action === 'answers' ? RegistrationOwnAnswers::fromRequest($request, RegistrationAnswersController::SHOWN_FIELD) : null,
+                $refusal !== null && $action === 'answers' ? RegistrationOwnAnswers::fromRequest($request, MyRegistrationController::SHOWN_FIELD) : null,
                 $action === 'answers' ? $missing : [],
                 $own,
             ) : null,
@@ -244,7 +247,7 @@ final class GuestRegistrationLinkController extends AbstractController
                 $view->competitionId,
                 $view->id,
                 RegistrationOwnAnswers::fromRequest($request),
-                RegistrationOwnAnswers::fromRequest($request, RegistrationAnswersController::SHOWN_FIELD),
+                RegistrationOwnAnswers::fromRequest($request, MyRegistrationController::SHOWN_FIELD),
             ),
             'person' => new RenameGuestRegistration(
                 competitionId: $view->competitionId,

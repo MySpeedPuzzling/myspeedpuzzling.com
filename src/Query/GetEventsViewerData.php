@@ -49,7 +49,9 @@ WHERE cp.player_id = :playerId AND {$going}
 UNION ALL
 -- Events that manage registration: on the waitlist, or in - with a round where people choose their rounds
 -- (EventRegistration::step())
-SELECT CASE WHEN cp.registration_status = '{$waitlisted}' THEN 'waitlisted' ELSE 'registered' END, cp.competition_id::text, NULL, NULL, NULL, NULL
+SELECT CASE WHEN cp.registration_status = '{$waitlisted}' THEN 'waitlisted' ELSE 'registered' END, cp.competition_id::text, NULL, NULL,
+    -- The organiser asks questions of their own: "Your registration" is a page of its own (EventRegistration::hasPageOfItsOwn())
+    CASE WHEN c.registration_has_own_questions THEN 'page' END, NULL
 FROM competition_participant cp
 INNER JOIN competition c ON c.id = cp.competition_id AND c.registration_managed
 WHERE cp.player_id = :playerId
@@ -116,6 +118,7 @@ SQL;
         $organizesLeagues = false;
         $refereedCompetitions = [];
         $registrationSteps = [];
+        $registrationPages = [];
 
         /** @var array<string, null|string|int|bool> $row */
 
@@ -142,6 +145,10 @@ SQL;
                 default => null,
             };
 
+            if (($row['kind'] === 'registered' || $row['kind'] === 'waitlisted') && $row['name'] === 'page') {
+                $registrationPages[$id] = $id;
+            }
+
             if ($row['kind'] === 'organize_organization' && is_string($row['name']) && is_string($row['slug'])) {
                 $organizationLinks[$id] = ['name' => $row['name'], 'slug' => $row['slug']];
             }
@@ -160,6 +167,7 @@ SQL;
             organizesLeagues: $organizesLeagues,
             refereedCompetitionIds: array_values($refereedCompetitions),
             registrationSteps: $registrationSteps,
+            registrationPageCompetitionIds: array_values($registrationPages),
         );
     }
 }

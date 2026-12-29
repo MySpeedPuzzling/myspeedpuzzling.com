@@ -11,6 +11,8 @@ namespace SpeedPuzzling\Web\Value;
 enum RegistrationQuestionRefusal: string
 {
     case Missing = 'missing';
+    // The same where "I don't know yet" would do
+    case MissingOrNotKnown = 'missing_or_not_known';
     // Characters no database or spreadsheet takes
     case TextInvalid = 'text_invalid';
     case TextTooLong = 'text_too_long';

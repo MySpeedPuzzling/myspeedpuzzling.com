@@ -21,6 +21,9 @@ use SpeedPuzzling\Web\Entity\CompetitionRegistrationQuestion;
 use SpeedPuzzling\Web\Message\ChangeGuestRegistration;
 use SpeedPuzzling\Web\Message\ChangeGuestRegistrationAnswers;
 use SpeedPuzzling\Web\Message\ChangeRegistrationAnswers;
+use SpeedPuzzling\Web\Results\PersonsRegistrationQuestions;
+use SpeedPuzzling\Web\Results\RegistrationQuestionAsked;
+use SpeedPuzzling\Web\Results\RegistrationQuestionField;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
 use SpeedPuzzling\Web\Message\ApplyParticipantSheetChanges;
@@ -40,6 +43,8 @@ use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\RegistrationAnswers;
 use SpeedPuzzling\Web\Value\RegistrationPhoneQuestion;
+use SpeedPuzzling\Web\Value\RegistrationQuestion;
+use SpeedPuzzling\Web\Value\RegistrationQuestionKind;
 use SpeedPuzzling\Web\Value\RegistrationQuestions;
 use SpeedPuzzling\Web\Value\SheetChange;
 use SpeedPuzzling\Web\Value\SheetChangeField;
@@ -64,7 +69,7 @@ final class RegistrationSentryScrubberTest extends WebTestCase
     private const string EMAIL = 'typed-here@example.com';
     private const string PHONE = '012 345 678';
 
-    private const array ROUTES = ['guest_registration', 'guest_registration_link', 'join_competition', 'choose_registration_rounds', 'registration_answers', 'participants_sheet_changes'];
+    private const array ROUTES = ['guest_registration', 'guest_registration_link', 'join_competition', 'choose_registration_rounds', 'my_registration', 'participants_sheet_changes'];
 
     public function testEveryRegistrationFormInEveryLanguageWithholdsWhatWasTyped(): void
     {
@@ -124,6 +129,8 @@ final class RegistrationSentryScrubberTest extends WebTestCase
             $serializer(new ChangeGuestRegistrationAnswers(self::EVENT, self::EVENT, $own, $own)),
             $serializer(new ChangeRegistrationAnswers(self::EVENT, PlayerFixture::PLAYER_ADMIN, $own, $own)),
             $serializer($own),
+            $serializer(new PersonsRegistrationQuestions([], false, $own)),
+            $serializer(new RegistrationQuestionField(new RegistrationQuestionAsked(new RegistrationQuestion(self::EVENT, RegistrationQuestionKind::ShortText, 'Q')), $own->to(self::EVENT), false, shown: $own->to(self::EVENT))),
             $serializer($answered),
             $serializer($participant),
             $serializer(new RenameGuestRegistration(self::EVENT, Uuid::uuid7()->toString(), self::TYPED, null, self::TYPED, null, self::PHONE, self::PHONE)),

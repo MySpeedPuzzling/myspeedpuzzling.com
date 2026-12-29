@@ -6292,6 +6292,7 @@ registration_question:
     'no': "Ne"
     choose: "Vyber…"
     take_back: "Vzít odpověď zpět"
+    not_known_yet: "Ještě nevím"
     added: "{1}Níže je 1 další otázka|[2,4]Níže jsou %count% další otázky|[0,Inf[Níže je %count% dalších otázek"
     for_rounds: "Týká se: %rounds%."
     preset:
@@ -6312,6 +6313,7 @@ registration_question:
         more: "Přidat další lidi"
     refusal:
         missing: "Odpověz prosím na tuto otázku."
+        missing_or_not_known: "Odpověz prosím, nebo zaškrtni „Ještě nevím“."
         text_invalid: "Některé znaky v odpovědi nejde uložit. Napiš ji prosím znovu."
         text_too_long: "Odpověď je moc dlouhá. Zkrať ji prosím."
         number_invalid: "Napiš prosím celé číslo."
@@ -6327,12 +6329,15 @@ registration_answers:
     open: "Zatím bez odpovědi"
     answered: "Už zodpovězené"
     not_answered: "Bez odpovědi"
+    not_known_yet: "Zatím se neví"
     save: "Uložit"
     saved: "Tvoje odpovědi jsou uložené."
     closed_day: "Poslední den pro změny: %date%."
     closed_event: "Odpovědi už nejde měnit."
     closed_then: "Když chceš něco změnit, %write%."
     write_to_organisers: "napiš organizátorům"
+    a_question: "Máš k akci dotaz?"
+    write_to_them: "Napiš organizátorům"
     closed_meanwhile: "Poslední den pro změny už uplynul. Nic se nezměnilo."
 
 round_registration:

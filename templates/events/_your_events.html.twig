@@ -38,6 +38,7 @@
                                 {{ own_icon('pplus', 'line', 'bi') }} {{ 'partner_finder.events_tag.looking'|trans({'%count%': looking.count}) }}
                             </a>
                         {% endif %}
+                        {% if your_event.registrationUrl %}<a class="ev-your-partners" href="{{ your_event.registrationUrl }}" data-your-registration>{{ 'guest_registration.link.title'|trans }}</a>{% endif %}
                     </div>
                     {% if row.logo %}
                         <img class="ev-your-logo" src="{{ row.logo|thumbnail('puzzle_small') }}" alt="" width="40" height="40" loading="lazy">

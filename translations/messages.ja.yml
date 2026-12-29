@@ -6202,6 +6202,7 @@ registration_question:
     'no': "いいえ"
     choose: "選択…"
     take_back: "回答を取り消す"
+    not_known_yet: "まだわかりません"
     added: "{1}下に質問が1つ増えました|[0,Inf[下に質問が%count%つ増えました"
     for_rounds: "対象: %rounds%"
     preset:
@@ -6222,6 +6223,7 @@ registration_question:
         more: "さらに追加"
     refusal:
         missing: "この質問に回答してください。"
+        missing_or_not_known: "質問に回答するか、「まだわかりません」にチェックを入れてください。"
         text_invalid: "保存できない文字が含まれています。もう一度入力してください。"
         text_too_long: "回答が長すぎます。短くしてください。"
         number_invalid: "整数を入力してください。"
@@ -6237,12 +6239,15 @@ registration_answers:
     open: "まだ回答していない質問"
     answered: "回答した内容"
     not_answered: "未回答"
+    not_known_yet: "未定"
     save: "保存"
     saved: "回答を保存しました。"
     closed_day: "変更できる期限は%date%でした。"
     closed_event: "回答はもう変更できません。"
     closed_then: "変更したい場合は、%write%。"
     write_to_organisers: "主催者に連絡してください"
+    a_question: "イベントについて質問がありますか？"
+    write_to_them: "主催者に問い合わせる"
     closed_meanwhile: "変更できる期限が過ぎています。何も変更されていません。"
 
 round_registration:

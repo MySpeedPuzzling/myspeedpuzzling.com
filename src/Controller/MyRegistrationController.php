@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Query\GetEventAttendance;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Results\OwnRegistrationAnswers;
 use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
+use SpeedPuzzling\Web\Services\OrganisersContactUrl;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -26,12 +27,13 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * "Your answers" to the organiser's own questions, for somebody registered with their account
- * (docs/features/competitions-management/registration.md "Own questions"). Without an account they are on the personal link
- * (GuestRegistrationLinkController).
+ * "Your registration" of somebody registered with their account (docs/features/competitions-management/registration.md "Own
+ * questions"): their place or wait, their rounds and what is to pay, their answers to the organiser's own questions, until when
+ * they can be changed and whom to write to. Always there, also after the last day for changes. Without an account the
+ * personal link is that page (GuestRegistrationLinkController).
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
-final class RegistrationAnswersController extends AbstractController
+final class MyRegistrationController extends AbstractController
 {
     /** Per event - a token of one event changes nothing at another */
     public const string CSRF_PREFIX = 'registration-answers-';
@@ -43,6 +45,7 @@ final class RegistrationAnswersController extends AbstractController
         private readonly GetEventAttendance $getEventAttendance,
         private readonly IsCompetitionPubliclyVisible $isCompetitionPubliclyVisible,
         private readonly CompetitionDetailUrl $competitionDetailUrl,
+        private readonly OrganisersContactUrl $organisersContactUrl,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
@@ -51,14 +54,14 @@ final class RegistrationAnswersController extends AbstractController
 
     #[Route(
         path: [
-            'cs' => '/moje-odpovedi/{competitionId}',
-            'en' => '/en/your-answers/{competitionId}',
-            'es' => '/es/your-answers/{competitionId}',
-            'ja' => '/ja/your-answers/{competitionId}',
-            'fr' => '/fr/your-answers/{competitionId}',
-            'de' => '/de/your-answers/{competitionId}',
+            'cs' => '/moje-registrace/{competitionId}',
+            'en' => '/en/my-registration/{competitionId}',
+            'es' => '/es/my-registration/{competitionId}',
+            'ja' => '/ja/my-registration/{competitionId}',
+            'fr' => '/fr/my-registration/{competitionId}',
+            'de' => '/de/my-registration/{competitionId}',
         ],
-        name: 'registration_answers',
+        name: 'my_registration',
         requirements: ['competitionId' => FirstTryConflictsController::ID_REQUIREMENT],
     )]
     public function __invoke(string $competitionId, Request $request): Response
@@ -71,7 +74,7 @@ final class RegistrationAnswersController extends AbstractController
         $competitionUrl = $this->competitionDetailUrl->of($competitionId);
         $profile = $this->retrieveLoggedUserProfile->getProfile();
 
-        if ($profile === null || $competition->asksOwnRegistrationQuestions() === false) {
+        if ($profile === null || $competition->registrationManaged === false) {
             return $this->redirect($competitionUrl);
         }
 
@@ -89,22 +92,26 @@ final class RegistrationAnswersController extends AbstractController
             if ($errors === []) {
                 $this->addFlash('success', $this->translator->trans('registration_answers.saved'));
 
-                return $this->redirect($competitionUrl . '#registration', Response::HTTP_SEE_OTHER);
+                return $this->redirectToRoute('my_registration', ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);
             }
         }
 
         $registration = $this->getEventAttendance->forEvent($competition, $profile->playerId, true)->registration;
-        $answers = $registration !== null ? OwnRegistrationAnswers::of($competition, $registration, $typed, $shown, $errors) : null;
 
-        if ($answers === null) {
-            // Not registered, or nothing is asked about what they have
+        if ($registration === null || $registration->isFirstTime()) {
+            // Not registered, or no round of theirs yet
             return $this->redirect($competitionUrl . '#registration', $request->isMethod('POST') ? Response::HTTP_SEE_OTHER : Response::HTTP_FOUND);
         }
 
-        $response = $this->render('registration_answers.html.twig', [
+        // Without a question about them there is nothing to be refused
+        $answers = OwnRegistrationAnswers::of($competition, $registration, $typed, $shown, $errors);
+
+        $response = $this->render('my_registration.html.twig', [
             'competition' => $competition,
             'competition_url' => $competitionUrl,
+            'registration' => $registration,
             'answers' => $answers,
+            'contact_url' => $this->organisersContactUrl->of($competition),
             'errors' => $errors,
             'csrf_id' => self::CSRF_PREFIX . $competitionId,
         ], $errors !== [] ? new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY) : null);

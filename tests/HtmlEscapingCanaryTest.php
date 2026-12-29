@@ -786,7 +786,7 @@ final class HtmlEscapingCanaryTest extends WebTestCase
 
     /**
      * The organiser's own questions of a registration (registration.md "Own questions"): their words, the round's name in a
-     * ready-made question and what people answered - on the form, a refused one and "Your answers", to change and to read
+     * ready-made question and what people answered - on the form, a refused one and "Your registration", to change and to read
      */
     public function testTheOrganisersOwnQuestionsOfARegistration(): void
     {
@@ -827,15 +827,28 @@ final class HtmlEscapingCanaryTest extends WebTestCase
 
         $browser->request('POST', '/en/join-event/' . $event, ['self_join' => '1', '_token' => $token, 'own' => $own]);
         self::assertResponseRedirects();
-        $browser->request('GET', '/en/your-answers/' . $event);
+        $browser->request('GET', '/en/my-registration/' . $event);
         self::assertSelectorExists('[data-own-answers="answered"] [data-registration-question="pair_or_team"]');
-        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'your answers');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'your registration');
+
+        // Whom to write to: the organisation's page, else the event's own address
+        $connection->executeStatement('UPDATE competition SET link = ? WHERE id = ?', ['https://example.com/?' . self::PAYLOAD, $event]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $browser->request('GET', '/en/my-registration/' . $event);
+        self::assertSelectorExists('[data-registration-contact] a[href^="https://example.com/?"]');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'your registration with the event\'s address');
+        $connection->executeStatement('UPDATE organization SET name = ? WHERE id = ?', ['Club ' . self::PAYLOAD, OrganizationFixture::ORGANIZATION_RIVERBEND]);
+        $connection->executeStatement('UPDATE competition SET organization_id = ? WHERE id = ?', [OrganizationFixture::ORGANIZATION_RIVERBEND, $event]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $browser->request('GET', '/en/my-registration/' . $event);
+        self::assertSelectorExists('[data-registration-contact] a[href$="' . OrganizationFixture::ORGANIZATION_RIVERBEND_SLUG . '"]');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'your registration with an organisation');
 
         $connection->executeStatement("UPDATE competition SET registration_answers_until = '2026-10-13' WHERE id = ?", [$event]);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
-        $browser->request('GET', '/en/your-answers/' . $event);
+        $browser->request('GET', '/en/my-registration/' . $event);
         self::assertSelectorExists('.own-answers [data-own-answer="people"]');
-        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'your answers after the last day');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'your registration after the last day');
     }
 
     /**

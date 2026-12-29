@@ -5,6 +5,8 @@
     2026-12-05, docs/features/mobile-apps/native-chrome.md "You page"): the player row (opens the own public profile,
     pushed on the Profile tab), the player's own items, Log out. The ☰ sheet (native/more.html.twig) keeps everything
     else. Same design as the sheet (.native-menu*, _native-app.scss).
+    The website has it as "Me" of its bar on a phone (MeController, docs/design-system/phone-bar.md): the level ring around the
+    picture and Membership for everybody, with "Trial", are there only.
 
     "Your account" (a heading for screen readers only, F15) and its chips come from the web avatar dropdown's own list
     (_account_menu_items.html.twig - NativeAccountMenuParityTest). No prices, no checkout (D5): Membership is the status
@@ -22,16 +24,26 @@
 {% block content %}
     <div class="native-menu native-menu-page" data-controller="native-menu" data-testid="native-you">
         <h1 class="visually-hidden">{{ 'native_app.titles.profile'|trans }}</h1>
+        {% if is_web() %}
+            {# One column of tiles with large letters, as native_menu_controller.js decides it, but before anything is drawn #}
+            <script>
+                (function () {
+                    var letter = document.querySelector('.phone-bar-letters');
+                    if (letter && letter.getBoundingClientRect().height >= 125) { document.querySelector('.native-menu').classList.add('is-large-text'); }
+                })();
+            </script>
+        {% endif %}
 
         {# The player: the whole row opens the own profile (straight to it - no my_profile redirect). Not a re-tap link
            (`data-native-tab-retap`) since 2026-12-13: the Me tab always shows this page (native-chrome.md "Tab re-tap") #}
         <a href="{{ path('player_profile', {playerId: profile.playerId}) }}" class="native-menu-me" data-testid="native-you-player">
-            {{ include('_player_avatar.html.twig', {
+            {% set picture = include('_player_avatar.html.twig', {
                 player_id: profile.playerId,
                 name: player_display_name(profile.playerName, profile.code),
                 avatar: profile.avatar,
                 country_code: null,
-            }) }}
+            }) %}
+            {% if is_web() %}<twig:XpRing :player="profile" variant="nav">{{ picture }}</twig:XpRing>{% else %}{{ picture }}{% endif %}
             <span class="native-menu-me-text">
                 <span class="native-menu-me-name">{{ player_display_name(profile.playerName, profile.code) }}</span>
                 {# A player without a name is shown as their #CODE already (PlayerDisplayName): the code once, only the badges below #}
@@ -40,7 +52,7 @@
                     <span class="native-menu-me-meta">
                         {% if has_name %}<span>#{{ profile.code|upper }}</span>{% endif %}
                         {% if profile.activeMembership %}
-                            <span class="native-menu-me-member"><i class="ci-heart-filled" aria-hidden="true"></i>{{ 'player_header.member'|trans }}</span>
+                            <span class="native-menu-me-member">{{ own_icon('gem') }}{{ 'player_header.member'|trans }}</span>
                         {% endif %}
                     </span>
                 {% endif %}
@@ -53,9 +65,9 @@
         <ul class="native-menu-tiles native-menu-tiles-after-me" data-testid="native-you-account">
             {{ include('_account_menu_items.html.twig', {account_menu_mode: 'tiles', account_menu_logout: false}) }}
             {# App-only: the membership status page (D5: never a purchase on a binary that doesn't sell), the store
-               paywall when the app sells (sells_membership()) #}
-            {% if profile.activeMembership or sells_membership() %}
-                {{ menu.tile(path('membership'), 'bi-person-check', 'menu.membership'|trans) }}
+               paywall when the app sells (sells_membership()). The website shows it to everybody #}
+            {% if is_web() or profile.activeMembership or sells_membership() %}
+                {{ menu.tile(path('membership'), 'gem', 'menu.membership'|trans, pill: is_web() and profile.freeTrialEndsAt is not null ? 'free_trial.topbar_badge'|trans : null) }}
             {% endif %}
         </ul>
         {# How progress works and Getting started: the dropdown's pages to read (group `learn`) #}

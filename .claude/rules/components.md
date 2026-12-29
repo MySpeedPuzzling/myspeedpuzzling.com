@@ -83,3 +83,7 @@ Turbo, design work, lists, forms and everything else of the frontend: `frontend.
 
 ## The computer's top bar
 From 992 px on the web only; **a new menu line goes into two lists**, or `DeskBarTest` fails: `docs/design-system/top-bar.md`.
+
+## The website's bar on a phone
+Below 576 px, behind `PHONE_BAR_WEB`: `docs/design-system/phone-bar.md`. A new page belongs to one of its five places (`PhoneBarPlace`), a link taken out of
+the phone's header has another place (`PhoneBarTest`). Never on the pages of `OnlineEventPages::staysLight()`.

@@ -68,6 +68,9 @@ Design of record, Jan's six decisions and "As built": `docs/features/multi-box/R
   card (`collections/_box_card.html.twig`) and **every puzzle keeps its own card** behind it (class `collection-in-box`, never
   `style.display`, which the filters own): whatever counts, filters or selects on a collection page asks the puzzles' cards.
   Each box decides for itself (`syncBoxes()`, `is-apart`): one card only while all of its puzzles pass the filters.
+- **Lending, borrowing, returning** (README "part 8"): a loan is always of one puzzle, the box is remembered nowhere. `WholeBoxLending`
+  says which puzzles go and names the others (`BoxLoan::$leftOut`); a box that cannot go is refused, never one puzzle instead.
+  "Return all 3 from the box" = `UserPuzzleStatuses::$loansTogether`, the same two people only, all or none.
 - **The puzzle search**: `GetPuzzleBoxes::named()` = the boxes the search finds puzzles by - keep it and
   `PuzzleTextSearch::boxTest()` alike. The line of a row, the cards above the first page (README "part 6").
 - **Names in other languages** use the puzzle's parts (`PuzzleNames`, `_names_editor`, `_other_names`; README "part 7"). The name

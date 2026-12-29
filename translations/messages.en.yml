@@ -1875,6 +1875,8 @@ puzzle_box:
         want: "What do you want?"
         just_this: "Just this puzzle"
         whole: "The whole box"
+        lend: "What are you lending?"
+        borrow: "What did you borrow?"
     in_collection:
         one_by_one: "Show one by one"
         as_one: "Show as one box"
@@ -1892,6 +1894,7 @@ puzzle_box:
         pieces_each: "%count% pieces each"
         progress: "%solved% of %count% solved"
         add: "Add the box to my collection"
+        lend: "Lend the box"
         missing: "We know %known% of the %total% puzzles in this box."
         add_missing: "Add a missing puzzle"
         picture: "Photo of the box %name%"
@@ -4898,6 +4901,16 @@ lend_borrow:
             passed_to_you: "%from% passed it on to you"
             returned: "Returned by %from%"
             returned_by_you: "You returned it to %to%"
+    box:
+        all_returned: "{2}Both from the box returned to me|[0,Inf[All %count% from the box returned to me"
+        return_all: "{2}Return both from the box|[0,Inf[Return all %count% from the box"
+        borrowed: "{1}1 puzzle borrowed from %name%.|[0,Inf[%count% puzzles borrowed from %name%."
+        without_lent: "Left out, already lent: %puzzles%."
+        without_borrowed: "Left out, already borrowed: %puzzles%."
+        without_not_owned: "Left out, not in your collection: %puzzles%."
+        nothing: "No puzzle from this box can be lent right now."
+        changed: "Nothing was saved. The puzzles from this box are already lent out, or the box has changed. Please have another look."
+        not_returned: "Nothing was returned. One of these puzzles has already been returned or passed on."
 
 status:
     solved: "Solved"

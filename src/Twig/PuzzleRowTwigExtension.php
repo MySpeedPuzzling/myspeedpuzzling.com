@@ -48,6 +48,7 @@ final class PuzzleRowTwigExtension extends AbstractExtension
             new TwigFunction('puzzle_row_menus', static fn (Environment $twig): PuzzleRowMenus => new PuzzleRowMenus($twig), ['needs_environment' => true]),
             new TwigFunction('removal_question', $this->removalWords->question(...)),
             new TwigFunction('return_question', $this->removalWords->returnQuestion(...)),
+            new TwigFunction('return_together_question', $this->removalWords->returnedTogether(...)),
             new TwigFunction('delete_result_question', $this->removalWords->deleteResultQuestion(...)),
         ];
     }

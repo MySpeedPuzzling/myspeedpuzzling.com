@@ -1374,6 +1374,8 @@ competition_referees:
     "want": "Was wünschst du dir?"
     "just_this": "Nur dieses Puzzle"
     "whole": "Die ganze Schachtel"
+    "lend": "Was verleihst du?"
+    "borrow": "Was hast du ausgeliehen?"
   "in_collection":
     "one_by_one": "Einzeln anzeigen"
     "as_one": "Als Schachtel anzeigen"
@@ -1391,6 +1393,7 @@ competition_referees:
     "pieces_each": "je %count% Teile"
     "progress": "%solved% von %count% gelöst"
     "add": "Schachtel zur Sammlung hinzufügen"
+    "lend": "Schachtel verleihen"
     "missing": "Wir kennen %known% der %total% Puzzles in dieser Schachtel."
     "add_missing": "Fehlendes Puzzle hinzufügen"
     "picture": "Foto der Schachtel %name%"
@@ -4251,6 +4254,16 @@ badges:
       "passed_to_you": "%from% gab es an dich weiter"
       "returned": "Zurück von %from%"
       "returned_by_you": "Zurück an %to%"
+  "box":
+    "all_returned": "{2}Beide aus der Schachtel zurückbekommen|[0,Inf[Alle %count% aus der Schachtel zurückbekommen"
+    "return_all": "{2}Beide aus der Schachtel zurückgeben|[0,Inf[Alle %count% aus der Schachtel zurückgeben"
+    "borrowed": "{1}1 Puzzle von %name% ausgeliehen.|[0,Inf[%count% Puzzles von %name% ausgeliehen."
+    "without_lent": "Bleibt draußen, schon verliehen: %puzzles%."
+    "without_borrowed": "Bleibt draußen, schon ausgeliehen: %puzzles%."
+    "without_not_owned": "Bleibt draußen, nicht in deiner Sammlung: %puzzles%."
+    "nothing": "Aus dieser Schachtel lässt sich gerade kein Puzzle verleihen."
+    "changed": "Es wurde nichts gespeichert. Die Puzzles dieser Schachtel sind schon verliehen, oder die Schachtel hat sich geändert. Bitte sieh noch einmal nach."
+    "not_returned": "Es wurde nichts zurückgegeben. Eines dieser Puzzles wurde schon zurückgegeben oder weitergegeben."
 "solved_puzzles":
   "name": "Gelöste Puzzles"
   "meta":

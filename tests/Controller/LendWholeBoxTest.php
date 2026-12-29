@@ -1,0 +1,366 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller;
+
+use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\PuzzleBoxSeeding;
+use SpeedPuzzling\Web\Tests\RowMenus;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Messenger\MessageBusInterface;
+
+/**
+ * "Just this puzzle / The whole box" when a puzzle is lent or borrowed, and "Return all 3 from the box"
+ * (docs/features/multi-box/README.md "As built: part 8").
+ */
+final class LendWholeBoxTest extends WebTestCase
+{
+    private const string PLAYER = PlayerFixture::PLAYER_WITH_STRIPE;
+    private const array WINDOW = ['HTTP_TURBO_FRAME' => 'modal-frame'];
+    private const array STREAM = self::WINDOW + ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml'];
+    private const array ORIGIN = ['HTTP_ORIGIN' => 'http://localhost'];
+    // The player's own, at home
+    private const string HOME_1 = PuzzleFixture::PUZZLE_1000_03;
+    private const string HOME_2 = PuzzleFixture::PUZZLE_1000_05;
+    private const string HOME_3 = PuzzleFixture::PUZZLE_300;
+    // LENT_01: the player's, at PLAYER_REGULAR's
+    private const string LENT = PuzzleFixture::PUZZLE_2000;
+    // LENT_05: PLAYER_REGULAR's, at the player's
+    private const string BORROWED = PuzzleFixture::PUZZLE_1500_02;
+    // In none of the player's collections
+    private const string FOREIGN_1 = PuzzleFixture::PUZZLE_6000;
+    private const string FOREIGN_2 = PuzzleFixture::PUZZLE_5000;
+
+    private KernelBrowser $browser;
+    private MessageBusInterface $messageBus;
+    private Connection $database;
+
+    protected function setUp(): void
+    {
+        $this->browser = self::createClient();
+        $this->browser->disableReboot();
+        $this->messageBus = self::getContainer()->get(MessageBusInterface::class);
+        $this->database = self::getContainer()->get(Connection::class);
+        $this->database->executeStatement('UPDATE puzzle SET hide_until = NULL, hide_image_until = NULL, approved = true');
+        $this->database->executeStatement('DELETE FROM collection_item WHERE player_id = ? AND puzzle_id IN (?, ?)', [self::PLAYER, self::FOREIGN_1, self::FOREIGN_2]);
+        $this->database->executeStatement('DELETE FROM lent_puzzle WHERE puzzle_id IN (?, ?, ?, ?, ?)', [self::HOME_1, self::HOME_2, self::HOME_3, self::FOREIGN_1, self::FOREIGN_2]);
+        TestingLogin::asPlayer($this->browser, self::PLAYER);
+    }
+
+    public function testTheWindowAsksOnlyForAPuzzleFromABoxAndNamesWhatStaysOut(): void
+    {
+        self::assertCount(0, $this->window('/en/lend/' . self::HOME_1)->filter('[name="box"]'));
+        self::assertCount(0, $this->window('/en/borrow/' . self::HOME_1)->filter('[name="box"]'));
+
+        $boxId = $this->box([self::HOME_1, self::HOME_2, self::LENT, self::BORROWED, self::FOREIGN_1]);
+        $lend = $this->window('/en/lend/' . self::HOME_1);
+        $choices = $lend->filter('input[name="box"]');
+        self::assertSame(['', $boxId], $choices->extract(['value']));
+        self::assertNotNull($choices->eq(0)->attr('checked'), 'today\'s flow does not change');
+        self::assertSame([
+            'Left out, already lent: ' . $this->nameOf(self::LENT) . '.',
+            'Left out, already borrowed: ' . $this->nameOf(self::BORROWED) . '.',
+            'Left out, not in your collection: ' . $this->nameOf(self::FOREIGN_1) . '.',
+        ], $lend->filter('[data-testid="left-out"]')->extract(['_text']));
+        self::assertCount(1, $lend->filter('.btn-primary'));
+
+        // Somebody else's box may be borrowed whole, whatever the player has at home
+        self::assertSame([
+            'Left out, already lent: ' . $this->nameOf(self::LENT) . '.',
+            'Left out, already borrowed: ' . $this->nameOf(self::BORROWED) . '.',
+        ], $this->window('/en/borrow/' . self::FOREIGN_1)->filter('[data-testid="left-out"]')->extract(['_text']));
+
+        // The page of its own asks the same
+        self::assertSame(['', $boxId], $this->browser->request('GET', '/en/lend/' . self::HOME_1)->filter('main input[name="box"]')->extract(['value']));
+    }
+
+    public function testNoQuestionWhenNoOtherPuzzleOfTheBoxCanGo(): void
+    {
+        $this->box([self::HOME_1, self::LENT, self::FOREIGN_1]);
+
+        self::assertCount(0, $this->window('/en/lend/' . self::HOME_1)->filter('[name="box"]'));
+    }
+
+    public function testTheWholeBoxIsLentWithoutThePuzzlesThatAreAway(): void
+    {
+        $boxId = $this->box([self::HOME_1, self::HOME_2, self::LENT, self::FOREIGN_1]);
+
+        $this->lend(self::HOME_1, $boxId, 'Zoe', self::STREAM);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('<turbo-stream action="refresh">', (string) $this->browser->getResponse()->getContent());
+
+        $loans = $this->holders();
+        self::assertSame(['Zoe', 'Zoe'], [$loans[self::HOME_1] ?? null, $loans[self::HOME_2] ?? null]);
+        self::assertArrayNotHasKey(self::FOREIGN_1, $loans);
+        self::assertSame(PlayerFixture::PLAYER_REGULAR, $loans[self::LENT], 'whoever has it keeps it');
+        self::assertStringContainsString(
+            '2 puzzles lent to Zoe. Left out, already lent: ' . $this->nameOf(self::LENT) . '. Left out, not in your collection: ' . $this->nameOf(self::FOREIGN_1) . '.',
+            $this->browser->request('GET', '/en/box/' . $boxId)->filter('body')->text(),
+        );
+    }
+
+    public function testJustThisPuzzleLendsOne(): void
+    {
+        $this->box([self::HOME_1, self::HOME_2]);
+
+        $this->lend(self::HOME_1, '', 'Zoe');
+        self::assertResponseRedirects('/en/puzzle/' . self::HOME_1);
+        self::assertSame('Zoe', $this->holders()[self::HOME_1] ?? null);
+        self::assertArrayNotHasKey(self::HOME_2, $this->holders());
+    }
+
+    public function testTheWholeBoxIsBorrowed(): void
+    {
+        $boxId = $this->box([self::FOREIGN_1, self::FOREIGN_2, self::BORROWED]);
+
+        $this->browser->request('POST', '/en/borrow/' . self::FOREIGN_1, ['borrow_puzzle_form' => ['ownerCode' => 'Zoe', '_token' => 'csrf-token'], 'box' => $boxId], server: self::ORIGIN);
+        self::assertResponseRedirects('/en/puzzle/' . self::FOREIGN_1);
+        self::assertSame(['Zoe', 'Zoe'], $this->database->fetchFirstColumn('SELECT owner_name FROM lent_puzzle WHERE current_holder_player_id = ? AND puzzle_id IN (?, ?)', [self::PLAYER, self::FOREIGN_1, self::FOREIGN_2]));
+        self::assertStringContainsString('2 puzzles borrowed from Zoe. Left out, already borrowed: ' . $this->nameOf(self::BORROWED) . '.', $this->browser->followRedirect()->filter('body')->text());
+    }
+
+    public function testABorrowedBoxTakesNothingFromSomebodyElse(): void
+    {
+        $boxId = $this->box([self::FOREIGN_1, self::FOREIGN_2]);
+        $owner = $this->database->fetchOne('SELECT code FROM player WHERE id = ?', [PlayerFixture::PLAYER_ADMIN]);
+        assert(is_string($owner));
+        $this->lendTo(self::FOREIGN_1, PlayerFixture::PLAYER_ADMIN, 'Mia');
+        $borrow = fn (): Crawler => $this->browser->request('POST', '/en/borrow/' . self::FOREIGN_2, ['borrow_puzzle_form' => ['ownerCode' => '#' . $owner, '_token' => 'csrf-token'], 'box' => $boxId], server: self::ORIGIN);
+
+        $borrow();
+        self::assertStringContainsString('Left out, already lent: ' . $this->nameOf(self::FOREIGN_1) . '.', $this->browser->followRedirect()->filter('body')->text());
+        self::assertEquals(
+            [self::FOREIGN_1 => 'Mia', self::FOREIGN_2 => self::PLAYER],
+            array_intersect_key($this->holders(PlayerFixture::PLAYER_ADMIN), [self::FOREIGN_1 => true, self::FOREIGN_2 => true]),
+        );
+
+        // All of them are with somebody: nothing to borrow, and nothing is taken
+        $this->database->executeStatement('UPDATE lent_puzzle SET current_holder_player_id = NULL, current_holder_name = ? WHERE puzzle_id = ?', ['Mia', self::FOREIGN_2]);
+        $borrow();
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Mia', $this->holders(PlayerFixture::PLAYER_ADMIN)[self::FOREIGN_2]);
+    }
+
+    public function testABoxThatIsGoneLendsNothingAndTheWindowSaysSo(): void
+    {
+        $this->box([self::HOME_1, self::HOME_2]);
+
+        $page = $this->lend(self::HOME_1, '018d0000-0000-7000-8000-000000000000', 'Zoe', self::STREAM);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Nothing was saved.', $page->filter('#modal-frame form')->text());
+        self::assertSame('Zoe', $page->filter('input[name="lend_puzzle_form[borrowerCode]"]')->attr('value'));
+        self::assertArrayNotHasKey(self::HOME_1, $this->holders(), 'never the one puzzle instead');
+    }
+
+    public function testWithoutAMembershipNothingIsLentOrBorrowed(): void
+    {
+        $boxId = $this->box([self::HOME_1, self::HOME_2]);
+        $this->database->executeStatement('DELETE FROM lent_puzzle');
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $this->own(PlayerFixture::PLAYER_REGULAR, self::HOME_1, self::HOME_2);
+
+        $this->lend(self::HOME_1, $boxId, 'Zoe');
+        $this->browser->request('POST', '/en/borrow/' . self::HOME_1, ['borrow_puzzle_form' => ['ownerCode' => 'Zoe', '_token' => 'csrf-token'], 'box' => $boxId], server: self::ORIGIN);
+        self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*) FROM lent_puzzle'));
+        self::assertCount(0, $this->window('/en/lend/' . self::HOME_1)->filter('[name="box"], form'));
+
+        // The box's page: the button opens the members' window
+        $button = $this->browser->request('GET', '/en/box/' . $boxId)->filter('[data-testid="lend-box"]');
+        self::assertSame(['button', '#membersExclusiveModal'], [$button->nodeName(), $button->attr('data-bs-target')]);
+    }
+
+    public function testASecretPuzzleOfTheBoxIsNeverNamed(): void
+    {
+        $boxId = $this->box([self::HOME_1, self::HOME_2, self::HOME_3]);
+        $this->database->update('puzzle', ['name' => 'Moonlit Regatta'], ['id' => self::HOME_3]);
+        self::assertStringContainsString('Moonlit Regatta', $this->window('/en/lend/' . self::HOME_3)->text(), 'control');
+        $this->database->update('puzzle', ['hide_until' => '2099-12-31 00:00:00'], ['id' => self::HOME_3]);
+
+        foreach (['/en/lend/' . self::HOME_1, '/en/borrow/' . self::HOME_1, '/en/lend/' . self::HOME_1 . '?context=box&box=' . $boxId] as $url) {
+            $window = $this->window($url);
+            self::assertGreaterThan(0, $window->filter('[name="box"]')->count(), 'control: the box is there');
+            self::assertStringNotContainsString('Moonlit Regatta', $window->html());
+            self::assertStringNotContainsString(self::HOME_3, $window->html());
+            self::assertStringContainsString('2 puzzles', $window->text());
+        }
+
+        $this->lend(self::HOME_1, $boxId, 'Zoe');
+        self::assertStringNotContainsString('Moonlit Regatta', $this->browser->followRedirect()->filter('main')->text());
+        self::assertArrayNotHasKey(self::HOME_3, $this->holders());
+    }
+
+    public function testTheBoxPageLendsTheBox(): void
+    {
+        // Its first puzzle is away: the others can still go
+        $boxId = $this->box([self::LENT, self::HOME_1, self::HOME_2]);
+        $button = $this->browser->request('GET', '/en/box/' . $boxId)->filter('[data-testid="lend-box"]');
+        self::assertSame('Lend the box', $button->text());
+
+        $window = $this->window((string) $button->attr('href'));
+        self::assertSame(['hidden'], $window->filter('[name="box"]')->extract(['type']), 'nothing to choose');
+        self::assertCount(0, $window->filter('.puzzle-rows-compact-alone'), 'no puzzle was picked');
+        self::assertSame(['Left out, already lent: ' . $this->nameOf(self::LENT) . '.'], $window->filter('[data-testid="left-out"]')->extract(['_text']));
+
+        $this->browser->submit($window->filter('form')->form(), ['lend_puzzle_form[borrowerCode]' => 'Zoe'], self::ORIGIN);
+        self::assertResponseRedirects('/en/box/' . $boxId);
+        self::assertSame(['Zoe', 'Zoe'], [$this->holders()[self::HOME_1] ?? null, $this->holders()[self::HOME_2] ?? null]);
+
+        // Now nothing of it is at home
+        self::assertCount(0, $this->browser->request('GET', '/en/box/' . $boxId)->filter('[data-testid="lend-box"]'));
+        $window = $this->window((string) $button->attr('href'));
+        self::assertStringContainsString('No puzzle from this box can be lent right now.', $window->text());
+        self::assertCount(0, $window->filter('form'));
+    }
+
+    public function testTheLoansOfOneBoxComeBackTogether(): void
+    {
+        $boxId = $this->box([self::HOME_1, self::HOME_2, self::HOME_3, self::LENT]);
+        $this->lendTo(self::HOME_1, self::PLAYER, 'Zoe');
+        self::assertCount(0, $this->returnForms(self::HOME_1), 'one loan alone has its own Return');
+
+        // The same name typed another way is the same person, Mia is not
+        $this->lendTo(self::HOME_2, self::PLAYER, ' zoe', note: 'With the poster');
+        $this->lendTo(self::HOME_3, self::PLAYER, 'Mia');
+        $form = $this->returnForms(self::HOME_1);
+        self::assertSame('Both from the box returned to me', $form->text());
+        self::assertStringContainsString('1 of these loans has a note', (string) $form->attr('data-turbo-confirm'));
+        self::assertCount(0, $this->returnForms(self::HOME_3));
+
+        // The list's menus are put together from placeholders
+        $lines = RowMenus::opened($this->browser->request('GET', '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC))->filter('form[action*="/return-box/"]');
+        self::assertEqualsCanonicalizing(
+            array_map(fn (string $puzzleId): string => '/en/return-box/' . $this->loanOf($puzzleId), [self::HOME_1, self::HOME_2]),
+            $lines->extract(['action']),
+        );
+
+        $this->browser->request('POST', '/en/return-box/' . $this->loanOf(self::HOME_1), ['count' => '2'], server: self::STREAM);
+        self::assertStringContainsString('<turbo-stream action="refresh">', (string) $this->browser->getResponse()->getContent());
+        self::assertSame([self::HOME_3 => 'Mia', self::LENT => PlayerFixture::PLAYER_REGULAR], array_intersect_key($this->holders(), [self::HOME_1 => 1, self::HOME_2 => 1, self::HOME_3 => 1, self::LENT => 1]));
+        self::assertSame(2, $this->database->fetchOne("SELECT COUNT(*) FROM lent_puzzle_transfer WHERE puzzle_id IN (?, ?) AND transfer_type = 'return'", [self::HOME_1, self::HOME_2]));
+        self::assertStringContainsString('2 puzzles returned.', $this->browser->request('GET', '/en/box/' . $boxId)->filter('body')->text());
+    }
+
+    public function testABorrowedBoxGoesBackTogether(): void
+    {
+        $this->box([self::BORROWED, self::FOREIGN_1, self::FOREIGN_2]);
+
+        foreach ([self::FOREIGN_1, self::FOREIGN_2] as $puzzleId) {
+            $this->lendTo($puzzleId, PlayerFixture::PLAYER_REGULAR, self::PLAYER);
+        }
+
+        $form = $this->returnForms(self::BORROWED);
+        self::assertSame('Return all 3 from the box', $form->text());
+        $this->browser->submit($form->form());
+        self::assertResponseRedirects('/en/puzzle/' . self::BORROWED);
+        self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*) FROM lent_puzzle WHERE puzzle_id IN (?, ?, ?) AND current_holder_player_id = ?', [self::BORROWED, self::FOREIGN_1, self::FOREIGN_2, self::PLAYER]));
+    }
+
+    public function testNothingComesBackWhenOneOfTheLoansChanged(): void
+    {
+        $this->box([self::HOME_1, self::HOME_2, self::HOME_3]);
+
+        foreach ([self::HOME_1, self::HOME_2, self::HOME_3] as $puzzleId) {
+            $this->lendTo($puzzleId, self::PLAYER, 'Zoe');
+        }
+
+        $loanId = $this->loanOf(self::HOME_1);
+        $return = fn (): Crawler => $this->browser->request('POST', '/en/return-box/' . $loanId, ['count' => '3']);
+
+        // Not theirs at all
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $return();
+        self::assertCount(3, array_keys($this->holders(), 'Zoe', true));
+
+        // One was passed on after the page was drawn
+        TestingLogin::asPlayer($this->browser, self::PLAYER);
+        $this->database->update('lent_puzzle', ['current_holder_name' => 'Mia'], ['puzzle_id' => self::HOME_3]);
+        $return();
+        self::assertCount(2, array_keys($this->holders(), 'Zoe', true));
+        self::assertStringContainsString('Nothing was returned.', $this->browser->followRedirect()->filter('body')->text());
+
+        // Gone altogether, a second tap
+        $this->database->executeStatement('DELETE FROM lent_puzzle WHERE id = ?', [$loanId]);
+        $return();
+        self::assertResponseRedirects('/en/lend-borrow-list/' . self::PLAYER);
+    }
+
+    /**
+     * @param list<string> $puzzleIds
+     */
+    private function box(array $puzzleIds): string
+    {
+        return PuzzleBoxSeeding::box($this->messageBus, $puzzleIds);
+    }
+
+    private function window(string $url): Crawler
+    {
+        $window = $this->browser->request('GET', $url, server: self::WINDOW)->filter('#modal-frame');
+        self::assertResponseIsSuccessful();
+
+        return $window;
+    }
+
+    /**
+     * @param array<string, string> $server
+     */
+    private function lend(string $puzzleId, string $boxId, string $to, array $server = []): Crawler
+    {
+        return $this->browser->request('POST', '/en/lend/' . $puzzleId, ['lend_puzzle_form' => ['borrowerCode' => $to, '_token' => 'csrf-token'], 'box' => $boxId], server: $server + self::ORIGIN);
+    }
+
+    private function lendTo(string $puzzleId, string $ownerId, string $holder, null|string $note = null): void
+    {
+        $isPlayer = str_contains($holder, '-');
+        $this->database->executeStatement(
+            'INSERT INTO lent_puzzle (id, puzzle_id, owner_player_id, current_holder_player_id, current_holder_name, notes, lent_at) SELECT gen_uuid_v7(), ?, ?, ?, ?, ?, lent_at FROM lent_puzzle LIMIT 1',
+            [$puzzleId, $ownerId, $isPlayer ? $holder : null, $isPlayer ? null : $holder, $note],
+        );
+    }
+
+    private function own(string $playerId, string ...$puzzleIds): void
+    {
+        foreach ($puzzleIds as $puzzleId) {
+            $this->database->executeStatement('DELETE FROM collection_item WHERE player_id = ? AND puzzle_id = ?', [$playerId, $puzzleId]);
+            $this->database->executeStatement('INSERT INTO collection_item (id, player_id, puzzle_id, added_at) SELECT gen_uuid_v7(), ?, ?, added_at FROM collection_item LIMIT 1', [$playerId, $puzzleId]);
+        }
+    }
+
+    /**
+     * @return array<string, string> puzzle => who has it, a player's id or the name typed in
+     */
+    private function holders(string $ownerId = self::PLAYER): array
+    {
+        /** @var array<string, string> $holders */
+        $holders = $this->database->fetchAllKeyValue('SELECT puzzle_id, COALESCE(current_holder_player_id::text, current_holder_name) FROM lent_puzzle WHERE owner_player_id = ? ORDER BY puzzle_id', [$ownerId]);
+
+        return $holders;
+    }
+
+    private function loanOf(string $puzzleId): string
+    {
+        $loanId = $this->database->fetchOne('SELECT id FROM lent_puzzle WHERE puzzle_id = ? AND ? IN (owner_player_id, current_holder_player_id)', [$puzzleId, self::PLAYER]);
+        assert(is_string($loanId));
+
+        return $loanId;
+    }
+
+    private function returnForms(string $puzzleId): Crawler
+    {
+        return $this->browser->request('GET', '/en/puzzle/' . $puzzleId)->filter('form[action="/en/return-box/' . $this->loanOf($puzzleId) . '"]');
+    }
+
+    private function nameOf(string $puzzleId): string
+    {
+        $name = $this->database->fetchOne('SELECT name FROM puzzle WHERE id = ?', [$puzzleId]);
+        assert(is_string($name));
+
+        return $name;
+    }
+}

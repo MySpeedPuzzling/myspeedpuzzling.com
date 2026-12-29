@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services;
 
+use SpeedPuzzling\Web\Results\LoansTogether;
 use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
 use SpeedPuzzling\Web\Value\PuzzleRowMenu;
 use Twig\Environment;
@@ -147,6 +148,7 @@ final class PuzzleRowMenus
         $collections = $all->puzzleCollections[$puzzleId] ?? [];
         $theirs = $currentCollectionId === null ? $collections : [...$collections, $currentCollectionId => true];
         $loanId = $all->lentPuzzleIds[$puzzleId] ?? $all->borrowedPuzzleIds[$puzzleId] ?? null;
+        $together = $loanId === null ? null : $all->loansTogether[$loanId] ?? null;
         $contents = $all->itemContents[$puzzleId] ?? null;
 
         return new UserPuzzleStatuses(
@@ -167,6 +169,7 @@ final class PuzzleRowMenus
             organizationCollections: array_intersect_key($all->organizationCollections, $theirs),
             itemContents: $all->itemContents === null ? null : ($contents === null ? [] : [self::PUZZLE => $contents]),
             loansWithNote: $loanId !== null && isset($all->loansWithNote[$loanId]) ? [self::LOAN => true] : [],
+            loansTogether: $together === null ? [] : [self::LOAN => new LoansTogether(array_fill(0, $together->count(), self::LOAN), $together->withNote)],
         );
     }
 }

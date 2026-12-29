@@ -4,7 +4,8 @@
    pictures and the viewer's times, more (an advent calendar) are numbers. All of them as one picture stands apart - it is
    a puzzle of its own, never counted.
 
-   box: PuzzleBoxView, puzzle_statuses: UserPuzzleStatuses, my_times: seconds by puzzle id #}
+   box: PuzzleBoxView, puzzle_statuses: UserPuzzleStatuses, my_times: seconds by puzzle id,
+   can_lend: the player has a puzzle of it at home #}
 {% set signed_in = logged_user.profile is not null %}
 {# Like a puzzle's page (docs/features/puzzle-names/README.md "SEO"): crawlers read the name in the page's language too #}
 {% set page_local_name = puzzle_page_local_name(box.alternativeNames, box.name) %}
@@ -74,6 +75,15 @@
             <a href="{{ path('collection_add', {puzzleId: box.puzzles[0].puzzleId, box: box.boxId, context: 'box'}) }}" class="btn btn-primary mt-3" rel="nofollow" data-turbo="true" data-turbo-frame="modal-frame" data-testid="add-box">
                 {{ own_icon('list', 'line', 'bi me-1') }}{{ 'puzzle_box.page.add'|trans }}
             </a>
+            {% if can_lend and logged_user.profile.activeMembership %}
+                <a href="{{ path('lend_puzzle', {puzzleId: box.puzzles[0].puzzleId, box: box.boxId, context: 'box'}) }}" class="btn btn-outline-secondary mt-3" rel="nofollow" data-turbo="true" data-turbo-frame="modal-frame" data-testid="lend-box">
+                    {{ own_icon('lent', 'line', 'bi me-1') }}{{ 'puzzle_box.page.lend'|trans }}
+                </a>
+            {% elseif can_lend %}
+                <button type="button" class="btn btn-outline-secondary mt-3" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" data-testid="lend-box">
+                    {{ own_icon('lock', 'line', 'bi me-1') }}{{ 'puzzle_box.page.lend'|trans }}<span class="visually-hidden"> ({{ 'membership.members_exclusive_short'|trans }})</span>
+                </button>
+            {% endif %}
         {% endif %}
 
         {% if box.showsPictures %}

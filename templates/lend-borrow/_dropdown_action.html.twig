@@ -30,6 +30,7 @@
             </button>
         </form>
     </li>
+    {{ include('lend-borrow/_return_box.html.twig', {lent_puzzle_id: lent_puzzle_id, puzzle_statuses: puzzle_statuses, mine: true}, with_context = false) }}
     <li>
         <a class="dropdown-item"
            href="{{ path('pass_puzzle', {lentPuzzleId: lent_puzzle_id}) }}?context={{ context }}&tab={{ tab }}{% if collection_id %}&collection_id={{ collection_id }}{% endif %}"
@@ -55,6 +56,7 @@
             </button>
         </form>
     </li>
+    {{ include('lend-borrow/_return_box.html.twig', {lent_puzzle_id: lent_puzzle_id, puzzle_statuses: puzzle_statuses, mine: false}, with_context = false) }}
     <li>
         <a class="dropdown-item"
            href="{{ path('pass_puzzle', {lentPuzzleId: lent_puzzle_id}) }}?context={{ context }}&tab={{ tab }}{% if collection_id %}&collection_id={{ collection_id }}{% endif %}"

@@ -5,7 +5,9 @@
     </div>
 
     <div class="modal-body">
-        {% if logged_user.profile.activeMembership %}
+        {% if context == 'box' %}
+            {# The box itself stands in the form #}
+        {% elseif logged_user.profile.activeMembership %}
             {{ include('puzzle/_row_alone.html.twig', {
                 puzzle_id: puzzle.puzzleId,
                 link: false,
@@ -19,6 +21,6 @@
         {% else %}
             <p class="text-body-secondary mb-3">{{ puzzle.puzzleName }}</p>
         {% endif %}
-        {{ component('LendPuzzleForm', {form: form, puzzleId: puzzle.puzzleId, context: context|default('detail'), collectionId: collection_id|default('')}) }}
+        {{ component('LendPuzzleForm', {form: form, puzzleId: puzzle.puzzleId, context: context, collectionId: collection_id|default(''), boxId: box_id}) }}
     </div>
 </turbo-frame>

@@ -1432,6 +1432,8 @@ competition_referees:
     "want": "Co si přeješ?"
     "just_this": "Jen tohle puzzle"
     "whole": "Celou krabici"
+    "lend": "Co půjčuješ?"
+    "borrow": "Co máš půjčené?"
   "in_collection":
     "one_by_one": "Zobrazit jednotlivě"
     "as_one": "Zobrazit jako krabici"
@@ -1449,6 +1451,7 @@ competition_referees:
     "pieces_each": "každé má %count% dílků"
     "progress": "%solved% z %count% složeno"
     "add": "Přidat krabici do sbírky"
+    "lend": "Půjčit krabici"
     "missing": "Z celkových %total% puzzlí v téhle krabici známe %known%."
     "add_missing": "Přidat chybějící puzzle"
     "picture": "Fotka krabice %name%"
@@ -4171,6 +4174,16 @@ recap_progress:
       "passed_to_you": "%from% ti předal(a)"
       "returned": "Vráceno od %from%"
       "returned_by_you": "Vráceno vlastníkovi: %to%"
+  "box":
+    "all_returned": "{2}Obě z krabice se mi vrátila|{3,4}Všechna %count% z krabice se mi vrátila|[0,Inf[Všech %count% z krabice se mi vrátilo"
+    "return_all": "{2}Vrátit obě z krabice|{3,4}Vrátit všechna %count% z krabice|[0,Inf[Vrátit všech %count% z krabice"
+    "borrowed": "{1}1 puzzle vypůjčeno, majitel: %name%.|{2,3,4}%count% puzzle vypůjčena, majitel: %name%.|[0,Inf[%count% puzzlí vypůjčeno, majitel: %name%."
+    "without_lent": "Vynecháno, už půjčené: %puzzles%."
+    "without_borrowed": "Vynecháno, už vypůjčené: %puzzles%."
+    "without_not_owned": "Vynecháno, není ve tvé sbírce: %puzzles%."
+    "nothing": "Z této krabice teď nejde půjčit žádné puzzle."
+    "changed": "Nic se neuložilo. Puzzle z této krabice už jsou půjčená, nebo se krabice změnila. Podívej se na to prosím znovu."
+    "not_returned": "Nic se nevrátilo. Některé z těchto puzzlí už bylo vráceno nebo předáno dál."
 "wish_list":
   "meta":
     "title": "Seznam přání"

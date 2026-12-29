@@ -1,7 +1,7 @@
 # Multi-box: one box, several puzzles
 
 Status: approved by Jan 2026-12-22 (design page: https://claude.ai/artifact/7khYfHLN5ZaTEAWfDFrVi4, private).
-Built in five parts; "As built" below says which exist.
+Built in parts; "As built" below says which exist.
 
 A box in a shop can hold several puzzles: Ravensburger "Happy Days No6" is 4 x 500 pieces under one barcode, an advent
 calendar 24 small ones. **A box of a few is the usual case, the calendar the rare one** - design for the small box first.
@@ -271,6 +271,29 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
   the answer of any puzzle that is not in the box. While the box or the suggestion holds a secret one, nobody decides it and
   nothing closes it. The number is never compared aloud then: "the box says 5 already" would tell there is one more.
 - Tests: `PuzzleBoxChangeRequestHandlersTest`, `Value/PuzzleBoxProposalTest`, `PuzzleBoxKarmaTest`.
+
+## As built: part 8, a whole box is lent, borrowed and returned (2026-12-29)
+
+- **The windows of lending and borrowing ask "Just this puzzle / The whole box"**, the collection's own question ("part 4"), only
+  for a puzzle whose box has another one that can go. "Just this puzzle" is picked, today's way does not change.
+- **A loan stays one row per puzzle.** The box goes through the batch messages (`LendPuzzlesToPlayer`, `BorrowPuzzlesFromPlayer`)
+  with the puzzles that can go; the box itself is remembered nowhere. Each puzzle is returned or passed on alone as before.
+- **What stays out is named with the reason**, in the window and in the message after it (`WholeBoxLending`, `BoxLoan`): lent out
+  already, borrowed, and when lending also "not in your collection". More than five names are counted. Borrowing from a player with an account
+  leaves out what that player has lent to somebody else: known only once the owner is named, so the message says it.
+- **Nothing is saved instead:** a box that was undone while the window was open, or whose puzzles are all away, answers 422 with a
+  sentence. The one puzzle is never lent in its place.
+- **The box's page** has "Lend the box" while one of its puzzles is at home (`can_lend`, from the statuses it reads anyway). The
+  window opened there (`context=box`) has nothing to choose. Without a membership the button opens the members' window.
+- **"Return all 3 from the box"** stands under "Return" while two or more puzzles of one box are lent by the same person to the same
+  person (`UserPuzzleStatuses::$loansTogether`, read in the statement of the statuses). A typed name is the same person however it is
+  written in capitals and spaces. `ReturnLoansOfBox` carries how many the button named: another number now = nothing is returned and the
+  page says so. One transaction, all or none. It asks first only when one of the loans has a note (`docs/features/undo.md`).
+- A puzzle in two boxes comes back with the bigger group.
+- **After a whole box the page is drawn again** (`collections/_refresh_stream.html.twig`): any of its cards may have changed.
+- A secret puzzle is in no box shown, so it is neither named nor lent with it (`GetPuzzleBoxes`).
+- Not here: passing on a whole box, offering one for sale.
+- Tests: `Controller/LendWholeBoxTest`.
 
 ## Checked after the release (2026-12-23)
 

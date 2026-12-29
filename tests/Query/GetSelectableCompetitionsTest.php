@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\SeriesEditionScenario;
 use SpeedPuzzling\Web\Value\CompetitionPick;
 use SpeedPuzzling\Web\Value\CompetitionPickKind;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -160,6 +161,30 @@ final class GetSelectableCompetitionsTest extends KernelTestCase
         self::assertLessThan($index['series:' . $noDates], $index[$upcomingEvent]);
     }
 
+    /**
+     * A league's event of a whole season: "live" on a night, between two of them among the past ones by its last night
+     */
+    public function testAnEventOfAWholeSeasonIsLiveOnItsRoundsOnly(): void
+    {
+        $between = $this->insertSeason('Harbour Season', [-60, -5, 90]);
+        $tonight = $this->insertSeason('Old Mill Season', [-60, 0, 90]);
+        $notYet = $this->insertSeason('Lantern Season', [3, 40, 90], firstDay: -2);
+        $older = $this->insertOneTimeEvent('Old Quarry Puzzle Race', -7);
+        $newer = $this->insertOneTimeEvent('New Quarry Puzzle Race', -4);
+
+        $all = $this->query->all();
+        $byValue = $this->byValue($all);
+        $index = array_flip(array_map(static fn (SelectableCompetition $c): string => $c->pick()->fieldValue(), $all));
+
+        self::assertSame('past', $byValue[$between]->eventStatus);
+        self::assertSame('live', $byValue[$tonight]->eventStatus);
+        self::assertSame('upcoming', $byValue[$notYet]->eventStatus);
+        self::assertLessThan($index[$newer], $index[$tonight]);
+        self::assertLessThan($index[$between], $index[$newer]);
+        self::assertLessThan($index[$older], $index[$between]);
+        self::assertLessThan($index[$notYet], $index[$older]);
+    }
+
     public function testTheCurrentPickIsOfferedEvenWhenNotPublic(): void
     {
         // A one-time event waiting for approval
@@ -267,6 +292,21 @@ final class GetSelectableCompetitionsTest extends KernelTestCase
             SQL,
             ['id' => $id, 'name' => $name, 'day' => $dayOffset !== null ? $this->day($dayOffset) : null],
         );
+
+        return $id;
+    }
+
+    /**
+     * @param non-empty-list<int> $rounds the days of its rounds, from today
+     */
+    private function insertSeason(string $name, array $rounds, null|int $firstDay = null): string
+    {
+        $id = $this->insertOneTimeEvent($name, $firstDay ?? $rounds[0]);
+        $this->database->executeStatement('UPDATE competition SET date_to = :day WHERE id = :id', ['id' => $id, 'day' => $this->day($rounds[count($rounds) - 1])]);
+
+        foreach ($rounds as $round) {
+            $this->scenario->round($id, RoundCategory::Solo, $this->day($round) . ' 18:00');
+        }
 
         return $id;
     }

@@ -434,6 +434,12 @@ final class LoungeVoiceOfBeforeARoundTest extends KernelTestCase
         $round = $this->entityManager->find(CompetitionRound::class, self::ROUND);
         self::assertNotNull($round);
         $another = new CompetitionRound(id: Uuid::uuid7(), competition: $round->competition, name: $name, minutesLimit: 60, startsAt: $this->clock->now()->modify($startsAt));
+
+        // An earlier one has run: a start opens the lounge, never the plan
+        if ($another->startsAt < $this->clock->now()) {
+            $another->startStopwatch($another->startsAt);
+        }
+
         $this->entityManager->persist($another);
         $this->entityManager->persist(new OnlineRound(Uuid::uuid7(), $another, $this->clock->now()->modify('-7 days'), null));
         $this->entityManager->flush();

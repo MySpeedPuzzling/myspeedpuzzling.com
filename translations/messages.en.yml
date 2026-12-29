@@ -12715,6 +12715,8 @@ online_rounds:
         door_list: "Your venue door lets only people on your list in, so nobody can join by this link."
         door_account: "Your venue door asks for a MySpeedPuzzling account: guests are asked to sign in before they join."
         is_off: "Off"
+        off_text: "Off. Turn it on and anyone with the link can join."
+        hide_qr: "Hide the QR code"
         is_on: "On"
         enable: "Turn on"
         disable: "Turn off"
@@ -18917,11 +18919,9 @@ event_wizard:
         venue_open_draft: "Once the event is published, people can check in from %hours% hours before its first online round."
         venue_unapproved: "Nobody can check in yet: an admin has to approve this event first. Then people can check in from %hours% hours before its first online round."
         venue_closed: "Check-in is still closed, so no passcode lets anybody in. Open it: then people can check in from %hours% hours before the first online round of a published event."
-        join_link: "Join link - share it"
         online_test_run: "Do a test run"
         online_test_run_note: "Join with your own link on a phone, start \"in 10 s\", tap Finished. It becomes a real result - clean up in this order: Results desk → \"No result\", then Reset the stopwatch, then remove your test entry from the participants sheet."
         online_test_run_note_secret: "Join with your own link on a phone, press \"Test start\" (the puzzle stays secret), tap Finished. It becomes a real result - clean up in this order: Results desk → \"No result\", then Reset the stopwatch, then remove your test entry from the participants sheet."
-        start_timer: "On the day: start the round in the Control room"
         continue: "Continue setting up"
         continue_text: "This draft is not finished yet - the wizard takes you to the next step."
         link:
@@ -24540,6 +24540,12 @@ event_manage:
         title: "Waiting for an admin's approval"
         text: "It is usually approved within a day. Until then it is not in our lists - whoever has the link can already open it. You can go on setting it up."
     rejected_because: "The reason: %reason%"
+    online_host:
+        when: "%day%, %time%"
+        also_today: "Also today:"
+        same_day: "The same day:"
+        open_control_room: "Open the control room"
+        today_rounds: "Today's rounds"
     overview:
         to_do: "To do now"
         next: "Next round"
@@ -24927,7 +24933,7 @@ settings:
         not_saved: "Not saved yet"
         discard: "Discard"
         leave_title: "Leave without saving?"
-        leave_text: "Your changes to your profile are not saved yet."
+        leave_text: "Your changes are not saved yet."
         keep_editing: "Keep editing"
         preview: "How others see you"
     profile_link:
@@ -25796,6 +25802,13 @@ online_moderation:
         chat_closed: "Close the chat"
         close: "Close the lounge"
         reopen: "Reopen the lounge"
+        not_started: "The lounge opens when the first round of the day starts, not at the planned time."
+        for_finished: "Then it lets in whoever has finished."
+        nobody: "This event has no lounge."
+        change_opens: "Change when it opens"
+        keep_closed: "Keep the lounge closed"
+        kept_closed: "The lounge stays closed today."
+        let_open: "Let it open"
     chat:
         title: "Chat"
         write: "Write to everybody in the lounge"
@@ -26599,6 +26612,19 @@ online_stage:
         is_off: "Off"
         turn_on: "Turn on"
         turn_off: "Turn off"
+        lounge:
+            title: "The lounge opens"
+            line: "People meet there by voice, camera and chat."
+            finished:
+                title: "For whoever has finished"
+                text: "Also for people whose time ran out. It closes for them a minute before their next start."
+            first_start:
+                title: "When the first round starts"
+                text: "For everybody who takes part that day, also between their rounds."
+            nobody:
+                title: "No lounge"
+                text: "The stage works as usual."
+            saved: "Saved. You can still close it by hand during the event."
         spectators:
             title: "Allow spectators"
             "on": "People without a personal link may watch the stage."

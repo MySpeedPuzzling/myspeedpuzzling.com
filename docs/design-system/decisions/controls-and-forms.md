@@ -591,3 +591,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Ours:** "phone" only on a phone, "device" on everything wider: on a computer or an iPad "your phone" would be wrong. The quiet
   word before the arrow in the menu is there whole or not at all, because a cut word says nothing. No link at the foot of a page
   that never turns, where the choice would seem broken.
+
+### Leave without saving? (`askl`, 28 December)
+
+- **What:** the question of Edit profile for four more forms over something already saved: a result (a hidden one too), an offer, the
+  offers' settings, an artist's page. A new offer and the request for API access keep their words instead.
+- **The problem:** × , Cancel or Back threw away a changed result or a long description without a word.
+- **Why this one:** Jan's pick. Keeping the words quietly works only in a field that starts empty: over a saved text an old draft
+  would look like the saved one and could hide a change made on another device.
+- **Cancel asks too** (ours): on a phone it stands right under Save, and in a window it does the same as ×.
+- **"Fix time" of a hidden result does not ask** (ours): it holds hardly more than a time, which is quickly typed again.
+- **Turned down:** the phones' own box in the apps, because Edit profile already asks with the page's window there; a question at a
+  second tap on the same tab or a push message, which needs new apps.

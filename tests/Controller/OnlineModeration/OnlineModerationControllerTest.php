@@ -94,6 +94,58 @@ final class OnlineModerationControllerTest extends WebTestCase
     }
 
     /**
+     * Beside the button that closes the lounge stands why nobody is in it yet: no round has started, or the event has none
+     * (venue-parts.md §4 "As built: when it opens"). Nothing opens it by hand before the
+     * start: a host can keep it closed for the day, and take that back.
+     */
+    public function testThePageSaysWhenTheLoungeOpens(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $round = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
+        $this->connection()->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL WHERE id = :id", ['id' => $round]);
+        $this->connection()->executeStatement("UPDATE competition_round SET starts_at = '2026-10-01 10:00:00' WHERE competition_id = :competition AND id <> :id", ['competition' => self::COMPETITION, 'id' => $round]);
+        $notStarted = 'The lounge opens when the first round of the day starts, not at the planned time.';
+
+        $cases = [
+            'planned half an hour ago, not started' => [null, null, false, $notStarted . ' Change when it opens', ['close_lounge', 'Keep the lounge closed']],
+            'for whoever has finished' => ['finished', null, false, $notStarted . ' Then it lets in whoever has finished. Change when it opens', ['close_lounge', 'Keep the lounge closed']],
+            'closed ahead by a host' => ['finished', null, true, 'The lounge stays closed today.', ['reopen_lounge', 'Let it open']],
+            'closed ahead, started since' => ['finished', '11:58', true, 'The lounge stays closed today.', ['reopen_lounge', 'Let it open']],
+            'started' => ['finished', '11:50', false, null, ['close_lounge', 'Close the lounge']],
+            'closed by a host while it was open' => ['finished', '11:50', true, null, ['reopen_lounge', 'Reopen the lounge']],
+            'no lounge' => ['nobody', '11:50', false, 'This event has no lounge. Change when it opens', null],
+        ];
+
+        foreach ($cases as $case => [$opens, $startedAt, $closed, $words, $button]) {
+            $connection = $this->connection();
+            $connection->executeStatement('UPDATE competition SET online_lounge_opens = :opens WHERE id = :id', ['opens' => $opens, 'id' => self::COMPETITION]);
+            $connection->executeStatement('UPDATE competition_round SET stopwatch_status = :clock, stopwatch_started_at = :at, stopwatch_first_started_at = :at WHERE id = :id', ['clock' => $startedAt === null ? null : 'running', 'at' => $startedAt === null ? null : '2026-10-14 ' . $startedAt . ':00', 'id' => $round]);
+            $connection->executeStatement('DELETE FROM online_lounge WHERE competition_id = :id', ['id' => self::COMPETITION]);
+
+            if ($closed) {
+                $connection->executeStatement("INSERT INTO online_lounge (id, competition_id, scope, chat, hands_forced, closed_at) VALUES (gen_uuid_v7(), :id, :scope, 'open', false, '2026-10-14 11:55:00')", ['id' => self::COMPETITION, 'scope' => $this->scope()]);
+            }
+
+            $switches = $browser->request('GET', self::PAGE . '/list')->filter('[data-moderation-switches]');
+            self::assertResponseIsSuccessful();
+            $line = $switches->filter('[data-moderation-lounge-closed]');
+            self::assertSame($words, $line->count() === 0 ? null : $line->text(), $case);
+            $buttons = [];
+
+            foreach (['close_lounge', 'reopen_lounge'] as $act) {
+                $input = $switches->filter('input[name="act"][value="' . $act . '"]');
+
+                if ($input->count() === 1) {
+                    $buttons[] = [$act, $input->closest('form')?->filter('button')->text()];
+                }
+            }
+
+            self::assertSame($button === null ? [] : [$button], $buttons, $case);
+        }
+    }
+
+    /**
      * "Listen to the lounge" (venue-parts.md §4 "Hosts hear the lounge"): off at the load, only where the hall has video
      */
     public function testListeningToTheLoungeIsOfferedWhereTheDayHasLiveVideo(): void
@@ -229,7 +281,7 @@ final class OnlineModerationControllerTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $database = $this->connection();
-        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 11:30:00', stopwatch_stopped_at = '2026-10-14 11:40:00' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         // The page first, as the host's script posts from it (its stateless CSRF)
         $browser->request('GET', self::PAGE);
         self::assertResponseIsSuccessful();
@@ -296,7 +348,7 @@ final class OnlineModerationControllerTest extends WebTestCase
     {
         $browser = self::createClient();
         $connection = $this->connection();
-        $connection->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $connection->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 11:30:00', stopwatch_stopped_at = '2026-10-14 11:40:00' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         $connection->executeStatement("UPDATE competition_round SET starts_at = '2026-10-01 10:00:00' WHERE competition_id = :competition AND id <> :id", ['competition' => self::COMPETITION, 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         $scope = $this->scope();
         $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);

@@ -99,12 +99,16 @@ final class EditTimeControllerTest extends WebTestCase
             $page = $browser->request('GET', self::EDIT_URL, server: $server);
             self::assertResponseIsSuccessful();
             self::assertCount($userAgent === null ? 1 : 0, $page->filter('form[name="edit_puzzle_solving_time_form"] .form-end-cancel'), $platform);
+            self::assertCount(1, $page->filter('[data-controller~="leave-question"] form[name="edit_puzzle_solving_time_form"]'), $platform);
 
             $window = $browser->request('GET', self::EDIT_URL, server: ['HTTP_TURBO_FRAME' => 'modal-frame', ...$server]);
             self::assertCount(1, $window->filter('turbo-frame#modal-frame button.form-end-cancel[type="button"][data-bs-dismiss="modal"]'), $platform . ', the window');
+            self::assertCount(1, $window->filter('[data-modal-size][data-controller="leave-question"] form[name="edit_puzzle_solving_time_form"]'), $platform . ', the window');
         }
 
-        self::assertCount(0, $browser->request('GET', '/en/puzzle-add')->filter('form[name="puzzle_add_form"] .form-end-cancel'), 'the add form has none');
+        $add = $browser->request('GET', '/en/puzzle-add');
+        self::assertCount(0, $add->filter('form[name="puzzle_add_form"] .form-end-cancel'), 'the add form has none');
+        self::assertCount(0, $add->filter('[data-controller~="leave-question"]'), 'the add form keeps its words, it never asks');
     }
 
     public function testPlayerOutsideTheGroupIsForbidden(): void

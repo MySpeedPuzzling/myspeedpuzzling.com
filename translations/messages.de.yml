@@ -12472,6 +12472,8 @@ online_rounds:
         door_list: "Die Tür deines Treffpunkts lässt nur Personen von deiner Liste herein, daher kann niemand über diesen Link teilnehmen."
         door_account: "Die Tür deines Treffpunkts verlangt ein MySpeedPuzzling-Konto: Gäste werden gebeten, sich vor der Teilnahme anzumelden."
         is_off: "Aus"
+        off_text: "Aus. Schalte ihn ein, dann kann jeder mit dem Link teilnehmen."
+        hide_qr: "QR-Code ausblenden"
         is_on: "An"
         enable: "Einschalten"
         disable: "Ausschalten"
@@ -18671,11 +18673,9 @@ event_wizard:
         venue_open_draft: "Sobald die Veranstaltung veröffentlicht ist, können die Leute ab %hours% Stunden vor der ersten Online-Runde einchecken."
         venue_unapproved: "Noch kann niemand einchecken: Ein Administrator muss die Veranstaltung erst genehmigen. Danach können die Leute ab %hours% Stunden vor der ersten Online-Runde einchecken."
         venue_closed: "Das Einchecken ist noch geschlossen, kein Passwort lässt jemanden hinein. Nach dem Öffnen können die Leute ab %hours% Stunden vor der ersten Online-Runde einer veröffentlichten Veranstaltung einchecken."
-        join_link: "Anmeldelink – teile ihn"
         online_test_run: "Mach einen Probelauf"
         online_test_run_note: "Melde dich auf einem Handy über deinen eigenen Link an, starte „in 10 s“, tippe auf „Fertig“. Das wird ein echtes Ergebnis – aufräumen in dieser Reihenfolge: Ergebnisbüro → „Kein Ergebnis“, dann die Stoppuhr zurücksetzen, dann deinen Testeintrag aus der Teilnehmertabelle entfernen."
         online_test_run_note_secret: "Melde dich auf einem Handy über deinen eigenen Link an, drücke „Teststart“ (das Puzzle bleibt geheim), tippe auf „Fertig“. Das wird ein echtes Ergebnis – aufräumen in dieser Reihenfolge: Ergebnisbüro → „Kein Ergebnis“, dann die Stoppuhr zurücksetzen, dann deinen Testeintrag aus der Teilnehmertabelle entfernen."
-        start_timer: "Am Tag selbst: die Runde im Kontrollraum starten"
         continue: "Weiter einrichten"
         continue_text: "Dieser Entwurf ist noch nicht fertig – der Assistent führt dich zum nächsten Schritt."
         link:
@@ -24279,6 +24279,12 @@ event_manage:
         title: "Wartet auf die Freigabe durch einen Administrator"
         text: "Das dauert meist höchstens einen Tag. Bis dahin steht sie nicht in unseren Listen – wer den Link hat, kann sie aber schon öffnen. Du kannst sie weiter vorbereiten."
     rejected_because: "Der Grund: %reason%"
+    online_host:
+        when: "%day%, %time%"
+        also_today: "Heute außerdem:"
+        same_day: "Am selben Tag:"
+        open_control_room: "Kontrollraum öffnen"
+        today_rounds: "Die heutigen Runden"
     overview:
         to_do: "Jetzt zu tun"
         next: "Nächste Runde"
@@ -24666,7 +24672,7 @@ settings:
         not_saved: "Noch nicht gespeichert"
         discard: "Verwerfen"
         leave_title: "Ohne Speichern verlassen?"
-        leave_text: "Die Änderungen an deinem Profil sind noch nicht gespeichert."
+        leave_text: "Deine Änderungen sind noch nicht gespeichert."
         keep_editing: "Weiter bearbeiten"
         preview: "So sehen dich andere"
     profile_link:
@@ -25534,6 +25540,13 @@ online_moderation:
         chat_closed: "Chat schließen"
         close: "Lounge schließen"
         reopen: "Lounge wieder öffnen"
+        not_started: "Die Lounge öffnet, wenn die erste Runde des Tages startet, nicht zur geplanten Zeit."
+        for_finished: "Dann kommen alle hinein, die fertig sind."
+        nobody: "Diese Veranstaltung hat keine Lounge."
+        change_opens: "Ändern, wann sie öffnet"
+        keep_closed: "Lounge geschlossen lassen"
+        kept_closed: "Die Lounge bleibt heute geschlossen."
+        let_open: "Doch öffnen lassen"
     chat:
         title: "Chat"
         write: "An alle in der Lounge schreiben"
@@ -26337,6 +26350,19 @@ online_stage:
         is_off: "Aus"
         turn_on: "Einschalten"
         turn_off: "Ausschalten"
+        lounge:
+            title: "Die Lounge öffnet"
+            line: "Dort trifft man sich mit Stimme, Kamera und Chat."
+            finished:
+                title: "Für alle, die fertig sind"
+                text: "Auch wenn die Zeit abgelaufen ist. Eine Minute vor dem nächsten Start schließt sie für sie wieder."
+            first_start:
+                title: "Wenn die erste Runde startet"
+                text: "Für alle, die an dem Tag teilnehmen, auch zwischen ihren Runden."
+            nobody:
+                title: "Keine Lounge"
+                text: "Die Bühne funktioniert wie gewohnt."
+            saved: "Gespeichert. Während der Veranstaltung kannst du sie weiterhin von Hand schließen."
         spectators:
             title: "Zuschauer zulassen"
             "on": "Auch Menschen ohne persönlichen Link dürfen die Bühne sehen."

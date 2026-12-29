@@ -4,18 +4,20 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetEventGetReadyFacts;
 use SpeedPuzzling\Web\Results\EventRound;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueNightsNow;
 use SpeedPuzzling\Web\Services\EventRounds;
 use SpeedPuzzling\Web\Services\EventWizard\GetReady\EventGetReadyChecklist;
 use SpeedPuzzling\Web\Value\League\LeagueNightState;
+use SpeedPuzzling\Web\Value\RoundClock;
 
 /**
  * The round whose control room "Control room" of an event leads to - one choice for every place that names it once for the
- * whole event: the Overview's card (OnlineEventHostCards), "On the day" on More and the event's ⋯ menu. Only rounds that
- * use online timing, and only for a viewer who may open the control room (OnlineRoundTools: ONLINE_ROUNDS_MANAGE, what
- * OnlineControlRoomController asks).
+ * whole event: the Overview's card (OnlineEventHostCards), "On the day" on More and the event's ⋯ menu. A round whose clock
+ * runs comes before all others. Only rounds that use online timing, and only for a viewer who may open the control room
+ * (OnlineRoundTools: ONLINE_ROUNDS_MANAGE, what OnlineControlRoomController asks).
  */
 readonly final class OnlineRoundToRun
 {
@@ -23,6 +25,7 @@ readonly final class OnlineRoundToRun
         private OnlineRoundTools $onlineRoundTools,
         private EventRounds $eventRounds,
         private GetEventGetReadyFacts $getEventGetReadyFacts,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -49,7 +52,9 @@ readonly final class OnlineRoundToRun
      */
     public function among(array $rounds, LeagueNightsNow $now, bool $over): null|EventRound
     {
-        return self::choose($this->withOnlineTiming($rounds), $now->main, $over === false || $now->main !== null);
+        $online = $this->withOnlineTiming($rounds);
+
+        return $this->running($online) ?? self::choose($online, $now->main, $over === false || $now->main !== null);
     }
 
     /**
@@ -71,7 +76,36 @@ readonly final class OnlineRoundToRun
     }
 
     /**
-     * Today's round still to be played, else today's whose results wait to be published, else the next one to come, else
+     * The round whose clock runs now, its extra time too: what a host needs in the middle of an evening, also while a
+     * result of an earlier round is open. Of several the one started last; a clock nobody stopped ends with its limit
+     *
+     * @param list<EventRound> $rounds by start
+     */
+    private function running(array $rounds): null|EventRound
+    {
+        $now = $this->clock->now();
+        $running = null;
+        $latest = null;
+
+        foreach ($rounds as $round) {
+            $results = $round->results;
+            $clock = RoundClock::fromStopwatch($results->stopwatchStatus, $results->stopwatchStartedAt, $results->stopwatchStoppedAt, $results->minutesLimit ?? 0, $now, $results->extraMinutes);
+
+            if ($clock->status !== RoundClock::RUNNING && $clock->isInExtraTime() === false) {
+                continue;
+            }
+
+            if ($latest === null || $results->stopwatchStartedAt > $latest) {
+                $running = $round;
+                $latest = $results->stopwatchStartedAt;
+            }
+        }
+
+        return $running;
+    }
+
+    /**
+     * No clock runs: today's round still to be played, else today's whose results wait to be published, else the next one to come, else
      * the one that waits longest (its row has no button of its own then), else today's published one, else ($withPlayed)
      * the last one played
      *

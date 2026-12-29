@@ -6,7 +6,7 @@ namespace SpeedPuzzling\Web\Results;
 
 /**
  * The two cards at the top of an online event's Overview (OnlineEventHostCards, event_manage/_online_host.html.twig,
- * docs/features/organizer-pages.md "Overview"): the control room of the round to run now or next, and the join link.
+ * docs/features/organizer-pages.md "Overview"): the control room of the round that runs, or the one to run next, and the join link.
  */
 readonly final class OnlineHostCards
 {

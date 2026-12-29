@@ -2647,6 +2647,8 @@ Replaces "Format chips / an 'Organisation' level above series" - the level is bu
 
 ## Series, edition and event pages (`docs/features/events-page/detail-pages.md`)
 
+- [ ] The "Photos" card (`event_parts/_photos_card.html.twig`) in German at 320 px breaks "Veranstaltu / ng" without a
+      hyphen: its button should go under the text there.
 - [ ] An organiser-only hint on long spans without rounds ("add a round per night"), so a month-long online event
       stops reading as "Ongoing" with no dates.
 - [ ] BreadcrumbList JSON-LD for the crumbs of the three pages (the crumbs are plain links today).

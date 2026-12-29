@@ -51,17 +51,21 @@ readonly final class OnlineEventHostCards
             return null;
         }
 
+        $alsoThatDay = array_values(array_filter($online, static fn (EventRound $other): bool => $other !== $round
+            && $round->round->dayKnown
+            && $other->round->dayKnown
+            && $other->day == $round->day));
+
+        // The rows of the card's rounds have no button of their own but publishing, so the card has the solid one - also
+        // while a later round runs and a result of the page's main one is still open.
         // Before its day the next step of a draft is what is left to get ready, then publishing
         $controlRoomIsMain = $wizardGoesOn === false && ($now->main !== null
-            ? $now->main === $round && $round->state !== LeagueNightState::Entered
+            ? in_array($now->main, [$round, ...$alsoThatDay], true) && $now->main->state !== LeagueNightState::Entered
             : $round->toCome && $competition->isDraft === false);
 
         return new OnlineHostCards(
             round: $round,
-            alsoThatDay: array_values(array_filter($online, static fn (EventRound $other): bool => $other !== $round
-                && $round->round->dayKnown
-                && $other->round->dayKnown
-                && $other->day == $round->day)),
+            alsoThatDay: $alsoThatDay,
             controlRoomIsMain: $controlRoomIsMain,
             // What waits is the page's solid button then, and it must not stand third
             workFirst: $wizardGoesOn === false && $controlRoomIsMain === false && $now->main !== null && OnlineRoundToRun::toPlayToday($now->main) === false,

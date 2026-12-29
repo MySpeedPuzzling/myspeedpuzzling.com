@@ -129,6 +129,8 @@ final class OnlineTimingMenusTest extends WebTestCase
         self::assertSame('Join link', $join->text());
         self::assertSame('/en/online-competitions/' . self::COMPETITION . '/links', parse_url((string) $join->attr('href'), PHP_URL_PATH));
         self::assertSame('online-join-link', parse_url((string) $join->attr('href'), PHP_URL_FRAGMENT));
+        self::assertStringStartsWith('On · ', $crawler->filter('.mng-setting:has([data-online-join-link-line]) .mng-setting-value')->text());
+        self::assertStringEndsNotWith('.', $crawler->filter('.mng-setting:has([data-online-join-link-line]) .mng-setting-value')->text());
         self::assertCount(1, $browser->request('GET', $public)->filter('a[data-round-tool="start-timer"][href="' . $control . '"]'));
 
         // Idle, then running: the page is only opened

@@ -33,7 +33,7 @@
             {% from 'event_manage/_online_host.html.twig' import when %}
             {% set tools = tools|merge([{icon: 'bi-broadcast-pin', label: 'online_rounds.control.title', value: control_round.round.name ~ ' · ' ~ when(control_round), url: path('online_control_room', {roundId: control_round.round.id, return: back.return, return_title: back.return_title}), attr: 'data-turbo="false" data-online-control-link'}]) %}
         {% endif %}
-        {% set tools = tools|merge([{icon: 'bi-link-45deg', label: 'online_rounds.join_link.title', value: ('online_rounds.join_link.' ~ (setup.onlineJoinToken ? 'is_on' : 'is_off'))|trans ~ (setup.onlineJoinToken ? ' · ' ~ 'online_rounds.join_link.joined'|trans({'%count%': setup.onlineJoiners})), unset: setup.onlineJoinToken is null, url: path('online_links', back|merge({_fragment: 'online-join-link'})), attr: 'data-online-join-link-line'}]) %}
+        {% set tools = tools|merge([{icon: 'bi-link-45deg', label: 'online_rounds.join_link.title', value: ('online_rounds.join_link.' ~ (setup.onlineJoinToken ? 'is_on' : 'is_off'))|trans ~ (setup.onlineJoinToken ? ' · ' ~ 'online_rounds.join_link.joined_short'|trans({'%count%': setup.onlineJoiners})), unset: setup.onlineJoinToken is null, url: path('online_links', back|merge({_fragment: 'online-join-link'})), attr: 'data-online-join-link-line'}]) %}
     {% endif %}
     {% if head.isOnline and is_granted('ONLINE_ROUNDS_MANAGE', competition_id) %}{% set tools = tools|merge([{icon: 'time', label: 'online_rounds.links.title', value: 'event_manage.more.online'|trans, url: path('online_links', back)}]) %}{% endif %}
     {# Only where the organisation has an online venue (docs/features/online-competitions/venue.md §3) #}

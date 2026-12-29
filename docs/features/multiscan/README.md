@@ -133,6 +133,11 @@ Version 1 — only the puzzle varies, the shared input is natural:
 (`ReturnLentPuzzles`) and one button whose label follows the rows. Rows can belong to different
 borrowers; the recap groups them ("3 from Anna, 1 from Petr").
 
+**A typed owner's name belongs to whoever wrote it** (single and several, 2026-12-29): two players' "Mum" are two people.
+Borrowing from a typed name continues a loan only when the borrower holds that very one now
+(`LentPuzzleRepository::findByOwnerNameHeldBy()`); otherwise it is a loan of its own, the other player's stays with them
+and they hear nothing. Merging duplicate puzzles follows the same rule.
+
 Move takes each puzzle out of the collection it is in (`MultiscanEligibility`, report `sources`): the only one holding
 it besides the target; of several, the one the player picked on its row (`pickSource`, LiveProp `moveSources`), else
 the page's collection when it is one of them, else the row asks with buttons of only its own collections (reason

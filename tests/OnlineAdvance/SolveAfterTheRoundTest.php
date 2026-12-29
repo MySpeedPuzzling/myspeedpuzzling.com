@@ -28,7 +28,6 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\ReceivedStamp;
 
@@ -237,21 +236,24 @@ final class SolveAfterTheRoundTest extends WebTestCase
     {
         $this->scene->allow();
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
-        $address = '/en/online-rounds/' . AdvanceRunScene::ROUND . '/advance/settings';
+        $save = function (string $after): void {
+            $page = $this->browser->request('GET', '/en/online-rounds/' . AdvanceRunScene::ROUND . '/settings');
+            $this->browser->submit($page->filter('#online-advance form')->form(), ['access' => 'everybody', 'from' => '', 'limit' => '', 'after' => $after]);
+        };
         $days = fn (): mixed => $this->database->fetchOne('SELECT advance_after_days FROM online_round WHERE round_id = :id', ['id' => AdvanceRunScene::ROUND]);
 
-        $this->browser->request('POST', $address, ['_token' => 'csrf-token', 'access' => 'everybody', 'from' => '', 'limit' => '', 'after' => '7']);
+        $save('7');
         self::assertSame(7, $days());
         $settings = $this->browser->request('GET', '/en/online-rounds/' . AdvanceRunScene::ROUND . '/settings');
         self::assertSame('7', $settings->filter('#advance-after')->attr('value'));
         self::assertStringContainsString('Also 7 days after the round', $settings->filter('#setting-advance')->text());
 
         foreach (['-1', '61', 'x'] as $wrong) {
-            $this->browser->request('POST', $address, ['_token' => 'csrf-token', 'access' => 'everybody', 'from' => '', 'limit' => '', 'after' => $wrong]);
+            $save($wrong);
             self::assertSame(7, $days(), $wrong);
         }
 
-        $this->browser->request('POST', $address, ['_token' => 'csrf-token', 'access' => 'everybody', 'from' => '', 'limit' => '', 'after' => '']);
+        $save('');
         self::assertSame(0, $days());
     }
 
@@ -286,11 +288,8 @@ final class SolveAfterTheRoundTest extends WebTestCase
     {
         try {
             self::getContainer()->get(MessageBusInterface::class)->dispatch(new DropAdvanceRun(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, $run->id->toString(), AdvanceRunScene::HOST, $run->status));
-        } catch (HandlerFailedException $failed) {
-            $previous = $failed->getPrevious();
-            self::assertInstanceOf(OnlineAdvanceRefused::class, $previous);
-
-            return $previous->reason;
+        } catch (OnlineAdvanceRefused $refused) {
+            return $refused->reason;
         }
 
         return null;

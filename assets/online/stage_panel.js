@@ -693,7 +693,8 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             page?.stage?.({
                 cameras: filmingOnly() ? [] : layout.videos.cameras,
                 screen: filmingOnly() ? null : layout.videos.screen,
-                live: stage?.live === true,
+                // A draft's stage is seen by its team only, its hosts are heard by every link (`stage: null` with `live`)
+                live: stage?.live === true || (stage === null && lastRead?.live === true),
                 container: parts.videoBox,
                 puzzles,
                 puzzleContainer: puzzles.length > 0 ? parts.puzzleBox : null,

@@ -12,8 +12,8 @@ use SpeedPuzzling\Web\Value\LoungeDay;
  * How many watch the Stage of a day now (docs/features/online-competitions/venue-parts.md §3 "As built: A - Stage") -
  * "Everyone watching sees and hears you · 23 watching", and the hosts' counts line. Two parts:
  *
- * - **the hall**: every read of `/api/compete/{token}/stage` that is not refused, and every "Hear the stage" read of
- *   somebody still solving, puts the link's participant into one hash per event day (seen()); counted = seen within
+ * - **the hall**: every read of `/api/compete/{token}/stage` that is not refused, and every read of somebody still solving
+ *   who hears the hosts, puts the link's participant into one hash per event day (seen()); counted = seen within
  *   SEEN_FOR_MS - the pages read every 20-30 s, so one page is one person here, whatever its devices;
  * - **spectators** of the public stage meeting (PR S): added by S beside count(), this counts the hall only.
  *

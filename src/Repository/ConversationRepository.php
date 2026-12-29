@@ -92,7 +92,7 @@ readonly final class ConversationRepository
     }
 
     /**
-     * Every chat about these listings (whatever its state), with its two people and its puzzle - in one statement.
+     * Every chat about these listings, whatever its state - in one statement.
      *
      * @param array<SellSwapListItem> $sellSwapListItems
      * @return list<Conversation> in the order of the listings
@@ -107,12 +107,8 @@ readonly final class ConversationRepository
 
         /** @var list<Conversation> $conversations */
         $conversations = $this->entityManager->createQueryBuilder()
-            ->select('conversation', 'initiator', 'recipient', 'puzzle', 'manufacturer')
+            ->select('conversation')
             ->from(Conversation::class, 'conversation')
-            ->leftJoin('conversation.initiator', 'initiator')
-            ->leftJoin('conversation.recipient', 'recipient')
-            ->leftJoin('conversation.puzzle', 'puzzle')
-            ->leftJoin('puzzle.manufacturer', 'manufacturer')
             ->where('AMONG_UUIDS(IDENTITY(conversation.sellSwapListItem), :ids) = true')
             ->setParameter('ids', AmongUuidsFunction::listOf($ids))
             ->orderBy('conversation.id', 'ASC')

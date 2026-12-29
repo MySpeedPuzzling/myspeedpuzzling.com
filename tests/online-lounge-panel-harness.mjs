@@ -31,7 +31,7 @@ import {
     voiceView,
     VOICES_COUNTED_FROM,
 } from '../assets/online/lounge_panel.js';
-import { createLoungeTalkPanel, hearUrl } from '../assets/online/lounge_talk_panel.js';
+import { createLoungeTalkPanel, hearUrl, VIDEO_CHECK_MS } from '../assets/online/lounge_talk_panel.js';
 import { POLL_MS } from '../assets/online/stage_panel.js';
 import { SETTINGS } from '../assets/online/round_settings.js';
 import { panelTexts, registeredPanels } from '../assets/online/panels.js';
@@ -266,10 +266,33 @@ function fakeVideo({ status = { inHall: true, unreachable: false, micOn: false, 
             this.retried++;
         },
         retryLoungeMicrophone() {},
-        // "Hear the stage" (lounge_talk_panel.js): what the stage plays on this page
+        // The hosts while solving (lounge_talk_panel.js): what the stage plays on this page, whether it is on air, and the
+        // person's own word about it (compete_video_page.js hostsWish(), told by a tap)
         stages: [],
         stage(plan) {
             this.stages.push(plan);
+        },
+        airs: [],
+        stageAir(live) {
+            this.airs.push(live);
+        },
+        wish: 'hear',
+        hostsWish() {
+            return this.wish;
+        },
+        told: null,
+        onHosts(listener) {
+            this.told = listener;
+
+            return () => { this.told = null; };
+        },
+        tap(wish) {
+            this.wish = wish;
+            this.told?.();
+        },
+        justNow: null,
+        voicesJustNow() {
+            return this.justNow;
         },
         cameras,
         loungeCameras() {
@@ -399,8 +422,8 @@ async function mounted(options) {
     return setup;
 }
 
-// "Hear the stage" while solving: the panel reads the stage as a listener - `stages` are its answers, one per read
-function talkPanel({ storage = memoryStorage(), stages = [{ stage: null, refused: 'still_solving', live: true, voices: ['h:0a1b2c3d4e5f6071'] }] } = {}) {
+// The hosts heard while solving: the panel reads the stage as a listener - `stages` are its answers, one per read
+function talkPanel({ stages = [{ stage: null, refused: 'still_solving', live: true, voices: ['h:0a1b2c3d4e5f6071'] }] } = {}) {
     const timers = fakeTimers();
     const doc = fakeDocument();
     const element = fakeElement(doc, 'div');
@@ -416,7 +439,7 @@ function talkPanel({ storage = memoryStorage(), stages = [{ stage: null, refused
 
         return { ok: true, status: 200, json: async () => data };
     };
-    const panel = createLoungeTalkPanel({ storage, fetch, readerOptions: { now: timers.now, random: () => 0.5, timers } });
+    const panel = createLoungeTalkPanel({ fetch, readerOptions: { now: timers.now, random: () => 0.5, timers } });
     const context = {
         api: {
             venue: async () => {
@@ -656,8 +679,8 @@ const scenarios = {
         assert.ok(lounge);
         assert.deepEqual([...lounge.screens].sort(), ['after', 'checklist', 'finished', 'not_entered', 'timeup', 'waiting', 'welcome']);
         const talk = registeredPanels().list().find((panel) => panel.name === 'lounge_talk');
-        assert.ok(talk, 'and "Hear the talk" while solving');
-        assert.deepEqual([...talk.screens], ['running']);
+        assert.ok(talk, 'and the hosts\' voices while solving');
+        assert.deepEqual([...talk.screens], ['countdown', 'running']);
     },
 
     'beside "Get ready" the lounge stands only between two rounds, and says that voices come once the device is set up': async () => {
@@ -1231,51 +1254,27 @@ const scenarios = {
         panel.unmount();
     },
 
-    '"Hear the talk" is one switch of the device: off while solving, on in the lounge, the lounge\'s toggle kept': async () => {
+    'the lounge\'s speaker toggle is its own, kept on the device - the hosts while solving never ask it': async () => {
         const storage = memoryStorage();
         const KEY = SETTINGS.hearTalk.key;
-
-        // Solving, the switch untouched (Get ready's default: off): nothing read, nothing played
-        const solving = talkPanel({ storage });
-        solving.panel.mount(solving.element, solving.context);
-        await solving.timers.advance(WITHOUT_STREAM_MS * 2);
-        assert.deepEqual([solving.log.stage, solving.log.venue], [[], []], 'off: not even a read');
-        assert.deepEqual(solving.video.stages, []);
-        solving.panel.unmount();
-
-        // Done, the lounge: that is what they came for - on, nothing written
         const { panel, element, video } = await mounted({ storage });
         assert.equal(video.last().hear, true, 'on in the lounge');
         assert.equal(storage.data.has(KEY), false);
-
-        // Its speaker toggle writes the one key
         element.find(byClass('compete-lounge__hear')).click();
         assert.equal(storage.data.get(KEY), 'off');
         assert.equal(video.last().hear, false);
         panel.unmount();
 
-        // Next time: off in the lounge too, and off while solving
         const again = await mounted({ storage });
         assert.equal(again.video.last().hear, false, 'kept on the device');
         again.element.find(byClass('compete-lounge__hear')).click();
         assert.equal(storage.data.get(KEY), 'on');
         again.panel.unmount();
-
-        // Turned on in the lounge = on while solving next round as well (the same switch as Get ready)
-        const next = talkPanel({ storage });
-        next.panel.mount(next.element, next.context);
-        await next.timers.advance(0);
-        assert.equal(next.log.stage.length, 1);
-        assert.equal(next.video.stages.at(-1).live, true);
-        next.panel.unmount();
     },
 
-    '"Hear the stage" while solving: the stage\'s voices only - never the Lounge, never a microphone, on the device with the sound only': async () => {
-        const storage = memoryStorage();
-        storage.setItem(SETTINGS.hearTalk.key, 'on');
+    'the hosts while solving: the stage\'s voices only - never the Lounge, never a microphone, on the device with the sound only': async () => {
         const voices = ['h:0a1b2c3d4e5f6071', 'p:' + ID(1)];
         const { panel, element, context, timers, log, video, device } = talkPanel({
-            storage,
             stages: [
                 { stage: null, refused: 'still_solving', live: true, voices },
                 { stage: null, refused: 'still_solving', live: false, voices: [] },
@@ -1284,7 +1283,10 @@ const scenarios = {
         });
         panel.mount(element, context);
         await timers.advance(0);
+        assert.deepEqual(log.stage, [], 'the countdown comes to every page at one moment: read within the spread');
+        await timers.advance(SPREAD_MS);
         assert.deepEqual(video.stages.at(-1), { live: true, voices }, 'the stage on air: its hosts and its guest');
+        assert.equal(video.airs.at(-1), true);
         assert.deepEqual(log.urls, [hearUrl('/api/compete/t/stage')], 'read as a listener (the audience counts them)');
         assert.equal(hearUrl('/a?b=1'), '/a?b=1&hear=1');
         assert.deepEqual(log.venue, [], 'the Lounge is never read');
@@ -1293,7 +1295,8 @@ const scenarios = {
         // Counted as listening while it listens (the audience forgets a page after 45 s): read again within POLL_MS
         await timers.advance(POLL_MS + SPREAD_MS);
         assert.equal(log.stage.length, 2, 'read again without a signal');
-        assert.deepEqual(video.stages.at(-1), {}, 'the second answer: off air');
+        assert.deepEqual(video.stages.at(-1), { live: false, voices: [] }, 'the second answer: off air');
+        assert.equal(video.airs.at(-1), false);
         panel.received({ type: 'online.stage' });
         await timers.advance(MIN_BETWEEN_READS_MS);
         assert.equal(video.stages.at(-1).live, true);
@@ -1306,12 +1309,85 @@ const scenarios = {
         // The other device of the entry has the sound: silent here
         device.sound = false;
         panel.update({}, { screen: 'running' });
-        assert.deepEqual(video.stages.at(-1), {});
+        assert.deepEqual(video.stages.at(-1), { live: false, voices: [] });
 
         device.sound = true;
         panel.update({}, { screen: 'running' });
+        assert.equal(video.stages.at(-1).live, true);
         panel.unmount();
         assert.deepEqual(video.stages.at(-1), {}, 'leaving the round: the stage panel takes over');
+        assert.equal(video.told, null, 'and no tap reaches it any more');
+    },
+
+    'the countdown: the lobby\'s voices go on until the first answer, which may take them back': async () => {
+        const voices = ['h:0a1b2c3d4e5f6071'];
+        const { panel, element, context, timers, video } = talkPanel({ stages: [{ stage: null, live: false, voices: [] }] });
+        video.justNow = voices;
+        panel.mount(element, context);
+        assert.deepEqual(video.stages, [{ live: true, voices }], 'at once, no gap');
+        await timers.advance(SPREAD_MS);
+        assert.deepEqual(video.stages.at(-1), { live: false, voices: [] });
+        panel.unmount();
+    },
+
+    '"Sound off" stops the reads and the voices; "Sound on" reads at once': async () => {
+        const { panel, element, context, timers, log, video } = talkPanel();
+        panel.mount(element, context);
+        await timers.advance(SPREAD_MS);
+        video.tap('none');
+        assert.deepEqual(video.stages.at(-1), { live: false, voices: [] });
+        await timers.advance(WITHOUT_STREAM_MS * 3);
+        panel.received({ type: 'online.stage' });
+        panel.resumed();
+        await timers.advance(WITHOUT_STREAM_MS);
+        assert.equal(log.stage.length, 1, 'nothing is read for a page that plays nothing');
+        video.tap('hear');
+        await timers.advance(0);
+        assert.equal(log.stage.length, 2);
+        assert.equal(video.stages.at(-1).live, true);
+        panel.unmount();
+    },
+
+    'silenced before a reload: nothing is read at all': async () => {
+        const { panel, element, context, timers, log, video } = talkPanel();
+        video.wish = 'none';
+        panel.mount(element, context);
+        await timers.advance(WITHOUT_STREAM_MS * 2);
+        assert.deepEqual(log.stage, []);
+        panel.unmount();
+    },
+
+    'a simple timer: the page only asks whether the hosts are live, uncounted, until "Hear the hosts"': async () => {
+        const { panel, element, context, timers, log, video } = talkPanel();
+        video.wish = 'ask';
+        panel.mount(element, context);
+        await timers.advance(SPREAD_MS);
+        assert.deepEqual([log.urls, video.stages.at(-1), video.airs.at(-1)], [['/api/compete/t/stage'], { live: false, voices: [] }, true]);
+        video.tap('hear');
+        await timers.advance(0);
+        assert.equal(log.urls.at(-1), hearUrl('/api/compete/t/stage'));
+        assert.equal(video.stages.at(-1).live, true);
+        panel.unmount();
+    },
+
+    'after a reload the page\'s video comes later than the panel: it waits for it, then plays': async () => {
+        const { panel, element, context, timers, log, video } = talkPanel();
+        let there = null;
+        panel.mount(element, { ...context, video: () => there });
+        await timers.advance(VIDEO_CHECK_MS * 3);
+        assert.deepEqual(log.stage, []);
+        there = video;
+        await timers.advance(VIDEO_CHECK_MS + SPREAD_MS);
+        assert.equal(log.stage.length, 1);
+        assert.equal(video.stages.at(-1).live, true);
+        panel.unmount();
+
+        // Gone while it waited: nothing starts afterwards
+        const left = talkPanel();
+        left.panel.mount(left.element, { ...left.context, video: () => null });
+        left.panel.unmount();
+        await left.timers.advance(VIDEO_CHECK_MS * 3);
+        assert.deepEqual(left.log.stage, []);
     },
 
     'the microphone waits for a venue read after the hall joined: the read\'s start goes with every plan, a join asks for a read': async () => {
@@ -2363,7 +2439,13 @@ const scenarios = {
         }
 
         // The tokens the lounge uses pass AA on what they stand on, in both schemes
-        const tokens = (body) => Object.fromEntries([...body.matchAll(/--compete-([a-z-]+):\s*(#[0-9a-f]{6}|#[0-9a-f]{3})\b/gi)].map(([, name, value]) => [name, value.length === 4 ? `#${[...value.slice(1)].map((c) => c + c).join('')}` : value]));
+        // (one that names another token - `--compete-ok: var(--compete-go)` - has that one's colour of the same scheme)
+        const tokens = (body) => {
+            const own = Object.fromEntries([...body.matchAll(/--compete-([a-z-]+):\s*(#[0-9a-f]{6}|#[0-9a-f]{3})\b/gi)].map(([, name, value]) => [name, value.length === 4 ? `#${[...value.slice(1)].map((c) => c + c).join('')}` : value]));
+            const named = [...body.matchAll(/--compete-([a-z-]+):\s*var\(--compete-([a-z-]+)\)/gi)].map(([, name, other]) => [name, own[other]]);
+
+            return { ...own, ...Object.fromEntries(named) };
+        };
         const light = tokens(rules.find((rule) => rule.selectors.includes('.compete') && rule.body.includes('--compete-surface')).body);
         const dark = tokens(css.slice(css.indexOf('@media (prefers-color-scheme: dark)')).match(/\.compete\s*\{([^{}]*)/)[1]);
         const luminance = (hex) => {

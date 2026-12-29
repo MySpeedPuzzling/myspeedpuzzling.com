@@ -158,6 +158,14 @@
     font-size: 0.75rem;
 }
 
+// As high as with the picture's box: a secret puzzle without a picture loses its placeholder at the reveal
+.compete-puzzle--row .compete-puzzle-text {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: var(--compete-puzzle-size);
+}
+
 // The compete page's dark look only - the hosts' pages stay light (online_rounds.scss), the watch page sets its own
 @media (prefers-color-scheme: dark) {
     .compete .compete-puzzle {

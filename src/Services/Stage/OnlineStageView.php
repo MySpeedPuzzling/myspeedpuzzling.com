@@ -383,7 +383,7 @@ final class OnlineStageView implements ResetInterface
 
     /**
      * Are the stage's hosts on air for this link? All that somebody still solving learns of the stage (§3: no picture; the
-     * sound with "Hear the talk", lounge_talk_panel.js) - of a draft only for its team (`$draftTeam`, as forViewer())
+     * sound of the hosts, lounge_talk_panel.js) - of a draft only for its team (`$draftTeam`, as forViewer())
      */
     public function isLive(LoungeDay $day, Competition $competition, bool $draftTeam = false): bool
     {

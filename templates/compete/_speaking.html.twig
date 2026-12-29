@@ -1,9 +1,0 @@
-{#
-    "Ida Holm is speaking" and "Can't hear?" beside it (hear_help.js): over the camera's picture while puzzling, over the
-    hosts' stage in the lobby - an overlay, so nothing moves under a finger reaching for Finished. The button stays a moment
-    after the last word (the root's data-cant-hear, compete.scss). Variables: place (camera | lobby).
-#}
-<div class="compete-speak compete-speak--{{ place }}">
-    <p class="compete-voice" data-compete-show="videoSpeaking" role="status" hidden><i class="bi bi-mic-fill me-1" aria-hidden="true"></i><span data-compete-field="videoSpeaking"></span></p>
-    <button type="button" class="compete-cant-hear" data-hear-open aria-haspopup="dialog">{{ 'compete.hearing.cant_hear'|trans }}</button>
-</div>

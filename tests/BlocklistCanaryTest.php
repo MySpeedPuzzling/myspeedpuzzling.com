@@ -4333,6 +4333,54 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
+     * The stage's voices alone (decided 2026-12-29: every link of a draft's test run hears its hosts, and everybody hears
+     * them while solving): a guest standing there is not heard either way of a block
+     */
+    public function testAStageGuestIsNotHeardEitherWayOfABlockInADraftNorWhileSolving(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        OnlineStageScene::seed(self::getContainer(), PlayerFixture::PLAYER_ADMIN);
+        OnlineStageScene::standGuest(self::getContainer(), PlayerFixture::PLAYER_ADMIN, self::BLOCKED);
+        $connection = self::getContainer()->get(Connection::class);
+        // The guest is done with the round: a solver never stands on the stage
+        $connection->executeStatement('UPDATE competition_participant_round SET result_seconds = 900 WHERE participant_id = :id', ['id' => OnlineStageScene::GUEST]);
+        $voices = static function (string $read) use ($browser): array {
+            OnlineStageScene::forget(self::getContainer());
+            $browser->request('GET', $read);
+            self::assertResponseIsSuccessful($read);
+            $answer = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+            self::assertIsArray($answer);
+            self::assertNull($answer['stage'], "{$read}: the voices alone");
+            self::assertIsArray($answer['voices']);
+
+            return $answer['voices'];
+        };
+        $scenes = [
+            'a draft' => ['', 'UPDATE competition SET is_draft = true WHERE id = :id', OnlineStageScene::COMPETITION],
+            'solving' => ['?hear=1', "UPDATE competition_round SET starts_at = '2026-10-14 11:50:00', stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00' WHERE id = :id", OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        ];
+
+        foreach ($scenes as $scene => [$query, $sql, $id]) {
+            $connection->executeStatement('DELETE FROM user_block WHERE blocker_id IN (:a, :b)', ['a' => PlayerFixture::PLAYER_REGULAR, 'b' => self::BLOCKED]);
+            $connection->executeStatement($sql, ['id' => $id]);
+            self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
+
+            self::assertContains(OnlineStageScene::GUEST_VIDEO, $voices(OnlineStageScene::READ . $query), "{$scene}: the guest is not heard before the block - it is no canary.");
+
+            foreach ([[PlayerFixture::PLAYER_REGULAR, self::BLOCKED], [self::BLOCKED, PlayerFixture::PLAYER_REGULAR]] as [$blocker, $blocked]) {
+                $connection->executeStatement('DELETE FROM user_block WHERE blocker_id IN (:a, :b)', ['a' => PlayerFixture::PLAYER_REGULAR, 'b' => self::BLOCKED]);
+                $connection->executeStatement(
+                    "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+                    ['id' => Uuid::uuid7()->toString(), 'blocker' => $blocker, 'blocked' => $blocked],
+                );
+                self::assertNotContains(OnlineStageScene::GUEST_VIDEO, $voices(OnlineStageScene::READ . $query), "{$scene}: {$blocker} blocked {$blocked}");
+                self::assertContains(OnlineStageScene::GUEST_VIDEO, $voices(OnlineStageScene::READ_GUEST . $query), "{$scene}: somebody outside the block hears the guest");
+            }
+        }
+    }
+
+    /**
      * "Watch the stage" (venue-parts.md §3 "As built: S"), signed in: a host the viewer blocked keeps the voice but no
      * picture, id or name - `hidden`, as on the compete pages - in the state and in its people
      */

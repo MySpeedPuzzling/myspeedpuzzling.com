@@ -9,6 +9,9 @@
 // runs in the apps too.
 export const NATIVE_SCANNER_COMPONENT = 'barcode-scanner';
 
+// Messages that wait for the bridge library
+let waiting = 0;
+
 export function nativeBridgeComponents() {
     const fromAdapter = document.documentElement.dataset.bridgeComponents;
 
@@ -37,7 +40,17 @@ export async function sendToNative(component, event, data = {}, onReply = null) 
         return false;
     }
 
-    await import('@hotwired/hotwire-native-bridge');
+    // There already: the message leaves at once. An import waits for its turn behind whatever the page draws, 50 ms and more
+    // - but never before one that still waits
+    if (!window.HotwireNative?.web || waiting > 0) {
+        waiting++;
+
+        try {
+            await import('@hotwired/hotwire-native-bridge');
+        } finally {
+            waiting--;
+        }
+    }
 
     if (!window.HotwireNative?.web) {
         return false;

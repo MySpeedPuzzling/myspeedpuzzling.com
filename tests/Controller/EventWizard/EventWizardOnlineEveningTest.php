@@ -378,6 +378,93 @@ final class EventWizardOnlineEveningTest extends WebTestCase
     }
 
     /**
+     * What the organiser changed for one evening is there the next time: per round from the round of the same kind (a kind it
+     * had not: from its last round), the event's door, lounge and stage - and never what belongs to that evening alone
+     */
+    public function testTheNextEveningIsSetAsTheLastOne(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::TEAM);
+        $this->setUpVenue();
+        $solo = ['category' => 'solo', 'startTime' => '19:00', 'minutesLimit' => '60', 'brand' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER, 'puzzle' => PuzzleFixture::PUZZLE_500_01, 'piecesCount' => ''];
+        $team = ['category' => 'team', 'startTime' => '20:30', 'minutesLimit' => '75', 'teamSize' => '3', 'puzzle' => PuzzleFixture::PUZZLE_500_02] + $solo;
+        $pairs = ['category' => 'duo', 'startTime' => '22:00', 'puzzle' => PuzzleFixture::PUZZLE_500_03] + $solo;
+
+        // Later than every online event of the fixtures
+        $last = Uuid::uuid7()->toString();
+        $this->browser->request('POST', self::URL, $this->fields($last, [$solo, $team], day: TestClock::now()->modify('+400 days')->format('d.m.Y')));
+        self::assertResponseRedirects('/en/new-event/' . $last . '/done', 303);
+        self::assertSame(['spectators_allowed' => false, 'broadcast_enabled' => false, 'stage_screen_share' => true], $this->stageOf($last), 'the presets of a first one');
+
+        $this->database()->executeStatement(
+            "UPDATE online_round o SET unofficial_days = 3, extra_minutes = CASE cr.category WHEN 'solo' THEN 10 ELSE 20 END, asks_ready = false, publishes_itself = false, join_closes = 'round_end',
+                unfinished_measure = 'placed', missing_piece_rule = 'penalty_5s', confirmation = 'review', participants_see_each_other = false,
+                advance_access = 'everybody', advance_from = (cr.starts_at - INTERVAL '10 days')::date, youtube_url = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+             FROM competition_round cr WHERE cr.id = o.round_id AND cr.competition_id = :id",
+            ['id' => $last],
+        );
+        $door = '{"who": "list", "passcode": "everyone", "qr": false, "remember_days": 0, "account": true, "signed_in": "wait"}';
+        $this->database()->executeStatement("UPDATE competition SET online_lounge_opens = 'nobody', online_door = :door WHERE id = :id", ['id' => $last, 'door' => $door]);
+        $this->database()->executeStatement('UPDATE online_stage_settings SET spectators_allowed = true, stage_screen_share = false WHERE competition_id = :id', ['id' => $last]);
+        self::getContainer()->get('doctrine')->getManager()->clear();
+
+        $page = $this->browser->request('GET', self::URL);
+        self::assertStringContainsString('Online timing is set as at Friday Puzzle Evening', $page->filter('[data-online-evening-defaults]')->text());
+
+        $next = Uuid::uuid7()->toString();
+        $this->browser->request('POST', self::URL, $this->fields($next, [$solo, $team, $pairs], day: TestClock::now()->modify('+430 days')->format('d.m.Y')));
+        self::assertResponseRedirects('/en/new-event/' . $next . '/done', 303);
+
+        $rounds = $this->settingsOf($next);
+        self::assertSame(['solo', 'team', 'duo'], array_column($rounds, 'category'));
+        self::assertSame([10, 20, 20], array_column($rounds, 'extra_minutes'));
+
+        foreach ($rounds as $round) {
+            self::assertSame(
+                [3, false, false, 'round_end', 'placed', 'penalty_5s', 'required', 'review', true, false, 'everybody', 10, true, null],
+                [$round['unofficial_days'], $round['asks_ready'], $round['publishes_itself'], $round['join_closes'], $round['unfinished_measure'], $round['missing_piece_rule'], $round['camera_mode'], $round['confirmation'], $round['video_enabled'], $round['participants_see_each_other'], $round['advance_access'], $round['days_ahead'], $round['join_open'], $round['youtube_url']],
+                (string) $round['category'],
+            );
+        }
+
+        $event = $this->database()->fetchAssociative('SELECT online_lounge_opens, online_door::text AS door, online_join_token FROM competition WHERE id = :id', ['id' => $next]);
+        self::assertIsArray($event);
+        self::assertSame('nobody', $event['online_lounge_opens']);
+        self::assertIsString($event['door']);
+        self::assertEquals(json_decode($door), json_decode($event['door']));
+        self::assertNotNull($event['online_join_token'], 'a link of its own');
+        self::assertSame(['spectators_allowed' => true, 'broadcast_enabled' => false, 'stage_screen_share' => false], $this->stageOf($next));
+
+        // Without the camera this time: what only a camera round has stays the proposal, the rest comes along
+        $simple = Uuid::uuid7()->toString();
+        $fields = $this->fields($simple, [$solo], day: TestClock::now()->modify('+460 days')->format('d.m.Y'));
+        $fields[self::FORM] = ['cameraMode' => 'none'] + (is_array($fields[self::FORM]) ? $fields[self::FORM] : []);
+        $this->browser->request('POST', self::URL, $fields);
+        self::assertResponseRedirects('/en/new-event/' . $simple . '/done', 303);
+        $round = $this->settingsOf($simple)[0];
+        self::assertSame(['none', 'automatic', false, 10, 3], [$round['camera_mode'], $round['confirmation'], $round['video_enabled'], $round['extra_minutes'], $round['unofficial_days']]);
+        self::assertSame('checked', $this->browser->request('GET', self::URL)->filter('input[name="' . self::FORM . '[cameraMode]"][value="none"]')->attr('checked'), 'and the next one starts without it');
+    }
+
+    /**
+     * @return list<array<string, mixed>> the event's online rounds by start
+     */
+    private function settingsOf(string $competitionId): array
+    {
+        return $this->database()->fetchAllAssociative(
+            'SELECT cr.category, o.*, cr.starts_at::date - o.advance_from AS days_ahead FROM online_round o JOIN competition_round cr ON cr.id = o.round_id WHERE cr.competition_id = :id ORDER BY cr.starts_at',
+            ['id' => $competitionId],
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function stageOf(string $competitionId): array
+    {
+        return $this->database()->fetchAssociative('SELECT spectators_allowed, broadcast_enabled, stage_screen_share FROM online_stage_settings WHERE competition_id = :id', ['id' => $competitionId]) ?: [];
+    }
+
+    /**
      * @param list<array<string, string>> $rounds
      * @return array<string, mixed> as the page posts them (nested, as PHP reads the field names)
      */

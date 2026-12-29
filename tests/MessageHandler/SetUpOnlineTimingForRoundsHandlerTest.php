@@ -91,7 +91,8 @@ final class SetUpOnlineTimingForRoundsHandlerTest extends KernelTestCase
 
     /**
      * The lounge of an event new to online timing opens for whoever has finished; one that has an online round and never chose
-     * keeps the first start (venue-parts.md §4 "As built: when it opens")
+     * keeps the first start (venue-parts.md §4 "As built: when it opens"). The same with "Screen share on the stage": on for the
+     * new one, once however many of its rounds are set up
      */
     public function testOnlyAnEventNewToOnlineTimingGetsTheLoungesPreset(): void
     {
@@ -100,14 +101,17 @@ final class SetUpOnlineTimingForRoundsHandlerTest extends KernelTestCase
         $newRound = $this->addRound($new, 10);
         $this->setUpRounds([$existing => [$this->addRound($existing, 20)]]);
         $this->database->executeStatement('UPDATE competition SET online_lounge_opens = NULL WHERE id = :id', ['id' => $existing]);
+        $this->database->executeStatement('DELETE FROM online_stage_settings WHERE competition_id = :id', ['id' => $existing]);
         self::getContainer()->get('doctrine')->getManager()->clear();
 
-        $this->setUpRounds([$new => [$newRound], $existing => [$this->addRound($existing, 20)]]);
+        $this->setUpRounds([$new => [$newRound, $this->addRound($new, 10)], $existing => [$this->addRound($existing, 20)]]);
 
         $opens = $this->database->fetchAllKeyValue('SELECT id, online_lounge_opens FROM competition WHERE id IN (:new, :existing)', ['new' => $new, 'existing' => $existing]);
         self::assertSame('finished', $opens[$new] ?? null);
         self::assertArrayHasKey($existing, $opens);
         self::assertNull($opens[$existing]);
+        $shares = $this->database->fetchAllAssociative('SELECT competition_id::text AS id, stage_screen_share AS shares FROM online_stage_settings WHERE competition_id IN (:new, :existing)', ['new' => $new, 'existing' => $existing]);
+        self::assertSame([['id' => $new, 'shares' => true]], $shares);
     }
 
     public function testEveryEventNeedsItsOwnPermissionAndEveryRoundItsOwnEvent(): void

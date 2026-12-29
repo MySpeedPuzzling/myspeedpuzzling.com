@@ -357,7 +357,9 @@ shell), the Android workflow (build, `FileChooserCameraTest`, lint). Not walked 
   Stage (`LoungeAccess::roundsKeepingCameras()`; the tables are kept from a minute before the start only). "Show to others" can be switched on meanwhile and works from the end. Kept
   cards are versioned by the picture they show, so none stays from before. The own people's cards for sharing (the square
   one behind `?e=`, the signed story) keep the photo - sending it out is their own act. A round with the box picture and
-  a round at a venue: nothing changes; the event's own Photos page keeps its longer hold (galleries.md §3.3)
+  a round at a venue: nothing changes; the event's own Photos page keeps its longer hold (galleries.md §3.3). Only the
+  finish photos wait: the box picture of a puzzle that was public in the catalogue before the round stays on its page,
+  the profiles and the share card, as for every secret or Unboxed round (left so on purpose, 2026-12-29)
 - **Viewer** (`templates/result_photos/_viewer.html.twig` + `photo_viewer_controller.js`): the site's lightGallery with
   zoom, one instance per element (a modal's content or a Live re-render works too - a gallery built for other photos or
   another result than the element now shows is built again), loaded on the first tap; the links open the large

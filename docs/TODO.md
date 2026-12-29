@@ -20,6 +20,14 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] A guest of such a round on the Stage is heard, but named nowhere on the others' pages: a small pill with the microphone and
   the name under the Stage's picture (the host's "What everybody sees" too), "Speaking: …" in the lounge
 - [ ] Once such a round is over, the camera of a guest already on the Stage waits for their own tap
+- [ ] While such a round runs, two texts about the finish photo are not exact: "Others see it too" after adding a photo to the
+  result (`added_public`), and "Only me" on it in the album's picker (`gallery.item.only_you`) - others see it once the round is over
+
+## Home feed: the cover of a result with several photos (`docs/features/home-feed/phase-2-feed.md`, 2026-12-29)
+
+- [ ] A finish with more than one photo shows photos 2-5 in the feed and never its cover (`GetHomeFeedRows`, column `photos`: the
+  cover comes only when there is no `result_photo` row, but those rows hold photos 2-5). To see it: a result with a cover and one
+  more photo, both shown to others, then Home → Photos - only the second one is there
 
 ## Get ready of an online round (`docs/features/online-competitions/venue-parts.md` §2 "As built: four short things", 2026-12-29)
 

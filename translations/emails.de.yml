@@ -193,6 +193,8 @@ competition_registration:
     rounds:
         preheader: "Deine Runden bei %competitionName%."
         chosen: "<p>Das hast du jetzt bei <strong>%competitionName%</strong>:</p>"
+        added: "<p>Zu deiner Anmeldung für <strong>%competitionName%</strong> ist dazugekommen:</p>"
+        others_stay: "An deinen anderen Runden hat sich nichts geändert. Über den Button unten siehst du alle."
         promoted: "<p>Gute Nachrichten! Der Veranstalter von <strong>%competitionName%</strong> hat dir einen Platz gegeben:</p>"
         paid: "<p>Der Veranstalter von <strong>%competitionName%</strong> hat deine Zahlung bestätigt für:</p>"
     reserved:

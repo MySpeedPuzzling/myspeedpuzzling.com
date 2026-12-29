@@ -1145,6 +1145,7 @@ final class HtmlEscapingCanaryTest extends WebTestCase
                     'competitionName' => $payload('competitionName', 'Cup'),
                     'rounds' => [new RegistrationEmailRound($payload('round', 'Evening'), new \DateTimeImmutable('2027-01-15 18:00:00'), 'Europe/Prague', true, true, null)],
                     'onlyWaiting' => false,
+                    'keepsOthers' => $field === 'round',
                     'withPayment' => true,
                     'eventUrl' => 'https://example.com/event',
                     'entryFeeText' => $payload('entryFeeText', '10 EUR'),

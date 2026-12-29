@@ -251,6 +251,11 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(SIDE_MENU_ANDROID)', 'admins');
     $parameters->set('sideMenuAndroid', '%env(string:SIDE_MENU_ANDROID)%');
 
+    // The website's bar with the five places on a phone (docs/features/feature_flags.md "PHONE_BAR_WEB"): nobody | admins |
+    // everybody, any other word = nobody
+    $parameters->set('env(PHONE_BAR_WEB)', 'admins');
+    $parameters->set('phoneBarWeb', '%env(string:PHONE_BAR_WEB)%');
+
     // The candidate prediction model's rows (docs/features/feature_flags.md): live and by the backfill cron only while 1.
     $parameters->set('predictionCandidateRows', '%env(bool:PREDICTION_CANDIDATE_ROWS)%');
 
@@ -307,6 +312,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$darkMode', '%darkMode%')
         ->bind('$sideMenuIos', '%sideMenuIos%')
         ->bind('$sideMenuAndroid', '%sideMenuAndroid%')
+        ->bind('$phoneBarWeb', '%phoneBarWeb%')
         ->bind('$resultReviewEmailsPerRun', '%result_review_emails_per_run%')
         ->bind('$resultReviewEmailsPerDay', '%result_review_emails_per_day%')
         ->bind('$resultReviewEmailSpacingSeconds', '%result_review_email_spacing_seconds%')

@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\GuestRegistration;
 use SpeedPuzzling\Web\Repository\GuestRegistrationRepository;
 use SpeedPuzzling\Web\Results\RoundChoicePlacement;
+use SpeedPuzzling\Web\Results\RoundChoicePlan;
 use SpeedPuzzling\Web\Value\RegistrationEmail;
 use SpeedPuzzling\Web\Value\RegistrationEmailRound;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
@@ -51,10 +52,9 @@ readonly final class CompetitionRegistrationMailer
     /**
      * People choose their rounds (registration.md "Per round"): what they got in each round they just added - one e-mail
      *
-     * @param list<RoundChoicePlacement> $placements
      * @param null|GuestRegistration $guest confirmed in this very transaction - later it is looked up
      */
-    public function sendRounds(CompetitionParticipant $participant, array $placements, bool $owes, null|GuestRegistration $guest = null): void
+    public function sendRounds(CompetitionParticipant $participant, RoundChoicePlan $plan, bool $owes, null|GuestRegistration $guest = null): void
     {
         $rounds = array_map(static fn (RoundChoicePlacement $placement): RegistrationEmailRound => new RegistrationEmailRound(
             name: $placement->round->name,
@@ -63,13 +63,15 @@ readonly final class CompetitionRegistrationMailer
             startTimeKnown: $placement->round->startTimeKnown,
             dayKnown: $placement->round->dayKnown,
             waitlistPosition: $placement->waitlistPosition,
-        ), $placements);
+        ), $plan->added);
 
         $onlyWaiting = array_all($rounds, static fn (RegistrationEmailRound $round): bool => $round->waitlistPosition !== null);
 
         $this->deliver($participant, $guest, 'competition_registration_rounds', 'competition_registration.' . ($onlyWaiting ? 'waitlisted' : 'reserved') . '.subject', [
             'rounds' => $rounds,
             'onlyWaiting' => $onlyWaiting,
+            // The list is only what they added: said as such, or it reads as if the rounds they had were gone
+            'keepsOthers' => $plan->keepsOthers,
             // Nothing to pay for a wait, nor for a place a payment of theirs pays for (RoundPayments)
             'withPayment' => $onlyWaiting === false && $owes,
         ]);

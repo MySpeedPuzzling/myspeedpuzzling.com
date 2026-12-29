@@ -71,6 +71,22 @@ final class GuestRegistrationRoundsTest extends RoundRegistrationTestCase
         self::assertStringNotContainsString('Bank 123/0100', (string) $this->lastMail()->getHtmlBody());
     }
 
+    public function testAnotherRoundAddedByTheLinkKeepsTheFirstPaidAndTheEmailSaysSo(): void
+    {
+        $this->byRound(withoutAccount: true);
+        $row = $this->guest([self::FIRST]);
+        self::assertStringContainsString('This is what you have at', (string) $this->lastMail()->getHtmlBody());
+        $this->organiser($row, RoundRegistrationAction::MarkPaid, self::FIRST);
+
+        $this->messageBus->dispatch(new ChangeGuestRegistration(self::EVENT, $this->registrationOf($row), [self::SECOND]));
+
+        self::assertSame([self::FIRST => 'paid', self::SECOND => 'reserved'], $this->roundsOfRow($row));
+        $html = (string) $this->lastMail()->getHtmlBody();
+        self::assertStringContainsString('You added to your registration for', $html);
+        self::assertStringNotContainsString('This is what you have at', $html);
+        self::assertStringContainsString('Bank 123/0100', $html, 'The new round is still to be paid');
+    }
+
     /**
      * As a player: the removed row is the organiser's record, and only they put it back
      */

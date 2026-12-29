@@ -571,7 +571,11 @@ export default class extends Controller {
         }
 
         this.claimHistory();
-        this.focusDialog();
+
+        // With a mouse a window its button knows is ready to type in already, its list open: the focus stays there
+        if (!this.titleSpeaks || !this.frameTarget.contains(document.activeElement)) {
+            this.focusDialog();
+        }
     };
 
     handleHide = (event) => {

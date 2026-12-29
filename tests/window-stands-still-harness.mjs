@@ -124,6 +124,27 @@ const scenarios = {
 
         return { atOnce, waiting, there: look(), opened, left: shared().querySelectorAll('.has-own-window').length };
     },
+    // The answer is there before the window has finished opening. A field that took the focus meanwhile (a mouse) keeps it
+    async quick() {
+        const focusOf = async (inField) => {
+            await page();
+            const shown = new Promise((resolve) => shared().addEventListener('shown.bs.modal', () => resolve(), { once: true }));
+            ask('known');
+            frame().innerHTML = FORM.replace('<form>', '<form><input id="field">');
+            frame().dispatchEvent(new Event('turbo:frame-load', { bubbles: true }));
+
+            if (inField) {
+                document.getElementById('field').focus();
+            }
+
+            await shown;
+            await wait(20);
+
+            return look().focus;
+        };
+
+        return { mouse: await focusOf(true), finger: await focusOf(false) };
+    },
     // Every other window: nothing for 300 ms, as before
     async others() {
         await page();

@@ -22,6 +22,7 @@ use Symfony\Component\Process\Process;
  *     header: array{withKeyboard: list<bool>, closed: bool, lowBefore: bool},
  *     list: array{atOnce: list<string>, typing: list<string>, closing: int, mouse: list<string>},
  *     slow: array{first: list<string>, late: list<string>, again: list<string>, there: list<string>, failed: bool, afterwards: list<string>, sent: list<string>},
+ *     quick: array{mouse: string, finger: string},
  *     words: array{before: string, one: string, two: string},
  * }
  */
@@ -66,6 +67,7 @@ final class WindowStandsStillTest extends TestCase
         self::assertSame(['options', 'open', 'focus'], $list['typing'], 'the first tap is for typing');
         self::assertSame(1, $list['closing'], 'and does not reach the select, which would close its list; the next one does');
         self::assertSame(['focus'], $list['mouse'], 'with a mouse the list opens with the focus');
+        self::assertSame(['mouse' => 'field', 'finger' => 'title'], self::facts()['quick'], 'and an answer quicker than the window does not close it again');
     }
 
     public function testTheWindowSaysHowManyWithTheTap(): void
@@ -101,7 +103,7 @@ final class WindowStandsStillTest extends TestCase
         self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
 
         $process = new Process([$node, __DIR__ . '/window-stands-still-harness.mjs']);
-        $process->setInput('["window","others","closedBefore","answer","noWindow","header","list","slow","words"]');
+        $process->setInput('["window","others","closedBefore","answer","noWindow","header","list","slow","words","quick"]');
         $process->setTimeout(60);
         $process->mustRun();
 

@@ -202,7 +202,8 @@ final class SecretPuzzleInBoxOfferTest extends WebTestCase
         $container = self::getContainer();
         $market = $container->get(GetMarketplaceListings::class);
         $offers = $container->get(GetSellSwapListItems::class);
-        $listings = array_map(strval(...), $this->database()->fetchFirstColumn('SELECT id FROM sell_swap_list_item WHERE player_id = :id', ['id' => self::SELLER]));
+        /** @var list<string> $listings */
+        $listings = $this->database()->fetchFirstColumn('SELECT id::text FROM sell_swap_list_item WHERE player_id = :id', ['id' => self::SELLER]);
         $going = array_find($container->get(GetEventsWithSellersGoing::class)->load(), static fn (EventWithSellersGoing $event): bool => $event->event->competitionId === self::EVENT);
         $atEvent = $container->get(GetEventOffers::class)->summary(self::EVENT, null);
         $feed = $container->get(GetHomeFeedRows::class)->page(new FeedQuery($viewer, 'cz', [], FeedChip::Market, new FeedPreferences(), null, null, TestClock::now()->modify('-1 day'), 100));

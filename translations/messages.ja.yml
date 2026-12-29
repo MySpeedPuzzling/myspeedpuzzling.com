@@ -20057,6 +20057,8 @@ native_app:
     # Push notifications (docs/features/mobile-apps/push-notifications.md)
     push:
         someone: "パズラー"
+        suggestions_approved: "あなたの提案%count%件が承認されました"
+        suggestions_decided: "あなたの提案%count%件が確認されました"
         followed_time: "%player%さんがタイムを追加しました: %puzzle%"
         rate_transaction: "%puzzle%の取引について%player%さんを評価してください"
         title:

@@ -20061,6 +20061,8 @@ native_app:
     # Push notifications (docs/features/mobile-apps/push-notifications.md)
     push:
         someone: "Un puzzleur"
+        suggestions_approved: "%count% de vos suggestions ont été approuvées"
+        suggestions_decided: "%count% de vos suggestions ont été examinées"
         followed_time: "%player% a ajouté un temps : %puzzle%"
         rate_transaction: "Évaluez votre transaction avec %player% pour %puzzle%"
         title:

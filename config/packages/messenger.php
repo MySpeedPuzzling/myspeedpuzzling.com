@@ -7,6 +7,7 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 use SpeedPuzzling\Web\Message\FetchImportPhotos;
 use SpeedPuzzling\Web\Message\DeleteObsoletePuzzleImage;
 use SpeedPuzzling\Web\Message\DeliverPush;
+use SpeedPuzzling\Web\Message\PushCatalogueDecisions;
 use SpeedPuzzling\Web\Message\PushFollowedPlayerTime;
 use SpeedPuzzling\Web\Message\PublishNotificationCounts;
 use SpeedPuzzling\Web\Message\DeleteOnlineReferenceImage;
@@ -276,6 +277,8 @@ return App::config([
                 // transaction (HandledOutsideTransaction); a busy provider is tried again by the transport's backoff, a push
                 // older than an hour is dropped instead. NotificationCreated rides the Events\* rule below
                 PushFollowedPlayerTime::class => 'async',
+                // Decided suggestions of a player, 10 minutes after the last one - delayed
+                PushCatalogueDecisions::class => 'async',
                 // The live bell of a time's followers (more than PublishNotificationCountsMiddleware::INLINE_LIMIT
                 // players) - never hundreds of counts in the request that saved the time
                 PublishNotificationCounts::class => 'async',

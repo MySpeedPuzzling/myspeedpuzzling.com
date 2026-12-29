@@ -197,14 +197,17 @@ readonly final class ApprovePuzzleChangeRequestHandler
         // Another pending proposal of the puzzle may ask for nothing more than this one did
         $this->outdatedPuzzleRequests->afterRecordChange($puzzle);
 
-        $notification = new Notification(
-            id: Uuid::uuid7(),
-            player: $changeRequest->reporter,
-            type: $proposedIsBoxPicture ? NotificationType::PuzzleChangeRequestPictureIsBox : NotificationType::PuzzleChangeRequestApproved,
-            notifiedAt: $this->clock->now(),
-            targetChangeRequest: $changeRequest,
-        );
-        $this->entityManager->persist($notification);
+        // Nobody is told about their own decision - the internal API files and approves in one player's name
+        if ($changeRequest->reporter->id->equals($reviewer->id) === false) {
+            $notification = new Notification(
+                id: Uuid::uuid7(),
+                player: $changeRequest->reporter,
+                type: $proposedIsBoxPicture ? NotificationType::PuzzleChangeRequestPictureIsBox : NotificationType::PuzzleChangeRequestApproved,
+                notifiedAt: $this->clock->now(),
+                targetChangeRequest: $changeRequest,
+            );
+            $this->entityManager->persist($notification);
+        }
 
         // Karma (docs/features/karma.md): the proposer, the moderator - and the puzzle's adder, an EAN may have come
         $this->messageBus->dispatch(RecalculateKarma::forPlayers($changeRequest->reporter, $reviewer, $puzzle->addedByUser));

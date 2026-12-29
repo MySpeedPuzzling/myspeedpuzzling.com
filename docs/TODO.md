@@ -2984,8 +2984,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       choose between the box and the artwork; update the moderator guide's picture advice too. Promised to Vroni (MSP
       #664, follow-up F318). Built 2026-12-29 ([puzzle-pictures.md](features/puzzle-pictures.md), steps 1 to 2b).
 - [x] Players send a picture of the box with "Suggest a change" (step 3a, 2026-12-29).
-- [ ] "This picture is wrong" under the box picture, and the box in the puzzle card's large picture
-      ([puzzle-pictures.md](features/puzzle-pictures.md), steps 3b and 3c).
+- [x] "This picture is wrong" under the box picture (step 3b, 2026-12-29).
+- [ ] The box in the puzzle card's large picture ([puzzle-pictures.md](features/puzzle-pictures.md), step 3c).
 - [ ] Apps: no blank white page and no endless loading. Done: a tab whose web process iOS ended loads itself again; a
       hanging connection ends in the error screen with Try again (iOS, and pages opened inside the Android app). The
       error screen names the reason and loads the page by itself (both). A page that stays white is reported, and loaded

@@ -64,6 +64,9 @@ readonly final class SubmitPuzzleChangeRequest implements SerializedByLock
         // each picture gets an answer of its own. Both are filed or none (TooManyWaitingSuggestions)
         public null|UploadedFile $proposedBoxPhoto = null,
         public null|string $boxChangeRequestId = null,
+        // "This picture is wrong": the box picture the player saw (PuzzleImageFingerprint), a change request of its own like a
+        // new one. Counts for nothing next to $proposedBoxPhoto, which takes its place anyway
+        public null|string $wrongBoxPictureFingerprint = null,
     ) {
     }
 

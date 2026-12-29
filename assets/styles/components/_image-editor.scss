@@ -63,19 +63,64 @@
     column-gap: 2rem;
 }
 
+// The box picture of today, and beside it "This picture is wrong"
+.suggest-box-now {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
 .suggest-box-picture {
-    display: block;
+    flex: none;
     width: 112px;
     height: 84px;
-    margin-bottom: 0.75rem;
     border-radius: 0.375rem;
     object-fit: cover;
 }
 
-// "Two suggestions" means something once there is a photo: chosen, or kept from a refused submit
+.suggest-box-beside {
+    flex: 1;
+    min-width: 0;
+}
+
+.suggest-box-wrong {
+    margin-bottom: 0;
+}
+
+// Why one would say so, and once it is ticked what happens then
+.suggest-box-tick:checked ~ .suggest-box-why,
+.suggest-box-tick:not(:checked) ~ [role="status"] .suggest-box-then {
+    display: none;
+}
+
+.suggest-box-instead > .form-text {
+    display: none;
+}
+
 @supports selector(:has(a)) {
+    // A photo is chosen, or kept from a refused submit: only the photo is sent, so the tick gives way to one sentence. The
+    // tick is not there either while the same suggestion of this player waits
+    .suggest-box-field:has(.file-drop-edit-btn, [data-kept-photo-target="note"]) {
+        .suggest-box-wrong,
+        .suggest-box-wrong-error,
+        .suggest-box-together {
+            display: none;
+        }
+
+        .suggest-box-instead > .form-text {
+            display: block;
+        }
+    }
+
+    .suggest-box-field:has(.suggest-box-said) .suggest-box-wrong,
+    .suggest-box-field:not(:has(.suggest-box-tick:checked)) .suggest-box-together,
     .suggest-box-field:not(:has(.file-drop-edit-btn, [data-kept-photo-target="note"])) .suggest-box-alone {
         display: none;
+    }
+
+    .suggest-box-field:has(.suggest-box-tick:checked):not(:has(.file-drop-edit-btn, [data-kept-photo-target="note"])) .suggest-box-picture {
+        opacity: 0.45;
     }
 }
 

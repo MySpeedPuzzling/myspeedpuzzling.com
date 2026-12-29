@@ -209,6 +209,8 @@ readonly final class PuzzleChangeRequestOutcome
                     $imageChoice === PuzzleImageChoice::Upload => [ProposedChangeResult::Altered, self::text($after['image'] ?? null)],
                     default => [ProposedChangeResult::NotApplied, null],
                 },
+                // An approval always takes it away
+                'boxImageWrong' => [ProposedChangeResult::Applied, null],
                 default => [null, null],
             };
 
@@ -242,7 +244,7 @@ readonly final class PuzzleChangeRequestOutcome
     {
         $proposedLabels = array_map(PuzzleHistoryChange::label(...), array_keys(self::proposedFields($request)));
 
-        if ($asBoxPicture) {
+        if ($asBoxPicture || $request->saysBoxPictureWrong) {
             $proposedLabels[] = PuzzleHistoryChange::label('boxImage');
         }
 
@@ -332,6 +334,10 @@ readonly final class PuzzleChangeRequestOutcome
             $fields[$request->proposesBoxPicture() ? 'boxImage' : 'image'] = $request->proposesBoxPicture()
                 ? [PuzzleHistoryChange::label('boxImage'), null, $request->proposedImage, true]
                 : [PuzzleHistoryChange::label('image'), $request->originalImage, $request->proposedImage, true];
+        }
+
+        if ($request->saysBoxPictureWrong) {
+            $fields['boxImageWrong'] = [PuzzleHistoryChange::label('boxImage'), null, 'This picture is wrong', false];
         }
 
         return $fields;

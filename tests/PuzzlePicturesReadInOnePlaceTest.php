@@ -43,6 +43,7 @@ final class PuzzlePicturesReadInOnePlaceTest extends TestCase
         'src/MessageHandler/UseEarlierPictureAsBoxPictureHandler.php' => 'Which one it has now, not to copy it onto itself. ' . self::WRITE,
 
         // Housekeeping
+        'src/Services/OutdatedPuzzleRequests.php' => 'Whether the box picture somebody called wrong is still the puzzle\'s, yes or no.',
         'src/Query/GetStoredFileReferences.php' => 'Which of the given files a row still shows - the clean-ups ask before they delete.',
         'src/Query/IsPuzzleInUse.php' => 'Whether a puzzle has any, yes or no.',
     ];

@@ -11,6 +11,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\PuzzleChangeRequest;
+use SpeedPuzzling\Web\Exceptions\BoxPictureChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
 use SpeedPuzzling\Web\Exceptions\SuggestionWaitsAlready;
@@ -60,7 +61,8 @@ readonly final class SubmitPuzzleChangeRequestHandler
      *
      * @throws SuggestionWaitsAlready nothing but that was suggested
      * @throws TooManyWaitingSuggestions not enough room for all of it - then nothing is filed
-     * @throws PuzzleIsStillSecret a picture of the box of a hidden puzzle
+     * @throws PuzzleIsStillSecret a picture of the box of a hidden puzzle, new or wrong
+     * @throws BoxPictureChangedMeanwhile the puzzle has another box picture now than the one said to be wrong, or none
      */
     public function __invoke(SubmitPuzzleChangeRequest $message): FiledPuzzleSuggestions
     {
@@ -80,9 +82,14 @@ readonly final class SubmitPuzzleChangeRequestHandler
             $proposedArtists = null;
         }
 
-        if ($message->proposedBoxPhoto !== null) {
+        // A new picture takes the place of the wrong one anyway
+        $wrongFingerprint = $message->proposedBoxPhoto === null ? $message->wrongBoxPictureFingerprint : null;
+
+        if ($message->proposedBoxPhoto !== null || $wrongFingerprint !== null) {
             $this->puzzleBoxPicture->assertPuzzleShown($puzzle);
         }
+
+        $wrongBoxPicture = $wrongFingerprint !== null ? $this->puzzleBoxPicture->pathAsSeen($puzzle, $wrongFingerprint) : null;
 
         $reporter = $this->playerRepository->get($message->reporterId);
         $now = $this->clock->now();
@@ -109,7 +116,8 @@ readonly final class SubmitPuzzleChangeRequestHandler
         // Stored only when it is news - a puzzle confirmed so already has nothing to approve
         $proposedEanAbsent = $message->proposedEanAbsent && $puzzle->isEanAbsent() === false ? true : null;
         $waitsAlready = [];
-        // Everything but the picture of the box, which is a request of its own
+        // What is about the picture of the box is a request of its own, everything else is the rest
+        $filesAboutBox = $message->proposedBoxPhoto !== null || $wrongBoxPicture !== null;
         $filesTheRest = true;
 
         // Under the lock, so two players sending the same at once are told apart. The internal API and the image pipeline
@@ -130,6 +138,7 @@ readonly final class SubmitPuzzleChangeRequestHandler
                 // The file itself is stored below
                 proposedImage: $message->proposedPhoto !== null || $message->turnCurrentPicture !== null ? '' : null,
                 proposedImagePlace: ProposedPicturePlace::Main,
+                saysBoxPictureWrong: false,
                 proposedAlternativeNames: $proposedAlternativeNames,
                 originalAlternativeNames: $message->originalAlternativeNames,
                 proposedNameLanguage: $proposedNameLanguage,
@@ -142,10 +151,18 @@ readonly final class SubmitPuzzleChangeRequestHandler
             $waitsAlready = $changes->alreadyWaiting(array_map(static fn (PuzzleChangeRequest $request): PuzzleProposalChanges => $request->proposedChanges(), $pending));
 
             $nothingNew = count($waitsAlready) === count($changes->changedFields()) && $createsBrand === false;
-            $filesTheRest = $message->proposedBoxPhoto === null || $nothingNew === false;
+            $wrongWaitsAlready = $wrongBoxPicture !== null
+                && array_any($pending, static fn (PuzzleChangeRequest $request): bool => $request->wrongBoxPicture === $wrongBoxPicture);
+
+            if ($wrongWaitsAlready) {
+                $waitsAlready[] = PuzzleProposalField::BoxImageWrong;
+                $filesAboutBox = false;
+            }
+
+            $filesTheRest = $filesAboutBox === false || $nothingNew === false;
 
             // Before the limit: who sends what waits already has nothing to wait for
-            if ($waitsAlready !== [] && $nothingNew && $message->proposedBoxPhoto === null) {
+            if ($waitsAlready !== [] && $nothingNew && $filesAboutBox === false) {
                 throw new SuggestionWaitsAlready(array_map(
                     static fn (PuzzleProposalField $field): ProposedFieldValue => ProposedFieldValue::of($field, $changes, $proposedManufacturer?->name),
                     $waitsAlready,
@@ -153,7 +170,7 @@ readonly final class SubmitPuzzleChangeRequestHandler
             }
 
             // For both at once - one of two sent and the other refused is what nobody would notice
-            TooManyWaitingSuggestions::assertRoomFor($reporter, $pending, ($filesTheRest ? 1 : 0) + ($message->proposedBoxPhoto !== null ? 1 : 0));
+            TooManyWaitingSuggestions::assertRoomFor($reporter, $pending, ($filesTheRest ? 1 : 0) + ($filesAboutBox ? 1 : 0));
 
             // Left out: the puzzle's own value, which a request stores where it changes nothing (PuzzleProposalChanges)
             foreach ($waitsAlready as $field) {
@@ -166,14 +183,14 @@ readonly final class SubmitPuzzleChangeRequestHandler
                     PuzzleProposalField::EanAbsent => $proposedEanAbsent = null,
                     PuzzleProposalField::IdentificationNumber => $proposedBrandCodes = null,
                     PuzzleProposalField::Artists => $proposedArtists = null,
-                    // Never the same as another one
-                    PuzzleProposalField::Image, PuzzleProposalField::BoxImage => null,
+                    // A photo is never the same as another one, and what is about the box is not part of this request
+                    PuzzleProposalField::Image, PuzzleProposalField::BoxImage, PuzzleProposalField::BoxImageWrong => null,
                 };
             }
         }
 
-        if ($message->proposedBoxPhoto !== null && $filesTheRest === false) {
-            $this->entityManager->persist($this->boxPictureRequest($message->proposedBoxPhoto, $message, $puzzle, $reporter, $originalArtists));
+        if ($filesTheRest === false) {
+            $this->entityManager->persist($this->aboutBoxPicture($wrongBoxPicture, $message, $puzzle, $reporter, $originalArtists));
 
             return new FiledPuzzleSuggestions(1, $waitsAlready);
         }
@@ -239,29 +256,27 @@ readonly final class SubmitPuzzleChangeRequestHandler
         );
 
         // Its photo is read and stored before anything is persisted - one that cannot be read leaves neither behind
-        $boxPictureRequest = $message->proposedBoxPhoto !== null
-            ? $this->boxPictureRequest($message->proposedBoxPhoto, $message, $puzzle, $reporter, $originalArtists)
-            : null;
+        $aboutBoxPicture = $filesAboutBox ? $this->aboutBoxPicture($wrongBoxPicture, $message, $puzzle, $reporter, $originalArtists) : null;
 
         $this->entityManager->persist($changeRequest);
 
-        if ($boxPictureRequest === null) {
+        if ($aboutBoxPicture === null) {
             return new FiledPuzzleSuggestions(1, $waitsAlready);
         }
 
-        $this->entityManager->persist($boxPictureRequest);
+        $this->entityManager->persist($aboutBoxPicture);
 
         return new FiledPuzzleSuggestions(2, $waitsAlready);
     }
 
     /**
-     * The picture of the box as a change request of its own: it proposes nothing else, so the picture review decides it
-     * with one tap, and it is taken back alone.
+     * A new picture of the box, or that the one of now is wrong, as a change request of its own: it proposes nothing else, so
+     * the picture review decides it with one tap, and it is taken back alone.
      */
-    private function boxPictureRequest(UploadedFile $photo, SubmitPuzzleChangeRequest $message, Puzzle $puzzle, Player $reporter, ChangeRequestArtists $originalArtists): PuzzleChangeRequest
+    private function aboutBoxPicture(null|string $wrongBoxPicture, SubmitPuzzleChangeRequest $message, Puzzle $puzzle, Player $reporter, ChangeRequestArtists $originalArtists): PuzzleChangeRequest
     {
         $id = $message->boxChangeRequestId ?? throw new InvalidPuzzleValues('A picture of the box needs a change request of its own.');
-        [$path, $ratio, $uploadMetadata] = $this->storePhoto($photo, $id);
+        [$path, $ratio, $uploadMetadata] = $message->proposedBoxPhoto !== null ? $this->storePhoto($message->proposedBoxPhoto, $id) : [null, null, null];
 
         return new PuzzleChangeRequest(
             id: Uuid::fromString($id),
@@ -282,7 +297,8 @@ readonly final class SubmitPuzzleChangeRequestHandler
             proposedImageUploadMetadata: $uploadMetadata,
             originalEanAbsent: $puzzle->isEanAbsent(),
             originalArtists: $originalArtists,
-            proposedImagePlace: ProposedPicturePlace::Box,
+            proposedImagePlace: $path !== null ? ProposedPicturePlace::Box : null,
+            wrongBoxPicture: $wrongBoxPicture,
         );
     }
 

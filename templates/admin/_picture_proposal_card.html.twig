@@ -89,10 +89,14 @@
                 </div>
             {% endif %}
 
+            {% set wrong = request.saysBoxPictureWrong %}
+            {% if wrong %}
+                <p class="small mb-2" data-role="box-picture-wrong">A player says that the box picture of this puzzle is wrong: another puzzle, another box, or hard to read.</p>
+            {% endif %}
             <div class="row g-2 mb-2">
                 {% for side in [
-                    {label: 'Now', path: request.puzzleImage, role: 'current-picture'},
-                    {label: 'Proposed', path: request.proposedImage, role: 'proposed-picture'},
+                    {label: wrong ? 'Main picture' : 'Now', path: request.puzzleImage, role: 'current-picture'},
+                    wrong ? {label: 'Box picture', path: request.puzzleBoxImage, role: 'box-picture'} : {label: 'Proposed', path: request.proposedImage, role: 'proposed-picture'},
                 ] %}
                     <figure class="picture-proposal-side mb-0" data-role="{{ side.role }}">
                         <figcaption class="small text-muted mb-1">{{ side.label }}</figcaption>
@@ -110,7 +114,7 @@
                     </figure>
                 {% endfor %}
             </div>
-            <div class="mb-3">{{ include('admin/_picture_box_now.html.twig', {request: request}, with_context = false) }}</div>
+            {% if not wrong %}<div class="mb-3">{{ include('admin/_picture_box_now.html.twig', {request: request}, with_context = false) }}</div>{% endif %}
 
             {% if request.modelVersion %}
                 <p class="small text-muted mb-2 text-break" data-role="model-version">{{ request.modelVersion }}</p>

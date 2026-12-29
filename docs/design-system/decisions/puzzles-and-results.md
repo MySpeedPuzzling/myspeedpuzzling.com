@@ -197,6 +197,9 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   apart. "Player's suggestion" is a label and not a badge or a button: it says a fact and must not look like the thing to tap.
   Nothing is chosen on the card by itself, because a player can be wrong about their own photo.
 - **Two photos are two suggestions**, because each is decided and taken back alone. The form says so before the tap.
+- **"This picture is wrong" is a tick under the picture**, in the same form: whoever sees a wrong box needs no better photo to
+  say so. Ticked, the picture goes pale and the line says what happens next. The moderator's "Take the box picture away" has
+  the new key 5, because a key that means two things is pressed wrongly.
 - **Turned down:** an icon for "Box" (the word is clear in every language); showing which answer is expected with a colour;
   one card for both pictures (sixteen possible answers).
 

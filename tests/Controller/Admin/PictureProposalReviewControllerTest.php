@@ -133,7 +133,7 @@ final class PictureProposalReviewControllerTest extends WebTestCase
         self::assertSelectorExists('#picture-proposal-' . $sure . ' [data-role="proposed-picture"] img[loading="lazy"]');
         self::assertSelectorTextContains('#picture-proposal-' . $sure . ' [data-role="model-version"]', 'artwork-crop 1.0.0');
         self::assertSelectorExists('[data-controller="picture-review"]');
-        self::assertSelectorTextContains('[data-role="key-hints"]', '1 to 4');
+        self::assertSelectorTextContains('[data-role="key-hints"]', '1 to 5');
         // One tap each, always in the same order, and none of them stands out
         self::assertSame(['1', '2', '3', '4'], $crawler->filter('#picture-proposal-' . $sure . ' button[data-picture-review-number]')->extract(['data-picture-review-number']));
         self::assertSame(['proposed', 'proposed_old_is_box', 'proposed_is_box', 'keep'], $crawler->filter('#picture-proposal-' . $sure . ' button[name="decision"]')->extract(['value']));

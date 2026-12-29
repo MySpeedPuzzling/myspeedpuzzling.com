@@ -94,12 +94,6 @@ class PuzzleChangeRequest
     #[Column(type: Types::JSONB, nullable: true)]
     public null|array $originalArtists = null;
 
-    // The path of the box picture it says is wrong, without a new one: another picture by now means there is nothing left
-    // to take away. Compared on the server only, no page and no address ever holds it
-    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
-    #[Column(nullable: true)]
-    public null|string $wrongBoxPicture = null;
-
     public function __construct(
         #[Id]
         #[Immutable]
@@ -237,6 +231,11 @@ class PuzzleChangeRequest
         #[Immutable]
         #[Column(length: 16, nullable: true, enumType: ProposedPicturePlace::class)]
         public null|ProposedPicturePlace $proposedImagePlace = null,
+        // The path of the box picture it says is wrong, without a new one: another picture by now means there is nothing left
+        // to take away (OutdatedPuzzleRequests). Compared on the server only, no page, address or API answer ever holds it
+        #[Immutable]
+        #[Column(nullable: true)]
+        public null|string $wrongBoxPicture = null,
     ) {
         $this->proposedImageUploadMetadata = $proposedImage !== null ? $proposedImageUploadMetadata?->toArray() : null;
         $this->proposedArtists = $proposedArtists?->toArray();
@@ -433,6 +432,7 @@ class PuzzleChangeRequest
             originalIdentificationNumber: $this->originalIdentificationNumber,
             proposedImage: $this->proposedImage,
             proposedImagePlace: $this->proposedImagePlace ?? ProposedPicturePlace::Main,
+            saysBoxPictureWrong: $this->wrongBoxPicture !== null,
             proposedAlternativeNames: $this->proposedAlternativeNames !== null ? PuzzleNames::fromArray($this->proposedAlternativeNames) : null,
             originalAlternativeNames: $this->originalAlternativeNames !== null ? PuzzleNames::fromArray($this->originalAlternativeNames) : null,
             proposedNameLanguage: $this->proposedNameLanguage,
@@ -453,7 +453,8 @@ class PuzzleChangeRequest
      */
     public function nothingLeftToApply(): bool
     {
-        if ($this->hasProposedChanges() === false || $this->proposedImage !== null) {
+        // A box picture said to be wrong: the puzzle does not know its other pictures (OutdatedPuzzleRequests does)
+        if ($this->hasProposedChanges() === false || $this->proposedImage !== null || $this->wrongBoxPicture !== null) {
             return false;
         }
 
@@ -518,6 +519,7 @@ class PuzzleChangeRequest
             || $this->proposedEan !== null
             || $this->proposedIdentificationNumber !== null
             || $this->proposedImage !== null
+            || $this->wrongBoxPicture !== null
             || $this->proposedAlternativeNames !== null
             || $this->proposedEanAbsent === true
             || $this->proposedArtists !== null;

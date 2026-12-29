@@ -17,6 +17,8 @@ readonly final class OwnWaitingSuggestion
         public string $changeRequestId,
         public array $places,
         public null|string $parts,
+        // "This picture is wrong" - the form does not ask it again while it waits
+        public bool $saysBoxPictureWrong,
     ) {
     }
 }

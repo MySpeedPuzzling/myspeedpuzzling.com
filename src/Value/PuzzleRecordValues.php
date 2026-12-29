@@ -68,6 +68,11 @@ readonly final class PuzzleRecordValues
         );
     }
 
+    public function withBoxPicture(BoxPictureChange $change): self
+    {
+        return clone($this, ['boxPicture' => $change]);
+    }
+
     /**
      * The same values for this puzzle: on one without any picture a photo of its box is its main picture - "Box" never
      * stands on a page alone.

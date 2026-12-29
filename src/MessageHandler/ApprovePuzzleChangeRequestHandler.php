@@ -13,6 +13,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Notification;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\PuzzleChangeRequest;
+use SpeedPuzzling\Web\Exceptions\BoxPictureChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Exceptions\ManufacturerNotFound;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
@@ -35,6 +36,7 @@ use SpeedPuzzling\Web\Value\PictureAnswer;
 use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
 use SpeedPuzzling\Web\Services\PuzzleRecordUpdater;
+use SpeedPuzzling\Web\Value\BoxPictureChange;
 use SpeedPuzzling\Web\Value\BoxPictureChoice;
 use SpeedPuzzling\Web\Value\PuzzleImageChoice;
 use SpeedPuzzling\Web\Value\PuzzleNames;
@@ -91,6 +93,7 @@ readonly final class ApprovePuzzleChangeRequestHandler
      * @throws PuzzleImageChangedMeanwhile an image pipeline proposal of a picture the puzzle no longer has
      * @throws PuzzleOriginalImageNotArchived
      * @throws PuzzleIsStillSecret
+     * @throws BoxPictureChangedMeanwhile
      */
     public function __invoke(ApprovePuzzleChangeRequest $message): void
     {
@@ -103,11 +106,6 @@ readonly final class ApprovePuzzleChangeRequestHandler
 
         if ($changeRequest->status !== PuzzleReportStatus::Pending) {
             throw new PuzzleChangeRequestAlreadyReviewed();
-        }
-
-        // Written by the release that brings "This picture is wrong" - here it would be approved with nothing taken away
-        if ($changeRequest->wrongBoxPicture !== null) {
-            throw new InvalidPuzzleValues('This one is about the box picture - load the page again in a few minutes.');
         }
 
         $puzzle = $this->puzzleRepository->get($changeRequest->puzzle->id->toString());
@@ -123,6 +121,17 @@ readonly final class ApprovePuzzleChangeRequestHandler
         $values = $message->reviewed !== null
             ? self::reviewedValues($message->reviewed, $message->reviewedFrom, $puzzle)
             : self::proposedValues($changeRequest, $puzzle, $message, $this->artistProposals);
+
+        // "This picture is wrong" approved means that the picture goes, whoever approves it and whatever else is saved. Only
+        // the picture it was said about: with another one by now it is refused (BoxPictureChangedMeanwhile)
+        if ($changeRequest->wrongBoxPicture !== null) {
+            if ($message->reviewed === null && in_array(PuzzleProposalField::BoxImageWrong->value, $message->selectedFields, true) === false) {
+                throw new InvalidPuzzleValues('It says that the box picture is wrong - select "boxImageWrong" to take the picture away, or reject it.');
+            }
+
+            $values = $values->withBoxPicture(BoxPictureChange::remove($changeRequest->wrongBoxPicture));
+        }
+
         // As they will be saved: what the player reads and the log keeps depends on it
         $values = $values->withBoxPhotoAsOnlyPicture($puzzle);
         $proposedIsBoxPicture = $values->boxPicture?->choice === BoxPictureChoice::FromProposal;

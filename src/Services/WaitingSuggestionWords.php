@@ -86,6 +86,7 @@ readonly final class WaitingSuggestionWords
             count($proposals) > 1
                 ? $this->labels(array_map(static fn (PendingFieldProposal $proposal): PuzzleProposalField => $proposal->value->field, $proposals))
                 : null,
+            array_any($proposals, static fn (PendingFieldProposal $proposal): bool => $proposal->value->field === PuzzleProposalField::BoxImageWrong),
         );
     }
 
@@ -97,6 +98,7 @@ readonly final class WaitingSuggestionWords
         return match ($value->field) {
             PuzzleProposalField::Image => [$this->translator->trans('puzzle_report.waiting.new_photo')],
             PuzzleProposalField::BoxImage => [$this->translator->trans('puzzle_report.waiting.box_photo')],
+            PuzzleProposalField::BoxImageWrong => [$this->translator->trans('puzzle_report.waiting.box_wrong')],
             PuzzleProposalField::EanAbsent => [$this->translator->trans('puzzle_report.waiting.ean_absent')],
             PuzzleProposalField::Name => [$this->translator->trans('puzzle_report.waiting.main_title', ['%value%' => $this->shown($value->added[0] ?? '')])],
             PuzzleProposalField::NameLanguage => [$this->translator->trans('puzzle_report.waiting.main_title_language', ['%value%' => $this->language($value->added[0] ?? '')])],

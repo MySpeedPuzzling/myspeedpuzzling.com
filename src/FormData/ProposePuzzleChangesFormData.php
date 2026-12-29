@@ -54,6 +54,9 @@ final class ProposePuzzleChangesFormData
     )]
     public null|UploadedFile $boxPhoto = null;
 
+    // "This picture is wrong" ticked: the box picture the player saw (BoxPictureNow::fingerprint()). A new one goes before it
+    public null|string $wrongBoxPicture = null;
+
     // The current picture turned, in degrees (PictureTurn) - a hidden field, '' or null = as it is
     public null|string $pictureTurn = null;
 

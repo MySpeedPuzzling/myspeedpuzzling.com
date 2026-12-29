@@ -111,6 +111,9 @@ card. A tap opens it in other people's libraries, the lists of results, on Home 
   request of its own, so both photos at once are two requests, two cards, two waiting places. No field and a refusal while the
   puzzle is hidden. Whoever reads `proposed_image` reads the place too (the doc lists every reader); the internal API never
   makes it the main picture.
+- **"This picture is wrong"** (`wrong_box_picture`, a request of its own): approved always means taken away and only the very
+  picture meant; every change of the box picture calls `OutdatedPuzzleRequests::afterRecordChange()`, which closes it. The path
+  in the column is compared, never shown.
 - **A merge can keep another main picture as the box picture** (`keptAsBoxPuzzleId`, `MergedPuzzlePictures`): never ticked by
   itself, it takes the place before the boxes of the merged puzzles; the revert reads `puzzlePictures.keptAsBox` of the audit.
 - Without a main picture a photo of the box becomes the main one (`PuzzleRecordValues::withBoxPhotoAsOnlyPicture()`).

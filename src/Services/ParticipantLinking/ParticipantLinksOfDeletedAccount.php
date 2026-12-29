@@ -108,7 +108,7 @@ SQL,
         // connected_via is cleared in the same statement (Postgres reads the old row on the right-hand side); the
         // person's time-lapse consent (venue.md §5) and what they answered when they registered go with the account
         $conn->executeStatement(
-            'UPDATE competition_participant SET claim_token = CASE WHEN connected_via = :claimLink THEN NULL ELSE claim_token END, player_id = NULL, connected_at = NULL, connected_via = NULL, online_link_confirmed_at = NULL, online_timelapse_consent_at = NULL, privacy_ticked_at = NULL WHERE player_id = :p',
+            'UPDATE competition_participant SET claim_token = CASE WHEN connected_via = :claimLink THEN NULL ELSE claim_token END, player_id = NULL, connected_at = NULL, connected_via = NULL, online_link_confirmed_at = NULL, online_timelapse_consent_at = NULL, privacy_ticked_at = NULL, phone = NULL WHERE player_id = :p',
             ['p' => $playerId, 'claimLink' => ParticipantLinkMethod::ClaimLink->value],
         );
 

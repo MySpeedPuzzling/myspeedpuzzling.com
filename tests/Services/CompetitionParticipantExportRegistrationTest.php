@@ -36,6 +36,33 @@ final class CompetitionParticipantExportRegistrationTest extends KernelTestCase
 
         self::assertSame('participant_id', end($headers));
         self::assertNotContains('registration_status', $headers);
+        self::assertNotContains('phone', $headers);
+    }
+
+    /** registration.md "Phone number": the last column where the registration asks for one, never read back */
+    public function testThePhoneNumbersAreTheLastColumn(): void
+    {
+        self::bootKernel();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement("UPDATE competition SET registration_phone_question = 'optional' WHERE id = :id", ['id' => self::WJPC]);
+        $database->executeStatement("UPDATE competition_participant SET phone = '+00 012 345' WHERE id = :id", ['id' => CompetitionParticipantFixture::PARTICIPANT_CONNECTED]);
+
+        $rows = $this->exportedRows();
+        self::assertSame(['participant_id', 'phone'], array_slice($rows[0], -2));
+        self::assertSame(['+00 012 345'], array_values(array_filter(array_map(static fn (array $row): null|string => array_last($row), array_slice($rows, 1)))), 'As text, not as a formula');
+
+        $database->executeStatement('UPDATE competition_participant SET phone = NULL');
+        $file = tempnam(sys_get_temp_dir(), 'test_export_');
+        assert(is_string($file));
+        $database->executeStatement("UPDATE competition_participant SET phone = '999 999 999' WHERE id = :id", ['id' => CompetitionParticipantFixture::PARTICIPANT_CONNECTED]);
+        file_put_contents($file, self::getContainer()->get(CompetitionParticipantExporter::class)->export(self::WJPC));
+        $database->executeStatement("UPDATE competition_participant SET phone = '012 345 678' WHERE id = :id", ['id' => CompetitionParticipantFixture::PARTICIPANT_CONNECTED]);
+        $result = self::getContainer()->get(CompetitionParticipantImporter::class)->import(self::WJPC, $file);
+        unlink($file);
+
+        self::assertSame([], $this->texts($result->warnings));
+        self::assertSame(0, $result->updated);
+        self::assertSame(['012 345 678'], $database->fetchFirstColumn('SELECT phone FROM competition_participant WHERE phone IS NOT NULL'));
     }
 
     public function testManagedExportAppendsTheRegistrationColumnsAndImportsBackAsNoChange(): void
@@ -73,7 +100,7 @@ final class CompetitionParticipantExportRegistrationTest extends KernelTestCase
 
     public function testThePreviewReadsNothingFromTheRegistrationColumns(): void
     {
-        $mapping = ColumnMapping::detect(['name', 'participant_id', ...CompetitionParticipantExporter::REGISTRATION_HEADERS], []);
+        $mapping = ColumnMapping::detect(['name', 'participant_id', ...CompetitionParticipantExporter::REGISTRATION_HEADERS, CompetitionParticipantExporter::PHONE_HEADER], []);
 
         // Not mapped = "Not imported" on the preview (participant-import-preview.md D4)
         self::assertSame([0 => ParticipantImportField::Name, 1 => ParticipantImportField::ParticipantId], $mapping->fields);

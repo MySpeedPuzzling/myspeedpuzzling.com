@@ -7,7 +7,8 @@ namespace SpeedPuzzling\Web\Services\Sentry;
 use Sentry\Event;
 
 /**
- * Nothing typed into the forms that register somebody to an event goes to Sentry - with an account or without one
+ * Nothing typed into the forms that register somebody to an event - with an account or without one - or into the
+ * participants sheet goes to Sentry
  * (docs/features/competitions-management/registration.md "Who gets my data?"). RegistrationSentryScrubberTest generates
  * each of the routes in each language. The messages and entities are kept out by GenericObjectSerializer, the personal
  * link's token by OnlineTokenSentryScrubber.
@@ -19,6 +20,8 @@ final readonly class RegistrationSentryScrubber
         . '|registrace|registration'
         . '|prihlasit-se-na-udalost|join-event|unirse-evento|イベント参加|rejoindre-evenement|event-beitreten'
         . '|vyber-kol|choose-rounds'
+        // The organisers' sheet: what they type into its cells, people's phone numbers too
+        . '|participants-sheet-api'
         . ')/~iu';
 
     public function scrub(Event $event): Event

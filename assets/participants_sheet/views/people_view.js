@@ -180,6 +180,8 @@ export const COLUMN_OPTIONS = [
     { key: 'paid', on: false, managed: true },
     { key: 'checkedIn', on: false, managed: true, inPerson: true },
     { key: 'note', on: false },
+    // Given at the registration (registration.md "Phone number")
+    { key: 'phone', on: true, phones: true },
     // The organiser's private address of the person and the last claim invitation (participant-linking.md §7.1)
     { key: 'email', on: false },
     { key: 'invited', on: false },
@@ -191,15 +193,16 @@ export const SORTABLE = ['name', 'country', 'externalId', 'registered', 'joined'
 /**
  * The filters and columns an event offers (`rounds` = the event's rounds, for the solo-round filters; `onlineLinks` =
  * the people come with their personal links - onlineLinksOffered(); `suggestions` = the sheet has the link suggestions'
- * endpoint).
+ * endpoint; `phones` = phonesOffered()).
  */
-export function offeredFor(list, competition, rounds = [], { onlineLinks = false, suggestions = false } = {}) {
+export function offeredFor(list, competition, rounds = [], { onlineLinks = false, suggestions = false, phones = false } = {}) {
     const solo = rounds.filter((round) => round.category === 'solo').length;
     const other = rounds.length - solo;
 
     return list.filter((item) => (!item.managed || competition?.registrationManaged === true)
         && (!item.inPerson || competition?.isOnline !== true)
         && (!item.onlineLinks || onlineLinks)
+        && (!item.phones || phones)
         && (!item.suggestions || suggestions)
         && (!item.soloRounds || (solo >= item.soloRounds && (!item.mixed || other > 0))));
 }
@@ -210,6 +213,11 @@ export function offeredFor(list, competition, rounds = [], { onlineLinks = false
  */
 export function onlineLinksOffered(people) {
     return people.some((person) => person.online !== undefined && person.online !== null);
+}
+
+/** The registration asks for a phone number, or somebody has one (the server then sends every person's `phone`) - the "Phone" column is offered. */
+export function phonesOffered(people) {
+    return people.some((person) => person.phone !== undefined);
 }
 
 /** A personal link as the cell shows it: without its scheme (the copy is the whole address). */
@@ -615,7 +623,7 @@ export class PeopleView {
     competitionSignature() {
         const competition = this.competition;
 
-        return `${competition.registrationManaged === true}|${competition.isOnline === true}|${competition.capacity ?? ''}|${this.onlineLinksOffered()}|${competition.registrationByRound === true}`;
+        return `${competition.registrationManaged === true}|${competition.isOnline === true}|${competition.capacity ?? ''}|${this.onlineLinksOffered()}|${this.phonesOffered()}|${competition.registrationByRound === true}`;
     }
 
     /** The person with the registration the round select speaks about (registrationOf()). */
@@ -641,6 +649,10 @@ export class PeopleView {
     /** The "Personal link" column is offered (a round of the event uses online timing) - see onlineLinksOffered(). */
     onlineLinksOffered() {
         return onlineLinksOffered(this.model.people({ includeRemoved: true }));
+    }
+
+    phonesOffered() {
+        return phonesOffered(this.model.people({ includeRemoved: true }));
     }
 
     /** Shown or refused - see notify(). */
@@ -893,7 +905,7 @@ export class PeopleView {
         let col = 'name';
 
         if (kind === 'person') {
-            col = { country: 'country', player: 'player', externalId: 'externalId', note: 'note', email: 'email', registration: 'registration' }[rest] ?? 'name';
+            col = { country: 'country', player: 'player', externalId: 'externalId', note: 'note', email: 'email', phone: 'phone', registration: 'registration' }[rest] ?? 'name';
         } else if (kind === 'place') {
             col = `round:${key.slice(`place:${id}:`.length)}`;
         } else {
@@ -938,7 +950,7 @@ export class PeopleView {
     // ---------------------------------------------------------------- chrome: toolbar, counters, bulk bar
 
     columnsMenuHtml() {
-        return offeredFor(COLUMN_OPTIONS, this.competition, [], { onlineLinks: this.onlineLinksOffered() }).map((option) => {
+        return offeredFor(COLUMN_OPTIONS, this.competition, [], { onlineLinks: this.onlineLinksOffered(), phones: this.phonesOffered() }).map((option) => {
             const checked = option.fixed || this.columnOn(option.key);
 
             return `<li role="none"><button type="button" class="dropdown-item sheet-columns-item" role="menuitemcheckbox" aria-checked="${checked ? 'true' : 'false'}" data-column="${escapeHtml(option.key)}"${option.fixed ? ' disabled' : ''}>${listLineHtml('bi-check-lg', this.say(`column_${option.key}`))}</button></li>`;
@@ -1244,7 +1256,7 @@ export class PeopleView {
             return true;
         }
 
-        if (!offeredFor([option], this.competition, [], { onlineLinks: this.onlineLinksOffered() }).length) {
+        if (!offeredFor([option], this.competition, [], { onlineLinks: this.onlineLinksOffered(), phones: this.phonesOffered() }).length) {
             return false;
         }
 
@@ -1306,6 +1318,7 @@ export class PeopleView {
             ['paid', { kind: 'readonly', width: 190 }],
             ['checkedIn', { kind: 'readonly', width: 150 }],
             ['note', { kind: 'text', width: 240, title: this.say('col_note_title') }],
+            ['phone', { kind: 'text', width: 170, title: this.say('col_phone_title') }],
             ['email', { kind: 'text', width: 220, title: this.say('col_email_title') }],
             ['invited', { kind: 'readonly', width: 170 }],
         ];
@@ -1495,6 +1508,8 @@ export class PeopleView {
                 return { text: person.note ?? '', marker: this.marker(`person:${person.id}:note`) };
             case 'email':
                 return { text: person.email ?? '', marker: this.marker(`person:${person.id}:email`) };
+            case 'phone':
+                return { text: person.phone ?? '', marker: this.marker(`person:${person.id}:phone`) };
             case 'invited':
                 return { text: this.invitedText(person) };
             case 'source':
@@ -1886,7 +1901,7 @@ export class PeopleView {
             return person.country ? (this.context.countries[person.country] ?? person.country) : '';
         }
 
-        if (col === 'externalId' || col === 'note' || col === 'email') {
+        if (col === 'externalId' || col === 'note' || col === 'email' || col === 'phone') {
             return person[col] ?? '';
         }
 
@@ -1905,7 +1920,7 @@ export class PeopleView {
             return undefined;
         }
 
-        if (col === 'name' || col === 'country' || col === 'externalId' || col === 'note' || col === 'email') {
+        if (col === 'name' || col === 'country' || col === 'externalId' || col === 'note' || col === 'email' || col === 'phone') {
             return person[col] ?? null;
         }
 
@@ -2056,7 +2071,7 @@ export class PeopleView {
         const rows = info.fill ? [...new Set(info.cells.filter((cell) => cell.col === col && cell.row !== NEW_ROW).map((cell) => cell.row))] : [row];
         const options = this.commitOptions(info, rows);
 
-        if (col === 'name' || col === 'externalId' || col === 'note' || col === 'email') {
+        if (col === 'name' || col === 'externalId' || col === 'note' || col === 'email' || col === 'phone') {
             if (info.fill && rows.length > 1) {
                 return this.perform(setFields(this.model, col, this.fillValues(rows, row, input.text, info), options));
             }
@@ -2234,7 +2249,7 @@ export class PeopleView {
                 this.notify(this.t('people_name_required'), { anchor: { row: rows[0], col } });
             } else if (col === SELECT) {
                 this.setSelected(rows, false);
-            } else if (col === 'country' || col === 'externalId' || col === 'note' || col === 'email') {
+            } else if (col === 'country' || col === 'externalId' || col === 'note' || col === 'email' || col === 'phone') {
                 actions.push(setFields(this.model, col, rows.map((personId) => ({ personId, value: null })), this.options()));
             } else if (col === 'player') {
                 actions.push(...rows.map((personId) => linkProfile(this.model, personId, null, this.options())));
@@ -3350,7 +3365,7 @@ export class PeopleView {
         }
 
         const problems = [];
-        const fields = { name: [], country: [], externalId: [], note: [], email: [] };
+        const fields = { name: [], country: [], externalId: [], note: [], email: [], phone: [] };
         const rounds = new Map();
         let beyond = 0;
         let onSelection = 0;
@@ -3401,7 +3416,7 @@ export class PeopleView {
                 } else {
                     fields.country.push({ personId: row, value: code });
                 }
-            } else if (col === 'externalId' || col === 'note' || col === 'email') {
+            } else if (col === 'externalId' || col === 'note' || col === 'email' || col === 'phone') {
                 fields[col].push({ personId: row, value: trimCell(value) });
             } else if (this.isSoloColumn(col)) {
                 const inRound = readBoolean(value);
@@ -3423,7 +3438,7 @@ export class PeopleView {
         const renames = setFields(this.model, 'name', fields.name, this.options());
         const actions = [
             renames,
-            ...['country', 'externalId', 'note', 'email'].map((field) => setFields(this.model, field, fields[field], this.options())),
+            ...['country', 'externalId', 'note', 'email', 'phone'].map((field) => setFields(this.model, field, fields[field], this.options())),
             ...[...rounds].flatMap(([roundId, lists]) => [
                 setInRound(this.model, lists.in, roundId, true, this.options()),
                 setInRound(this.model, lists.out, roundId, false, this.options()),
@@ -3751,7 +3766,7 @@ export class PeopleView {
             return { text: name, note: this.t('people_change_country', { from: this.countryLabel(change.from), to: this.countryLabel(change.to) }) };
         }
 
-        if (change.op === 'field' && (change.field === 'externalId' || change.field === 'note' || change.field === 'email')) {
+        if (change.op === 'field' && (change.field === 'externalId' || change.field === 'note' || change.field === 'email' || change.field === 'phone')) {
             return { text: name, note: this.say(`paste_change_${change.field}`, { from: change.from ?? '', to: change.to ?? '' }) };
         }
 

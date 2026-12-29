@@ -2839,7 +2839,7 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] Event results page: an imported team keeps its sheet team name after members claim it (name badge + claimed
       members + '+N'), read from event_imported_result.name with fallback to puzzling_team.name; backfill rows with no
       stored name. Promised to Sarah (MSP #544, follow-up F257).
-- [ ] Registration: an optional phone number field and a short part that says who gets a person's data, with room for the
+- [x] Registration: an optional phone number field and a short part that says who gets a person's data, with room for the
       organiser's own text. Promised to an organiser (MSP #809, follow-up F419).
 - [ ] Events page: visible 'Organizers' entry to the organizations directory, organizations as first results in the
       events search, organizer name on one-time event rows. Promised to Sarah (MSP #544, follow-up F258).
@@ -3009,6 +3009,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] A verified e-mail before registering (throwaway accounts can fill a capacity).
 - [ ] "Who gets my data?": only the moment of the tick is kept, not which version of the organiser's text it was - add it if the
       lawyer's answers ask for it.
+- [ ] The phone number of somebody registered with an account at an event without a choice of rounds can be changed by the organisers only
+      (the form says to write to them): give these people a page for it, like "Your rounds". And an organiser who disconnects an
+      account from an entry in the sheet and takes that back gets the entry without its number and tick: disconnecting deletes them.
 - [ ] Check-in tolerant of venue Wi-Fi (client-side search, optimistic taps) - it is a Live component today.
 - [ ] Event JSON-LD `offers` pointing at the event page with availability (sold out / waitlist) while managed.
 - [ ] Series edition cards: an internal "Register" button for a managed edition (the external link is hidden).

@@ -138,6 +138,15 @@ readonly final class SheetChange
         };
     }
 
+    /**
+     * As a receipt keeps it for 90 days: that a phone number changed, never the number (registration.md "Phone number" - it
+     * goes at once when the registration is cancelled)
+     */
+    public function forReceipt(): self
+    {
+        return $this->field === SheetChangeField::Phone ? self::field((string) $this->participantId, $this->field, null, null) : $this;
+    }
+
     public static function teamPlace(string $teamId): string
     {
         return self::TEAM_PREFIX . $teamId;

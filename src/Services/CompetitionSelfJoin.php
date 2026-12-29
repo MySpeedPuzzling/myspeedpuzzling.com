@@ -146,6 +146,9 @@ readonly final class CompetitionSelfJoin
                 $this->roundRegistrations->moveOwnChoices($participant, $keep);
             }
 
+            // They answered it for the event, not for this row
+            $keep?->takeRegistrationAnswersOf($participant);
+
             // A row holding official results or an online round's record is the organiser's - the player only lets go of it
             $inUse = $this->hasOnlineEntry($participantId)
                 || ($keepRowsInUse && ($participant->onlineToken !== null || $this->isEntered($participantId)));

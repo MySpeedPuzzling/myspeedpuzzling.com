@@ -34,11 +34,11 @@ readonly final class GetGuestRegistration
         $waitlisted = RegistrationStatus::Waitlisted->value;
         $official = OfficialResultsGuard::sqlParticipantHoldsOfficialData('cp');
 
-        /** @var false|array{id: string, competition_id: string, name: string, country: null|string, round_ids: string, requested_at: string, participant_id: null|string, participant_name: null|string, participant_country: null|string, removed: bool, connected: bool, registration_status: null|string, claim_token: null|string, online_token: null|string, is_organisers: bool, waitlist_position: null|int|string} $row */
+        /** @var false|array{id: string, competition_id: string, name: string, country: null|string, round_ids: string, requested_at: string, participant_id: null|string, participant_name: null|string, participant_country: null|string, phone: null|string, removed: bool, connected: bool, registration_status: null|string, claim_token: null|string, online_token: null|string, is_organisers: bool, waitlist_position: null|int|string} $row */
         $row = $this->database->fetchAssociative(
             <<<SQL
 SELECT gr.id, gr.competition_id, gr.name, gr.country, gr.round_ids, gr.requested_at,
-    cp.id AS participant_id, cp.name AS participant_name, cp.country AS participant_country,
+    cp.id AS participant_id, cp.name AS participant_name, cp.country AS participant_country, cp.phone,
     cp.deleted_at IS NOT NULL AS removed, cp.player_id IS NOT NULL AS connected,
     cp.registration_status, cp.claim_token, cp.online_token,
     cp.id IS NOT NULL AND (cp.source <> :selfJoined OR {$official}) AS is_organisers,
@@ -80,6 +80,7 @@ SQL,
             waitlistPosition: $row['waitlist_position'] !== null ? (int) $row['waitlist_position'] : null,
             claimToken: $row['claim_token'],
             onlineToken: $row['online_token'],
+            phone: $row['phone'],
         );
     }
 

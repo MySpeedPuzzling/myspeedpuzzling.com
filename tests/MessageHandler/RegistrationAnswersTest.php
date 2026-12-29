@@ -11,14 +11,18 @@ use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Message\ChooseRegistrationRounds;
 use SpeedPuzzling\Web\Message\ConfirmGuestRegistration;
 use SpeedPuzzling\Web\Message\DeletePlayer;
+use SpeedPuzzling\Web\Message\EraseParticipantEmails;
 use SpeedPuzzling\Web\Message\JoinCompetition;
 use SpeedPuzzling\Web\Message\LeaveCompetition;
 use SpeedPuzzling\Web\Message\RequestGuestRegistration;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\RegistrationAnswerRefusal;
 use SpeedPuzzling\Web\Value\RegistrationAnswers;
+use SpeedPuzzling\Web\Value\RegistrationPhoneQuestion;
 use SpeedPuzzling\Web\Value\RegistrationQuestions;
 use SpeedPuzzling\Web\Value\RoundChoiceSettings;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -92,7 +96,80 @@ final class RegistrationAnswersTest extends KernelTestCase
         self::assertSame(0, $this->number('SELECT COUNT(privacy_ticked_at) FROM competition_participant WHERE competition_id = ?'));
     }
 
-    private function settings(bool $tick, bool $byRound = false): void
+    public function testAPhoneNumberIsKeptOnlyWhereItIsAskedAndGoesWithTheRegistration(): void
+    {
+        $answers = new RegistrationAnswers(phone: ' 012  345 678 ');
+        $phones = fn (): array => self::getContainer()->get(Connection::class)->fetchFirstColumn('SELECT phone FROM competition_participant WHERE competition_id = ? AND phone IS NOT NULL', [self::EVENT]);
+
+        $this->settings(tick: false);
+        $this->dispatch(new JoinCompetition(self::EVENT, PlayerFixture::PLAYER_ADMIN, answers: $answers));
+        self::assertSame([], $phones(), 'Nobody asked');
+        $this->dispatch(new LeaveCompetition(self::EVENT, PlayerFixture::PLAYER_ADMIN));
+
+        $this->settings(tick: false, phone: RegistrationPhoneQuestion::Required);
+        $this->assertMissing(new JoinCompetition(self::EVENT, PlayerFixture::PLAYER_ADMIN), RegistrationAnswerRefusal::PhoneMissing);
+        $this->assertMissing($this->request(new RegistrationAnswers(phone: 'call me')), RegistrationAnswerRefusal::PhoneInvalid);
+        $this->dispatch(new JoinCompetition(self::EVENT, PlayerFixture::PLAYER_ADMIN, answers: $answers));
+        self::assertSame(['012 345 678'], $phones());
+        $this->dispatch(new LeaveCompetition(self::EVENT, PlayerFixture::PLAYER_ADMIN));
+        self::assertSame([], $phones());
+
+        // Without an account it waits with the request and goes along when that is confirmed
+        $this->dispatch($this->request($answers));
+        $id = $this->guestId();
+        self::assertSame(1, $this->number('SELECT COUNT(phone) FROM guest_registration WHERE competition_id = ?'));
+        $this->dispatch(new ConfirmGuestRegistration(self::EVENT, $id));
+        self::assertSame(0, $this->number('SELECT COUNT(phone) FROM guest_registration WHERE competition_id = ?'));
+        self::assertSame(['012 345 678'], $phones());
+        $this->dispatch(new CancelGuestRegistration(self::EVENT, $id));
+        self::assertSame([], $phones());
+    }
+
+    public function testAPhoneNumberGoesWithTheAccountAndSixtyDaysAfterTheEvent(): void
+    {
+        $database = self::getContainer()->get(Connection::class);
+        $phones = fn (): int => $this->number('SELECT COUNT(phone) FROM competition_participant WHERE competition_id = ?');
+        $day = static fn (string $dateFrom): int|string => $database->executeStatement("UPDATE competition SET date_from = $dateFrom, date_to = NULL WHERE id = ?", [self::EVENT]);
+        $registered = static fn (string $ago): int|string => $database->executeStatement('UPDATE competition_participant SET registered_at = ' . TestClock::SQL_NOW . " - INTERVAL '$ago' WHERE competition_id = ?", [self::EVENT]);
+        $this->settings(tick: false, phone: RegistrationPhoneQuestion::Optional);
+        $answers = new RegistrationAnswers(phone: '012 345 678');
+        $this->dispatch(new JoinCompetition(self::EVENT, PlayerFixture::PLAYER_ADMIN, answers: $answers));
+        // Somebody at an event of this week: nothing here is about them
+        $elsewhere = static fn (): mixed => $database->fetchOne('SELECT phone FROM competition_participant WHERE id = ?', [OfficialResultsFixture::PARTICIPANT_IVAN]);
+        $database->executeStatement("UPDATE competition_participant SET phone = '999 888 777' WHERE id = ?", [OfficialResultsFixture::PARTICIPANT_IVAN]);
+        $database->executeStatement('UPDATE competition SET date_from = ' . TestClock::SQL_TODAY . ', date_to = NULL WHERE id = ?', [OfficialResultsFixture::COMPETITION_RESULTS_CUP]);
+        $day(TestClock::SQL_TODAY . ' - 59');
+        $this->dispatch(new EraseParticipantEmails());
+        self::assertSame(1, $phones());
+        $day(TestClock::SQL_TODAY . ' - 62');
+        $this->dispatch(new EraseParticipantEmails());
+        self::assertSame(0, $phones(), 'With an account too, and without any e-mail address');
+
+        // The event lost its date: a year after the registration, never before its last round is long over
+        $database->executeStatement("UPDATE competition_participant SET phone = '012 345 678' WHERE competition_id = ? AND deleted_at IS NULL", [self::EVENT]);
+        $day('NULL');
+        $registered('13 months');
+        $this->dispatch(new EraseParticipantEmails());
+        self::assertSame(1, $phones(), 'Its round is still to come');
+        $database->executeStatement('UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " - INTERVAL '70 days' WHERE competition_id = ?", [self::EVENT]);
+        $registered('11 months');
+        $this->dispatch(new EraseParticipantEmails());
+        self::assertSame(1, $phones());
+        $registered('13 months');
+        $this->dispatch(new EraseParticipantEmails());
+        self::assertSame(0, $phones());
+        self::assertSame('999 888 777', $elsewhere());
+
+        $this->dispatch(new JoinCompetition(self::EVENT, PlayerFixture::PLAYER_WITH_FAVORITES));
+        $database->executeStatement("UPDATE competition_participant SET phone = '012 345 678' WHERE competition_id = ?", [self::EVENT]);
+        $others = $phones() - 1;
+        $this->dispatch(new DeletePlayer(PlayerFixture::PLAYER_ADMIN));
+        self::assertSame($others, $phones(), 'Only the number of the deleted account');
+        self::assertGreaterThan(0, $others);
+        self::assertSame('999 888 777', $elsewhere());
+    }
+
+    private function settings(bool $tick, bool $byRound = false, RegistrationPhoneQuestion $phone = RegistrationPhoneQuestion::Off): void
     {
         $this->dispatch(new ChangeCompetitionRegistrationSettings(
             competitionId: self::EVENT,
@@ -105,7 +182,7 @@ final class RegistrationAnswersTest extends KernelTestCase
             paymentInstructions: null,
             roundChoice: new RoundChoiceSettings($byRound, places: []),
             withoutAccount: true,
-            questions: new RegistrationQuestions('We keep a list.', $tick),
+            questions: new RegistrationQuestions('We keep a list.', $tick, $phone),
         ));
     }
 
@@ -129,12 +206,12 @@ final class RegistrationAnswersTest extends KernelTestCase
         self::getContainer()->get(MessageBusInterface::class)->dispatch($message);
     }
 
-    private function assertMissing(object $message): void
+    private function assertMissing(object $message, RegistrationAnswerRefusal $refusal = RegistrationAnswerRefusal::PrivacyNotTicked): void
     {
         try {
             $this->dispatch($message);
         } catch (RegistrationAnswersMissing $missing) {
-            self::assertSame([RegistrationAnswerRefusal::PrivacyNotTicked], $missing->refusals);
+            self::assertSame([$refusal], $missing->refusals);
 
             return;
         }

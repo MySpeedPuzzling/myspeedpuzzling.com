@@ -46,10 +46,10 @@ import {
 import { parsePlace } from '../sheet_model.js';
 import { allowedActions, byRound, inRound, isGuest, paidAhead, paidBefore, performRegistrationAction, registrationStatus, waitlistPositions } from '../registration_actions.js';
 import { canMerge, candidateHtml, ensureSuggestions, onSuggested, suggestionAction, suggestionFor } from '../link_suggestions.js';
-import { askDecline, askNotThisPerson, formatDate, linkedViaText, notify, reasonFor, requestedBy, searchPlayers, suggestionLabels, teamLabelText } from './people_view.js';
+import { askDecline, askNotThisPerson, formatDate, linkedViaText, notify, reasonFor, phonesOffered, requestedBy, searchPlayers, suggestionLabels, teamLabelText } from './people_view.js';
 
 const PHONE_QUERY = '(max-width: 767.98px)';
-const TEXT_FIELDS = ['name', 'externalId', 'note'];
+const TEXT_FIELDS = ['name', 'phone', 'externalId', 'note'];
 const NEW_TEAM = '__new';
 const SEARCH_DELAY_MS = 200;
 let editorCounter = 0;
@@ -356,6 +356,7 @@ export class PersonEditor {
         return `<div class="sheet-person-section" data-section="status"></div>
             ${field('name', this.t('people_col_name'), `<input type="text" class="form-control" id="${id}-name" data-field="name" data-focus-key="name" autocomplete="off" spellcheck="false" enterkeyhint="done" maxlength="300">`)}
             ${field('country', this.t('people_col_country'), `<select class="form-select" id="${id}-country" data-field="country" data-focus-key="country"><option value="">${escapeHtml(this.t('people_no_country'))}</option>${countries}</select>`)}
+            <div data-phone-field hidden>${field('phone', this.say('col_phone'), `<input type="tel" class="form-control" id="${id}-phone" data-field="phone" data-focus-key="phone" autocomplete="off" enterkeyhint="done" maxlength="64">`, this.say('col_phone_title'))}</div>
             ${field('externalId', this.say('col_externalId'), `<input type="text" class="form-control" id="${id}-externalId" data-field="externalId" data-focus-key="externalId" autocomplete="off" spellcheck="false" enterkeyhint="done" maxlength="300">`)}
             ${field('note', this.say('col_note'), `<textarea class="form-control" rows="2" id="${id}-note" data-field="note" data-focus-key="note" maxlength="300" aria-describedby="${id}-note-help"></textarea>`, this.say('col_note_title'))}
             <div class="sheet-person-field">
@@ -391,6 +392,7 @@ export class PersonEditor {
         const title = this.dialog.querySelector(`#${this.id}-title`);
         title.textContent = person.name;
         this.syncNav();
+        this.body.querySelector('[data-phone-field]').hidden = !phonesOffered(this.model.people({ includeRemoved: true }));
 
         for (const key of TEXT_FIELDS) {
             const input = this.body.querySelector(`[data-field="${key}"]`);

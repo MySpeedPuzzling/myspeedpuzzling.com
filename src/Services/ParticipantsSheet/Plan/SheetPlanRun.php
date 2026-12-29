@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Value\DivisionMatch;
 use SpeedPuzzling\Web\Value\LinkRequestStatus;
 use SpeedPuzzling\Web\Value\ParticipantEmail;
 use SpeedPuzzling\Web\Value\ParticipantSource;
+use SpeedPuzzling\Web\Value\RegistrationPhone;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\SheetChange;
@@ -63,7 +64,7 @@ use SpeedPuzzling\Web\Value\SheetChangeStatus;
  * The working state is plain arrays on purpose: saving and restoring it around a group is an assignment (copy on
  * write), whatever the group did.
  *
- * @phpstan-type Person array{name: string, country: null|string, externalId: null|string, playerId: null|string, note: null|string, email: null|string, deleted: bool, selfJoined: bool, markAsImported: bool, waitlisted: bool, new: bool}
+ * @phpstan-type Person array{name: string, country: null|string, externalId: null|string, playerId: null|string, note: null|string, email: null|string, phone: null|string, deleted: bool, selfJoined: bool, markAsImported: bool, waitlisted: bool, new: bool}
  * @phpstan-type Entry array{id: null|string, present: bool, team: null|string, ownData: bool, division: null|string}
  * @phpstan-type Team array{roundId: string, name: null|string, new: bool, deleted: bool, division: null|string}
  * @phpstan-type Round array{name: string, category: RoundCategory, teamSize: null|int}
@@ -168,6 +169,7 @@ final class SheetPlanRun
                 'playerId' => $participant['playerId'],
                 'note' => $participant['organizerNote'],
                 'email' => $participant['email'] ?? null,
+                'phone' => $participant['phone'] ?? null,
                 'deleted' => $participant['deletedAt'] !== null,
                 'selfJoined' => $participant['selfJoined'],
                 'markAsImported' => false,
@@ -396,6 +398,7 @@ final class SheetPlanRun
             'playerId' => null,
             'note' => null,
             'email' => null,
+            'phone' => null,
             'deleted' => false,
             'selfJoined' => false,
             'markAsImported' => false,
@@ -502,6 +505,18 @@ final class SheetPlanRun
                 $current = $person['email'];
                 $from = $from !== null && ParticipantEmail::canonicalize($from) !== '' ? ParticipantEmail::canonicalize($from) : null;
                 break;
+
+            case SheetChangeField::Phone:
+                $phone = RegistrationPhone::read($to);
+
+                if ($phone === false) {
+                    return $this->refused($change, $index, 'invalid_phone', ['phone' => (string) $to]);
+                }
+
+                $to = $phone;
+                $current = $person['phone'];
+                $from = $from !== null && RegistrationPhone::canonicalize($from) !== '' ? RegistrationPhone::canonicalize($from) : null;
+                break;
         }
 
         if ($current === $to) {
@@ -522,6 +537,7 @@ final class SheetPlanRun
             SheetChangeField::ExternalId => $person['externalId'] = $to,
             SheetChangeField::Note => $person['note'] = $to,
             SheetChangeField::Email => $person['email'] = $to,
+            SheetChangeField::Phone => $person['phone'] = $to,
         };
 
         $this->people[$id] = $person;
@@ -584,6 +600,8 @@ final class SheetPlanRun
                 if ($refusal !== null) {
                     return $refusal;
                 }
+
+                $person['phone'] = $this->people[$id]['phone'];
             }
         }
 
@@ -623,10 +641,16 @@ final class SheetPlanRun
             }
         }
 
+        $phone = $this->people[$keepId]['phone'];
+
         foreach ($this->people as $otherId => $other) {
             if ($otherId === $keepId || $other['deleted'] || $other['playerId'] !== $playerId) {
                 continue;
             }
+
+            // The number they gave at the registration goes along (CompetitionParticipant::takeRegistrationAnswersOf())
+            $phone ??= $other['phone'];
+            $other['phone'] = null;
 
             if ($other['selfJoined'] && $this->keptInEventBy($otherId) === null) {
                 // Their own "I left" record, as when they switch rows themselves - not made the organiser's
@@ -645,6 +669,10 @@ final class SheetPlanRun
                 $this->givesUpPaid[$otherId] = true;
             }
         }
+
+        $keep = $this->people[$keepId];
+        $keep['phone'] = $phone;
+        $this->people[$keepId] = $keep;
 
         return null;
     }
@@ -1489,6 +1517,7 @@ final class SheetPlanRun
                 SheetChangeField::ExternalId => $this->people[(string) $change->participantId]['externalId'] ?? null,
                 SheetChangeField::Note => $this->people[(string) $change->participantId]['note'] ?? null,
                 SheetChangeField::Email => $this->people[(string) $change->participantId]['email'] ?? null,
+                SheetChangeField::Phone => $this->people[(string) $change->participantId]['phone'] ?? null,
                 null => null,
             },
             SheetChangeOp::Player => $this->people[(string) $change->participantId]['playerId'] ?? null,
@@ -1590,6 +1619,10 @@ final class SheetPlanRun
                     $operation['organizerNote'] = $person['note'];
                 }
 
+                if ($person['phone'] !== null) {
+                    $operation['phone'] = $person['phone'];
+                }
+
                 $participants[] = $operation;
                 $added++;
 
@@ -1621,6 +1654,10 @@ final class SheetPlanRun
 
             if ($person['email'] !== $before['email']) {
                 $operation['email'] = $person['email'];
+            }
+
+            if ($person['phone'] !== $before['phone']) {
+                $operation['phone'] = $person['phone'];
             }
 
             if (isset($this->givesUpPaid[$id])) {

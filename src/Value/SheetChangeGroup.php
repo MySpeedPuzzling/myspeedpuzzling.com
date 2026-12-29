@@ -20,7 +20,7 @@ readonly final class SheetChangeGroup
     }
 
     /**
-     * The group in the wire format (SheetChange::toArray()) - what a change set's receipt keeps of the request.
+     * What a change set's receipt keeps of the request: the group in the wire format, without phone numbers.
      *
      * @return array{id: string, changes: list<array<string, null|string|int|bool>>}
      */
@@ -28,7 +28,7 @@ readonly final class SheetChangeGroup
     {
         return [
             'id' => $this->id,
-            'changes' => array_map(static fn (SheetChange $change): array => $change->toArray(), $this->changes),
+            'changes' => array_map(static fn (SheetChange $change): array => $change->forReceipt()->toArray(), $this->changes),
         ];
     }
 }

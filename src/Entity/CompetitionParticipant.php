@@ -253,11 +253,26 @@ class CompetitionParticipant
     public function answerRegistration(RegistrationAnswers $answers, DateTimeImmutable $at): void
     {
         $this->privacyTickedAt = $answers->privacyTicked ? $at : null;
+        // Asked and left empty: a number the organiser wrote down for them stays
+        $this->phone = $answers->phoneNumber() ?? $this->phone;
+    }
+
+    public function updatePhone(null|string $phone): void
+    {
+        $this->phone = $phone;
+    }
+
+    /** The same person at the same event goes on with this row (CompetitionSelfJoin): what they answered goes along */
+    public function takeRegistrationAnswersOf(self $before): void
+    {
+        $this->privacyTickedAt ??= $before->privacyTickedAt;
+        $this->phone ??= $before->phone;
     }
 
     public function forgetRegistrationAnswers(): void
     {
         $this->privacyTickedAt = null;
+        $this->phone = null;
     }
 
     public function updateRemoteId(string $remoteId): void

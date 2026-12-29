@@ -93,4 +93,7 @@ processes payments. Every write runs under `CompetitionParticipantsLock` (`Seria
 - What the organiser asks (`RegistrationQuestions`) is answered at a new registration only (`EventRegistration::isFirstTime()`), checked on the page
   and in the handler (`RegistrationAnswersMissing`), and forgotten by `CompetitionParticipant::forgetRegistrationAnswers()`: put a new
   answer there too.
+- **Phone number** (`registration_phone_question`, off for every event): only the person and the organisers' sheet and export may show it.
+  A new reader goes into `RegistrationPhoneCoverageTest` with its reason; a place that keeps copies of changes must not keep the number
+  (`SheetChange::forReceipt()`). The sheet and its state stay exactly as they were at an event that neither asks nor has one.
 - A new form that registers somebody: its path into `RegistrationSentryScrubber`, its message into `GenericObjectSerializer`.

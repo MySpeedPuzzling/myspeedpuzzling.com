@@ -45,11 +45,15 @@ readonly final class ParticipantsSheetPerson implements \JsonSerializable
         // registration go (registration.md "Without an account") - the organiser's own column `email` may say another one.
         // Out of the JSON for everybody else
         public null|string $guestEmail = null,
+        // Given at the registration (registration.md "Phone number"). In the JSON only of an event that asks for it or has one
+        // (`hasPhones`), so every other event's state is what it always was
+        public null|string $phone = null,
+        public bool $hasPhones = false,
     ) {
     }
 
     /**
-     * @return array{id: string, name: string, country: null|string, externalId: null|string, note: null|string, email: null|string, invitedAt: null|string, invitationsRefused: bool, source: string, removedAt: null|string, connectedAt: null|string, linkedVia: null|string, player: null|ParticipantsSheetPlayer, registration: null|ParticipantsSheetRegistration, playerResultRounds: list<string>, online?: ParticipantsSheetOnlineLink, guestEmail?: string}
+     * @return array{id: string, name: string, country: null|string, externalId: null|string, note: null|string, email: null|string, invitedAt: null|string, invitationsRefused: bool, source: string, removedAt: null|string, connectedAt: null|string, linkedVia: null|string, player: null|ParticipantsSheetPlayer, registration: null|ParticipantsSheetRegistration, playerResultRounds: list<string>, online?: ParticipantsSheetOnlineLink, guestEmail?: string, phone?: null|string}
      */
     public function jsonSerialize(): array
     {
@@ -77,6 +81,10 @@ readonly final class ParticipantsSheetPerson implements \JsonSerializable
 
         if ($this->guestEmail !== null) {
             $json['guestEmail'] = $this->guestEmail;
+        }
+
+        if ($this->hasPhones) {
+            $json['phone'] = $this->phone;
         }
 
         return $json;

@@ -10,6 +10,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Message\EraseParticipantEmails;
 use SpeedPuzzling\Web\Query\GetEventsWithParticipantEmails;
 use SpeedPuzzling\Web\Query\GetGuestRegistrationsWithoutEventDate;
+use SpeedPuzzling\Web\Query\GetRegistrationPhones;
 use SpeedPuzzling\Web\Value\RegistrationAvailability;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -19,7 +20,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * competitions-management/participant-linking.md D15): erased once 60 days have passed since the end of the event's last
  * day in the event's zone (the zone of its registration, else of its or its series' country - Competition::endsAt()).
  * The registrations without an account go with them (registration.md "Deleting") - also at an event that lost its date
- * (GetGuestRegistrationsWithoutEventDate); an address the organiser wrote there has nothing to count from and stays.
+ * (GetGuestRegistrationsWithoutEventDate). So do the phone numbers given at a registration, with an account too; an address the organiser wrote there has nothing to count from and stays.
  */
 #[AsMessageHandler]
 readonly final class EraseParticipantEmailsHandler
@@ -29,6 +30,7 @@ readonly final class EraseParticipantEmailsHandler
     public function __construct(
         private GetEventsWithParticipantEmails $getEventsWithParticipantEmails,
         private GetGuestRegistrationsWithoutEventDate $getGuestRegistrationsWithoutEventDate,
+        private GetRegistrationPhones $getRegistrationPhones,
         private Connection $database,
         private ClockInterface $clock,
     ) {
@@ -48,7 +50,7 @@ readonly final class EraseParticipantEmailsHandler
             }
         }
 
-        $erased = $this->eraseGuestsWithoutEventDate();
+        $erased = $this->eraseGuestsWithoutEventDate() + $this->erasePhonesWithoutEventDate();
 
         if ($ended === []) {
             return $erased;
@@ -61,11 +63,11 @@ readonly final class EraseParticipantEmailsHandler
             ['ids' => ArrayParameterType::STRING],
         );
 
-        // A genuine bulk operation (CLAUDE.md exception): every address of every participant of the ended events, rows
-        // not loaded one by one. Only the column nothing but the organisers' tools reads, so no participants lock - like
+        // A genuine bulk operation (CLAUDE.md exception): every address and number of every participant of the ended events, rows
+        // not loaded one by one. Only columns nothing but the organisers' tools and the person's own page read, so no participants lock - like
         // account deletion, it spans many events in one statement.
         return $erased + (int) $this->database->executeStatement(
-            'UPDATE competition_participant SET email = NULL WHERE competition_id IN (:ids) AND email IS NOT NULL',
+            'UPDATE competition_participant SET email = NULL, phone = NULL WHERE competition_id IN (:ids) AND (email IS NOT NULL OR phone IS NOT NULL)',
             ['ids' => $ended],
             ['ids' => ArrayParameterType::STRING],
         );
@@ -92,5 +94,16 @@ readonly final class EraseParticipantEmailsHandler
         );
 
         return (int) $erased;
+    }
+
+    private function erasePhonesWithoutEventDate(): int
+    {
+        $participants = $this->getRegistrationPhones->toForgetWithoutEventDate(self::KEEP_DAYS);
+
+        return $participants === [] ? 0 : (int) $this->database->executeStatement(
+            'UPDATE competition_participant SET phone = NULL WHERE id IN (:ids)',
+            ['ids' => $participants],
+            ['ids' => ArrayParameterType::STRING],
+        );
     }
 }

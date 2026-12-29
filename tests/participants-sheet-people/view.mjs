@@ -151,6 +151,28 @@ function registrationServer(model, answer = () => ({ ok: true })) {
 }
 
 export default function (test) {
+    test('a phone number: a column and a field in the panel where the event asks for one, nothing anywhere else', async () => {
+        const without = await setup();
+        assert.ok(!without.view.buildColumns().some((column) => column.key === 'phone'));
+        assert.doesNotMatch(without.view.columnsMenuHtml(), /data-column="phone"/);
+
+        const state = smallState();
+        state.people = [person('g1', 'Robin Reed', { phone: '012 <b>345</b>' }), person('g2', 'Kim Quist', { phone: null })];
+        const { view } = await setup({ state });
+        assert.ok(view.buildColumns().some((column) => column.key === 'phone'), 'on by default: the organiser asked for it');
+        assert.match(view.columnsMenuHtml(), /aria-checked="true" data-column="phone"/);
+        assert.deepEqual(['g1', 'g2'].map((id) => view.cell(id, 'phone').text), ['012 <b>345</b>', '']);
+        assert.equal(view.cell('g1', 'phone').html, undefined, 'shown as text, never as markup');
+
+        const panel = (await setup({ state })).editor();
+        panel.open('g1', {});
+        assert.equal(panel.dialog.querySelector('[data-phone-field]').hidden, false);
+        assert.equal(panel.dialog.querySelector('[data-field="phone"]').value, '012 <b>345</b>');
+        const other = (await setup()).editor();
+        other.open('p-ana', {});
+        assert.equal(other.dialog.querySelector('[data-phone-field]').hidden, true);
+    });
+
     test('registered without an account: the panel and the column say so, with the address they confirmed - never as text of the page', async () => {
         const state = smallState();
         state.people = [

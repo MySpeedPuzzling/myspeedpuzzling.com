@@ -32,6 +32,8 @@ readonly final class GuestRegistrationView
         public null|int $waitlistPosition,
         public null|string $claimToken,
         public null|string $onlineToken,
+        // Personal data: only for the page of the person themselves
+        public null|string $phone = null,
     ) {
     }
 

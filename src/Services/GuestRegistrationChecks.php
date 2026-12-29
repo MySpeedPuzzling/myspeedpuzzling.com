@@ -46,7 +46,7 @@ readonly final class GuestRegistrationChecks
     /**
      * Everything the person has to correct, at once
      *
-     * @return array<string, string> field (`name`, `email`, `rounds`, `division`, `privacy`) => translation key
+     * @return array<string, string> field (`name`, `email`, `phone`, `rounds`, `division`, `privacy`) => translation key
      */
     public function mistakes(string $competitionId, GuestRegistrationForm $form): array
     {

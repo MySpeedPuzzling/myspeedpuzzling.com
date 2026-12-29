@@ -1,0 +1,17 @@
+{#
+    The phone number an event's registration asks for (docs/features/competitions-management/registration.md "Phone number").
+
+    - needed (bool): it has to be filled in
+    - value: as typed; error (null|string): what is wrong with it (translated)
+    - autofocus (bool): with an error, where nothing on top of the page says it
+    - class: anything else of the field
+#}
+<div class="field{{ class|default(null) ? ' ' ~ class }}">
+    {{ include('form/_label.html.twig', {words: 'registration_phone.label'|trans, for: 'registration-phone', mark: needed ? 'needed' : 'optional'}, with_context: false) }}
+    <input type="tel" class="form-control{% if error %} is-invalid{% endif %}" id="registration-phone" name="phone" value="{{ value }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\RegistrationPhone::MAX_LENGTH') }}" autocomplete="tel" inputmode="tel"{% if needed %} required{% endif %}{% if error %} aria-invalid="true"{% if autofocus|default(false) %} autofocus{% endif %}{% endif %} aria-describedby="registration-phone-{{ error ? 'error' : 'why' }}">
+    {% if error %}
+        {{ include('form/_error.html.twig', {words: error, id: 'registration-phone-error'}, with_context: false) }}
+    {% else %}
+        {{ include('form/_help.html.twig', {words: 'registration_phone.why'|trans, id: 'registration-phone-why'}, with_context: false) }}
+    {% endif %}
+</div>

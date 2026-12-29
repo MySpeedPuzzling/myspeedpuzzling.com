@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Exceptions\GuestRegistrationNotFound;
 use SpeedPuzzling\Web\Exceptions\GuestRegistrationRefused;
+use SpeedPuzzling\Web\Exceptions\RegistrationAnswersMissing;
 use SpeedPuzzling\Web\Message\RenameGuestRegistration;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
@@ -34,6 +35,7 @@ readonly final class RenameGuestRegistrationHandler
      * @throws CompetitionNotFound
      * @throws GuestRegistrationNotFound
      * @throws GuestRegistrationRefused
+     * @throws RegistrationAnswersMissing
      */
     public function __invoke(RenameGuestRegistration $message): void
     {
@@ -56,6 +58,13 @@ readonly final class RenameGuestRegistrationHandler
         $typedCountry = CountryCode::fromCode($message->country)?->name;
         $country = $typedCountry === CountryCode::fromCode($message->shownCountry)?->name ? $participant->country : $typedCountry;
 
+        $phone = $registration->competition->registrationQuestions()->changedPhone($message->phone, $message->shownPhone, $participant->phone);
+
+        if ($phone !== $participant->phone) {
+            $participant->updatePhone($phone);
+        }
+
+        // Only the organisers see the number: nothing to tell the event's open pages
         if ($participant->name === $name && $participant->country === $country) {
             return;
         }

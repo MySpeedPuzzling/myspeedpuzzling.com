@@ -26,7 +26,7 @@
         {% if errors.form is defined %}
             <div role="alert" tabindex="-1" autofocus data-guest-error="form">{{ include('_notice.html.twig', {kind: 'problem', text: errors.form|trans}, with_context = false) }}</div>
         {% elseif errors is not empty %}
-            {{ include('_registration_mistakes.html.twig', {errors: errors, error_parameters: error_parameters, fields: {name: 'guest-name', email: 'guest-email', rounds: 'guest-rounds', division: 'round-division', privacy: 'registration-privacy-read'}}, with_context: false) }}
+            {{ include('_registration_mistakes.html.twig', {errors: errors, error_parameters: error_parameters, fields: {name: 'guest-name', email: 'guest-email', phone: 'registration-phone', rounds: 'guest-rounds', division: 'round-division', privacy: 'registration-privacy-read'}}, with_context: false) }}
         {% endif %}
         {% if registration.isFull %}
             <div role="status">{{ include('_notice.html.twig', {kind: 'waiting', icon: 'wait', text: (choice ? 'round_registration.page.event_full' : 'guest_registration.form.event_full')|trans}, with_context = false) }}</div>
@@ -72,6 +72,9 @@
                             {{ include('form/_help.html.twig', {words: 'guest_registration.form.email_why'|trans, id: 'guest-email-why'}, with_context: false) }}
                         {% endif %}
                     </div>
+                    {% if competition.registrationQuestions.asksForPhone %}
+                        {{ include('_registration_phone.html.twig', {needed: competition.registrationQuestions.needsPhone, value: values.phone, error: errors.phone is defined ? errors.phone|trans : null}, with_context: false) }}
+                    {% endif %}
                     <div class="field mb-0">
                         {{ include('form/_label.html.twig', {words: 'guest_registration.form.country'|trans, for: 'guest-country', mark: 'optional'}, with_context: false) }}
                         {{ include('guest_registration/_country_select.html.twig', {id: 'guest-country', countries: countries, value: values.country}, with_context: false) }}

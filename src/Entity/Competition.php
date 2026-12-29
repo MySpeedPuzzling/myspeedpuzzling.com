@@ -558,11 +558,17 @@ class Competition implements EntityWithEvents
     {
         $this->registrationPrivacyText = $questions->privacyText;
         $this->registrationPrivacyTick = $questions->privacyTick;
+        $this->registrationPhoneQuestion = $questions->phoneQuestion;
     }
 
     public function registrationQuestions(): RegistrationQuestions
     {
-        return new RegistrationQuestions($this->registrationPrivacyText, $this->registrationPrivacyTick);
+        return new RegistrationQuestions(
+            $this->registrationPrivacyText,
+            $this->registrationPrivacyTick,
+            $this->registrationPhoneQuestion,
+            hasEventDate: $this->dateFrom !== null || $this->dateTo !== null,
+        );
     }
 
     /**

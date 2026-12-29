@@ -128,6 +128,8 @@ $footer-edge:                  inset 0 1px 0 $line;
 // The Android app's bar once the page scrolls, and what is docked under it; the pill of an event's day
 $bar-lifted:                   $card;
 $menu-ground:                  #0b1020; // the apps' menu under the page: the shells paint the same before it is there
+$phone-bar-ground:             #151c2e; // the website's bar and header on a phone, between the page and a card
+$phone-bar-lit-line:           #c4626b;
 $live-event-pill-edge:         $line;
 $live-event-pill-word:         $text-soft;
 

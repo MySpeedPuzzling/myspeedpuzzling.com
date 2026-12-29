@@ -165,6 +165,8 @@ competition_registration:
     rounds:
         preheader: "Tvoje kola na %competitionName%."
         chosen: "<p>Na <strong>%competitionName%</strong> teď máš:</p>"
+        added: "<p>K tvé registraci na <strong>%competitionName%</strong> přibylo:</p>"
+        others_stay: "Ostatní tvoje kola zůstávají beze změny. Všechna uvidíš po kliknutí na tlačítko níže."
         promoted: "<p>Dobrá zpráva! Organizátor události <strong>%competitionName%</strong> ti dal místo:</p>"
         paid: "<p>Organizátor události <strong>%competitionName%</strong> potvrdil tvoji platbu za:</p>"
     reserved:

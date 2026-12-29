@@ -6161,6 +6161,8 @@ registration_privacy:
         site_account_phone: "<strong>MySpeedPuzzling</strong>は、登録を保存し、登録に関するメールを送ります。電話番号は、イベントの60日後、または登録を取り消したときはすぐに削除します。メールの控えは90日間保管します。"
         contact: "変更や削除をご希望の場合は、主催者または %email% までご連絡ください。"
         policy: "詳しくはプライバシーポリシーへ"
+        own_questions: "このイベントの主催者は、次の質問もしています: %questions%。回答は主催者だけが見られます。回答は、イベントの60日後、または登録を取り消したときはすぐに削除します。"
+        own_questions_people: "入力した人の名前は、主催者に表示されます。"
         own_text: "このイベントの主催者より:"
     tick: "このイベントの主催者がデータをどのように扱うかを読みました"
     read_it: "こちらをお読みください:"
@@ -6191,6 +6193,56 @@ registration_phone:
         column_title: "主催者だけが見られます。"
         paste_change: "電話 %from% → %to%"
         reason_invalid: "「%phone%」は電話番号ではありません。"
+
+registration_question:
+    title: "主催者からの質問"
+    who_sees: "回答は主催者だけが見られます。"
+    'yes': "はい"
+    'no': "いいえ"
+    choose: "選択…"
+    take_back: "回答を取り消す"
+    added: "{0}|{1}下に質問が1つ増えました|[2,Inf[下に質問が%count%つ増えました"
+    for_rounds: "対象: %rounds%"
+    preset:
+        shirt_size: "Tシャツのサイズ"
+    pair:
+        heading: "「%round%」のペア"
+        add_name: "ペアの名前を追加"
+        name: "ペアの名前"
+    team:
+        heading: "「%round%」のチーム"
+        name: "チームの名前"
+    leave_empty: "まだ決まっていない場合は、空欄のままにしてください。"
+    with_whom: "一緒に組む人"
+    holds_no_place: "相手の枠は確保されません。それぞれご自身で登録してください。"
+    people:
+        placeholder: "氏名"
+        number: "%number%人目"
+        more: "さらに追加"
+    refusal:
+        missing: "この質問に回答してください。"
+        text_invalid: "保存できない文字が含まれています。もう一度入力してください。"
+        text_too_long: "回答が長すぎます。短くしてください。"
+        number_invalid: "整数を入力してください。"
+        choose_again: "リストからもう一度選んでください。"
+        too_many_people: "ここに入力できる人数を超えています。"
+        person_name_too_long: "長すぎる名前があります。"
+
+registration_answers:
+    title: "あなたの回答"
+    still_open: "{0}|{1}未回答1件|[2,Inf[未回答%count%件"
+    until_day: "%date%まで変更できます。"
+    until_event: "イベントが始まるまで変更できます。"
+    open: "まだ回答していない質問"
+    answered: "回答した内容"
+    not_answered: "未回答"
+    save: "保存"
+    saved: "回答を保存しました。"
+    closed_day: "変更できる期限は%date%でした。"
+    closed_event: "回答はもう変更できません。"
+    closed_then: "変更したい場合は、%write%。"
+    write_to_organisers: "主催者に連絡してください"
+    closed_meanwhile: "変更できる期限が過ぎています。何も変更されていません。"
 
 round_registration:
     category:

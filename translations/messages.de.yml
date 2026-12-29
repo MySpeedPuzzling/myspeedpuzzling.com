@@ -6171,6 +6171,8 @@ registration_privacy:
         site_account_phone: "<strong>MySpeedPuzzling</strong> speichert deine Anmeldung und verschickt die E-Mails dazu. Wir entfernen deine Telefonnummer 60 Tage nach der Veranstaltung, oder sofort, wenn du stornierst. Kopien der E-Mails bewahren wir 90 Tage auf."
         contact: "Wenn etwas geändert oder gelöscht werden soll, schreib der Organisation oder an %email%."
         policy: "Mehr in unserer Datenschutzerklärung"
+        own_questions: "Die Organisation dieses Events fragt außerdem: %questions%. Nur sie sieht die Antworten. Wir löschen sie 60 Tage nach dem Event, oder sofort, wenn du stornierst."
+        own_questions_people: "Die Personen, die du nennst, sieht die Organisation auch."
         own_text: "Von der Organisation:"
     tick: "Ich habe gelesen, was die Organisation mit meinen Daten macht"
     read_it: "Hier lesen:"
@@ -6201,6 +6203,56 @@ registration_phone:
         column_title: "Nur die Organisation sieht sie."
         paste_change: "Telefon %from% → %to%"
         reason_invalid: "„%phone%“ ist keine Telefonnummer."
+
+registration_question:
+    title: "Fragen der Organisation"
+    who_sees: "Nur die Organisation sieht deine Antworten."
+    'yes': "Ja"
+    'no': "Nein"
+    choose: "Auswählen…"
+    take_back: "Meine Antwort zurücknehmen"
+    added: "{0}|{1}Unten steht 1 weitere Frage|[2,Inf[Unten stehen %count% weitere Fragen"
+    for_rounds: "Für: %rounds%."
+    preset:
+        shirt_size: "T-Shirt-Größe"
+    pair:
+        heading: "Dein Paar in „%round%“"
+        add_name: "Namen für euer Paar hinzufügen"
+        name: "Name eures Paars"
+    team:
+        heading: "Dein Team in „%round%“"
+        name: "Name eures Teams"
+    leave_empty: "Lass es leer, wenn du es noch nicht weißt."
+    with_whom: "Mit wem puzzelst du?"
+    holds_no_place: "Damit ist noch kein Platz reserviert. Alle melden sich selbst an."
+    people:
+        placeholder: "Vor- und Nachname"
+        number: "Person %number%"
+        more: "Weitere Personen hinzufügen"
+    refusal:
+        missing: "Bitte beantworte diese Frage."
+        text_invalid: "Einige Zeichen der Antwort lassen sich nicht speichern. Bitte schreib sie noch einmal."
+        text_too_long: "Die Antwort ist zu lang. Bitte kürze sie."
+        number_invalid: "Bitte gib eine ganze Zahl ein."
+        choose_again: "Bitte wähle noch einmal aus der Liste."
+        too_many_people: "So viele Personen kannst du hier nicht nennen."
+        person_name_too_long: "Einer der Namen ist zu lang."
+
+registration_answers:
+    title: "Deine Antworten"
+    still_open: "{0}|{1}1 noch offen|[2,Inf[%count% noch offen"
+    until_day: "Du kannst sie bis %date% ändern."
+    until_event: "Du kannst sie ändern, bis das Event beginnt."
+    open: "Noch nicht beantwortet"
+    answered: "Was du geantwortet hast"
+    not_answered: "Nicht beantwortet"
+    save: "Speichern"
+    saved: "Deine Antworten sind gespeichert."
+    closed_day: "Letzter Tag für Änderungen: %date%."
+    closed_event: "Die Antworten lassen sich nicht mehr ändern."
+    closed_then: "Wenn du noch etwas ändern möchtest, %write%."
+    write_to_organisers: "schreib der Organisation"
+    closed_meanwhile: "Der letzte Tag für Änderungen ist vorbei. Es wurde nichts geändert."
 
 round_registration:
     category:

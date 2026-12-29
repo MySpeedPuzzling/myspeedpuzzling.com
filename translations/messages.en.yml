@@ -6732,6 +6732,8 @@ registration_privacy:
         site_account_phone: "<strong>MySpeedPuzzling</strong> stores your registration and sends the e-mails about it. We remove your phone number 60 days after the event, or at once when you cancel. Copies of the e-mails are kept for 90 days."
         contact: "To have something changed or deleted, write to the organisers or to %email%."
         policy: "More in our privacy policy"
+        own_questions: "The organisers of this event also ask: %questions%. Only they see the answers. We delete them 60 days after the event, or at once when you cancel."
+        own_questions_people: "The people you name are shown to the organisers."
         own_text: "From the organisers of this event:"
     tick: "I have read what the organisers of this event do with my data"
     read_it: "Read it:"
@@ -6762,6 +6764,56 @@ registration_phone:
         column_title: "Only the organisers see it."
         paste_change: "Phone %from% → %to%"
         reason_invalid: "“%phone%” is not a phone number."
+
+registration_question:
+    title: "Questions from the organisers"
+    who_sees: "Only the organisers see your answers."
+    'yes': "Yes"
+    'no': "No"
+    choose: "Choose…"
+    take_back: "Take my answer back"
+    added: "{0}|{1}1 more question below|[2,Inf[%count% more questions below"
+    for_rounds: "For: %rounds%."
+    preset:
+        shirt_size: "T-shirt size"
+    pair:
+        heading: "Your pair in “%round%”"
+        add_name: "Add a name for your pair"
+        name: "Your pair's name"
+    team:
+        heading: "Your team in “%round%”"
+        name: "Your team's name"
+    leave_empty: "Leave it empty if you do not know yet."
+    with_whom: "Who do you puzzle with?"
+    holds_no_place: "This does not hold a spot for them. Everybody registers for themselves."
+    people:
+        placeholder: "First and last name"
+        number: "Person %number%"
+        more: "Add more people"
+    refusal:
+        missing: "Please answer this question."
+        text_invalid: "Some characters in the answer cannot be saved. Please write it again."
+        text_too_long: "The answer is too long. Please make it shorter."
+        number_invalid: "Please write a whole number."
+        choose_again: "Please choose again from the list."
+        too_many_people: "That is more people than you can name here."
+        person_name_too_long: "One of the names is too long."
+
+registration_answers:
+    title: "Your answers"
+    still_open: "{0}|{1}1 still open|[2,Inf[%count% still open"
+    until_day: "You can change them until %date%."
+    until_event: "You can change them until the event begins."
+    open: "Not answered yet"
+    answered: "What you answered"
+    not_answered: "Not answered"
+    save: "Save"
+    saved: "Your answers are saved."
+    closed_day: "The last day for changes was %date%."
+    closed_event: "Answers can no longer be changed."
+    closed_then: "To change something, %write%."
+    write_to_organisers: "write to the organisers"
+    closed_meanwhile: "The last day for changes is over. Nothing was changed."
 
 round_registration:
     category:

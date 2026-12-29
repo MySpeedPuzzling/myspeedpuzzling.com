@@ -18,6 +18,8 @@ use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRegistrationAnswer;
 use SpeedPuzzling\Web\Entity\CompetitionRegistrationQuestion;
+use SpeedPuzzling\Web\Message\ChangeGuestRegistration;
+use SpeedPuzzling\Web\Message\ChangeGuestRegistrationAnswers;
 use SpeedPuzzling\Web\Message\ChangeRegistrationAnswers;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
@@ -62,7 +64,7 @@ final class RegistrationSentryScrubberTest extends WebTestCase
     private const string EMAIL = 'typed-here@example.com';
     private const string PHONE = '012 345 678';
 
-    private const array ROUTES = ['guest_registration', 'guest_registration_link', 'join_competition', 'choose_registration_rounds', 'participants_sheet_changes'];
+    private const array ROUTES = ['guest_registration', 'guest_registration_link', 'join_competition', 'choose_registration_rounds', 'registration_answers', 'participants_sheet_changes'];
 
     public function testEveryRegistrationFormInEveryLanguageWithholdsWhatWasTyped(): void
     {
@@ -91,7 +93,7 @@ final class RegistrationSentryScrubberTest extends WebTestCase
             $checked++;
         }
 
-        self::assertSame(25, $checked, 'Four forms in six languages, and what the organisers type into their sheet');
+        self::assertSame(31, $checked, 'Five forms in six languages, and what the organisers type into their sheet');
     }
 
     public function testOtherPagesKeepTheirBody(): void
@@ -118,6 +120,8 @@ final class RegistrationSentryScrubberTest extends WebTestCase
             $serializer(new ChangeRegistrationPhone(self::EVENT, PlayerFixture::PLAYER_ADMIN, self::PHONE, self::PHONE)),
             $serializer(new ApplyParticipantSheetChanges(self::EVENT, PlayerFixture::PLAYER_ADMIN, null, [new SheetChangeGroup('a', [SheetChange::field(self::EVENT, SheetChangeField::Phone, self::PHONE, self::PHONE)])])),
             $serializer(new JoinCompetition(self::EVENT, PlayerFixture::PLAYER_ADMIN, answers: new RegistrationAnswers(ownAnswers: $own))),
+            $serializer(new ChangeGuestRegistration(self::EVENT, self::EVENT, [], ownAnswers: $own)),
+            $serializer(new ChangeGuestRegistrationAnswers(self::EVENT, self::EVENT, $own, $own)),
             $serializer(new ChangeRegistrationAnswers(self::EVENT, PlayerFixture::PLAYER_ADMIN, $own, $own)),
             $serializer($own),
             $serializer($answered),

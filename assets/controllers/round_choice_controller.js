@@ -7,8 +7,8 @@ const PLACE_KEY = 'round-choice-place';
 /**
  * "Choose your rounds" (templates/choose_registration_rounds.html.twig): the places above the rounds, what the button will do in words
  * ("1 place · 2 waitlists · You give up: Evening 2"), the question about what is paid - asked only while it is being given
- * back - a quiet note on two ticked rounds with the same start, and the organiser's own questions that come with a round. Without JavaScript every round, the question and an
- * enabled button are there and the server decides.
+ * back - a quiet note on two ticked rounds with the same start, and the organiser's own questions that come with a round.
+ * Without JavaScript every round, the question and an enabled button are there and the server decides.
  */
 export default class extends Controller {
     static targets = ['row', 'box', 'chips', 'month', 'monthCount', 'monthTicked', 'summary', 'submit', 'paid', 'ends', 'division', 'question', 'questions', 'questionAdded'];

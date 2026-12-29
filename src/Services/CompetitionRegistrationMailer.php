@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Value\RegistrationEmail;
 use SpeedPuzzling\Web\Value\RegistrationEmailRound;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -39,6 +40,7 @@ readonly final class CompetitionRegistrationMailer
         private ClockInterface $clock,
         private GuestRegistrationRepository $guestRegistrationRepository,
         private GuestRegistrationLinks $guestRegistrationLinks,
+        private UrlGeneratorInterface $urlGenerator,
     ) {
     }
 
@@ -138,6 +140,10 @@ readonly final class CompetitionRegistrationMailer
                     ? $this->competitionDetailUrl->absoluteOf($competition->id->toString(), $locale)
                     : $this->guestRegistrationLinks->of($guest, $locale),
                 'guest' => $guest !== null,
+                // Only the way to them, never an answer. A guest's own link leads there already
+                'answersUrl' => $guest === null && $competition->asksOwnRegistrationQuestions() && $competition->takesChangedRegistrationAnswers($this->clock->now())
+                    ? $this->urlGenerator->generate('registration_answers', ['competitionId' => $competition->id->toString(), '_locale' => $locale], UrlGeneratorInterface::ABSOLUTE_URL)
+                    : null,
                 'entryFeeText' => $paymentDetails ? $competition->entryFeeText : null,
                 'paymentInstructions' => $paymentDetails ? $competition->paymentInstructions : null,
                 // The organiser's own privacy text - for the e-mails that say somebody is registered

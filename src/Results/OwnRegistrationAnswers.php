@@ -43,6 +43,11 @@ readonly final class OwnRegistrationAnswers
             return null;
         }
 
+        if ($registration->answersCanChange === false) {
+            // Plain lines: only ever what is kept
+            [$typed, $shown] = [null, null];
+        }
+
         $form = static fn (array $asked): null|RegistrationQuestionForm => $asked === []
             ? null
             : RegistrationQuestionForm::ofAnswers($questions, $asked, $event->registrationByRound, $typed, $shown, $errors);

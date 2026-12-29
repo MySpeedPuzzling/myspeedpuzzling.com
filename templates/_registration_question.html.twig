@@ -82,7 +82,7 @@
             {% endfor %}
         </div>
         {# Marks cannot be emptied by themselves. The stylesheet shows it once one is on #}
-        {% if kind != 'several_of_list' and not field.isNeeded %}<button type="button" class="link-button own-question-back" data-action="registration-question#takeBack">{{ 'registration_question.take_back'|trans }}</button>{% endif %}
+        {% if kind != 'several_of_list' and not field.isNeeded %}<button type="button" class="link-button link-button--quiet own-question-back" data-action="registration-question#takeBack">{{ 'registration_question.take_back'|trans }}</button>{% endif %}
     {% endif %}
     {% if field.error %}
         {{ include('form/_error.html.twig', {words: field.error|trans, id: id ~ '-error'}, with_context: false) }}

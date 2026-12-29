@@ -135,11 +135,11 @@ if (pages.reveal) {
 
         return answerYes;
     };
-    const name = doc.querySelector('label[for="online-control-reveal"] strong').textContent;
+    const label = doc.querySelector('label[for="online-control-reveal"]').textContent.trim();
     const question = () => {
         const text = asked.at(-1) ?? '';
 
-        return { namesPuzzle: text.includes(name), isTestRun: text === testButton.dataset.confirm };
+        return { saysWhatTheTickSays: text.includes(label), isTestRun: text === testButton.dataset.confirm };
     };
     const steps = { loaded: look(), testButton: { label: testButton.textContent.trim(), solid: testButton.classList.contains('btn-primary') } };
     const lastPost = () => {
@@ -457,7 +457,7 @@ if (pages.stopwatch) {
     const startInTen = doc.querySelector('form[data-stopwatch-reveal-start] input[name="countdown"]').form;
     const testStart = doc.querySelector('form[data-stopwatch-test-start]');
     const sentOf = (fields) => ({ countdown: fields.countdown ?? null, reveal: fields.reveal ?? null, hash: typeof fields.reveal_hash === 'string' });
-    const steps = { beforeConnect: { checked: beforeConnect }, loaded: { checked: box.checked, suffix: startInTen.querySelector('[data-stopwatch-reveal-suffix]') !== null } };
+    const steps = { beforeConnect: { checked: beforeConnect }, loaded: { checked: box.checked, suffix: startInTen.querySelector('[data-stopwatch-reveal-suffix]') !== null, button: [...startInTen.querySelector('button').children].map((part) => part.textContent.trim()) } };
     steps.startInTen = sentOf(submit(startInTen));
     steps.testStart = sentOf(submit(testStart));
     box.click();
@@ -568,5 +568,106 @@ if (pages.extra) {
 }
 
 results.errors = errors;
+// ---------------------------------------------------------------- the secret puzzles above the start
+
+// "Reveal now": asked once, posted with the row's own address and token, the answer drawn into the page - the tick as the host
+// left it, its words of the list now. A read older than what is shown draws nothing, a read during the question waits for
+// its answer; with nothing left for GO the tick and "Test start" go
+if (pages.secrets) {
+    const page = await open(pages.secrets.page);
+    const doc = page.window.document;
+    const { first, both, before } = pages.secrets;
+    const tick = doc.querySelector('#online-control-reveal');
+    const look = () => ({
+        rows: [...doc.querySelectorAll('[data-secret-puzzle] .mng-row-title')].map((title) => title.textContent.trim()),
+        buttons: doc.querySelectorAll('[data-secret-puzzle] button').length,
+        tick: doc.querySelector('[data-online-control-reveal]').hidden ? null : { label: doc.querySelector('label[for="online-control-reveal"]').textContent.trim(), checked: tick.checked },
+        testStart: !doc.querySelector('[data-online-control-test-start]').hidden,
+    });
+    const button = () => doc.querySelector('[data-secret-puzzle] button');
+    const sent = [];
+    const pending = globalThis.fetch;
+    let answer = null;
+    globalThis.fetch = async (url, options = {}) => {
+        if (options.method !== 'POST') {
+            return pending(url, options);
+        }
+
+        sent.push({ url: String(url), token: new URLSearchParams(String(options.body)).get('_token') });
+
+        return { ok: answer.status < 300, status: answer.status, type: 'basic', json: async () => answer.body };
+    };
+    const asked = [];
+    let onQuestion = () => false;
+    page.window.confirm = (text) => {
+        asked.push(text);
+
+        return onQuestion();
+    };
+    const steps = { loaded: look() };
+    const expected = { url: button().dataset.revealUrl, token: button().dataset.revealToken };
+
+    // Answered No: nothing goes
+    button().click();
+    await settle();
+    steps.declined = { ...look(), sent: sent.length };
+
+    // Refused: said on the page, the rows stay
+    answer = { status: 403, body: { error: 'invalid_csrf' } };
+    onQuestion = () => true;
+    button().click();
+    await settle();
+    steps.refused = { ...look(), notice: !doc.querySelector('[data-online-control-target="notice"]').hidden };
+
+    // The tick taken off by hand stays off; the keyboard stays on the row whose button went
+    tick.click();
+    answer = { status: 200, body: first };
+    button().focus();
+    button().click();
+    await settle();
+    steps.revealed = {
+        ...look(),
+        sentRight: sent.at(-1).url === expected.url && sent.at(-1).token === expected.token,
+        asked: [...new Set(asked)].length,
+        notice: !doc.querySelector('[data-online-control-target="notice"]').hidden,
+        focus: doc.activeElement === doc.querySelector('[data-secret-puzzle]'),
+        hash: tick.dataset.revealHash !== '' && first.atStart.includes(tick.dataset.revealHash),
+    };
+
+    // A read sent before the reveal, answered after it
+    page.controller.secretPuzzles.take({ ...before, serverNowMs: first.serverNowMs - 1 });
+    steps.olderRead = look();
+
+    // The same rows again leave the page alone (a new token every time)
+    const row = doc.querySelector('[data-secret-puzzle]');
+    page.controller.secretPuzzles.take({ ...first, puzzles: first.puzzles.replace(/data-reveal-token="[^"]*"/, 'data-reveal-token="another"') });
+    steps.sameRows = row === doc.querySelector('[data-secret-puzzle]');
+
+    // Revealed elsewhere while the host reads a question: drawn after its answer
+    onQuestion = () => {
+        page.controller.secretPuzzles.take(both);
+        steps.duringQuestion = look();
+
+        return false;
+    };
+    button().click();
+    await settle();
+    steps.afterQuestion = look();
+
+    // The push and the clock both have the rows read again
+    let signals = 0;
+    page.controller.secretPuzzles.signal = () => { signals += 1; };
+    page.controller.received({ type: 'online.puzzle' });
+    page.controller.received(clock(page, 'scheduled', Date.now() + 9000));
+    steps.signals = signals;
+
+    // Hidden for GO once more (the organiser changed it on the puzzles' page): the tick is back, ticked
+    page.controller.received(clock(page, null));
+    page.controller.secretPuzzles.take(before);
+    steps.waitsAgain = look();
+    page.stop();
+    results.secrets = steps;
+}
+
 process.stdout.write(JSON.stringify(results));
 process.exit(0);

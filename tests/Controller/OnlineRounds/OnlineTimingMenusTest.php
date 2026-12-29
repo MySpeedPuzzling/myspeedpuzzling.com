@@ -249,7 +249,8 @@ final class OnlineTimingMenusTest extends WebTestCase
         self::assertNotNull($stopwatch);
         self::assertSame('btn btn-primary', $control->attr('class'));
         self::assertSame('btn btn-primary', $stopwatch->attr('class'));
-        self::assertSame(trim($control->text()), trim($stopwatch->text()));
+        // "10 s" never breaks apart where the button gets its "+ reveal 1 puzzle"
+        self::assertSame(trim($control->text()), trim(str_replace("\u{a0}", ' ', $stopwatch->text())));
     }
 
     /**

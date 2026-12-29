@@ -199,9 +199,9 @@ no-store` (`ManagedCompetitionApiNoStoreSubscriber`; API Platform's cache header
 
 - **Reveal now** `{"confirm": true}` - the website always asks "Reveal this puzzle now?", so without `confirm: true` it
   is `409 /errors/confirmation_required`. Where the page asks the "held" question instead (another round keeps the
-  puzzle hidden everywhere else for longer - `held_by_another_round`, `RoundPuzzleStatus` `heldByAnotherRound &&
-  heldLonger`) it also needs `"confirm_held_by_another_round": true` (else `409 /errors/held_by_another_round`): it then
-  reveals the puzzle on this round only, like the website. A puzzle already revealed: `200` `already_revealed`, nothing
+  puzzle secret for longer, so nobody sees it yet - `held_by_another_round`, `RoundPuzzleStatus` `heldByAnotherRound &&
+  heldLonger`) it also needs `"confirm_held_by_another_round": true` (else `409 /errors/held_by_another_round`): it is
+  then revealed in this round and still seen by nobody until the other round reveals it, like on the website. A puzzle already revealed: `200` `already_revealed`, nothing
   moves (the handler refuses to move a passed reveal moment). After a reveal the round's results pages get the reveal
   push (`OfficialResultsLiveUpdates::puzzlesRevealed()`), as from the website.
 - **Start** `{}` or `{"reveal_puzzles": true, "expected_round_puzzle_ids": ["…"]}`. The website confirms "Reveal the

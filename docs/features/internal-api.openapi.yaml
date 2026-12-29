@@ -8407,11 +8407,12 @@ components:
                   How far it would come out:
                   - `everywhere`: everything the round hid, on the whole site.
                   - `name_everywhere`: its name on the whole site; its picture stays
-                    hidden elsewhere until `stillHiddenElsewhereUntil`.
-                  - `event`: on this event only; another round keeps it hidden
-                    elsewhere until `stillHiddenElsewhereUntil` - or, when that is null,
-                    it was public elsewhere all along (a public catalogue puzzle the
-                    round keeps secret on its event pages only).
+                    hidden, on this event too, until `stillHiddenElsewhereUntil`.
+                  - `event`: another round keeps it hidden, on this event too,
+                    until `stillHiddenElsewhereUntil` - or, when that is null, it
+                    comes out on this event only: it was public elsewhere all along
+                    (a public catalogue puzzle the round keeps secret on its event
+                    pages only).
               revealedEverywhere:
                 type: boolean
                 description: true when `scope` is `everywhere` (it existed before `scope` and stays)

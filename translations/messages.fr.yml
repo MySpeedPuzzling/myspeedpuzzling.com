@@ -19995,6 +19995,7 @@ league:
                     duo: "Le tableau d'une division montre les paires qui y sont maintenant, avec toutes les semaines, où qu'elles aient été jouées."
                     team: "Le tableau d'une division montre les équipes qui y sont maintenant, avec toutes les semaines, où qu'elles aient été jouées."
             division_scoring: "%division% : %rule%"
+            points_whole_round: "Les points sont donnés selon la place dans toute la manche, toutes divisions réunies"
         sides:
             none:
                 name: "Les camps ne sont pas comparés"
@@ -20350,8 +20351,15 @@ league_manage:
         division_scoring:
             label: "Points de chaque division"
             same: "Les mêmes points pour toutes les divisions"
+            same_help: "Chaque division a son propre classement et les points viennent d'une seule liste."
             own: "Chaque division a les siens"
+            own_help: "Chaque division a son propre classement et les points viennent de sa propre liste."
+            whole: "Selon la place dans toute la manche"
+            whole_help: "Tous ceux qui ont joué la manche sont classés ensemble, et cette place rapporte les points d'une seule liste. Chaque division garde son propre tableau."
+            whole_example: "La Division 1 et la Division 2 font le même puzzle : la troisième personne la plus rapide de toutes reçoit les points de la 3e place, quelle que soit sa division."
             now: "chaque division a ses propres points"
+            whole_now: "selon la place dans toute la manche"
+            recalculated: "Quand vous enregistrez, tous les points sont recalculés, y compris pour les manches déjà jouées."
         points_editor:
             place: "Place"
             later: "Places suivantes"
@@ -21836,6 +21844,15 @@ league_wizard:
         divisions: "Groupes :"
         sides: "Face à face :"
     scoring:
+        division_points:
+            label: 'Quelle place rapporte les points ?'
+            same: 'La place dans le groupe'
+            same_help: 'Chaque groupe a son propre classement et les points viennent d''une seule liste.'
+            own: 'La place dans le groupe, chaque groupe avec ses propres points'
+            own_help: 'Les listes de points restent telles qu''elles sont sur la page des réglages de la ligue.'
+            whole: 'La place parmi tous'
+            whole_help: 'Tous les groupes de la soirée sont classés ensemble, et cette place rapporte les points. Chaque groupe garde son propre tableau.'
+            whole_example: 'Deux groupes font le même puzzle : la troisième personne la plus rapide de toutes reçoit les points de la 3e place, quel que soit son groupe.'
         title: "Comment les résultats s'additionnent-ils ?"
         scoring: "Comment compte une soirée ?"
         other_ways: "Autres façons de compter"

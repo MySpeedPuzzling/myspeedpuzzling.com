@@ -171,15 +171,15 @@ readonly final class LeaguePublicTablesBuilder
         );
 
         $scoringRule = $scoring->rule->explain($scoring->params);
-        $scoringRules = [$scoringRule];
+        $divisionNames = [];
+
+        foreach ($view->divisions as $division) {
+            $divisionNames[$division->id] = $division->name;
+        }
+
+        $scoringRules = $resolved->scoresWholeRound() ? LeagueRulesInWords::scoring($resolved, $divisionNames) : [$scoringRule];
 
         if ($overall && $resolved->scoresPerDivision()) {
-            $divisionNames = [];
-
-            foreach ($view->divisions as $division) {
-                $divisionNames[$division->id] = $division->name;
-            }
-
             $scoringRule = new TranslatableMessage('league_public.overall.chip_own_points');
             $scoringRules = LeagueRulesInWords::scoring($resolved, $divisionNames);
         }

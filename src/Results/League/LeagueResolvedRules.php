@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueSideRule;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueTieBreak;
 use SpeedPuzzling\Web\Value\League\LeagueDivisionsFrom;
 use SpeedPuzzling\Web\Value\League\LeagueDivisionTables;
+use SpeedPuzzling\Web\Value\League\LeaguePointsFrom;
 use SpeedPuzzling\Web\Value\StandingRules;
 
 /**
@@ -24,7 +25,7 @@ use SpeedPuzzling\Web\Value\StandingRules;
  * `v` is newer than this code (RulesNewerVersion). `divisionsFrom` / `divisionTables` = the plain settings of divisions
  * (moving-divisions.md Part 1). `divisionScoring` = the scoring mode with each division's own params (Part 2), by league
  * division id - a division not in it scores with the league's. `overall` = the table across the divisions (Part 3, null =
- * none), `overallCount` = the count rule that table keeps its weeks by (the league's, with the overall's own best N).
+ * none), `pointsFrom` = whose place brings the points (Part 7), `overallCount` = the count rule that table keeps its weeks by (the league's, with the overall's own best N).
  */
 readonly final class LeagueResolvedRules
 {
@@ -59,6 +60,7 @@ readonly final class LeagueResolvedRules
         public null|LeagueResolvedRule $overall = null,
         public null|LeagueResolvedRule $overallCount = null,
         public null|LeagueResolvedRule $everybody = null,
+        public LeaguePointsFrom $pointsFrom = LeaguePointsFrom::Division,
     ) {
     }
 
@@ -103,6 +105,7 @@ readonly final class LeagueResolvedRules
             overall: $this->overall,
             overallCount: $this->overallCount,
             everybody: $this->everybody,
+            pointsFrom: $this->pointsFrom,
         );
     }
 
@@ -123,6 +126,14 @@ readonly final class LeagueResolvedRules
     public function scoresPerDivision(): bool
     {
         return $this->divisionScoring !== [];
+    }
+
+    /**
+     * Whether the place in the whole round brings the points, not the one in the division (moving-divisions.md Part 7).
+     */
+    public function scoresWholeRound(): bool
+    {
+        return $this->pointsFrom === LeaguePointsFrom::WholeRound;
     }
 
     public function divisionsFromEvent(): bool

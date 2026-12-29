@@ -20253,6 +20253,7 @@ league:
                     duo: "A division's table lists the pairs in it now, with every week wherever it was played."
                     team: "A division's table lists the teams in it now, with every week wherever it was played."
             division_scoring: "%division%: %rule%"
+            points_whole_round: "The points go by the place in the whole round, all divisions together"
         sides:
             none:
                 name: "Sides are not compared"
@@ -20608,8 +20609,15 @@ league_manage:
         division_scoring:
             label: "Points for each division"
             same: "Same points for every division"
+            same_help: "Every division is ranked on its own and gives the points from one list."
             own: "Each division has its own"
+            own_help: "Every division is ranked on its own and gives the points from its own list."
+            whole: "By the place in the whole round"
+            whole_help: "Everybody who played the round is ranked together, and that place brings the points from one list. Each division still has its own table."
+            whole_example: "Division 1 and Division 2 do the same puzzle: the third fastest of them all gets the points for 3rd place, whichever division they are in."
             now: "each division has its own points"
+            whole_now: "by the place in the whole round"
+            recalculated: "All points are calculated again when you save, also for the rounds already played."
         points_editor:
             place: "Place"
             later: "Later places"
@@ -22094,6 +22102,15 @@ league_wizard:
         divisions: "Groups:"
         sides: "Against each other:"
     scoring:
+        division_points:
+            label: 'Whose place brings the points?'
+            same: 'The place in the group'
+            same_help: 'Every group is ranked on its own and gives the points from one list.'
+            own: 'The place in the group, each group with its own points'
+            own_help: 'The lists of points stay as they are on the league''s settings page.'
+            whole: 'The place among everybody'
+            whole_help: 'All groups of the night are ranked together, and that place brings the points. Each group still has its own table.'
+            whole_example: 'Two groups do the same puzzle: the third fastest of them all gets the points for 3rd place, whichever group they are in.'
         title: "How do results add up?"
         scoring: "How does a night count?"
         other_ways: "Other ways to score"

@@ -19999,6 +19999,7 @@ league:
                     duo: "Die Tabelle einer Division zeigt die Paare, die jetzt darin sind, mit allen Wochen, wo auch immer gespielt."
                     team: "Die Tabelle einer Division zeigt die Teams, die jetzt darin sind, mit allen Wochen, wo auch immer gespielt."
             division_scoring: "%division%: %rule%"
+            points_whole_round: "Die Punkte gibt es nach dem Platz in der ganzen Runde, alle Divisionen zusammen"
         sides:
             none:
                 name: "Seiten werden nicht verglichen"
@@ -20354,8 +20355,15 @@ league_manage:
         division_scoring:
             label: "Punkte für jede Division"
             same: "Gleiche Punkte für alle Divisionen"
+            same_help: "Jede Division hat ihre eigene Reihenfolge, die Punkte kommen aus einer gemeinsamen Liste."
             own: "Jede Division hat ihre eigenen"
+            own_help: "Jede Division hat ihre eigene Reihenfolge, die Punkte kommen aus ihrer eigenen Liste."
+            whole: "Nach dem Platz in der ganzen Runde"
+            whole_help: "Alle, die die Runde gepuzzelt haben, werden gemeinsam gewertet, und dieser Platz bringt die Punkte aus einer Liste. Jede Division behält ihre eigene Tabelle."
+            whole_example: "Division 1 und Division 2 legen dasselbe Puzzle: Wer von allen am drittschnellsten ist, bekommt die Punkte für Platz 3, egal in welcher Division."
             now: "jede Division hat ihre eigenen Punkte"
+            whole_now: "nach dem Platz in der ganzen Runde"
+            recalculated: "Wenn du speicherst, werden alle Punkte neu berechnet, auch für schon gespielte Runden."
         points_editor:
             place: "Platz"
             later: "Weitere Plätze"
@@ -21840,6 +21848,15 @@ league_wizard:
         divisions: "Gruppen:"
         sides: "Gegeneinander:"
     scoring:
+        division_points:
+            label: 'Welcher Platz bringt die Punkte?'
+            same: 'Der Platz in der Gruppe'
+            same_help: 'Jede Gruppe hat ihre eigene Reihenfolge, die Punkte kommen aus einer gemeinsamen Liste.'
+            own: 'Der Platz in der Gruppe, jede Gruppe mit eigenen Punkten'
+            own_help: 'Die Punktelisten bleiben so, wie sie auf der Einstellungsseite der Liga stehen.'
+            whole: 'Der Platz unter allen'
+            whole_help: 'Alle Gruppen des Abends werden gemeinsam gewertet, und dieser Platz bringt die Punkte. Jede Gruppe behält ihre eigene Tabelle.'
+            whole_example: 'Zwei Gruppen legen dasselbe Puzzle: Wer von allen am drittschnellsten ist, bekommt die Punkte für Platz 3, egal in welcher Gruppe.'
         title: "Wie zählen die Ergebnisse?"
         scoring: "Wie zählt ein Abend?"
         other_ways: "Weitere Wertungsarten"

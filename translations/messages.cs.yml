@@ -19998,6 +19998,7 @@ league:
                     duo: "Tabulka divize ukazuje dvojice, které v ní jsou teď, se všemi týdny, ať se hrály kdekoli."
                     team: "Tabulka divize ukazuje týmy, které v ní jsou teď, se všemi týdny, ať se hrály kdekoli."
             division_scoring: "%division%: %rule%"
+            points_whole_round: "Body jsou podle místa v celém kole, všechny divize dohromady"
         sides:
             none:
                 name: "Strany se neporovnávají"
@@ -20353,8 +20354,15 @@ league_manage:
         division_scoring:
             label: "Body pro každou divizi"
             same: "Stejné body pro všechny divize"
+            same_help: "Každá divize má své vlastní pořadí a body se berou z jednoho společného seznamu."
             own: "Každá divize má vlastní"
+            own_help: "Každá divize má své vlastní pořadí a body se berou z jejího vlastního seznamu."
+            whole: "Podle místa v celém kole"
+            whole_help: "Všichni, kdo kolo skládali, mají jedno společné pořadí a body se berou podle místa v něm z jednoho seznamu. Každá divize má dál svou vlastní tabulku."
+            whole_example: "Divize 1 a Divize 2 skládají stejné puzzle: třetí nejrychlejší ze všech dostane body za 3. místo, ať je v kterékoli divizi."
             now: "každá divize má vlastní body"
+            whole_now: "podle místa v celém kole"
+            recalculated: "Po uložení se všechny body spočítají znovu, i za kola, která se už odehrála."
         points_editor:
             place: "Místo"
             later: "Další místa"
@@ -21839,6 +21847,15 @@ league_wizard:
         divisions: "Skupiny:"
         sides: "Proti sobě:"
     scoring:
+        division_points:
+            label: 'Čí pořadí rozhoduje o bodech?'
+            same: 'Místo ve skupině'
+            same_help: 'Každá skupina má své vlastní pořadí a body se berou z jednoho společného seznamu.'
+            own: 'Místo ve skupině, každá skupina má vlastní body'
+            own_help: 'Seznamy bodů zůstanou tak, jak jsou v nastavení ligy.'
+            whole: 'Místo mezi všemi'
+            whole_help: 'Všechny skupiny večera mají jedno společné pořadí a body se berou podle místa v něm. Každá skupina má dál svou vlastní tabulku.'
+            whole_example: 'Dvě skupiny skládají stejné puzzle: třetí nejrychlejší ze všech dostane body za 3. místo, ať je v kterékoli skupině.'
         title: "Jak se sčítají výsledky?"
         scoring: "Jak se počítá večer?"
         other_ways: "Další způsoby počítání"

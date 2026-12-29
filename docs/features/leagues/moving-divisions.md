@@ -179,6 +179,32 @@ past beyond the latest folds behind "Show N earlier rounds"). A finished season 
 events (a competition day) keep the day's order. Event and edition pages alike (`RoundsTimelineBuilder`, one partial);
 the apps get the same markup (native `<details>`), no extra controls. Test: `RoundsTimelineBuilderTest` both shapes.
 
+## Part 7 - points by the place in the whole round (2026-12-29)
+
+An organiser asked for points "regardless of the division": all divisions do the same puzzle, and who is third of the whole
+evening gets the points for place 3, whichever division they play in. Each division keeps a table of its own.
+
+- **A third answer to "Points for each division"** (it REPLACES the division points; both at once is not
+  built): "Same points for every division / Each division has its own / **By the place in the whole round**". One list of
+  points, the place among everybody. Every answer has a line that says what it does.
+- **Setting** `pointsFrom` = `division` (default) | `whole_round` in `league.rules`, stored only when `whole_round`, so every
+  other league's rules, JSON and API answers stay as they were. Not next to `divisionScoring` (422 / dropped on read).
+  Only for a mode that gives its value by the place and has params (`LeagueRuleFamilies::scoresByPlace()`:
+  `points_table`, `points_field_size`); another mode or fewer than two divisions takes it away.
+- **Example** (10, 8, 6, 4, 2): Division 1 Ana 40 min, Cora 45, Eva 55; Division 2 Ben 42, Dan 50 → Ana 10, Ben 8, Cora 6,
+  Dan 4, Eva 2. Division 1's table: Ana 10, Cora 6, Eva 2; Division 2's: Ben 8, Dan 4.
+- **Calculator**: only the field changes - `LeagueCalculator::wholeRound()` = the week cells of every division together, a
+  team once a week. Ties share the place, unfinished puzzles stand behind the finished ones, best N, the minimum, moved
+  players and the overall table work as with the other two answers. Different puzzles are compared per puzzle, as in the
+  table of everybody. A result that counts in no division takes no place.
+- **An unfinished date** is the table of everybody's rule: the date counts for a division once it counts for every one
+  (`LeagueReader`), or a place could still change. `LeagueReaderPartsTest` compares the two cell by cell.
+- **Sides ranked apart** (`side-tables.md`): the whole round = that side's round.
+- **Changing it in a running league** counts every date again; the settings page says so before the save, once another
+  answer than the saved one is ticked (CSS only) and a date has been played.
+- Wizard: "Whose place brings the points?" on the scoring step (from two groups, only with a way to score by place; its own
+  words, group and night). Points of each division's own stay on the settings page.
+
 ## Per platform
 
 - **Web**: tabs Overall + Liga 1-3 as today's CSS tabs (overall first or last); 12 dates = the pinned grid (place and

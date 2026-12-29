@@ -46,7 +46,7 @@ final class LeaguePointsPerDivisionPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         // The switch, the editor over the points list, a division's fields per division
-        self::assertCount(2, $page->filter('[data-division-scoring-switch] input[type="radio"]'));
+        self::assertCount(3, $page->filter('[data-division-scoring-switch] input[type="radio"]'));
         self::assertCount(1, $page->filter('[data-rule-family="scoring"][data-controller="league-points"]'));
         self::assertCount(1, $page->filter('[data-league-points-target="block"][data-rule-params="points_table"]'));
         // The editor's "Later places" select says short words (a phone's column cannot hold the radios' sentences)
@@ -172,6 +172,78 @@ final class LeaguePointsPerDivisionPagesTest extends WebTestCase
         $this->browser->submit($form);
         self::assertResponseStatusCodeSame(303);
         self::assertArrayNotHasKey('divisionScoring', $this->rules());
+    }
+
+    /**
+     * "By the place in the whole round" (moving-divisions.md Part 7): chosen in the settings without JavaScript, said on
+     * the public page and in the embed, told by the JSON and both APIs - and by none of them in a league that did not
+     */
+    public function testPointsByThePlaceInTheWholeRound(): void
+    {
+        $this->setRules(null);
+        $public = '/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG;
+        $embed = '/embed/league/' . LeagueFixture::LEAGUE_PAIRS . '/en';
+        $json = '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS;
+        $said = 'The points go by the place in the whole round, all divisions together';
+        $this->browser->request('GET', $json);
+        self::assertStringNotContainsString('pointsFrom', (string) $this->browser->getResponse()->getContent());
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $page = $this->browser->request('GET', self::PAIRS . '/settings');
+        $switch = $page->filter('[data-division-scoring-switch]');
+        // Each answer says what it does; the league is running, so the page says what a change means (shown once another
+        // answer than the saved one is ticked - CSS only)
+        self::assertCount(3, $switch->filter('.mng-option-title + .mng-option-text'));
+        self::assertSame('same', $switch->filter('[data-stored]')->attr('data-division-points'));
+        self::assertStringContainsString('All points are calculated again', $switch->filter('[data-points-recalculated]')->text());
+
+        $form = $page->filter('[data-league-settings-save]')->form();
+        $field = $form->getFormNode()->getAttribute('name') . '[rules][scoring]';
+        $form[$field . '[perDivision]'] = 'whole';
+        $form[$field . '[params][points_table][table]'] = '10, 8, 6, 4, 2';
+        $this->browser->submit($form);
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame('whole_round', $this->rules()['pointsFrom'] ?? null);
+        self::assertArrayNotHasKey('divisionScoring', $this->rules());
+        $page = $this->browser->request('GET', self::PAIRS . '/settings');
+        self::assertSame('whole', $page->filter('[data-division-scoring-switch] input:checked')->attr('value'));
+        self::assertStringContainsString($said, $page->filter('[data-league-rules-together]')->text());
+
+        foreach ([$public, $embed] as $url) {
+            $page = $this->browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString($said, $page->filter('[data-league-how]')->first()->text(), $url);
+            self::assertCount(0, $page->filter('[data-league-points-table]'), 'one list for everybody');
+        }
+
+        $this->browser->request('GET', $json);
+        self::assertStringContainsString('"pointsFrom":"whole_round"', (string) $this->browser->getResponse()->getContent());
+
+        // Internal API: the other answer takes it away and comes back the same way; both at once are refused
+        $league = '/internal-api/leagues/' . LeagueFixture::LEAGUE_PAIRS;
+        self::assertSame('whole_round', self::at(self::callInternalApi($this->browser, 'GET', $league), 'rules.pointsFrom'));
+        $own = [self::RELAXED => ['table' => [3, 1]]];
+        self::callInternalApi($this->browser, 'PATCH', $league, ['rules' => ['divisionScoring' => $own]]);
+        self::assertResponseIsSuccessful();
+        self::assertArrayNotHasKey('pointsFrom', $this->rules());
+        self::callInternalApi($this->browser, 'PATCH', $league, ['rules' => ['pointsFrom' => 'whole_round']]);
+        self::assertResponseIsSuccessful();
+        self::assertArrayNotHasKey('divisionScoring', $this->rules());
+        $refused = self::callInternalApi($this->browser, 'PATCH', $league, ['rules' => ['pointsFrom' => 'whole_round', 'divisionScoring' => $own]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('pointsFrom', $refused['field'] ?? null);
+
+        OAuth2TestHelper::addBearerToken($this->browser, OAuth2TestHelper::createAccessToken($this->browser, OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID, OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID));
+        $this->browser->request('GET', '/api/v1/leagues/' . LeagueFixture::LEAGUE_PAIRS);
+        $v1 = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($v1);
+        self::assertSame('whole_round', self::at($v1, 'rules.points_from'));
+
+        // Set back: nothing of it is stored or told
+        self::callInternalApi($this->browser, 'PATCH', $league, ['rules' => ['pointsFrom' => 'division']]);
+        self::assertArrayNotHasKey('pointsFrom', $this->rules());
+        $this->browser->request('GET', '/api/v1/leagues/' . LeagueFixture::LEAGUE_PAIRS);
+        self::assertStringNotContainsString('points_from', (string) $this->browser->getResponse()->getContent());
     }
 
     public function testHowScoringWorksShowsThePointsTableOnThePublicPageTheEmbedAndTheApis(): void

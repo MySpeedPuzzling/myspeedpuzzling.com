@@ -276,6 +276,16 @@ final class LeagueWizardTest extends WebTestCase
         self::assertSame(BestNCountPolicy::AT_END, $rules['count']['params']['dropTiming']);
         self::assertSame(10, $rules['penaltySecondsPerPiece']);
 
+        // Two groups: a way to score by points asks whose place brings them (a times league stores nothing of it)
+        self::assertSame(['same', 'whole'], $crawler->filter('[data-league-wizard-division-points] input')->each(static fn (Crawler $radio): string => (string) $radio->attr('value')));
+        self::assertArrayNotHasKey('pointsFrom', $rules);
+        $answers = $this->fill($this->values($crawler, 'form[data-league-wizard-scoring]'), ['bestOf' => '5', 'divisionPoints' => 'whole', 'penaltySecondsPerPiece' => '10']);
+        $this->post($scoring, $this->fill($answers, ['scoring' => PointsTableScoring::KEY]));
+        self::assertSame('whole_round', $this->rules($leagueId)['pointsFrom'] ?? null);
+        self::assertSame('whole', $this->browser->request('GET', $scoring)->filter('[data-league-wizard-division-points] input:checked')->attr('value'));
+        $this->post($scoring, $answers);
+        self::assertArrayNotHasKey('pointsFrom', $this->rules($leagueId));
+
         // 4. A pool of 6 puzzles the teams rotate through, in both groups
         $puzzles = '/en/league-wizard/' . $leagueId . '/puzzles';
         $crawler = $this->browser->request('GET', $puzzles);
@@ -1199,7 +1209,7 @@ SQL, ['player' => self::ORGANISER]);
     }
 
     /**
-     * @return array{scoring: array{key: string}, count: array{key: string, params: array<string, mixed>}, penaltySecondsPerPiece: int}
+     * @return array{scoring: array{key: string}, count: array{key: string, params: array<string, mixed>}, penaltySecondsPerPiece: int, pointsFrom?: string}
      */
     private function rules(string $leagueId): array
     {
@@ -1208,7 +1218,7 @@ SQL, ['player' => self::ORGANISER]);
         $rules = json_decode($json, true);
         self::assertIsArray($rules);
 
-        /** @var array{scoring: array{key: string}, count: array{key: string, params: array<string, mixed>}, penaltySecondsPerPiece: int} $rules */
+        /** @var array{scoring: array{key: string}, count: array{key: string, params: array<string, mixed>}, penaltySecondsPerPiece: int, pointsFrom?: string} $rules */
         return $rules;
     }
 

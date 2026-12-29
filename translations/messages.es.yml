@@ -20002,6 +20002,7 @@ league:
                     duo: "La tabla de una división muestra a las parejas que están en ella ahora, con todas las semanas, se jugaran donde se jugaran."
                     team: "La tabla de una división muestra a los equipos que están en ella ahora, con todas las semanas, se jugaran donde se jugaran."
             division_scoring: "%division%: %rule%"
+            points_whole_round: "Los puntos se dan por el puesto en toda la ronda, con todas las divisiones juntas"
         sides:
             none:
                 name: "Los bandos no se comparan"
@@ -20357,8 +20358,15 @@ league_manage:
         division_scoring:
             label: "Puntos de cada división"
             same: "Los mismos puntos para todas las divisiones"
+            same_help: "Cada división tiene su propia clasificación y los puntos salen de una sola lista."
             own: "Cada división tiene los suyos"
+            own_help: "Cada división tiene su propia clasificación y los puntos salen de su propia lista."
+            whole: "Por el puesto en toda la ronda"
+            whole_help: "Todos los que jugaron la ronda se clasifican juntos y ese puesto da los puntos de una sola lista. Cada división conserva su propia tabla."
+            whole_example: "La División 1 y la División 2 hacen el mismo puzzle: quien sea el tercero más rápido de todos recibe los puntos del 3.er puesto, sea cual sea su división."
             now: "cada división tiene sus propios puntos"
+            whole_now: "por el puesto en toda la ronda"
+            recalculated: "Al guardar se vuelven a calcular todos los puntos, también los de las rondas ya jugadas."
         points_editor:
             place: "Puesto"
             later: "Puestos siguientes"
@@ -21843,6 +21851,15 @@ league_wizard:
         divisions: "Grupos:"
         sides: "Enfrentados:"
     scoring:
+        division_points:
+            label: '¿Qué puesto da los puntos?'
+            same: 'El puesto en el grupo'
+            same_help: 'Cada grupo tiene su propia clasificación y los puntos salen de una sola lista.'
+            own: 'El puesto en el grupo, cada grupo con sus propios puntos'
+            own_help: 'Las listas de puntos se quedan como están en la página de ajustes de la liga.'
+            whole: 'El puesto entre todos'
+            whole_help: 'Todos los grupos de la noche se clasifican juntos y ese puesto da los puntos. Cada grupo conserva su propia tabla.'
+            whole_example: 'Dos grupos hacen el mismo puzzle: quien sea el tercero más rápido de todos recibe los puntos del 3.er puesto, sea cual sea su grupo.'
         title: "¿Cómo suman los resultados?"
         scoring: "¿Cómo cuenta una noche?"
         other_ways: "Otras formas de puntuar"

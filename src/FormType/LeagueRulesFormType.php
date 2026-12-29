@@ -42,7 +42,7 @@ use Symfony\Component\Validator\Constraints\Range;
  * family (tie-breaks, awards) = `{<strategy key>: {on, position, params}}`; then the round score's plain settings.
  *
  * Points per division (moving-divisions.md Part 2, option `divisions` = id => name, from 2 divisions): the scoring family
- * gets `perDivision` (`same` | `own`) and `divisions` = `{<division id>: {<strategy key>: {<param>: value}}}` - every
+ * gets `perDivision` (`same` | `own` | `whole` - Part 7) and `divisions` = `{<division id>: {<strategy key>: {<param>: value}}}` - every
  * strategy with params again per division, only the chosen one's read and only when `own`.
  *
  * The overall table (moving-divisions.md Part 3, `LeagueRuleFamilies::FROM_TWO_DIVISIONS`) is a family of the form only
@@ -60,6 +60,8 @@ final class LeagueRulesFormType extends AbstractType
 {
     public const string SAME_FOR_EVERY_DIVISION = 'same';
     public const string OWN_PER_DIVISION = 'own';
+    // One list for everybody, by the place in the whole round (LeaguePointsFrom::WholeRound)
+    public const string WHOLE_ROUND = 'whole';
 
     public function __construct(
         private readonly LeagueRuleFamilies $families,
@@ -125,7 +127,7 @@ final class LeagueRulesFormType extends AbstractType
 
             if ($family === LeagueRules::SCORING && $perDivision) {
                 $familyBuilder->add('perDivision', ChoiceType::class, [
-                    'choices' => [self::SAME_FOR_EVERY_DIVISION => self::SAME_FOR_EVERY_DIVISION, self::OWN_PER_DIVISION => self::OWN_PER_DIVISION],
+                    'choices' => [self::SAME_FOR_EVERY_DIVISION => self::SAME_FOR_EVERY_DIVISION, self::OWN_PER_DIVISION => self::OWN_PER_DIVISION, self::WHOLE_ROUND => self::WHOLE_ROUND],
                     'choice_label' => static fn (string $value): string => 'league_manage.rules.division_scoring.' . $value,
                     'expanded' => true,
                     'label' => 'league_manage.rules.division_scoring.label',

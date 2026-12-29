@@ -731,7 +731,9 @@ update, like the pages.
   own form. Refused `422` with `code`: `unknown_rule` (+ `family`, `key`), `unknown_rule_param` (+ `family`, `key`,
   `param`), `unknown_rule_field` (+ `field`), `invalid_rule` (+ `field` - a value out of range, a wrong type).
   Told and stored only when set: `sideTables` = `own` (each side ranked on its own; `together` takes it away) and `everybody`
-  = `{"key": "own_points" | "league_scoring", "params"}` (a table of everybody; `none` takes it away).
+  = `{"key": "own_points" | "league_scoring", "params"}` (a table of everybody; `none` takes it away). `pointsFrom` =
+  `whole_round` (points by the place among all divisions; `division` takes it away) and `divisionScoring` (a list per
+  division) answer one question: sending one takes the stored other away, both at once = 422 `invalid_rule`, `pointsFrom`.
 - **The organiser view** (`…/standings`): `league` (+ `home.publiclyVisible`), `divisions`, `groups`, `weeks` with
   their rounds (published, recorded, make-up), `teams` with tickets and people (`playerCode` only of a public
   profile), `tables` (per division: `format`, rows with `rank`, `total`, `totalText` and `cells` per week - `status`,

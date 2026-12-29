@@ -1,0 +1,179 @@
+/**
+ * The hosts' voices on the compete page, as the person sees and steers them (docs/features/online-competitions/
+ * venue-parts.md §2 "As built: hearing the hosts"): one row of one height - who talks, "?" (hear_help.js), "Sound off" - in
+ * the lobby, the countdown, while puzzling and after Done. Pure, but for the device's storage; compete_video_page.js feeds
+ * it and paints view().
+ *
+ * - **A round with the camera**: everybody hears the hosts and whoever stands on the Stage by themselves, no switch before.
+ * - **The simple timer**: its page is in no video (every connection is billed), so "Hear the hosts" asks first; the tap
+ *   counts for the round, also after a reload.
+ * - **"Sound off"** silences the hosts and their guests for this round on this device, also after a reload. The beeps, GO,
+ *   the time's-up alarm and the messages stay. Another round begins with the sound on. Never the Lounge's own switch
+ *   (round_settings.js `hearTalk`).
+ * - **Who talks** is the level of the voices, not the open microphone (voice_activity.js); the words stay for
+ *   QUIET_AFTER_MS after the last word, so they do not come and go with every breath.
+ */
+
+export const SILENCED_KEY = 'msp:compete:hosts-silenced';
+export const HEARD_KEY = 'msp:compete:hosts-heard';
+// "Nobody is talking" only after this long without a word
+export const QUIET_AFTER_MS = 10_000;
+// The screens that have the row (templates/compete/_hosts_row.html.twig)
+export const SCREENS = Object.freeze(['waiting', 'countdown', 'running', 'finished', 'timeup', 'after']);
+const SOLVING = ['countdown', 'running'];
+
+export class HostsVoice {
+    /**
+     * @param {object} options
+     * @param {Storage|null} options.storage
+     * @param {function(): number} [options.now]
+     */
+    constructor({ storage = null, now = () => Date.now() } = {}) {
+        this.storage = storage;
+        this.now = now;
+        this.roundId = null;
+        this.silenced = false;
+        this.asked = false;
+        this.forget();
+    }
+
+    /** The round shown: what was said about another one does not count */
+    round(roundId) {
+        const id = typeof roundId === 'string' && roundId !== '' ? roundId : null;
+
+        if (id === this.roundId) {
+            return;
+        }
+
+        this.roundId = id;
+        this.silenced = id !== null && this.read(SILENCED_KEY) === id;
+        this.asked = id !== null && this.read(HEARD_KEY) === id;
+        this.forget();
+    }
+
+    forget() {
+        // A host was live in this round: from then on the row stays
+        this.seen = false;
+        this.last = null;
+        this.lost = null;
+    }
+
+    /** "Sound off" */
+    silence() {
+        this.silenced = true;
+        this.write(SILENCED_KEY, this.roundId);
+    }
+
+    /** "Sound on", "Hear the hosts", "Watch the stage here" */
+    hear() {
+        this.silenced = false;
+        this.asked = true;
+        this.write(SILENCED_KEY, null);
+        this.write(HEARD_KEY, this.roundId);
+    }
+
+    /**
+     * What this device does about the Stage's voices: 'hear' = plays them, 'ask' = only wants to know whether the hosts are
+     * live ("Hear the hosts" waits for a tap), 'none' = silenced, nothing is read or received for them
+     *
+     * @param {boolean} byTap   the simple timer: only after a tap
+     */
+    wish(byTap) {
+        if (this.silenced) {
+            return 'none';
+        }
+
+        return byTap && !this.asked ? 'ask' : 'hear';
+    }
+
+    /**
+     * What the row says now - called on every frame, remembers what it saw.
+     *
+     * @param {object} facts
+     * @param {string} facts.screen
+     * @param {boolean} facts.may          this device can hear the hosts at all (it has the sound, holds the entry)
+     * @param {boolean} facts.byTap        the simple timer
+     * @param {boolean} facts.live         the server says the hosts are live
+     * @param {string[]} facts.talking     whose voice is loud now
+     * @param {boolean} facts.calling      a host calls from the control room, whatever the Stage does
+     * @param {string|null} facts.lost     the host who fell out of the video while live ('' = no name known), null = nobody
+     * @param {boolean} facts.present      a host of the Stage is in the video now
+     * @param {boolean} facts.offline      no connection: neither voices nor news
+     * @param {boolean} facts.blocked      the browser waits for a tap before it plays anything
+     * @param {boolean} facts.tapAsked     the page asks for that tap already ("Tap here once")
+     * @returns {{state: 'none'|'offline'|'silenced'|'hear'|'tap'|'lost'|'talking'|'quiet', name: string}}
+     */
+    view({ screen, may, byTap, live, talking, calling, lost, present, offline, blocked, tapAsked }) {
+        const none = { state: 'none', name: '' };
+
+        if (!may || !SCREENS.includes(screen)) {
+            return none;
+        }
+
+        this.seen ||= live || calling || talking.length > 0;
+
+        if (lost !== null) {
+            this.lost = lost;
+        } else if (present || talking.length > 0) {
+            this.lost = null;
+        }
+
+        if (talking.length > 0) {
+            // The one named already stays named while they talk on
+            const name = this.last !== null && talking.includes(this.last.name) ? this.last.name : talking[0];
+            this.last = { name, atMs: this.now() };
+        }
+
+        // Elsewhere the page's own banner says it
+        if (offline && this.seen && SOLVING.includes(screen)) {
+            return { state: 'offline', name: '' };
+        }
+
+        if (this.silenced) {
+            return { state: 'silenced', name: '' };
+        }
+
+        if (byTap && !this.asked) {
+            return live && SOLVING.includes(screen) ? { state: 'hear', name: '' } : none;
+        }
+
+        // One question at a time: the same tap brings the voices too
+        if (!this.seen || tapAsked) {
+            return none;
+        }
+
+        if (blocked) {
+            return { state: 'tap', name: '' };
+        }
+
+        if (this.lost !== null) {
+            return { state: 'lost', name: this.lost };
+        }
+
+        if (this.last !== null && this.now() - this.last.atMs < QUIET_AFTER_MS) {
+            return { state: 'talking', name: this.last.name };
+        }
+
+        return { state: 'quiet', name: '' };
+    }
+
+    read(key) {
+        try {
+            return this.storage?.getItem?.(key) ?? null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    write(key, value) {
+        try {
+            if (value === null) {
+                this.storage?.removeItem?.(key);
+            } else {
+                this.storage?.setItem?.(key, value);
+            }
+        } catch (e) {
+            // A private window without storage: it holds for this page
+        }
+    }
+}

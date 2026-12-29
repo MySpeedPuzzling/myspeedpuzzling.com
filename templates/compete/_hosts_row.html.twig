@@ -1,0 +1,29 @@
+{#
+    The hosts' voices in one row (assets/online/hosts_voice.js, compete_video_page.js paintHosts(); docs/features/
+    online-competitions/venue-parts.md §2 "As built: hearing the hosts"): who talks, "?" = "Can't hear?" (hear_help.js) and
+    "Sound off" - or the one thing to say instead. One state at a time; while puzzling the row keeps its place in every
+    state, also empty, so neither the clock nor Finished ever moves (compete.scss `.compete-hosts`).
+    Variable: place - lobby | countdown | running | after. In the lobby the words "Can't hear?" stand under the row.
+#}
+<div class="compete-hosts compete-hosts--{{ place }}">
+    <div class="compete-hosts__pill" data-compete-show="hostsVoice" hidden>
+        <p class="compete-hosts__line" role="status"><span class="compete-hosts__dot" aria-hidden="true"></span><i class="bi bi-volume-up-fill compete-hosts__speaker" aria-hidden="true"></i><span class="compete-hosts__words" data-compete-field="hostsLine"></span></p>
+        {%~ if place != 'lobby' %}
+        <button type="button" class="compete-hosts__help" data-hear-open aria-haspopup="dialog" aria-label="{{ 'compete.hearing.cant_hear'|trans }}"><span aria-hidden="true">?</span></button>
+        {%~ endif %}
+        <button type="button" class="compete-hosts__switch" data-action="compete#silenceHosts">{{ 'compete.hosts.sound_off'|trans }}</button>
+    </div>
+    <div class="compete-hosts__pill" data-compete-show="hostsSilenced" hidden>
+        <p class="compete-hosts__line"><i class="bi bi-volume-mute-fill" aria-hidden="true"></i><span class="compete-hosts__words">{{ 'compete.hosts.silenced'|trans }}</span></p>
+        <button type="button" class="compete-hosts__switch" data-action="compete#hearHosts">{{ 'compete.hosts.sound_on'|trans }}</button>
+    </div>
+    <div class="compete-hosts__note" data-compete-show="hostsNote" role="status" hidden>
+        <i class="bi bi-wifi-off" aria-hidden="true"></i>
+        <p class="compete-hosts__words"><strong data-compete-field="hostsNoteTitle"></strong><span data-compete-field="hostsNoteText"></span></p>
+    </div>
+    <button type="button" class="compete-hosts__pill compete-hosts__pill--button" data-compete-show="hostsTap" data-action="compete#wakeUp" hidden><i class="bi bi-volume-up-fill" aria-hidden="true"></i><span class="compete-hosts__words">{{ 'compete.hosts.tap'|trans }}</span></button>
+    <button type="button" class="compete-hosts__pill compete-hosts__pill--button" data-compete-show="hostsHear" data-action="compete#hearHosts" hidden><i class="bi bi-volume-up-fill" aria-hidden="true"></i><span class="compete-hosts__words">{{ 'compete.hosts.hear'|trans }}</span></button>
+    {%~ if place == 'lobby' %}
+    <button type="button" class="compete-hosts__cant-hear" data-compete-show="hostsVoice" data-hear-open aria-haspopup="dialog" hidden>{{ 'compete.hearing.cant_hear'|trans }}</button>
+    {%~ endif %}
+</div>

@@ -26,6 +26,7 @@
     --compete-info-bg: #eaf3ff;
     --compete-focus: #4e54c8;
     --compete-preview: #4e54c8;
+    --compete-pill: #11151d;
 
     display: flex;
     flex-direction: column;
@@ -121,6 +122,7 @@ html:has(.compete) body {
         --compete-text: #eef1f6;
         --compete-muted: #b4bccb;
         --compete-border: #2f3849;
+        --compete-pill: #2f3849;
         --compete-accent: #ff7a7b;
         --compete-finish-bg: #c9353b;
         --compete-finish-shadow: rgba(0, 0, 0, 0.5);
@@ -364,6 +366,15 @@ html:has(.compete) body {
 .compete-banner--offline {
     background: var(--compete-warn-bg);
     color: var(--compete-warn);
+}
+
+// While puzzling a banner hangs over the picture and the puzzle's row, it takes no height: Finished neither moves nor leaves
+// the first screen when one comes - "Tap here once" after a reload in the middle of a run. A page with neither above its
+// clock has the room and keeps it in the flow
+.compete[data-screen='running']:is([data-puzzle='1'], :not([data-camera-mode='none'])) .compete-banners {
+    position: relative;
+    z-index: 6;
+    height: 0;
 }
 
 // "Tap here once" after a reload - something to do, so it reads as a button
@@ -1067,6 +1078,9 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
 // The Android app's touch size (Material: 48 dp), 44 px everywhere else
 .platform-android {
     .compete-cant-hear,
+    .compete-hosts__help,
+    .compete-hosts__switch,
+    .compete-hosts__cant-hear,
     .compete-todo__open,
     .compete-todo__quiet,
     .compete-todo__action,
@@ -1712,39 +1726,188 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     vertical-align: baseline;
 }
 
-// The host speaking: a pill on the camera preview, so nothing moves under a finger reaching for Finished
-// It stands at the picture's lower edge with "Can't hear?" beside it (_speaking.html.twig, hear_help.js)
-.compete-speak {
-    position: absolute;
-    right: 0.5rem;
-    bottom: 0.5rem;
-    left: 0.5rem;
-    z-index: 2;
+// The hosts' voices in one row (_hosts_row.html.twig, hosts_voice.js): who talks, "?" and "Sound off", or the one thing to
+// say instead - every state has one height. While puzzling the row keeps its place also when it is empty: neither the clock
+// nor Finished moves when a host begins, stops or loses the connection
+.compete-hosts {
+    --compete-hosts-height: 3rem;
+
     display: flex;
-    flex-wrap: wrap;
+    flex: none;
+    flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.25rem 0.5rem;
-    pointer-events: none;
-}
+    width: 100%;
+    max-width: 34rem;
 
-// The camera stands beside the page there, as tall as the screen: its lower edge may lie below the first screen. At the top
-// instead, clear of the switch-camera button
-@media (min-width: 62rem), (orientation: landscape) and (max-height: 34rem) {
-    .compete-speak--camera {
-        top: 0.5rem;
-        right: 3.75rem;
-        bottom: auto;
-        align-items: flex-start;
-        justify-content: flex-start;
+    &--running,
+    &--countdown {
+        min-height: var(--compete-hosts-height);
     }
 
-    // Beside the words there, not at the far end of a wide picture
-    .compete-speak--camera .compete-cant-hear {
-        margin-inline-start: 0;
+    // After Done it stands between the screen and the panels, and only there
+    &--after {
+        display: none;
+        margin: 0 auto;
+        padding: 0 1rem;
+    }
+
+    [hidden] {
+        display: none;
+    }
+
+    &__pill {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        width: 100%;
+        height: var(--compete-hosts-height);
+        padding: 0 0.375rem 0 1rem;
+        border: 0;
+        border-radius: 999px;
+        background: var(--compete-pill);
+        color: #fff;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        text-align: start;
+
+        &--button {
+            gap: 0.5rem;
+            justify-content: center;
+            width: auto;
+            max-width: 100%;
+            padding: 0 1.25rem;
+        }
+    }
+
+    &__line {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: 0.5rem;
+        min-width: 0;
+        margin: 0;
+    }
+
+    &__words {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__dot {
+        flex: none;
+        width: 0.625rem;
+        height: 0.625rem;
+        border-radius: 50%;
+        background: #ff5a61;
+    }
+
+    &__help {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: #fff;
+        font-size: 0.9375rem;
+        font-weight: 700;
+
+        // Drawn smaller than it is hit
+        > span {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.75rem;
+            height: 1.75rem;
+            border: 1.5px solid currentColor;
+            border-radius: 50%;
+            line-height: 1;
+        }
+    }
+
+    &__switch {
+        flex: none;
+        min-height: 2.75rem;
+        padding: 0 0.625rem;
+        border: 0;
+        background: none;
+        color: #fff;
+        font: inherit;
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+        white-space: nowrap;
+    }
+
+    &__cant-hear {
+        min-height: 2.75rem;
+        padding: 0 1rem;
+        border: 0;
+        background: none;
+        color: var(--compete-text);
+        font: inherit;
+        font-size: 0.9375rem;
+        font-weight: 500;
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    // Nothing to tap: an outlined line, two short rows in the same height
+    &__note {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        width: 100%;
+        height: var(--compete-hosts-height);
+        padding: 0 1rem;
+        border: 1px solid var(--compete-border);
+        border-radius: 999px;
+        background: var(--compete-surface);
+        color: var(--compete-text);
+        font-size: 0.8125rem;
+        line-height: 1.25;
+        text-align: start;
+
+        .compete-hosts__words {
+            margin: 0;
+        }
+
+        strong,
+        span {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    }
+
+    button:focus-visible {
+        outline: 3px solid var(--compete-focus);
+        outline-offset: -3px;
     }
 }
 
+.compete[data-screen='finished'] .compete-hosts--after,
+.compete[data-screen='timeup'] .compete-hosts--after,
+.compete[data-screen='after'] .compete-hosts--after {
+    display: flex;
+}
+
+// A red dot while somebody talks, a speaker while nobody does
+.compete[data-hosts='talking'] .compete-hosts__speaker,
+.compete:not([data-hosts='talking']) .compete-hosts__dot {
+    display: none;
+}
+
+// "No connection" stands in the row then
+.compete[data-screen='running'][data-hosts='offline'] .compete-banner--offline[data-compete-show='offline'] {
+    display: none;
+}
+
+// "Can't hear?" of the second screen, beside "… is speaking" (hear_help.js)
 .compete-cant-hear {
     display: none;
     align-items: center;
@@ -1787,22 +1950,6 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     }
 }
 
-// The host's stage on screen names who speaks under their tile: no pill over the person's OWN camera then - it read as if
-// their camera showed the host (2026-12-21). Only the look; without the stage the pill is as before
-.compete:has(.compete-live-stage:not([hidden]) .compete-live-stage__caption:not([hidden])) .compete-speak > .compete-voice {
-    display: none;
-}
-
-// The lobby's picture is the hosts' stage: it stands there, not on the small picture of the own camera. Where a to-do
-// keeps the own picture large and nothing is on air, the stage has no place - then on the own picture
-.compete-speak--lobby {
-    z-index: 5;
-}
-
-.compete[data-screen='waiting']:has(.compete-lobby-top .compete-live-stage:not([hidden])) .compete-speak--camera {
-    display: none;
-}
-
 // On the second screen (no camera preview): a line under the host
 .compete-voice--line {
     margin-top: 0.5rem;
@@ -1827,13 +1974,29 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     max-height: 88vh;
     margin: 0;
     padding: 1.25rem 1rem calc(1.25rem + env(safe-area-inset-bottom));
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    overflow: hidden;
     border: 0;
     border-radius: 1rem 1rem 0 0;
     background: var(--compete-surface);
     box-shadow: 0 -8px 30px rgba(17, 24, 39, 0.25);
     color: var(--compete-text);
+
+    // Only the text scrolls: the buttons under it stay in view
+    &[open] {
+        display: flex;
+        flex-direction: column;
+    }
+
+    &__text {
+        flex: 0 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    > .compete-todo__buttons {
+        flex: none;
+    }
 
     &__title {
         margin: 0 0 0.5rem;
@@ -3913,10 +4076,6 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
         width: 2rem;
         height: 2rem;
         font-size: 1rem;
-    }
-
-    .compete-speak--camera {
-        display: none;
     }
 }
 

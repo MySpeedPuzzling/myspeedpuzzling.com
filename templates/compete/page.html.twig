@@ -136,9 +136,6 @@
                     </div>
                 </div>
                 <div class="compete-lobby-top__slot" data-compete-lobby-top-slot></div>
-                {%~ if video is not null %}
-                {{ include('compete/_speaking.html.twig', {place: 'lobby'}, with_context = false) }}
-                {%~ endif %}
             </div>
             <div class="compete-camera" data-compete-target="cameraBox" hidden>
                 <video class="compete-video" data-compete-target="video" playsinline muted autoplay disablepictureinpicture></video>
@@ -148,9 +145,6 @@
                 <button type="button" class="compete-camera-switch" data-compete-show="cameraSwitchInRound" data-action="compete#switchCameraInRound" title="{{ 'compete.checklist.camera_switch'|trans }}" hidden>
                     <i class="bi bi-arrow-repeat" aria-hidden="true"></i><span class="visually-hidden">{{ 'compete.checklist.camera_switch'|trans }}</span>
                 </button>
-                {%~ if video is not null %}
-                {{ include('compete/_speaking.html.twig', {place: 'camera'}, with_context = false) }}
-                {%~ endif %}
             </div>
 
             {# The screens and their panels in one column - on a wide screen it stands beside the camera, the panels
@@ -166,6 +160,9 @@
                     {{ include('compete/_screen_second.html.twig') }}
                     {%~ endif %}
                 </div>
+                {%~ if video is not null %}
+                {{ include('compete/_hosts_row.html.twig', {place: 'after'}, with_context = false) }}
+                {%~ endif %}
                 {{ include('compete/_panels.html.twig') }}
             </div>
             {%~ if video is not null %}

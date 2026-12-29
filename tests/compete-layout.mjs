@@ -1,0 +1,314 @@
+// "Finished is whole on the first screen" of the compete page, measured by a real browser (docs/features/
+// online-competitions/venue-parts.md §2 "As built: hearing the hosts"): jsdom has no layout. The page is the one
+// tests/Controller/Compete/CompetePageLayoutTest.php rendered into var/compete-layout/<locale>.html, with the built CSS
+// (public/build) and without its scripts; this puts it into the states of the solve and looks where things stand. CI runs
+// it in the job `layout` (.github/workflows/test.yml), on a computer: bin/worktree phpunit
+// tests/Controller/Compete/CompetePageLayoutTest.php && node tests/compete-layout.mjs
+//
+// Chrome by --remote-debugging-pipe: no package, no port. Prints {scenario: "ok" | error} and fails on any error;
+// LAYOUT_PICTURES=<folder> keeps a picture of every scenario too.
+
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PAGES = path.join(ROOT, 'var/compete-layout');
+const PICTURES = process.env.LAYOUT_PICTURES ?? null;
+const CHROME = [process.env.CHROME_PATH, '/usr/bin/google-chrome', '/usr/bin/chromium', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']
+    .find((file) => file && existsSync(file));
+
+if (CHROME === undefined) {
+    console.error('No Chrome here (CHROME_PATH)');
+    process.exit(2);
+}
+
+// ---- the page, its styles and the modules under test
+
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2', '.woff': 'font/woff', '.svg': 'image/svg+xml' };
+const server = createServer((request, response) => {
+    const { pathname } = new URL(request.url, 'http://localhost');
+    const page = pathname.match(/^\/page\/([a-z]{2})$/);
+    const file = page !== null ? path.join(PAGES, `${page[1]}.html`)
+        : pathname.startsWith('/build/') ? path.join(ROOT, 'public', path.normalize(pathname))
+            : pathname.startsWith('/assets/') ? path.join(ROOT, path.normalize(pathname)) : null;
+
+    if (file === null || !existsSync(file)) {
+        response.writeHead(404).end();
+
+        return;
+    }
+
+    const body = page === null
+        ? readFileSync(file)
+        : readFileSync(file, 'utf8').replace(/<script\b(?![^>]*application\/json)[^>]*>[\s\S]*?<\/script>/g, '');
+    response.writeHead(200, { 'Content-Type': TYPES[page === null ? path.extname(file) : '.html'] ?? 'application/octet-stream' }).end(body);
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const ORIGIN = `http://127.0.0.1:${server.address().port}`;
+
+// ---- Chrome
+
+const profile = mkdtempSync(path.join(tmpdir(), 'compete-layout-'));
+const chrome = spawn(CHROME, [
+    '--headless=new', '--remote-debugging-pipe', '--mute-audio', '--no-first-run', '--hide-scrollbars', '--disable-gpu',
+    '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1', `--user-data-dir=${profile}`,
+    ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank',
+], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+const waiting = new Map();
+const events = [];
+let buffer = '';
+let nextId = 0;
+
+chrome.stdio[4].on('data', (chunk) => {
+    buffer += chunk;
+    const messages = buffer.split('\0');
+    buffer = messages.pop();
+
+    for (const text of messages) {
+        const message = JSON.parse(text);
+
+        if (message.id !== undefined) {
+            const { resolve, reject } = waiting.get(message.id);
+            waiting.delete(message.id);
+            message.error ? reject(new Error(message.error.message)) : resolve(message.result);
+        } else {
+            events.filter((event) => event.method === message.method).forEach((event) => event.resolve(message.params));
+        }
+    }
+});
+
+let sessionId;
+const send = (method, params = {}) => new Promise((resolve, reject) => {
+    const id = ++nextId;
+    waiting.set(id, { resolve, reject });
+    chrome.stdio[3].write(`${JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) })}\0`);
+});
+const once = (method) => new Promise((resolve) => {
+    const event = { method, resolve: (params) => { events.splice(events.indexOf(event), 1); resolve(params); } };
+    events.push(event);
+});
+const inPage = async (run, ...args) => {
+    const { result, exceptionDetails } = await send('Runtime.evaluate', { expression: `(${run})(...${JSON.stringify(args)})`, awaitPromise: true, returnByValue: true });
+
+    if (exceptionDetails) {
+        throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
+    }
+
+    return result.value;
+};
+
+// ---- the page in a state of the solve - what the controller paints (compete_controller.js, compete_video_page.js)
+
+function paint({ screen = 'running', camera = true, puzzle = true, clock = '12:34', hosts = 'none', banner = null, name = 'Ida' }) {
+    const root = document.querySelector('.compete');
+    const texts = JSON.parse(root.dataset.competeTextsValue);
+    const show = (part, on) => root.querySelectorAll(`[data-compete-show="${part}"]`).forEach((node) => { node.hidden = !on; });
+    const field = (part, text) => root.querySelectorAll(`[data-compete-field="${part}"]`).forEach((node) => { node.textContent = text; });
+    const fill = (text, params) => Object.entries(params).reduce((done, [key, value]) => done.replace(`%${key}%`, value), text);
+
+    Object.assign(root.dataset, {
+        screen, camera: camera ? 'live' : 'off', cameraMode: camera ? 'required' : 'none', puzzle: puzzle ? '1' : '0',
+        clock: clock.length > 5 ? 'long' : 'short', connection: hosts === 'offline' || banner === 'offline' ? 'offline' : 'online', hosts,
+    });
+    root.querySelectorAll('[data-compete-screen]').forEach((node) => { node.hidden = node.dataset.competeScreen !== screen; });
+    root.querySelector('[data-compete-target="cameraBox"]').hidden = !camera;
+    root.querySelectorAll('[data-puzzle-card="card"]').forEach((card) => {
+        card.hidden = !puzzle;
+        card.querySelector('[data-puzzle-card="box"]').hidden = false;
+        card.querySelector('[data-puzzle-card="name"]').textContent = 'A quite long name of a puzzle with 500 pieces of many colours';
+        card.querySelector('[data-puzzle-card="meta"]').textContent = 'Ravensburger · 500';
+    });
+    field('elapsed', clock);
+    field('remaining', fill(texts.left, { time: '1:17:26' }));
+    field('statusCamera', camera ? texts.status_camera_ok : '');
+    field('statusConnection', texts.status_online);
+    field('videoStatus', texts.video_status_live);
+    show('keepOpen', true);
+
+    show('wakeTap', banner === 'reload');
+    show('wakeTapStart', false);
+    show('wakeTapTimeUp', true);
+    show('offline', hosts === 'offline' || banner === 'offline');
+
+    show('hostsVoice', hosts === 'talking' || hosts === 'quiet');
+    show('hostsSilenced', hosts === 'silenced');
+    show('hostsTap', hosts === 'tap');
+    show('hostsHear', hosts === 'hear');
+    show('hostsNote', hosts === 'lost' || hosts === 'offline');
+    field('hostsLine', hosts === 'talking' ? fill(texts.video_hosts_talking_name, { name }) : texts.video_hosts_quiet);
+    field('hostsNoteTitle', hosts === 'lost' ? fill(texts.video_hosts_lost_name, { name }) : texts.video_hosts_offline);
+    field('hostsNoteText', hosts === 'lost' ? texts.video_hosts_lost_solving : texts.video_hosts_offline_help);
+}
+
+function measure() {
+    const rect = (selector) => {
+        const node = document.querySelector(selector);
+
+        if (node === null || node.getClientRects().length === 0) {
+            return null;
+        }
+
+        const { top, bottom, left, right, height } = node.getBoundingClientRect();
+
+        return { top, bottom, left, right, height };
+    };
+    const running = '[data-compete-screen="running"]';
+    const cut = [...document.querySelectorAll(`${running} .compete-hosts *`)]
+        .filter((node) => node.childElementCount === 0 && node.getClientRects().length > 0 && node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).display !== 'inline')
+        .map((node) => node.textContent);
+
+    return {
+        height: window.innerHeight,
+        width: window.innerWidth,
+        page: document.documentElement.scrollWidth,
+        finish: rect(`${running} .compete-finish`),
+        clock: rect(`${running} .compete-clock`),
+        row: rect(`${running} .compete-hosts`),
+        camera: rect('.compete-camera'),
+        cut,
+    };
+}
+
+// The real hear_help.js on the page: opened from the row, both steps
+async function help(step) {
+    const { HearHelp } = await import('/assets/online/hear_help.js');
+    window.hearHelp?.close();
+    const root = document.querySelector('.compete');
+    window.hearHelp = new HearHelp({ root, sound: { play() {}, stop() {} }, help: { silent: 'iphone', volume: 'phone' } });
+    window.hearHelp.update('running', true);
+    root.querySelector('[data-compete-screen="running"] [data-hear-open]').click();
+
+    if (step === 'question') {
+        window.hearHelp.played();
+    }
+
+    const dialog = document.querySelector('[data-hear-help]');
+    const box = dialog.getBoundingClientRect();
+    const buttons = [...dialog.querySelectorAll('button')].filter((node) => node.getClientRects().length > 0).map((node) => {
+        const { top, bottom, left, right } = node.getBoundingClientRect();
+
+        return { text: node.textContent.trim(), top, bottom, left, right, whole: node.scrollWidth <= node.clientWidth + 1 };
+    });
+    const finish = root.querySelector('[data-compete-screen="running"] .compete-finish').getBoundingClientRect();
+
+    return {
+        box: { top: box.top, bottom: box.bottom, left: box.left, right: box.right }, buttons,
+        finish: { top: finish.top, bottom: finish.bottom, left: finish.left, right: finish.right }, height: window.innerHeight,
+    };
+}
+
+// ---- what must hold
+
+const SIZES = [[320, 460], [320, 640], [360, 560], [360, 640], [390, 664], [390, 844], [667, 331], [844, 390], [1280, 800]];
+const HOSTS = ['none', 'talking', 'quiet', 'silenced', 'tap', 'lost', 'offline'];
+const CLOCKS = ['12:34', '1:02:34'];
+const LOCALES = ['en', 'de', 'fr', 'es', 'cs', 'ja'];
+const results = {};
+const px = (value) => Math.round(value * 10) / 10;
+const check = (scenario, problems) => { results[scenario] = problems.length === 0 ? 'ok' : problems.join(' | '); };
+const picture = async (name) => {
+    if (PICTURES !== null) {
+        const { data } = await send('Page.captureScreenshot', { format: 'png' });
+        writeFileSync(path.join(PICTURES, `${name.replace(/[^a-z0-9]+/gi, '-')}.png`), Buffer.from(data, 'base64'));
+    }
+};
+
+try {
+    const { targetInfos } = await send('Target.getTargets');
+    ({ sessionId } = await send('Target.attachToTarget', { targetId: targetInfos.find((target) => target.type === 'page').targetId, flatten: true }));
+    await send('Page.enable');
+    PICTURES !== null && mkdirSync(PICTURES, { recursive: true });
+
+    for (const locale of LOCALES) {
+        const loaded = once('Page.loadEventFired');
+        await send('Page.navigate', { url: `${ORIGIN}/page/${locale}` });
+        await loaded;
+        await inPage(`async () => { ${paint}; ${measure}; ${help}; Object.assign(window, { paint, measure, help }); await document.fonts.ready; }`);
+
+        for (const [width, height] of SIZES) {
+            await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 1000 });
+
+            for (const camera of [true, false]) {
+                const where = `${locale} ${width}x${height} ${camera ? 'camera' : 'timer'}`;
+                const problems = [];
+
+                for (const clock of CLOCKS) {
+                    let rest = null;
+
+                    // A row in every state, a reload in the middle of the run, the connection gone without a host
+                    for (const [hosts, banner] of [...(camera ? HOSTS : [...HOSTS, 'hear']).map((state) => [state, null]), ['none', 'reload'], ['none', 'offline']]) {
+                        const state = `${clock} ${hosts}${banner === null ? '' : ` + ${banner}`}`;
+                        await inPage('(input) => window.paint(input)', { camera, clock, hosts, banner });
+                        const at = await inPage('() => window.measure()');
+
+                        if (at.finish.top < 0 || at.finish.bottom > at.height) {
+                            problems.push(`${state}: Finished ends at ${px(at.finish.bottom)} of ${at.height}`);
+                        }
+
+                        if (at.row === null || px(at.row.height) !== 48) {
+                            problems.push(`${state}: the row is ${px(at.row?.height ?? 0)} px high`);
+                        }
+
+                        if (at.page > at.width) {
+                            problems.push(`${state}: the page is ${at.page} px wide`);
+                        }
+
+                        if (at.cut.length > 0) {
+                            problems.push(`${state}: cut: ${at.cut.join(' / ')}`);
+                        }
+
+                        rest ??= at;
+
+                        if (px(at.finish.top) !== px(rest.finish.top) || px(at.clock.top) !== px(rest.clock.top)) {
+                            problems.push(`${state}: Finished moves from ${px(rest.finish.top)} to ${px(at.finish.top)}`);
+                        }
+
+                        if (clock === CLOCKS[0] && ['talking', 'offline', 'none'].includes(hosts)) {
+                            await picture(`${where} ${hosts} ${banner ?? ''}`);
+                        }
+                    }
+                }
+
+                check(`${where}: Finished is whole and stands still`, problems);
+            }
+
+            // "?" while puzzling: the buttons of both steps in view, Finished free
+            await inPage('(input) => window.paint(input)', { hosts: 'talking' });
+
+            for (const step of ['help', 'question']) {
+                const at = await inPage('(step) => window.help(step)', step);
+                const problems = at.buttons.filter((button) => button.bottom > Math.min(at.height, at.box.bottom) || button.top < at.box.top || !button.whole)
+                    .map((button) => `"${button.text}" ends at ${px(button.bottom)}, the help at ${px(at.box.bottom)}`);
+                const covers = at.box.right > at.finish.left && at.box.left < at.finish.right && at.box.bottom > at.finish.top;
+
+                if (at.buttons.length !== 2) {
+                    problems.push(`${at.buttons.length} buttons`);
+                }
+
+                if (covers) {
+                    problems.push('the help covers Finished');
+                }
+
+                check(`${locale} ${width}x${height} "Can't hear?" ${step}: its buttons in view, Finished free`, problems);
+                await picture(`${locale} ${width}x${height} help ${step}`);
+            }
+
+            await inPage('() => window.hearHelp.close()');
+        }
+    }
+} finally {
+    const gone = new Promise((resolve) => chrome.once('exit', resolve));
+    chrome.kill();
+    await gone;
+    server.close();
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+}
+
+const failed = Object.entries(results).filter(([, result]) => result !== 'ok');
+failed.forEach(([scenario, result]) => console.log(`${scenario}\n    ${result.split(' | ').join('\n    ')}`));
+console.log(`${Object.keys(results).length - failed.length} of ${Object.keys(results).length} ok`);
+process.exitCode = failed.length === 0 ? 0 : 1;

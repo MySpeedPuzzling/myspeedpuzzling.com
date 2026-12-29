@@ -91,6 +91,7 @@ final class ProposePuzzleChangesFormType extends AbstractType
                 'label' => 'puzzle_report.form.photo',
                 'required' => false,
                 'attr' => [
+                    'aria-describedby' => 'suggest-photo-help',
                     'accept' => 'image/jpeg,image/png,image/webp',
                 ],
             ])
@@ -98,6 +99,17 @@ final class ProposePuzzleChangesFormType extends AbstractType
             ->add('pictureTurn', HiddenType::class, [
                 'required' => false,
             ]);
+
+        if ($options['with_box_photo'] === true) {
+            $builder->add('boxPhoto', FileType::class, [
+                'label' => 'puzzle_report.form.box_photo',
+                'required' => false,
+                'attr' => [
+                    'aria-describedby' => 'suggest-box-photo-help',
+                    'accept' => 'image/jpeg,image/png,image/webp',
+                ],
+            ]);
+        }
 
         // A form rendered without the field (before the release that added it) proposes no artists
         ArtistPickerType::addShownMarker($builder, static function (mixed $data): void {
@@ -111,6 +123,10 @@ final class ProposePuzzleChangesFormType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => ProposePuzzleChangesFormData::class,
+            // "Picture of the box" - not while the puzzle is hidden (BoxPictureToSuggest)
+            'with_box_photo' => false,
         ]);
+
+        $resolver->setAllowedTypes('with_box_photo', 'bool');
     }
 }

@@ -18,5 +18,7 @@
 </span>
 <span class="picture-answer-words">
     <span class="picture-answer-title">{{ result.words }}</span>
+    {# What the sender meant - a word only, it neither chooses nor changes the order #}
+    {% if request.source.value == 'player' and request.suggestedPictureAnswer() == answer %}{{ include('_label.html.twig', {label: "Player's suggestion", class: 'my-1', attributes: {'data-role': 'player-suggestion'}}, with_context = false) }}{% endif %}
     {% if result.then %}<span class="small text-muted d-block">{{ result.then }}</span>{% endif %}
 </span>

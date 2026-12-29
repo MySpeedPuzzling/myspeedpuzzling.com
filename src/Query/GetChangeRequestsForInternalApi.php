@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\ChangeRequestForInternalApi;
 use SpeedPuzzling\Web\Value\ChangeRequestArtists;
+use SpeedPuzzling\Web\Value\ProposedPicturePlace;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
 use SpeedPuzzling\Web\Value\PuzzleImageChoice;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
@@ -94,6 +95,7 @@ SELECT
     pcr.source_image_fingerprint,
     pcr.original_image,
     pcr.proposed_image,
+    pcr.proposed_image_place,
     pcr.original_archive_path,
     {$proposedArtists} AS proposed_artists,
     pcr.submitted_at,
@@ -107,6 +109,7 @@ SELECT
     d.note AS decision_note,
     CAST(d.details AS jsonb) ->> 'decisionNote' AS decision_details_note,
     CAST(d.details AS jsonb) ->> 'image' AS decision_image,
+    CAST(d.details AS jsonb) ->> 'boxPicture' AS decision_box_picture,
     CAST(d.details AS jsonb) -> 'after' ->> 'image' AS decision_image_after
 FROM puzzle_change_request pcr
 JOIN puzzle p ON p.id = pcr.puzzle_id
@@ -141,7 +144,7 @@ SQL,
      */
     private static function item(array $row): ChangeRequestForInternalApi
     {
-        /** @var array{id: string, puzzle_id: string, puzzle_name: string, status: string, source: string, tags: null|string, confidence: null|float|int|string, model_version: null|string, source_image_fingerprint: null|string, original_image: null|string, proposed_image: null|string, original_archive_path: null|string, proposed_artists: null|string, submitted_at: string, reviewed_at: null|string, rejection_reason: null|string, decision_action: null|string, decided_at: null|string, decided_by_id: null|string, decided_by_name: null|string, decision_source: null|string, decision_note: null|string, decision_details_note: null|string, decision_image: null|string, decision_image_after: null|string} $row */
+        /** @var array{id: string, puzzle_id: string, puzzle_name: string, status: string, source: string, tags: null|string, confidence: null|float|int|string, model_version: null|string, source_image_fingerprint: null|string, original_image: null|string, proposed_image: null|string, proposed_image_place: null|string, original_archive_path: null|string, proposed_artists: null|string, submitted_at: string, reviewed_at: null|string, rejection_reason: null|string, decision_action: null|string, decided_at: null|string, decided_by_id: null|string, decided_by_name: null|string, decision_source: null|string, decision_note: null|string, decision_details_note: null|string, decision_image: null|string, decision_box_picture: null|string, decision_image_after: null|string} $row */
         $status = PuzzleReportStatus::from($row['status']);
 
         $tags = [];
@@ -177,6 +180,7 @@ SQL,
             sourceImageFingerprint: $row['source_image_fingerprint'],
             originalImage: $row['original_image'],
             proposedImage: $proposedImage,
+            proposedImagePlace: $row['proposed_image'] !== null ? ProposedPicturePlace::fromStored($row['proposed_image_place']) : null,
             originalArchivePath: $row['original_archive_path'],
             proposedArtists: ChangeRequestArtists::fromJson($row['proposed_artists']),
             submittedAt: new DateTimeImmutable($row['submitted_at']),
@@ -185,9 +189,9 @@ SQL,
     }
 
     /**
-     * @param array{reviewed_at: null|string, rejection_reason: null|string, decision_action: null|string, decided_at: null|string, decided_by_id: null|string, decided_by_name: null|string, decision_source: null|string, decision_note: null|string, decision_details_note: null|string, decision_image: null|string, ...} $row
+     * @param array{reviewed_at: null|string, rejection_reason: null|string, decision_action: null|string, decided_at: null|string, decided_by_id: null|string, decided_by_name: null|string, decision_source: null|string, decision_note: null|string, decision_details_note: null|string, decision_image: null|string, decision_box_picture: null|string, ...} $row
      *
-     * @return null|array{outcome: string, decidedAt: DateTimeImmutable, decidedById: null|string, decidedByName: null|string, source: null|string, note: null|string, rejectionReason: null|string, image: null|string}
+     * @return null|array{outcome: string, decidedAt: DateTimeImmutable, decidedById: null|string, decidedByName: null|string, source: null|string, note: null|string, rejectionReason: null|string, image: null|string, boxPicture: null|string}
      */
     private static function decision(PuzzleReportStatus $status, array $row): null|array
     {
@@ -221,6 +225,8 @@ SQL,
             // What an approval did with the picture (PuzzleImageChoice: proposed / keep / upload) - an approval keeping
             // the old picture or taking another upload did not accept the proposed one
             'image' => $logged && $status === PuzzleReportStatus::Approved ? $row['decision_image'] : null,
+            // And with the box picture (BoxPictureChoice: from_proposal / from_main / upload / …) - null = left as it was
+            'boxPicture' => $logged && $status === PuzzleReportStatus::Approved ? $row['decision_box_picture'] : null,
         ];
     }
 }

@@ -41,9 +41,10 @@ readonly final class GetPuzzleChangeRequests
         $notSecret = $includeSecret ? 'true' : PuzzleSecrecy::sqlNotSecret('p');
         $parameters = ['now' => $this->clock->now()->format('Y-m-d H:i:s')];
         $filterCondition = self::filterCondition($filter, $parameters);
+        $decidable = self::sqlDecidableNow('pcr', 'p');
         $query = <<<SQL
 SELECT
-    COUNT(*) FILTER (WHERE pcr.status = 'pending') as pending,
+    COUNT(*) FILTER (WHERE pcr.status = 'pending' AND {$decidable}) as pending,
     COUNT(*) FILTER (WHERE pcr.status = 'approved') as approved,
     COUNT(*) FILTER (WHERE pcr.status = 'rejected') as rejected,
     COUNT(*) FILTER (WHERE pcr.status = 'outdated') as outdated
@@ -180,6 +181,7 @@ SQL,
         $notSecret = $includeSecret ? 'true' : PuzzleSecrecy::sqlNotSecret('p');
         $parameters = ['now' => $this->clock->now()->format('Y-m-d H:i:s')];
         $filterCondition = self::filterCondition($filter, $parameters);
+        $decidable = self::sqlDecidableNow('pcr', 'p');
 
         $count = $this->database->fetchOne(
             <<<SQL
@@ -189,6 +191,7 @@ JOIN puzzle p ON p.id = pcr.puzzle_id
 WHERE pcr.status = 'pending'
     AND pcr.proposed_image IS NOT NULL
     AND {$notSecret}
+    AND {$decidable}
     {$filterCondition}
 SQL,
             $parameters,
@@ -233,6 +236,7 @@ SQL);
         ];
         $filterCondition = self::filterCondition(new PuzzleChangeRequestFilter($filter->source, $filter->tag), $parameters);
         $imageCondition = $onlyWithProposedImage ? 'AND pcr.proposed_image IS NOT NULL' : '';
+        $decidable = $status === PuzzleReportStatus::Pending ? self::sqlDecidableNow('pcr', 'p') : 'true';
 
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
@@ -242,6 +246,7 @@ WITH listed AS (
     JOIN puzzle p ON p.id = pcr.puzzle_id
     WHERE pcr.status = :status
         AND {$notSecret}
+        AND {$decidable}
         {$filterCondition}
         {$imageCondition}
     GROUP BY p.manufacturer_id
@@ -256,6 +261,16 @@ SQL,
         );
 
         return array_map(ModerationBrandOption::fromDatabaseRow(...), $rows);
+    }
+
+    /**
+     * Whether a waiting request can be decided as it was meant: a picture of the box of a puzzle hidden since then cannot
+     * go where it belongs, so the queue and its counts leave it out until the puzzle is shown (docs/features/puzzle-pictures.md
+     * "What players do"). Uses :now.
+     */
+    public static function sqlDecidableNow(string $requestAlias, string $puzzleAlias): string
+    {
+        return "({$requestAlias}.proposed_image_place IS DISTINCT FROM 'box' OR NOT " . PuzzleArtists::sqlHidden($puzzleAlias) . ')';
     }
 
     /**
@@ -364,6 +379,7 @@ SELECT
     pcr.proposed_ean,
     pcr.proposed_identification_number,
     pcr.proposed_image,
+    pcr.proposed_image_place,
     pcr.proposed_alternative_names,
     pcr.proposed_name_language,
     pcr.proposed_ean_absent,
@@ -460,6 +476,8 @@ SQL;
         $filterCondition = self::filterCondition($filter, $parameters);
         $imageCondition = $onlyWithProposedImage ? 'AND pcr.proposed_image IS NOT NULL' : '';
         $puzzleCondition = '';
+        // The queue only: beside a merge or another suggestion of the puzzle it is shown
+        $decidable = $status === PuzzleReportStatus::Pending && $puzzleIds === null ? self::sqlDecidableNow('pcr', 'p') : 'true';
 
         if ($puzzleIds !== null) {
             $puzzleCondition = 'AND pcr.puzzle_id IN (:puzzleIds)';
@@ -496,6 +514,7 @@ SELECT
     pcr.proposed_ean,
     pcr.proposed_identification_number,
     pcr.proposed_image,
+    pcr.proposed_image_place,
     pcr.proposed_alternative_names,
     pcr.proposed_name_language,
     pcr.proposed_ean_absent,
@@ -549,6 +568,7 @@ LEFT JOIN manufacturer proposed_m ON proposed_m.id = pcr.proposed_manufacturer_i
 LEFT JOIN manufacturer original_m ON original_m.id = pcr.original_manufacturer_id
 WHERE pcr.status = :status
     AND {$notSecret}
+    AND {$decidable}
     {$filterCondition}
     {$imageCondition}
     {$puzzleCondition}

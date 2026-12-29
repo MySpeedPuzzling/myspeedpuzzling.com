@@ -187,6 +187,19 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   come after them.
 - **Use something else when:** never redraw a chart along with its page. The charts' look is a question of its own.
 
+### The picture of the box beside the puzzle's picture (`pzbox`, `pzboxs`, `pzboxm`, 29 December, being built)
+
+- **What:** a small picture with the word "Box" on the corner of the main one; two fields in "Suggest a change"; four answers
+  for the moderator, always in the same order and none of them coral, with the small label "Player's suggestion" at the one the
+  player meant ([puzzle-pictures.md](../../features/puzzle-pictures.md)).
+- **The problem:** a puzzle had one picture, so a photo of the box pushed the artwork out, or the other way round.
+- **Why this one:** Jan's picks. The artwork is what people recognise, so it stays the main picture; the box tells two editions
+  apart. "Player's suggestion" is a label and not a badge or a button: it says a fact and must not look like the thing to tap.
+  Nothing is chosen on the card by itself, because a player can be wrong about their own photo.
+- **Two photos are two suggestions**, because each is decided and taken back alone. The form says so before the tap.
+- **Turned down:** an icon for "Box" (the word is clear in every language); showing which answer is expected with a colour;
+  one card for both pictures (sixteen possible answers).
+
 ### A puzzle in a list (`row`, 23 December, live)
 
 - **What:** picture, name, pieces and brand, one line of facts with icons; the tick or heart and the difficulty sit on the

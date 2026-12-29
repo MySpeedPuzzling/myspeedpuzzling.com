@@ -209,13 +209,14 @@ puzzle whose picture is hidden now are never listed.** Each item: `id`, `puzzleI
 (a row older than the column reads `player`), `tags` (`[]` when none), `confidence`, `modelVersion`,
 `sourceImageFingerprint`, `originalImageUrl` (the puzzle's picture when filed - an image change never deletes it),
 `proposedImageUrl` (the proposal's file while pending; once approved with the picture, the puzzle's new picture; null
-once rejected - a rejection deletes the proposal's file - or when it proposes no picture), `originalArchiveUrl` (below),
+once rejected - a rejection deletes the proposal's file - or when it proposes no picture), `proposedImagePlace` (which
+picture it is meant to be: `main`, `box` = a player's picture of the box, null without one), `originalArchiveUrl` (below),
 `proposedArtists` (`[{id, name}]` in order, `id` null for a new name; an artist renamed since by its name now, one
 deleted since by its name then with `id` null; null when the request proposes no artists), `createdAt` and `decision`: null while pending, else `{outcome: approved|rejected|outdated, decidedAt, decidedBy:
-{playerId, name} | null, source: admin_ui|internal_api|automatic, note, rejectionReason, image}` from the decision log
+{playerId, name} | null, source: admin_ui|internal_api|automatic, note, rejectionReason, image, boxPicture}` from the decision log
 (`puzzle_moderation_decision`, its latest row of the request). `image` is an approval's picture choice: `proposed`
 (the proposed picture was taken as the main one), `keep` or `upload` (approved without it, or as the picture of the box - for the pipeline's precision that is **not**
-an accepted crop); null for rejections, `outdated` closures and approvals without a logged decision. The URLs are full-size originals
+an accepted crop; `boxPicture` says what happened to the box picture, e.g. `from_proposal`, `from_main`, null = nothing); null for rejections, `outdated` closures and approvals without a logged decision. The URLs are full-size originals
 (`{NGINX_PROXY_BASE_URL}/original/<path>`), downloadable from anywhere. One statement per page
 (`GetChangeRequestsForInternalApi`).
 
@@ -227,8 +228,11 @@ already answers `409` and nothing changes (no second decision, no second notific
 request take the same per-puzzle lock (`SerializedByLock`), so they never both pass. An unknown id is a `404`.
 
 Approve body: `selectedFields` (required) - the fields to apply, any of `name`, `nameLanguage`, `alternativeNames`,
-`manufacturer`, `piecesCount`, `ean`, `identificationNumber`, `image`, `eanAbsent`, `artists` (the values of
-`PuzzleProposalField`), like ticking them in the admin review. `eanAbsent` on a puzzle that has an EAN by now is a
+`manufacturer`, `piecesCount`, `ean`, `identificationNumber`, `image`, `boxImage`, `eanAbsent`, `artists` (the values of
+`PuzzleProposalField`), like ticking them in the admin review. **A picture goes where it was suggested for:** one of the box
+(`proposedImagePlace: box`) becomes the box picture with `image` too, never the main one (only a puzzle without a main
+picture gets it as that); `409` while the puzzle or its picture is hidden. `boxImage` without `image` for a proposed main
+picture is a `422`. `eanAbsent` on a puzzle that has an EAN by now is a
 `422`. `artists` creates a proposed new name as an artist (credited to the proposer) and applies the list in order;
 an artist deleted since the proposal is created again by its name. A selected
 field the request does not change (its proposed value equals its original - a request stores the whole record as it

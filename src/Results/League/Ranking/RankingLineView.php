@@ -31,6 +31,8 @@ readonly final class RankingLineView
         public string $recordedName,
         public RankingLineInput $input,
         public null|RankingLineVerdict $verdict = null,
+        // The round's result was solved offline (online-competitions/venue-parts.md §7) - read with the line, never stored on it
+        public bool $solvedOffline = false,
     ) {
     }
 

@@ -9,7 +9,9 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AskToSpeak;
 use SpeedPuzzling\Web\Services\AnnouncementModals\ResolveAnnouncementModal;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
+use SpeedPuzzling\Web\Services\OnlineRounds\InMemoryOnlinePresence;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineLiveState;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Services\Stage\StagePresence;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
@@ -141,6 +143,8 @@ final class OnlineStageEndpointsTest extends WebTestCase
         self::assertMatchesRegularExpression('/^Ready: \d+ of \d+ · \d+ watching$/', trim($crawler->filter('[data-online-stage-counts]')->text()));
         self::assertCount(1, $crawler->filter('form[data-online-messages-send][action$="/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/messages/send"]'));
         self::assertCount(0, $crawler->filter('[data-online-stage-messages-of]'), 'one round that day: no choice of round');
+        self::assertSame(OnlineRoundsFixture::ROUND_ONLINE_SOLO, $crawler->filter('turbo-frame#online-stage-clock [data-online-stage-clock]')->attr('data-online-stage-clock'));
+        self::assertCount(0, $crawler->filter('[data-online-stage-clock-rounds]'));
 
         $browser->request('GET', self::BASE . '/state');
         $counts = $this->json($browser)['counts'] ?? null;
@@ -167,6 +171,70 @@ final class OnlineStageEndpointsTest extends WebTestCase
         $crawler = $browser->request('GET', self::BASE . '?day=' . rawurlencode(self::DAY) . '&round=' . $later);
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('form[data-online-messages-send][action$="/online-rounds/' . $later . '/messages/send"]'));
+
+        // The clock with "Start in 10 s" (_clock.html.twig): the round asked for; not asked, the one that runs - and once it
+        // is over the next one to start, never the one before
+        $clockOf = static fn (): null|string => $browser->request('GET', self::BASE . '?day=' . rawurlencode(self::DAY))->filter('[data-online-stage-clock]')->attr('data-online-stage-clock');
+        self::assertSame($later, $crawler->filter('[data-online-stage-clock]')->attr('data-online-stage-clock'));
+        self::assertCount(1, $crawler->filter('turbo-frame#online-stage-clock [data-online-stage-clock-rounds] a'));
+        self::assertSame(OnlineRoundsFixture::ROUND_ONLINE_SOLO, $clockOf());
+        $this->connection($browser)->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_stopped_at = '2026-10-14 11:55:00' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        self::assertSame($later, $clockOf());
+    }
+
+    /**
+     * Hosts share the Stage page on a screen: neither its clock's first state nor what it polls has anybody of the round in
+     * it - the control room's answer has everybody. How many phones hold the start is the control room's own count.
+     */
+    public function testTheClockOfTheStageKnowsNobody(): void
+    {
+        $browser = self::createClient();
+        $this->roundInAnHour($browser);
+        $this->connection($browser)->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 12:00:08' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $nowMs = TestClock::milliseconds();
+        $startMs = new \DateTimeImmutable('2026-10-14 12:00:08', new \DateTimeZone('UTC'))->getTimestamp() * 1000;
+        $presence = self::getContainer()->get(InMemoryOnlinePresence::class);
+        // One phone holds the start, one does not yet
+        $presence->beat(OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_CONNECTED, ['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED, 'startedAtMs' => $startMs], $nowMs);
+        $presence->beat(OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, ['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED, 'startedAtMs' => null], $nowMs);
+
+        $page = $browser->request('GET', self::BASE);
+        self::assertResponseIsSuccessful();
+        $first = json_decode($page->filter('#online-stage-clock [data-online-control-target="initialState"]')->text(), true, flags: JSON_THROW_ON_ERROR);
+        $urls = json_decode((string) $page->filter('[data-online-stage-clock]')->attr('data-online-control-urls-value'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($first);
+        self::assertIsArray($urls);
+        self::assertIsString($urls['live']);
+
+        $browser->request('GET', $urls['live'], server: ['HTTP_ACCEPT' => 'application/json']);
+        self::assertResponseIsSuccessful();
+        $answer = $this->json($browser);
+        $round = ['id', 'name', 'minutesLimit', 'status', 'stopwatchStatus', 'startedAtMs', 'stoppedAtMs', 'endsAtMs', 'stateHash'];
+
+        foreach ([$first, $answer] as $state) {
+            self::assertSame(['serverNowMs', 'asOfMs', 'round', 'presenceAvailable', 'startReach', 'secretAtStart', 'mercure'], array_keys($state));
+            self::assertIsArray($state['round']);
+            self::assertSame($round, array_keys($state['round']));
+            self::assertSame('scheduled', $state['round']['status']);
+            self::assertSame(['have' => 1, 'present' => 2], $state['startReach']);
+        }
+
+        // The control room reads the people, the same phones among them - and counts a phone as there equally long
+        $browser->request('GET', '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/live.json', server: ['HTTP_ACCEPT' => 'application/json']);
+        self::assertNotEmpty($this->json($browser)['participants'] ?? null);
+        self::assertStringContainsString('export const ONLINE_FRESH_MS = ' . OnlineLiveState::PHONE_FRESH_MS . ';', (string) file_get_contents(__DIR__ . '/../../../assets/online/review_control.js'));
+
+        // For the hosts only
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $browser->request('GET', $urls['live'], server: ['HTTP_ACCEPT' => 'application/json']);
+        self::assertResponseStatusCodeSame(403);
     }
 
     public function testAHostRunsTheStageAndAnOlderClickIsRefused(): void

@@ -36,8 +36,9 @@ final class PushComposerTest extends KernelTestCase
     public static function typesAndLocales(): iterable
     {
         foreach (NotificationType::cases() as $type) {
-            if ($type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::PuzzleAnswerHelpful || $type === NotificationType::AdvanceRecordingSent || $type === NotificationType::AdvanceSolveAsked) {
-                // In-app only (testARecordingToCheckIsNeverPushed, testEventCommunityPhotosAreNeverPushed, testAHelpfulMarkIsNeverPushed)
+            if ($type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::PuzzleAnswerHelpful || $type === NotificationType::AdvanceRecordingSent || $type === NotificationType::AdvanceSolveAsked || $type === NotificationType::PuzzleChangeRequestAlreadyApplied) {
+                // In-app only (testARecordingToCheckIsNeverPushed, testEventCommunityPhotosAreNeverPushed, testAHelpfulMarkIsNeverPushed,
+                // testASuggestionThePuzzleHasAlreadyIsNeverPushed)
                 continue;
             }
 
@@ -184,6 +185,13 @@ final class PushComposerTest extends KernelTestCase
         foreach (PushComposer::LOCALES as $locale) {
             self::assertNull($composer->forNotification(self::notification(NotificationType::EventCommunityPhotosAdded), self::ID, $locale));
         }
+    }
+
+    public function testASuggestionThePuzzleHasAlreadyIsNeverPushed(): void
+    {
+        self::bootKernel();
+
+        self::assertNull(self::getContainer()->get(PushComposer::class)->forNotification(self::notification(NotificationType::PuzzleChangeRequestAlreadyApplied), self::ID, 'en'));
     }
 
     /**

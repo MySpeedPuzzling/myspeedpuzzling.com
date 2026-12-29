@@ -4,6 +4,21 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Get ready of an online round (`docs/features/online-competitions/venue-parts.md` §2 "As built: four short things", 2026-12-29)
+
+- [ ] The round that shows cameras while people puzzle (`settings.callsWhilePuzzling`): ask again whoever agreed before it was on, before the
+  start and never in the middle of a run
+- [ ] The hosts see who said "I hear it" and who said "I hear nothing" (today the answer stays on the device)
+- [ ] On a computer the dashed frame of Get ready stands around the whole camera column, not around the picture in it
+
+## Suggestions and duplicate reports together (`docs/features/puzzle-approvals.md` "Several proposals at once", 2026-12-29)
+
+- [ ] The internal API files a second report of puzzles whose report waits already (`SubmitPuzzleMergeRequest::$evenIfReported`,
+  its contract as it was) - answer with the waiting request instead once every caller is known to be fine with that
+- [ ] The bell says "Your suggested changes were rejected" in red above the ready reason "Thank you - another suggestion for this
+  went in.": hard on somebody who did nothing wrong. With that reason the calm grey look: "Another suggestion was used this time.
+  Thank you!"
+
 ## Boxes in the puzzle search (`docs/features/multi-box/README.md` "part 6", 2026-12-28)
 
 - [ ] The name of a box and a brand typed together ("lantern nights ravensburger") find neither the box nor its puzzles: words
@@ -32,6 +47,8 @@ that would otherwise be forgotten. Newest section on top.
   letters themselves: they should read `data-letters` / `--letters` of `<html>`
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `large-letters` goes, the pages of online events get the same
 - [ ] In a phone's browser at 200 % the header is wider than the screen, so the whole page scrolls sideways
+- [ ] Letters twice as large on a phone: a window's buttons over the whole width, one under the other, as with normal letters. Every
+      window with a form's end in its foot (`form/_end.html.twig`).
 
 ## Add form - Back finds what was typed (`.claude/rules/features/add-form.md` "Back keeps what was typed", 2026-12-27)
 
@@ -162,6 +179,8 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
   them, `OnlineEventPages`, its Twig function and its test too
 - [ ] After 28 February: no grey 0 on the letter of the phone's header on those pages either: `#messages-number` under `links-as-before`
   in `app.scss` goes
+- [ ] After 28 February: the pages of online events get the ring in the button too: `body.links-as-before` in `assets/sending.js`, `inMiddle` in
+  `assets/question.js` and `assets/button_ring.js` go (`docs/design-system/buttons.md` "While it works")
 - [ ] After 28 February: Start and Stop get the darker green and red of your own stopwatch (`$success-button`, `$danger-button`,
   `components/_stopwatch.scss`) on the pages of an online event and on the organisers' round stopwatch too
 - [ ] After 28 February: a picker of one thing keeps its height without the cursor on those pages too: the condition with
@@ -270,6 +289,10 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
 - [ ] Simple-timer rounds (A4): Bring to the stage works only from the Lounge moderation ("Ask to the stage" on a person) - fine for now (coordinator, 2026-12-24); nobody can be brought while the Lounge is closed (no talking camera then), and the control room has no camera tiles for them - decide whether either needs a way
 - [ ] "Bring to the stage" in the control room hangs on an open Lounge (`console_invites.js`, `lounge.open`): an event with "No lounge" (`LoungeOpens::Nobody`) can never use it there, any event not before its first round has started - the server would allow it (§4 "As built: when it opens")
 - [ ] Simple-timer rounds (A4): a real iPhone and Android walk of the talking camera's permission prompt (Safari asks per page load; the Android app's WebView permission)
+- [ ] A guest brought to the Stage before the lounge's hours (after a Reset, or a plan moved later) is hidden until the planned
+      moment and comes back by the clock alone, but the Stage's `changesAtMs` does not name that moment: pages show it at their
+      next answer. Name it in `OnlineStageView`, with a test
+
 ## The puzzler's page in the background (`docs/features/online-competitions/join-link.md` "As built: the puzzler's page in the background", 2026-12-22)
 - [ ] Real iPhone (Safari and our app): app switch, lock, Control Center, App Switcher - does the away beat arrive, does
   the camera come back by itself after 10 s / 70 s / 5 min, is the iPhone's prompt asked only by the banner's tap
@@ -349,6 +372,8 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
 - [ ] Two devices of one solve: no pairing code as in the live round (the second one opens the same personal link and shows the clock and Done)
 - [ ] A reminder for a recording that was never sent (today: the hosts see "Not sent", the person sees it on their page)
 - [ ] The hosts' list refreshes by reload only
+- [ ] The join page names no puzzle, also not where a round is only open to whoever solves it offline: show its name when it is public and no other round keeps the same puzzle secret
+- [ ] After 28 February 2027: the results desk's orange "1 time missing" while somebody may still solve the round offline (its days after the round run) - it is not missing yet
 - [ ] Czech on the competition pages: the older ones say "vy" (`online_rounds`, `online_join`, `online_devices`, `online_venue`, most of `compete`), the newer ones "ty" (`online_advance`, `online_profile`, `online_timelapse`) - Jan picks one form, then one pass over all of them (German is "Sie", French "vous" everywhere there since 2026-12-20)
 - [ ] Who solved a round in advance has only the chat in the lounge while their link is about that round: no microphone (no camera anyway until the round has ended, §7 "The camera") (`LiveVideoKeys::mayBeInTheHall()` asks for an entry of the round). Letting them in means a hall key without an entry - decide with the first organiser who asks
 - [ ] `AdvanceCards` reads fresh with every state of a personal link: the shared-cache helper of #1053 belongs there if it ever shows up in the traces
@@ -1526,6 +1551,7 @@ every modal and sheet on the site and in the apps and unify:
       not count such nights (it is a puzzle time, not a score) - decide whether it should drop out there too
 - [ ] Who played: the public round page of the event says nothing about the mark (desk, sheet, judge card, export, league
       tables do) - add a quiet note if organisers ask
+- [ ] Settings of a running league: "All points are calculated again" shows for another answer to "Points for each division", not when the way to score itself changes - say it there too
 - [ ] "First attempt counts" as a count option (plan Q20): J7 keeps a team's best result of the week, so a make-up re-solve of the week's puzzle can improve it
 - [ ] `LeagueSnapshots::key()` reads one standings generation per member event; a league over dozens of one-night events wants a batched read in `PublicStandingSnapshots`
 - [ ] Batched organiser reads (the organiser view is 5 statements flat today; the teams page 8) once a real season is large
@@ -1887,6 +1913,9 @@ v2 leftovers (`toolkit/STATUS.md` "v2", 2026-11-18):
   stored as a pause (`CompetitionRound::stopStopwatch()`), so a round that ended early looks the same. More than 12 hours after
   its start such a round is not even the current one: `LiveResultsCurrentRound` picks another, which live results and the
   displays follow too (2026-12-25)
+- [ ] API: a secret puzzle that two rounds hold, both revealed by hand: the organiser's page asks about the other round before
+  "Reveal now", the API says `held_by_another_round = false` and asks nothing. Left on purpose: a new 409 would break clients
+  before the January events (2026-12-29)
 - [ ] Real phones: continuous scanning on iPhone Safari + Android Chrome (camera stays warm, 90 s idle release, Low Power Mode, lock/unlock - `judge-device-checklist.md` 6a-6d); proposal puzzle chips on a phone (C3)
 - [ ] OBS walk: standings, bracket, message + spotlight elements over a colour source (transparent); browser walk of C3 + S6
 - [ ] Load: 500 viewers on one live standings page (`tools/competition-load/`, goal fragment p95 < 50 ms); a 300-entrant studio warm on production
@@ -2733,11 +2762,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       tag if missing and keep its puzzles in sync with the rounds (today only the internal API's SetCompetitionPuzzles
       creates/fills tags), so the puzzle badge and the puzzle database's 'Competition / event' filter work without
       asking us. Promised to Stefan (MSP #333, follow-up F152).
-- [ ] Let a player edit their own pending puzzle change suggestion (e.g. a typo in the EAN they suggested) - adding to
-      it is possible since 2026-11-23 (an EAN after a new picture: one pending proposal per field,
-      GetPendingPuzzleProposals::locks(), puzzle-approvals.md "Several proposals at once"); changing a field their own
-      pending suggestion changes still waits for the moderator. Promised to Patrick (MSP #340, follow-up F160) - tell
-      him the adding part shipped.
+- [ ] Tell who asked that a player can correct their own pending puzzle change suggestion (e.g. a typo in the EAN they
+      suggested): "Take it back" under the field and send it again, or just send another one (puzzle-approvals.md
+      "Several proposals at once"). Promised in MSP #340, follow-up F160.
 - [ ] Report / suggest a change on event, edition and series pages (e.g. 'this is a duplicate of …', wrong date or
       details) so players can flag event listings without the feedback form - today there is no way to report or propose
       edits to an event they don't manage. Promised to SickHippie (MSP #342, follow-up F161).
@@ -2775,6 +2802,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] Event results page: an imported team keeps its sheet team name after members claim it (name badge + claimed
       members + '+N'), read from event_imported_result.name with fallback to puzzling_team.name; backfill rows with no
       stored name. Promised to Sarah (MSP #544, follow-up F257).
+- [ ] Registration: an optional phone number field and a short part that says who gets a person's data, with room for the
+      organiser's own text. Promised to an organiser (MSP #809, follow-up F419).
 - [ ] Events page: visible 'Organizers' entry to the organizations directory, organizations as first results in the
       events search, organizer name on one-time event rows. Promised to Sarah (MSP #544, follow-up F258).
 - [x] Filter results and collection puzzles by the player's own fields and tags (My fields), e.g. to count puzzles
@@ -2904,6 +2933,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       leaving white space under 4 rows (app 1.4.0). Promised to an Android beta tester (MSP #764, follow-up F398).
 - [ ] The rest of that promise (GitHub #1179, part 3; MSP #764, F398): a larger widget builds on what the smaller one
       shows, and a stopwatch shortcut that starts with scanning the puzzle.
+- [ ] A library with many puzzles (1,500 and more) opens and scrolls fast, and the window for moving puzzles stands still.
+      Promised to a player (MSP #808, follow-up F418): the window ships with this change, the short lists follow.
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

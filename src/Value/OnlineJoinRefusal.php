@@ -17,8 +17,10 @@ enum OnlineJoinRefusal: string
     case NotOnline = 'not_online';
     // The round is not offered on the join link (any more), or not an online round of this event
     case RoundNotOpen = 'round_not_open';
-    // The round's stopwatch started (D6 `at_start`) or the round is over (`round_end`)
+    // The round's stopwatch started (D6 `at_start`)
     case JoiningClosed = 'joining_closed';
+    // The round has ended - and nobody joins it any more to solve it offline (venue-parts.md §7)
+    case RoundOver = 'round_over';
     // A managed registration outside its window
     case RegistrationClosed = 'registration_closed';
     // People choose their rounds and this one has no place left (registration.md "Per round")
@@ -43,7 +45,7 @@ enum OnlineJoinRefusal: string
     public function isAboutTheForm(): bool
     {
         return match ($this) {
-            self::LinkOff, self::NotOnline, self::RoundNotOpen, self::JoiningClosed, self::RegistrationClosed, self::RoundFull, self::AlreadyJoined, self::AccountRequired, self::ListOnly => false,
+            self::LinkOff, self::NotOnline, self::RoundNotOpen, self::JoiningClosed, self::RoundOver, self::RegistrationClosed, self::RoundFull, self::AlreadyJoined, self::AccountRequired, self::ListOnly => false,
             default => true,
         };
     }

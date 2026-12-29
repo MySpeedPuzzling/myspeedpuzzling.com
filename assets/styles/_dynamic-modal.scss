@@ -51,6 +51,41 @@
     }
 }
 
+// The window its button knew already (data-window-waiting): the very boxes the content has, so nothing of the shapes' own room
+.dynamic-modal-loading.has-own-window:not([hidden]) {
+    display: contents;
+
+    > :not([data-modal-size]) {
+        display: none;
+    }
+
+    > [data-modal-size] {
+        display: contents;
+    }
+
+    // In the lines the words will have
+    .ls-bar {
+        display: inline-block;
+        margin: 0;
+        vertical-align: middle;
+    }
+}
+
+// A window with one list to choose from (Move to…, Copy to…): the open list lies in the part that scrolls and has its room from
+// the start - the window does not grow for it, and it never covers the buttons
+.window-list-room {
+    min-height: 20.5rem;
+
+    // The empty field is 2px lower than the same one with a collection in it, and what stands under it would move
+    .form-control {
+        min-height: 52px;
+    }
+
+    .ts-control {
+        min-height: 50px;
+    }
+}
+
 // What opens the window answers the tap at once (dynamic_modal_controller.js press()): it stays as it is under the finger
 // until the window is there, and nobody taps twice. No wheel
 [data-window-coming] {

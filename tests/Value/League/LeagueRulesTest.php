@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Value\League;
 
+use SpeedPuzzling\Web\Value\League\LeaguePointsFrom;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Exceptions\InvalidLeagueRules;
 use SpeedPuzzling\Web\Value\League\LeagueDivisionsFrom;
@@ -76,6 +77,25 @@ final class LeagueRulesTest extends TestCase
             self::assertSame([], $read->divisionScoring);
             self::assertSame([LeagueRules::DIVISION_SCORING], $read->unreadSettings);
         }
+    }
+
+    /**
+     * Whose place brings the points (moving-divisions.md Part 7): stored only when the whole round's.
+     */
+    public function testPointsOfTheWholeRoundAreStoredOnlyWhenSetAndReadLeniently(): void
+    {
+        self::assertArrayNotHasKey(LeagueRules::POINTS_FROM, (new LeagueRules())->toArray());
+
+        $rules = LeagueRules::fromArray([LeagueRules::POINTS_FROM => 'whole_round']);
+        self::assertSame(LeaguePointsFrom::WholeRound, $rules->pointsFrom);
+        self::assertSame('whole_round', $rules->toArray()[LeagueRules::POINTS_FROM] ?? null);
+        self::assertSame(LeaguePointsFrom::WholeRound, $rules->withChoice(LeagueRules::COUNT, new LeagueRuleChoice('best_n'))->pointsFrom);
+        // A table of everybody has one place anyway
+        self::assertSame(LeaguePointsFrom::Division, $rules->forEverybody($rules->scoring, $rules->count)->pointsFrom);
+
+        $read = LeagueRules::fromArray([LeagueRules::POINTS_FROM => 'town']);
+        self::assertSame(LeaguePointsFrom::Division, $read->pointsFrom);
+        self::assertSame([LeagueRules::POINTS_FROM], $read->unreadSettings);
     }
 
     /**

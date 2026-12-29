@@ -32,8 +32,6 @@ use SpeedPuzzling\Web\Exceptions\PuzzleOriginalImageNotArchived;
 use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
 use SpeedPuzzling\Web\Services\PuzzleRecordUpdater;
-use SpeedPuzzling\Web\Value\BrandCodeList;
-use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\PuzzleImageChoice;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleProposalField;
@@ -235,8 +233,8 @@ readonly final class ApprovePuzzleChangeRequestHandler
      * The internal API's selectedFields: those fields as proposed (or as overridden), everything else as the puzzle
      * has it now. A selected field the proposal does not change (PuzzleProposalChanges - its snapshot holds the puzzle
      * as it was) keeps the puzzle's value too: several proposals of one puzzle may wait at once, each changing other
-     * fields, and approving one never reverts what another changed meanwhile. The other names are applied as a diff
-     * against the list when proposed.
+     * fields, and approving one never reverts what another changed meanwhile. The other names, the EANs and the brand
+     * codes are applied as a diff against the list when proposed.
      */
     private static function proposedValues(
         PuzzleChangeRequest $changeRequest,
@@ -276,10 +274,10 @@ readonly final class ApprovePuzzleChangeRequestHandler
             alternativeNames: $alternativeNames,
             manufacturerId: $manufacturer?->id->toString(),
             piecesCount: $applied(PuzzleProposalField::PiecesCount) ? ($changeRequest->proposedPiecesCount ?? $puzzle->piecesCount) : $puzzle->piecesCount,
-            // A proposed '' removes every code (PuzzleChangeRequest::$proposedEan)
-            eans: $applied(PuzzleProposalField::Ean) ? EanList::fromStored($changeRequest->proposedEan) : $puzzle->eans(),
+            // What it adds and removes - a code that came since stays (a proposed '' removes the codes there were then)
+            eans: $applied(PuzzleProposalField::Ean) ? $changeRequest->eansOnApproval() : $puzzle->eans(),
             brandCodes: $applied(PuzzleProposalField::IdentificationNumber)
-                ? BrandCodeList::fromStored($changeRequest->proposedIdentificationNumber)
+                ? $changeRequest->brandCodesOnApproval()
                 : $puzzle->brandCodes(),
             image: $applied(PuzzleProposalField::Image)
                 ? PuzzleImageChoice::Proposed

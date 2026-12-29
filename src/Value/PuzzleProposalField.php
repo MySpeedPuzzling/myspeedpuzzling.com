@@ -8,9 +8,10 @@ namespace SpeedPuzzling\Web\Value;
  * The one list of what a puzzle change request proposes - a new proposable field is a new case here (and a column
  * pair on PuzzleChangeRequest, a line in PuzzleProposalChanges). The values are the internal API's `selectedFields`.
  *
- * Several change requests of one puzzle may wait at once as long as they change different fields: a field is locked
- * while a pending change request changes it (PuzzleProposalChanges, GetPendingPuzzleProposals::locks()). The names
- * are never locked - they apply as a diff, so several proposals of them may wait next to each other.
+ * Any number of a player's suggestions may wait for one field (docs/features/puzzle-approvals.md "Several proposals at
+ * once"). An automated caller - the internal API - still waits while a pending change request changes the field
+ * (locksWhilePending(), PendingProposalLocks::heldForAutomationAmong()); the names it may always propose, they apply as
+ * a diff.
  */
 enum PuzzleProposalField: string
 {
@@ -28,7 +29,12 @@ enum PuzzleProposalField: string
     case Artists = 'artists';
 
     /**
-     * Whether a pending change request changing it keeps every other proposal from changing it too.
+     * Every formPlace(), in the form's order
+     */
+    public const array FORM_PLACES = ['names', 'manufacturer', 'piecesCount', 'ean', 'identificationNumber', 'artists', 'image'];
+
+    /**
+     * Whether a pending change request changing it keeps the internal API from proposing it too.
      */
     public function locksWhilePending(): bool
     {
@@ -40,7 +46,7 @@ enum PuzzleProposalField: string
 
     /**
      * The fields locked together with it: the EAN and "no barcode on the box" say the opposite of each other, so a
-     * pending proposal of either keeps both from being proposed.
+     * pending proposal of either keeps the internal API from proposing both.
      *
      * @return list<self>
      */
@@ -58,6 +64,25 @@ enum PuzzleProposalField: string
     public static function lockable(): array
     {
         return array_values(array_filter(self::cases(), static fn (self $field): bool => $field->locksWhilePending()));
+    }
+
+    /**
+     * Where "Suggest a change" shows what waits for it (puzzle-report/_waiting_values.html.twig): the names are one part
+     * of the form, and so are the EAN and "the box has no barcode".
+     *
+     * @return 'names'|'manufacturer'|'piecesCount'|'ean'|'identificationNumber'|'artists'|'image'
+     */
+    public function formPlace(): string
+    {
+        return match ($this) {
+            self::Name, self::NameLanguage, self::AlternativeNames => 'names',
+            self::Manufacturer => 'manufacturer',
+            self::PiecesCount => 'piecesCount',
+            self::Ean, self::EanAbsent => 'ean',
+            self::IdentificationNumber => 'identificationNumber',
+            self::Artists => 'artists',
+            self::Image => 'image',
+        };
     }
 
     /**

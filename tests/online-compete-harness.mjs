@@ -17,7 +17,7 @@ import {
     CAMERA_NONE,
     CAMERA_REQUIRED,
     cameraModeOf,
-    othersMayWatch,
+    cameraWatchers,
     cameraWanted,
     CHECK_CODES,
     checklistRows,
@@ -1726,15 +1726,17 @@ Object.assign(scenarios, {
         assert.equal(cameraModeOf(null), CAMERA_REQUIRED);
     },
 
-    async 'get ready: "people who have finished can watch your camera" only with live video, seeing each other and the camera'() {
+    async 'get ready says who can watch the camera: what is true for the round shown, never more'() {
         const settings = (values) => state({ round: { settings: { video: true, seeEachOther: true, ...values } } });
-        assert.equal(othersMayWatch(settings({})), true, 'no camera key = a camera round');
-        assert.equal(othersMayWatch(settings({ camera: 'required', autoConfirm: true })), true);
-        assert.equal(othersMayWatch(settings({ seeEachOther: false })), false);
-        assert.equal(othersMayWatch(settings({ video: false })), false);
-        assert.equal(othersMayWatch(settings({ camera: 'none' })), false, 'the simple timer films nothing');
-        assert.equal(othersMayWatch({ round: null }), false);
-        assert.equal(othersMayWatch(null), false);
+        assert.equal(cameraWatchers(settings({})), 'not_puzzling', 'no camera key = a camera round');
+        assert.equal(cameraWatchers(settings({ camera: 'required', autoConfirm: true })), 'not_puzzling');
+        assert.equal(cameraWatchers(settings({ callsWhilePuzzling: true })), 'always');
+        assert.equal(cameraWatchers(settings({ seeEachOther: false })), 'hosts');
+        assert.equal(cameraWatchers(settings({ seeEachOther: false, callsWhilePuzzling: true })), 'hosts');
+        assert.equal(cameraWatchers(settings({ video: false })), null);
+        assert.equal(cameraWatchers(settings({ camera: 'none' })), null, 'the simple timer films nothing');
+        assert.equal(cameraWatchers({ round: null }), null);
+        assert.equal(cameraWatchers(null), null);
     },
 
     async 'the simple timer: ready needs the synced clock only, the camera round still needs both'() {

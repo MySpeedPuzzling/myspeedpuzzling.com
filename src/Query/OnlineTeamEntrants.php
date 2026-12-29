@@ -40,6 +40,7 @@ SELECT
     ct.result_pieces_placed,
     ct.result_did_not_start,
     ct.result_in_extra_time,
+    ct.result_solved_offline_at,
     ct.result_entered_by_id,
     ct.result_entered_at
 FROM competition_team ct

@@ -147,6 +147,7 @@
 @import 'chart-colours';
 @import 'comparison-charts';
 @import 'dynamic-modal';
+@import 'button-ring';
 @import 'question';
 @import 'footer';
 @import 'comparison-entry';
@@ -1637,7 +1638,6 @@ html.native-app .global-search-shown .global-search-overlay {
 
 // The camera refused or not started (barcode_scanner_controller.js _showCameraProblem) - where the picture would be
 .barcode-scanner-problem {
-    background: $card;
     padding: 1rem;
     border-radius: 8px;
 }
@@ -1646,6 +1646,7 @@ html.native-app .global-search-shown .global-search-overlay {
     position: relative;
     z-index: 20;
     margin: 15px 0 0;
+    background: $card;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.4);
 }
 
@@ -1910,15 +1911,18 @@ $live-dot-red: #e0262d;
     background-color: rgba($primary, 0.07) !important;
 }
 
-// The comment of a puzzle in a collection: its first line, whole while "Show more" under it stands open
-.collection-comment {
-    .collection-comment-text {
+// A text of somebody else's cut to its first lines, whole while "Show more" under it stands open (expandable_text_controller.js):
+// the comment of a puzzle in a collection, a long suggestion that waits for review
+.cut-text {
+    --cut-text-lines: 1;
+
+    .cut-text-words {
         display: block;
     }
 
-    &:not(:has(details[open])) .collection-comment-text {
+    &:not(:has(details[open])) .cut-text-words {
         display: -webkit-box;
-        -webkit-line-clamp: 1;
+        -webkit-line-clamp: var(--cut-text-lines);
         -webkit-box-orient: vertical;
         overflow: hidden;
     }
@@ -1930,6 +1934,20 @@ $live-dot-red: #e0262d;
 
     .fold-body {
         display: none;
+    }
+}
+
+// What waits for review already, under its field on "Suggest a change": the words keep their place beside the icon
+.waiting-value {
+    display: flex;
+    gap: .25rem;
+
+    .cut-text {
+        --cut-text-lines: 2;
+    }
+
+    .fold-more {
+        font-size: inherit;
     }
 }
 

@@ -264,6 +264,26 @@ const scenarios = {
         assert.equal(view.rows.at(-1).own, true);
     },
 
+    // Recorded before the round and accepted by a host (venue-parts.md §7): said only of an official result
+    'an official result solved offline says so': async () => {
+        const answer = {
+            roundId: 'r1',
+            status: 'ended',
+            counts: { total: 2, ready: 1, finished: 2, unfinished: 0, puzzling: 0 },
+            rows: [
+                { ids: [ID(1)], state: 'official', place: 1, seconds: 600, pieces: null, solvedOffline: true },
+                { ids: [ID(2)], state: 'official', place: 2, seconds: 700, pieces: null },
+            ],
+        };
+        const { panel, element, context, timers } = setUpPanel({ answers: [answer] });
+        panel.mount(element, context);
+        panel.update({ round: { id: 'r1', status: 'ended' } }, { screen: 'finished' });
+        await timers.advance(0);
+        const rows = rowsOf(element);
+        assert.match(textOf(rows[0]), /board_solved_offline/);
+        assert.doesNotMatch(textOf(rows[1]), /board_solved_offline/);
+    },
+
     // The extra time after the limit (docs/features/online-competitions/extra-time.md): the server ranks, the row says so
     'a result in the extra time is tagged, and while it runs the line counts who is still going': async () => {
         const answer = {

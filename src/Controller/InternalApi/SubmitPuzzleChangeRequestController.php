@@ -216,11 +216,11 @@ final class SubmitPuzzleChangeRequestController extends AbstractController
             throw new BadRequestHttpException('Nothing to change - every given field equals the puzzle as it is.');
         }
 
-        // Like the web form: a field another pending change request changes waits for its review, every field while a
-        // merge request is pending (GetPendingPuzzleProposals::locks()) - names only are filed regardless, they apply as
+        // A field another pending change request changes waits for its review, every field while a merge request is
+        // pending (PendingProposalLocks::heldForAutomationAmong()) - names only are filed regardless, they apply as
         // a diff. Answered without an exception, so a caller filing in bulk does not turn a known conflict into a logged
         // error.
-        $refusedFields = $this->getPendingPuzzleProposals->locks($puzzleId)->lockedAmong($changedFields);
+        $refusedFields = $this->getPendingPuzzleProposals->locks($puzzleId)->heldForAutomationAmong($changedFields);
 
         if ($refusedFields !== []) {
             return new JsonResponse(

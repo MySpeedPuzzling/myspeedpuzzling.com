@@ -80,7 +80,8 @@ final class PuzzleRecordFormData
 
     /**
      * What the player proposed where they proposed something, the puzzle as it is now everywhere else - the other
-     * names are the puzzle's now with the proposal applied as a diff (PuzzleChangeRequestOverview::reviewAlternativeNames()).
+     * names, the EANs and the brand codes are the puzzle's now with the proposal applied as a diff (reviewAlternativeNames(),
+     * reviewEans() and reviewBrandCodes() of PuzzleChangeRequestOverview).
      */
     public static function fromChangeRequest(PuzzleChangeRequestOverview $request): self
     {
@@ -96,8 +97,8 @@ final class PuzzleRecordFormData
         $data->manufacturerId = $request->hasManufacturerChange() ? $request->proposedManufacturerId : $request->puzzleManufacturerId;
         $data->piecesCount = $request->hasPiecesCountChange() ? $request->proposedPiecesCount : $request->puzzlePiecesCount;
         $data->loadCodes(
-            $request->hasEanChange() ? $request->proposedEan : $request->puzzleEan,
-            $request->hasIdentificationNumberChange() ? $request->proposedIdentificationNumber : $request->puzzleIdentificationNumber,
+            $request->hasEanChange() ? $request->reviewEans()->toStored() : $request->puzzleEan,
+            $request->hasIdentificationNumberChange() ? $request->reviewBrandCodes()->toStored() : $request->puzzleIdentificationNumber,
             currentEan: $request->puzzleEan,
         );
         $data->image = $request->hasImageChange() ? PuzzleImageChoice::Proposed : PuzzleImageChoice::Keep;

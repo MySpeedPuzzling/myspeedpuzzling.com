@@ -70,6 +70,26 @@ SQL,
     }
 
     /**
+     * The pending request about exactly these puzzles, whichever of them it was filed from.
+     *
+     * @param array<string> $puzzleIds
+     */
+    public function findPendingOfExactly(array $puzzleIds): null|PuzzleMergeRequest
+    {
+        $puzzleIds = array_unique(array_map(strtolower(...), $puzzleIds));
+
+        foreach ($this->findPendingNamingAny($puzzleIds) as $waiting) {
+            $reported = array_unique(array_map(strtolower(...), $waiting->reportedDuplicatePuzzleIds));
+
+            if (count($reported) === count($puzzleIds) && array_diff($reported, $puzzleIds) === []) {
+                return $waiting;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * @return list<PuzzleMergeRequest>
      */
     public function findAllPending(): array

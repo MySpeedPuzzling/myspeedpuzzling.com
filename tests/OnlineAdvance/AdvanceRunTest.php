@@ -636,6 +636,7 @@ final class AdvanceRunTest extends KernelTestCase
         $run = $this->scene->sent();
         $database = self::getContainer()->get(Connection::class);
         $database->executeStatement("UPDATE online_entry_media SET created_at = created_at - INTERVAL '40 days' WHERE advance_run_id = :run", ['run' => $run->id->toString()]);
+        $this->solvedFortyDaysAgo($run);
         $count = fn (): mixed => $database->fetchOne("SELECT COUNT(*) FROM online_entry_media WHERE advance_run_id = :run AND kind = 'timelapse_chunk'", ['run' => $run->id->toString()]);
 
         $this->prune();
@@ -683,6 +684,7 @@ final class AdvanceRunTest extends KernelTestCase
         $this->scene->allow();
         $run = $this->scene->sent();
         $database = self::getContainer()->get(Connection::class);
+        $this->solvedFortyDaysAgo($run);
         $this->scene->roundRan(8 * 24 * 60);
         $count = fn (): mixed => $database->fetchOne("SELECT COUNT(*) FROM online_entry_media WHERE advance_run_id = :run AND kind = 'timelapse_chunk'", ['run' => $run->id->toString()]);
         // A round of 10 days' limit, stopped after one hour
@@ -692,6 +694,17 @@ final class AdvanceRunTest extends KernelTestCase
         $database->executeStatement("UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_stopped_at = stopwatch_started_at + INTERVAL '1 hour' WHERE id = :id", ['id' => AdvanceRunScene::ROUND]);
         $this->prune();
         self::assertSame(0, $count());
+    }
+
+    /**
+     * Before the round, wherever the test puts it: the days of a solve begun after it count from its own end (SolveAfterTheRoundTest)
+     */
+    private function solvedFortyDaysAgo(OnlineAdvanceRun $run): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE online_advance_run SET created_at = created_at - INTERVAL '40 days', sent_at = sent_at - INTERVAL '40 days', started_at_ms = started_at_ms - 3456000000, ends_at_ms = ends_at_ms - 3456000000 WHERE id = :run",
+            ['run' => $run->id->toString()],
+        );
     }
 
     /**

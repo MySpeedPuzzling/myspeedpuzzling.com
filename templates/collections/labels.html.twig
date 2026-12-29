@@ -95,7 +95,7 @@
         {% if posted %}
             {# The ticked puzzles travel in the body, as from the selection bar #}
             <form class="pages" method="post" action="{{ path('collection_labels', {collectionId: selection.routeCollectionId}) }}" aria-label="{{ 'collection_tools.labels.pages'|trans }}">
-                {% for puzzle_id in selection.puzzleIds %}<input type="hidden" name="puzzleIds[]" value="{{ puzzle_id }}">{% endfor %}
+                {{ include('puzzle_selection/_ids.html.twig', {selection: selection}, with_context = false) }}
                 {% for number in 1..pages %}
                     <button type="submit" name="page" value="{{ number }}"{{ number == page ? ' aria-current="page"' }}>{{ number }}</button>
                 {% endfor %}

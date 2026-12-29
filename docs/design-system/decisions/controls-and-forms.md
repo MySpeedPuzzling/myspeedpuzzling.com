@@ -13,6 +13,21 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   a phone and called "Stopwatch". Why round and not the gently rounded ones: reason not recorded.
 - **Turned down:** gently rounded corners; a second button on pale coral (warmer, louder).
 
+### A button while it works (`sending`, 28 December, being built)
+
+- **What:** after .4 s a ring turns in the pressed button, in the place of its icon or left of the words. The words stay, a second press
+  does nothing. Without a connection the page says that nothing was sent, and that your words are still here.
+  [buttons.md](../buttons.md#while-it-works)
+- **The problem:** Send and Save only went pale, so on a slow line nobody knew if the tap had counted. Six sign-in buttons changed their
+  words, twenty more were meant to and never did.
+- **Why this one:** Jan's pick. It comes only when it takes longer than a blink, it works for every button and in every language, and the
+  button keeps its width.
+- **The ring stands left of the words, not in their place,** ours: what was pressed can still be read. Only a small button and one with
+  only an icon give their place to it, there is no room beside them.
+- **Saving a result keeps its words:** they say how far the photos are, which a ring cannot.
+- **Turned down:** other words ("Sending…"): every button needs its own in six languages, and the button changes its width. Only pale, as
+  before.
+
 ### Registration on an event page (`regb`, 26 December, live)
 
 - **What:** "Registration" at the top and the button in the card are both coral; once you are in, the top one is white with a
@@ -161,6 +176,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   and built them.
 - **What we learned:** designers agreeing with each other is not his look at the page. For a new panel of long choices in a
   card, show him both.
+
+### Points for each division in a league's settings (29 December, being built)
+
+- **What:** three answers one under another, as the other rules of that page, each with one line that says what it does; the
+  third (the place in the whole round) has a short example. In the league wizard the same question is option cards.
+- **The problem:** three short names next to each other do not say what happens to the points.
+- **Why this one:** ours: nobody has to try them to know. Another answer than the saved one says at once, before the save, that
+  all points are calculated again - only in a league that has played.
+- **Turned down:** both at once (points by the whole round and by the division): one league, one answer.
 
 ### Your series in the event wizard (`wser`, 26 December, live)
 
@@ -443,6 +467,19 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** side by side (tight in German); on top as in Apple's own apps (the keyboard never covers them, but they
   are far from the thumb).
 
+### A window that stands still (29 December, being built)
+
+- **What:** "Move to…" opens with the tap at its final height, its list open and without the keyboard on a touch screen; the rows
+  leave once the window has gone; the bar and the message share one place. How: [windows.md](../windows.md#a-window-that-stands-still).
+- **The problem:** on a phone with a long list the window came up in two steps, the header behind it jumped with the keyboard,
+  the list lay over the button, and rows, bar and message changed while the window was still closing.
+- **Why this one:** decided while repairing it, Jan has not picked it from drawings. What moves without a touch makes people tap
+  the wrong thing. The list is what the window is for, so
+  it is there at once; most people have few collections and never need the keyboard. After ten seconds "Try again" stands where the
+  coral button was: a window with only the × would be a dead end.
+- **Turned down:** the grey shapes of any window (another height, so it jumped when the content came); the keyboard at once (half
+  of the screen gone before anybody wants to type); a list that lies over the buttons.
+
 ### The computer's top bar with two menus, More and Me (`menu`, 27 December)
 
 - **What:** the site's sections as words with an icon above them, two menus (Me, More), one row of 64 px. "The Top Bar Rule".
@@ -564,6 +601,22 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **No ring for the clap and the comment** under a result, they turn coral. **Why:** Jan: a ring is too close to these small
   icons (10 December).
 
+### Getting ready for an online round: one short thing after another (`onready`, 28 December, being built)
+
+- **What:** four short lines (camera, "Can you hear us?", a photo of the empty mat, a time-lapse). One is open; an answer folds it
+  and opens the next. None of them holds back "I'm ready".
+- **The problem:** everything stood open at once, and people who heard nothing found out when the hosts were already talking.
+- **Why this one:** Jan's pick. The only proof that somebody hears is their own answer, because no website can see silent mode or
+  the volume. So the sound is tested the way a host's voice plays, not with the beeps, which play in silent mode too.
+- **Ours:** the time-lapse has two buttons and nothing chosen in advance, because it is a consent. "optional" stands at the photo,
+  so nobody thinks they must.
+
+### "Can't hear?" beside the speaking host (`onhear`, 28 December, being built)
+
+- **What:** a small button beside "… is speaking". It says what to try on this device and plays the test sound.
+- **Why this one:** Jan's pick. It is there in the moment somebody sees a host talk and hears nothing.
+- **Ours:** a sheet from the bottom, but at the top while puzzling: from the bottom it would cover Finished.
+
 ### The membership page's bar (`mbar`, 25 December, live)
 
 - **What:** its button is white. **Why this one:** ours: it often stood under another coral button that does the same (14).
@@ -587,6 +640,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** Jan's pick. Keeping the words quietly works only in a field that starts empty: over a saved text an old draft
   would look like the saved one and could hide a change made on another device.
 - **Cancel asks too** (ours): on a phone it stands right under Save, and in a window it does the same as ×.
+- **The rounds of a registration ask too** (ours, 29 December), with and without an account: ticks that look like a registration are
+  easily left unsaved. Only a tick of the person's own counts, not the ones an e-mail's link set. The first choice asks nothing.
 - **"Fix time" of a hidden result does not ask** (ours): it holds hardly more than a time, which is quickly typed again.
 - **Turned down:** the phones' own box in the apps, because Edit profile already asks with the page's window there; a question at a
   second tap on the same tab or a push message, which needs new apps.

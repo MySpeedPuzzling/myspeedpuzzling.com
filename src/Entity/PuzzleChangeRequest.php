@@ -320,6 +320,25 @@ class PuzzleChangeRequest
     }
 
     /**
+     * The player who suggested it took it back - nobody judged it. Its proposed picture is deleted with it
+     * (WithdrawPuzzleChangeRequestHandler).
+     */
+    public function withdraw(DateTimeImmutable $at): void
+    {
+        $this->markOutdated(PuzzleReportOutdatedReason::Withdrawn, $at);
+        $this->proposedImageUploadMetadata = null;
+    }
+
+    /**
+     * A person suggested it - not the internal API or the image pipeline in somebody's name. A row of the release before
+     * the column was a player's.
+     */
+    public function isFromPlayer(): bool
+    {
+        return $this->source === null || $this->source === PuzzleChangeRequestSource::Player;
+    }
+
+    /**
      * Its puzzle was merged into another one - the same puzzle, so the proposal is about that one now (a pending one
      * stays reviewable, a decided one stays in its history). The original values stay as filed - the review shows
      * where they differ from the puzzle now - and so does the puzzle it was filed on.
@@ -340,6 +359,22 @@ class PuzzleChangeRequest
         }
 
         $this->puzzle = $restoredPuzzle;
+    }
+
+    /**
+     * The puzzle's EANs with what it proposes: codes add up like the names - a code the puzzle got since stays.
+     */
+    public function eansOnApproval(): EanList
+    {
+        return $this->puzzle->eans()->withChangeOf(EanList::fromStored($this->originalEan), EanList::fromStored($this->proposedEan));
+    }
+
+    public function brandCodesOnApproval(): BrandCodeList
+    {
+        return $this->puzzle->brandCodes()->withChangeOf(
+            BrandCodeList::fromStored($this->originalIdentificationNumber),
+            BrandCodeList::fromStored($this->proposedIdentificationNumber),
+        );
     }
 
     /**
@@ -403,7 +438,7 @@ class PuzzleChangeRequest
             return false;
         }
 
-        if ($changes->changes(PuzzleProposalField::Ean) && EanList::fromStored($this->proposedEan)->equals($puzzle->eans()) === false) {
+        if ($changes->changes(PuzzleProposalField::Ean) && $this->eansOnApproval()->equals($puzzle->eans()) === false) {
             return false;
         }
 
@@ -411,7 +446,7 @@ class PuzzleChangeRequest
             return false;
         }
 
-        if ($changes->changes(PuzzleProposalField::IdentificationNumber) && BrandCodeList::fromStored($this->proposedIdentificationNumber)->equals($puzzle->brandCodes()) === false) {
+        if ($changes->changes(PuzzleProposalField::IdentificationNumber) && $this->brandCodesOnApproval()->equals($puzzle->brandCodes()) === false) {
             return false;
         }
 

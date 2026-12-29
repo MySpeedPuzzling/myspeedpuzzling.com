@@ -112,7 +112,7 @@ class OnlineRound
     public null|int $extraMinutes = null;
 
     /**
-     * "Can be solved in advance" (docs/features/online-competitions/venue-parts.md §7): who may solve the round before the
+     * "Can be solved offline" (docs/features/online-competitions/venue-parts.md §7): who may solve the round before the
      * event, from which day (the event's day, in its time zone; null = from now on), the private address and how many may
      * start (null = no limit) - off for every round until its hosts turn it on
      */
@@ -131,6 +131,14 @@ class OnlineRound
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::SMALLINT, nullable: true)]
     public null|int $advanceLimit = null;
+
+    /**
+     * "Also after the round": for so many days after its end, counted by the event's days (AdvanceWindow) - 0 = no, every
+     * round's default
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::SMALLINT, options: ['default' => 0])]
+    public int $advanceAfterDays = 0;
 
     /**
      * The hosts allowed it once - never taken back: whoever recorded a run meanwhile stays out of the live round although
@@ -222,7 +230,7 @@ class OnlineRound
         $copy->changeReadyStep($this->asksReady);
         $copy->changeUnofficialDays($this->unofficialDays);
         $copy->changeExtraTime($this->extraMinutes);
-        $copy->changeAdvanceSolving($this->advanceAccess, $shift->apply($this->advanceFrom), $this->advanceLimit);
+        $copy->changeAdvanceSolving($this->advanceAccess, $shift->apply($this->advanceFrom), $this->advanceLimit, $this->advanceAfterDays);
 
         return $copy;
     }
@@ -231,12 +239,13 @@ class OnlineRound
      * Who may solve the round in advance (venue-parts.md §7) - a run that has started goes on whatever this becomes. The
      * private address is made the first time it is asked for, and stays while the choice moves there and back.
      */
-    public function changeAdvanceSolving(OnlineAdvanceAccess $access, null|DateTimeImmutable $from, null|int $limit): void
+    public function changeAdvanceSolving(OnlineAdvanceAccess $access, null|DateTimeImmutable $from, null|int $limit, int $afterDays): void
     {
         $this->advanceAccess = $access;
         $this->advanceEverAllowed = $this->advanceEverAllowed || $access !== OnlineAdvanceAccess::Off;
         $this->advanceFrom = $from;
         $this->advanceLimit = $access->mayBeLimited() ? $limit : null;
+        $this->advanceAfterDays = max(0, $afterDays);
 
         if ($access === OnlineAdvanceAccess::Link) {
             $this->advanceToken ??= OnlineToken::generate();

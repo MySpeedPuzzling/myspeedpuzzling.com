@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceHosts;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRunEvidence;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRunGoing;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRunResult;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceWindow;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStorage;
 use SpeedPuzzling\Web\Value\OnlineAdvanceOutcome;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
@@ -73,6 +74,7 @@ final class AdvanceRunController extends AbstractController
         $video = $run->startedAtMs === null ? null : $this->videoRepository->ofRun($run->onlineEntry->id->toString(), $run->startedAtMs);
         $tries = $this->runRepository->ofOnlineEntry($run->onlineEntry->id->toString());
         $clock = RoundClock::fromRound($round, $this->clock->now());
+        $isAfterTheRound = AdvanceWindow::of($onlineRound, $this->clock->now())->isAfterTheRound($run->startedAtMs);
 
         $response = $this->render('online_advance/run.html.twig', [
             'competition' => $round->competition,
@@ -105,8 +107,9 @@ final class AdvanceRunController extends AbstractController
                 ], $evidence['chunks']),
             ],
             'solving_now' => array_any($tries, $this->advanceRunGoing->isGoing(...)),
-            'may_drop' => $this->mayDrop($tries, $run),
-            'has_started' => $clock->isWaiting() === false,
+            'may_drop' => $isAfterTheRound === false && $this->mayDrop($tries, $run),
+            'has_started' => $clock->isWaiting() === false && $isAfterTheRound === false,
+            'is_after_the_round' => $isAfterTheRound,
             'has_ended' => $clock->hasEnded(),
             'csrf_token_id' => AdvanceHostActions::CSRF_TOKEN_ID,
         ]);

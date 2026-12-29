@@ -152,6 +152,7 @@ final class DecidePictureProposalController extends AbstractController
                 'message_type' => $decided ? 'success' : 'danger',
                 'grid' => self::gridState($request),
                 'escalation' => $this->getModerationEscalations->latestOf(EscalationSubject::ChangeRequest, $id),
+                'another_picture_waits' => $this->getPuzzleChangeRequests->withSeveralPictures([$current->puzzleId]) !== [],
             ], new Response(status: $decided ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
         }
 

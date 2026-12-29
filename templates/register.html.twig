@@ -79,7 +79,7 @@
                 {# Hidden, filled by the browser (docs/features/player-timezone.md) #}
                 {{ form_widget(form.timezone) }}
 
-                <button type="submit" class="btn btn-primary w-100" data-auth-disclosure-target="submit" data-turbo-submits-with="{{ 'auth.register.submitting'|trans }}">
+                <button type="submit" class="btn btn-primary w-100" data-auth-disclosure-target="submit" data-working-words="{{ 'auth.register.submitting'|trans }}">
                     {{ 'auth.register.submit'|trans }}
                 </button>
             {{ form_end(form) }}

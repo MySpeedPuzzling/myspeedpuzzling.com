@@ -16,8 +16,8 @@ use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineControlSecretPuzzles;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineLiveState;
-use SpeedPuzzling\Web\Services\SecretRevealPreview;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use SpeedPuzzling\Web\Value\RoundClock;
@@ -50,7 +50,7 @@ final class OnlineControlRoomController extends AbstractController
         private readonly OnlineLiveState $onlineLiveState,
         private readonly LiveVideoSettings $liveVideoSettings,
         private readonly ClockInterface $clock,
-        private readonly SecretRevealPreview $secretRevealPreview,
+        private readonly OnlineControlSecretPuzzles $onlineControlSecretPuzzles,
         private readonly GetOnlineHostMessages $getOnlineHostMessages,
         private readonly GetVenueCheckInsWaiting $getVenueCheckInsWaiting,
     ) {
@@ -80,9 +80,9 @@ final class OnlineControlRoomController extends AbstractController
         $onlineRound = $this->onlineRoundRepository->ofRound($roundId) ?? throw new OnlineRoundNotFound();
         $now = $this->clock->now();
         $timezone = $round->displayTimezone();
-        // "Reveal the puzzles" next to the start: the round's puzzles waiting for the stopwatch start (organisers see
-        // their names), and the list + stopwatch the tick confirms - nothing of it without such a puzzle
-        $stopwatchReveal = $this->secretRevealPreview->byStopwatchStart($round, $now);
+        // A line per secret puzzle, and "Reveal the puzzles" next to the start with the list + stopwatch its tick confirms -
+        // no name before everybody sees it: a host shares or films this page
+        $secretPuzzles = $this->onlineControlSecretPuzzles->ofRound($round, $now);
         $videoConsole = $this->liveVideoSettings->isAvailable() && $onlineRound->videoEnabled;
 
         $response = $this->render('online_rounds/control.html.twig', [
@@ -96,10 +96,8 @@ final class OnlineControlRoomController extends AbstractController
             // round's zone (the zone the stopwatch control page reads every start of the round in)
             'start_at_value' => RoundTimezone::toLocal(self::startAtSuggestion($round->startsAt, $now), $timezone)->format('Y-m-d\TH:i:s'),
             'start_at_min' => RoundTimezone::toLocal($now, $timezone)->format('Y-m-d\TH:i'),
-            'stopwatch_reveal' => $stopwatchReveal,
-            'stopwatch_reveal_hash' => $stopwatchReveal !== [] ? SecretRevealPreview::stopwatchStartHash($stopwatchReveal, $round) : null,
-            // An unboxed puzzle's picture waits for the results, not for the reveal (spws-demo-ux-leftovers.md §7)
-            'stopwatch_reveal_unboxed' => $stopwatchReveal !== [] ? SecretRevealPreview::unboxedPuzzleIds($round) : [],
+            'secret_puzzles' => $secretPuzzles,
+            'now' => $now,
             // The puzzle cameras, push-to-talk and the people brought to the stage (templates/online_rounds/control_video*.html.twig)
             'video_console' => $videoConsole,
             // The day's stage this round belongs to (its hall's scope, StageDays): "Bring to the stage" and the top bar's Stage

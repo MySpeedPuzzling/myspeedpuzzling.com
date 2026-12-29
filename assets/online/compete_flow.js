@@ -82,6 +82,7 @@ export const DEVICE_KEY = 'msp-online-device';
  *                                    (Phase 2: raised hands - compete_detection_page.js; shown in `on` mode)
  * @property {{measure: string, pieces: number, eventId?: string, momentMs?: number}|null} pieces   reported at this run's time-up
  * @property {boolean} emptyMat       the empty-mat photo was taken
+ * @property {boolean|null} heard     the answer to the test sound (ready_todos.js): "I hear it", "I hear nothing", null = none
  * @property {Object<string, boolean>} seen   once-per-start marks: `countdown:<startedAtMs>`, `start:<…>`, `startPhoto:<…>`, …
  * @property {Object<string, {how: string, atMs: number|null}>} takenBack   this run's undo ('undone') / "Keep
  *                                    puzzling" ('continued') made here of another device's tap (venue.md §4) and its
@@ -100,7 +101,7 @@ export const DEVICE_KEY = 'msp-online-device';
  */
 
 export function emptyProgress() {
-    return { consentSent: false, teamConsent: false, ready: false, takenOver: false, finishes: [], detections: [], pieces: null, emptyMat: false, seen: {}, takenBack: {}, evidence: [], stops: [] };
+    return { consentSent: false, teamConsent: false, ready: false, takenOver: false, finishes: [], detections: [], pieces: null, emptyMat: false, heard: null, seen: {}, takenBack: {}, evidence: [], stops: [] };
 }
 
 /**
@@ -1654,14 +1655,28 @@ export function cameraModeOf(state) {
 }
 
 /**
- * Whether people who have finished can watch this puzzler's camera on the lounge's puzzle wall (venue-parts.md §4,
- * LoungeWall): a camera round with live video and "Participants see each other" on - Get ready says so before "I'm
- * ready" (Jan, 2026-12-20), read from the state of the round shown, so a round without it never says it.
+ * Who can watch this puzzler's camera in the round shown - Get ready says it before "I'm ready", and only what is true for
+ * this round (nobody agrees to more than what happens):
+ *
+ * - `hosts`: live video, the puzzlers do not see each other;
+ * - `not_puzzling`: "Participants see each other" - the others see it before the start (the strip, compete_video.js
+ *   STRIP_SCREENS) and once they have finished (the lounge's puzzle wall, LoungeWall), never while they puzzle;
+ * - `always`: the round also shows cameras while people puzzle (`round.settings.callsWhilePuzzling`; no round sends it yet).
+ *   Whoever agreed before it was on is asked again;
+ * - null: no live video, or a simple timer, which films nothing.
  */
-export function othersMayWatch(state) {
+export function cameraWatchers(state) {
     const settings = state?.round?.settings ?? null;
 
-    return settings?.video === true && settings?.seeEachOther === true && cameraModeOf(state) === CAMERA_REQUIRED;
+    if (settings?.video !== true || cameraModeOf(state) !== CAMERA_REQUIRED) {
+        return null;
+    }
+
+    if (settings.seeEachOther !== true) {
+        return 'hosts';
+    }
+
+    return settings.callsWhilePuzzling === true ? 'always' : 'not_puzzling';
 }
 
 /**
@@ -2462,6 +2477,7 @@ export function loadProgress(storage, participantId, roundId, runKey = null) {
         progress.ready = stored.ready === true;
         progress.takenOver = stored.takenOver === true;
         progress.emptyMat = stored.emptyMat === true;
+        progress.heard = typeof stored.heard === 'boolean' ? stored.heard : null;
         progress.seen = stored.seen && typeof stored.seen === 'object' ? { ...stored.seen } : {};
     }
 

@@ -203,6 +203,11 @@ changing behaviour; update both when behaviour changes.
   trying - `assets/online/video_reach.js`), on-device MediaPipe hands-up detection (Phase 2), OpenCV completeness advisory (Phase 3:
   CV worker `tools/online-cv/`, compose profile `cv`, `ONLINE_CV_URL` empty = off, `CheckOnlineFinishPhoto` →
   `online_media_check`, `myspeedpuzzling:online-cv:check-round <roundId> [--force]`; nothing decides by it).
+- **Get ready: four short things, one open at a time** (`ready_todos.js` `todoPlan()`, `_todo_row`; venue-parts.md §2 "As built:
+  four short things"): camera, "Can you hear us?", mat photo, time-lapse - none holds "I'm ready". The test sound plays on the
+  **voice** context, never the beeps' one (those play through an iPhone's silent mode); `progress.heard` = true / false / null
+  (not asked). "Can't hear?" (`hear_help.js`) beside "… is speaking": while puzzling its help never covers Finished. The hosts'
+  pages keep the screen on (`hosts_awake.js`).
 - **Time-lapse + the venue's own bucket** (venue.md §5/§6 "As built", 2026-12-18; **behind
   `ONLINE_TIMELAPSE`, off** - `OnlineTimelapseSettings`, the one reader, on only with the own bucket configured in
   full: off = no panel/texts, state `participant.timelapseOffered`/`timelapse` false, the phone drops its chunks
@@ -211,7 +216,7 @@ changing behaviour; update both when behaviour changes.
   = `competition_participant.online_timelapse_consent_at` (off by default, `wantsOnlineTimelapse()` = on and the media
   consent not withdrawn; `ChangeOnlineTimelapseConsent` over `POST /api/compete/{token}/timelapse`, state
   `participant.timelapse`, off again = its chunks deleted - `DeleteOnlineMediaOfParticipant(timelapseOnly)`), switch =
-  panel `timelapse_panel.js` (Get ready + lobby, camera rounds). `timelapse.js` takes 1280×720 every 3 s on the filming
+  panel `timelapse_panel.js` (lobby), asked on Get ready (`ready_todos.js`), one owner of the answer `timelapse_consent.js`. `timelapse.js` takes 1280×720 every 3 s on the filming
   device while `running`, 20 = one chunk (`timelapse_chunk`, concatenated JPEGs `.mjpeg` + manifest, its run =
   `run_started_at_ms`; a Reset drops the frames). Server: camera round, the run on the clock, until 30 min after the
   end, also after confirmation; own limits in `OnlineEntryQuota`; out of the review; pruned after 7 days; account
@@ -309,6 +314,8 @@ changing behaviour; update both when behaviour changes.
   Call bar ▾ (§3 "As built: choose camera…"): device names stay on the page (the SDK: a nameless clone); exact ids
   per kind in `msp:call:devices`, each falls back alone; 1.5 s of talk = "You're muted" for the host's own mute or a
   control-room ⌘D shut; push-to-talk's rest only "Hold Space to talk", once a page, another host spoke ≤ 10 s.
+- **The start on the Stage** (venue-parts.md §3 "As built: the start on the Stage"): `online_stage/_clock.html.twig` = the
+  control room's controller without its `grid` target - one start logic, a new target it reads needs a `has…Target`.
 - **Stage (A) vs Broadcast (B)** (venue-parts.md §3 "As built: A0" - read first): `online_stage.kind`, one row per day
   and kind, `ofDay()` = the Stage; which act a kind takes = `StageActPolicy` only (the Stage: no scenes, no Go live -
   joining is on air, `StageOnAir::forStage()`; `scene` stays in the old words, new `layout` call / presentation). Switches
@@ -360,10 +367,13 @@ changing behaviour; update both when behaviour changes.
   rows `online_advance_run` / `_event`, pictures = `online_entry_media.advance_run_id`. **Nobody but the hosts may notice it
   before the round's end**: every reader of an entry, its media or videos decides about runs (`OnlineEntryMediaReadersTest`), every
   page stays the same with and without one (`AdvanceRunSecrecyTest`). Official only through `AdvanceRunRelease`; retention counts
-  from the round's end. What a host must look at is the server's list (`AdvanceRunEvidence`), never the phone's. Phone writes lock
+  from the round's end. **"Also after the round"** (`advance_after_days`, 0 = no): when it is open = `AdvanceWindow` only (never
+  `RoundClock` by hand), who stays out = `AdvanceSolving::problem()`; texts `…_after`, days of the pictures from the sending. What a host must look at is the server's list (`AdvanceRunEvidence`), never the phone's. Phone writes lock
   the run only, everything else the event first, then the run (`OnlineAdvanceRunLock`). A new live reader asks for runs only where
   `advanceEverAllowed`. Lounge: filming one = solving, in every event; solved = not solving (`LoungeAccess`). **Their camera is
   off in the venue until that round has ended, whoever looks; others see somebody whose camera is off** - a new place that lists
   cameras asks `AdvanceCamera` (RealtimeKit refuses no viewer: our answers and pages are the rule), a new way into a line-up sends
   `SignalOnlineEventPeopleChanged` (`AdvanceCameraOff`); after the end only their own tap turns it on. Nobody is taken out of a
-  running solve (`AdvanceRunGoing`); another try counts from its code on.
+  running solve (`AdvanceRunGoing`); another try counts from its code on. A released result carries `result_solved_offline_at`
+  (label "Solved offline", never ranked by, set only by the release); giveaways leave people who only solved offline out
+  unless ticked (§6).

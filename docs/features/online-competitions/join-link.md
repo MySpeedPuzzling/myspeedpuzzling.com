@@ -16,7 +16,7 @@ migration only, defaults reproduce today, characterisation tests pin today first
 | D3 | **Default mode for a newly enabled round = simple timer** (`camera_mode = none`). Camera mode stays one tap away, marked **beta** with one line on what it needs (a phone stand, light). Rounds enabled before this ship keep `required`. |
 | D4 | **Times recorded automatically:** on by default when the camera is not used, off by default with the camera. A Finished tap becomes the official result once its 10 s undo window has passed. The organiser can correct any time. |
 | D5 | **Teammates - both ways:** typed names (each guest member gets a claim link to share), and a signed-in joiner may pick partners from their co-puzzlers - the pick only **sends a request**; the member stays a plain name until the picked player accepts. Nobody is linked without saying yes (the consent rule of `GuestLinkRequest`). |
-| D6 | **Joining closes when the round's stopwatch starts**; the organiser can switch it to "until the round ends". |
+| D6 | **Joining closes when the round's stopwatch starts**; the organiser can switch it to "until the round ends". Opens again after the round only for solving it offline (venue-parts.md §7 "Also after the round"). |
 | D7 | **E-mail optional** on the join form; stored in the organiser-private `CompetitionParticipant.email`; if given, the personal link is mailed. |
 | D8 | **Camera mode with a pair/team:** the person holding the phone consents for everyone at the table; the text says so. The simple timer needs no photo consent. |
 
@@ -468,6 +468,36 @@ only** - a host may share the page's screen, so the card never shows more than a
   e.g. the reveal list, so only the card's answers are checked), `OnlineWatchTextsTest` (the hosts' words = the watch
   page's in all six locales), two scenarios in `tests/online-watch-harness.mjs`.
 
+## As built: the secret puzzles in the control room (2026-12-29, branch `control-room-secret`)
+
+A row per secret puzzle above the start: what is out of it, what lets out the rest, and "Reveal now". Jan: "even at the
+moment until fully revealed it should even in the control room stay hidden" - a host shares or films this page.
+
+- **What a row says** (`online_rounds/_secret_puzzles.html.twig`): "Secret puzzle", or "Secret puzzle 2" where the round
+  has more - its place among the round's secret puzzles, revealed ones counted, so a number never moves to another puzzle -
+  then "Secret until GO · 500 pieces" / "until you reveal it" / "until 19:30". After the reveal its picture, its name and
+  "Revealed at 19:02". Hidden by its picture only: the name (it is public) and "Picture secret until …". Unboxed: the name
+  comes out, the picture waits for the results.
+- **Where it comes from:** `RoundSecretPuzzles` - name, picture and pieces from the public rule alone
+  (`RoundPuzzlesVisibleNow` slots), the round's own rows only say what lets out the rest. `RoundSecretPuzzle` has no puzzle
+  id and nothing hidden, so no template can print it. The words follow the round as it stands, like the puzzlers' card
+  (`OnlineRoundPuzzleWire::reveal()`): after a start without the tick a puzzle meant for GO waits for the host.
+- **"Reveal now"** asks once in the site's question, then posts to `reveal_round_puzzle_now` (same message, right and push)
+  and takes a JSON answer: a redirect would load the page again and drop the host's live video and microphone. No flash is
+  left behind. Pressed by two hosts, the second one gets the rows as they are.
+- **Another round keeps the puzzle secret too:** revealed here nobody sees it, on this event neither, until that round
+  reveals it - the public rule follows the puzzle's own hide. The question says so before; after the yes the row says
+  "Revealed here. Another round still keeps it secret.", never "Revealed at". The round's puzzles page says the same.
+  A puzzle hidden by hand after it joined the round (`isKeptBySite`) blames no round: "Still secret on all of MySpeedPuzzling".
+- **Read again** (`control_room_secret_puzzles`, `assets/online/secret_puzzles.js` over `paced_reader.js`): on
+  `online.puzzle`, a clock change, a stream opened again, right after the next reveal's moment, every 20 s without a stream.
+  An answer older than the rows shown is dropped, one that comes while a question is open waits for it.
+- **The tick "Reveal … at GO"** takes its words, its question and the list's hash from the same answer, always together, and
+  is never ticked or unticked by it: a box ticked again would turn a test start into a reveal nobody can take back.
+  Nothing left for GO: the tick and "Test start" go.
+- **Tests:** `ControlRoomSecretPuzzleCanaryTest` (name, picture address and puzzle id nowhere in the page, its reads, the
+  Round Stopwatch page; each found after its reveal), `OnlineControlRoomScriptTest`, `OnlineRevealTickTextsTest`.
+
 ## As built: the puzzler's page in the background (2026-12-22, branch `online-puzzler-away`)
 
 What the compete page does when the phone switches apps, is locked or the tab is hidden - the puzzler's half of the iOS
@@ -586,7 +616,7 @@ timers and navigator injected); the controller only calls it.
   checks: CSRF, name, e-mail shape, Turnstile (guests only, action `online_join`), then the limiters (`online_join_ip`
   30/10 min, `online_join_event` 1000/10 min, `online_join_email` 5/h) - a mistake never spends the Turnstile token.
   Success = 303 to `?joined=<round>`; a refusal of the form = 422 with the mistake by its field; a refusal of the state
-  (link off, round closed, registration closed) = 422 state page. Native: an ordinary page, in
+  (link off, round closed, round over, registration closed) = 422 state page. Native: an ordinary page, in
   `NO_PULL_TO_REFRESH_EXACT_ROUTES`, no `#[NotInNativeApp]`.
 - **The cookie:** `msp_join` (`OnlineJoinCookie`) = a **guest** joiner's personal-link token (never a signed-in player's:
   a shared computer must not hand their link to the next person), set only for the join page's path

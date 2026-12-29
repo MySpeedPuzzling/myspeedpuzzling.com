@@ -3,7 +3,8 @@
     decision (DecidePictureProposalController answers a Turbo Stream with this card).
     Expects: request (PuzzleChangeRequestOverview), grid ({tag, source?, brand?, page?} - posted along so a fallback redirect
     lands on the same grid page), message + message_type (optional, after a decision), escalation (optional - the
-    request's latest "Not sure", docs/features/moderation-escalation.md: with the team = a moderator only looks).
+    request's latest "Not sure", docs/features/moderation-escalation.md: with the team = a moderator only looks),
+    another_picture_waits (optional - a second picture waits for the same puzzle).
     Phone width: the two pictures stack, the buttons are full width and 48 px tall.
 #}
 {% set message = message ?? null %}
@@ -47,7 +48,7 @@
             <div class="d-flex flex-wrap gap-1 align-items-center">
                 {% if not pending %}
                     <span class="badge {{ request.status.value == 'approved' ? 'bg-success' : (request.status.value == 'rejected' ? 'bg-danger' : 'bg-secondary') }}" data-role="decided">
-                        {{ {approved: 'Approved', rejected: 'Rejected', outdated: 'Already done'}[request.status.value] ?? request.status.value }}
+                        {{ {approved: 'Approved', rejected: 'Rejected', outdated: request.outdatedReason and request.outdatedReason.value == 'withdrawn' ? 'Taken back' : 'Already done'}[request.status.value] ?? request.status.value }}
                     </span>
                 {% endif %}
                 {% if with_the_team %}
@@ -75,6 +76,11 @@
             {% if other_changes is not empty %}
                 <div class="alert alert-info small py-2 mb-2" data-role="also-proposes">
                     Also proposes: {{ other_changes|join(', ') }} - <a href="{{ request_url }}" target="_blank" rel="noopener">open the request</a> to decide it.
+                </div>
+            {% endif %}
+            {% if another_picture_waits|default(false) %}
+                <div class="alert alert-info small py-2 mb-2" data-role="another-picture-waits">
+                    Another picture waits for this puzzle too - <a href="{{ request_url }}" target="_blank" rel="noopener">open the request</a> to see both side by side.
                 </div>
             {% endif %}
             {% if picture_changed %}

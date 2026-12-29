@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueRuleRegistry;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueScoringModes;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueSideRules;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueTieBreaks;
+use SpeedPuzzling\Web\Value\League\LeaguePointsFrom;
 use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
 use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
@@ -88,11 +89,19 @@ readonly final class LeagueRulesResolver
         }
 
         $scoring = self::resolveOrDefault($this->scoringModes, $rules->scoring, LeagueRules::DEFAULT_SCORING, $unknown, $dropped, LeagueRules::SCORING);
+        $pointsFrom = $rules->pointsFrom;
+
+        if ($pointsFrom === LeaguePointsFrom::WholeRound && LeagueRuleFamilies::scoresByPlace($scoring->rule, $scoring->params) === false) {
+            $pointsFrom = LeaguePointsFrom::Division;
+            $dropped[] = LeagueRules::SCORING . '.' . LeagueRules::POINTS_FROM;
+        }
+
         $divisionScoring = [];
         $known = $divisionIds !== null ? array_flip(array_map(strtolower(...), $divisionIds)) : null;
 
         foreach ($rules->divisionScoring as $divisionId => $params) {
-            if (isset($unknown[LeagueRules::SCORING]) || ($known !== null && !isset($known[$divisionId])) || $scoring->rule->paramsSchema() === []) {
+            // One list for everybody in the whole round - a division's own is never read then
+            if ($pointsFrom === LeaguePointsFrom::WholeRound || isset($unknown[LeagueRules::SCORING]) || ($known !== null && !isset($known[$divisionId])) || $scoring->rule->paramsSchema() === []) {
                 $dropped[] = LeagueRules::SCORING . '.' . LeagueRules::DIVISION_SCORING;
 
                 continue;
@@ -130,6 +139,7 @@ readonly final class LeagueRulesResolver
             overall: $overall,
             overallCount: $overallCount,
             everybody: $everybody,
+            pointsFrom: $pointsFrom,
         );
     }
 

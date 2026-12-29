@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services;
 
+use SpeedPuzzling\Web\Results\LoansTogether;
 use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
 use SpeedPuzzling\Web\Value\PuzzleRowMenu;
 use Twig\Environment;
@@ -29,6 +30,7 @@ final class PuzzleRowMenus
     // Nothing in them is written differently in an address or in HTML
     public const string NAME = '~puzzle-name~';
     public const string RESERVED_FOR = '~reserved-for~';
+    public const string LOAN_WITH = '~loan-with~';
 
     /** @var array<string, int> */
     private array $numbers = [];
@@ -84,6 +86,7 @@ final class PuzzleRowMenus
             loanId: $where(self::LOAN, $loanId),
             personId: $where(self::PERSON, $row['person_id']),
             reservedFor: $where(self::RESERVED_FOR, $reservedFor),
+            loanWith: $where(self::LOAN_WITH, $loanId === null ? null : ($statuses->loansTogether[$loanId] ?? null)?->person),
             shortName: $shortName === $row['puzzle_name'] ? null : $where(self::NAME, $shortName),
         );
     }
@@ -147,6 +150,7 @@ final class PuzzleRowMenus
         $collections = $all->puzzleCollections[$puzzleId] ?? [];
         $theirs = $currentCollectionId === null ? $collections : [...$collections, $currentCollectionId => true];
         $loanId = $all->lentPuzzleIds[$puzzleId] ?? $all->borrowedPuzzleIds[$puzzleId] ?? null;
+        $together = $loanId === null ? null : $all->loansTogether[$loanId] ?? null;
         $contents = $all->itemContents[$puzzleId] ?? null;
 
         return new UserPuzzleStatuses(
@@ -167,6 +171,7 @@ final class PuzzleRowMenus
             organizationCollections: array_intersect_key($all->organizationCollections, $theirs),
             itemContents: $all->itemContents === null ? null : ($contents === null ? [] : [self::PUZZLE => $contents]),
             loansWithNote: $loanId !== null && isset($all->loansWithNote[$loanId]) ? [self::LOAN => true] : [],
+            loansTogether: $together === null ? [] : [self::LOAN => new LoansTogether(array_fill(0, $together->count(), self::LOAN), $together->withNote, $together->person === null ? null : self::LOAN_WITH)],
         );
     }
 }

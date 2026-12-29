@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Query\GetPlayerBestSoloTimes;
 use SpeedPuzzling\Web\Query\GetPuzzleBoxes;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\WholeBoxLending;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -45,9 +46,12 @@ final class PuzzleBoxController extends AbstractController
         $player = $this->retrieveLoggedUserProfile->getProfile();
         $wholeIds = array_map(static fn ($whole): string => $whole->puzzleId, $box->wholes);
 
+        $statuses = $this->getUserPuzzleStatuses->byPlayerId($player?->playerId);
+
         return $this->render('puzzle_box.html.twig', [
             'box' => $box,
-            'puzzle_statuses' => $this->getUserPuzzleStatuses->byPlayerId($player?->playerId),
+            'puzzle_statuses' => $statuses,
+            'can_lend' => WholeBoxLending::lendable($box, $statuses)->isPossible(),
             'my_times' => $player !== null ? $this->getPlayerBestSoloTimes->forPuzzles($player->playerId, [...$box->puzzleIds(), ...$wholeIds]) : [],
         ]);
     }

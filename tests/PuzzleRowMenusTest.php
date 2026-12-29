@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use SpeedPuzzling\Web\Results\LoansTogether;
 use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
 use SpeedPuzzling\Web\Services\PuzzleRowMenus;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -181,7 +182,7 @@ final class PuzzleRowMenusTest extends KernelTestCase
         yield 'on no list' => self::statuses([]);
         yield 'wished for' => self::statuses([], wished: true);
 
-        foreach (['none', 'lent', 'lent with a note', 'borrowed', 'borrowed with a note'] as $loan) {
+        foreach (['none', 'lent', 'lent with a note', 'lent, a box to one', 'lent, a box to two', 'borrowed', 'borrowed with a note', 'borrowed, a box from two'] as $loan) {
             foreach (['none', 'offered', 'reserved', 'reserved for somebody'] as $offer) {
                 yield "in the collection, loan: {$loan}, offer: {$offer}" => self::statuses([self::MAIN => null], $loan, $offer);
             }
@@ -225,6 +226,7 @@ final class PuzzleRowMenusTest extends KernelTestCase
             organizationCollections: isset($collections[self::CLUB]) || array_key_exists(self::CLUB, $collections) ? [self::CLUB => true] : [],
             itemContents: $contents === [] ? [] : [self::PUZZLE => $contents],
             loansWithNote: str_ends_with($loan, 'note') ? [$loanId => true] : [],
+            loansTogether: str_contains($loan, 'a box') ? [$loanId => new LoansTogether([$loanId, self::SHELF], 1, str_ends_with($loan, 'two') ? 'Zoe <b>& "Co"</b>' : null)] : [],
         );
     }
 

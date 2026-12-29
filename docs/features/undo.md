@@ -100,7 +100,7 @@ Gone at once, and the message after the redirect has Undo. None of these tells a
 - **The return of a loan** deletes the loan with its note, so it asks only when there is one (`UserPuzzleStatuses::$loansWithNote`,
   `loansWithNoteAmong()`; no statement more). The borrower's list ("Return Camp Sight to its
   owner?") and the lender's ("Returned to me", "Mark 1 puzzle as returned?": they are the owner), several ticked at once (their question counts the
-  notes), a club's card (`ClubLoan::$note`; a librarian to whom the borrower is private is not told of the note, so nothing asks) and the
+  notes), "Return all 3 from the box" (`LoansTogether::$withNote`), a club's card (`ClubLoan::$note`; a librarian to whom the borrower is private is not told of the note, so nothing asks) and the
   camera's "Mark 3 returned" (`MultiscanTray::returnQuestion()`; the button that asks has another id, so that the redraw brings a new one).
   Afterwards both sides read "1 puzzle returned."
   Words: `RemovalWords::returnQuestion()`, `loanNotes()`, `returnedTogether()`.

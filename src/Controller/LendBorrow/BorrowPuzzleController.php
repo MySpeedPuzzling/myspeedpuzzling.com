@@ -19,7 +19,14 @@ use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Query\GetWishListItems;
 use SpeedPuzzling\Web\Services\LendBorrowParticipantParser;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Results\PuzzleOverview;
+use SpeedPuzzling\Web\Services\WholeBoxLending;
+use SpeedPuzzling\Web\Value\LendBorrowParticipant;
+use SpeedPuzzling\Web\Value\MultiscanAction;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -43,6 +50,7 @@ final class BorrowPuzzleController extends AbstractController
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         readonly private GetCollectionItems $getCollectionItems,
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
+        readonly private WholeBoxLending $wholeBoxLending,
     ) {
     }
 
@@ -105,6 +113,21 @@ final class BorrowPuzzleController extends AbstractController
                 $this->addFlash('danger', $this->translator->trans('lend_borrow.flash.player_not_found'));
 
                 return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);
+            }
+
+            $boxId = $request->request->getString('box');
+
+            if ($boxId !== '') {
+                $answer = $this->borrowBox($request, $puzzleId, $boxId, $loggedPlayer->playerId, $owner, $formData->notes);
+
+                if ($answer === null) {
+                    // Never the one puzzle instead: the box was undone, or somebody has its puzzles meanwhile
+                    $form->addError(new FormError($this->translator->trans('lend_borrow.box.not_borrowed')));
+
+                    return $this->window($request, $puzzle, $form, $loggedPlayer, $isAlreadyBorrowed);
+                }
+
+                return $answer;
             }
 
             $ownerPlayerId = $owner->playerId;
@@ -179,14 +202,57 @@ final class BorrowPuzzleController extends AbstractController
             return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);
         }
 
-        // Handle GET - show modal/form
+        return $this->window($request, $puzzle, $form, $loggedPlayer, $isAlreadyBorrowed);
+    }
+
+    /**
+     * The whole box instead of one puzzle: the page behind the window is drawn again, any of its cards may be from the box
+     *
+     * @return null|Response null = nothing was borrowed, the form says so
+     */
+    private function borrowBox(Request $request, string $puzzleId, string $boxId, string $playerId, LendBorrowParticipant $owner, null|string $notes): null|Response
+    {
+        $context = $request->request->getString('context');
+        $loan = WholeBoxLending::chosen($this->wholeBoxLending->offered(MultiscanAction::Borrow, $playerId, $puzzleId, $context), $boxId);
+        $done = $loan?->isPossible() === true ? $this->wholeBoxLending->borrow($playerId, $loan, $owner, $notes) : null;
+
+        if ($done === null) {
+            return null;
+        }
+
+        $this->addFlash('success', $done);
+
+        if ($request->headers->get('Turbo-Frame') === 'modal-frame' && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
+            $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
+
+            return $this->render('collections/_refresh_stream.html.twig');
+        }
+
+        return $context === WholeBoxLending::FROM_BOX
+            ? $this->redirectToRoute('puzzle_box', ['boxId' => $boxId])
+            : $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);
+    }
+
+    /**
+     * The form, in the window or on its own page
+     *
+     * @param FormInterface<BorrowPuzzleFormData> $form
+     */
+    private function window(Request $request, PuzzleOverview $puzzle, FormInterface $form, PlayerProfile $player, bool $isAlreadyBorrowed): Response
+    {
+        $context = $request->request->getString('context', $request->query->getString('context', 'detail'));
+        $boxId = $request->request->getString('box', $request->query->getString('box'));
+        $boxLoans = $player->activeMembership ? $this->wholeBoxLending->offered(MultiscanAction::Borrow, $player->playerId, $puzzle->puzzleId, $context) : [];
         $templateParams = [
             'puzzle' => $puzzle,
             'form' => $form,
             'is_already_borrowed' => $isAlreadyBorrowed,
             // A refused form sends them itself
-            'context' => $request->request->getString('context', $request->query->getString('context', 'detail')),
+            'context' => $context,
             'collection_id' => $request->request->getString('collection_id', $request->query->getString('collection_id')),
+            'box_id' => $boxId,
+            'box_loans' => $boxLoans,
+            'chosen_loan' => WholeBoxLending::chosen($boxLoans, $boxId),
         ];
 
         // Turbo Frame request - return frame content only

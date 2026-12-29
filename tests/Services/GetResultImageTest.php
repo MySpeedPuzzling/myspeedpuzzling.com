@@ -28,9 +28,11 @@ final class GetResultImageTest extends KernelTestCase
 
     /**
      * Normalized root mean square error a card may differ by - room for an ImageMagick / FreeType bump of the image,
-     * far below anything a person could see (a wrong text, a moved line or a missing overlay is above 0.01)
+     * far below anything a person could see (a wrong text, a moved line or a missing overlay is above 0.01).
+     * ImageMagick 7 (Debian 13) draws the card 0.0055 from this one of ImageMagick 6: back to 0.002 with a card
+     * regenerated on it once the base image has moved (#2157)
      */
-    private const float GOLDEN_TOLERANCE = 0.002;
+    private const float GOLDEN_TOLERANCE = 0.006;
 
     public function testDrawnCardIsKeptOnLocalDiskAndNotInTheBucket(): void
     {

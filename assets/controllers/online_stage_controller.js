@@ -27,7 +27,7 @@ import { CallDevicesUi } from '../online/call_devices_ui.js';
 import { hostPerson } from '../online/host_voices.js';
 import { VoiceActivity } from '../online/voice_activity.js';
 import { othersOnAir, startLine, startWord } from '../online/stage_start.js';
-import { OwnVoice, signLine, SpaceTalk, stageSign } from '../online/live_sign.js';
+import { ASKING_SAYS_MS, OwnVoice, signLine, SpaceTalk, stageSign } from '../online/live_sign.js';
 import { StageTab } from '../online/stage_tab.js';
 import { invitedLongAgo } from '../online/console_invites.js';
 import { chooseTranslation } from '../translation_choice.js';
@@ -81,6 +81,8 @@ const BEAT_MS = 10_000;
 const DEVICE_KEY = 'msp:stage:device';
 // How this host went live last time in this browser: with the camera (nothing kept) or 'off'
 const CAMERA_KEY = 'msp:stage:camera';
+// The event day on which this tab's microphone brought a first sound (live_sign.js OwnVoice)
+const HEARD_KEY = 'msp:stage:heard';
 // Another voice of the stage this recently: somebody talks, the host need not
 const OTHERS_TALK_MS = 60_000;
 // A held Space tells the server once it stays, not with every press
@@ -107,6 +109,22 @@ function pageDevice() {
     }
 }
 
+function heardOn() {
+    try {
+        return window.sessionStorage.getItem(HEARD_KEY);
+    } catch (e) {
+        return null;
+    }
+}
+
+function rememberHeard(day) {
+    try {
+        window.sessionStorage.setItem(HEARD_KEY, day);
+    } catch (e) {
+        // No storage: the hint may come once more after a reload
+    }
+}
+
 /** The Stage's "Back to the call": shown while a slide is on (layout presentation) */
 export function slideOffShown(state) {
     return state?.stage?.layout === 'presentation' && state.stage.slide !== null && state.stage.slide !== undefined;
@@ -127,7 +145,7 @@ function write(element, text) {
 }
 
 export default class extends Controller {
-    static targets = ['sign', 'signWord', 'signLine', 'hearing', 'hearingCount', 'unmute', 'holdSpace', 'still', 'connection', 'preview', 'previewLine', 'slideOff', 'publicLine', 'back', 'next', 'selfBox', 'selfVideo', 'start', 'startOther', 'startLine', 'bar', 'mute', 'camera', 'micDevices', 'cameraDevices', 'barHint', 'barNotice', 'share', 'hide', 'leave', 'quality', 'leaveDialog', 'shareNote', 'noShare', 'screenTaken', 'room', 'error', 'upload', 'uploading', 'slides', 'slidesEmpty', 'slidesError', 'loungeSwitch', 'loungeLine', 'loungeTap', 'loungeSpeaking', 'guests', 'guestsEmpty', 'counts', 'echoHint'];
+    static targets = ['sign', 'signWord', 'signLine', 'hearing', 'hearingCount', 'unmute', 'chooseMic', 'holdSpace', 'still', 'connection', 'previewBox', 'preview', 'previewLine', 'slideOff', 'publicLine', 'back', 'next', 'selfBox', 'selfVideo', 'start', 'startOther', 'startLine', 'bar', 'mute', 'camera', 'micDevices', 'cameraDevices', 'barHint', 'barNotice', 'share', 'hide', 'leave', 'quality', 'leaveDialog', 'shareNote', 'noShare', 'screenTaken', 'room', 'error', 'upload', 'uploading', 'slides', 'slidesEmpty', 'slidesError', 'loungeSwitch', 'loungeLine', 'loungeTap', 'loungeSpeaking', 'guests', 'guestsEmpty', 'counts', 'echoHint'];
 
     static values = {
         urls: Object,
@@ -161,7 +179,7 @@ export default class extends Controller {
         this.wasInRoom = false;
         this.signNow = 'off';
         this.mutedAt = null;
-        this.voice = new OwnVoice();
+        this.voice = new OwnVoice({ heard: heardOn() === this.dayValue });
         this.othersTalkedAt = null;
         // Space held: the microphone open though muted
         this.spaceOpen = false;
@@ -701,7 +719,8 @@ export default class extends Controller {
             onLost: () => this.lost(),
             onStatus: (status) => {
                 this.sound?.setLink(status);
-                this.connectionTarget.textContent = this.t(status) === status ? '' : this.t(status);
+                // Only what is not yet or no longer so: a good connection needs no words beside the sign
+                this.connectionTarget.textContent = status === 'connected' || this.t(status) === status ? '' : this.t(status);
             },
         });
         this.link.connect();
@@ -859,7 +878,17 @@ export default class extends Controller {
         }
 
         await this.publisher.hold(this.hidden);
-        const started = await this.publisher.start({ muted: this.micShouldBeMuted(), camera });
+        // The browser may ask the host now: the sign says so once it takes longer than a known device needs
+        this.askingAt = Date.now();
+        const asking = setTimeout(() => this.renderSign(), ASKING_SAYS_MS);
+        let started;
+
+        try {
+            started = await this.publisher.start({ muted: this.micShouldBeMuted(), camera });
+        } finally {
+            clearTimeout(asking);
+            this.askingAt = null;
+        }
 
         if (!started.ok) {
             this.showError(`error_${started.error}`);
@@ -1268,7 +1297,7 @@ export default class extends Controller {
         this.mutedAt = sign === 'muted' ? this.mutedAt ?? now : null;
         const held = this.spaceOpen && sign === 'live';
         const mayNotHear = Number.isInteger(this.state.mayNotHear) ? this.state.mayNotHear : 0;
-        const line = held ? 'while_you_hold' : signLine({ sign, mutedForMs: this.mutedAt === null ? 0 : now - this.mutedAt, voice: this.voice.state(), mayNotHear });
+        const line = held ? 'while_you_hold' : signLine({ sign, askingForMs: Number.isFinite(this.askingAt) ? now - this.askingAt : 0, mutedForMs: this.mutedAt === null ? 0 : now - this.mutedAt, voice: this.voice.state(), mayNotHear });
         this.signTarget.dataset.sign = sign;
         write(this.signWordTarget, this.t(`sign_${sign}`));
         write(this.signLineTarget, line === null || line === 'may_not_hear' ? '' : this.t(`sign_${line}`));
@@ -1281,6 +1310,8 @@ export default class extends Controller {
             }
         }
 
+        // The same menu as the bar's ▾ beside Mute
+        this.chooseMicTarget.hidden = line !== 'nothing_heard' || this.barTarget.hidden;
         // The button a key holds down stays where it is
         this.unmuteTarget.hidden = sign !== 'muted' && !held;
 
@@ -1288,7 +1319,9 @@ export default class extends Controller {
             this.holdSpaceTarget.hidden = this.unmuteTarget.hidden;
         }
 
-        this.selfBoxTarget.classList.toggle('is-gone', sign === 'lost' || (this.isOnAir() && this.awayWatch.away));
+        const gone = sign === 'lost' || (this.isOnAir() && this.awayWatch.away);
+        this.selfBoxTarget.classList.toggle('is-gone', gone);
+        this.previewBoxTarget.classList.toggle('is-gone', gone);
 
         if (this.hasStillTarget) {
             if (this.previewTarget.querySelector('.is-speaking') !== null) {
@@ -1313,11 +1346,21 @@ export default class extends Controller {
         }
 
         const before = this.voice.state();
+        const heardBefore = this.voice.heard;
         this.voice.feed(level);
+
+        if (this.voice.heard && !heardBefore) {
+            rememberHeard(this.dayValue);
+        }
 
         if (this.voice.state() !== before) {
             this.renderSign();
         }
+    }
+
+    /** "Choose a microphone" in the hint "We can't hear you yet": opens the call bar's own menu */
+    chooseMicrophone() {
+        this.micDevicesTarget.click();
     }
 
     /** "Stay live": not asked again for ten minutes */

@@ -25,7 +25,7 @@ registerHooks({
     },
 });
 
-const { hearingOf, MUTED_SAYS_MS, NOTHING_HEARD_MS, OwnVoice, roomSign, signLine, SNOOZE_MS, SpaceTalk, stageSign, STILL_LIVE_MS, TAP_MS } = await import('../assets/online/live_sign.js');
+const { ASKING_SAYS_MS, HEARD_LEVEL, hearingOf, MUTED_SAYS_MS, NOTHING_HEARD_MS, OwnVoice, roomSign, signLine, SNOOZE_MS, SpaceTalk, stageSign, STILL_LIVE_MS, TAP_MS } = await import('../assets/online/live_sign.js');
 const { ASK_EVERY_MS, HERE_FOR_MS, StageDoor, StageTab, windowName } = await import('../assets/online/stage_tab.js');
 const { ConsoleVideo } = await import('../assets/online/console_video.js');
 
@@ -292,6 +292,8 @@ const scenarios = {
 
     'the line beside it: "Nobody hears you" after ten seconds muted, "Say something" before how many may not hear'() {
         assert.equal(signLine({ sign: 'off' }), 'nobody_hears');
+        assert.equal(signLine({ sign: 'off', askingForMs: ASKING_SAYS_MS - 1 }), 'nobody_hears', 'a known device opens faster');
+        assert.equal(signLine({ sign: 'off', askingForMs: ASKING_SAYS_MS }), 'asking');
         assert.equal(signLine({ sign: 'lost' }), 'nobody_hears');
         assert.equal(signLine({ sign: 'muted', mutedForMs: MUTED_SAYS_MS - 1, mayNotHear: 6 }), null);
         assert.equal(signLine({ sign: 'muted', mutedForMs: MUTED_SAYS_MS }), 'nobody_hears');
@@ -317,9 +319,14 @@ const scenarios = {
         assert.equal(voice.state(), 'nothing');
         now += 5000;
         assert.equal(voice.state(), 'heard', 'the meter stands (a hidden page): no "nothing"');
-        listen(1, 100);
+        listen(HEARD_LEVEL, 100);
         listen(0, NOTHING_HEARD_MS + 1000);
         assert.equal(voice.state(), 'heard', 'heard once is enough');
+        voice.start();
+        listen(0, NOTHING_HEARD_MS + 1000);
+        assert.equal(voice.state(), 'heard', 'live again: never asked twice');
+        voice.start();
+        listen(0, 1000);
         assert.equal(voice.asks(), false);
         listen(0, STILL_LIVE_MS);
         assert.equal(voice.asks(), true);
@@ -564,10 +571,12 @@ const pageScenarios = {
             link.options.onLost();
             assert.deepEqual(page.sign(), ['lost', 'No connection', 'Nobody hears you']);
             assert.equal(page.part('selfBox').classList.contains('is-gone'), true);
+            assert.equal(page.part('previewBox').classList.contains('is-gone'), true, 'nor what "everybody sees"');
             assert.deepEqual(page.solid(), []);
             await page.connect();
             assert.equal(page.sign()[0], 'live');
             assert.equal(page.part('selfBox').classList.contains('is-gone'), false);
+            assert.equal(page.part('previewBox').classList.contains('is-gone'), false);
         });
     },
 
@@ -658,10 +667,19 @@ const pageScenarios = {
             };
             listen(0, 500);
             assert.equal(page.sign()[2], 'Say something');
+            assert.equal(page.part('chooseMic').hidden, true);
             listen(0, NOTHING_HEARD_MS);
-            assert.match(page.sign()[2], /^We hear nothing\./);
+            assert.equal(page.sign()[2], 'We can\'t hear you yet. Is the right microphone chosen?');
+            assert.equal(page.part('chooseMic').hidden, false, 'with the way to choose it');
+            assert.deepEqual(page.solid(), [], 'a hint, no button that asks');
+            let opened = 0;
+            page.part('micDevices').addEventListener('click', () => { opened += 1; });
+            page.part('chooseMic').click();
+            assert.equal(opened, 1, 'the bar\'s own menu');
             listen(1, 200);
             assert.equal(page.sign()[2], '');
+            assert.equal(page.part('chooseMic').hidden, true);
+            assert.notEqual(sessionStorage.getItem('msp:stage:heard'), null, 'heard once: never again in this tab, also after a reload');
             assert.equal(page.part('still').hidden, true);
             listen(0, STILL_LIVE_MS);
             assert.equal(page.part('still').hidden, false);

@@ -88,20 +88,21 @@
                             <strong data-online-stage-target="signWord">{{ 'online_stage.live.not_live'|trans }}</strong>
                             <span class="live-sign__line" data-online-stage-target="signLine">{{ 'online_stage.live.nobody_hears'|trans }}</span>
                         </p>
+                        {#- How many may not hear the host: a number, never who - this page is shared on a screen (the names stand in the control room) -#}
+                        <details class="live-sign-hearing" data-online-stage-target="hearing" hidden>
+                            <summary data-online-stage-target="hearingCount"></summary>
+                            <p class="mb-1">{{ 'online_stage.live.why_not_heard'|trans }}</p>
+                            {% if messages_round is not null %}<a href="#online-messages">{{ 'online_stage.live.write_to_everybody'|trans }}</a>{% endif %}
+                        </details>
                         <div class="live-sign__do">
                             <button type="button" class="btn btn-primary" data-online-stage-target="start" data-action="online-stage#start">{{ 'online_stage.me.start'|trans }}</button>
                             <button type="button" class="btn btn-link live-sign__other" data-online-stage-target="startOther" data-action="online-stage#startOther">{{ 'online_stage.me.without_camera'|trans }}</button>
                             <button type="button" class="btn btn-primary" data-online-stage-target="unmute" data-action="online-stage#toggleMute" hidden>{{ 'online_stage.me.unmute'|trans }}</button>
+                            <button type="button" class="btn btn-link live-sign__other" data-online-stage-target="chooseMic" data-action="online-stage#chooseMicrophone" hidden>{{ 'online_stage.devices.choose_microphone_only'|trans }}</button>
                             {% if is_web() %}<span class="live-sign__key" data-online-stage-target="holdSpace" hidden>{{ 'online_stage.live.hold_space'|trans }}</span>{% endif %}
                         </div>
                         <span class="live-sign__link" data-online-stage-target="connection" role="status"></span>
                     </div>
-                    {#- How many may not hear the host: a number, never who - this page is shared on a screen (the names stand in the control room) -#}
-                    <details class="live-sign-hearing" data-online-stage-target="hearing" hidden>
-                        <summary data-online-stage-target="hearingCount"></summary>
-                        <p class="mb-1">{{ 'online_stage.live.why_not_heard'|trans }}</p>
-                        {% if messages_round is not null %}<a href="#online-messages">{{ 'online_stage.live.write_to_everybody'|trans }}</a>{% endif %}
-                    </details>
                     {#- "Everyone … sees and hears you" - said before the tap, gone once live #}
                     <p class="small text-body-secondary mb-2" data-online-stage-target="publicLine">{{ 'online_stage.me.public_line'|trans }}</p>
                     <p class="small mb-2" data-online-stage-target="startLine" role="status" hidden></p>
@@ -113,7 +114,10 @@
                 <div class="online-stage-layout">
                     <section class="online-stage-main" aria-labelledby="online-stage-preview-title">
                         <h2 class="h6" id="online-stage-preview-title">{{ 'online_stage.preview'|trans }}</h2>
-                        <div class="online-stage-preview" data-online-stage-target="preview"></div>
+                        <div class="online-stage-preview-box" data-online-stage-target="previewBox">
+                            <div class="online-stage-preview" data-online-stage-target="preview"></div>
+                            <p class="online-stage-self-gone" aria-hidden="true">{{ 'online_stage.live.nobody_sees'|trans }}</p>
+                        </div>
                         <p class="small mb-2" data-online-stage-target="previewLine" role="status"></p>
 
                         {% if advance_held > 0 %}<p class="small mb-2" data-advance-held="{{ advance_held }}"><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'online_advance.held'|trans({'%count%': advance_held}) }}</p>{% endif %}

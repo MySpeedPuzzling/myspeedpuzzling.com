@@ -748,6 +748,7 @@ const scenarios = {
             { participantId: 'c', onStage: false, expiresAtMs: NOW + 9_000 },
             { participantId: 'd', onStage: false, expiresAtMs: NOW - 9_000 },
         ], true), NOW), { known: true, live: true, onStage: 2, asked: 1 });
+        assert.equal(stageLinkView({ ...snapshot([], true), sign: 'away' }, NOW).live, false, 'this host\'s page loads again: never "Live" above a sign that says "Not live"');
     },
 
     async 'stage: the reader keeps the newest snapshot - its polls, an act\'s answer and a refusal\'s alike'() {

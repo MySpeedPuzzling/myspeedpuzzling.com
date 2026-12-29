@@ -7,8 +7,10 @@
  *   the server keeps the host for its grace, and nobody hears them.
  * - **The control room** says it from the host's own word on the server (StageHostView `me.sign`, roomSign()): a phone or
  *   another computer may be the one that is live.
- * - **Say something** (OwnVoice): until the microphone brought a first sound after going live; still nothing after
- *   NOTHING_HEARD_MS = "We hear nothing". A level nobody measures (a hidden page, no audio context) is never "nothing".
+ * - **Say something** (OwnVoice): until the microphone brought a first sound; still nothing after NOTHING_HEARD_MS = "We
+ *   can't hear you yet" with the way to choose another one. A hint beside the sign, never a warning - a host may wait
+ *   quietly for their turn - and once they were heard it never comes again in this tab, also after a reload or a new "Go
+ *   live". A level nobody measures (a hidden page, no audio context) is never "nothing".
  * - **"Still live?"** after STILL_LIVE_MS of an open microphone without a word; "Stay live" asks again after SNOOZE_MS -
  *   a silent minute is ordinary while everybody puzzles.
  */
@@ -19,6 +21,10 @@ import { SPEECH_LEVEL } from './mic_meter.js';
 // Muted this long while live: the sign says what it means, not only that it is so
 export const MUTED_SAYS_MS = 10_000;
 export const NOTHING_HEARD_MS = 8_000;
+// "Go live" tapped and still no camera or microphone: the browser asks the host (a known device opens faster)
+export const ASKING_SAYS_MS = 1_500;
+// The first sound: half of what counts as talking - a quiet voice far from the microphone is heard too, an empty room is not
+export const HEARD_LEVEL = SPEECH_LEVEL / 2;
 export const STILL_LIVE_MS = 60_000;
 export const SNOOZE_MS = 10 * 60_000;
 // Two levels further apart than this: nobody measured in between
@@ -52,9 +58,13 @@ export function stageSign({ started, listed, hidden, away, connected, wasConnect
 /**
  * The line beside the word on the Stage
  *
- * @returns {null|'nobody_hears'|'say_something'|'nothing_heard'|'may_not_hear'}
+ * @returns {null|'asking'|'nobody_hears'|'say_something'|'nothing_heard'|'may_not_hear'}
  */
-export function signLine({ sign, mutedForMs = 0, voice = 'heard', mayNotHear = 0 }) {
+export function signLine({ sign, askingForMs = 0, mutedForMs = 0, voice = 'heard', mayNotHear = 0 }) {
+    if (sign === 'off' && askingForMs >= ASKING_SAYS_MS) {
+        return 'asking';
+    }
+
     if (sign === 'off' || sign === 'lost') {
         return 'nobody_hears';
     }
@@ -89,14 +99,15 @@ export function hearingOf(participants, serverNowMs) {
 }
 
 export class OwnVoice {
-    constructor({ now = () => Date.now() } = {}) {
+    /** @param {boolean} [options.heard]  they were heard in this tab before */
+    constructor({ now = () => Date.now(), heard = false } = {}) {
         this.now = now;
+        this.heard = heard;
         this.start();
     }
 
-    /** Live from now on, or another microphone: it has to be heard anew */
+    /** Live from now on: the silence counts anew - whoever was heard once stays heard */
     start() {
-        this.heard = false;
         this.silentMs = 0;
         this.at = null;
         this.snoozedUntil = 0;
@@ -108,8 +119,11 @@ export class OwnVoice {
         const since = this.at === null ? 0 : now - this.at;
         this.at = now;
 
-        if (level >= SPEECH_LEVEL) {
+        if (level >= HEARD_LEVEL) {
             this.heard = true;
+        }
+
+        if (level >= SPEECH_LEVEL) {
             this.silentMs = 0;
 
             return;

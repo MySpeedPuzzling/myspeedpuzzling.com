@@ -32,19 +32,19 @@
                             <strong data-online-console="liveWord"></strong>
                             <span class="live-sign__line" data-online-console="liveLine"></span>
                         </p>
+                        {#- Who may not hear the host, by name: this page is for the hosts' eyes -#}
+                        <details class="live-sign-hearing" data-online-console="hearing" hidden>
+                            <summary data-online-console="hearingCount"></summary>
+                            <p class="mb-1" data-online-console="hearingWaiting"></p>
+                            <p class="mb-1" data-online-console="hearingSilenced"></p>
+                            <a href="#online-messages">{{ 'online_stage.live.write_to_everybody'|trans }}</a>
+                        </details>
                         <div class="live-sign__do">
                             <a href="{{ stage_url }}" class="btn btn-outline-primary" data-online-console="liveOpen"{% if is_web() %} target="_blank" rel="noopener"{% endif %}><span data-online-console="liveOpenWord">{{ 'online_stage.me.start'|trans }}</span>{% if is_web() %}<i class="bi bi-box-arrow-up-right ms-2" aria-hidden="true"></i>{% endif %}</a>
                         </div>
+                        <p class="live-sign__help form-text my-0" data-online-console="liveHelp">{{ (is_web() ? 'online_rounds.console.live.help' : 'online_rounds.console.live.help_app')|trans }}</p>
                     </div>
-                    <p class="form-text mt-0 mb-0" data-online-console="liveHelp">{{ (is_web() ? 'online_rounds.console.live.help' : 'online_rounds.console.live.help_app')|trans }}</p>
                     <p class="small mb-0 mt-1" role="status" data-online-console="liveElsewhere" hidden>{{ 'online_rounds.console.live.other_tab'|trans }}</p>
-                    {#- Who may not hear the host, by name: this page is for the hosts' eyes -#}
-                    <details class="live-sign-hearing" data-online-console="hearing" hidden>
-                        <summary data-online-console="hearingCount"></summary>
-                        <p class="mb-1" data-online-console="hearingWaiting"></p>
-                        <p class="mb-1" data-online-console="hearingSilenced"></p>
-                        <a href="#online-messages">{{ 'online_stage.live.write_to_everybody'|trans }}</a>
-                    </details>
                     <p class="small mb-0 mt-1 online-talk-others" role="status" data-online-console="othersTalking" hidden></p>
                 </div>
             </div>

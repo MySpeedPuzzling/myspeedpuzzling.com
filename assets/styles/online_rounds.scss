@@ -682,6 +682,16 @@ $online-on-air: #d6293e;
     gap: 0.25rem 0.5rem;
 }
 
+// What the button does: right under it, above the opened names
+.live-sign__help {
+    flex-basis: 100%;
+    order: 1;
+
+    &:empty {
+        display: none;
+    }
+}
+
 .live-sign__other {
     padding-right: 0.5rem;
     padding-left: 0.5rem;
@@ -690,6 +700,13 @@ $online-on-air: #d6293e;
 .live-sign__key,
 .live-sign__link {
     font-size: 0.875rem;
+}
+
+// No keyboard at hand
+@media (hover: none) {
+    .live-sign__key {
+        display: none;
+    }
 }
 
 .live-sign__key[hidden],
@@ -739,10 +756,53 @@ $online-on-air: #d6293e;
     display: inline;
 }
 
+// A phone held sideways: the page's head and the clock fill the screen, so the Stage's sign with its one button is a strip at the
+// bottom, right above the call bar - always in view, wherever the page is scrolled
+@media (max-height: 26.25rem) {
+    .online-stage .live-sign {
+        position: fixed;
+        right: 0;
+        bottom: max(var(--page-bar, 0px), var(--online-stage-bar-room, 0px));
+        left: 0;
+        z-index: 1035;
+        flex-wrap: nowrap;
+        justify-content: center;
+        margin: 0;
+        padding: 0 1rem;
+        border-top: 1px solid $line;
+        background: $card;
+    }
+
+    .online-stage .live-sign:has(.live-sign-hearing[open]) {
+        flex-wrap: wrap;
+        padding-bottom: 0.5rem;
+    }
+
+    .online-stage .live-sign__link,
+    .online-stage .live-sign__key {
+        display: none;
+    }
+
+    .online-stage-bar .online-stage-bar__above {
+        bottom: calc(100% + 3.5rem);
+    }
+
+    .online-stage {
+        margin-bottom: 3rem;
+    }
+}
+
 .live-sign-hearing {
     max-width: 48rem;
-    margin-bottom: 0.5rem;
     font-size: 0.875rem;
+
+    // Beside the word; what it means and the names take the line under it, after the button
+    &[open] {
+        flex-basis: 100%;
+        order: 2;
+        max-width: none;
+        margin-bottom: 0.5rem;
+    }
 
     summary {
         display: list-item;
@@ -1906,6 +1966,12 @@ $online-danger: #b92740;
 
 // At most 18rem high (324 px with the theme's 18 px): the scenes, Mute and Off air stay on the first screen (1440 × 900)
 // once the camera runs. A 16:9 picture keeps its shape (576 × 324, centred); a taller scene (Results, Live) scrolls inside
+.online-stage-preview-box {
+    position: relative;
+    border-radius: 0.75rem;
+    overflow: hidden;
+}
+
 .online-stage-preview {
     width: 100%;
     max-height: 18rem;

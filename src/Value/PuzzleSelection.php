@@ -23,6 +23,10 @@ readonly final class PuzzleSelection
     // One request changes at most so many - more is refused before anything is changed, never cut
     public const int MAX_PUZZLES = 5000;
 
+    // The same for an action that works puzzle by puzzle, each with an event of its own (copy, lend, sold...): every further
+    // one takes longer than the last, 250 take seconds and 500 half a minute (bulk-actions.md "How long it takes")
+    public const int MAX_ONE_BY_ONE = 250;
+
     // A page opened before the ids went into one field sends `puzzleIds[]`: more than this may have lost some on the way
     private const string FIELD_PER_PUZZLE = 'puzzleIds';
     private const int MAX_FIELDS = 900;
@@ -38,7 +42,7 @@ readonly final class PuzzleSelection
     /**
      * @throws TooManyPuzzlesSelected
      */
-    public static function fromRequest(Request $request): self
+    public static function fromRequest(Request $request, int $max = self::MAX_PUZZLES): self
     {
         $perPuzzle = $request->request->all(self::FIELD_PER_PUZZLE);
 
@@ -54,8 +58,8 @@ readonly final class PuzzleSelection
             }
         }
 
-        if (count($puzzleIds) > self::MAX_PUZZLES) {
-            throw new TooManyPuzzlesSelected(self::MAX_PUZZLES);
+        if (count($puzzleIds) > $max) {
+            throw new TooManyPuzzlesSelected($max);
         }
 
         return new self(array_keys($puzzleIds));

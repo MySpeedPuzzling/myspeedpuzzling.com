@@ -30,10 +30,25 @@ batch with a puzzle already in the target.
 **All ids travel in one field** (`puzzles`, comma separated, `templates/puzzle_selection/_ids.html.twig`). A field per puzzle
 (`puzzleIds[]`, until 2026-12-29) was cut by PHP itself: it reads 1,000 fields of a form (`max_input_vars`) and drops the
 rest without a word, so of a longer selection only 999 puzzles were moved. One request changes at most
-`PuzzleSelection::MAX_PUZZLES` = 5,000; more is refused before anything is read or written
+`PuzzleSelection::MAX_PUZZLES` = 5,000, an action that works puzzle by puzzle at most `MAX_ONE_BY_ONE` = 250 ("How long it
+takes"); more is refused before anything is read or written
 (`TooManyPuzzlesSelected`, `TooManyPuzzlesSelectedSubscriber`: the window says that nothing was changed), never cut.
 A page opened before the change still sends the old fields: up to 900 of them are read, more are refused the same way.
 Guard: `WholeSelectionArrivesTest`, whose bodies go through PHP's own reading - the test browser alone would not notice.
+
+**How long it takes** (test database, a busy computer, 2026-12-29):
+
+| Action | Puzzles | Time |
+|---|---|---|
+| Move, Remove, Set a field, take off the wishlist or the unsolved list | 5,000 | 1-4 s |
+| Shelf labels | 5,000 | 4 s |
+| Copy, Lend, Add to collection, Sold | 250 | 6-8 s |
+| the same | 500 | 23-30 s |
+| Reserve, Unreserve, take off the sell/swap list, Return | 250 / 500 | 2-4 s / 9-11 s |
+
+The slow ones change one puzzle after the other, and each sends an event of its own: the event's handler ends with a flush,
+and every flush looks at all rows loaded so far, so twice the puzzles take four times as long. Hence the lower limit.
+`PuzzleListSelectionAction::maxPuzzles()` says which action has which.
 
 ## How it works
 
@@ -123,7 +138,7 @@ Every action keeps the collection rules: one request, one message, stale ids ski
 Sell/swap messages run the single handlers per listing, so buyers in a conversation get the same system messages.
 
 How it works:
-- `Value\PuzzleSelection` reads the ids (`FIELD`, `MAX_PUZZLES`, CSRF id `collection_selection`, shared with
+- `Value\PuzzleSelection` reads the ids (`FIELD`, the two limits, CSRF id `collection_selection`, shared with
   collections - `CollectionSelection` uses it). `Value\PuzzleList` = the four lists (URL segment, page route, card id
   prefix + count/container ids + empty state for the streams); `Value\PuzzleListSelectionAction` = remove / sold /
   reserve / unreserve / return (which list has which, which asks first, which takes cards off).

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Collections;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\PuzzleSelection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -36,11 +37,12 @@ final class WholeSelectionArrivesTest extends WebTestCase
         self::assertSame([0, self::MANY], [$this->countIn(self::FROM), $this->countIn(self::TO)]);
 
         $target['collection_puzzle_action_form[collection]'] = self::FROM;
-        $this->throughTheWindow($browser, '/en/collections/' . self::TO . '/selected/copy', $ids, $target);
-        self::assertSame([self::MANY, self::MANY], [$this->countIn(self::FROM), $this->countIn(self::TO)]);
+        // A copy goes puzzle by puzzle (PuzzleSelection::MAX_ONE_BY_ONE)
+        $this->throughTheWindow($browser, '/en/collections/' . self::TO . '/selected/copy', array_slice($ids, 0, 20), $target);
+        self::assertSame([20, self::MANY], [$this->countIn(self::FROM), $this->countIn(self::TO)]);
 
         $this->throughTheWindow($browser, '/en/collections/' . self::TO . '/selected/remove', $ids);
-        self::assertSame([self::MANY, 0], [$this->countIn(self::FROM), $this->countIn(self::TO)]);
+        self::assertSame([20, 0], [$this->countIn(self::FROM), $this->countIn(self::TO)]);
     }
 
     public function testTheWindowsOfEveryActionCarryTheWholeSelectionOn(): void
@@ -50,19 +52,18 @@ final class WholeSelectionArrivesTest extends WebTestCase
         $here = '/en/collections/' . self::FROM . '/selected/';
 
         // The ones that ask or let choose first: what they carry on is what will be changed
-        $addresses = [
-            $here . 'move', $here . 'copy', $here . 'remove',
-            '/en/my-lists/wishlist/selected/add-to-collection', '/en/my-lists/wishlist/selected/remove',
-            '/en/my-lists/sell-swap/selected/remove', '/en/my-lists/sell-swap/selected/sold',
-            '/en/my-lists/unsolved/selected/add-to-collection', '/en/my-lists/unsolved/selected/remove',
-            '/en/my-lists/lend-borrow/selected/return',
+        $whole = [$here . 'move', $here . 'remove', '/en/my-lists/wishlist/selected/remove', '/en/my-lists/unsolved/selected/remove'];
+        $oneByOne = [
+            $here . 'copy', '/en/my-lists/wishlist/selected/add-to-collection', '/en/my-lists/unsolved/selected/add-to-collection',
+            '/en/my-lists/sell-swap/selected/remove', '/en/my-lists/sell-swap/selected/sold', '/en/my-lists/lend-borrow/selected/return',
         ];
 
-        foreach ($addresses as $address) {
-            $window = $browser->request('POST', $address, self::body(['_token' => 'csrf-token', PuzzleSelection::FIELD => implode(',', $ids)]), server: self::FRAME);
+        foreach ([...$whole, ...$oneByOne] as $address) {
+            $sent = in_array($address, $whole, true) ? $ids : array_slice($ids, 0, PuzzleSelection::MAX_ONE_BY_ONE);
+            $window = $browser->request('POST', $address, self::body(['_token' => 'csrf-token', PuzzleSelection::FIELD => implode(',', $sent)]), server: self::FRAME);
 
             self::assertResponseIsSuccessful($address);
-            self::assertSame($ids, self::carried($window), $address);
+            self::assertSame($sent, self::carried($window), $address);
         }
 
         $this->throughTheWindow($browser, '/en/my-lists/wishlist/selected/remove', $ids);
@@ -73,25 +74,32 @@ final class WholeSelectionArrivesTest extends WebTestCase
     {
         $browser = $this->member();
         $before = $this->countAll();
-        $tooMany = implode(',', array_map(self::id(...), range(1, PuzzleSelection::MAX_PUZZLES + 1)));
+        $whole = 'At most ' . PuzzleSelection::MAX_PUZZLES . ' puzzles';
+        $oneByOne = 'At most ' . PuzzleSelection::MAX_ONE_BY_ONE . ' puzzles';
         $here = '/en/collections/' . self::FROM . '/selected/';
 
         $addresses = [
-            $here . 'move', $here . 'copy', $here . 'remove', $here . 'lend', $here . 'set-field', $here . 'mark-solved',
-            '/en/my-lists/wishlist/selected/add-to-collection', '/en/my-lists/sell-swap/selected/reserve',
-            '/en/my-lists/unsolved/selected/lend', '/en/my-lists/unsolved/selected/mark-solved', '/en/my-lists/lend-borrow/selected/return',
-            '/en/selected-puzzles/add-to-event', '/en/borrow-requests/ask',
+            $here . 'move' => $whole, $here . 'remove' => $whole, $here . 'set-field' => $whole, $here . 'mark-solved' => $whole,
+            '/en/my-lists/wishlist/selected/remove' => $whole, '/en/my-lists/unsolved/selected/remove' => $whole,
+            '/en/my-lists/unsolved/selected/mark-solved' => $whole, '/en/selected-puzzles/add-to-event' => $whole, '/en/borrow-requests/ask' => $whole,
+            $here . 'copy' => $oneByOne, $here . 'lend' => $oneByOne, '/en/my-lists/unsolved/selected/lend' => $oneByOne,
+            '/en/my-lists/wishlist/selected/add-to-collection' => $oneByOne, '/en/my-lists/sell-swap/selected/remove' => $oneByOne,
+            '/en/my-lists/sell-swap/selected/sold' => $oneByOne, '/en/my-lists/sell-swap/selected/reserve' => $oneByOne,
+            '/en/my-lists/sell-swap/selected/unreserve' => $oneByOne, '/en/my-lists/lend-borrow/selected/return' => $oneByOne,
         ];
 
-        foreach ($addresses as $address) {
+        foreach ($addresses as $address => $said) {
+            $tooMany = self::ids(($said === $whole ? PuzzleSelection::MAX_PUZZLES : PuzzleSelection::MAX_ONE_BY_ONE) + 1);
             $window = $browser->request('POST', $address, self::body(['_token' => 'csrf-token', 'confirm' => '1', PuzzleSelection::FIELD => $tooMany]), server: self::FRAME);
 
             self::assertResponseStatusCodeSame(422, $address);
-            self::assertStringContainsString('Nothing was changed', $window->filter('turbo-frame#modal-frame [data-testid="selection-too-many"]')->text(), $address);
+            $words = $window->filter('turbo-frame#modal-frame [data-testid="selection-too-many"]')->text();
+            self::assertStringContainsString($said, $words, $address);
+            self::assertStringContainsString('Nothing was changed', $words, $address);
         }
 
         // The shelf labels open in a tab of their own
-        $browser->request('POST', '/en/collection/' . self::FROM . '/labels', self::body([PuzzleSelection::FIELD => $tooMany]), server: ['HTTP_ORIGIN' => 'http://localhost']);
+        $browser->request('POST', '/en/collection/' . self::FROM . '/labels', self::body([PuzzleSelection::FIELD => self::ids(PuzzleSelection::MAX_PUZZLES + 1)]), server: ['HTTP_ORIGIN' => 'http://localhost']);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('h1', 'Too many at once');
 
@@ -163,6 +171,11 @@ final class WholeSelectionArrivesTest extends WebTestCase
         return explode(',', (string) $window->filter('form input[name="' . PuzzleSelection::FIELD . '"]')->attr('value'));
     }
 
+    private static function ids(int $count): string
+    {
+        return implode(',', array_map(self::id(...), range(1, $count)));
+    }
+
     private static function id(int $number): string
     {
         return sprintf('018d9999-0000-7000-8000-%012d', $number);
@@ -183,7 +196,7 @@ final class WholeSelectionArrivesTest extends WebTestCase
         );
         $database->executeStatement(
             "INSERT INTO {$table} (id, player_id, puzzle_id, added_at{$column})
-             SELECT gen_uuid_v7(), :player, id, now(){$value} FROM puzzle WHERE id::text LIKE '018d9999-%'",
+             SELECT gen_uuid_v7(), :player, id, " . TestClock::SQL_NOW . "{$value} FROM puzzle WHERE id::text LIKE '018d9999-%'",
             ['player' => self::PLAYER],
         );
 

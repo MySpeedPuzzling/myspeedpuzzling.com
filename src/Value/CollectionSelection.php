@@ -44,8 +44,9 @@ readonly final class CollectionSelection
         string $collectionId,
         array $playerCollections,
         string $systemCollectionName,
+        int $max = PuzzleSelection::MAX_PUZZLES,
     ): null|self {
-        $puzzleIds = PuzzleSelection::fromRequest($request)->puzzleIds;
+        $puzzleIds = PuzzleSelection::fromRequest($request, $max)->puzzleIds;
 
         if ($collectionId === Collection::SYSTEM_ID) {
             return new self($puzzleIds, null, $systemCollectionName, null);

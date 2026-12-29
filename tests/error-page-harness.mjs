@@ -14,10 +14,11 @@ const OURS = plain !== 'plain';
 // a deploy changes
 const bundle = (build) => `<link rel="stylesheet" href="/build/app.${build}.css" data-turbo-track="reload">
     <script data-turbo-track="reload"${OURS ? ' data-turbo-eval="false"' : ''}>window.runs = (window.runs ?? 0) + 1;</script>`;
-const page = (title, { build = 'one', body = '' } = {}) => `<!DOCTYPE html><html><head><title>${title}</title>
+const page = (title, { build = 'one', body = '', cache = 'no-cache' } = {}) => `<!DOCTYPE html><html><head><title>${title}</title>
     <style>@font-face{font-family:Letters;font-display:optional;src:url(/letters.woff2)}main{visibility:hidden}</style>
-    <meta name="turbo-cache-control" content="no-cache">${build === null ? '' : bundle(build)}</head><body><h1>${title}</h1>${body}</body></html>`;
+    <meta name="turbo-cache-control" content="${cache}">${build === null ? '' : bundle(build)}</head><body><h1>${title}</h1>${body}</body></html>`;
 const FORM = '<form method="post" action="/save"><input name="words" value="typed"></form>';
+const box = (inside) => `<turbo-frame id="box">${inside}</turbo-frame>`;
 
 const answers = {
     '/list': [200, page('List', { body: FORM })],
@@ -26,6 +27,10 @@ const answers = {
     '/deployed': [404, page('Not found', { build: 'two' })],
     '/gateway': [502, '<html><head><title>502</title></head><body><h1>Bad Gateway</h1></body></html>'],
     '/nothing': [502, ''],
+    // An app keeps a copy of the page for Back
+    '/kept': [404, page('Kept', { cache: '' })],
+    '/boxed': [200, page('Boxed', { body: box(FORM) })],
+    '/broken-box': [500, page('Broken box', { body: box('broken') })],
 };
 let saved = [500, page('Broken')];
 const asked = [];
@@ -35,8 +40,23 @@ let loads = 0;
 const virtualConsole = new VirtualConsole().on('jsdomError', ({ message }) => { loads += message.includes('navigation') ? 1 : 0; });
 const dom = new JSDOM(answers['/list'][1], { url: 'https://msp.test/list', pretendToBeVisual: true, runScripts: 'dangerously', virtualConsole });
 const w = dom.window;
-w.scrollTo = () => {};
+// jsdom has no layout: a page is as long as anybody asks. `ours`: the calls that do not glide - Turbo's own are plain numbers
+let y = 0;
+let ours = 0;
+for (const name of ['scrollY', 'pageYOffset']) {
+    Object.defineProperty(w, name, { configurable: true, get: () => y });
+}
+const scrolledTo = (place) => {
+    y = place;
+    w.dispatchEvent(new w.Event('scroll'));
+};
+w.scrollTo = (...where) => {
+    ours += where[0]?.behavior === 'instant' ? 1 : 0;
+    scrolledTo(where[0]?.top ?? where[1] ?? 0);
+};
+Object.defineProperty(w.document.documentElement, 'scrollHeight', { get: () => 5000 });
 w.Response = Response;
+w.CSS = { escape: String };
 w.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
 
 for (const key of Object.getOwnPropertyNames(w).filter((name) => !(name in globalThis))) {
@@ -61,10 +81,14 @@ globalThis.fetch = w.fetch = async (request, options = {}) => {
 
 const Turbo = await import('@hotwired/turbo');
 const { installErrorPage } = await import('../assets/error_page.js');
+const { installNativeNewPageAtTop } = await import('../assets/native_new_page_at_top.js');
 
-if (OURS) {
-    installErrorPage(w, () => { loads++; });
+if (walk.startsWith('ios')) {
+    w.nativePlatform = 'ios';
 }
+// The order of app.js, and the other way round
+const installs = [() => OURS && installErrorPage(w, () => { loads++; }), () => installNativeNewPageAtTop(Turbo, w)];
+(walk === 'ios-watch-first' ? installs.reverse() : installs).forEach((install) => install());
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const settled = () => wait(120);
@@ -98,6 +122,18 @@ const send = async (answer) => {
     await settled();
 };
 
+// Where a page stands in the first frame that is painted after it came, and at the end
+let painted = null;
+w.document.addEventListener('turbo:render', () => w.requestAnimationFrame(() => { painted ??= y; }));
+const from = async (place, go) => {
+    scrolledTo(place);
+    painted = null;
+    ours = 0;
+    await go();
+
+    return { title: w.document.title, painted, y, ours };
+};
+
 const out = {};
 
 if (walk === 'same') {
@@ -114,6 +150,33 @@ if (walk === 'same') {
     out.form = facts({ sent: asked.filter((line) => line.startsWith('POST')).length });
     await send([422, page('Please look again', { body: FORM })]);
     out.mistakes = facts();
+} else if (walk === 'places') {
+    out.link = await from(600, () => visit('/gone'));
+    out.back = await from(0, back);
+    out.good = await from(600, () => visit('/other'));
+    await visit('/gone');
+    await visit('/list');
+    out.backToError = await from(500, back);
+    await visit('/kept');
+    scrolledTo(300);
+    await visit('/other');
+    out.keptCopy = await from(500, back);
+    out.askedForKept = asked.filter((line) => line.endsWith('/kept')).length;
+    await visit('/list');
+    out.mistakes = await from(600, () => send([422, page('Please look again', { body: FORM })]));
+    out.form = await from(600, () => send([500, page('Broken')]));
+    await visit('/boxed');
+    out.boxForm = await from(600, () => send([500, page('Broken box', { body: box('broken') })]));
+    out.boxSays = w.document.querySelector('#box').textContent;
+    out.box = await from(600, async () => {
+        w.document.querySelector('#box').src = '/broken-box';
+        await settled();
+    });
+    out.asked = asked.filter((line) => line.endsWith('/broken-box')).length;
+} else if (walk.startsWith('ios')) {
+    // The old page's place is heard of once more after the error page came (native_new_page_at_top.js)
+    out.link = await from(600, () => visit('/gone'));
+    out.late = await from(600, settled);
 } else if (walk === 'form') {
     // A form that meets a deploy: its error page is shown, the next link loads in full
     await send([500, page('Broken', { build: 'two' })]);

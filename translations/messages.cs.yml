@@ -17958,6 +17958,22 @@ competition_display:
         link_regenerated: "„%name%“ má nový odkaz. Starý už nefunguje."
         deleted: "„%name%“ smazáno."
         limit_reached: "Událost může mít nejvýše %max% zobrazení."
+    from_event:
+        open: "Použít zobrazení z jiné události"
+        help: "Vznikne kopie s vlastním odkazem. Změna jednoho nezmění druhé."
+        use: "Použít tady"
+        more: "Další zobrazení"
+        live_here: "I tady ukazovat výsledky před zveřejněním"
+        failed: "Obrázky zobrazení se nepodařilo zkopírovat, takže se nic nepřidalo. Zkus to znovu."
+        check:
+            texts: "Zkontroluj prosím text napsaný pro jinou událost: %texts%.|Zkontroluj prosím texty napsané pro jinou událost: %texts%.|Zkontroluj prosím texty napsané pro jinou událost: %texts%."
+            quoted: "„%text%“"
+            more: "{1}a 1 další|[2,4]a %count% další|[0,Inf[a %count% dalších"
+            qr: "QR kód vede na adresu zadanou pro jinou událost."
+            round: "Tady ukazuje aktuální kolo, ne to zvolené u jiné události."
+            division: "Tato událost nemá divizi se stejným názvem, proto se místo ní ukazuje celé kolo."
+            results: "Výsledky ukáže, až budou zveřejněné."
+            pictures: "Jeden z obrázků se nenašel a chybí."
     preset:
         group_any: "Obrazovka nebo overlay"
         blank: "Prázdné"

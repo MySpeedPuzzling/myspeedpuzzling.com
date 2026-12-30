@@ -17962,6 +17962,22 @@ competition_display:
         link_regenerated: "«%name%» tiene un enlace nuevo. El antiguo ya no funciona."
         deleted: "«%name%» eliminada."
         limit_reached: "Un evento puede tener como máximo %max% pantallas."
+    from_event:
+        open: "Usar una pantalla de otro evento"
+        help: "Obtienes una copia con su propio enlace. Cambiar una no cambia la otra."
+        use: "Usar aquí"
+        more: "Más pantallas"
+        live_here: "Mostrar también aquí los resultados antes de publicarlos"
+        failed: "No se pudieron copiar las imágenes de la pantalla, así que no se añadió nada. Inténtalo de nuevo."
+        check:
+            texts: "Revisa el texto escrito para el otro evento: %texts%.|Revisa los textos escritos para el otro evento: %texts%."
+            quoted: "«%text%»"
+            more: "y %count% más|y %count% más"
+            qr: "El código QR lleva a la dirección escrita para el otro evento."
+            round: "Aquí muestra la ronda actual, no la elegida en el otro evento."
+            division: "Este evento no tiene una división con el mismo nombre, así que se muestra toda la ronda."
+            results: "Muestra los resultados cuando se publican."
+            pictures: "No se encontró una imagen y se ha omitido."
     preset:
         group_any: "Pantalla u overlay"
         blank: "En blanco"

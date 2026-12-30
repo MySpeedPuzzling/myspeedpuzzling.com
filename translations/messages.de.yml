@@ -17959,6 +17959,22 @@ competition_display:
         link_regenerated: "„%name%“ hat einen neuen Link. Der alte funktioniert nicht mehr."
         deleted: "„%name%“ gelöscht."
         limit_reached: "Eine Veranstaltung kann höchstens %max% Anzeigen haben."
+    from_event:
+        open: "Anzeige einer anderen Veranstaltung verwenden"
+        help: "Es entsteht eine Kopie mit eigenem Link. Änderungen an der einen ändern die andere nicht."
+        use: "Hier verwenden"
+        more: "Weitere Anzeigen"
+        live_here: "Ergebnisse auch hier vor der Veröffentlichung zeigen"
+        failed: "Die Bilder der Anzeige konnten nicht kopiert werden, daher wurde nichts hinzugefügt. Versuche es erneut."
+        check:
+            texts: "Bitte prüfe den Text, der für die andere Veranstaltung geschrieben wurde: %texts%.|Bitte prüfe die Texte, die für die andere Veranstaltung geschrieben wurden: %texts%."
+            quoted: "„%text%“"
+            more: "und %count% weiterer|und %count% weitere"
+            qr: "Der QR-Code führt zu der Adresse, die für die andere Veranstaltung eingegeben wurde."
+            round: "Hier zeigt sie die aktuelle Runde, nicht die bei der anderen Veranstaltung gewählte."
+            division: "Diese Veranstaltung hat keine Division mit demselben Namen, daher wird die ganze Runde gezeigt."
+            results: "Ergebnisse zeigt sie erst nach der Veröffentlichung."
+            pictures: "Ein Bild wurde nicht gefunden und fehlt."
     preset:
         group_any: "Bildschirm oder Overlay"
         blank: "Leer"

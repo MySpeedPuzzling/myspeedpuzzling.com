@@ -16,6 +16,7 @@ async function browser({ app = false } = {}) {
     window.isNativeApp = app;
     globalThis.window = window;
     globalThis.document = window.document;
+    globalThis.getComputedStyle = window.getComputedStyle;
     const { installWindowKeyboard } = await import('../assets/window_keyboard.js');
     installWindowKeyboard();
     const see = (height, offsetTop, scale = 1) => {
@@ -98,6 +99,16 @@ const scenarios = {
         box(body, 60, 310);
         see(365, 212);
         assert.equal(body.scrollTop, 94, 'its end 8 px above the end of the body');
+    },
+    async 'a field that is wrong takes the sentence under it with it'() {
+        const { open, see, box } = await browser();
+        const field = open('low');
+        const body = field.closest('.modal-body');
+        field.style.scrollMarginBottom = '46px';
+        box(field, 260, 300);
+        box(body, 60, 310);
+        see(365, 212);
+        assert.equal(body.scrollTop, 44, 'its end and 46 px more, 8 px above the end of the body');
     },
     async 'a list from the bottom stands on the keyboard, its field in sight'() {
         const { window, see, box, room } = await browser();

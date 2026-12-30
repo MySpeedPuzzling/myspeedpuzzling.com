@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\ConversationOverview;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
+use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\ConversationStatus;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
@@ -26,6 +27,7 @@ SQL;
         private Connection $database,
         private ClockInterface $clock,
         private PrivateProfileAccess $privateProfileAccess,
+        private SecretPuzzleAccess $secretPuzzleAccess,
     ) {
     }
 
@@ -115,7 +117,8 @@ SELECT
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS puzzle_image_ratio,
     (p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp) AS puzzle_image_hidden,
     sli.listing_type AS listing_type,
-    sli.price AS listing_price
+    sli.price AS listing_price,
+    COALESCE(sli.player_id = :playerId, false) AS listing_is_viewers
 FROM conversation c
 JOIN player ip ON c.initiator_id = ip.id
 JOIN player rp ON c.recipient_id = rp.id
@@ -135,7 +138,9 @@ SQL;
             ->executeQuery($query, $params)
             ->fetchAllAssociative();
 
-        return array_map(static function (array $row): ConversationOverview {
+        $secret = $this->secretOf($data, $playerId);
+
+        return array_map(static function (array $row) use ($secret): ConversationOverview {
             /** @var array{
              *     conversation_id: string,
              *     status: string,
@@ -161,6 +166,8 @@ SQL;
              * } $row
              */
 
+            $isSecret = isset($secret[$row['conversation_id']]);
+
             return new ConversationOverview(
                 conversationId: $row['conversation_id'],
                 otherPlayerName: $row['other_player_hidden'] ? PlayerDisplayName::code($row['other_player_code']) : PlayerDisplayName::of($row['other_player_name'], $row['other_player_code']),
@@ -172,12 +179,13 @@ SQL;
                 lastMessageAt: $row['last_message_at'] !== null ? new DateTimeImmutable($row['last_message_at']) : null,
                 unreadCount: (int) $row['unread_count'],
                 status: ConversationStatus::from($row['status']),
-                puzzleName: $row['puzzle_name'],
-                puzzleId: $row['puzzle_id'],
+                puzzleName: $isSecret ? null : $row['puzzle_name'],
+                puzzleId: $isSecret ? null : $row['puzzle_id'],
                 sellSwapListItemId: $row['sell_swap_list_item_id'],
-                puzzleImage: $row['puzzle_image'],
-                puzzleImageRatio: $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,
+                puzzleImage: $isSecret ? null : $row['puzzle_image'],
+                puzzleImageRatio: $isSecret === false && $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,
                 puzzleImageHidden: $row['puzzle_image_hidden'],
+                isPuzzleSecret: $isSecret,
                 listingType: $row['listing_type'],
                 listingPrice: $row['listing_price'] !== null ? (float) $row['listing_price'] : null,
                 lastMessageSentByMe: (bool) ($row['last_message_sent_by_me'] ?? false),
@@ -211,6 +219,7 @@ SELECT
     (p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp) AS puzzle_image_hidden,
     sli.listing_type AS listing_type,
     sli.price AS listing_price,
+    COALESCE(sli.player_id = :playerId, false) AS listing_is_viewers,
     COALESCE(seller.sell_swap_list_settings->>'custom_currency', NULLIF(seller.sell_swap_list_settings->>'currency', 'custom')) AS listing_currency
 FROM conversation c
 JOIN player ip ON c.initiator_id = ip.id
@@ -235,7 +244,9 @@ SQL;
             ])
             ->fetchAllAssociative();
 
-        return array_map(static function (array $row): ConversationOverview {
+        $secret = $this->secretOf($data, $playerId);
+
+        return array_map(static function (array $row) use ($secret): ConversationOverview {
             /** @var array{
              *     conversation_id: string,
              *     status: string,
@@ -258,6 +269,8 @@ SQL;
              * } $row
              */
 
+            $isSecret = isset($secret[$row['conversation_id']]);
+
             return new ConversationOverview(
                 conversationId: $row['conversation_id'],
                 otherPlayerName: PlayerDisplayName::of($row['other_player_name'], $row['other_player_code']),
@@ -269,12 +282,13 @@ SQL;
                 lastMessageAt: $row['last_message_at'] !== null ? new DateTimeImmutable($row['last_message_at']) : new DateTimeImmutable($row['created_at']),
                 unreadCount: 0,
                 status: ConversationStatus::from($row['status']),
-                puzzleName: $row['puzzle_name'],
-                puzzleId: $row['puzzle_id'],
+                puzzleName: $isSecret ? null : $row['puzzle_name'],
+                puzzleId: $isSecret ? null : $row['puzzle_id'],
                 sellSwapListItemId: $row['sell_swap_list_item_id'],
-                puzzleImage: $row['puzzle_image'],
-                puzzleImageRatio: $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,
+                puzzleImage: $isSecret ? null : $row['puzzle_image'],
+                puzzleImageRatio: $isSecret === false && $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,
                 puzzleImageHidden: $row['puzzle_image_hidden'],
+                isPuzzleSecret: $isSecret,
                 listingType: $row['listing_type'],
                 listingPrice: $row['listing_price'] !== null ? (float) $row['listing_price'] : null,
                 listingCurrency: $row['listing_currency'],
@@ -328,6 +342,7 @@ SELECT
     (p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp) AS puzzle_image_hidden,
     sli.listing_type AS listing_type,
     sli.price AS listing_price,
+    COALESCE(sli.player_id = :playerId, false) AS listing_is_viewers,
     COALESCE(seller.sell_swap_list_settings->>'custom_currency', NULLIF(seller.sell_swap_list_settings->>'currency', 'custom')) AS listing_currency
 FROM conversation c
 JOIN player ip ON c.initiator_id = ip.id
@@ -352,7 +367,9 @@ SQL;
             ])
             ->fetchAllAssociative();
 
-        return array_map(static function (array $row): ConversationOverview {
+        $secret = $this->secretOf($data, $playerId);
+
+        return array_map(static function (array $row) use ($secret): ConversationOverview {
             /** @var array{
              *     conversation_id: string,
              *     status: string,
@@ -378,6 +395,8 @@ SQL;
              * } $row
              */
 
+            $isSecret = isset($secret[$row['conversation_id']]);
+
             return new ConversationOverview(
                 conversationId: $row['conversation_id'],
                 otherPlayerName: PlayerDisplayName::of($row['other_player_name'], $row['other_player_code']),
@@ -389,12 +408,13 @@ SQL;
                 lastMessageAt: $row['last_message_at'] !== null ? new DateTimeImmutable($row['last_message_at']) : new DateTimeImmutable($row['created_at']),
                 unreadCount: 0,
                 status: ConversationStatus::from($row['status']),
-                puzzleName: $row['puzzle_name'],
-                puzzleId: $row['puzzle_id'],
+                puzzleName: $isSecret ? null : $row['puzzle_name'],
+                puzzleId: $isSecret ? null : $row['puzzle_id'],
                 sellSwapListItemId: $row['sell_swap_list_item_id'],
-                puzzleImage: $row['puzzle_image'],
-                puzzleImageRatio: $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,
+                puzzleImage: $isSecret ? null : $row['puzzle_image'],
+                puzzleImageRatio: $isSecret === false && $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,
                 puzzleImageHidden: $row['puzzle_image_hidden'],
+                isPuzzleSecret: $isSecret,
                 listingType: $row['listing_type'],
                 listingPrice: $row['listing_price'] !== null ? (float) $row['listing_price'] : null,
                 listingCurrency: $row['listing_currency'],
@@ -402,6 +422,28 @@ SQL;
                 lastMessageSystemType: $row['last_message_system_type'],
             );
         }, $data);
+    }
+
+    /**
+     * The conversations whose puzzle a round has hidden since and the player may not see: as on the marketplace, a listing's
+     * seller still reads which one it is (SecretPuzzlesOnLists::sqlOffer()). One statement for the whole list.
+     *
+     * @param array<array<string, mixed>> $rows
+     * @return array<string, true> by conversation id
+     */
+    private function secretOf(array $rows, string $playerId): array
+    {
+        $puzzles = [];
+
+        foreach ($rows as $row) {
+            if (is_string($row['conversation_id']) && is_string($row['puzzle_id']) && $row['listing_is_viewers'] !== true) {
+                $puzzles[$row['conversation_id']] = $row['puzzle_id'];
+            }
+        }
+
+        $hidden = $puzzles === [] ? [] : $this->secretPuzzleAccess->hiddenFromPlayerAmong($puzzles, $playerId);
+
+        return array_fill_keys(array_keys(array_filter($puzzles, static fn (string $puzzleId): bool => isset($hidden[$puzzleId]))), true);
     }
 
     /**

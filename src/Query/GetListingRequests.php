@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\ListingRequestOfferOverview;
 use SpeedPuzzling\Web\Results\ListingRequestOverview;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
+use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\ListingRequestItemStatus;
 use SpeedPuzzling\Web\Value\ListingType;
 use SpeedPuzzling\Web\Value\PuzzleCondition;
@@ -25,6 +26,9 @@ use SpeedPuzzling\Web\Value\PuzzleCondition;
  * Whoever the viewer blocks is left out (HiddenPlayers). Who asks is named to the seller even when private - asking was
  * their consent; a private seller the buyer may not see is shown by code. A private counterpart is never shown by their
  * picture.
+ *
+ * A puzzle a round has hidden since it was asked for is not told to the other side while it is hidden from them
+ * (SecretPuzzleAccess); whose listing it is reads it as on their own list (SecretPuzzlesOnLists::sqlOffer()).
  */
 readonly final class GetListingRequests
 {
@@ -35,6 +39,7 @@ readonly final class GetListingRequests
         private HiddenPlayers $hiddenPlayers,
         private PrivateProfileAccess $privateProfileAccess,
         private ClockInterface $clock,
+        private SecretPuzzleAccess $secretPuzzleAccess,
     ) {
     }
 
@@ -182,11 +187,29 @@ SQL;
             ->executeQuery($query, [...$params, 'now' => $this->clock->now()->format('Y-m-d H:i:s')])
             ->fetchAllAssociative();
 
-        return array_map(static function (array $row): ListingRequestOverview {
+        $itemsOf = [];
+        $offersOf = [];
+
+        foreach ($rows as $row) {
             /** @var list<array{item_id: string, puzzle_id: string, puzzle_name: string, pieces_count: int, manufacturer_name: null|string, image: null|string, status: string, listing_type: string, price: null|float|int, currency: null|string, condition: string, reserved_by_request: bool, listing_id: null|string, current_price: null|float|int, reserved_for_buyer: bool, reserved_for_somebody_else: bool}> $items */
             $items = $row['items'] !== null ? json_decode($row['items'], true, flags: JSON_THROW_ON_ERROR) : [];
+            $itemsOf[$row['request_id']] = $items;
             /** @var list<array{puzzle_id: string, puzzle_name: string, pieces_count: int, manufacturer_name: null|string, image: null|string, listing_type: string, condition: string, listing_id: null|string}> $offers */
             $offers = $row['offers'] !== null ? json_decode($row['offers'], true, flags: JSON_THROW_ON_ERROR) : [];
+            $offersOf[$row['request_id']] = $offers;
+        }
+
+        // The other side's listings: the seller's for the buyer, what the buyer offers in exchange for the seller. One statement
+        // for all of the page
+        $theirs = array_column(array_merge(...array_values($viewerRole === 'buyer' ? $itemsOf : $offersOf)), 'puzzle_id');
+        $secret = $theirs === [] ? [] : $this->secretPuzzleAccess->hiddenFromPlayerAmong($theirs, $params['viewerId']);
+        $secretItems = $viewerRole === 'buyer' ? $secret : [];
+        $secretOffers = $viewerRole === 'seller' ? $secret : [];
+
+        return array_map(static function (array $row) use ($itemsOf, $offersOf, $secretItems, $secretOffers): ListingRequestOverview {
+            // They stand by name: the hidden ones go last, the place would tell something
+            $items = self::hiddenLast($itemsOf[$row['request_id']], $secretItems);
+            $offers = self::hiddenLast($offersOf[$row['request_id']], $secretOffers);
 
             return new ListingRequestOverview(
                 requestId: $row['request_id'],
@@ -203,11 +226,11 @@ SQL;
                 replied: $row['replied'],
                 items: array_map(static fn (array $item): ListingRequestItemOverview => new ListingRequestItemOverview(
                     itemId: $item['item_id'],
-                    puzzleId: $item['puzzle_id'],
-                    puzzleName: $item['puzzle_name'],
-                    piecesCount: $item['pieces_count'],
-                    manufacturerName: $item['manufacturer_name'],
-                    image: $item['image'],
+                    puzzleId: isset($secretItems[$item['puzzle_id']]) ? null : $item['puzzle_id'],
+                    puzzleName: isset($secretItems[$item['puzzle_id']]) ? null : $item['puzzle_name'],
+                    piecesCount: isset($secretItems[$item['puzzle_id']]) ? null : $item['pieces_count'],
+                    manufacturerName: isset($secretItems[$item['puzzle_id']]) ? null : $item['manufacturer_name'],
+                    image: isset($secretItems[$item['puzzle_id']]) ? null : $item['image'],
                     status: ListingRequestItemStatus::from($item['status']),
                     listingType: ListingType::from($item['listing_type']),
                     price: $item['price'] !== null ? (float) $item['price'] : null,
@@ -220,16 +243,30 @@ SQL;
                     reservedForSomebodyElse: $item['reserved_for_somebody_else'],
                 ), $items),
                 offers: array_map(static fn (array $offer): ListingRequestOfferOverview => new ListingRequestOfferOverview(
-                    puzzleId: $offer['puzzle_id'],
-                    puzzleName: $offer['puzzle_name'],
-                    piecesCount: $offer['pieces_count'],
-                    manufacturerName: $offer['manufacturer_name'],
-                    image: $offer['image'],
+                    puzzleId: isset($secretOffers[$offer['puzzle_id']]) ? null : $offer['puzzle_id'],
+                    puzzleName: isset($secretOffers[$offer['puzzle_id']]) ? null : $offer['puzzle_name'],
+                    piecesCount: isset($secretOffers[$offer['puzzle_id']]) ? null : $offer['pieces_count'],
+                    manufacturerName: isset($secretOffers[$offer['puzzle_id']]) ? null : $offer['manufacturer_name'],
+                    image: isset($secretOffers[$offer['puzzle_id']]) ? null : $offer['image'],
                     listingType: ListingType::from($offer['listing_type']),
                     condition: PuzzleCondition::from($offer['condition']),
                     listingId: $offer['listing_id'],
                 ), $offers),
             );
         }, $rows);
+    }
+
+    /**
+     * @template T of array{puzzle_id: string, ...}
+     * @param list<T> $listings
+     * @param array<string, true> $secret
+     * @return list<T>
+     */
+    private static function hiddenLast(array $listings, array $secret): array
+    {
+        return [
+            ...array_filter($listings, static fn (array $listing): bool => isset($secret[$listing['puzzle_id']]) === false),
+            ...array_filter($listings, static fn (array $listing): bool => isset($secret[$listing['puzzle_id']])),
+        ];
     }
 }

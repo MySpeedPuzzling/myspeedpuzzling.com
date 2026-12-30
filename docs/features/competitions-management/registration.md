@@ -564,7 +564,12 @@ anything** (docs/TODO.md "Own questions in the registration").
   at an event that manages registration: their spot, wait or rounds with the payment (the same parts as the registration card), the way to change the rounds, their
   answers, until when these can be changed and whom to write to (`OrganisersContactUrl`: the organisation's page, also of the series, else the event's or the series' own address, else the event's page here). Always there, also after the
   last day. Without an account the personal link is that page, the answers a fold on it that stands open while something is not answered. The registration card, "Your events" and the e-mails lead
-  there where the organiser asks questions of their own; other events look as before. Never cached.
+  there (`RegistrationPageIsLinked`; an online event without questions of its own stays as before until the end of February 2027). Until the event begins it offers what the
+  card offers (`_registration_actions.html.twig`: the rounds, the name, cancelling), where people choose their rounds as long as one is ahead, and says until when
+  (`RegistrationChangeWindow`); afterwards it is there to read, in the past ("You had a spot"). A
+  round that began is closed and what is closed says so. Cancelling then gives back only what is ahead (`RoundRegistrations::keepWhatBegan()`, on the server for every way
+  to cancel): the round that began and the registration stay. It
+  names the pair or team they are in (`GetPersonsTeams`: the event's public names; one's own pair or team is whole, also with somebody they blocked). Never cached.
   Typed answers are never lost without a word: leaving asks "Leave without saving?", and on the personal link, where every part has a Save of its own,
   saving one part asks before it loses what is typed in another (`docs/design-system/windows.md` "Leaving with something not saved").
 - **The answers on it:** what is still open first, then what they answered. The page sends along what it showed (`had_own`), and only what differs is

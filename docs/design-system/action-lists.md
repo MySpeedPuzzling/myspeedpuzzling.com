@@ -9,6 +9,11 @@ with a `text` icon.
 - On a phone from the bottom like a window: the thing's picture, name and second line on top (under a page's title its name, over
   ticked rows how many), × beside them, lines 48px (Android 52), the page dimmed. A tap beside it only closes it. A long list
   scrolls, its top stays.
+- **One dim.** A line that opens a window keeps the page dimmed: the list goes down, and in the frame the window opens in its own dim
+  takes over, as dark (`list_dim.js`). An answer without a window, or a second without any, lets it fade. A line that asks a question or
+  does something on the page itself lets it go at once, over an open window as well.
+- **In the apps a line that opens a page closes the list at once**, without going down: the app takes its picture of the page in that
+  moment and shows it on the way back ([native-chrome.md](../features/mobile-apps/native-chrome.md#back-over-unsaved-text-2026-12-17-from-121)).
 - From 576px beside its button, up to 320px wide: 14px corners, `$shadow-action-list`, lines 38px (44 under a finger), `ground`
   under the mouse, the page not dimmed.
 - What deletes or removes comes last, after a divider, in `coral-ink`, and asks first - unless one tap brings it back (off the

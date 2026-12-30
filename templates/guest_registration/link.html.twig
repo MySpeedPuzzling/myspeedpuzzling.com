@@ -131,9 +131,9 @@
                         {% if registration and not choice and not waits and not view.isPaid %}
                             {% if registration.entryFeeText %}<p class="small mb-2"><strong>{{ 'competition_registration.card.entry_fee'|trans }}</strong> {{ registration.entryFeeText }}</p>{% endif %}
                             {% if registration.paymentInstructions %}
-                                <div class="grey-tile small mb-2" data-registration-payment-instructions>
+                                <div class="grey-tile small mb-2 text-break" data-registration-payment-instructions>
                                     <strong>{{ 'competition_registration.card.payment_instructions'|trans }}</strong><br>
-                                    {{ registration.paymentInstructions|nl2br }}
+                                    {{ registration.paymentInstructions|chat_links(new_tab: true)|nl2br }}
                                 </div>
                             {% endif %}
                             {% if registration.entryFeeText or registration.paymentInstructions %}<p class="small text-muted mb-2">{{ 'competition_registration.card.no_payment_processing'|trans }}</p>{% endif %}
@@ -249,14 +249,18 @@
                 {% endif %}
                 {% set paid = choice ? choice.hasPaid : view.isPaid %}
                 {% set leave_kind = paid ? 'paid' : (view.isWaiting ? 'waitlisted' : 'reserved') %}
+                {# With a round that began only what is ahead is given back #}
+                {% set began = choice and choice.hasRoundsOver %}
+                {% if not began or choice.hasRoundsAhead %}
                 {% embed '_fold.html.twig' with {fold: {title: (leave_kind == 'waitlisted' ? 'competition_registration.card.leave_waitlist' : 'competition_registration.card.cancel')|trans, open: refused_action == 'cancel', wide: true, test_id: 'guest-change-cancel'}} %}{% block body %}
                     <form method="post" action="{{ form_url }}">
                         <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
-                        <p>{{ ((choice ? 'round_registration.card.leave.' : 'competition_registration.card.leave_confirm.') ~ leave_kind)|trans }} {{ ('guest_registration.link.cancel_forgets' ~ (view.phone ? '_phone'))|trans }}</p>
+                        <p>{{ began ? ('round_registration.card.leave.began' ~ (choice.hasPaidRoundsAhead ? '_paid'))|trans : ((choice ? 'round_registration.card.leave.' : 'competition_registration.card.leave_confirm.') ~ leave_kind)|trans ~ ' ' ~ ('guest_registration.link.cancel_forgets' ~ (view.phone ? '_phone'))|trans }}</p>
                         {% for payment in choice ? choice.paymentIds : [] %}<input type="hidden" name="paid[]" value="{{ payment }}">{% endfor %}
-                        <button type="submit" name="action" value="cancel" class="btn btn-delete">{{ ('competition_registration.card.leave_confirm.button_' ~ leave_kind)|trans }}</button>
+                        <button type="submit" name="action" value="cancel" class="btn btn-delete">{{ (began ? 'round_registration.card.leave.button_began' : 'competition_registration.card.leave_confirm.button_' ~ leave_kind)|trans }}</button>
                     </form>
                 {% endblock %}{% endembed %}
+                {% endif %}
                 </div>
             {% endif %}
         {% endif %}

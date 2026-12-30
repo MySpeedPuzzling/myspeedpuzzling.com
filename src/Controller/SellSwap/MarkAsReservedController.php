@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
 use SpeedPuzzling\Web\Services\GoneListingAnswer;
+use SpeedPuzzling\Web\Services\PlayerCodeField;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -37,6 +38,7 @@ final class MarkAsReservedController extends AbstractController
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
         readonly private GoneListingAnswer $goneListingAnswer,
+        readonly private PlayerCodeField $playerCodeField,
         readonly private GetFavoritePlayers $getFavoritePlayers,
         readonly private GetConversationPartnersForListing $getConversationPartnersForListing,
         readonly private GetUserPuzzleStatuses $getUserPuzzleStatuses,
@@ -75,7 +77,7 @@ final class MarkAsReservedController extends AbstractController
         try {
             $sellSwapListItem = $this->sellSwapListItemRepository->get($itemId);
         } catch (SellSwapListItemNotFound $exception) {
-            if ($request->isMethod('POST') === false) {
+            if ($request->isMethod('POST') === false && GoneListingAnswer::isWindow($request) === false) {
                 throw $exception;
             }
 
@@ -135,6 +137,7 @@ final class MarkAsReservedController extends AbstractController
         $formData = new MarkAsReservedFormData();
         $form = $this->createForm(MarkAsReservedFormType::class, $formData);
         $form->handleRequest($request);
+        $this->playerCodeField->refuseUnknownCode($form->get('reservedForInput'));
 
         // Handle form POST
         if ($form->isSubmitted() && $form->isValid()) {

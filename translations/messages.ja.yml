@@ -157,7 +157,7 @@ sending:
 "facebook": "Facebook"
 "instagram": "Instagram"
 "search": "検索"
-"puzzle_waiting_for_approval": "最近追加されたパズルで、管理者の確認を待っています。少し時間がかかることがありますが、できる限り対応しています。ご辛抱をお願いします。"
+"puzzle_waiting_for_approval": "この新しいパズルはモデレーターが確認します。少し時間がかかることがあります。"
 "puzzle_img_alt": "%puzzle% - パズル画像"
 "back_to_top": "トップに戻る"
 "loading": "読み込み中"
@@ -2932,6 +2932,7 @@ badges:
   "suggestions":
     "title": "このパズルですか？"
     "brand_code_matches": "ブランドコードが一致"
+    "picked_by_player": "ほかの人が選びました"
     "this_one": "これ"
     "chosen": "選択しました。保存するとバーコードが追加されます。"
     "not_found_short": "EAN %ean% はまだカタログにありません。"
@@ -4081,6 +4082,7 @@ badges:
     "success": "パズルが売買・交換リストに追加されました。"
     "title": "売買・交換リストに追加"
   "already_in_list": "このパズルは既に売買・交換リストにあります。"
+  "selling_paused": "販売が一時停止中のため、現在は出品を追加できません。"
   "condition":
     "new": "新品"
     "like_new": "新品同様"
@@ -4620,7 +4622,7 @@ badges:
   "propose_changes":
     "description": "間違いや不足はありますか？すべての提案をモデレーターが確認します。"
   "report_duplicate":
-    "description": "このパズルが別のパズルの重複であることを報告してください。管理者が確認し、確認された場合はレコードを統合します。"
+    "description": "このパズルが別のパズルの重複であることを報告してください。モデレーターが確認し、確認された場合はレコードを統合します。"
     "max_puzzles_info": "一度に最大%max%件のパズルを重複として報告できます。"
   "scan":
     "button": "もう一方のパズルのバーコードをスキャン"
@@ -6237,6 +6239,13 @@ leave_part:
     save: "それ以外を保存"
 
 registration_answers:
+    only_organisers: "このラウンドを変更できるのは主催者だけです。"
+    to_cancel: "キャンセルしたい場合は、%write%。"
+    change_per_round: "各ラウンドは開始まで変更できます。"
+    change_until: "%date%まで変更できます。"
+    registration_closed: "登録内容はここでは変更できなくなりました。"
+    round_began: "すでに始まったラウンドは変更できません。"
+    together_with: "%names%と一緒に"
     title: "あなたの回答"
     still_open: "{1}未回答1件|[0,Inf[未回答%count%件"
     until_day: "回答は%date%まで変更できます。"
@@ -6261,6 +6270,8 @@ round_registration:
         duo: "ペア - それぞれが登録します"
         team: "チーム - メンバーそれぞれが登録します"
     state:
+        was_waiting: "キャンセル待ちでした"
+        was_yours: "枠がありました"
         waiting: "キャンセル待ち %position%番目"
         paid: "支払い済み"
         yours: "枠を確保済み"
@@ -6293,6 +6304,7 @@ round_registration:
         release_paid_rounds: "%rounds%は支払い済みです。枠は解放されます。返金については主催者に問い合わせてください。"
         release_paid_event: "すでに支払い済みです。ラウンドがなくなると登録は終了します。返金については主催者に問い合わせてください。"
     flash:
+        began_stays: "すでに始まったラウンドはそのまま残ります。これからのラウンドは取り消されました。"
         saved: "保存しました。"
         saved_places: "{1}保存しました。1ラウンドに枠があります。|[0,Inf[保存しました。%count%ラウンドに枠があります。"
         saved_waits: "{1}保存しました。1ラウンドがキャンセル待ちです。|[0,Inf[保存しました。%count%ラウンドがキャンセル待ちです。"
@@ -6323,6 +6335,10 @@ round_registration:
         to_pay: "未払い：%rounds%"
         earlier: "{1}以前のラウンド 1件|[0,Inf[以前のラウンド %count%件"
         leave:
+            began: "まだ始まっていないラウンドをすべて取り消します。すでに始まったラウンドはそのまま残ります。"
+            began_paid: "支払い済みのものも含め、まだ始まっていないラウンドをすべて取り消します。すでに始まったラウンドはそのまま残ります。MySpeedPuzzlingは支払いを扱いません。返金については主催者に問い合わせてください。"
+            button_began: "はい、取り消します"
+            includes: "ペアやチームの参加も取り消されます：%rounds%。一緒に参加する人の枠はそのまま残ります。"
             reserved: "すべてのラウンドを一度に返します。枠は他の人に渡り、キャンセル待ちの順番も失われます。後でもう一度登録すると、最初からになります。"
             paid: "支払い済みのものも含め、すべてのラウンドを一度に返します。MySpeedPuzzlingは支払いを扱いません。返金については主催者に問い合わせてください。後でもう一度登録すると、最初からになります。"
             waitlisted: "すべてのラウンドのキャンセル待ちから外れ、順番も失われます。"
@@ -6467,6 +6483,7 @@ competition_registration:
       closed: "登録は締め切られました。"
       not_public: "登録はイベントが承認された後に始まります。"
     leave_confirm:
+      keep: "登録を続ける"
       reserved: "あなたの枠は他の人に開放されます。後で再度登録する場合は最初からやり直しとなり、その時点で満員ならキャンセル待ちになります。"
       paid: "この枠はお支払い済みです。キャンセルすると、枠は他の人に開放されます。MySpeedPuzzlingでは支払いを処理しません。お支払いの記録は主催者が保管していますので、返金については主催者にお尋ねください。後で再度登録する場合は最初からやり直しとなり、その時点で満員ならキャンセル待ちになります。"
       waitlisted: "キャンセル待ちをやめると、順番は失われます。"
@@ -14753,7 +14770,7 @@ puzzles_needing_improvement:
     scan:
         button: "バーコードをスキャン"
         added: "ありがとうございます！バーコード %code% をこのパズルに追加しました。"
-        karma: "+1 カルマ"
+        karma: "+1 カルマ"
         proposed: "ありがとうございます！バーコード %code% を提案しました。モデレーターが確認します。"
         already_assigned: "このバーコードはデータベースの別のパズルに登録済みです。同じパズルなら重複として報告してください。"
         invalid: "パズルのバーコードではないようです。もう一度お試しください。"
@@ -15091,10 +15108,12 @@ borrow_request:
         waiting: "返事待ち"
         yes: "OK"
         not_owned: "もう持っていない"
+        not_owned_lender: "もう持っていない"
         declined: "今回は見送り"
         withdrawn: "取り下げ"
         expired: "期限切れ"
         lent: "借りた"
+        lent_lender: "貸した"
     list:
         title: "貸し借りのお願い"
         intro: "フォロー中の人に、ウィッシュリストのパズルを貸してほしいとお願いしましょう。お願いされたら返事をしましょう。"
@@ -20156,6 +20175,8 @@ native_app:
     # Push notifications (docs/features/mobile-apps/push-notifications.md)
     push:
         someone: "パズラー"
+        suggestions_approved: "あなたの提案%count%件が承認されました"
+        suggestions_decided: "あなたの提案%count%件が確認されました"
         followed_time: "%player%さんがタイムを追加しました: %puzzle%"
         rate_transaction: "%puzzle%の取引について%player%さんを評価してください"
         title:
@@ -25780,6 +25801,54 @@ line_up:
             substitute: "代理あり"
 
 # Organization collections (docs/features/collections/organization-collections.md)
+organization_lending:
+    title: "貸し出し"
+    all: "すべてのお願い"
+    waiting: "返事待ちが%count%件"
+    to_answer: "返事待ち"
+    to_hand_over: "受け渡し待ち"
+    answered_lately: "最近の返事"
+    answer: "返事する"
+    answer_name: "%name%さんに返事する"
+    open_request: "お願いを開く"
+    for: "%name%さんへ"
+    asked_by: "%count%人が希望しています"
+    older: "以前の%count%件を表示"
+    nothing: "今はお願いがありません"
+    nothing_text: "団体のパズルを貸してほしいというお願いが届くと、ここに表示されます。"
+    requests: "お願い"
+    every_collection: "すべて"
+    collections: "コレクション"
+    nothing_out: "今貸し出し中のパズルはありません"
+    nothing_out_text: "パズルを貸し出すと、誰が持っているかと一緒にここに表示されます。"
+    search: "パズル、ブランド、借りている人"
+    search_hint: "パズル名か人の名前の一部で試してください。"
+    order:
+        longest: "貸し出しが長い順"
+        latest: "貸し出しが新しい順"
+    since: "%date%から"
+    days: "%count%日"
+    came_back: "返却済み"
+    open_puzzle: "パズルを開く"
+    put_back: "パズルを貸し出し中に戻しました。"
+    lent_again: "変更はありません。%puzzle%は今%name%さんに貸し出し中です。"
+    lent_again_unnamed: "変更はありません。パズルはまた貸し出し中です。"
+    history:
+        title: "履歴"
+        former: "以前借りた人"
+        no_end: "%date%、返却の記録なし"
+        no_start: "%date%まで、開始の記録なし"
+        nothing: "まだ何も貸し出されていません"
+        nothing_text: "パズルを貸し出すと、誰がどのくらい借りていたかがここに表示されます。"
+        never: "このパズルを借りた人はまだいません。"
+        times: "{0}まだ貸出なし|%count%回貸出"
+        times_label: "%puzzle%：%count%回貸出、借りた人を表示"
+        remove_name: "名前を削除…"
+        remove_question: "団体の履歴全体から「%name%」の名前を削除しますか？貸出とその日付は残ります。この操作は取り消せません。"
+        remove_button: "削除"
+        return_first: "先に返却を記録してください"
+        name_removed: "名前は履歴から削除されました。"
+        still_has_puzzle: "%name%さんはまだパズルを借りています。先に返却を記録してから、名前を削除してください。"
 organization_collection:
     belongs_to: "%organization% のコレクション"
     edit_link: "団体に所属させる…"
@@ -25872,6 +25941,7 @@ organization_collection:
         off_the_list: "このコレクションにはもうありませんが、まだ貸出中です"
         off_the_list_hint: "パズルが戻ってきたら、ここで記録してください。"
         secret_puzzle: "非公開のパズル"
+        secret_why: "大会で公開されるまで非公開です"
         borrowed_flash: "%organization% から %puzzle% を借りました。"
         returned_flash: "%name% さんから %puzzle% が戻りました。"
         returned_button: "返却済み"

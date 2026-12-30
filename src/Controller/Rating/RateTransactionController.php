@@ -119,7 +119,7 @@ final class RateTransactionController extends AbstractController
                 if ($isTurboFrameRequest) {
                     $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
-                    return $this->render('rating/_rate_transaction_success_stream.html.twig');
+                    return $this->render('_refresh_in_place_stream.html.twig');
                 }
 
                 return $returnUrl !== '' ? $this->redirect($returnUrl) : $fallbackRedirect;

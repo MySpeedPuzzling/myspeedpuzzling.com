@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Services;
 
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
+use SpeedPuzzling\Web\Query\EventIsOnline;
+use SpeedPuzzling\Web\Query\RegistrationPageIsLinked;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\GuestRegistration;
 use SpeedPuzzling\Web\Repository\GuestRegistrationRepository;
@@ -141,7 +143,7 @@ readonly final class CompetitionRegistrationMailer
                     : $this->guestRegistrationLinks->of($guest, $locale),
                 'guest' => $guest !== null,
                 // Only the way to them, never an answer. A guest's own link leads there already
-                'registrationUrl' => $guest === null && $competition->asksOwnRegistrationQuestions()
+                'registrationUrl' => $guest === null && RegistrationPageIsLinked::at($competition->asksOwnRegistrationQuestions(), EventIsOnline::of($competition))
                     ? $this->urlGenerator->generate('my_registration', ['competitionId' => $competition->id->toString(), '_locale' => $locale], UrlGeneratorInterface::ABSOLUTE_URL)
                     : null,
                 'entryFeeText' => $paymentDetails ? $competition->entryFeeText : null,

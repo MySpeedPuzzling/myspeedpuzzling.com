@@ -42,6 +42,7 @@ SQL;
         $refereed = RefereedCompetitions::SQL;
         $waitlisted = RegistrationStatus::Waitlisted->value;
         $isWaiting = RoundRegistrationState::sqlIsWaiting('crr', 'cp');
+        $isPageLinked = RegistrationPageIsLinked::sql('c', 'c_series');
         $query = <<<SQL
 SELECT 'going' AS kind, cp.competition_id::text AS id, NULL::text AS series_id, NULL::text AS organization_id, NULL::text AS name, NULL::text AS slug
 FROM competition_participant cp
@@ -50,10 +51,11 @@ UNION ALL
 -- Events that manage registration: on the waitlist, or in - with a round where people choose their rounds
 -- (EventRegistration::step())
 SELECT CASE WHEN cp.registration_status = '{$waitlisted}' THEN 'waitlisted' ELSE 'registered' END, cp.competition_id::text, NULL, NULL,
-    -- The organiser asks questions of their own: "Your registration" is a page of its own (EventRegistration::hasPageOfItsOwn())
-    CASE WHEN c.registration_has_own_questions THEN 'page' END, NULL
+    -- The card leads to "Your registration" (EventRegistration::hasPageOfItsOwn())
+    CASE WHEN {$isPageLinked} THEN 'page' END, NULL
 FROM competition_participant cp
 INNER JOIN competition c ON c.id = cp.competition_id AND c.registration_managed
+LEFT JOIN competition_series c_series ON c_series.id = c.series_id
 WHERE cp.player_id = :playerId
     AND cp.deleted_at IS NULL
     AND (

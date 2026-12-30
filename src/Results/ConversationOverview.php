@@ -35,6 +35,13 @@ readonly final class ConversationOverview
         public null|string $lastMessageSystemType = null,
         /** Hidden from the viewer: the name is only "#CODE", without picture and country (GetConversations::forPlayer()) */
         public bool $isOtherPlayerHidden = false,
+        /** The puzzle itself is kept secret from the viewer: neither named nor led to, only that there is one */
+        public bool $isPuzzleSecret = false,
     ) {
+    }
+
+    public function isAboutPuzzle(): bool
+    {
+        return $this->puzzleName !== null || $this->isPuzzleSecret;
     }
 }

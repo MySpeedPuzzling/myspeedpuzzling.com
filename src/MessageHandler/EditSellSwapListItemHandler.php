@@ -8,12 +8,14 @@ use SpeedPuzzling\Web\Exceptions\SellSwapListItemNotFound;
 use SpeedPuzzling\Web\Message\EditSellSwapListItem;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
 use SpeedPuzzling\Web\Services\ListingEventLinks;
+use SpeedPuzzling\Web\Services\SellSwap\SellerOffersLock;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
 readonly final class EditSellSwapListItemHandler
 {
     public function __construct(
+        private SellerOffersLock $sellerOffersLock,
         private SellSwapListItemRepository $sellSwapListItemRepository,
         private ListingEventLinks $listingEventLinks,
     ) {
@@ -24,7 +26,9 @@ readonly final class EditSellSwapListItemHandler
      */
     public function __invoke(EditSellSwapListItem $message): void
     {
-        $item = $this->sellSwapListItemRepository->get($message->sellSwapListItemId);
+        $this->sellerOffersLock->lock([$message->playerId]);
+
+        $item = $this->sellSwapListItemRepository->getAsStoredNow($message->sellSwapListItemId);
 
         // Verify ownership
         if ($item->player->id->toString() !== $message->playerId) {

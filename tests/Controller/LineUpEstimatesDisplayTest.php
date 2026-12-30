@@ -947,6 +947,11 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
             $page = $browser->request('GET', $url);
             self::assertResponseIsSuccessful();
             self::assertCount(1, $page->filter('[data-testid="estimates-for-control"]'), $url);
+
+            // Where the list has a search: one that finds nothing takes the control away with the rows (nothing-here.md)
+            if ($page->filter('.filter-place')->count() > 0) {
+                self::assertCount(1, $page->filter('[data-collection-filter-target="aboveRows"] [data-testid="estimates-for-control"]'), $url);
+            }
         }
 
         // In the apps the control opens the native sheet

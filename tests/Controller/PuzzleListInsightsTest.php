@@ -7,8 +7,6 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
-use SpeedPuzzling\Web\Query\GetPlayerProfile;
-use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -17,7 +15,6 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\DifficultyTier;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
-use Twig\Environment;
 
 /**
  * Difficulty icon, solve count and the members-only difficulty chips on the puzzle-list
@@ -95,28 +92,6 @@ final class PuzzleListInsightsTest extends WebTestCase
             self::assertCount(7, $crawler->filter('input[data-collection-filter-target="difficultyTier"]'), $url);
             self::assertCount(1, $crawler->filter('[data-collection-filter-target="sortChoice"][data-sort="hardest"]'), $url);
             self::assertCount(0, $this->icons($crawler, 'diff-locked'), $url);
-        }
-    }
-
-    public function testSellSwapStreamsRenderTheItemWithoutInsights(): void
-    {
-        self::createClient();
-        $item = self::getContainer()->get(GetSellSwapListItems::class)->byPlayerId(self::STRIPE)[0];
-        $settings = self::getContainer()->get(GetPlayerProfile::class)->byId(self::STRIPE)->sellSwapListSettings;
-        $twig = self::getContainer()->get(Environment::class);
-
-        foreach (['sell-swap/_mark_reserved_stream.html.twig', 'sell-swap/_remove_reservation_stream.html.twig'] as $template) {
-            $crawler = new Crawler($twig->render($template, ['message' => 'Done', 'context' => 'list', 'item' => $item, 'settings' => $settings]));
-            $replaced = new Crawler((string) $crawler->filter('turbo-stream[target="library-sell-swap-' . $item->puzzleId . '"] template')->html());
-
-            // The wrapper still carries everything the filter needs, only the insights are left out
-            $wrapper = $replaced->filter('#library-sell-swap-' . $item->puzzleId);
-            self::assertCount(1, $wrapper, $template);
-            self::assertSame('item', $wrapper->attr('data-collection-filter-target'));
-            self::assertSame($item->listingType->value, $wrapper->attr('data-listing-type'));
-            self::assertNull($wrapper->attr('data-difficulty-tier'));
-            self::assertNull($wrapper->attr('data-difficulty-score'));
-            self::assertCount(0, $replaced->filter('svg.diff-icon'));
         }
     }
 

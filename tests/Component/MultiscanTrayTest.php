@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Component;
 use Doctrine\DBAL\Connection;
 use League\Flysystem\Filesystem;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\LinkEanToPuzzle;
 use SpeedPuzzling\Web\Component\MultiscanTray;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Services\PhotoStash\PhotoStash;
@@ -16,6 +17,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -265,6 +267,24 @@ final class MultiscanTrayTest extends WebTestCase
         self::assertStringContainsString('data-multiscan-sheet-open="0"', $html);
         self::assertStringContainsString('Not resolved yet <span class="part-count">1</span>', $html);
         self::assertStringContainsString('data-multiscan-unknown-count="1"', $html);
+    }
+
+    public function testAnotherPlayersPickIsOfferedAndSaysSo(): void
+    {
+        $client = self::createClient();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(
+            new LinkEanToPuzzle(PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_REGULAR, PuzzleFixture::EAN_UNKNOWN, proposeOnly: true),
+        );
+        $tray = $this->tray($client);
+
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_UNKNOWN]);
+        $offered = $tray->render()->crawler()->filter('[data-testid="multiscan-scan-suggestions"] button');
+        self::assertCount(1, $offered);
+        self::assertSame(PuzzleFixture::PUZZLE_9000, $offered->attr('data-live-puzzle-id-param'));
+        self::assertStringContainsString('Picked by another player', $offered->text());
+
+        $tray->call('link', ['puzzleId' => PuzzleFixture::PUZZLE_9000]);
+        self::assertSame(PuzzleFixture::PUZZLE_9000, self::rows($tray)[0]['puzzleId']);
     }
 
     public function testCatalogueSearchLinksTheCodeAndResolvesTheRow(): void

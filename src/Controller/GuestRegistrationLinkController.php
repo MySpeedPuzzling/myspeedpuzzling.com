@@ -134,9 +134,16 @@ final class GuestRegistrationLinkController extends AbstractController
                 $this->memo->startAnew($request, $view->competitionId);
                 $this->sheetLiveUpdates->changedAfterResponse($view->competitionId);
 
-                return $action === 'cancel' || $action === 'forget' || $this->getGuestRegistration->byToken($token) === null
-                    ? $this->redirect($this->competitionDetailUrl->of($view->competitionId), Response::HTTP_SEE_OTHER)
-                    : $this->redirectToRoute('guest_registration_link', ['token' => $token], Response::HTTP_SEE_OTHER);
+                if ($this->getGuestRegistration->byToken($token) === null) {
+                    return $this->redirect($this->competitionDetailUrl->of($view->competitionId), Response::HTTP_SEE_OTHER);
+                }
+
+                if ($action === 'cancel') {
+                    // A round of theirs began: that one stays, and so does the registration
+                    $this->addFlash('success', $this->translator->trans('round_registration.flash.began_stays'));
+                }
+
+                return $this->redirectToRoute('guest_registration_link', ['token' => $token], Response::HTTP_SEE_OTHER);
             }
         }
 

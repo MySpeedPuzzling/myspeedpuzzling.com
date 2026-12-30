@@ -4,7 +4,8 @@
     it, or reads that it is lent out - never to whom. A loan or a return replaces only this row
     (_loan_changed_stream.html.twig), organization_loan_controller.js does the rest on the page.
     Variables: puzzle_id, puzzle_name, collection_id, lends (the viewer lends here), loan (null|ClubLoan, for whoever
-    lends), asks (may ask the club), lent_out (for whoever asks), message (what just happened, only in the stream)
+    lends), asks (may ask the club), lent_out (for whoever asks), times (int: how often it was
+    lent, for whoever lends) and slug (of the organization), message (what just happened, only in the stream)
 #}
 <div id="organization-loan-{{ puzzle_id }}" class="org-loan" data-controller="organization-loan"
      data-organization-loan-lent-value="{{ (lends ? loan is not null : lent_out) ? 'true' : 'false' }}"{% if message|default(null) is not null %}
@@ -12,6 +13,10 @@
      data-organization-loan-message-value="{{ message }}"{% endif %}>
     {% if lends and loan is not null %}
         {{ include('organization_collection/_loan_who.html.twig', {loan: loan}, with_context = false) }}
+    {% endif %}
+    {# Out for the first time: the line above says all there is #}
+    {% if lends and times > (loan is null ? 0 : 1) %}
+        <a class="link-button link-button--quiet fs-sm org-loan-times" href="{{ path('organization_puzzle_history', {slug: slug, puzzleId: puzzle_id}) }}" data-turbo-frame="modal-frame" rel="nofollow" aria-label="{{ 'organization_lending.history.times_label'|trans({'%count%': times, '%puzzle%': puzzle_name}) }}" data-testid="organization-collection-times">{{ 'organization_lending.history.times'|trans({'%count%': times}) }}</a>
     {% endif %}
     {# Of another collection: a librarian has nothing to do here, the row above says who does (O23) #}
     {% if loan is null or loan.mayRecord %}

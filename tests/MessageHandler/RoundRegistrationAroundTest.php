@@ -31,6 +31,7 @@ use SpeedPuzzling\Web\Value\NewRoundEntry;
 use SpeedPuzzling\Web\Value\RegistrationDivisionQuestion;
 use SpeedPuzzling\Web\Value\RoundPlaces;
 use SpeedPuzzling\Web\Value\RoundRegistrationAction;
+use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
 use SpeedPuzzling\Web\Value\RoundResultChange;
 use SpeedPuzzling\Web\Value\RoundResultField;
 use SpeedPuzzling\Web\Value\SheetChange;
@@ -63,6 +64,47 @@ final class RoundRegistrationAroundTest extends RoundRegistrationTestCase
         $this->choose(self::REGULAR, [self::SECOND]);
         self::assertSame([self::SECOND => 'reserved'], $this->roundsOf(self::REGULAR));
         self::assertSame(1, $this->database->fetchOne('SELECT COUNT(*) FROM competition_participant_round WHERE round_id = ? AND team_id IS NOT NULL', [self::SECOND]), 'The partner keeps the pair the organiser made');
+    }
+
+    /**
+     * Cancelling after the first round began: it stays theirs and so does the registration, what is ahead is given back - also
+     * a place in a pair, whose other half stays in it
+     */
+    public function testARoundThatBeganIsNotGivenBackWithTheRegistration(): void
+    {
+        $this->byRound();
+        $this->choose(self::REGULAR, [self::FIRST, self::SECOND]);
+        $this->choose(self::ADMIN, [self::SECOND]);
+        $this->pair(self::SECOND, self::REGULAR, self::ADMIN);
+        $this->startsAt(self::FIRST, '-1 hour');
+
+        $this->messageBus->dispatch(new LeaveCompetition(self::EVENT, self::REGULAR));
+
+        self::assertSame([self::FIRST => 'reserved'], $this->roundsOf(self::REGULAR));
+        self::assertSame([self::REGULAR], $this->entrantsOf(self::FIRST));
+        self::assertSame([self::ADMIN], $this->entrantsOf(self::SECOND));
+        self::assertSame(1, $this->database->fetchOne('SELECT COUNT(*) FROM competition_participant_round WHERE round_id = ? AND team_id IS NOT NULL', [self::SECOND]), 'The other one keeps the pair');
+
+        // Nothing is ahead any more: nothing changes, as often as they ask
+        $this->messageBus->dispatch(new LeaveCompetition(self::EVENT, self::REGULAR));
+        self::assertSame([self::FIRST => 'reserved'], $this->roundsOf(self::REGULAR));
+    }
+
+    public function testWhatIsPaidIsGivenBackOnlyWithAYesAndOnlyForTheRoundsAhead(): void
+    {
+        $this->byRound();
+        $this->choose(self::REGULAR, [self::FIRST, self::SECOND]);
+        $this->manage(self::REGULAR, RoundRegistrationAction::MarkPaid, self::FIRST);
+        $this->manage(self::REGULAR, RoundRegistrationAction::MarkPaid, self::SECOND);
+        $this->startsAt(self::FIRST, '-1 hour');
+
+        $this->assertRefused(RoundRegistrationRefusal::Paid, new LeaveCompetition(self::EVENT, self::REGULAR));
+        self::assertSame([self::FIRST => 'paid', self::SECOND => 'paid'], $this->roundsOf(self::REGULAR));
+
+        $payment = $this->places($this->rowOf(self::REGULAR))[self::SECOND]->payment;
+        self::assertNotNull($payment);
+        $this->messageBus->dispatch(new LeaveCompetition(self::EVENT, self::REGULAR, releasedPayments: [$payment->id]));
+        self::assertSame([self::FIRST => 'paid'], $this->roundsOf(self::REGULAR));
     }
 
     public function testAnEntryWithAnOnlineRecordIsUsedAgain(): void

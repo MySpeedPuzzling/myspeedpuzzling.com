@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
 use SpeedPuzzling\Web\Exceptions\LentPuzzleNotFound;
 use SpeedPuzzling\Web\Message\ReturnLentPuzzle;
 use SpeedPuzzling\Web\Query\GetOrganizationCollectionLoans;
+use SpeedPuzzling\Web\Query\GetOrganizationLoanHistory;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Results\ClubLoan;
@@ -33,6 +34,7 @@ final class OrganizationCollectionReturnController extends AbstractController
     public function __construct(
         readonly private CollectionRepository $collectionRepository,
         readonly private GetOrganizationCollectionLoans $getOrganizationCollectionLoans,
+        readonly private GetOrganizationLoanHistory $getOrganizationLoanHistory,
         readonly private GetPuzzleOverview $getPuzzleOverview,
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -123,6 +125,8 @@ final class OrganizationCollectionReturnController extends AbstractController
                 'puzzle_name' => $this->getPuzzleOverview->byId($puzzleId)->puzzleName,
                 'collection_id' => $collection->id->toString(),
                 'loan' => $this->getOrganizationCollectionLoans->open($organizationId, $librarianId)[$puzzleId] ?? null,
+                'times' => $this->getOrganizationLoanHistory->times($organizationId, $librarianId)[$puzzleId] ?? 0,
+                'slug' => $collection->organization->slug,
                 'message' => $message,
                 'type' => $type,
             ]);

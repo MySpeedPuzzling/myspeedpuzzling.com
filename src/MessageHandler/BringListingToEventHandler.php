@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\SellSwapListItemEventRepository;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
 use SpeedPuzzling\Web\Services\ListingReservation;
+use SpeedPuzzling\Web\Services\SellSwap\SellerOffersLock;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -36,6 +37,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 readonly final class BringListingToEventHandler
 {
     public function __construct(
+        private SellerOffersLock $sellerOffersLock,
         private SellSwapListItemRepository $sellSwapListItemRepository,
         private SellSwapListItemEventRepository $sellSwapListItemEventRepository,
         private CompetitionRepository $competitionRepository,
@@ -56,7 +58,9 @@ readonly final class BringListingToEventHandler
      */
     public function __invoke(BringListingToEvent $message): void
     {
-        $item = $this->sellSwapListItemRepository->get($message->listItemId);
+        $this->sellerOffersLock->lock([$message->playerId]);
+
+        $item = $this->sellSwapListItemRepository->getAsStoredNow($message->listItemId);
 
         if ($item->player->id->toString() !== $message->playerId) {
             throw new SellSwapListItemNotFound();

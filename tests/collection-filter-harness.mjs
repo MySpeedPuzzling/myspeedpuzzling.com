@@ -135,7 +135,7 @@ const rememberSwitch = (remember) => `<p hidden data-collection-filter-target="r
 const NOTHING = Object.entries({ filters: ['One filter', 'Two filters'], search: ['Only typed'], both: ['One and typed', 'Two and typed'], remembered: ['Hidden by one', 'Hidden by two'] })
     .map(([why, sentences]) => `<div data-nothing-because="${why}" hidden><p data-nothing-found='${JSON.stringify(sentences)}'></p>${why === 'remembered' ? `<p data-nothing-found='${JSON.stringify([', it is on', ', they are on'])}'></p>` : ''}</div>`).join('');
 
-async function mount(cards, { sortKey = 'collection-sort:abc', selection = false, flex = true, page = null, place = false, query = '', steps = false, sortOptions = ['', 'oldest', 'name', 'pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest'], remember = null, opensLater = false } = {}) {
+async function mount(cards, { sortKey = 'collection-sort:abc', selection = false, flex = true, page = null, place = false, query = '', steps = false, sortOptions = ['', 'oldest', 'latest', 'name', 'pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest'], remember = null, opensLater = false } = {}) {
     window.history.replaceState(null, '', `/en/collection/1${query}`);
     document.body.innerHTML = '';
     await settle();
@@ -597,6 +597,17 @@ const scenarios = {
         await settle();
         result.count = count.textContent;
 
+        // One that has just come back keeps its row for its Undo and is not counted
+        const row = document.querySelector('[data-puzzle-id="p2"]');
+        const back = row.cloneNode(true);
+        back.dataset.cameBack = '';
+        row.replaceWith(back);
+        await settle();
+        result.cameBack = [count.textContent, back.style.display];
+        back.replaceWith(row);
+        await settle();
+        result.undone = count.textContent;
+
         return result;
     },
 
@@ -832,7 +843,7 @@ const scenarios = {
         await mount(CARDS);
         const result = {};
 
-        for (const value of ['oldest', 'name', 'pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest', '']) {
+        for (const value of ['oldest', 'latest', 'name', 'pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest', '']) {
             sortBy(value);
             result[value === '' ? 'recent' : value] = order();
         }
@@ -1193,6 +1204,44 @@ const scenarios = {
         setData(null, { comment: 'nobody' });
 
         return { before, after: Object.fromEntries(['shelf', 'cellar'].map((words) => [words, found(words)])) };
+    },
+
+    // What is about the rows alone steps back while something is typed and nothing is found: never for the filters, never in between
+    async aboveRows() {
+        window.localStorage.clear();
+        await mount(['lake', 'lagoon', 'cats'].map((id, index) => ({ id, name: id, brand: 'trefl', pieces: 500, solved: 0, lent: 0, added: index })), { place: true });
+        const list = document.getElementById('list');
+        const rows = [1, 2].map(() => {
+            const row = document.createElement('div');
+            row.className = 'd-flex';
+            row.dataset.collectionFilterTarget = 'aboveRows';
+            list.before(row);
+
+            return row;
+        });
+        const field = document.getElementById('list-search');
+        field.focus();
+        await settle();
+        const changes = [];
+        new window.MutationObserver((seen) => changes.push(...seen.map(({ target }) => target.className))).observe(rows[0], { attributes: true, attributeFilter: ['class'] });
+        const type = async (words) => {
+            field.value = words;
+            controller().typed();
+            await Promise.resolve();
+
+            return `${words}: ${shown().length} found, ${rows.every((row) => row.classList.contains('d-none')) ? 'back' : rows.some((row) => row.classList.contains('d-none')) ? 'one of two' : 'there'}`;
+        };
+        const typed = [];
+
+        for (const words of ['la', 'lag', 'lagx', 'lagxy', 'lag', 'x', '']) typed.push(await type(words));
+
+        const pieces = document.querySelector('[data-collection-filter-target="piecesMin"]');
+        pieces.value = '900';
+        controller().filter();
+        const byFilter = await type('');
+        const both = await type('la');
+
+        return { typed, byFilter, both, changes, focus: document.activeElement === field };
     },
 
     // "Remember my filters": the entry itself is remembered-filters-harness.mjs's, here is what the list does with it

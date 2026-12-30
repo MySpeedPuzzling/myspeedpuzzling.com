@@ -10,6 +10,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\PendingRequestNotification;
 use SpeedPuzzling\Web\Results\UnreadMessageNotification;
 use SpeedPuzzling\Web\Results\UnreadMessageSummary;
+use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 readonly final class GetPlayersWithUnreadMessages
@@ -28,6 +29,7 @@ SQL;
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
+        private SecretPuzzleAccess $secretPuzzleAccess,
     ) {
     }
 
@@ -182,12 +184,15 @@ SELECT
     sender.name as sender_name,
     sender.code as sender_code,
     COUNT(cm.id) as unread_count,
+    pz.id as puzzle_id,
     pz.name as puzzle_name,
+    COALESCE(sli.player_id = :playerId, false) as listing_is_players,
     c.id as conversation_id
 FROM chat_message cm
 JOIN conversation c ON c.id = cm.conversation_id
 JOIN player sender ON sender.id = cm.sender_id
 LEFT JOIN puzzle pz ON pz.id = c.puzzle_id
+LEFT JOIN sell_swap_list_item sli ON sli.id = c.sell_swap_list_item_id
 WHERE (c.initiator_id = :playerId OR c.recipient_id = :playerId)
   AND c.status = 'accepted'
   AND cm.sender_id != :playerId
@@ -197,7 +202,7 @@ WHERE (c.initiator_id = :playerId OR c.recipient_id = :playerId)
       WHERE ub.blocker_id = :playerId
       AND ub.blocked_id = cm.sender_id
   )
-GROUP BY sender.name, sender.code, pz.name, c.id
+GROUP BY sender.name, sender.code, pz.id, sli.player_id, c.id
 ORDER BY MIN(cm.sent_at) ASC
 SQL;
 
@@ -207,12 +212,18 @@ SQL;
             ])
             ->fetchAllAssociative();
 
-        return array_map(static function (array $row): UnreadMessageSummary {
+        // A puzzle a round has hidden since is not named to whoever may not see it; a listing's seller still reads theirs
+        $theirs = array_filter($rows, static fn (array $row): bool => $row['puzzle_id'] !== null && $row['listing_is_players'] === false);
+        $secret = $theirs === [] ? [] : $this->secretPuzzleAccess->hiddenFromPlayerAmong(array_filter(array_column($theirs, 'puzzle_id'), is_string(...)), $playerId);
+
+        return array_map(static function (array $row) use ($secret): UnreadMessageSummary {
             /** @var array{
              *     sender_name: null|string,
              *     sender_code: string,
              *     unread_count: int|string,
+             *     puzzle_id: null|string,
              *     puzzle_name: null|string,
+             *     listing_is_players: bool,
              *     conversation_id: string,
              * } $row
              */
@@ -221,7 +232,7 @@ SQL;
                 senderName: PlayerDisplayName::of($row['sender_name'], $row['sender_code']),
                 senderCode: $row['sender_code'],
                 unreadCount: (int) $row['unread_count'],
-                puzzleName: $row['puzzle_name'],
+                puzzleName: $row['listing_is_players'] === false && isset($secret[$row['puzzle_id'] ?? '']) ? null : $row['puzzle_name'],
                 conversationId: $row['conversation_id'],
             );
         }, $rows);

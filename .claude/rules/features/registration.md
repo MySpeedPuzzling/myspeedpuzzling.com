@@ -96,6 +96,11 @@ processes payments. Every write runs under `CompetitionParticipantsLock` (`Seria
 - **Phone number** (`registration_phone_question`, off for every event): only the person and the organisers' sheet and export may show it.
   A new reader goes into `RegistrationPhoneCoverageTest` with its reason; a place that keeps copies of changes must not keep the number
   (`SheetChange::forReceipt()`). The sheet and its state stay exactly as they were at an event that neither asks nor has one.
+- **"Your registration"** (`my_registration`; doc "Own questions"): the card, "Your events" and the e-mails lead there at every event that manages
+  registration - one condition, `RegistrationPageIsLinked` (an online event without own questions not before March 2027). What somebody can do with their
+  registration is one template for the card and the page (`_registration_actions.html.twig`); the page closes what has begun and says so. Cancelling gives back only what is ahead: a round that
+  began and the registration stay (`RoundRegistrations::keepWhatBegan()`, a guest's link too). One's own
+  pair or team is shown whole, also with somebody they blocked (`GetPersonsTeams`), by the event's public names.
 - **Own questions** (doc "Own questions"; `registration_has_own_questions`; the forms and "Your registration" are there, the organiser's pages not yet): all limits are constants
   of `RegistrationQuestion` and hold on the server; `RegistrationOwnQuestions` says who is asked and keeps the answers. "No answer" is no row, a row without
   content is "not known yet" (`RegistrationOwnAnswer`: `isEmpty()` = no row, `isOpen()` = either of the two): a reader tells the three states apart.

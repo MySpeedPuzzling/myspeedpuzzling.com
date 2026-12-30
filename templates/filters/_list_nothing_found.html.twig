@@ -4,6 +4,7 @@
 
     Inputs:
       - icon, fits: see _nothing_found.html.twig
+      - hint (null|string): see _nothing_found.html.twig, for a list where not only names are searched
       - remember: see _remember.html.twig, null = somebody else's list. Then also: the filters from last time hide all of it, and
         nobody has touched them today
 #}
@@ -15,7 +16,7 @@
 <div class="hidden" data-collection-filter-target="noResults">
     {% for why, given in {
         filters: {in_browser: 8, clear: clear},
-        search: {in_browser: 0, query: '%query%', clear_search: clear_search},
+        search: {in_browser: 0, query: '%query%', hint: hint|default(null), clear_search: clear_search},
         both: {in_browser: 8, query: '%query%', clear: clear, clear_search: clear_search},
     } %}
         <div data-nothing-because="{{ why }}" hidden>

@@ -63,6 +63,7 @@ export default class extends Controller {
         "priceMax",          // Price max input (sell-swap)
         "visibleCount",      // Counter showing visible items
         "noResults",         // No results message
+        "aboveRows",         // What stands between the count and the rows and is about the rows alone (links, "Display", "Estimates for")
         "remember",          // "Remember my filters", data-remembers = whose list it is and what it has - on the player's own lists only
         "rememberedNote",    // "Opened with your filters from last time."
         "end",               // "Show 50 more" under a list of more than 50 (_rows_in_steps.html.twig)
@@ -986,7 +987,8 @@ export default class extends Controller {
     // How many are left, what is chosen, and why nothing is left
     showChosen() {
         const on = this.pills === null ? [] : this.chosen();
-        const found = this.rows().filter(({ hidden }) => !hidden).length;
+        const left = this.rows().filter(({ hidden }) => !hidden);
+        const found = left.length;
 
         // Of a list nobody knows (yet) no number is said, and never "nothing found": the pills alone
         if (this.fetchesRows && !this.far?.known) {
@@ -998,7 +1000,9 @@ export default class extends Controller {
 
         if (this.hasVisibleCountTarget) {
             this.visibleCountTarget.style.visibility = '';
-            on.length > 0 && this.remembered !== null ? writeCountOf(this.visibleCountTarget, found, this.rows().length) : writeCount(this.visibleCountTarget, found);
+            // A loan that has just come back keeps its row for its Undo (organization_lending/_lent_row.html.twig)
+            const counted = (rows) => rows.filter(({ data }) => data.cameBack === undefined).length;
+            on.length > 0 && this.remembered !== null ? writeCountOf(this.visibleCountTarget, counted(left), counted(this.rows())) : writeCount(this.visibleCountTarget, counted(left));
         }
 
         if (this.hasRememberedNoteTarget) this.rememberedNoteTarget.hidden = !this.isAsRemembered || on.length === 0 || found === 0;
@@ -1007,6 +1011,10 @@ export default class extends Controller {
             this.offerWhatNarrows();
             this.pills.show(on, { found });
         }
+
+        // A search that finds nothing: the sentence stands above a phone's keyboard, not under it
+        const searchedInVain = found === 0 && this.hasSearchTarget && this.searchTarget.value.trim() !== '';
+        this.aboveRowsTargets.forEach((row) => row.classList.toggle('d-none', searchedInVain));
 
         if (this.hasNoResultsTarget) {
             const nothing = found === 0 && (this.hasItemTarget || this.away.size > 0 || (this.far?.records.size ?? 0) > 0);

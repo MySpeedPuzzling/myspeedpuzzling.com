@@ -157,7 +157,7 @@ sending:
 "facebook": "Facebook"
 "instagram": "Instagram"
 "search": "Rechercher"
-"puzzle_waiting_for_approval": "Puzzle récemment ajouté, en attente de vérification par un administrateur. Cela peut prendre un peu de temps, mais nous faisons de notre mieux - merci pour votre patience."
+"puzzle_waiting_for_approval": "Un modérateur vérifiera ce nouveau puzzle. Cela peut prendre un peu de temps."
 "puzzle_img_alt": "%puzzle% - image du puzzle"
 "back_to_top": "Retour en haut"
 "loading": "Chargement"
@@ -2710,6 +2710,7 @@ competition_referees:
   "suggestions":
     "title": "Est-ce celui-ci ?"
     "brand_code_matches": "Le code de marque correspond"
+    "picked_by_player": "Choisi par une autre personne"
     "this_one": "Celui-ci"
     "chosen": "Choisi. Le code-barres est ajouté à l'enregistrement."
     "not_found_short": "L'EAN %ean% n'est pas encore dans notre catalogue."
@@ -4235,6 +4236,7 @@ competition_referees:
     confirm_button: "Retirer"
     "success": "Le puzzle a été retiré de votre liste vente/échange."
   "already_in_list": "Ce puzzle est déjà dans votre liste vente/échange."
+  "selling_paused": "Vos ventes sont suspendues, vous ne pouvez donc pas ajouter d’offre pour le moment."
   "membership_required":
     "message": "La liste vente/échange est disponible exclusivement aux membres."
   "mark_sold":
@@ -4701,7 +4703,7 @@ competition_referees:
   "propose_changes":
     "description": "Qu'est-ce qui est faux ou manquant ? Un modérateur vérifie chaque suggestion."
   "report_duplicate":
-    "description": "Signalez que ce puzzle est un doublon d'un autre puzzle. Un administrateur examinera et fusionnera les entrées si confirmé."
+    "description": "Signalez que ce puzzle est un doublon d'un autre puzzle. Un modérateur examinera et fusionnera les entrées si confirmé."
     "max_puzzles_info": "Vous pouvez signaler jusqu'à %max% puzzles comme doublons à la fois."
   "scan":
     "button": "Scanner le code-barres de l'autre puzzle"
@@ -6318,6 +6320,13 @@ leave_part:
     save: "Enregistrer sans elles"
 
 registration_answers:
+    only_organisers: "Seuls les organisateurs peuvent modifier cette manche."
+    to_cancel: "Pour annuler, %write%."
+    change_per_round: "Vous pouvez modifier chaque manche jusqu’à ce qu’elle commence."
+    change_until: "Vous pouvez modifier ceci jusqu’au %date%."
+    registration_closed: "Votre inscription ne peut plus être modifiée ici."
+    round_began: "Une manche déjà commencée ne peut plus être modifiée."
+    together_with: "avec %names%"
     title: "Vos réponses"
     still_open: "{1}1 sans réponse|[0,Inf[%count% sans réponse"
     until_day: "Vous pouvez modifier vos réponses jusqu'au %date%."
@@ -6342,6 +6351,8 @@ round_registration:
         duo: "Duos - chaque partenaire s'inscrit"
         team: "Équipes - chaque membre s'inscrit"
     state:
+        was_waiting: "Vous étiez sur la liste d’attente"
+        was_yours: "Vous aviez une place"
         waiting: "Liste d'attente n° %position%"
         paid: "Payé"
         yours: "Vous avez une place"
@@ -6374,6 +6385,7 @@ round_registration:
         release_paid_rounds: "Vous avez payé pour %rounds%. La place est libérée ; demandez un remboursement à l'organisateur."
         release_paid_event: "Vous avez déjà payé, et sans manche votre inscription prend fin. Demandez un remboursement à l'organisateur."
     flash:
+        began_stays: "Une manche déjà commencée reste la vôtre. Les manches à venir sont libérées."
         saved: "Enregistré."
         saved_places: "{1}Enregistré. Vous avez une place dans 1 manche.|[0,Inf[Enregistré. Vous avez une place dans %count% manches."
         saved_waits: "{1}Enregistré. Vous attendez une place dans 1 manche.|[0,Inf[Enregistré. Vous attendez une place dans %count% manches."
@@ -6404,6 +6416,10 @@ round_registration:
         to_pay: "À payer : %rounds%"
         earlier: "{1}1 manche passée|[0,Inf[%count% manches passées"
         leave:
+            began: "Vous renoncez à toutes les manches qui n’ont pas encore commencé. Une manche déjà commencée reste la vôtre."
+            began_paid: "Vous renoncez à toutes les manches qui n’ont pas encore commencé, y compris ce que vous avez payé. Une manche déjà commencée reste la vôtre. MySpeedPuzzling ne traite pas les paiements - demandez un remboursement à l'organisateur."
+            button_began: "Oui, y renoncer"
+            includes: "Cela comprend votre duo ou équipe : %rounds%. Les personnes qui jouent avec vous gardent leur place."
             reserved: "Vous rendez toutes vos manches à la fois : vos places vont à quelqu'un d'autre et vous perdez votre rang sur les listes d'attente. Si vous vous réinscrivez plus tard, vous repartez de zéro."
             paid: "Vous rendez toutes vos manches à la fois, y compris ce que vous avez payé. MySpeedPuzzling ne traite pas les paiements - demandez un remboursement à l'organisateur. Si vous vous réinscrivez plus tard, vous repartez de zéro."
             waitlisted: "Vous quittez les listes d'attente de toutes vos manches et perdez votre rang."
@@ -6548,6 +6564,7 @@ competition_registration:
       closed: "Les inscriptions sont closes."
       not_public: "Les inscriptions ouvrent une fois l'événement approuvé."
     leave_confirm:
+      keep: "Garder mon inscription"
       reserved: "Votre place est libérée pour quelqu'un d'autre. Si vous vous réinscrivez plus tard, vous repartez de zéro - en liste d'attente si l'événement est alors complet."
       paid: "Vous avez payé cette place. L'annuler la libère pour quelqu'un d'autre. MySpeedPuzzling ne traite pas les paiements - l'organisateur conserve la trace de votre paiement, demandez-lui donc un remboursement. Si vous vous réinscrivez plus tard, vous repartez de zéro - en liste d'attente si l'événement est alors complet."
       waitlisted: "Vous quittez la liste d'attente et perdez votre rang."
@@ -14757,7 +14774,7 @@ puzzles_needing_improvement:
     scan:
         button: "Scanner le code-barres"
         added: "Merci ! Le code-barres %code% est maintenant sur ce puzzle."
-        karma: "+1 karma"
+        karma: "+1 karma"
         proposed: "Merci ! Le code-barres %code% est proposé : un modérateur va le vérifier."
         already_assigned: "Ce code-barres appartient déjà à un autre puzzle de la base. Si c'est le même puzzle, signalez-le comme doublon."
         invalid: "Cela ne ressemble pas au code-barres d'un puzzle. Réessayez."
@@ -15095,10 +15112,12 @@ borrow_request:
         waiting: "En attente"
         yes: "Oui"
         not_owned: "Ne l'a plus"
+        not_owned_lender: "N'est plus là"
         declined: "Pas cette fois"
         withdrawn: "Retirée"
         expired: "Expirée"
         lent: "Emprunté"
+        lent_lender: "Prêté"
     list:
         title: "Demandes d'emprunt"
         intro: "Demandez aux personnes que vous suivez de vous prêter des puzzles de votre liste de souhaits, et répondez quand on vous le demande."
@@ -20160,6 +20179,8 @@ native_app:
     # Push notifications (docs/features/mobile-apps/push-notifications.md)
     push:
         someone: "Un puzzleur"
+        suggestions_approved: "%count% de vos suggestions ont été approuvées"
+        suggestions_decided: "%count% de vos suggestions ont été examinées"
         followed_time: "%player% a ajouté un temps : %puzzle%"
         rate_transaction: "Évaluez votre transaction avec %player% pour %puzzle%"
         title:
@@ -25784,6 +25805,54 @@ line_up:
             substitute: "Remplaçant"
 
 # Organization collections (docs/features/collections/organization-collections.md)
+organization_lending:
+    title: "Prêts"
+    all: "Toutes les demandes"
+    waiting: "1 demande attend une réponse|%count% demandes attendent une réponse"
+    to_answer: "En attente de réponse"
+    to_hand_over: "À remettre"
+    answered_lately: "Réponses récentes"
+    answer: "Répondre"
+    answer_name: "Répondre à %name%"
+    open_request: "Ouvrir la demande"
+    for: "Pour %name%"
+    asked_by: "1 personne le demande|%count% personnes le demandent"
+    older: "Afficher 1 plus ancienne|Afficher %count% plus anciennes"
+    nothing: "Aucune demande pour le moment"
+    nothing_text: "Quand quelqu'un demande un puzzle à votre organisation, vous le trouvez ici."
+    requests: "Demandes"
+    every_collection: "Toutes"
+    collections: "Collections"
+    nothing_out: "Rien n'est prêté en ce moment"
+    nothing_out_text: "Quand un puzzle est prêté, vous le trouvez ici avec la personne qui l'a."
+    search: "Puzzle, marque ou personne"
+    search_hint: "Essayez un mot du puzzle ou du nom de la personne."
+    order:
+        longest: "Prêté depuis le plus longtemps"
+        latest: "Prêté le plus récemment"
+    since: "depuis le %date%"
+    days: "1 jour|%count% jours"
+    came_back: "Rendu"
+    open_puzzle: "Ouvrir le puzzle"
+    put_back: "Le puzzle est de nouveau prêté."
+    lent_again: "Rien n'a été modifié : %puzzle% est maintenant prêté à %name%."
+    lent_again_unnamed: "Rien n'a été modifié : le puzzle est de nouveau prêté."
+    history:
+        title: "Historique"
+        former: "Une personne qui n'est plus là"
+        no_end: "%date%, retour non enregistré"
+        no_start: "jusqu'au %date%, début non enregistré"
+        nothing: "Rien n'a encore été prêté"
+        nothing_text: "Dès qu'un puzzle est prêté, vous le trouvez ici : qui l'a eu et combien de temps."
+        never: "Personne n'a encore eu ce puzzle."
+        times: "{0}Jamais prêté|Prêté une fois|Prêté %count% fois"
+        times_label: "%puzzle% : prêté une fois, voir qui l'a eu|%puzzle% : prêté %count% fois, voir qui l'a eu"
+        remove_name: "Retirer le nom…"
+        remove_question: "Retirer le nom « %name% » de tout l'historique de votre organisation ? Les prêts et leurs dates restent. Cette action est définitive."
+        remove_button: "Retirer"
+        return_first: "Enregistrez d'abord le retour"
+        name_removed: "Le nom n'est plus dans l'historique."
+        still_has_puzzle: "%name% a encore un puzzle. Enregistrez d'abord son retour, puis retirez le nom."
 organization_collection:
     belongs_to: "Collection de %organization%"
     edit_link: "Appartient à une organisation…"
@@ -25876,6 +25945,7 @@ organization_collection:
         off_the_list: "Plus dans cette collection, mais toujours prêtés"
         off_the_list_hint: "Quand un puzzle revient, enregistrez-le ici."
         secret_puzzle: "Puzzle secret"
+        secret_why: "Secret jusqu'à ce qu'une compétition le dévoile"
         borrowed_flash: "%puzzle% est chez vous – emprunté à %organization%."
         returned_flash: "%puzzle% est de retour, rendu par %name%."
         returned_button: "Rendu"

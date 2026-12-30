@@ -1,0 +1,82 @@
+{#
+    What somebody registered can do with their registration: change the rounds, change the name, cancel - on the event's card
+    and on "Your registration".
+
+    - competition_id, attendance (EventAttendance), registration (EventRegistration, of somebody registered)
+    With a round that began only what is ahead can be given back (RoundRegistrations::keepWhatBegan()): the rounds' own button does it.
+    At an online event the card does not lead to "Your registration" yet (RegistrationPageIsLinked) the box stays and says so.
+#}
+{# The way out beside the "Yes" #}
+{% set inline_confirm %}{% if registration.isPageLinked %} data-controller="inline-confirm" data-action="keydown.esc->inline-confirm#cancel"{% endif %}{% endset %}
+{% set keep %}{% if registration.isPageLinked %} <button type="button" class="btn btn-sm btn-quiet" hidden data-inline-confirm-target="cancel" data-action="inline-confirm#cancel">{{ 'competition_registration.card.leave_confirm.keep'|trans }}</button>{% endif %}{% endset %}
+{% if registration.choice %}
+    {% set choice = registration.choice %}
+    {# gap-1 and the buttons' own margins: 8px #}
+    <div class="d-flex flex-wrap align-items-start gap-1">
+    {% if choice.canChange(registration.isOpen) %}
+        <a href="{{ path('choose_registration_rounds', {competitionId: competition_id}) }}" class="btn btn-sm {{ choice.mine is empty ? 'btn-primary' : 'btn-outline-primary' }} me-1 mb-1" data-registration-action>{{ ('round_registration.card.' ~ (choice.mine is empty ? 'choose' : (choice.canAdd(registration.isOpen) ? 'add_or_change' : 'change')))|trans }}</a>
+    {% endif %}
+    {% if attendance.canChangeParticipant %}
+        <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm btn-outline-secondary me-1 mb-1">{{ 'round_registration.card.change_name'|trans }}</a>
+    {% endif %}
+    {% set began = choice.hasRoundsOver %}
+    {% set leave_kind = not registration.playerSelfJoined ? 'listed' : (registration.isPaid ? 'paid' : (registration.isWaitlisted ? 'waitlisted' : 'reserved')) %}
+    {# Letting go of a name on the organiser's list gives back no round that began: always there #}
+    {% if not began or leave_kind == 'listed' or (choice.hasRoundsAhead and not registration.isPageLinked) %}
+    <details class="d-inline-block align-top" data-registration-leave="{{ leave_kind }}"{{ inline_confirm }}>
+        <summary class="btn btn-sm btn-delete mb-1" data-inline-confirm-target="summary">{{ (leave_kind == 'waitlisted' ? 'competition_registration.card.leave_waitlist' : (leave_kind == 'listed' ? 'competition.join.leave' : 'competition_registration.card.cancel'))|trans }}</summary>
+        <div class="grey-tile mt-2 small">
+            <p class="mb-2">{{ ('round_registration.card.leave.' ~ (began and leave_kind != 'listed' ? (choice.hasPaidRoundsAhead ? 'began_paid' : 'began') : leave_kind == 'listed' and registration.isPaid ? 'listed_paid' : leave_kind))|trans }}</p>
+            {% set together = choice.organisersRounds|filter(round => round.category.value != 'solo') %}
+            {% if registration.isPageLinked and registration.playerSelfJoined and together %}
+                <p class="mb-2" data-leave-includes>{{ 'round_registration.card.leave.includes'|trans({'%rounds%': together|map(round => round_name(round.name, round.generatedName))|join(', ')}) }}</p>
+            {% endif %}
+            <form method="post" action="{{ path('leave_competition', {'competitionId': competition_id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\LeaveCompetitionController::CSRF_PREFIX') ~ competition_id) }}">
+                {% if registration.playerSelfJoined %}{% for payment in choice.paymentIds %}<input type="hidden" name="paid[]" value="{{ payment }}">{% endfor %}{% endif %}
+                <button type="submit" class="btn btn-sm btn-delete">{{ (began and leave_kind != 'listed' ? 'round_registration.card.leave.button_began' : 'competition_registration.card.leave_confirm.button_' ~ leave_kind)|trans }}</button>{{ keep }}
+            </form>
+        </div>
+    </details>
+    {% endif %}
+    </div>
+{% else %}
+    <div class="d-flex flex-wrap align-items-start gap-2">
+        {% if attendance.canChangeParticipant %}
+            <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm btn-outline-secondary">
+                {{ 'competition.join.change'|trans }}
+            </a>
+        {% endif %}
+        {# Cancelling is a step of its own (review 2, A-F4): what happens is said first - a paid spot is never let
+           go of by one stray click - and the form carries a token of this event #}
+        {% if registration.isWaitlisted %}
+            {% set leave_kind = 'waitlisted' %}
+        {% elseif not registration.playerSelfJoined %}
+            {% set leave_kind = 'listed' %}
+        {% elseif registration.isPaid %}
+            {% set leave_kind = 'paid' %}
+        {% else %}
+            {% set leave_kind = 'reserved' %}
+        {% endif %}
+        <details data-registration-leave="{{ leave_kind }}"{{ inline_confirm }}>
+            <summary class="btn btn-sm btn-delete" data-inline-confirm-target="summary">
+                {% if leave_kind == 'waitlisted' %}
+                    {{ 'competition_registration.card.leave_waitlist'|trans }}
+                {% elseif leave_kind == 'listed' %}
+                    {{ 'competition.join.leave'|trans }}
+                {% else %}
+                    {{ 'competition_registration.card.cancel'|trans }}
+                {% endif %}
+            </summary>
+            <div class="grey-tile mt-2 small">
+                <p class="mb-2">{{ ('competition_registration.card.leave_confirm.' ~ leave_kind)|trans }}</p>
+                <form method="post" action="{{ path('leave_competition', {'competitionId': competition_id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\LeaveCompetitionController::CSRF_PREFIX') ~ competition_id) }}">
+                    <button type="submit" class="btn btn-sm btn-delete">
+                        {{ ('competition_registration.card.leave_confirm.button_' ~ leave_kind)|trans }}
+                    </button>{{ keep }}
+                </form>
+            </div>
+        </details>
+    </div>
+{% endif %}

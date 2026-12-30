@@ -2,6 +2,9 @@
 // jsdom, where the scripts of a page really run. tests/ErrorPageScriptTest.php reads the facts it prints.
 // `node tests/error-page-harness.mjs <walk>`; a second word, `plain`, leaves our part out: what Turbo does alone. A walk that
 // ends at a full load has a process of its own: the browser would be on another document then.
+//
+// No step ends by the clock alone: it waits for what it is about, the first frame after `turbo:render` or a full load Turbo asks
+// for, and the next one starts after it. On a busy machine a frame that came late was read as none, and counted for the next step.
 
 import { createRequire } from 'node:module';
 
@@ -35,9 +38,37 @@ const answers = {
 let saved = [500, page('Broken')];
 const asked = [];
 
+// What the going step waits for: `page` or `box`. Nothing for LIMIT_MS, and the walk ends with an error that names the step
+const LIMIT_MS = 10000;
+let waiting = null;
+const heard = (what) => {
+    if (waiting?.what === what) {
+        waiting.done();
+        waiting = null;
+    }
+};
+const step = async (what, name, go) => {
+    let limit;
+    const came = new Promise((done, failed) => {
+        waiting = { what, done };
+        limit = setTimeout(() => failed(new Error(`Walk "${walk}", ${name}: no new ${what} after ${LIMIT_MS} ms`)), LIMIT_MS);
+    });
+    // Never shorter than this: what must not come has the time to come
+    const quiet = wait(120);
+    go();
+    await came;
+    clearTimeout(limit);
+    await quiet;
+};
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
 let loads = 0;
+const loadedInFull = () => {
+    loads++;
+    heard('page');
+};
 // jsdom goes nowhere: a full load Turbo asks for is this message
-const virtualConsole = new VirtualConsole().on('jsdomError', ({ message }) => { loads += message.includes('navigation') ? 1 : 0; });
+const virtualConsole = new VirtualConsole().on('jsdomError', ({ message }) => message.includes('navigation') && loadedInFull());
 const dom = new JSDOM(answers['/list'][1], { url: 'https://msp.test/list', pretendToBeVisual: true, runScripts: 'dangerously', virtualConsole });
 const w = dom.window;
 // jsdom has no layout: a page is as long as anybody asks. `ours`: the calls that do not glide - Turbo's own are plain numbers
@@ -87,11 +118,9 @@ if (walk.startsWith('ios')) {
     w.nativePlatform = 'ios';
 }
 // The order of app.js, and the other way round
-const installs = [() => OURS && installErrorPage(w, () => { loads++; }), () => installNativeNewPageAtTop(Turbo, w)];
+const installs = [() => OURS && installErrorPage(w, loadedInFull), () => installNativeNewPageAtTop(Turbo, w)];
 (walk === 'ios-watch-first' ? installs.reverse() : installs).forEach((install) => install());
 
-const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-const settled = () => wait(120);
 let visits = [];
 w.document.addEventListener('turbo:visit', ({ detail }) => visits.push(detail.action));
 
@@ -107,24 +136,24 @@ const facts = (more = {}) => ({
     loads,
     ...more,
 });
-const visit = async (address) => {
-    Turbo.visit(address);
-    await settled();
-};
-const back = async () => {
+const visit = (address) => step('page', `a link to ${address}`, () => Turbo.visit(address));
+const back = () => step('page', `Back from ${w.location.pathname}`, () => {
     visits = [];
     w.history.back();
-    await settled();
-};
-const send = async (answer) => {
+});
+const send = (answer, what = 'page') => step(what, `a form answered ${answer[0]}`, () => {
     saved = answer;
     w.document.querySelector('form').requestSubmit();
-    await settled();
-};
+});
 
 // Where a page stands in the first frame that is painted after it came, and at the end
 let painted = null;
-w.document.addEventListener('turbo:render', () => w.requestAnimationFrame(() => { painted ??= y; }));
+w.document.addEventListener('turbo:render', () => w.requestAnimationFrame(() => {
+    painted ??= y;
+    heard('page');
+}));
+// A new page that came with it would be painted by then
+w.document.addEventListener('turbo:frame-load', () => w.requestAnimationFrame(() => heard('box')));
 const from = async (place, go) => {
     scrolledTo(place);
     painted = null;
@@ -166,17 +195,16 @@ if (walk === 'same') {
     out.mistakes = await from(600, () => send([422, page('Please look again', { body: FORM })]));
     out.form = await from(600, () => send([500, page('Broken')]));
     await visit('/boxed');
-    out.boxForm = await from(600, () => send([500, page('Broken box', { body: box('broken') })]));
+    out.boxForm = await from(600, () => send([500, page('Broken box', { body: box('broken') })], 'box'));
     out.boxSays = w.document.querySelector('#box').textContent;
-    out.box = await from(600, async () => {
+    out.box = await from(600, () => step('box', 'a box with an error', () => {
         w.document.querySelector('#box').src = '/broken-box';
-        await settled();
-    });
+    }));
     out.asked = asked.filter((line) => line.endsWith('/broken-box')).length;
 } else if (walk.startsWith('ios')) {
     // The old page's place is heard of once more after the error page came (native_new_page_at_top.js)
     out.link = await from(600, () => visit('/gone'));
-    out.late = await from(600, settled);
+    out.late = await from(600, () => wait(120));
 } else if (walk === 'form') {
     // A form that meets a deploy: its error page is shown, the next link loads in full
     await send([500, page('Broken', { build: 'two' })]);

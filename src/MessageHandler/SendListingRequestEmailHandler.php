@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Services\EmailPreferencesLinkGenerator;
 use SpeedPuzzling\Web\Services\ListingRequest\ListingRequestEmailsUnsubscribeUrl;
 use SpeedPuzzling\Web\Services\Listmonk\ListmonkNewsletterLists;
 use SpeedPuzzling\Web\Services\PlayerAccountEmail;
+use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\ListingRequestItemStatus;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
@@ -44,6 +45,7 @@ readonly final class SendListingRequestEmailHandler
         private MailerInterface $mailer,
         private TranslatorInterface $translator,
         private ClockInterface $clock,
+        private SecretPuzzleAccess $secretPuzzleAccess,
     ) {
     }
 
@@ -81,6 +83,13 @@ readonly final class SendListingRequestEmailHandler
 
         // The thumbnails: never the picture of a puzzle still kept secret
         $now = $this->clock->now();
+        // What the buyer offers, and a round has hidden since: not told to a seller who may not see it (their own listings are)
+        $offers = $this->listingRequestRepository->offersOf($request);
+        $secret = $this->secretPuzzleAccess->hiddenFromPlayerAmong(
+            array_map(static fn (ListingRequestOffer $offer): string => $offer->puzzle->id->toString(), $offers),
+            $sellerId,
+        );
+        $secretPuzzle = ['image' => null, 'name' => $this->translator->trans('organization_collection.lend.secret_puzzle', locale: $locale), 'pieces' => null, 'brand' => null];
 
         $email = (new TemplatedEmail())
             ->from(new Address('notify@notify.myspeedpuzzling.com', 'MySpeedPuzzling'))
@@ -104,12 +113,12 @@ readonly final class SendListingRequestEmailHandler
                     'price' => $item->price,
                     'currency' => $item->currency,
                 ], $waiting),
-                'offers' => array_map(static fn (ListingRequestOffer $offer): array => [
+                'offers' => array_map(static fn (ListingRequestOffer $offer): array => isset($secret[$offer->puzzle->id->toString()]) ? $secretPuzzle : [
                     'image' => $offer->puzzle->isImageHiddenAt($now) ? null : $offer->puzzle->image,
                     'name' => $offer->puzzle->name,
                     'pieces' => $offer->puzzle->piecesCount,
                     'brand' => $offer->puzzle->manufacturer?->name,
-                ], $this->listingRequestRepository->offersOf($request)),
+                ], $offers),
                 'note' => $request->note,
                 'answerUrl' => $this->urlGenerator->generate('listing_request_detail', [
                     '_locale' => $locale,

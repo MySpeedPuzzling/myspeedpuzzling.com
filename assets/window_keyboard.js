@@ -6,7 +6,7 @@
  * (action_list.js) stands on the keyboard. The iPhone app has rules of its own (native_keyboard_fields_controller.js), the
  * Android app's WebView shrinks by itself.
  */
-import { KEYBOARD_UP, sheetDelta } from './native_keyboard_keep.js';
+import { boxWithRoom, KEYBOARD_UP, sheetDelta } from './native_keyboard_keep.js';
 
 const ROOM = '--window-keyboard-room';
 const OPEN = '.modal.show, dialog.modal[open], .action-list[popover]';
@@ -50,7 +50,7 @@ export function installWindowKeyboard() {
         const body = field?.closest('.modal-dialog-scrollable .modal-body, .action-list[popover]');
 
         if (body) {
-            body.scrollTop += sheetDelta(field.getBoundingClientRect(), body.getBoundingClientRect());
+            body.scrollTop += sheetDelta(boxWithRoom(field), body.getBoundingClientRect());
         }
     };
 

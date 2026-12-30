@@ -30,8 +30,7 @@ final class FoldGuardTest extends TestCase
 
     /** @var array<string, array{int, string}> template => [how many, why it is not a fold] */
     private const array NOT_A_FOLD = [
-        '_event_registration_card.html.twig' => [1, self::FORM],
-        '_event_registration_rounds.html.twig' => [1, self::FORM],
+        '_registration_actions.html.twig' => [2, self::FORM],
         '_footer.html.twig' => [1, self::ROW],
         '_registration_question.html.twig' => [2, self::FORM],
         'competition_toolkit/_card_participant_links.html.twig' => [1, self::FORM],

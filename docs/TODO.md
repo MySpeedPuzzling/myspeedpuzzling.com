@@ -2950,8 +2950,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [x] Puzzle catalogue: a separate box picture field and more pictures per puzzle, so a moderator does not have to
       choose between the box and the artwork; update the moderator guide's picture advice too. Promised to Vroni (MSP
       #664, follow-up F318). Built 2026-12-29 ([puzzle-pictures.md](features/puzzle-pictures.md), steps 1 to 2b).
-- [ ] Players send a photo of the box with a new puzzle or a suggestion ([puzzle-pictures.md](features/puzzle-pictures.md),
-      step 3).
+- [x] Players send a picture of the box with "Suggest a change" (step 3a, 2026-12-29).
+- [ ] "This picture is wrong" under the box picture, and the box in the puzzle card's large picture
+      ([puzzle-pictures.md](features/puzzle-pictures.md), steps 3b and 3c).
 - [ ] Apps: no blank white page and no endless loading. Done: a tab whose web process iOS ended loads itself again; a
       hanging connection ends in the error screen with Try again (iOS, and pages opened inside the Android app). The
       error screen names the reason and loads the page by itself (both). A page that stays white is reported, and loaded

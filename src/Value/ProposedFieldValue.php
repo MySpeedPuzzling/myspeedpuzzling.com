@@ -50,7 +50,7 @@ readonly final class ProposedFieldValue
                 BrandCodeList::fromStored($changes->proposedIdentificationNumber)->display(),
             ),
             PuzzleProposalField::Artists => new self($field, $changes->proposedArtists?->names() ?? []),
-            PuzzleProposalField::Image, PuzzleProposalField::EanAbsent => new self($field, []),
+            PuzzleProposalField::Image, PuzzleProposalField::BoxImage, PuzzleProposalField::EanAbsent => new self($field, []),
         };
     }
 

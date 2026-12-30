@@ -182,7 +182,8 @@ FROM (
             puzzle_id,
             -- "The box has no barcode" waits for its review just the same
             bool_or((proposed_ean IS NOT NULL AND proposed_ean <> '') OR proposed_ean_absent = true) AS ean_proposed,
-            bool_or(proposed_image IS NOT NULL) AS image_proposed
+            -- A picture of the box repairs no main picture
+            bool_or(proposed_image IS NOT NULL AND proposed_image_place IS DISTINCT FROM 'box') AS image_proposed
         FROM puzzle_change_request
         WHERE status = 'pending'
         GROUP BY puzzle_id

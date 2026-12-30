@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Admin;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use SpeedPuzzling\Web\Results\ModerationBrandOption;
 use SpeedPuzzling\Web\Tests\PuzzlePictureSeeding;
 use SpeedPuzzling\Web\Tests\ScriptHarnessProcess;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -15,7 +16,11 @@ use League\Flysystem\Filesystem;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\PuzzleChangeRequest;
 use SpeedPuzzling\Web\Entity\PuzzleModerationDecision;
+use SpeedPuzzling\Web\Message\EscalateModerationItem;
 use SpeedPuzzling\Web\Message\GrantModeratorRole;
+use SpeedPuzzling\Web\Query\GetAdminQueueCounts;
+use SpeedPuzzling\Web\Query\GetModerationEscalations;
+use SpeedPuzzling\Web\Query\GetPuzzleChangeRequests;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
@@ -23,7 +28,10 @@ use SpeedPuzzling\Web\Controller\Admin\DecidePictureProposalController;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\EscalationSubject;
 use SpeedPuzzling\Web\Value\MergeDecisionSource;
+use SpeedPuzzling\Web\Value\ProposedPicturePlace;
+use SpeedPuzzling\Web\Value\PuzzleChangeRequestFilter;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
 use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 use SpeedPuzzling\Web\Value\PuzzleModerationAction;
@@ -408,6 +416,103 @@ final class PictureProposalReviewControllerTest extends WebTestCase
         self::assertSame('original picture of ' . self::PUZZLE, $this->filesystem()->read((string) $this->puzzles()->get(self::PUZZLE)->image));
     }
 
+    public function testTheCardsSayWhatThePlayerMeantAndTheOrderStays(): void
+    {
+        $crop = $this->pipelineProposal(self::PUZZLE, 0.98);
+        $main = $this->pipelineProposal(self::PUZZLE, 0.9, fromPlayer: true);
+        $box = $this->pipelineProposal(self::PUZZLE, 0.8, fromPlayer: true, place: ProposedPicturePlace::Box);
+        $this->signInModerator();
+
+        // Both pictures a player sent at once are two cards, each with its four answers
+        $crawler = $this->browser->request('GET', '/admin/puzzle-change-requests/pictures');
+        $meant = static fn (string $id): array => $crawler->filter('#picture-proposal-' . $id . ' button[name="decision"]')->reduce(
+            static fn (Crawler $button): bool => $button->filter('[data-role="player-suggestion"]')->count() === 1,
+        )->extract(['value']);
+        self::assertSame([[], ['proposed'], ['proposed_is_box']], [$meant($crop), $meant($main), $meant($box)]);
+        self::assertSame(['1', '2', '3', '4'], $crawler->filter('#picture-proposal-' . $box . ' button[data-picture-review-number]')->extract(['data-picture-review-number']));
+        self::assertSelectorTextContains('#picture-proposal-' . $box . ' [data-role="player-suggestion"]', "Player's suggestion");
+
+        // The request's own page starts with it, and tells the other pictures apart
+        $crawler = $this->browser->request('GET', '/admin/puzzle-change-requests/' . $box);
+        self::assertSelectorExists('.picture-answers input[value="proposed_is_box"][checked]');
+        self::assertStringContainsString('as the main picture', $crawler->filter('[data-label="Image"] [data-role="other-proposal"]')->text());
+        self::assertSelectorNotExists('[data-role="changed-since"]');
+
+        $answer = static fn (string $value): array => ['tap' => '.picture-answers input[value="' . $value . '"]'];
+        $steps = ScriptHarnessProcess::run(self::SCRIPT, [
+            'html' => $crawler->filter('form[data-controller~="puzzle-record"]')->outerHtml(),
+            'steps' => [$answer('keep'), $answer('proposed'), $answer('proposed_is_box')],
+        ]);
+        self::assertIsArray($steps);
+        self::assertSame(
+            [['Image Proposed'], 'Nothing on the puzzle changes - approving only closes the request.Proposed, but not applied: Image', ['Image Proposed'], ['Image Proposed']],
+            array_column($steps, 'changes'),
+        );
+
+        $this->browser->submit($crawler->selectButton('Approve and save')->form());
+        self::assertResponseRedirects('/admin/puzzle-change-requests');
+        self::assertSame(self::IMAGES[self::PUZZLE], $this->puzzles()->get(self::PUZZLE)->image);
+        self::assertCount(1, PuzzlePictureSeeding::rows($this->database(), self::PUZZLE));
+        self::assertSame('PuzzleChangeRequestApproved', $this->database()->fetchOne('SELECT type FROM notification WHERE target_change_request_id = ?', [$box]));
+    }
+
+    public function testAPhotoOfTheBoxOfAHiddenPuzzleWaitsOutsideTheQueueUntilThePuzzleIsShown(): void
+    {
+        $queue = '/admin/puzzle-change-requests/pictures?tag=all';
+        $box = $this->pipelineProposal(self::PUZZLE, 0.8, fromPlayer: true, place: ProposedPicturePlace::Box);
+        $main = $this->pipelineProposal(self::PUZZLE, 0.8, fromPlayer: true);
+        // Admins see a secret puzzle too - nothing may ask them for an answer either
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $waiting = function () use ($queue): array {
+            $cards = $this->listedRequestIds($this->browser->request('GET', $queue)->filter('[data-testid="picture-proposal"] a[href*="/admin/puzzle-change-requests/"]')->extract(['href']));
+            $listed = $this->listedRequestIds($this->browser->request('GET', '/admin/puzzle-change-requests')->filter('a[href*="/admin/puzzle-change-requests/"]')->extract(['href']));
+
+            $brandId = $this->puzzles()->get(self::PUZZLE)->manufacturer?->id->toString();
+            $requests = self::getContainer()->get(GetPuzzleChangeRequests::class);
+            $ofBrand = static fn (bool $pictures): int => array_find(
+                $requests->brands(PuzzleReportStatus::Pending, new PuzzleChangeRequestFilter(), includeSecret: true, onlyWithProposedImage: $pictures),
+                static fn (ModerationBrandOption $brand): bool => $brand->manufacturerId === $brandId,
+            )->count ?? 0;
+
+            return [$cards, $listed, [
+                self::getContainer()->get(GetAdminQueueCounts::class)->forViewer(true)->changeRequests,
+                $requests->countByStatus(includeSecret: true)['pending'],
+                $requests->countPendingPictureProposals(new PuzzleChangeRequestFilter(), includeSecret: true),
+                $ofBrand(false),
+                $ofBrand(true),
+                self::getContainer()->get(GetAdminQueueCounts::class)->forViewer(true)->escalations ?? 0,
+                self::getContainer()->get(GetModerationEscalations::class)->countWaitingForTeam(),
+                count(self::getContainer()->get(GetModerationEscalations::class)->waitingForTeam()),
+            ]];
+        };
+        // "Not sure": the team's list must not ask about it either
+        $messageBus = self::getContainer()->get(MessageBusInterface::class);
+        $messageBus->dispatch(new GrantModeratorRole(PlayerFixture::PLAYER_REGULAR));
+        $messageBus->dispatch(new EscalateModerationItem(Uuid::uuid7()->toString(), EscalationSubject::ChangeRequest, $box, PlayerFixture::PLAYER_REGULAR, null));
+        [$cards, $listed, $counts] = $waiting();
+        self::assertContains($box, $cards);
+        self::assertContains($box, $listed);
+
+        foreach (['hide_image_until', 'hide_until'] as $column) {
+            $this->database()->update('puzzle', [$column => '2099-01-01 00:00:00'], ['id' => self::PUZZLE]);
+            [$cardsNow, $listedNow, $countsNow] = $waiting();
+            self::assertNotContains($box, $cardsNow, $column);
+            self::assertNotContains($box, $listedNow, $column);
+            self::assertContains($main, $cardsNow, 'A main picture may come');
+            self::assertContains($main, $listedNow, 'A main picture may come');
+            self::assertSame(array_map(static fn (int $count): int => $count - 1, $counts), $countsNow, $column);
+
+            // Its own page says why it has to wait, and offers nothing by itself
+            $this->browser->request('GET', '/admin/puzzle-change-requests/' . $box);
+            self::assertSelectorTextContains('[data-role="box-picture-now"]', 'Leave it until the puzzle is out');
+            self::assertSelectorNotExists('[data-role="player-suggestion"], [data-role="use-proposed"]');
+            self::assertSelectorExists('.picture-answers input[value="keep"][checked]');
+            // The time is over: back by itself, nobody touches the puzzle or the request
+            $this->database()->update('puzzle', [$column => TestClock::now()->modify('-1 second')->format('Y-m-d H:i:s')], ['id' => self::PUZZLE]);
+            self::assertSame([$cards, $listed, $counts], $waiting(), $column);
+        }
+    }
+
     public function testADecisionWithoutAValidTokenIsRefused(): void
     {
         $changeRequestId = $this->pipelineProposal(self::PUZZLE, 0.9);
@@ -455,7 +560,7 @@ final class PictureProposalReviewControllerTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
     }
 
-    private function pipelineProposal(string $puzzleId, float $confidence, null|string $fingerprint = null, null|string $proposedName = null, bool $fromPlayer = false): string
+    private function pipelineProposal(string $puzzleId, float $confidence, null|string $fingerprint = null, null|string $proposedName = null, bool $fromPlayer = false, null|ProposedPicturePlace $place = null): string
     {
         $puzzle = $this->puzzles()->get($puzzleId);
         $id = Uuid::uuid7();
@@ -486,6 +591,7 @@ final class PictureProposalReviewControllerTest extends WebTestCase
             confidence: $confidence,
             modelVersion: 'artwork-crop 1.0.0',
             sourceImageFingerprint: $fromPlayer ? null : ($fingerprint ?? PuzzleImageFingerprint::of(self::IMAGES[$puzzleId])),
+            proposedImagePlace: $place,
         ));
         $entityManager->flush();
 

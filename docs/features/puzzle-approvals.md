@@ -140,11 +140,13 @@ proposable field is a new case there + a line in `PuzzleProposalChanges`).
   `PendingProposalLocks::$waiting` → `WaitingSuggestionWords`, `puzzle-report/_waiting_values.html.twig`): "Waiting for
   review: 1500", never who; of codes and names only what comes and what goes, in words, never a minus: "19432-A instead of
   19432" when one code goes and one comes, else what comes and then "remove 19432" for each that goes; a photo only as
-  "a new photo" - nobody approved it yet. Two lines at most until "Show more".
+  "a new photo" or "a picture of the box" - nobody approved it yet. Two lines at most until "Show more".
 - **The same value is not filed twice** (`PuzzleProposalChanges::alreadyWaiting()`, in the handler under the puzzle's
   lock): codes and names count as the same when each of them comes or goes in some waiting request, a photo never is.
   Nothing else suggested: `SuggestionWaitsAlready`, the form comes back (422) with what was typed and a thank-you. Partly:
   the rest is filed and the thank-you names what was not sent again. The names belong together: one of them new, all go.
+- **A picture of the box is a request of its own** (field `boxImage`), also when sent with other changes: two requests, two
+  waiting places ([puzzle-pictures.md](puzzle-pictures.md) "What players do").
 - **At most five waiting per player and puzzle** (`TooManyWaitingSuggestions`), so nobody fills the queue; admins and
   moderators, the internal API and the image pipeline have no limit. The scanner's quiet proposal (`proposeOnly`) stops
   there without a word - nobody asked for it.

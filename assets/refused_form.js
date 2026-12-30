@@ -5,8 +5,8 @@
 // - It wakes up with the answer to a sent form: 422, or a window that came back with a marked field (a window may answer 200).
 //   A page that is only opened, Back, a check while somebody types (a Live Component asks without a form) never does it.
 // - The page is moved before the refused form is painted. The focus is given once.
-// - Then the mistake keeps its place while the page is finished: the pickers above it are built, a picture comes in. Whoever
-//   touches or scrolls the page ends that.
+// - Then the mistake keeps its place until the page is finished: the pickers above it are built, their pictures are there
+//   (holdInPlace() in keep_place.js, which also says what ends it before).
 // - A refused form without a visible mistake moves nothing: the page stays at its top, where Turbo puts it.
 // - A sentence that stood on the page before the form was sent ("Your profile is private") is none of its mistakes.
 // - A form the browser sends itself (data-turbo="false") has no such answer to hear: there the line at the end of a refused
@@ -17,17 +17,14 @@
 
 import { isTouchFirst } from './datepicker_locale.js';
 import { hasMistake, showTopmostMistake } from './first_wrong_field.js';
+import { holdInPlace, letGo } from './keep_place.js';
 import { PAGES_AS_BEFORE } from './native_window_dim.js';
 
 const ABOUT_THE_FORM = '.alert-danger, [role="alert"]';
 const OWN_WAY = '[data-controller~="organizer-landing"] [data-organizer-refused], [data-controller~="wizard-step"]';
 const WINDOW = '.modal, dialog';
-const BY_A_PERSON = ['touchstart', 'pointerdown', 'wheel', 'keydown'];
 /** From the answer to the last part of it on the page */
 const WAITS_MS = 10 * 1000;
-
-/** How long a page may take to be finished, pictures with it */
-const HELD_MS = 3 * 1000;
 
 const wordsOf = (element) => element.textContent.replace(/\s+/g, ' ').trim();
 
@@ -61,46 +58,8 @@ export function installRefusedForms(win = window) {
         const place = showTopmostMistake(root, { about, focus: withFocus ? (isTouchFirst(win) ? 'place' : 'field') : null });
 
         if (place !== null && win.scrollY !== before) {
-            hold(place);
+            holdInPlace(place);
         }
-    };
-
-    // Not left to the browser: Safari 27 holds on to a line only while what is above it grows, not while it shrinks
-    let letGo = () => {};
-    const hold = (place) => {
-        letGo();
-
-        const root = doc.documentElement;
-        const { top } = place.getBoundingClientRect();
-        const until = Date.now() + HELD_MS;
-        let frame = null;
-        const look = () => {
-            if (!place.isConnected || Date.now() > until) {
-                letGo();
-
-                return;
-            }
-
-            const moved = place.getBoundingClientRect().top - top;
-
-            if (Math.abs(moved) >= 1) {
-                // To a position, not by a distance: WebKit on iOS 26 moves twice with scrollBy
-                win.scrollTo({ top: win.scrollY + moved, left: 0, behavior: 'instant' });
-            }
-
-            frame = win.requestAnimationFrame(look);
-        };
-
-        letGo = () => {
-            letGo = () => {};
-            win.cancelAnimationFrame(frame);
-            root.style.overflowAnchor = '';
-            BY_A_PERSON.forEach((name) => win.removeEventListener(name, stop, true));
-        };
-        const stop = () => letGo();
-        root.style.overflowAnchor = 'none';
-        BY_A_PERSON.forEach((name) => win.addEventListener(name, stop, { capture: true, passive: true }));
-        frame = win.requestAnimationFrame(look);
     };
 
     // Somebody goes on to another page, which is only opened

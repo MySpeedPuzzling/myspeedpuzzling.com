@@ -32,11 +32,21 @@ window.matchMedia = () => ({ matches: finger });
 window.performance.getEntriesByType = () => [{ type: entry }];
 document.addEventListener('focusin', ({ target }) => given.push(target.id));
 
+// The picture is here once `isHere`. The page scrolls as a whole, the visible part gets lower with the keyboard
+Object.defineProperty(window.HTMLImageElement.prototype, 'complete', { get() { return this.isHere === true; } });
+window.visualViewport = { height: 800 };
+Object.defineProperty(document, 'scrollingElement', { value: document.documentElement });
+Object.defineProperty(document.documentElement, 'scrollTop', { get: () => pageAt, set: (top) => { pageAt = top; } });
+document.documentElement.scrollTo = window.scrollTo;
+let watching = 0;
+window.ResizeObserver = class { observe() { watching++; } disconnect() { watching -= this.gone ? 0 : 1; this.gone = true; } };
+
 const clock = createVirtualClock();
 installVirtualClock(clock, [window]);
 window.queueMicrotask = queueMicrotask;
 
 const { installRefusedForms } = await import('../assets/refused_form.js');
+const { holdStill } = await import('../assets/keep_place.js');
 installRefusedForms(window);
 
 const settle = () => clock.advance(100);
@@ -82,6 +92,24 @@ async function frameBack(frame, html, answer = {}) {
     tell(element, 'turbo:frame-render');
     tell(element, 'turbo:frame-load');
     await settle();
+}
+
+const picker = (id) => `<input id="${id}" data-y="150" data-controller="symfony--ux-autocomplete--autocomplete">`;
+const picture = '<img id="picture" data-y="150">';
+
+// A refused form with a mistake the page was moved to, and what stands above and under it
+async function held(above, under = '') {
+    await open(onPage(fine));
+    await pageBack(onPage(above + wrong('high', 900) + under));
+    const top = () => byId('high-place').getBoundingClientRect().top;
+    const shown = top();
+    let gone = 0;
+
+    return {
+        // `by` = how far the mistake moved because nobody held it, since the last time it was looked at
+        stays: (why, by = 0) => { gone += by; assert.equal(top(), shown + gone, why); },
+        grow: async (by) => { byId('high-place').dataset.y = Number(byId('high-place').dataset.y) + by; await settle(); },
+    };
 }
 
 const inWindow = (inside, id = 'modal-frame') => `<main>${wrong('under', 10)}</main><div class="modal" id="window"><turbo-frame id="${id}">${form(inside)}</turbo-frame></div>`;
@@ -136,30 +164,100 @@ const scenarios = {
         await pageBack(onPage('<div class="field" id="loud-place" data-y="900"><input id="loud"><p class="invalid-feedback" role="alert" id="sentence">Enter it.</p></div>'));
         assert.deepEqual([moved, given], [['loud-place'], ['loud']]);
     },
-    async 'what stands above it gets higher or lower: the mistake keeps its place, until somebody touches the page or it stands'() {
-        const place = () => byId('high-place').getBoundingClientRect().top;
-        const grow = async (by) => { byId('high-place').dataset.y = Number(byId('high-place').dataset.y) + by; await settle(); };
-        await open(onPage(fine));
-        await pageBack(onPage(wrong('high', 900)));
-        const shown = place();
+    async 'what stands above it gets higher or lower: the mistake keeps its place until the pickers and pictures are there'() {
+        const { stays, grow } = await held(picker('brand') + picture);
         await grow(-46);
-        assert.equal(place(), shown, 'a picker is built empty');
+        stays('a picker is built empty');
+        byId('brand').tomselect = {};
         await grow(46);
-        assert.equal(place(), shown, 'and gets its picture');
+        stays('and gets its picture');
         assert.equal(document.documentElement.style.overflowAnchor, 'none', 'the browser keeps out of it');
-        window.dispatchEvent(new window.Event('touchstart'));
-        await grow(46);
-        assert.equal(place(), shown + 46, 'touched');
-        assert.equal(document.documentElement.style.overflowAnchor, '');
-
-        await pageBack(onPage(wrong('high', 900)));
-        await clock.advance(3500);
-        await grow(46);
-        assert.equal(place(), shown + 46, 'it stands');
-
-        await pageBack(onPage(wrong('high', 200)));
+        await clock.advance(500);
         await grow(20);
-        assert.equal(pageAt, 0, 'in sight at the top: the page was not moved, nothing is held');
+        stays('the picture is still on its way');
+        byId('picture').isHere = true;
+        await grow(-20);
+        stays('it is here');
+        await clock.advance(500);
+        assert.equal(document.documentElement.style.overflowAnchor, '', 'finished: long before three seconds');
+        await grow(46);
+        stays('nobody holds it', 46);
+    },
+    async 'a list on its way is not finished, and three seconds are the limit'() {
+        const { stays, grow } = await held('<div class="ts-wrapper loading" data-y="150"></div>');
+        await clock.advance(2000);
+        await grow(46);
+        stays('still loading');
+        await clock.advance(1500);
+        await grow(46);
+        stays('the limit', 46);
+    },
+    async 'a picker or a picture under the mistake is not waited for'() {
+        const { stays, grow } = await held('', picker('later') + picture);
+        await clock.advance(500);
+        await grow(46);
+        stays('nothing above it is open', 46);
+    },
+    async 'whoever touches, turns the wheel or presses a key has the page'() {
+        for (const name of ['touchstart', 'pointerdown', 'wheel', 'keydown']) {
+            const { stays, grow } = await held(picker('brand'));
+            window.dispatchEvent(new window.Event(name));
+            await grow(46);
+            stays(name, 46);
+            assert.equal(document.documentElement.style.overflowAnchor, '', name);
+        }
+    },
+    async 'a page that scrolls by itself, still rolling on the iPhone, is never moved against it'() {
+        const { grow } = await held(picker('brand'));
+        pageAt += 120;
+        const rolled = pageAt;
+        await grow(46);
+        assert.equal(pageAt, rolled);
+    },
+    async 'the focus goes to another field: let go. Within the mistake: held'() {
+        const { stays, grow } = await held(picker('brand') + '<input id="other" data-y="150">');
+        byId('high').blur();
+        byId('high').focus();
+        await grow(46);
+        stays('its own field');
+        byId('other').focus({ preventScroll: true });
+        await grow(46);
+        stays('another field', 46);
+    },
+    async 'the keyboard opens: let go. The bar of the browser that comes or goes: held'() {
+        const { stays, grow } = await held(picker('brand'));
+        window.visualViewport.height = 750;
+        await grow(46);
+        stays('a bar');
+        window.visualViewport.height = 450;
+        await grow(46);
+        stays('the keyboard', 46);
+    },
+    async 'only one holds: the script that keeps the page still at a picker leaves it to this one, and takes over after it'() {
+        const { stays, grow } = await held(picker('brand'));
+        const change = (by) => () => { byId('high-place').dataset.y = Number(byId('high-place').dataset.y) + by; };
+        const before = pageAt;
+        holdStill(byId('brand'), change(46));
+        assert.equal(pageAt, before, 'the older one moves nothing');
+        assert.equal(watching, 0, 'and watches nothing');
+        await settle();
+        stays('this one does');
+        assert.equal(pageAt, before + 46, 'once');
+        assert.equal(document.documentElement.style.overflowAnchor, 'none', 'and the browser is still kept out');
+        window.dispatchEvent(new window.Event('touchstart'));
+        holdStill(byId('brand'), change(46));
+        assert.equal(watching, 1, 'let go: the older one works again');
+        await settle();
+        await held(picker('brand'));
+        assert.equal(watching, 0, 'and ends when a mistake is shown');
+        assert.equal(document.documentElement.style.overflowAnchor, 'none');
+    },
+    async 'in sight at the top the page was not moved: nothing is held'() {
+        await open(onPage(fine));
+        await pageBack(onPage(picker('brand') + wrong('high', 200)));
+        byId('high-place').dataset.y = 220;
+        await settle();
+        assert.equal(pageAt, 0);
     },
     async 'a closed fold with the topmost mistake opens, another one stays shut'() {
         await open(onPage(fine));
@@ -260,6 +358,7 @@ results['a later page that is only opened'] = moved.length === 0 ? 'ok' : JSON.s
 
 for (const [name, run] of Object.entries(scenarios)) {
     finger = false;
+    window.visualViewport.height = 800;
 
     try {
         await run();

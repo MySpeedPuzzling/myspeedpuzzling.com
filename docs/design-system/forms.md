@@ -152,7 +152,9 @@ once in `app.js`; what is shown and how: `assets/first_wrong_field.js`). After e
   that stood there before the form was sent does not. A closed fold opens; what cannot be seen gives way to the next one.
 - The field, its name and the sentence are in sight, at once: a glide ends where a phone's keyboard comes up. What is in sight already is not
   moved, and a refused form without a mistake to see moves nothing. While the page is being finished (a picker is built, a picture comes in)
-  the mistake keeps its place, until somebody touches or scrolls the page.
+  the mistake keeps its place until they are there (three seconds at most). A touch, the wheel, a key, a page that scrolls,
+  the focus going to another field or the keyboard opening ends it at once (`holdInPlace()` in `assets/keep_place.js`; while
+  it holds, `holdStill()` next to it does not).
 - With a mouse the focus goes into the field, with a finger around it: the keyboard would cover the other mistakes. It is given once; where a
   page has given it itself (`autofocus`), it stays there.
 - Nothing happens while somebody types, on a page that is only opened, or on Back.

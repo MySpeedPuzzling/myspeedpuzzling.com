@@ -140,6 +140,7 @@
                                         <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ParticipantLinking\\ClaimParticipantController::CSRF_PREFIX') ~ view.competitionId) }}">
                                         <input type="hidden" name="kind" value="{{ view.kind.value }}">
                                         <input type="hidden" name="tag" value="{{ view.tagId }}">
+                                        {{ component('RoundsGivenBack', {competitionId: view.competitionId}) }}
                                         <button type="submit" class="btn btn-sm btn-primary" style="min-height: 44px;" data-competitor-claim-submit>
                                             <i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'participant_linking.find.card_yes'|trans }}
                                         </button>

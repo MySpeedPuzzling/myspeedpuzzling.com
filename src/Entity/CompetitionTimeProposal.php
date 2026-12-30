@@ -102,8 +102,9 @@ class CompetitionTimeProposal
         #[ManyToOne]
         #[JoinColumn(onDelete: 'CASCADE')]
         public null|CompetitionTeam $team,
-        // Who tapped - the participant (organiser-recorded name, safe on the referees' topic), not the player
-        #[Immutable]
+        // Who tapped - the participant (organiser-recorded name, safe on the referees' topic), not the player. Another one only
+        // by senderGoesOnAs()
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[ManyToOne]
         #[JoinColumn(nullable: false, onDelete: 'CASCADE')]
         public CompetitionParticipant $proposedByParticipant,
@@ -189,6 +190,14 @@ class CompetitionTimeProposal
         assert($this->team !== null);
 
         return $this->team->entryRef();
+    }
+
+    /**
+     * The same person took over another name of the event, and the entry went along (RoundsGoingAlong)
+     */
+    public function senderGoesOnAs(CompetitionParticipant $participant): void
+    {
+        $this->proposedByParticipant = $participant;
     }
 
     public function isPending(): bool

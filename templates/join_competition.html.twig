@@ -64,9 +64,11 @@
                             {% endblock %}
                         {% endembed %}
                     </div>
-                {% elseif managed and registration.isRegistered and registration.playerSelfJoined %}
+                {% elseif managed and registration.isRegistered and registration.playerSelfJoined and not competition.registrationByRound %}
                     <div class="mb-3" role="status" data-registration-release="{{ registration.isWaitlisted ? 'waitlisted' : 'reserved' }}">{{ include('_notice.html.twig', {kind: 'info', inside: true, text: (registration.isWaitlisted ? 'competition_registration.join.releases_waitlist' : 'competition_registration.join.releases_own')|trans}, with_context = false) }}</div>
                 {% endif %}
+
+                {{ component('RoundsGivenBack', {competitionId: competition.id}) }}
 
                 {% if claims_need_approval|default(false) %}
                     <button type="submit" class="btn btn-primary gr-submit" data-claim-submit="ask">

@@ -216,7 +216,8 @@ way into or out of a round must keep them (and joins the test's steps):
 
 1. **One person never has two places, nor a place and a wait, for one round** - on however many rows. Whoever goes on with
    another name (picks it, opens a claim link, answers an invitation, "Not on the list?") takes their own choices along
-   (`moveOwnChoices()`) or gives them back (`releaseOwnChoices()`) in the same step.
+   (`moveOwnChoices()`) or gives them back (`releaseOwnChoices()`) in the same step. The place in a round that has begun goes along with
+   its payment (`movePlacesOfBegunRounds()`, participant-linking.md "Rounds when somebody takes over another name").
 2. **A payment disappears only by an explicit yes that names it, or by an organiser's action on exactly it**, one payment pays
    for one round, the organiser sees every one and can take it back, and no e-mail asks for money somebody does not owe. The test
    counts the payments of **each person** before and after every step.

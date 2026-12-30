@@ -10043,6 +10043,7 @@ participants_sheet_server:
     team_size_off: "%team%は%count%人です。%round%ではペア/チームあたり%expected%人を想定しています。"
     waitlisted_member: "%name%はキャンセル待ちです。枠が割り当てられたときのために%round%に入れました。"
     waiting_gets_place: "%name%さんはキャンセル待ちでしたが、%round%に枠ができました。メールは送られません。"
+    place_not_moved_back: "リンクを取り消しました。一緒に移った枠はそのままです。手動で移してください。"
   invalid:
     not_a_list: "これらの変更を読み取れませんでした。ページを再読み込みして、もう一度変更してください。"
     too_many_groups: "一度に変更が多すぎます。少しずつ変更してください。"
@@ -19776,6 +19777,7 @@ participant_claim_link:
         other_paid: "%other% としての支払い済みの登録は手放されます。"
         release_paid_confirm: "はい、この名前が私のものだと主催者が確認したら、支払い済みの登録を手放します"
         switch: "%name% に切り替える"
+        stay: "%name% のままにする"
     flash:
         linked: "連携しました。参加者リストのこの名前があなたになりました。"
         already_yours: "この名前とはすでに連携しています。"
@@ -19831,7 +19833,16 @@ participant_linking:
         approved: "承認済み"
         join_link: "参加リンク"
         join_invite: "チームのリクエストを承認"
+    rounds:
+        gives_back: "{1}これから行われるラウンドの参加枠を返します：%rounds%。|[0,Inf[これから行われるラウンドの参加枠を返します：%rounds%。"
+        gives_back_once_confirmed: "{1}主催者が確認すると、これから行われるラウンドの参加枠を返すことになります：%rounds%。|[0,Inf[主催者が確認すると、これから行われるラウンドの参加枠を返すことになります：%rounds%。"
+        others_keep_theirs: "一緒にプレイする人の枠はそのまま残ります。"
+        choose_again: "登録の受付中は、新しい名前でもう一度ラウンドを選べます。"
+        choose_again_if_free: "登録の受付中で空きがあれば、新しい名前でもう一度ラウンドを選べます。"
+        only_the_organiser: "これらのラウンドを自分でもう一度選ぶことはできません。戻せるのは主催者だけです。"
+        referee_enters: "{1}%rounds%は進行中です。今切り替えると、審判がタイムを入力します。|[0,Inf[%rounds%は進行中です。今切り替えると、審判がタイムを入力します。"
     flash:
+        rounds_changed: "ページを開いた後にラウンドが変わりました。返す内容を確認して、もう一度確定してください。"
         requested: "送信しました。主催者が確認します。"
         dispute_sent: "この名前は別のプロフィールと連携しています。主催者に確認を依頼しました。"
         ask_organiser: "主催者に連携を依頼してください。"

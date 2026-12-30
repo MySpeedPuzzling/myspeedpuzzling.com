@@ -13,7 +13,7 @@ use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
 use SpeedPuzzling\Web\Query\GetEditionRounds;
 use SpeedPuzzling\Web\Query\GetEventAttendance;
-use SpeedPuzzling\Web\Query\GetOwnPaidRegistration;
+use SpeedPuzzling\Web\Query\GetRoundsUnderAnotherName;
 use SpeedPuzzling\Web\Query\GetMarketplaceEvents;
 use SpeedPuzzling\Web\Query\GetParticipantClaimPolicy;
 use SpeedPuzzling\Web\Query\GetRegistrationQuestions;
@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Results\CompetitionEvent;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\RegistrationQuestionForm;
 use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
+use SpeedPuzzling\Web\Services\ParticipantLinking\RoundsGoingAlong;
 use SpeedPuzzling\Web\Services\ParticipantsSheetLiveUpdates;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ClaimOutcome;
@@ -31,6 +32,7 @@ use SpeedPuzzling\Web\Value\EventJustJoined;
 use SpeedPuzzling\Web\Value\ParticipantClaimPolicy;
 use SpeedPuzzling\Web\Value\RegistrationAnswers;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
+use SpeedPuzzling\Web\Value\ToldRounds;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -58,7 +60,8 @@ final class JoinCompetitionController extends AbstractController
         private readonly GetMarketplaceEvents $getMarketplaceEvents,
         private readonly ClockInterface $clock,
         private readonly GetEventAttendance $getEventAttendance,
-        private readonly GetOwnPaidRegistration $getOwnPaidRegistration,
+        private readonly GetRoundsUnderAnotherName $getRoundsUnderAnotherName,
+        private readonly RoundsGoingAlong $roundsGoingAlong,
         private readonly IsCompetitionPubliclyVisible $isCompetitionPubliclyVisible,
         private readonly ParticipantsSheetLiveUpdates $sheetLiveUpdates,
         private readonly GetParticipantClaimPolicy $getParticipantClaimPolicy,
@@ -119,9 +122,9 @@ final class JoinCompetitionController extends AbstractController
                 && $this->getMarketplaceEvents->isPlayerGoing($competition->id, $profile->playerId);
 
             $outcome = null;
-            $joined = $this->join($competitionId, $profile->playerId, $participantId !== '' ? $participantId : null, outcome: $outcome);
+            $joined = $this->join($competitionId, $profile->playerId, $participantId !== '' ? $participantId : null, outcome: $outcome, toldRoundIds: ToldRounds::fromRequest($request));
 
-            $notLinked = $this->claimNotLinked($outcome, $competitionId, $competitionUrl);
+            $notLinked = $this->claimNotLinked($outcome, $competitionId, $competitionUrl, $participantId);
 
             if ($notLinked !== null) {
                 return $notLinked;
@@ -279,17 +282,6 @@ final class JoinCompetitionController extends AbstractController
                 return $this->redirectToRoute('join_competition', ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);
             }
 
-            if (
-                $participantId !== ''
-                && $request->request->getBoolean('release_paid') === false
-                && $this->getOwnPaidRegistration->isHeldBy($profile->playerId, $competitionId)
-            ) {
-                // Picking a name lets go of what the player registered for themselves - what they paid only on their explicit yes
-                $this->addFlash('warning', $this->translator->trans('competition_registration.flash.release_paid_not_confirmed'));
-
-                return $this->redirectToRoute('join_competition', ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);
-            }
-
             if ($participantId !== '' && $this->claimLimitReached($profile)) {
                 return $this->redirectToRoute('join_competition', ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);
             }
@@ -307,6 +299,7 @@ final class JoinCompetitionController extends AbstractController
                     releasesOwnRegistration: $request->request->getBoolean('release_paid'),
                     outcome: $outcome,
                     answers: $answers,
+                    toldRoundIds: ToldRounds::fromRequest($request),
                 );
             } catch (RegistrationAnswersMissing $missing) {
                 return $this->managedPage($competition, $profile, $competitionUrl, $request, $answers, $missing->messages());
@@ -316,7 +309,7 @@ final class JoinCompetitionController extends AbstractController
                 return $this->redirect($competitionUrl);
             }
 
-            $notLinked = $this->claimNotLinked($outcome, $competitionId, $competitionUrl);
+            $notLinked = $this->claimNotLinked($outcome, $competitionId, $competitionUrl, $participantId);
 
             if ($notLinked !== null) {
                 return $notLinked;
@@ -394,7 +387,7 @@ final class JoinCompetitionController extends AbstractController
             'is_self_joined' => $this->getCompetitionParticipants->isPlayerSelfJoined($competitionId, $profile->playerId),
             // Publicly visible - checked on the way in
             'registration' => $this->getEventAttendance->forEvent($competition, $profile->playerId, true)->registration,
-            'releases_paid' => $this->getOwnPaidRegistration->isHeldBy($profile->playerId, $competitionId),
+            'releases_paid' => $this->roundsGoingAlong->leavesAPaymentBehind($competitionId, $profile->playerId, $preselected ?? $match['participantId'], $this->getRoundsUnderAnotherName->ofPlayer($competitionId, $profile->playerId)),
             // No auto-connect on a GET - the name found on the list (or asked for by `?participant=`) is only pre-selected
             'matching_participant_id' => $preselected ?? $match['participantId'],
             'same_name_count' => $match['count'],
@@ -409,6 +402,7 @@ final class JoinCompetitionController extends AbstractController
     }
 
     /**
+     * @param null|list<string> $toldRoundIds the rounds the page said they give back (Component\RoundsGivenBack)
      * @param-out null|ClaimOutcome $outcome a pick's claim outcome (participant-linking.md §5.1), null for a self-join
      * @return bool whether the player joined
      *
@@ -421,6 +415,7 @@ final class JoinCompetitionController extends AbstractController
         bool $releasesOwnRegistration = false,
         null|ClaimOutcome &$outcome = null,
         null|RegistrationAnswers $answers = null,
+        null|array $toldRoundIds = null,
     ): bool {
         try {
             $envelope = $this->messageBus->dispatch(new JoinCompetition(
@@ -429,6 +424,7 @@ final class JoinCompetitionController extends AbstractController
                 participantId: $participantId,
                 releasesOwnRegistration: $releasesOwnRegistration,
                 answers: $answers ?? new RegistrationAnswers(),
+                toldRoundIds: $toldRoundIds,
             ));
 
             $result = $envelope->last(HandledStamp::class)?->getResult();
@@ -464,15 +460,19 @@ final class JoinCompetitionController extends AbstractController
      * A pick that did not link the player (participant-linking.md §5.1, §6.2): the page says what happened instead -
      * null when it linked them (or was no pick), the usual "You're going" flow goes on.
      */
-    private function claimNotLinked(null|ClaimOutcome $outcome, string $competitionId, string $competitionUrl): null|Response
+    private function claimNotLinked(null|ClaimOutcome $outcome, string $competitionId, string $competitionUrl, string $participantId = ''): null|Response
     {
+        // The page again with the name they picked: it says what taking over this one means
+        $sameNameUrl = $this->generateUrl('join_competition', ['competitionId' => $competitionId, ...($participantId !== '' ? ['participant' => $participantId] : [])]);
+
         return match ($outcome) {
             null, ClaimOutcome::Linked, ClaimOutcome::AlreadyYours => null,
             ClaimOutcome::Requested => $this->flashAndRedirect('success', 'participant_linking.flash.requested', $competitionUrl),
             ClaimOutcome::DisputeSent => $this->flashAndRedirect('info', 'participant_linking.flash.dispute_sent', $competitionUrl),
             ClaimOutcome::AskOrganiser => $this->flashAndRedirect('warning', 'participant_linking.flash.ask_organiser', $competitionUrl),
             ClaimOutcome::NotAvailable => $this->flashAndRedirect('warning', 'participant_linking.flash.not_available', $this->generateUrl('join_competition', ['competitionId' => $competitionId])),
-            ClaimOutcome::ReleaseNotConfirmed => $this->flashAndRedirect('warning', 'competition_registration.flash.release_paid_not_confirmed', $this->generateUrl('join_competition', ['competitionId' => $competitionId])),
+            ClaimOutcome::ReleaseNotConfirmed => $this->flashAndRedirect('warning', 'competition_registration.flash.release_paid_not_confirmed', $sameNameUrl),
+            ClaimOutcome::RoundsChanged => $this->flashAndRedirect('warning', 'participant_linking.flash.rounds_changed', $sameNameUrl),
         };
     }
 

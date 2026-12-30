@@ -10663,6 +10663,7 @@ participants_sheet_server:
         team_size_off: "%team% has 1 person - %round% expects %expected% per pair/team.|%team% has %count% people - %round% expects %expected% per pair/team."
         waitlisted_member: "%name% is on the waitlist - placed in %round% for when they get a spot."
         waiting_gets_place: "%name% was waiting for a spot and has one in %round% now. No e-mail goes out."
+        place_not_moved_back: "The link is taken back. A place that had gone along with it stays where it is - move it by hand."
     invalid:
         not_a_list: "These changes could not be read - reload the page and make them again."
         too_many_groups: "Too many changes at once - make them in smaller steps."
@@ -20037,6 +20038,7 @@ participant_claim_link:
         other_paid: "Your paid registration as %other% will be let go of."
         release_paid_confirm: "Yes, let go of my paid registration once the organiser confirms this name is mine"
         switch: "Switch to %name%"
+        stay: "Stay %name%"
     flash:
         linked: "Linked - this name on the participant list is you now."
         already_yours: "You are linked to this name already."
@@ -20093,7 +20095,16 @@ participant_linking:
         approved: "approved"
         join_link: "join link"
         join_invite: "accepted a team request"
+    rounds:
+        gives_back: "{1}You give back your round still ahead: %rounds%.|[0,Inf[You give back your rounds still ahead: %rounds%."
+        gives_back_once_confirmed: "{1}Once the organiser confirms, you give back your round still ahead: %rounds%.|[0,Inf[Once the organiser confirms, you give back your rounds still ahead: %rounds%."
+        others_keep_theirs: "Whoever you play with keeps their spot."
+        choose_again: "You can choose rounds again under the new name while registration is open."
+        choose_again_if_free: "You can choose rounds again under the new name while registration is open and there is a free spot."
+        only_the_organiser: "{1}You can't choose this round again yourself, only the organiser can put you back.|[0,Inf[You can't choose these rounds again yourself, only the organiser can put you back."
+        referee_enters: "{1}%rounds% is running: if you change now, the referee enters your time.|[0,Inf[%rounds% are running: if you change now, the referee enters your times."
     flash:
+        rounds_changed: "Your rounds have changed since you opened the page. Check what you give back, then confirm again."
         requested: "Sent - the organiser will confirm it."
         dispute_sent: "This name is linked to another profile. We asked the organiser to check it."
         ask_organiser: "Please ask the organiser to link you."

@@ -36,6 +36,11 @@ readonly final class SheetGroupOutcome
         return new self($this->id, $this->status, $changes, $this->warnings, $this->deletedTeams);
     }
 
+    public function withWarning(SheetWarning $warning): self
+    {
+        return new self($this->id, $this->status, $this->changes, [...$this->warnings, $warning], $this->deletedTeams);
+    }
+
     /**
      * @return array{id: string, status: string, changes: list<array<string, mixed>>, warnings: list<array<string, mixed>>, deletedTeams: list<string>}
      */

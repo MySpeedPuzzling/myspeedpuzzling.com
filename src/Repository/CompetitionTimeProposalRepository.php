@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Repository;
 
 use DateTimeImmutable;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionTimeProposal;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
@@ -48,6 +50,51 @@ readonly final class CompetitionTimeProposalRepository
             ->getOneOrNullResult();
 
         return $proposal;
+    }
+
+    /**
+     * Every time the participant sent for these entries, whatever became of it
+     *
+     * @param list<RoundEntryRef> $entries
+     *
+     * @return list<CompetitionTimeProposal>
+     */
+    public function ofEntriesSentBy(CompetitionParticipant $participant, array $entries): array
+    {
+        $ids = array_map(static fn (RoundEntryRef $entry): string => $entry->id, $entries);
+
+        /** @var list<CompetitionTimeProposal> $proposals */
+        $proposals = $this->entityManager->createQueryBuilder()
+            ->select('proposal')
+            ->from(CompetitionTimeProposal::class, 'proposal')
+            ->where('proposal.proposedByParticipant = :participant')
+            ->andWhere('proposal.participantRound IN (:entries) OR proposal.team IN (:entries)')
+            ->setParameter('participant', $participant->id->toString())
+            ->setParameter('entries', $ids)
+            ->getQuery()
+            ->getResult();
+
+        return $proposals;
+    }
+
+    /**
+     * Whether the player sent a time for the entry while their link was older than the round's start
+     */
+    public function hasSentBefore(RoundEntryRef $ref, string $playerId, DateTimeImmutable $startedAt): bool
+    {
+        $column = $ref->isTeam() ? 'proposal.team' : 'proposal.participantRound';
+
+        return $this->entityManager->createQueryBuilder()
+            ->select('COUNT(proposal.id)')
+            ->from(CompetitionTimeProposal::class, 'proposal')
+            ->where($column . ' = :entryId')
+            ->andWhere('proposal.proposedByPlayer = :playerId')
+            ->andWhere('proposal.proposerLinkedAt IS NULL OR proposal.proposerLinkedAt < :startedAt')
+            ->setParameter('entryId', $ref->id)
+            ->setParameter('playerId', $playerId)
+            ->setParameter('startedAt', $startedAt, Types::DATETIME_IMMUTABLE)
+            ->getQuery()
+            ->getSingleScalarResult() > 0;
     }
 
     /**

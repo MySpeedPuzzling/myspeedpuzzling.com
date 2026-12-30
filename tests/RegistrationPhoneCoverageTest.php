@@ -36,6 +36,7 @@ final class RegistrationPhoneCoverageTest extends TestCase
         'src/Query/GetParticipantsSheetVersion.php' => 'the organisers\' sheet: a hash of it',
         'src/Results/ParticipantsSheet/ParticipantsSheetPerson.php' => 'the organisers\' sheet',
         'src/Services/ParticipantImport/SiteSnapshotReader.php' => 'the organisers\' sheet: a change is compared with it',
+        'src/Services/ParticipantsSheet/Undo/ApprovalUndo.php' => 'gives it back to the row it came from, shows it to nobody: the receipt keeps only which row that was',
         'src/Services/ParticipantImport/ParticipantImportApplier.php' => 'the organisers\' sheet: the change is written',
         'templates/_page_section.html.twig' => 'another number: the organiser\'s own, on the event\'s contact section',
         'templates/page_section_form.html.twig' => 'the same, as the organiser types it',

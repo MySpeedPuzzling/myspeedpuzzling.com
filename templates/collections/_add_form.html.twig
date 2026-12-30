@@ -42,7 +42,7 @@
             'help_attr': {'data-testid': 'add-to-collection-comment-hint'},
         }) }}
 
-        {{ include('form/_end.html.twig', {main: 'forms.add_puzzle_to_collection.submit'|trans, cancel: in_modal ? {attributes: {'data-bs-dismiss': 'modal'}} : (is_web() ? {href: path('puzzle_detail', {puzzleId: puzzle_id})} : null), form: form}, with_context: false) }}
+        {{ include('form/_end.html.twig', {main: 'forms.add_puzzle_to_collection.submit'|trans, cancel: in_modal ? {attributes: {'data-bs-dismiss': 'modal'}} : {href: path('puzzle_detail', {puzzleId: puzzle_id})}, form: form}, with_context: false) }}
 
     {{ form_end(form) }}
 </div>

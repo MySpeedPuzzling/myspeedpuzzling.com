@@ -390,6 +390,9 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The last ends made by hand (30 December):** a pick holds for the thing on every page. A question without fields ("Is this you?",
   "Accept", another app that asks for access) takes the two answers of [buttons.md](../buttons.md) and not a form's end: the answers stand
   where the text begins, right under the question, and the no is an answer, not a way out.
+- **No Cancel on any page of the apps (30 December):** it was drawn with the pick and built only here and there. The shared part decides now,
+  so no page can forget it. Back is always at the top, two ways back would be one too many. "Later" and "Keep it" stay: they answer
+  the page's question.
 
 ### "Is it one of these?" while a new event is typed (30 December, the designer's drawing)
 

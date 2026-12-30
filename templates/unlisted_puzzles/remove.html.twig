@@ -39,7 +39,7 @@
         {{ include('form/_end.html.twig', {
             main: 'unlisted_puzzles.remove.button'|trans,
             main_attributes: {class: ['btn-delete'], 'data-testid': 'unlisted-remove-button'},
-            cancel: {href: path('unlisted_puzzle', {unlistedPuzzleId: puzzle.id}), words: 'unlisted_puzzles.remove.cancel'|trans, attributes: {'data-testid': 'unlisted-remove-cancel'}},
+            cancel: {href: path('unlisted_puzzle', {unlistedPuzzleId: puzzle.id}), words: 'unlisted_puzzles.remove.cancel'|trans, stays: true, attributes: {'data-testid': 'unlisted-remove-cancel'}},
         }, with_context: false) }}
     </form>
 </div>

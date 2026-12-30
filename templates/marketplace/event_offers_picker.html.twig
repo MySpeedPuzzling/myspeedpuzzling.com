@@ -46,7 +46,7 @@
                 test_id: 'event-offers-picker-empty',
             }, with_context = false) }}
 
-            {{ include('form/_end.html.twig', {cancel: {href: event_url, words: (joined ? 'marketplace_events.picker.skip' : 'marketplace_events.picker.cancel')|trans}}, with_context = false) }}
+            {{ include('form/_end.html.twig', {cancel: {href: event_url, words: (joined ? 'marketplace_events.picker.skip' : 'marketplace_events.picker.cancel')|trans, stays: joined}}, with_context = false) }}
         {% else %}
             <div data-controller="event-offers-picker"
                  data-event-offers-picker-selected-text-value="{{ browser_translation('marketplace_events.picker.selected')|json_encode }}">
@@ -131,7 +131,7 @@
                         {{ 'marketplace_events.picker.no_match'|trans }}
                     </p>
 
-                    {{ include('form/_end.html.twig', {main: 'marketplace_events.picker.save'|trans, cancel: {href: event_url, words: (joined ? 'marketplace_events.picker.skip' : 'marketplace_events.picker.cancel')|trans}}, with_context: false) }}
+                    {{ include('form/_end.html.twig', {main: 'marketplace_events.picker.save'|trans, cancel: {href: event_url, words: (joined ? 'marketplace_events.picker.skip' : 'marketplace_events.picker.cancel')|trans, stays: joined}}, with_context: false) }}
                 </form>
             </div>
         {% endif %}

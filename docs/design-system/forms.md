@@ -169,10 +169,10 @@ Tests: `ListOverKeyboardScriptTest`, `NativeKeyboardKeepScriptTest`, `ListsToKey
 |---|---|
 | `main`, `main_attributes` | the words of the main button; targets of `submit-prevention`, a name, `form`. `main_href`: it is a link. Without `main` a window can only be closed |
 | `second` | another answer than the main button, `{words, attributes}`: a white outlined button that sends this form, or the one its `form` names; `{words, href}`: a link |
-| `cancel` | the way out, it changes nothing: `{href}` a link, `{attributes: {'data-bs-dismiss': 'modal'}}` a button; `words` instead of "Cancel" |
+| `cancel` | the way out, it changes nothing: `{href}` a link, `{attributes: {'data-bs-dismiss': 'modal'}}` a button; `words` instead of "Cancel". On a page of the apps a link is left out by itself; `stays: true` keeps it |
 | `delete` | `{words, form}`: sends the small `<form id="…">` that stands after this one and asks first (`data-turbo-confirm`). `{words, href, attributes}`: a link or a window that asks. `{markup}`: something ready |
 | `form` or `wrong` | after a refused form: "2 things are missing. Go to the first one" above the button |
-| `class`, `attributes` | of the block; `form-end-column` keeps three answers of a small window under each other on a computer too |
+| `class`, `attributes` | of the block; `form-end-column` keeps three answers of a small window under each other on a computer too. A Cancel alone under something that stands in the middle (an offer of the membership) takes it as well: it stays in the middle, as plain words |
 
 "Go to the first one" never leaves the page (`jump_link_controller.js` `field`, `showField()` in `assets/first_wrong_field.js`): the
 name above the field is in sight, a fold opens, the focus goes into the field, no list and no calendar opens over the words. A field
@@ -208,6 +208,16 @@ On a phone the main button takes the whole width, Cancel stands below, Delete af
 Delete alone on the left: a page from 576 px (a small tablet, a phone on its side), a window from 768, and so do the pages of online
 events until after 28 February. The place of Cancel only ever leads away and changes nothing: another answer that sends or saves ("I solved them
 alone") is the `second`, under the main button or left of it.
+
+**A page in the apps has no Cancel**, Back is always at its top. No page asks for it: the shared part leaves the link out (`page_shows_cancel()`,
+`CancelOnPages`), and prints nothing at all when nothing else is left. It stays
+
+- in a window, and in a form opened in its place on the page (a Turbo frame): there it closes the form,
+- with `stays: true`: an answer ("Later", "Skip for now", "Keep it"), or a page where Back leads elsewhere: one that is the answer to a sent
+  form (deleting a round), or a Cancel that brings something back (the ticks of a results import),
+- on the pages of online events, the Results desk, the participants sheet, leagues and an event's own registration questions until after 28 February.
+
+Something typed and not saved: Back asks the same "Leave without saving?" as Cancel did ([windows.md](windows.md#leaving-with-something-not-saved)).
 
 On a page nothing stays: the end comes after the last field, never a bar over the page. Two exceptions: Back and Continue in "Add an
 event", Save in "Choose your rounds". A window is the other case: its buttons are

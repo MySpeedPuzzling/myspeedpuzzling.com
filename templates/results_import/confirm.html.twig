@@ -59,10 +59,11 @@
             {% for item in events %}
                 <input type="hidden" name="events[]" value="{{ item.event.key }}">
             {% endfor %}
+            {# Cancel brings the ticks back, Back would lose them: it stays in the apps #}
             {{ include('form/_end.html.twig', {
                 main: 'results_import.confirm.button'|trans({'%count%': events|length}),
                 main_attributes: {'data-results-import-confirm-button': ''},
-                cancel: {href: path('results_import', {slug: organization.slug, sourceId: source_id, check: overview.checkId, ticked: events|map(item => item.event.key)|join('.')})},
+                cancel: {href: path('results_import', {slug: organization.slug, sourceId: source_id, check: overview.checkId, ticked: events|map(item => item.event.key)|join('.')}), stays: true},
             }, with_context = false) }}
         </form>
     </div>

@@ -16,12 +16,9 @@
                     <div class="mb-3">
                         {{ include('_notice.html.twig', {kind: 'info', inside: true, title: 'collections.no_move_target'|trans, text: 'collections.no_move_target_message'|trans}, with_context = false) }}
                     </div>
-                    {# In an app that sells nothing there is neither: Back is at the top #}
-                    {% if sells_membership() or is_web() %}
-                        {{ include('form/_end.html.twig', {
-                            cancel: is_web() ? {href: path('puzzle_detail', {puzzleId: puzzle_id})} : null,
-                        }|merge(sells_membership() ? {main: 'collections.membership_required.unlock_link'|trans, main_href: path('membership')} : {}), with_context: false) }}
-                    {% endif %}
+                    {{ include('form/_end.html.twig', {
+                        cancel: {href: path('puzzle_detail', {puzzleId: puzzle_id})},
+                    }|merge(sells_membership() ? {main: 'collections.membership_required.unlock_link'|trans, main_href: path('membership')} : {}), with_context: false) }}
                 {% else %}
                     {{ include('collections/_move_form.html.twig', {in_modal: false}) }}
                 {% endif %}

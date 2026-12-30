@@ -29,14 +29,10 @@
 
                 {% if selling_paused %}
                     <div class="mb-3">{{ include('sell-swap/_selling_paused.html.twig') }}</div>
-                    <div class="text-center">
-                        <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-quiet">{{ 'forms.cancel'|trans }}</a>
-                    </div>
+                    {{ include('form/_end.html.twig', {cancel: {href: path('puzzle_detail', {puzzleId: puzzle.puzzleId})}}, with_context: false) }}
                 {% elseif locked %}
                     {{ include('members_only/_glass.html.twig', {feature: 'sell_swap', size: 'tall', bare: true, testid: 'sell-swap-locked'}, with_context = false) }}
-                    <div class="text-center">
-                        <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-quiet">{{ 'forms.cancel'|trans }}</a>
-                    </div>
+                    {{ include('form/_end.html.twig', {class: 'form-end-column px-3 mt-0', cancel: {href: path('puzzle_detail', {puzzleId: puzzle.puzzleId})}}, with_context: false) }}
                 {% elseif is_in_sell_swap_list %}
                     <div class="mb-3">{{ include('_notice.html.twig', {kind: 'info', inside: true, icon: 'offer', text: already_offered}, with_context = false) }}</div>
                     <form action="{{ path('sellswap_remove', {puzzleId: puzzle.puzzleId}) }}" data-turbo-confirm="{{ include('sell-swap/_remove_question.html.twig', {box: offer.boxName}, with_context = false) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}"

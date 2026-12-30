@@ -14,6 +14,8 @@ use Symfony\Component\Finder\Finder;
  */
 final class HandMadeFormEndGuardTest extends TestCase
 {
+    private const string SHARED = 'templates/form/_end.html.twig';
+
     /** Admin pages, and the pages of a competition that runs live or online: they stay as they are for now (docs/TODO.md) */
     private const string OTHER_PAGES = '#^templates/(?:admin|compete|competition_toolkit|guest_registration|league_manage|league_wizard|live_results'
         . '|manage_round_stopwatch|official_results|online_[a-z]+|participant_claim|seating|unofficial_results)[/.]'
@@ -44,7 +46,7 @@ final class HandMadeFormEndGuardTest extends TestCase
         foreach (new Finder()->files()->in($root . '/templates')->name('*.html.twig')->sortByName() as $file) {
             $path = substr($file->getPathname(), strlen($root) + 1);
 
-            if ($path !== 'templates/form/_end.html.twig' && preg_match(self::OTHER_PAGES, $path) !== 1 && self::endsByHand($file->getContents())) {
+            if ($path !== self::SHARED && preg_match(self::OTHER_PAGES, $path) !== 1 && self::endsByHand($file->getContents())) {
                 $found[] = $path;
             }
         }
@@ -54,6 +56,32 @@ final class HandMadeFormEndGuardTest extends TestCase
             $found,
             'Take form/_end.html.twig for the end of a form and `.two-answers` for two answers to one question; a file that has them now leaves KEPT',
         );
+    }
+
+    /** @var array<string, string> file => why its link says Cancel by itself */
+    private const array OWN_CANCEL_LINKS = [
+        'templates/account_deletion_confirm.html.twig' => '"I changed my mind" is an answer: it stays in the apps',
+        'templates/data_import/undo_confirm.html.twig' => '"Keep it as it is" is an answer: it stays in the apps',
+        'templates/organizer/_save_bar.html.twig' => 'a bar of its own, it asks page_shows_cancel() like the shared part',
+        'templates/result_comments/_edit_form.html.twig' => 'closes the field of one comment, the page stays',
+    ];
+
+    /** A Cancel written by hand would show in the apps, where Back is at the top: form/_end.html.twig leaves it out there */
+    public function testACancelThatLeadsAwayIsTheSharedOne(): void
+    {
+        $found = [];
+        $root = dirname(__DIR__);
+
+        foreach (new Finder()->files()->in($root . '/templates')->name('*.html.twig')->sortByName() as $file) {
+            $path = substr($file->getPathname(), strlen($root) + 1);
+            $code = (string) preg_replace('/\{#.*?#\}/s', '', $file->getContents());
+
+            if ($path !== self::SHARED && preg_match(self::OTHER_PAGES, $path) !== 1 && preg_match("~<a\s[^<]*>[^<]*cancel'\|trans~", $code) === 1) {
+                $found[] = $path;
+            }
+        }
+
+        self::assertSame(array_keys(self::OWN_CANCEL_LINKS), $found, 'Give the address to form/_end.html.twig as `cancel`');
     }
 
     public function testWhatIsFound(): void

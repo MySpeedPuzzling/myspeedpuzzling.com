@@ -655,7 +655,7 @@ html.native-keyboard-up .rr-bar-ground::before {
         display: none;
     }
 
-    .copuzzler-chips:has(*) {
+    .copuzzler-chips:has(.named-puzzlers-chip) {
         margin-bottom: .5rem;
     }
 

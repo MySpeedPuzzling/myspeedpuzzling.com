@@ -16,8 +16,10 @@ use SpeedPuzzling\Web\Message\PairUnlistedPuzzle;
 use SpeedPuzzling\Web\Query\GetPuzzleRecord;
 use SpeedPuzzling\Web\Query\GetUnlistedPuzzles;
 use SpeedPuzzling\Web\Results\ImportCataloguePuzzle;
+use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\Unlisted\UnlistedPuzzlePage;
+use SpeedPuzzling\Web\Services\Unlisted\UnlistedPuzzlePictures;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\Unlisted\UnlistedPairingOutcome;
@@ -72,6 +74,8 @@ final class AddUnlistedPuzzleToCatalogueController extends AbstractController
         readonly private GetUnlistedPuzzles $getUnlistedPuzzles,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
+        readonly private UnlistedPuzzlePictures $pictures,
+        readonly private FormPhotoStash $formPhotoStash,
         readonly private LoggerInterface $logger,
     ) {
     }
@@ -101,7 +105,7 @@ final class AddUnlistedPuzzleToCatalogueController extends AbstractController
         }
 
         $proposal = $this->page->catalogueProposal($unlistedPuzzleId, $this->rememberedPuzzleId($request, $unlistedPuzzleId));
-        /** @var array{id: string, name: string, brandText: null|string, piecesCount: null|int, eans: list<string>, brandCodes: list<string>, pairedPuzzleId: null|string} $unlisted */
+        /** @var array{id: string, name: string, brandText: null|string, piecesCount: null|int, eans: list<string>, brandCodes: list<string>, picturePath: null|string, pairedPuzzleId: null|string} $unlisted */
         $unlisted = $proposal['puzzle'];
         $ownPuzzle = $proposal['own_puzzle'];
 
@@ -142,12 +146,18 @@ final class AddUnlistedPuzzleToCatalogueController extends AbstractController
 
         $form = $this->formOf($unlisted, $proposal['brand_name']);
         $notice = null;
+        $restored = [];
 
         if ($tooLarge) {
             $notice = $this->translator->trans('unlisted_puzzles.catalogue.form.photo_too_large', ['%megabytes%' => intdiv(UnlistedCatalogueProposalFormType::MAX_PHOTO_BYTES, 1_000_000)]);
         } else {
+            // A photo of a refused form comes back
+            $restored = $this->formPhotoStash->restore($request, $form, $playerId);
             $form->handleRequest($request);
+            $this->formPhotoStash->reportLost($form, $restored);
         }
+
+        $sentForm = $form;
 
         $data = $form->getData();
 
@@ -161,10 +171,26 @@ final class AddUnlistedPuzzleToCatalogueController extends AbstractController
             } elseif ($proposal['limit_reached'] === true && $resent === false) {
                 $form->addError(new FormError($this->translator->trans('unlisted_puzzles.catalogue.limit_reached', ['%limit%' => $proposal['limit']])));
             } else {
-                $outcome = $this->add($form, $data, $userId, $playerId, $unlistedPuzzleId, $newPuzzleId, $requestId);
+                // Only by the player's own tick; with a photo as well the form was refused
+                $ownPicture = $data->photo === null && $data->useOwnPicture ? $this->pictures->asUpload($unlisted['picturePath']) : null;
+                $data->photo ??= $ownPicture;
+
+                if ($data->photo === null) {
+                    $form->get('photo')->addError(new FormError($this->translator->trans('unlisted_puzzles.catalogue.form.photo_required')));
+                }
+
+                try {
+                    $outcome = $this->add($form, $data, $userId, $playerId, $unlistedPuzzleId, $newPuzzleId, $requestId);
+                } finally {
+                    if ($ownPicture !== null) {
+                        $data->photo = null;
+                        @unlink($ownPicture->getPathname());
+                    }
+                }
 
                 if ($outcome === self::ADDED) {
                     $this->forgetPuzzleId($request, $unlistedPuzzleId);
+                    $this->formPhotoStash->forget($restored, $playerId);
 
                     return $this->added($request, $isModal, $unlisted, $newPuzzleId->toString());
                 }
@@ -186,9 +212,11 @@ final class AddUnlistedPuzzleToCatalogueController extends AbstractController
         }
 
         $refused = $notice !== null || $form->isSubmitted();
+        $keptPhoto = $this->formPhotoStash->keep($sentForm, $restored, $playerId)['photo'] ?? null;
         $response = $this->render($isModal ? 'unlisted_puzzles/_add_to_catalogue_modal.html.twig' : 'unlisted_puzzles/add_to_catalogue.html.twig', [
             ...$proposal,
-            'form' => $form->createView(),
+            'form' => UnlistedCatalogueProposalFormType::viewOf($form, $keptPhoto),
+            'kept_photo' => $keptPhoto,
             'notice' => $notice,
             'new_puzzle_id' => $newPuzzleId->toString(),
             'request_id' => $requestId->toString(),
@@ -273,7 +301,7 @@ final class AddUnlistedPuzzleToCatalogueController extends AbstractController
     /**
      * The form, filled with what the file said - or with what the player just sent.
      *
-     * @param array{name: string, brandText: null|string, piecesCount: null|int, eans: list<string>, brandCodes: list<string>, ...} $unlisted
+     * @param array{name: string, brandText: null|string, piecesCount: null|int, eans: list<string>, brandCodes: list<string>, picturePath: null|string, ...} $unlisted
      *
      * @return FormInterface<UnlistedCatalogueProposalFormData>
      */
@@ -288,7 +316,9 @@ final class AddUnlistedPuzzleToCatalogueController extends AbstractController
         $data->ean = $sent !== null ? $sent->ean : (implode(', ', array_filter($unlisted['eans'], EanList::isAcceptedNewCode(...))) ?: null);
         $data->brandCode = $sent !== null ? $sent->brandCode : (implode(', ', $unlisted['brandCodes']) ?: null);
 
-        return $this->createForm(UnlistedCatalogueProposalFormType::class, $data);
+        $data->useOwnPicture = $sent !== null && $sent->useOwnPicture;
+
+        return $this->createForm(UnlistedCatalogueProposalFormType::class, $data, ['own_picture' => $unlisted['picturePath'] !== null]);
     }
 
     /**

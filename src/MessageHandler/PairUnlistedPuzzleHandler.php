@@ -136,7 +136,8 @@ readonly final class PairUnlistedPuzzleHandler
             return new UnlistedPairingOutcome(UnlistedPairingOutcome::RATE_LIMITED);
         }
 
-        if ($waiting === []) {
+        // A puzzle that never held a result or a mark ("Only a puzzle") is matched all the same: it leaves the list
+        if ($waiting === [] && ($somethingIsReal || $unlistedPuzzle->pairedPuzzleId !== null)) {
             return new UnlistedPairingOutcome(UnlistedPairingOutcome::NOTHING);
         }
 

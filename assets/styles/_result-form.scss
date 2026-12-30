@@ -117,6 +117,72 @@
   }
 }
 
+// "Who can see this puzzle?" (puzzle_add/_who_sees.html.twig): one quiet line, small question and small answers. The words of
+// both answers take the same place, so nothing below moves
+.who-sees-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem .75rem;
+
+  .field-label {
+    font-size: $font-size-sm;
+  }
+}
+
+.who-sees-switch {
+  font-size: $font-size-sm;
+}
+
+.who-words {
+  display: grid;
+
+  > * {
+    grid-area: 1 / 1;
+  }
+}
+
+.who-words-me,
+.result-form[data-puzzle-for='me'] .who-words-all {
+  visibility: hidden;
+}
+
+// The two names of a field, each with its mark: the shorter one stands right above the field
+.who-names {
+  align-items: end;
+
+  :is(.field-star, .field-optional) {
+    display: inline;
+  }
+
+  .field-optional {
+    margin-left: .25rem;
+  }
+}
+
+.result-form[data-puzzle-for='me'] {
+  .who-words-me {
+    visibility: visible;
+  }
+
+  // Not needed for oneself
+  .field:has([data-who-sees-puzzle-target='needed']) > .field-label {
+    > .field-label-text > .field-star {
+      display: none;
+    }
+
+    > .field-optional {
+      display: inline;
+    }
+  }
+
+  // What a private puzzle has no room for: what was typed stays for the other answer
+  [data-who-sees-puzzle-target='off'] {
+    opacity: .45;
+  }
+}
+
 // Hours, minutes, seconds: three boxes in half a column, 60 px and less in the edit window. Three digits must be whole,
 // so the browser's number arrows go and the room at the sides is small
 .time-input.form-control {

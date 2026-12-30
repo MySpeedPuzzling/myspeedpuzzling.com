@@ -4,6 +4,16 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## "Offer a puzzle" from the list beside "Add..." (`docs/features/data-import/unlisted-puzzles.md` "Added by hand", 2026-12-30)
+
+- [ ] "Scan barcode" beside the search: who offers a puzzle often holds its box.
+- [ ] A puzzle that is offered already shows only "Remove from Sell/Swap List" there: a link to change the offer.
+
+## Data export: what is still missing (`docs/features/data-import/unlisted-puzzles.md`, 2026-12-30)
+
+- [ ] The data export holds neither the puzzles outside the puzzle database (with their own picture) nor the photos of a copy (only
+  their number). Both are the player's own data and belong into it.
+
 ## Links to a place on the same page (`docs/features/mobile-apps/native-chrome.md` "Links to a place on the same page", 2026-12-30)
 
 - [ ] In the apps these still load the page again (nothing typed is lost): event page ("I'm going", the next round), brands and artists by
@@ -4222,9 +4232,8 @@ looked at. To try on a phone (390 px) and a desktop, with an import that has all
 - [ ] The import pages follow a pairing by polling every 4 s (no Mercure for pairing); the progress statement counts
   rows on every poll (docs/features/data-import/columns-screen.md "Performance").
 - [ ] "Keep all not-found puzzles as unlisted" in one go; "one result or two?" exists only before the Add.
-- [ ] "Add to the catalogue" of an unlisted puzzle (`docs/features/data-import/unlisted-puzzles.md`): the photo is a
-  plain file input - no background upload / shrinking in the browser as on the add form, and a refused form loses
-  the picked photo; one puzzle at a time (no adding of several); other names of the box are not asked; Check the modal on a real phone (file picker,
+- [ ] "Add to the catalogue" of an unlisted puzzle (`docs/features/data-import/unlisted-puzzles.md`): the photo has
+  no background upload / shrinking in the browser as on the add form; one puzzle at a time (no adding of several); other names of the box are not asked; Check the modal on a real phone (file picker,
   camera, the stream replacing the row).
 - [ ] XP awards of an import sit on the `imports` transport, which has no retries - a failed award is in `failed`.
 - [ ] An owned row always goes to the main collection; a "both" row (result + owned) carries one key.

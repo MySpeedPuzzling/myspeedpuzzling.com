@@ -82,6 +82,13 @@
             })}) %}
         {% endif %}
     {% endif %}
+    {# "Who can see this puzzle?" of a new puzzle (puzzle_add/_who_sees.html.twig): the answer stands on the form, the styles follow it #}
+    {% if who_sees|default(null) is not null %}
+        {% set form_start_options = form_start_options|merge({attr: form_start_options.attr|merge({
+            'data-controller': form_start_options.attr['data-controller'] ~ ' who-sees-puzzle',
+            'data-puzzle-for': who_sees.onlyMe ? 'me' : 'everybody',
+        })}) %}
+    {% endif %}
     {# Each photo uploads in the background the moment it is picked; Save sends its token (docs/features/photo-uploads/README.md) #}
     {% if direct_photo_uploads|default(false) %}
         {% set form_start_options = form_start_options|merge({attr: form_start_options.attr|merge({
@@ -124,7 +131,8 @@
             <input type="hidden" name="context" value="{{ return_context }}">
         {% endif %}
 
-        {{ form_errors(solving_time_form) }}
+        {# "Only me" with a result is refused in the notice where the question stands, with its two ways out - said once (puzzle_add/_who_sees.html.twig) #}
+        {{ form_errors(solving_time_form, who_sees|default(null) is not null and who_sees.refused ? {errors: solving_time_form.vars.errors|filter(error => error.message != 'add_form_who.no_result'|trans)} : {}) }}
 
         {# Hidden mode field - controlled by Stimulus (only for add form) #}
         {% if solving_time_form.mode is defined %}
@@ -313,7 +321,7 @@
                                     {{ form_label(solving_time_form.puzzle) }}
                                     <button type="button"
                                             class="link-button link-button--quiet label-row__link {{ hide_extra_names }}"
-                                            data-time-form-autocomplete-target="newPuzzleExtra"
+                                            data-time-form-autocomplete-target="newPuzzleExtra"{% if who_sees|default(null) is not null %} data-who-sees-puzzle-target="off"{% endif %}
                                             data-optional-rows-target="add"
                                             data-action="optional-rows#add">
                                         {{ own_icon('plus', 'line', 'bi me-1') }}{{ 'puzzle_names.add_name_in_another_language'|trans -}}
@@ -326,7 +334,7 @@
                                 {# A box without an English title: its language behind a quiet link, as in the names editor (puzzle/_names_editor.html.twig) #}
                                 {% set name_language = solving_time_form.nameLanguage %}
                                 {% set name_language_open = name_language.vars.value is not empty or name_language.vars.errors|length > 0 %}
-                                <div class="new-name-language {{ hide_extra_names }}" data-controller="toggle" data-time-form-autocomplete-target="newPuzzleExtra">
+                                <div class="new-name-language {{ hide_extra_names }}" data-controller="toggle" data-time-form-autocomplete-target="newPuzzleExtra"{% if who_sees|default(null) is not null %} data-who-sees-puzzle-target="off"{% endif %}>
                                     <button type="button"
                                             class="link-button names-editor__quiet-link {{ name_language_open ? 'hidden' }}"
                                             data-action="toggle#toggle"
@@ -340,7 +348,7 @@
                                     </div>
                                 </div>
 
-                                <div class="extra-names {{ hide_extra_names }}" data-time-form-autocomplete-target="newPuzzleExtra">
+                                <div class="extra-names {{ hide_extra_names }}" data-time-form-autocomplete-target="newPuzzleExtra"{% if who_sees|default(null) is not null %} data-who-sees-puzzle-target="off"{% endif %}>
                                     {{ form_errors(extra_names) }}
                                     <div class="extra-names__rows" data-optional-rows-target="rows">
                                         {%- for row in extra_names -%}
@@ -361,7 +369,9 @@
                         {# Add form only - the edit form moves a result to an existing puzzle, never to a new one #}
                         {% if solving_time_form.puzzlePiecesCount is defined %}
                         <div data-time-form-autocomplete-target="newPuzzle" class="{{ hide_new_puzzle|default(false) ? 'd-none' }}">
-                            {{ form_row(solving_time_form.puzzlePiecesCount, {'attr': {'data-ppm-validator-target': 'puzzlePiecesCount'}}) }}
+                            {% if who_sees|default(null) is not null %}{{ include('puzzle_add/_who_sees.html.twig', {only_me: who_sees.onlyMe, refused: who_sees.refused, asked: initial_mode|default('speed_puzzling') == 'collection'}, with_context = false) }}{% endif %}
+                            {% set who_needed = who_sees|default(null) is not null ? {'data-who-sees-puzzle-target': 'needed'} : {} %}
+                            {{ form_row(solving_time_form.puzzlePiecesCount, {'attr': {'data-ppm-validator-target': 'puzzlePiecesCount'}|merge(who_needed)}|merge(who_needed ? {field_mark: 'changes'} : {})) }}
 
                             {# One input each: a box carries one barcode and one brand code - the codes of other editions come
                                through suggestions. A form rendered before this release may have posted several; they are
@@ -396,7 +406,7 @@
                                 {# A quiet word while the field is empty (docs/features/puzzles-needing-improvement.md "Scan the
                                    barcodes of your puzzles"): no click, no check - CSS hides it once a code is in (_optional-rows.scss) #}
                                 <div class="form-text ean-nudge" data-testid="ean-nudge">
-                                    <i class="bi bi-upc-scan me-1" aria-hidden="true"></i>{{ 'forms.ean_nudge'|trans }}{% if xp_system_visible() %} {{ 'forms.ean_nudge_karma'|trans }}{% endif %}
+                                    {% if who_needed %}<span class="who-words"><span class="who-words-all">{% endif %}<i class="bi bi-upc-scan me-1" aria-hidden="true"></i>{{ 'forms.ean_nudge'|trans }}{% if xp_system_visible() %} {{ 'forms.ean_nudge_karma'|trans }}{% endif %}{% if who_needed %}</span><span class="who-words-me">{{ 'add_form_who.ean_help'|trans }}</span></span>{% endif %}
                                 </div>
                                 {% for code in solving_time_form.puzzleEans.children|slice(1) %}
                                     <div class="mt-2">{{ form_widget(code) }}{{ form_errors(code) }}</div>
@@ -408,7 +418,7 @@
                                something points to a box; null = switched off (BOXES_IN_ADD_FORM) #}
                             {% if add_form_same_box is defined and add_form_same_box is not null %}
                                 {% set same_box_shown = add_form_same_box.with is not null or add_form_same_box.checked %}
-                                <div class="field {{ same_box_shown ? '' : 'd-none' }}" data-time-form-autocomplete-target="sameBox"
+                                <div class="field {{ same_box_shown ? '' : 'd-none' }}" data-time-form-autocomplete-target="sameBox"{% if who_sees|default(null) is not null %} data-who-sees-puzzle-target="off"{% endif %}
                                      {% if same_box_shown %}data-given="1"{% endif %}>
                                     {% set same_box_words -%}
                                         {%- if add_form_same_box.with is not null %}{{ 'puzzle_box.add_form.with_puzzle'|trans({'%puzzle%': add_form_same_box.with.puzzleName}) }}{% elseif same_box_shown %}{{ 'puzzle_box.add_form.with_others'|trans }}{% endif -%}
@@ -441,6 +451,7 @@
                                Options load remotely; null = switched off (ARTISTS_IN_ADD_FORM) #}
                             {% if add_form_artists is defined and add_form_artists is not null %}
                                 <div class="field" data-testid="add-form-artists">
+                                    {% if who_needed %}<div data-who-sees-puzzle-target="off">{% endif %}
                                     {{ include('form/_label.html.twig', {words: 'artists.add_form.label'|trans, for: 'puzzle_artists', mark: 'optional'}, with_context = false) }}
                                     {{ include('puzzle/_artist_picker.html.twig', {
                                         name: 'puzzle_artists',
@@ -448,13 +459,27 @@
                                         selected: add_form_artists,
                                         max: constant('SpeedPuzzling\\Web\\Entity\\Puzzle::MAX_ARTISTS'),
                                     }, with_context = false) }}
-                                    <div class="form-text">{{ 'artists.add_form.help'|trans }}</div>
+                                    {% if who_needed %}
+                                        </div>
+                                        {# Why it is pale, said outside of what is switched off #}
+                                        <div class="form-text who-words"><span class="who-words-all">{{ 'artists.add_form.help'|trans }}</span><span class="who-words-me">{{ 'add_form_who.artists_help'|trans }}</span></div>
+                                    {% else %}
+                                        <div class="form-text">{{ 'artists.add_form.help'|trans }}</div>
+                                    {% endif %}
                                 </div>
                             {% endif %}
 
                             {% set photo_wrong = solving_time_form.puzzlePhoto.vars.errors|length > 0 %}
                             <div class="field">
-                                {{ form_label(solving_time_form.puzzlePhoto) }}
+                                {% if who_needed %}
+                                    {# "Picture optional" is the shorter name of both, as in "Only a puzzle": it fits where the other one stood in every language #}
+                                    {% set photo_names -%}
+                                        <span class="who-words who-names"><span class="who-words-all">{{ 'forms.puzzle_box_photo'|trans }}<span class="field-star" aria-hidden="true">*</span></span><span class="who-words-me">{{ 'only_a_puzzle.form.picture'|trans }} <span class="field-optional">{{ 'forms.mark.optional'|trans }}</span></span></span>
+                                    {%- endset %}
+                                    {{ include('form/_label.html.twig', {words: photo_names, for: solving_time_form.puzzlePhoto.vars.id}, with_context = false) }}
+                                {% else %}
+                                    {{ form_label(solving_time_form.puzzlePhoto) }}
+                                {% endif %}
 
                                 {% set kept_photo = kept_photos.puzzlePhoto ?? null %}
                                 <div class="file-drop-area" data-photo-turn-label="{{ 'image_editor.rotate_right'|trans }}" {{ include('photo_stash/_kept_photo_attributes.html.twig', {photo: kept_photo}) }}>
@@ -464,16 +489,22 @@
                                         <div class="file-drop-icon"><i class="bi bi-cloud-arrow-up" aria-hidden="true"></i></div>
                                     {% endif %}
                                     <span class="file-drop-message" data-kept-photo-target="message">{{ kept_photo is not null ? kept_photo.fileName : (is_native_app() ? 'native_app.forms.drop_photo' : 'forms.drop_file')|trans }}</span>
-                                    {{ form_widget(solving_time_form.puzzlePhoto, {'attr': {'class': 'file-drop-input', 'aria-describedby': solving_time_form.puzzlePhoto.vars.id ~ (photo_wrong ? '_error1' : '_help')}|merge(photo_wrong ? {'aria-invalid': 'true'} : {})}) }}
+                                    {{ form_widget(solving_time_form.puzzlePhoto, {'attr': {'class': 'file-drop-input', 'aria-describedby': (who_needed ? (photo_wrong ? solving_time_form.puzzlePhoto.vars.id ~ '_error1 ' : '') ~ 'puzzle-for-photo' : solving_time_form.puzzlePhoto.vars.id ~ (photo_wrong ? '_error1' : '_help'))}|merge(photo_wrong ? {'aria-invalid': 'true'} : {})|merge(who_needed)}) }}
                                     <button type="button" class="file-drop-btn btn btn-outline-primary btn-sm">{{ (is_native_app() ? 'native_app.forms.choose_photo' : 'forms.choose_file')|trans }}</button>
                                     {{ include('photo_stash/_kept_photo_input.html.twig', {photo: kept_photo, field: 'puzzlePhoto', quiet: true}) }}
                                 </div>
 
-                                {% if photo_wrong %}
-                                    {{ form_errors(solving_time_form.puzzlePhoto) }}
-                                {% else %}
-                                    {# The last sentence only where the server takes the finished photo instead: Speed and Relax #}
-                                    <div class="form-text help-text" id="{{ solving_time_form.puzzlePhoto.vars.id }}_help">{{ 'forms.puzzle_photo_help'|trans }} <span class="result-form-either">{{ 'forms.puzzle_photo_either'|trans }}</span></div>
+                                {% if photo_wrong %}{{ form_errors(solving_time_form.puzzlePhoto) }}{% endif %}
+                                {# The last sentence of the help only where the server takes the finished photo instead: Speed and Relax #}
+                                {% set photo_help %}{{ 'forms.puzzle_photo_help'|trans }} <span class="result-form-either">{{ 'forms.puzzle_photo_either'|trans }}</span>{% endset %}
+                                {% if who_needed %}
+                                    {# Who will see the photo is said where it is picked, also under a mistake #}
+                                    <div class="form-text who-words" id="puzzle-for-photo">
+                                        <div class="who-words-all">{% if not photo_wrong %}<div class="help-text">{{ photo_help }}</div>{% endif %}<div>{{ 'only_a_puzzle.form.photo_help'|trans }}</div></div>
+                                        <div class="who-words-me">{% if not photo_wrong %}<div>{{ 'add_form_who.photo_help'|trans }}</div>{% endif %}<div>{{ 'only_a_puzzle.form.picture_help'|trans }}</div></div>
+                                    </div>
+                                {% elseif not photo_wrong %}
+                                    <div class="form-text help-text" id="{{ solving_time_form.puzzlePhoto.vars.id }}_help">{{ photo_help }}</div>
                                 {% endif %}
 
                                 {{ include('puzzle/_photo_help.html.twig', {adding: true}, with_context = false) }}

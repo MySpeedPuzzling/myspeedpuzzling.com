@@ -43,6 +43,7 @@ final class LabelGuardTest extends TestCase
     /** @var array<string, string> class => what it is */
     private const array OWN_CLASSES = [
         'achievement-cell-new' => 'a new achievement among the medals',
+        'add-as-new' => 'the last row of a search, a link to the form for a new puzzle',
         'activity-calendar-pill' => 'a day of the calendar',
         'barcode-scanner-pill' => 'a message over the camera',
         'beta-pill' => 'the organisers\' guide',

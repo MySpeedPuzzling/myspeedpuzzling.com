@@ -104,7 +104,8 @@ A setting that saves at once is not a form: it stays a row with its switch on th
 4. Two or three short words: the switch (`_seg_switch.html.twig`). More than about eight answers: the field that opens a list.
 
 **The same question has one look, everywhere.** "Who can see it" is always big marks, also where it has only two short answers. It
-beats the rules above.
+beats the rules above. One exception: "Who can see this puzzle?" of a new puzzle on the add form is one quiet line with the switch.
+"Only me" is rare there, and everybody who adds a puzzle passes it (Jan, 30 December 2026).
 
 Players' forms only, named one by one: the organisers' pages, the wizards and the moderators' tools keep their looks. `BigMarksTest`
 names the forms without big marks, so a new one is a decision.

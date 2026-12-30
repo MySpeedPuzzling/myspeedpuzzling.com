@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Message\PushCatalogueDecisions;
 use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Query\GetPushTargets;
 use SpeedPuzzling\Web\Query\GetUserBlocks;
+use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\SentPushRepository;
 use SpeedPuzzling\Web\Results\PlayerNotification;
@@ -37,6 +38,7 @@ readonly final class PushOnNotificationCreated
         private GetNotifications $getNotifications,
         private GetUserBlocks $getUserBlocks,
         private PlayerRepository $playerRepository,
+        private CompetitionParticipantRepository $participantRepository,
         private PushComposer $pushComposer,
         private PushFanOut $pushFanOut,
         private SentPushRepository $sentPushRepository,
@@ -103,6 +105,11 @@ readonly final class PushOnNotificationCreated
         $blocked = $this->getUserBlocks->blockedEitherWay($playerId, self::namedPlayerIds($notification));
 
         if ($blocked !== []) {
+            return true;
+        }
+
+        // Taken back, or given up, before the worker came to it
+        if ($type === NotificationType::SpotGiven && $notification->participantLinkParticipantId !== null && $this->participantRepository->get($notification->participantLinkParticipantId)->isGoing() === false) {
             return true;
         }
 

@@ -161,6 +161,10 @@ enum NotificationType: string
     // the leaver's player, if they have an account - never named across a block, either way. In-app only (no push)
     case TeammateLeft = 'TeammateLeft';
 
+    // The organiser gave the reader a spot from the waitlist (docs/features/competitions-management/registration.md "A spot
+    // from the waitlist"), beside the e-mail. Target = their participant, and the round when it is a single one; no actor
+    case SpotGiven = 'SpotGiven';
+
     // Players added photos to the Community tab of an event the reader organises (docs/features/galleries.md §4.8, Q 9):
     // one while unread per organiser and event, in-app only (no push), naming no uploader - no actor. Target = the event
     case EventCommunityPhotosAdded = 'EventCommunityPhotosAdded';

@@ -103,7 +103,7 @@ final class DraftVisibilityCoverageTest extends TestCase
         'Query/GetFastestGroups.php' => self::VIA_SOLVING_TIMES,
         'Query/GetFastestPairs.php' => self::VIA_SOLVING_TIMES,
         'Query/GetFastestPlayers.php' => self::VIA_SOLVING_TIMES,
-        'Query/GetNotifications.php' => self::NOTIFICATION . ' Partner requests are sent only to events PartnerFinderEligibility qualifies (publicly visible, drafts never). Participant linking notices (participant-linking.md §9.2): requests are taken only on a publicly visible event, "you are on the list" and "no longer in your pair" (TeammateLeftNotifications) are written only while Competition::isPubliclyVisible().',
+        'Query/GetNotifications.php' => self::NOTIFICATION . ' Partner requests are sent only to events PartnerFinderEligibility qualifies (publicly visible, drafts never). Participant linking notices (participant-linking.md §9.2): requests are taken only on a publicly visible event, "you are on the list" "no longer in your pair" (TeammateLeftNotifications) and "you have a spot" (SpotGivenNotifications) are written only while Competition::isPubliclyVisible().',
         'Query/GetParticipantsSheetState.php' => self::ORGANISER,
         'Query/GetParticipantsSheetVersion.php' => self::ORGANISER,
         'Query/GetPlayerDuplicateCases.php' => self::VIA_SOLVING_TIMES,

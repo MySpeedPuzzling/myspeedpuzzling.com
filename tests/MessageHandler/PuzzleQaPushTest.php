@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\MessageHandler\PushOnNotificationCreated;
 use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Query\GetPushTargets;
 use SpeedPuzzling\Web\Query\GetUserBlocks;
+use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\SentPushRepository;
 use SpeedPuzzling\Web\Services\Push\PushComposer;
@@ -125,6 +126,7 @@ final class PuzzleQaPushTest extends KernelTestCase
             $container->get(GetNotifications::class),
             $container->get(GetUserBlocks::class),
             $container->get(PlayerRepository::class),
+            $container->get(CompetitionParticipantRepository::class),
             $container->get(PushComposer::class),
             new PushFanOut($container->get(MessageBusInterface::class), self::limiter('push_per_player'), $container->get(SentPushRepository::class), $container->get(PlayerRepository::class), $clock, new NullLogger()),
             $container->get(SentPushRepository::class),

@@ -88,14 +88,16 @@ final class SecretPuzzleListsCanaryTest extends WebTestCase
                 }
             }
 
-            // What the page of a big list fetches is its owner's alone (Services\UnsolvedWindow), and so is the list on paper
-            $unsolved = CollectionListAnswers::everything($browser, '/en/unsolved-puzzles/' . self::OWNER, array_keys(self::WORDS));
+            // What the page of a big list fetches is its owner's alone (Services\UnsolvedWindow, WishlistWindow), and so is the list on paper
+            foreach (['/en/unsolved-puzzles/' => '/en/unsolved-puzzles-print', '/en/wish-list/' => '/en/wish-list-print'] as $list => $print) {
+                $fetched = CollectionListAnswers::everything($browser, $list . self::OWNER, array_keys(self::WORDS));
 
-            if ($viewer === self::OWNER) {
-                $this->assertRows($unsolved, true, true, 'what the unsolved puzzles fetch');
-                $this->assertRows($this->page($browser, '/en/unsolved-puzzles-print'), true, false, 'unsolved puzzles on paper');
-            } else {
-                self::assertSame('', $unsolved, $who);
+                if ($viewer === self::OWNER) {
+                    $this->assertRows($fetched, true, true, "what {$list} fetches");
+                    $this->assertRows($this->page($browser, $print), true, false, $print);
+                } else {
+                    self::assertSame('', $fetched, "{$list} for {$who}");
+                }
             }
         }
 

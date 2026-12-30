@@ -8,7 +8,7 @@ use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 
-readonly final class SolvedPuzzleOverview
+readonly final class SolvedPuzzleOverview implements PuzzleListRow
 {
     public function __construct(
         public string $puzzleId,
@@ -25,5 +25,10 @@ readonly final class SolvedPuzzleOverview
         // How exactly the solve day is known (date-precision.md): a day, or only its month or year
         public DatePrecision $datePrecision = DatePrecision::Day,
     ) {
+    }
+
+    public function rowKey(): string
+    {
+        return $this->puzzleId;
     }
 }

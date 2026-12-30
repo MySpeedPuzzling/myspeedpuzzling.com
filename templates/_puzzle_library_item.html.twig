@@ -115,6 +115,9 @@
     or (estimates|default(null) is not null and estimates.of(item.puzzleId).leadsWithOwnBest ?? false) %}
 {%- set has_wish_button = not isOwnProfile and viewer_puzzle_statuses|default(null) is not null %}
 
+{#- Said to the owner alone, for their search (CollectionRowFacts::peopleOf()) #}
+{%- set people_named = isOwnProfile ? [puzzle_statuses.lentToNames[item.puzzleId] ?? null, puzzle_statuses.borrowedFromNames[item.puzzleId] ?? null]|merge(wishlist_availability|default(null) is null ? [] : wishlist_availability.namesOn(item.puzzleId)) : [] %}
+
 <div class="col-12 col-lg-6{{ in_box|default(false) ? ' collection-in-box' }}"
      id="{{ container_id }}"
      data-puzzle-id="{{ item.puzzleId }}"{% if row_key != item.puzzleId %} data-row-key="{{ row_key }}"{% endif %}
@@ -154,12 +157,12 @@
         nobody else, and empty when there is none: a card drawn anew tells that it has gone #}
      {%- if isOwnProfile %}
      data-comment="{{ [item.comment]|search_lines }}"
-     data-people="{{ [puzzle_statuses.lentToNames[item.puzzleId] ?? null, puzzle_statuses.borrowedFromNames[item.puzzleId] ?? null]|search_lines }}"
+     data-people="{{ people_named|search_lines }}"
      {%- endif %}
      {%- endif %}
-     {#- "Lent to …" and "Borrowed from …" stand on the owner's solved and unsolved puzzles too: their search finds them there as well #}
-     {%- if page_context in ['solved', 'unsolved'] and isOwnProfile %}
-     data-people="{{ [puzzle_statuses.lentToNames[item.puzzleId] ?? null, puzzle_statuses.borrowedFromNames[item.puzzleId] ?? null]|search_lines }}"
+     {#- "Lent to …" and "Borrowed from …" stand on the owner's solved, unsolved and wished puzzles too: their search finds them there as well #}
+     {%- if page_context in ['solved', 'unsolved', 'wishlist'] and isOwnProfile %}
+     data-people="{{ people_named|search_lines }}"
      {%- endif %}
      {%- if wishlist_availability|default(null) is not null %}
      {%- set wishlist_offers = wishlist_availability.offersFor(item.puzzleId) %}

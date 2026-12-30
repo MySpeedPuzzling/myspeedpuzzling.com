@@ -7,7 +7,7 @@ namespace SpeedPuzzling\Web\Results;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 
-readonly final class UnsolvedPuzzleItem
+readonly final class UnsolvedPuzzleItem implements PuzzleListRow
 {
     public function __construct(
         public string $puzzleId,

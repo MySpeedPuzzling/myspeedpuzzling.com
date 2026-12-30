@@ -88,6 +88,7 @@ final class UnsolvedWindowTest extends WebTestCase
         self::assertCount(0, $second->filter('.filter-place, [data-collection-filter-data-url-value]'));
         self::assertSame(['noindex, follow'], $second->filter('meta[name="robots"]')->extract(['content']));
         self::assertSame([$address, $address . '?part=3'], $second->filter('.page-numbers-arrow')->extract(['href']));
+        self::assertCount(0, $second->filter('[data-collection-selection-target]'), 'no ticks that would mean a part of the list');
 
         // Back: the rows around the reader's place, for that one request
         $far = self::rowsOf($this->browser->request('GET', $address . '?part=4'));

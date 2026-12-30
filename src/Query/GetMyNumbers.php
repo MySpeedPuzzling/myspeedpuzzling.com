@@ -19,6 +19,9 @@ use SpeedPuzzling\Web\Services\Native\NativeWidgetPersonal;
  * They are the tile "Puzzles solved" of the player's own Statistics page and of the apps' widget
  * (PlayerStatisticsReportBuilder): alone, in a pair and in a team, never a result that waits for its check, never an
  * unfinished one. GetMyNumbersTest holds them together. The month is the player's own (their time zone).
+ *
+ * A result known only to its month counts in that month, one known only to its year in no month, but in its year
+ * (docs/features/data-import/date-precision.md "Counting"; as countSolvesPerMonth() and the month recap).
  */
 readonly final class GetMyNumbers
 {
@@ -47,12 +50,15 @@ readonly final class GetMyNumbers
         $row = $this->database->fetchAssociative(<<<SQL
 SELECT
     COUNT(*) AS solved,
-    COUNT(*) FILTER (WHERE own.finished_at >= :month AND own.finished_at < :nextMonth) AS this_month,
+    COUNT(*) FILTER (
+        WHERE own.finished_at >= :month AND own.finished_at < :nextMonth
+            AND own.finished_at_precision IS DISTINCT FROM 'year'
+    ) AS this_month,
     COUNT(*) FILTER (WHERE own.finished_at >= :year AND own.finished_at < :nextYear) AS this_year,
     COUNT(*) FILTER (WHERE own.finished_at >= :lastYear AND own.finished_at < :year) AS last_year,
     (SELECT elo_rating FROM player_elo WHERE player_id = :playerId AND pieces_count = :ratedPieces) AS rating
 FROM (
-    SELECT pst.finished_at
+    SELECT pst.finished_at, pst.finished_at_precision
     FROM puzzle_solving_time pst
     WHERE pst.player_id = :playerId
         AND pst.puzzling_type = 'solo'
@@ -60,7 +66,7 @@ FROM (
         AND {$countsAsSolve}
         {$notHiddenSolo}
     UNION ALL
-    SELECT pst.finished_at
+    SELECT pst.finished_at, pst.finished_at_precision
     FROM puzzle_solving_time pst
     WHERE pst.team IS NOT NULL
         AND (pst.team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:playerId AS UUID)))

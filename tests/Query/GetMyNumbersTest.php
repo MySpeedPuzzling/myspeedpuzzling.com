@@ -11,6 +11,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\PlayerElo;
 use SpeedPuzzling\Web\Query\GetMyNumbers;
+use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Results\MyNumbers;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
@@ -87,6 +88,26 @@ final class GetMyNumbersTest extends WebTestCase
         self::assertSame(1, $this->numbers($clock)?->thisMonth);
         $this->solve('2026-11-01');
         self::assertSame(2, $this->numbers($clock)?->thisMonth);
+    }
+
+    /** "January 2027" is of its month, "2027" of no month: it only stands on 1 January. Both are of their year. */
+    public function testAResultKnownToItsMonthOrYearOnly(): void
+    {
+        $january = new MockClock('2027-01-20 12:00:00 UTC');
+        $this->solve('2027-01-01', ['finished_at_precision' => 'month']);
+        $this->solve('2027-01-01', ['finished_at_precision' => 'year']);
+        $this->solve('2027-01-01', ['finished_at_precision' => 'year', 'player_id' => PlayerFixture::PLAYER_REGULAR, 'puzzling_type' => 'duo', 'puzzlers_count' => 2, 'team' => $this->pair()]);
+        $this->solve('2026-12-01', ['finished_at_precision' => 'month']);
+        $this->solve('2026-01-01', ['finished_at_precision' => 'year']);
+
+        $numbers = $this->numbers($january);
+        self::assertNotNull($numbers);
+        self::assertSame([5, 1, 3, 2], [$numbers->solved, $numbers->thisMonth, $numbers->thisYear, $numbers->lastYear]);
+        // The Statistics page's list of months says the same
+        self::assertSame(
+            ['2027-01' => 1, '2026-12' => 1],
+            self::getContainer()->get(GetPlayerSolvedPuzzles::class)->countSolvesPerMonth($this->player->id->toString()),
+        );
     }
 
     /** The rating; without one this year, in January last year - and nothing rather than a second zero */

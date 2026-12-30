@@ -46,7 +46,7 @@ Everything that is the player's own, the same page on the website and as the Me 
   this page's own.
 - **The numbers** (`GetMyNumbers`, one statement) are those of the player's Statistics page and of the widgets: alone, in a pair and in a team,
   never a result that waits for its check, never an unfinished one. So "Solved" may be lower than the number of results on the profile, which
-  counts every result. The month is the player's own.
+  counts every result. The month is the player's own. A result known only to its year counts in no month, but in its year.
 - **No rating** (none yet, or left the rankings): this year instead. In January that would be the month once more, so last year. When that has
   nothing either, two numbers stand alone: never a lock, an empty box or a second zero. Before the first solve there are no numbers.
 - **Never old:** the website's page is not stored, and the apps load it again whenever its tab is shown (`NativeSnapshotPolicy::REVISIT_ROUTES`).

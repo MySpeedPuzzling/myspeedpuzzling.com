@@ -16,7 +16,7 @@ export default class extends Controller {
             input.removeAttribute('readonly');
         }
 
-        // The windows of lending are Live Components: without the event the next render (a note typed) empties the box
+        // The windows of lending hear it: the box's new value, and the marks of a refused one go (refused_field_controller.js)
         input.dispatchEvent(new Event('change', { bubbles: true }));
     }
 }

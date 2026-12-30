@@ -63,6 +63,7 @@ installPunctuationSearch();
 // player leave the device (competition toolkit C4, live_entry_device.js) - one localStorage read on every other device
 import { leftLiveEntryCleanup } from './live_entry_device.js';
 import { installAnchorAfterForm } from './anchor_after_form.js';
+import { installRefusedForms } from './refused_form.js';
 import { installBackOnTheWeb } from './back_in_place.js';
 import { keepEntryOverReload } from './entry_over_reload.js';
 import { installErrorPage } from './error_page.js';
@@ -160,6 +161,9 @@ installAnchorAfterForm();
 
 // A page that Turbo loads twice, because its sheets are other ones, keeps its one-time message (tracked_parts.js)
 installTrackedParts(Turbo.session);
+
+// A refused form shows its topmost mistake
+installRefusedForms();
 
 // After Turbo morph/render, cached images lose the "loaded" class.
 // Re-check all lazy images and mark already-complete ones as loaded.

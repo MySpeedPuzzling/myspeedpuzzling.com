@@ -1,6 +1,7 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 import TomSelect from 'tom-select';
+import { showThisField } from '../first_wrong_field.js';
 
 /**
  * "Don't show this result yet" in the add form (docs/features/hidden-results.md §4). The server renders the state
@@ -89,17 +90,8 @@ export default class extends Controller {
         this.missingTarget.textContent = this.textsValue.missing || '';
         this.missingTarget.classList.remove('d-none');
         field.classList.add('border-danger');
-        field.scrollIntoView({ block: 'center' });
-
-        if (round) {
-            if (this.tomSelect) {
-                this.tomSelect.focus();
-            } else {
-                field.focus();
-            }
-        } else {
-            this.atTarget._flatpickr?.open();
-        }
+        // No list and no calendar over the words that say what is missing
+        showThisField(round ? this.roundTarget : this.atTarget);
     }
 
     clearMissing() {

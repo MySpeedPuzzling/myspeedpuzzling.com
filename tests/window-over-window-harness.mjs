@@ -32,7 +32,9 @@ for (const name of ['window', 'document', 'navigator', 'MutationObserver', 'Elem
 const { Application } = await import(modules['@hotwired/stimulus']);
 const { Modal } = await import('bootstrap');
 const { default: DynamicModalController } = await import('../assets/controllers/dynamic_modal_controller.js');
+const { installRefusedForms } = await import('../assets/refused_form.js');
 Application.start(document.documentElement).register('dynamic-modal', DynamicModalController);
+installRefusedForms(window);
 
 // Waits until `done()` holds, up to a cap: a busy CI machine is slow, and Bootstrap ignores hide() while a window still opens.
 // The scenario then reports what it sees
@@ -163,6 +165,60 @@ const scenarios = {
         await until(() => shared().querySelector('.modal-content').scrollTop === 0, 300);
 
         return { after: facts() };
+    },
+    // A form of the window comes back refused, with the script that shows the topmost mistake (refused_form.js) at work as well:
+    // where the window stands and what has the focus, after each of the answers. On a phone on its side the whole window scrolls
+    async refused(kind) {
+        const field = (y) => `<div class="field" id="field" data-y="${y}"><input class="is-invalid" id="wrong"><p class="invalid-feedback">Enter it.</p></div>`;
+        const about = (y) => `<div role="alert" id="about" data-y="${y}">This offer is gone.</div>`;
+        const always = '<div role="alert" id="always" data-y="10">Your profile is private.</div>';
+        const end = '<p class="form-end-wrong" data-y="900">One thing is missing.</p>';
+        const [status, before, answers] = {
+            fieldUnderWhatAlwaysStood: [422, always, [always + field(300) + end, always + field(300) + end]],
+            fieldAboveTheSentence: [422, '', [field(300) + about(500) + end]],
+            sentenceAboveTheField: [422, '', [about(300) + field(500) + end]],
+            fieldWithoutALineAtTheEnd: [422, '', [field(300)]],
+            sentenceAlone: [200, '', [about(10), about(10)]],
+            onlyWhatAlwaysStood: [200, always, [always]],
+        }[kind];
+        const upper = await open('question');
+        const hidden = happens(upper, 'hidden.bs.modal');
+        press(upper.querySelector('button'));
+        await until(hidden);
+
+        const content = shared().querySelector('.modal-content');
+        const frame = document.getElementById('modal-frame');
+        const inside = (parts) => `<div data-modal-size=""><div class="modal-body"><form id="sent" method="post">${parts}</form></div></div>`;
+        const tell = (target, name, detail = {}) => target.dispatchEvent(new CustomEvent(name, { bubbles: true, cancelable: true, detail }));
+        const own = Object.fromEntries(['getClientRects', 'getBoundingClientRect', 'scrollIntoView'].map((name) => [name, Element.prototype[name]]));
+        const yOf = (element) => Number(element.closest('[data-y]')?.dataset.y ?? 0);
+        // jsdom has no layout: `data-y` is where a part stands in the window
+        Element.prototype.getClientRects = () => [{}];
+        Element.prototype.getBoundingClientRect = function () { const top = yOf(this) - content.scrollTop; return { top, bottom: top + 60, height: 60 }; };
+        Element.prototype.scrollIntoView = function () { content.scrollTop = yOf(this); };
+
+        frame.innerHTML = inside(before);
+        const seen = [];
+
+        for (const answer of answers) {
+            const form = document.getElementById('sent');
+            content.scrollTop = 700;
+            tell(form, 'turbo:before-fetch-request', { url: '/en/offer', fetchOptions: { method: 'POST', headers: { 'Turbo-Frame': 'modal-frame' } } });
+            tell(form, 'turbo:before-fetch-response', { fetchResponse: { statusCode: status, redirected: false, contentType: 'text/html' } });
+            const detail = { render: (current, next) => { current.innerHTML = next; } };
+            tell(frame, 'turbo:before-frame-render', detail);
+            detail.render(frame, inside(answer));
+            await until(() => true);
+            tell(frame, 'turbo:frame-render');
+            const shownAt = content.scrollTop;
+            tell(frame, 'turbo:frame-load');
+            await until(() => true);
+            seen.push({ shownAt, scrolled: content.scrollTop, focus: document.activeElement.id });
+        }
+
+        Object.assign(Element.prototype, own);
+
+        return seen;
     },
 };
 

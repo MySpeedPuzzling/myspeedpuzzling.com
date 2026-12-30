@@ -32,7 +32,7 @@ const page = (elements, focused = null) => {
 };
 
 // A window 800 high scrolled to `y`: the picker at `place`, the field or text further down at `seen` (tops in the page)
-const form = ({ place, seen, y = 1000, focused = true, shown = true, belowIt = true }) => {
+const form = ({ place, seen, header = 0, y = 1000, focused = true, shown = true, belowIt = true }) => {
     const state = { y, moves: [], anchor: [], frames: [] };
     const box = (one, height) => ({ top: one.top - state.y, bottom: one.top - state.y + height });
     const field = { top: seen, isConnected: true, matches: () => focused, getBoundingClientRect: () => box(field, 40), getClientRects: () => (shown ? [1] : []) };
@@ -45,8 +45,10 @@ const form = ({ place, seen, y = 1000, focused = true, shown = true, belowIt = t
             scrollTo(to) { state.y = to.top; state.moves.push(to); },
             style: { setProperty: (name, value) => state.anchor.push(value), removeProperty: () => state.anchor.push('back') },
         },
-        defaultView: { innerWidth: 390, innerHeight: 800, requestAnimationFrame: (run) => run(), setTimeout: () => {}, ResizeObserver: class { constructor(run) { state.grown = () => state.stopped || run(); } observe() {} disconnect() { state.stopped = true; } } },
+        documentElement: {},
+        defaultView: { innerWidth: 390, innerHeight: 800, getComputedStyle: () => ({ getPropertyValue: (name) => (name === '--header-height' ? `${header}px` : '') }), requestAnimationFrame: (run) => run(), setTimeout: () => {}, ResizeObserver: class { constructor(run) { state.grown = () => state.stopped || run(); } observe() {} disconnect() { state.stopped = true; } } },
     };
+    page.defaultView.document = page;
     const picker = { top: place, ownerDocument: page, parentElement: page.body, contains: () => false, compareDocumentPosition: () => (belowIt ? 4 : 2), getBoundingClientRect: () => box(picker, 50) };
 
     return { state, picker, moves: (by) => () => { field.top += by; } };
@@ -88,6 +90,16 @@ const scenarios = {
         const { state, picker, moves } = form({ place: 300, seen: 1500, focused: false });
         holdStill(picker, moves(44));
         assert.deepEqual(state.moves, [{ top: 1044, behavior: 'instant' }]);
+    },
+    'nobody in a field and the place behind the header of the page: nobody sees it either'() {
+        const { state, picker, moves } = form({ place: 976, seen: 1500, focused: false, header: 95 });
+        holdStill(picker, moves(-46));
+        assert.deepEqual(state.moves, [{ top: 954, behavior: 'instant' }]);
+    },
+    'a place that shows under the header is seen: the page changes as usual'() {
+        const { state, picker, moves } = form({ place: 1060, seen: 1500, focused: false, header: 95 });
+        holdStill(picker, moves(-46));
+        assert.deepEqual(state.moves, []);
     },
     'a field above the place never moves the page'() {
         const { state, picker, moves } = form({ place: 1200, seen: 1100, belowIt: false });

@@ -755,6 +755,16 @@ async function scenario(item) {
     }
 
     await wait(item.autocompleteAfterMs ?? 0);
+    // The pickers stand above the screen: how often the page was held still while they were built (keep_place.js)
+    let held = 0;
+    const { getBoundingClientRect } = window.Element.prototype;
+    const { elementFromPoint } = window.document;
+
+    if (item.pickersAbove) {
+        window.Element.prototype.getBoundingClientRect = function () { return this.matches('.ts-wrapper') ? { top: -60, bottom: -10 } : getBoundingClientRect.call(this); };
+        window.document.elementFromPoint = () => { held++; return null; };
+    }
+
     application.register('symfony--ux-autocomplete--autocomplete', FakeAutocompleteController);
     await settle();
 
@@ -783,7 +793,7 @@ async function scenario(item) {
     }
 
     const competitionTom = competitionInput.tomselect;
-    const facts = { name: item.name };
+    const facts = { name: item.name, held };
 
     facts.brandOptionsAtStart = Object.keys(brandTom.options).length;
     // The polite live region the suggestion appears in: in the page and empty before anything is suggested
@@ -799,6 +809,16 @@ async function scenario(item) {
     facts.puzzleValueAtStart = puzzleTomAtStart?.getValue() ?? null;
     facts.sentAtStart = formValues(form);
     const picker = item.watchPicker ? watchPicker(form, item.watchPicker === 'open') : null;
+    // The list that comes empties the picker and fills it again: how high it is meanwhile (a chosen puzzle's picture makes it higher)
+    if (item.pickersAbove) {
+        const { wrapper } = puzzleTomAtStart;
+        const height = () => Math.max(Number.parseInt(wrapper.style.minHeight, 10) || 0, wrapper.querySelector('.item') ? 96 : 50);
+        Object.defineProperty(wrapper, 'offsetHeight', { get: height });
+        facts.pickerHeights = [];
+        puzzleTomAtStart.on('clear', () => facts.pickerHeights.push(height()));
+        puzzleTomAtStart.on('item_add', () => facts.pickerHeights.push(height()));
+        facts.pickerFreed = () => wrapper.style.minHeight === '';
+    }
 
     if (item.typeBrand) {
         brandTom.focus();
@@ -905,6 +925,14 @@ async function scenario(item) {
     facts.sentEarly = formValues(form);
 
     await wait(item.waitForListsMs ?? 200);
+
+    if (item.pickersAbove) {
+        facts.pickerFreed = facts.pickerFreed();
+        facts.heldForTheList = held - facts.held;
+        window.Element.prototype.getBoundingClientRect = getBoundingClientRect;
+        window.document.elementFromPoint = elementFromPoint;
+    }
+
     await settle();
 
     if (picker) { facts.picker = picker(); }

@@ -3,7 +3,7 @@
     {% if this.isLoggedIn %}
         {{ form_start(form, {
             action: path('pass_puzzle', {lentPuzzleId: this.lentPuzzleId}),
-            attr: {'data-turbo': 'true'}
+            attr: {'data-turbo': 'true', 'data-controller': 'refused-field', 'data-action': 'input->refused-field#changed change->refused-field#changed'}
         }) }}
         <input type="hidden" name="context" value="{{ this.context }}">
         <input type="hidden" name="tab" value="{{ this.tab }}">

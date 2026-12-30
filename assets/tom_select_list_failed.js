@@ -37,6 +37,8 @@ const inTheList = (tomSelect) => tomSelect.dropdown.querySelector('.ts-list-fail
 const underTheField = (tomSelect) => Array.from(tomSelect.wrapper.parentElement?.children ?? [])
     .find((element) => element.classList.contains('ts-list-failed'));
 
+export const isListFailedShown = (tomSelect) => Boolean(inTheList(tomSelect) ?? underTheField(tomSelect));
+
 export const hideListFailed = (tomSelect) => {
     if (!tomSelect) {
         return;

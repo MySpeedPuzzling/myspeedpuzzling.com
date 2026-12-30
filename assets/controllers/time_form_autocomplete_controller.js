@@ -2,7 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import * as bootstrap from 'bootstrap';
 import { realMatchesFirst, renderCreateOption } from '../tom_select_create_option.js';
 import { holdStill } from '../keep_place.js';
-import { hideListFailed, showListFailed } from '../tom_select_list_failed.js';
+import { hideListFailed, isListFailedShown, showListFailed } from '../tom_select_list_failed.js';
 import { showListHelp } from '../tom_select_list_help.js';
 import { sayNothingFoundInList } from '../tom_select_nothing_found.js';
 import { ownIcon, ownIconHtml } from '../own_icon.js';
@@ -926,8 +926,15 @@ export default class extends Controller {
             return;
         }
 
+        const isFailed = this._puzzlesFailed && !this.uuidRegex.test(puzzleTom.getValue());
+
+        // Nothing comes and nothing goes: a page held still while the picker is only being built moves when it is done
+        if (!isFailed && !isListFailedShown(puzzleTom)) {
+            return;
+        }
+
         holdStill(puzzleTom.wrapper, () => {
-            if (this._puzzlesFailed && !this.uuidRegex.test(puzzleTom.getValue())) {
+            if (isFailed) {
                 showListFailed(puzzleTom, () => this._tryPuzzlesAgain(), busy);
             } else {
                 hideListFailed(puzzleTom);
@@ -1234,6 +1241,10 @@ export default class extends Controller {
                         const list = this.withOwnPuzzle(data, brandValue);
 
                         if (!this._keepPuzzleInList(existingValue, list)) {
+                            const { wrapper } = this.puzzleTarget.tomselect;
+                            // Emptied and filled again, the picker gets lower and higher in one go. Safari 27 makes up only for
+                            // the second: whoever is further down saw the page slide by the height of the puzzle's picture
+                            wrapper.style.minHeight = `${wrapper.offsetHeight}px`;
                             this.updatePuzzleSelectValues(list, openDropdown);
 
                             if (existingValue && this.puzzleTarget.tomselect.options[existingValue]) {
@@ -1243,6 +1254,15 @@ export default class extends Controller {
                                 // User typed a new puzzle name while the options were being
                                 // fetched - recreate it instead of silently dropping the value
                                 this.puzzleTarget.tomselect.createItem(existingValue);
+                            }
+
+                            const free = () => { wrapper.style.minHeight = ''; };
+
+                            // Not in the list: the picker stays empty and gets lower now, once
+                            if (existingValue && !this.puzzleTarget.tomselect.getValue()) {
+                                holdStill(wrapper, free);
+                            } else {
+                                free();
                             }
                         }
 

@@ -3,7 +3,7 @@ import { pickRow } from '../pick_row.js';
 import { Modal } from 'bootstrap';
 import { realMatchesFirst, renderCreateOption } from '../tom_select_create_option.js';
 import { ownIconHtml } from '../own_icon.js';
-import { scrollBehavior } from '../reduced_motion.js';
+import { moveIntoSight } from '../first_wrong_field.js';
 import { DOUBLE_CLICK_MS } from '../question.js';
 import { disposeBootstrapInstance } from '../left_page_release.js';
 import { onlySetAside } from '../form_set_aside.js';
@@ -641,7 +641,7 @@ export default class extends Controller {
 
         this.collapsed = false;
         this.render();
-        this.pendingTarget.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
+        moveIntoSight(this.pendingTarget);
         (this.blocked.typed ? this.pendingAddTarget : this.pendingTarget).focus({ preventScroll: true });
     }
 

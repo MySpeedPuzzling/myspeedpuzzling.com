@@ -624,6 +624,7 @@ On both phones with an app 1.4.0:
 - [ ] Club loans send no notifications (O18): "lent to you" / "returned" in the organization's name
 - [ ] The selection bar on an organization's collection for the team (Move to… / Remove / Lend to… several at once) -
       today one puzzle at a time from its card
+- [ ] The tab "History" of "Lending" has no search by puzzle and person, as "Lent out" has (60 rows a page)
 - [ ] Scanning into an organization's collection from multiscan (today: the adding page's scanner)
 - [ ] API v1: `organization` on the holder's collections (O19), the team's writes through the API
 - [ ] Lend/borrow history: a club loan's transfers show no owner name - "from <organization>" there too (Borrowed list and export have it)

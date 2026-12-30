@@ -100,4 +100,9 @@
         justify-content: flex-end;
         margin-top: 0;
     }
+
+    // The room goes to the person and the days, the ⋯ needs only its own
+    .lent-out-row--menu {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) var(--btn-circle, 44px);
+    }
 }

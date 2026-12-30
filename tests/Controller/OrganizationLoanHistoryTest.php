@@ -50,7 +50,14 @@ final class OrganizationLoanHistoryTest extends WebTestCase
         self::assertStringContainsString('Nothing was lent yet', $this->pageOf(self::TEAM)->text());
         self::assertCount(0, $this->cardTimes(self::TEAM));
 
-        $this->lendAndReturn('Numbat Borrower');
+        // The address of a puzzle nobody had: French takes the form for one for 0 as well
+        self::assertStringContainsString('Jamais prêté', $this->browser->request('GET', str_replace('/en/', '/fr/', self::PAGE) . '/' . self::PUZZLE)->filter('main')->text());
+
+        // Out for the first time: who has it stands on the card already
+        $this->lend('Numbat Borrower');
+        self::assertCount(0, $this->cardTimes(self::TEAM));
+        $this->returnLoan();
+        self::assertSame('Lent once', $this->cardTimes(self::TEAM)->text());
         $this->lend('Quokka Borrower');
 
         $rows = $this->pageOf(self::TEAM)->filter('[data-testid="loan-history-row"]');
@@ -101,8 +108,12 @@ final class OrganizationLoanHistoryTest extends WebTestCase
         $this->lendAndReturn('Quokka Borrower');
         $this->lend('Numbat Borrower');
 
-        // Not while they have one: its return would write the name again
-        $this->removeName('Numbat Borrower');
+        // Not while they have one: its return would write the name again. The page says so, on both of their rows
+        $page = $this->pageOf(self::TEAM);
+        self::assertCount(2, $page->filter('[data-testid="loan-history-return-first"]'));
+        self::assertCount(0, $this->formsOf('Numbat Borrower', $page));
+        $token = $page->filter('[data-testid="loan-history-row"] [name="_token"]')->attr('value');
+        $this->browser->request('POST', self::PAGE . '/remove-name', ['name' => 'Numbat Borrower', '_token' => $token]);
         self::assertStringContainsString('Numbat Borrower still has a puzzle', $this->browser->followRedirect()->text());
         self::assertSame(3, $this->stepsNaming('Numbat Borrower'));
 
@@ -116,6 +127,12 @@ final class OrganizationLoanHistoryTest extends WebTestCase
         $rows = $this->pageOf(self::TEAM)->filter('[data-testid="loan-history-row"]')->each(static fn (Crawler $row): string => $row->text());
         self::assertCount(3, $rows);
         self::assertCount(2, array_filter($rows, static fn (string $row): bool => str_contains($row, 'A former borrower') && str_contains($row, 'not recorded') === false));
+
+        // In the browser the page stays where it was
+        $this->browser->submit($this->formsOf('Quokka Borrower', $this->pageOf(self::TEAM))->first()->form(), serverParameters: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html']);
+        self::assertStringContainsString('action="refresh" scroll="preserve"', (string) $this->browser->getResponse()->getContent());
+        self::assertSame(0, $this->stepsNaming('Quokka Borrower'));
+        $this->lendAndReturn('Quokka Borrower');
 
         $lendWindow = $this->browser->request('GET', '/en/collection/' . self::COLLECTION . '/lend/' . self::PUZZLE, server: ['HTTP_TURBO_FRAME' => 'modal-frame'])->html();
         self::assertStringContainsString('Quokka Borrower', $lendWindow);
@@ -171,10 +188,15 @@ final class OrganizationLoanHistoryTest extends WebTestCase
 
     private function removeName(string $name): void
     {
-        $forms = $this->pageOf(self::TEAM)->filter('form')->reduce(static fn (Crawler $form): bool => $form->filter('[name="name"]')->count() === 1 && $form->filter('[name="name"]')->attr('value') === $name);
+        $forms = $this->formsOf($name, $this->pageOf(self::TEAM));
         self::assertGreaterThan(0, $forms->count());
         $this->browser->submit($forms->first()->form());
         self::assertResponseStatusCodeSame(303);
+    }
+
+    private function formsOf(string $name, Crawler $page): Crawler
+    {
+        return $page->filter('form')->reduce(static fn (Crawler $form): bool => $form->filter('[name="name"]')->count() === 1 && $form->filter('[name="name"]')->attr('value') === $name);
     }
 
     private function stepsNaming(string $name): int

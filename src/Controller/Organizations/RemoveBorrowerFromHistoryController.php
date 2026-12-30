@@ -17,6 +17,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Symfony\UX\Turbo\TurboBundle;
 
 /**
  * "Remove the name…" on the tab "History": the team, for a name that was typed (organization-collections.md O28)
@@ -61,6 +62,13 @@ final class RemoveBorrowerFromHistoryController extends AbstractController
             $this->addFlash('success', $this->translator->trans('organization_lending.history.name_removed'));
         } catch (BorrowerStillHasPuzzle) {
             $this->addFlash('warning', $this->translator->trans('organization_lending.history.still_has_puzzle', ['%name%' => $name]));
+        }
+
+        // The reader stays at the row they were at
+        if ($request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
+            $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
+
+            return $this->render('_refresh_in_place_stream.html.twig');
         }
 
         $collection = $desk->collectionOf($request->request->getString('collection'));

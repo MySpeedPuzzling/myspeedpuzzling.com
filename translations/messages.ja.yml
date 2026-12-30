@@ -25758,11 +25758,12 @@ organization_lending:
         nothing: "まだ何も貸し出されていません"
         nothing_text: "パズルを貸し出すと、誰がどのくらい借りていたかがここに表示されます。"
         never: "このパズルを借りた人はまだいません。"
-        times: "%count%回貸出"
+        times: "{0}まだ貸出なし|%count%回貸出"
         times_label: "%puzzle%：%count%回貸出、借りた人を表示"
         remove_name: "名前を削除…"
         remove_question: "団体の履歴全体から「%name%」の名前を削除しますか？貸出とその日付は残ります。この操作は取り消せません。"
         remove_button: "削除"
+        return_first: "先に返却を記録してください"
         name_removed: "名前は履歴から削除されました。"
         still_has_puzzle: "%name%さんはまだパズルを借りています。先に返却を記録してから、名前を削除してください。"
 organization_collection:

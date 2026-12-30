@@ -25769,11 +25769,12 @@ organization_lending:
         nothing: "Todavía no se ha prestado nada"
         nothing_text: "Cuando se preste un puzzle, lo encontrarás aquí: quién lo tuvo y cuánto tiempo."
         never: "Nadie ha tenido este puzzle todavía."
-        times: "Prestado una vez|Prestado %count% veces"
+        times: "{0}Todavía no se ha prestado|Prestado una vez|Prestado %count% veces"
         times_label: "%puzzle%: prestado una vez, ver quién lo tuvo|%puzzle%: prestado %count% veces, ver quién lo tuvo"
         remove_name: "Quitar el nombre…"
         remove_question: "¿Quitar el nombre «%name%» de todo el historial de tu organización? Los préstamos y sus fechas se quedan. No se puede deshacer."
         remove_button: "Quitar"
+        return_first: "Registra primero la devolución"
         name_removed: "El nombre ya no está en el historial."
         still_has_puzzle: "%name% todavía tiene un puzzle. Registra primero la devolución y después quita el nombre."
 organization_collection:

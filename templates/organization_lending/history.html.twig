@@ -48,17 +48,23 @@
                                         <div class="dropdown">
                                             <button type="button" class="btn btn-sm btn-outline-secondary btn-icon btn-hit" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'messaging.more_actions'|trans }}" aria-describedby="{{ name_id }}">{{ include('_more_icon.html.twig', with_context = false) }}</button>
                                             <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: loan.borrowerName}, with_context = false) }}>
-                                                <li>
-                                                    <form action="{{ path('organization_loan_history_remove_name', {slug: organization.slug}) }}" method="post" data-turbo-confirm="{{ 'organization_lending.history.remove_question'|trans({'%name%': loan.borrowerName}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'organization_lending.history.remove_button'|trans }}">
-                                                        <input type="hidden" name="_token" value="{{ csrf_token('organization_collection') }}">
-                                                        <input type="hidden" name="name" value="{{ loan.borrowerName }}">
-                                                        {% if chosen is not null %}<input type="hidden" name="collection" value="{{ chosen.id }}">{% endif %}
-                                                        <input type="hidden" name="page" value="{{ page }}">
-                                                        <button type="submit" class="dropdown-item action-list-danger" data-testid="loan-history-remove-name">
-                                                            {{- include('action_list/_line.html.twig', {icon: 'bi-trash', label: 'organization_lending.history.remove_name'|trans}, with_context = false) -}}
-                                                        </button>
-                                                    </form>
-                                                </li>
+                                                {% if loan.hasOneNow %}
+                                                    <li><span class="dropdown-item disabled" aria-disabled="true" data-testid="loan-history-return-first">
+                                                        {{- include('action_list/_line.html.twig', {icon: 'bi-trash', label: 'organization_lending.history.remove_name'|trans, note: 'organization_lending.history.return_first'|trans}, with_context = false) -}}
+                                                    </span></li>
+                                                {% else %}
+                                                    <li>
+                                                        <form action="{{ path('organization_loan_history_remove_name', {slug: organization.slug}) }}" method="post" data-turbo-confirm="{{ 'organization_lending.history.remove_question'|trans({'%name%': loan.borrowerName}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'organization_lending.history.remove_button'|trans }}">
+                                                            <input type="hidden" name="_token" value="{{ csrf_token('organization_collection') }}">
+                                                            <input type="hidden" name="name" value="{{ loan.borrowerName }}">
+                                                            {% if chosen is not null %}<input type="hidden" name="collection" value="{{ chosen.id }}">{% endif %}
+                                                            <input type="hidden" name="page" value="{{ page }}">
+                                                            <button type="submit" class="dropdown-item action-list-danger" data-testid="loan-history-remove-name">
+                                                                {{- include('action_list/_line.html.twig', {icon: 'bi-trash', label: 'organization_lending.history.remove_name'|trans}, with_context = false) -}}
+                                                            </button>
+                                                        </form>
+                                                    </li>
+                                                {% endif %}
                                             </ul>
                                         </div>
                                     </div>

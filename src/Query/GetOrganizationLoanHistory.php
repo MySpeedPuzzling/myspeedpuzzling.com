@@ -130,7 +130,7 @@ SQL;
                 . EventCollectionSql::isBlocked($viewer, 'borrower.id') . '), false)';
         }
 
-        /** @var list<array{id: string, puzzle_id: string, since: null|string, until: null|string, is_out: bool, total: int, puzzle_name: string, pieces_count: int, manufacturer_name: null|string, image: null|string, is_former: bool, is_typed: bool, borrower_name: null|string, borrower_code: null|string}> $rows */
+        /** @var list<array{id: string, puzzle_id: string, since: null|string, until: null|string, is_out: bool, total: int, puzzle_name: string, pieces_count: int, manufacturer_name: null|string, image: null|string, is_former: bool, is_typed: bool, has_one_now: bool, borrower_name: null|string, borrower_code: null|string}> $rows */
         $rows = $this->database->executeQuery(
             self::SQL_HAD . <<<SQL
 
@@ -139,6 +139,9 @@ SELECT had.id, had.puzzle_id, had.since, had.until, had.is_out, COUNT(*) OVER ()
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS image,
     borrower.id IS NULL AND COALESCE(TRIM(had.typed_name), '') = '' AS is_former,
     borrower.id IS NULL AND COALESCE(TRIM(had.typed_name), '') <> '' AS is_typed,
+    borrower.id IS NULL AND COALESCE(TRIM(had.typed_name) IN (
+        SELECT TRIM(lp.current_holder_name) FROM lent_puzzle lp WHERE lp.organization_id = :organizationId AND lp.current_holder_player_id IS NULL AND lp.current_holder_name IS NOT NULL
+    ), false) AS has_one_now,
     CASE WHEN NOT {$isMasked} THEN COALESCE(borrower.name, NULLIF(TRIM(had.typed_name), '')) END AS borrower_name,
     CASE WHEN NOT {$isMasked} THEN borrower.code END AS borrower_code
 FROM had
@@ -166,6 +169,7 @@ SQL,
                 borrowerName: $row['borrower_code'] !== null ? PlayerDisplayName::of($row['borrower_name'], $row['borrower_code']) : $row['borrower_name'],
                 isFormer: $row['is_former'],
                 isTyped: $row['is_typed'],
+                hasOneNow: $row['has_one_now'],
                 since: $row['since'] !== null ? new DateTimeImmutable($row['since']) : null,
                 until: $row['until'] !== null ? new DateTimeImmutable($row['until']) : null,
                 isOut: $row['is_out'],

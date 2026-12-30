@@ -14,7 +14,8 @@
     {% if lends and loan is not null %}
         {{ include('organization_collection/_loan_who.html.twig', {loan: loan}, with_context = false) }}
     {% endif %}
-    {% if lends and times > 0 %}
+    {# Out for the first time: the line above says all there is #}
+    {% if lends and times > (loan is null ? 0 : 1) %}
         <a class="link-button link-button--quiet fs-sm org-loan-times" href="{{ path('organization_puzzle_history', {slug: slug, puzzleId: puzzle_id}) }}" data-turbo-frame="modal-frame" rel="nofollow" aria-label="{{ 'organization_lending.history.times_label'|trans({'%count%': times, '%puzzle%': puzzle_name}) }}" data-testid="organization-collection-times">{{ 'organization_lending.history.times'|trans({'%count%': times}) }}</a>
     {% endif %}
     {# Of another collection: a librarian has nothing to do here, the row above says who does (O23) #}

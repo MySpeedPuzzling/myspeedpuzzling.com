@@ -25,6 +25,8 @@ readonly final class PastLoan
         public bool $isFormer,
         /** The name was typed: whoever it is has no account that could be deleted */
         public bool $isTyped,
+        /** This typed name has a puzzle of the organization right now, this one or another: the name stays until it is back */
+        public bool $hasOneNow,
         /** Null: lent before the organization had the collection, its start is not in the history */
         public null|DateTimeImmutable $since,
         /** Null: still out ($isOut), or the return was never recorded for the organization */

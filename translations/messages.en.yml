@@ -26029,11 +26029,12 @@ organization_lending:
         nothing: "Nothing was lent yet"
         nothing_text: "When a puzzle is lent, you find it here: who had it and for how long."
         never: "Nobody had this puzzle yet."
-        times: "Lent once|Lent %count% times"
+        times: "{0}Never lent yet|Lent once|Lent %count% times"
         times_label: "%puzzle%: lent once, show who had it|%puzzle%: lent %count% times, show who had it"
         remove_name: "Remove the name…"
         remove_question: "Remove the name “%name%” from the whole history of your organization? The loans and their dates stay. This can't be undone."
         remove_button: "Remove"
+        return_first: "Record the return first"
         name_removed: "The name is no longer in the history."
         still_has_puzzle: "%name% still has a puzzle. Record its return first, then remove the name."
 organization_collection:

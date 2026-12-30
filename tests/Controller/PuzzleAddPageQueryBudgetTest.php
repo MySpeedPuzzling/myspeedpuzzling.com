@@ -17,6 +17,7 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\StopwatchFixture;
+use SpeedPuzzling\Web\Tests\PuzzlePictureSeeding;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\SeriesEditionScenario;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -40,6 +41,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  *
  * -1 since a player without a membership (PLAYER_REGULAR) is offered the main collection only: their own collections are
  * not read. A member still reads them.
+ *
+ * +1 with a puzzle given since the form asks for the photo of a box nobody has sent yet: one yes or no (IsBoxPhotoMissing).
  */
 final class PuzzleAddPageQueryBudgetTest extends WebTestCase
 {
@@ -53,10 +56,10 @@ final class PuzzleAddPageQueryBudgetTest extends WebTestCase
         // Measured on the foundation commit 387125b6 (2026-10-09) - the picker changed after that, the numbers did not;
         // + 1 since 2026-12-11: the Puzzled 2026 menu row's solve check (PuzzledStoryAvailability, every signed-in page)
         yield 'add time' => ['/en/puzzle-add', 4];
-        yield 'add time of a puzzle' => ['/en/puzzle-add/' . PuzzleFixture::PUZZLE_500_01, 9];
+        yield 'add time of a puzzle' => ['/en/puzzle-add/' . PuzzleFixture::PUZZLE_500_01, 10];
         yield 'add time, relax' => ['/en/puzzle-add?mode=relax', 4];
         yield 'add time, collection' => ['/en/puzzle-add?mode=collection', 4];
-        yield 'stopwatch finish' => ['/en/save-stopwatch/' . StopwatchFixture::STOPWATCH_PAUSED, 10];
+        yield 'stopwatch finish' => ['/en/save-stopwatch/' . StopwatchFixture::STOPWATCH_PAUSED, 11];
         // The deep link's one statement (visibility, and whether it is an edition)
         yield 'add time from a one-time event page' => ['/en/puzzle-add?competition=' . EventDetailFixture::COMPETITION_HILLTOP_WEEKEND, 6];
         yield 'add time from an edition page' => ['/en/puzzle-add?competition=' . EventsPageFixture::EDITION_SPRINT_SEASON, 6];
@@ -71,6 +74,25 @@ final class PuzzleAddPageQueryBudgetTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
         self::assertSame($statements, $this->measure($browser, $url), $url);
+    }
+
+    /**
+     * A box that has its picture costs no more than one that is asked for
+     */
+    public function testAPuzzleWithAPictureOfItsBoxCostsTheSame(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $database = self::getContainer()->get(Connection::class);
+        // A picture of the box is shown only beside a main one
+        $database->update('puzzle', ['image' => 'main.jpg'], ['id' => PuzzleFixture::PUZZLE_500_01]);
+        $url = '/en/puzzle-add/' . PuzzleFixture::PUZZLE_500_01;
+        $asked = $this->measure($browser, $url);
+        self::assertSame('true', $this->isBoxAskedFor($browser));
+
+        PuzzlePictureSeeding::picture($database, PuzzleFixture::PUZZLE_500_01, 'box.jpg');
+        self::assertSame($asked, $this->measure($browser, $url));
+        self::assertSame('false', $this->isBoxAskedFor($browser));
     }
 
     /**
@@ -153,6 +175,14 @@ final class PuzzleAddPageQueryBudgetTest extends WebTestCase
         self::assertResponseRedirects('/en/time-added/' . $timeId);
 
         return [$this->queryCount($browser), $timeId];
+    }
+
+    /**
+     * @phpstan-impure
+     */
+    private function isBoxAskedFor(KernelBrowser $browser): null|string
+    {
+        return $browser->getCrawler()->filter('[data-testid="result-box-photo"]')->attr('data-box-photo-asked-value');
     }
 
     private function measure(KernelBrowser $browser, string $url): int

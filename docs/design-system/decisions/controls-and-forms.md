@@ -855,3 +855,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **One name for the place: "puzzle database"**, also on "Unlisted puzzles", which said "catalogue".
 - **Turned down:** "Only me" chosen at first (safer for a private picture, a tap more for nearly everybody), a line under the open puzzle list (seen only by whoever searches there), the library's ⋯ (nobody looks for it there), a fourth
   choice "Other" in the switch (narrower for everybody, for a few).
+
+## Two photo fields for a result (30 December 2026)
+
+- **What:** "Finished puzzle" and "The box" beside each other, two equal dashed tiles with their name in them; with photos the name
+  stands above them.
+- **Why this one:** Jan's pick. Everybody sees at once what to photograph, and the box helps the next person with this puzzle.
+- **Asked only where it is missing:** a field that is nearly always there and nearly never needed would make the form longer for all.
+- **The line under it says who sees the photo of the box:** everybody, once a moderator has checked it. "Show to others: Off: only
+  you …" stands in the same part and is about the result's photos; without the line somebody could show a photo they thought was private.
+- **Words on a photo have it for themselves:** the crop button and "Cover" hide while "Not uploaded" or "Tap to try again" stands there,
+  and the words stand on the lower edge: in the middle the × covered the first line of a longer text. German, Czech and Japanese got
+  shorter ones; smaller letters were turned down, they are 10 px already.
+- **"Drag and drop" only where there is a mouse:** the new puzzle's photo says on a phone's browser what the apps say.
+- **Turned down:** both photos staying on the result (thousands of results would show the same box); one field where every photo gets
+  a name afterwards (nobody sees beforehand that a photo of the box is welcome).

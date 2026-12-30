@@ -609,6 +609,16 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   and says so, never saved for everybody instead. Private puzzles that are there already stay in their collections.
 - **Remove when:** it has been live a few weeks without trouble.
 
+## The photo of the box in the add form (`BOX_PHOTO_IN_ADD_FORM`)
+
+- **Feature:** "The box" beside the photos of the finished puzzle in the add and the edit form, while the puzzle has no picture of
+  its box (`docs/features/result-photos.md` "The photo of the box").
+- **Flag:** env var `BOX_PHOTO_IN_ADD_FORM` → parameter `boxPhotoInAddForm` (`config/services.php`, default `1` as an `env(...)`
+  parameter), read by `ResultBoxPhoto`. Off as well while `RESULT_PHOTOS` is.
+- **Default:** **ON** everywhere - a **kill switch**, because this form must never break: set `BOX_PHOTO_IN_ADD_FORM=0` (Infisical,
+  then a deploy) and the form is what it was before. "Suggest a change" does not ask it.
+- **Remove when:** it has been live a few weeks without trouble.
+
 ## Back keeps what was typed into the add form (`ADD_FORM_KEEPS_TYPED`)
 
 - **Feature:** a filled add form that was left for another page is there again on Back (`assets/form_set_aside.js`,

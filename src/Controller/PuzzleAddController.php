@@ -28,6 +28,7 @@ use SpeedPuzzling\Web\Exceptions\HiddenResultRefused;
 use SpeedPuzzling\Web\Exceptions\InvalidHiddenUntil;
 use SpeedPuzzling\Web\Exceptions\PuzzleIdTaken;
 use SpeedPuzzling\Web\Exceptions\SolvingTimeAlreadySaved;
+use SpeedPuzzling\Web\Services\ResultPhotos\ResultBoxPhoto;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosForm;
 use SpeedPuzzling\Web\Exceptions\SolvingTimeIdReused;
 use SpeedPuzzling\Web\Exceptions\SolvingTimeIdTaken;
@@ -135,6 +136,7 @@ final class PuzzleAddController extends AbstractController
         readonly private AddFormArtists $addFormArtists,
         readonly private AddFormSameBox $addFormSameBox,
         readonly private ResultPhotosForm $resultPhotosForm,
+        readonly private ResultBoxPhoto $resultBoxPhoto,
         readonly private AddFormHiddenUntil $addFormHiddenUntil,
         readonly private HiddenResultRepository $hiddenResultRepository,
         readonly private SearchPuzzle $searchPuzzle,
@@ -824,6 +826,12 @@ final class PuzzleAddController extends AbstractController
                 // "It comes in one box with …" - a suggestion for the moderators, a step that never throws, after everything of the result
                 $this->addFormSameBox->saveSubmitted($request, $addedPuzzleId, EanList::fromInputs($data->puzzleEans)->codes());
 
+                // The photo of the box, for the moderators - the last step, one that never throws. Not of a hidden result: the
+                // suggestion would tell them about it
+                if ($mode !== PuzzleAddMode::Collection && $hiddenUntilCheck === null) {
+                    $this->resultBoxPhoto->saveSubmitted($request, $data->puzzle, $userProfile->playerId, $addedPuzzleId);
+                }
+
                 // Only a note on the request: written after the response is sent, never in the way of the result
                 if ($mode !== PuzzleAddMode::Collection) {
                     ResultEntrySubscriber::noteSavedResult($request, $timeId->toString(), $userProfile->playerId);
@@ -857,6 +865,11 @@ final class PuzzleAddController extends AbstractController
                     }
 
                     $this->addFormSameBox->saveSubmitted($request, $addedPuzzleId, EanList::fromInputs($data->puzzleEans)->codes());
+
+                    // ...and the photo of the box, unless the first save sent it already
+                    if ($mode !== PuzzleAddMode::Collection && $hiddenUntilCheck === null) {
+                        $this->resultBoxPhoto->saveSubmitted($request, $data->puzzle, $userProfile->playerId, $addedPuzzleId);
+                    }
 
                     return $resendAnswer;
                 }
@@ -910,6 +923,8 @@ final class PuzzleAddController extends AbstractController
             'kept_photos' => $keptPhotos,
             // The photo row (up to 5 photos) - null while switched off: the single photo field, byte for byte as before
             'result_photos' => $this->resultPhotosForm->forForm($request, $userProfile->playerId, $keptPhotos, editing: false, public: $userProfile->showNewResultPhotos),
+            // "The box" beside it - null while switched off: the photo row as it is without
+            'box_photo' => $this->resultBoxPhoto->forForm($request, $userProfile->playerId, $data->puzzle),
             'secret_puzzle_notice' => $secretPuzzleNotice,
             'official_entry' => $officialEntry,
             'official_entry_ref' => $officialEntryRef,

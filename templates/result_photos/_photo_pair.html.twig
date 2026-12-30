@@ -1,0 +1,13 @@
+{#
+    The photos of the add/edit-time form: the finished puzzle (_form_row.html.twig) and, while the chosen puzzle has no
+    picture of its box, "The box" beside it (_box_field.html.twig). box_photo null = switched off: the row alone, as it was
+    before. box_photo_controller.js puts `has-box` on the pair; without it nothing of the second field shows.
+#}
+{% if box_photo|default(null) is null %}
+{{ include('result_photos/_form_row.html.twig') }}
+{% else %}
+<div class="photo-pair">
+    {{ include('result_photos/_form_row.html.twig', {beside: true}) }}
+    {{ include('result_photos/_box_field.html.twig') }}
+</div>
+{% endif %}

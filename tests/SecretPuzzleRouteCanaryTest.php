@@ -29,6 +29,7 @@ final class SecretPuzzleRouteCanaryTest extends KernelTestCase
         'puzzle_qa_tip' => 'puzzle Q&A (FEED_QA): PuzzleQaRules::sqlPuzzleOpen() - a secret or unapproved puzzle answers 404',
         'admin_merge_unapproved_puzzle' => 'admins and moderators only; merges of a secret puzzle are refused (PuzzleIsStillSecret)',
         'admin_time_verification_slow_threshold' => 'admins and moderators only, POST; a secret puzzle has no card (GetSuspiciousTimeQueue leaves its times out) and is refused (PuzzleIsStillSecret)',
+        'box_photo_asked' => 'one yes or no for the add form: a secret puzzle, one that does not exist and one with a picture of its box all answer the same {"ask": false} (IsBoxPhotoMissing) - ResultBoxPhotoTest',
         'first_try_conflict_resolve' => 'POST on the player\'s own results only - nothing can be recorded before the reveal',
         'legacy_add_time' => '301 to puzzle_add, which is guarded',
         'ask_owner_to_lend' => 'a favorite\'s collection page (wishlist-availability.md): SecretPuzzleAccess::assertVisible() before the puzzle is read; the ask itself only takes what GetBorrowCandidates::fromOwners() lists, never secret',

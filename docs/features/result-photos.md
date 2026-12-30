@@ -604,3 +604,39 @@ visible to the member, clearly marked as hidden for everybody else.
 - Guard: `tests/Controller/ResultPhotos/ProfileHiddenResultPhotosTest.php` (who sees it where, counts + photo link,
   refusals, idempotent hide, unsafe return, the setting with and without a result hidden by the eye).
 
+## The photo of the box (2026-12-30)
+
+Beside "Finished puzzle" the add and the edit form can show a second field, **"The box"**, "For the puzzle database". It goes
+to the puzzle, not to the result: the same suggestion as "Picture of the box" of "Suggest a change"
+([puzzle-pictures.md](puzzle-pictures.md) "What players do"), checked by a moderator. Nothing new is stored.
+**The form says who sees it**: everybody, once a moderator has checked it - "Show to others" right above it is about the result's
+photos only. For the same reason "Up to 5 photos" says "of the finished puzzle" while both fields stand there.
+
+- **Asked only while the puzzle has no picture of its box** (`ResultBoxPhoto::isAskedFor()`), and not while one waits for a
+  moderator. A puzzle with one has today's field alone. A new puzzle keeps its own photo further up in the form.
+  The question is one statement (`IsBoxPhotoMissing`), a second only for a puzzle in a box with others that has a photo;
+  `BoxPictureToSuggest::now()` gives the picture itself to "Suggest a change", and a test holds the two together.
+- **A puzzle chosen later**: the page asks `box_photo_asked` (`BoxPhotoAskedController`), one yes or no. "No" gives no reason: a
+  secret puzzle, one that does not exist and one with a picture answer the same, and no answer at all looks like "no" too.
+- **A hidden result** ("Don't show this result yet") sends no photo of the box: the suggestion has the player's name, a
+  moderator would learn of the result. The form says so, the server refuses it as well.
+- **A photo picked before the puzzle was changed** stays. It goes when the new puzzle has no picture of its box either, else
+  one line says that it is not sent.
+- **It can never stop a save.** The field is no part of the Symfony form and its file inputs have no name: only the token of the
+  background upload travels (`box_photo[token]`, `box_photo[id]`, or `box_photo[left_out]`). `ResultBoxPhoto::saveSubmitted()`
+  is the last step after the result, never throws, and tells the player on the next page when the photo did not go.
+- **The same form sent twice** files one suggestion: its id is made with the form (`SubmitPuzzleChangeRequest::$boxChangeRequestId`).
+- **A photo in another format** (HEIC that the browser could not shrink) becomes a JPEG on the server first, because a
+  suggestion takes only JPEG, PNG and WebP.
+
+`result_photos/_photo_pair.html.twig` puts the two together, `box_photo_controller.js` extends the row's controller for one
+photo. The class `has-box` on `.photo-pair` shows both; without it the row is what it was. Both fields are columns of one grid,
+so their names, their photos and the empty fields start on the same lines. Empty, a field is one wide tile with its name in it; where "Take photo" has a tile of
+its own (Android) the name stands above both tiles. `holdStill()` keeps the page still when the second field comes or goes.
+Words that stand on a photo ("Not uploaded", "Tap to try again") have it for themselves: the crop button and "Cover" hide meanwhile.
+They stand on the photo's lower edge, clear of the × in its corner. A tile is 64 px wide on a phone: a text for it takes three lines
+at most, and its longest word is no longer than "formulario", in every language.
+The tile grows with the letters (`--letters` in the apps, rem in a browser).
+
+Kill switch `BOX_PHOTO_IN_ADD_FORM` ([feature_flags.md](feature_flags.md)). Tests: `ResultBoxPhotoTest`,
+`ResultPhotosCameraScriptTest`.

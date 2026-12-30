@@ -220,6 +220,11 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(ONLY_ME_IN_ADD_FORM)', '1');
     $parameters->set('onlyMeInAddForm', '%env(bool:ONLY_ME_IN_ADD_FORM)%');
 
+    // "The box" beside the photos of the finished puzzle in the add/edit form (docs/features/result-photos.md "The photo of
+    // the box") - 0 = the form asks for the finished puzzle only, as before
+    $parameters->set('env(BOX_PHOTO_IN_ADD_FORM)', '1');
+    $parameters->set('boxPhotoInAddForm', '%env(bool:BOX_PHOTO_IN_ADD_FORM)%');
+
     // Kill switch of "Back to the add form finds what was typed" (assets/form_set_aside.js,
     // .claude/rules/features/add-form.md): 0 = Back shows a fresh form, as before
     $parameters->set('env(ADD_FORM_KEEPS_TYPED)', '1');

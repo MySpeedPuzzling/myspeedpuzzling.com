@@ -1,0 +1,15 @@
+{#
+    The name of one of the two photo fields beside each other (_photo_pair.html.twig): a wide tile with the name in it while
+    the field is empty, else the name above its photos. Which one shows is the controller's (result_photos_controller.js).
+
+    Inputs: controller (its Stimulus identifier), icon (own icon), name, for (whom the photo is for)
+#}
+<button type="button" class="photo-part-empty d-none" data-action="{{ controller }}#choose" data-{{ controller }}-target="emptyTile">
+    {{ own_icon(icon, 'line', 'bi') }}
+    <span class="photo-part-title">{{ name }}</span>
+    <span class="photo-part-for">{{ for }}</span>
+</button>
+<div class="photo-part-name d-none" data-{{ controller }}-target="partName">
+    <span class="photo-part-title">{{ name }}</span>
+    <span class="photo-part-for">{{ for }}</span>
+</div>

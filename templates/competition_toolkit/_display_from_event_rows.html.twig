@@ -1,0 +1,32 @@
+{#
+    Displays of the organiser's other events, each with "Use here" (_display_add_form.html.twig).
+    On the web the form goes without Turbo: this page keeps the light look and the editor does not, so Turbo would load the
+    editor twice and the second one would no longer have the notice of what to check.
+    Variables: items (list<DisplayOfAnotherEvent>), competition_id, displays_return, token.
+#}
+<ul class="mng-links">
+    {% for item in items %}
+        {%- set form_id = 'display-from-' ~ item.copyId -%}
+        <li class="mng-links-decide pb-2 pb-md-1" data-display-from-event="{{ item.displayId }}">
+            <div>
+                <div class="mng-row-title">{{ item.name }}</div>
+                <ul class="mng-facts mng-facts--small">
+                    <li>{{ item.seriesName is not null ? item.seriesName ~ ' · ' : '' }}{{ item.eventName }}{% if item.isDraft %} {{ include('_label.html.twig', {kind: 'draft'}, with_context = false) }}{% endif %}</li>
+                    {% if item.dateFrom is not null %}<li>{{ item.dateFrom|events_date('yMMMEd') }}</li>{% endif %}
+                    <li>{{ ('competition_display.kind.' ~ item.kind.value)|trans }}</li>
+                    <li><span class="visually-hidden">{{ 'competition_display.form.locale'|trans }}: </span>{{ item.locale|upper }}</li>
+                </ul>
+                {% if item.usesLiveResults %}
+                    <label class="mng-tick"><input type="checkbox" class="form-check-input" name="live" value="1" form="{{ form_id }}" autocomplete="off"><span>{{ 'competition_display.from_event.live_here'|trans }}</span></label>
+                {% endif %}
+            </div>
+            <form class="mb-1 mb-md-0" method="post" id="{{ form_id }}" action="{{ path('use_display_from_another_event', {competitionId: competition_id}) }}"{{ is_native_app() ? '' : ' data-turbo="false"' }}>
+                <input type="hidden" name="_token" value="{{ token }}">
+                <input type="hidden" name="return" value="{{ displays_return }}">
+                <input type="hidden" name="display" value="{{ item.displayId }}">
+                <input type="hidden" name="copy" value="{{ item.copyId }}">
+                <button type="submit" class="btn btn-outline-secondary text-nowrap">{{ 'competition_display.from_event.use'|trans }}<span class="visually-hidden">: {{ item.name }}, {{ item.eventName }}</span></button>
+            </form>
+        </li>
+    {% endfor %}
+</ul>

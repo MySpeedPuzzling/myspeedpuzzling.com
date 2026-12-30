@@ -148,6 +148,18 @@ export function writeCount(element, count) {
 }
 
 /**
+ * "12 of 214 puzzles" while filters are on (data-filter-words-of: "%found% of %count%[ puzzles]"). What stands in [ ] is only heard
+ * on a computer: the title above says it already, and "Clear all" needs the room beside the pills
+ */
+export function writeCountOf(element, count, total) {
+    const [before, unit, after] = element.dataset.filterWordsOf.replace('%found%', () => String(count)).replace('%count%', () => String(total)).split(/[[\]]/);
+    const said = document.createElement('span');
+    said.className = 'filter-count-unit';
+    said.textContent = unit;
+    element.replaceChildren(before, said, after);
+}
+
+/**
  * Nothing is left: because of the filters, of what was typed, or of both (_list_nothing_found.html.twig) - or a reason of the
  * list's own (`why`)
  */

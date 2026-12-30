@@ -11,7 +11,11 @@
 
             <div class="card">
                 <div class="card-body">
-                    {{ include('rating/_rate_transaction_form.html.twig', {in_modal: false}) }}
+                    {% if refused is defined %}
+                        {{ include('rating/_refused.html.twig', {why: refused, words: review_text, in_modal: false}, with_context = false) }}
+                    {% else %}
+                        {{ include('rating/_rate_transaction_form.html.twig', {in_modal: false}) }}
+                    {% endif %}
                 </div>
             </div>
         </div>

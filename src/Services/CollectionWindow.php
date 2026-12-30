@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use SpeedPuzzling\Web\Query\GetCollectionItems;
+use SpeedPuzzling\Web\Results\CollectionItemOverview;
 use SpeedPuzzling\Web\Results\CollectionPageRows;
 use SpeedPuzzling\Web\Results\OpenedCollection;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
@@ -15,7 +16,8 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Which rows the page of a collection comes with: every one, or - a big collection, for its owner - the first ones, while
- * assets/far_rows.js gets the list as data and the other rows when they are needed (docs/design-system/long-lists.md).
+ * assets/far_rows.js gets the list as data and the other rows when they are needed (docs/design-system/long-lists.md). Back brings
+ * the rows around the reader's place instead of the first ones, with the same statements.
  */
 readonly final class CollectionWindow
 {
@@ -27,6 +29,7 @@ readonly final class CollectionWindow
 
     public function __construct(
         private GetCollectionItems $getCollectionItems,
+        private RequestedKeptRows $requestedKeptRows,
         private Security $security,
         private string $collectionWindowAudience,
     ) {
@@ -43,6 +46,21 @@ readonly final class CollectionWindow
             if (count($ids) >= self::FROM) {
                 $parts = (int) ceil(count($ids) / ShowAll::ROWS_IN_THE_PAGE);
                 $part = min($parts, max(1, $request->query->getInt('part', 1)));
+                $around = $part === 1 ? $this->requestedKeptRows->aroundPlace() : null;
+                // What has left the list since is left out, the others stand around the place all the same
+                $kept = array_values(array_intersect($around->puzzleIds ?? [], $ids));
+
+                if ($around !== null && $kept !== []) {
+                    $byPuzzle = array_column($this->getCollectionItems->byCollectionAndPlayer($listId, $ownerId, $kept), null, 'puzzleId');
+
+                    return new CollectionPageRows(
+                        listedIds: $ids,
+                        items: array_values(array_filter(array_map(static fn (string $id): null|CollectionItemOverview => $byPuzzle[$id] ?? null, $kept))),
+                        fetchesRows: true,
+                        parts: $parts,
+                        around: $around,
+                    );
+                }
 
                 return new CollectionPageRows(
                     listedIds: $ids,

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Results\PuzzleMergeReviewCandidate;
 use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Results\PuzzleMergeReviewItem;
 use SpeedPuzzling\Web\Value\MergeRequestPuzzles;
+use SpeedPuzzling\Web\Value\OfferedPuzzle;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
 
 /**
@@ -170,6 +171,7 @@ SQL;
         // The artists in order - their ids are part of the record version (PuzzleRecordVersion)
         $artists = PuzzleArtists::sql('p.id');
 
+        $pairs = OfferedPuzzle::pairs();
         $query = <<<SQL
 SELECT
     p.id AS puzzle_id,
@@ -189,7 +191,7 @@ SELECT
     (SELECT COUNT(*) FROM puzzle_solving_time t WHERE t.puzzle_id = p.id AND {$countsAsSolve}) AS solved_times_count,
     (SELECT COUNT(*) FROM collection_item ci WHERE ci.puzzle_id = p.id) AS collection_items_count,
     (SELECT COUNT(*) FROM wish_list_item wli WHERE wli.puzzle_id = p.id) AS wish_list_items_count,
-    (SELECT COUNT(*) FROM sell_swap_list_item ssli WHERE ssli.puzzle_id = p.id) AS sell_swap_items_count
+    (SELECT COUNT(*) FROM {$pairs} offered WHERE offered.puzzle_id = p.id) AS sell_swap_items_count
 FROM puzzle p
 LEFT JOIN manufacturer m ON m.id = p.manufacturer_id
 WHERE p.id IN (:puzzleIds)

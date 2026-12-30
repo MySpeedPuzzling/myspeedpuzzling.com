@@ -10,6 +10,7 @@
 .recap-card {
   @include white-card;
   overflow: visible clip;                // the first separator is hidden above the top edge; pieces may fly sideways
+  display: flow-root;                    // else the card moves up together with that separator, and it shows across the corners
 
   // nothing moved (XP opted out, not a participant, no place): no empty frame - a card with content of its own (the
   // unfinished result's panel) is never empty

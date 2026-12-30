@@ -21,8 +21,11 @@
    looks_after: the team, or a librarian of this very collection (O23). can_tick: a member (every action), an owner with an event
    to add to ("Add to event…" is free, docs/features/collections/event-collections.md), the owner of a Wishlist collection whom
    favorites could lend to (free as well, docs/features/wishlist-availability.md) - all from Services\ResolveCollectionRows #}
+{% set sort_key = 'collection-sort:' ~ (collection.collectionId ?? ('main:' ~ collection.playerId)) %}
+{# The owner's page only: it can open the way they left it (filters/_remember.html.twig) #}
+{% set remember = own_collection_page and total > 3 and part == 1 ? {player: player.playerId, list: 'collection:' ~ (collection.collectionId ?? 'main'), seen: {newest: (items|first).addedAt|date('Y-m-d\\TH:i:s', false), rows: total}} : null %}
 <div data-controller="collection-filter{{ can_tick ? ' collection-selection' }}"
-     data-collection-filter-sort-key-value="collection-sort:{{ collection.collectionId ?? ('main:' ~ collection.playerId) }}"
+     data-collection-filter-sort-key-value="{{ sort_key }}"
      {% if fetches_rows %}
      {% set list_address = collection.collectionId is null ? {route: 'main_collection_list_', of: {playerId: player.playerId}} : {route: 'collection_list_', of: {collectionId: collection.collectionId}} %}
      data-collection-filter-data-url-value="{{ path(list_address.route ~ 'data', list_address.of) }}"
@@ -186,24 +189,10 @@
     {% if items is empty %}
         {{ include('collections/_empty_state.html.twig', {own_collection: own_collection_page, at_home: collection.countsAsOwned, all_done: own_collection_page and has_done_items|default(false) ? collection.type : null}) }}
     {% else %}
-        {% if fetches_rows %}
-        {# A full load: these rows are not the first ones of a remembered order or of an address with a filter, and nobody sees
-           them before the script knows (far_rows.js shows the list again). It never came: they are there after three seconds #}
-        <script>
-            if (document.readyState === 'loading') {
-                ((list) => {
-                    let order = null;
-                    try { order = localStorage.getItem(list.closest('[data-collection-filter-sort-key-value]').dataset.collectionFilterSortKeyValue); } catch {}
-                    if (order || location.search) {
-                        list.style.visibility = 'hidden';
-                        setTimeout(() => { list.style.visibility = ''; }, 3000);
-                    }
-                })(document.currentScript.parentElement);
-            }
-        </script>
-        {% endif %}
+        {# Also for the order this browser keeps, when the page has only the first rows: they are not the first ones of another order #}
+        {{ include('filters/_remembered_rows.html.twig', {remember: remember, order_key: fetches_rows ? sort_key : null}, with_context = false) }}
         {% if print_path is not null %}<p class="d-none d-print-block">{{ 'collections.print_list.on_this_page'|trans }}</p>{% endif %}
-        <div class="row puzzle-rows mb-3{{ not fetches_rows and items|length > constant('SpeedPuzzling\\Web\\Value\\ShowAll::ROWS_IN_THE_PAGE') ? ' rows-in-steps' }}" data-collection-filter-target="rows">
+        <div class="row puzzle-rows mb-3{{ not fetches_rows and items|length > constant('SpeedPuzzling\\Web\\Value\\ShowAll::ROWS_IN_THE_PAGE') ? ' rows-in-steps' }}" data-collection-filter-target="rows"{% if is_around_place|default(false) %} data-around-place{% endif %}>
             {{ include('collections/_rows.html.twig') }}
         </div>
         {% if part > 1 %}
@@ -219,7 +208,7 @@
             {{ include('collections/_selection_bar.html.twig') }}
         {% endif %}
 
-        {{ include('filters/_list_nothing_found.html.twig', {icon: 'list', fits: 'puzzles'}, with_context = false) }}
+        {{ include('filters/_list_nothing_found.html.twig', {icon: 'list', fits: 'puzzles', remember: remember}, with_context = false) }}
     {% endif %}
     </div>
 

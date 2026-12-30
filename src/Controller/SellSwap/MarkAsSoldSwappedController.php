@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
 use SpeedPuzzling\Web\Results\PreviouslyOwned\SaleAtHome;
 use SpeedPuzzling\Web\Value\HowPuzzleLeft;
 use SpeedPuzzling\Web\Value\ListingType;
+use SpeedPuzzling\Web\Services\GoneListingAnswer;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -40,6 +41,7 @@ final class MarkAsSoldSwappedController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
+        readonly private GoneListingAnswer $goneListingAnswer,
         readonly private GetFavoritePlayers $getFavoritePlayers,
         readonly private GetConversationPartnersForListing $getConversationPartnersForListing,
         readonly private GetCollectionItems $getCollectionItems,
@@ -72,7 +74,15 @@ final class MarkAsSoldSwappedController extends AbstractController
         $loggedPlayer = $this->retrieveLoggedUserProfile->getProfile();
         assert($loggedPlayer !== null);
 
-        $sellSwapListItem = $this->sellSwapListItemRepository->get($itemId);
+        try {
+            $sellSwapListItem = $this->sellSwapListItemRepository->get($itemId);
+        } catch (SellSwapListItemNotFound $exception) {
+            if ($request->isMethod('POST') === false) {
+                throw $exception;
+            }
+
+            return $this->goneListingAnswer->respond($request, $loggedPlayer->playerId);
+        }
         $puzzleId = $sellSwapListItem->puzzle->id->toString();
 
         // Verify ownership
@@ -101,9 +111,7 @@ final class MarkAsSoldSwappedController extends AbstractController
                 ));
             } catch (SellSwapListItemNotFound) {
                 // The listing was already sold, swapped or removed elsewhere.
-                $this->addFlash('warning', $this->translator->trans('sell_swap_list.listing_unavailable'));
-
-                return $this->redirectToRoute('sell_swap_list_detail', ['playerId' => $loggedPlayer->playerId]);
+                return $this->goneListingAnswer->respond($request, $loggedPlayer->playerId);
             }
 
             $atHome = $envelope->last(HandledStamp::class)?->getResult();
@@ -197,8 +205,9 @@ final class MarkAsSoldSwappedController extends AbstractController
             'borrow_asks' => $this->getBorrowRequests->openAsksOfPuzzle($loggedPlayer->playerId, $puzzleId),
             'favorite_players' => $favoritePlayers,
             'conversation_partners' => $conversationPartners,
-            'context' => $request->query->getString('context', 'detail'),
-            'collection_id' => $request->query->getString('collection_id', ''),
+            // From the address when the window opens, a refused form sends it itself
+            'context' => $request->request->getString('context', $request->query->getString('context', 'detail')),
+            'collection_id' => $request->request->getString('collection_id', $request->query->getString('collection_id', '')),
         ];
 
         // Turbo Frame request - return frame content only

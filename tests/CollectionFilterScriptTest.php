@@ -314,6 +314,38 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame(['Filters00 active', 'Pieces', 'Difficulty', 'At home or lent out', 'On the marketplace'], $facts['oneLent']);
     }
 
+    /** docs/design-system/filters.md "Remember my filters" */
+    public function testTheListOpensWithTheFiltersFromLastTime(): void
+    {
+        $facts = $this->scenarios(['rememberMine'])['rememberMine'];
+        $of = static function (string $moment, string ...$names) use ($facts): array {
+            self::assertIsArray($facts[$moment]);
+
+            return array_map(static fn (string $name): mixed => $facts[$moment][$name] ?? null, $names);
+        };
+
+        // Nothing is kept before the switch is on, and what was typed never is
+        self::assertSame([false, 0, '3 of 5 puzzles'], $of('offAtFirst', 'isOn', 'entries', 'count'));
+        self::assertSame('solved=1&lent=1', $facts['written']);
+
+        // The next visit, and the rows are let in
+        self::assertSame([['p4', 'p5'], '2 of 5 puzzles', ['filter-solved-1', 'filter-lent-1'], true, true, '?solved=1&lent=1', false], $of('next', 'shown', 'count', 'pills', 'note', 'isOn', 'address', 'waits'));
+        self::assertSame(['note' => false, 'kept' => 'solved=1'], $facts['touched'], 'Changed = not from last time any more');
+        self::assertSame(['', true, '5', false], $of('cleared', 'kept', 'isOn', 'count', 'note'));
+        self::assertSame([['p1', 'p2', 'p3', 'p4', 'p5'], [], true, false], $of('afterClear', 'shown', 'pills', 'isOn', 'note'));
+
+        // They hide everything: that is said instead of the line
+        self::assertSame(['Hidden by two, they are on', false, '0 of 5 puzzles'], $of('allHidden', 'nothing', 'note', 'count'));
+        self::assertSame('Two and typed', $facts['allHiddenAndTyped']);
+
+        // Nothing here has them any more
+        self::assertSame([['p1', 'p2', 'p3', 'p4', 'p5'], [], false, ''], $of('gone', 'shown', 'pills', 'note', 'address'));
+        self::assertSame([['p2', 'p3', 'p5'], false, '?solved=0'], $of('byLink', 'shown', 'note', 'address'), 'A link with a filter wins');
+        self::assertSame('?pieces=1000', $facts['afterRedirect']);
+        self::assertSame([0], $of('off', 'entries'));
+        self::assertSame(['shown' => ['p1', 'p2', 'p3', 'p4', 'p5'], 'address' => '', 'count' => '5'], $facts['somebodyElses']);
+    }
+
     public function testAListThatIsNoFlexRowMovesTheCardsAtOnce(): void
     {
         ['block' => $facts] = $this->scenarios(['block']);

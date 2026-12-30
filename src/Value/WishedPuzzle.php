@@ -50,4 +50,22 @@ EXISTS (
     )
 SQL;
     }
+
+    /**
+     * The same about an offer: the player wishes for a puzzle of it - of a box any of its puzzles. `$found` = which of them
+     * it may be found by, SecretPuzzlesOnLists::sqlFoundBy('offered').
+     */
+    public static function inOffer(string $playerId, string $listingId, string $found): string
+    {
+        $pairs = OfferedPuzzle::pairs();
+        $wished = self::condition($playerId, 'offered.puzzle_id');
+
+        return <<<SQL
+EXISTS (
+        SELECT 1
+        FROM {$pairs} offered
+        WHERE offered.listing_id = {$listingId}{$found} AND {$wished}
+    )
+SQL;
+    }
 }

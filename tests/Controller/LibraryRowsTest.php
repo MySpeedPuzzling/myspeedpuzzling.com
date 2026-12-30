@@ -76,7 +76,7 @@ final class LibraryRowsTest extends WebTestCase
             foreach ($pages as $url) {
                 $page = $browser->request('GET', $url);
                 self::assertResponseIsSuccessful($url);
-                $rows = $page->filter('.puzzle-row')->count();
+                $rows = $page->filter('[data-puzzle-id] .puzzle-row')->count();
                 self::assertGreaterThan(0, $rows, $url);
 
                 if ($viewer !== PlayerFixture::PLAYER_WITH_STRIPE) {

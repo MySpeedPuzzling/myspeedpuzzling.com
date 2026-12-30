@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Controller;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Results\CollectionItemOverview;
-use SpeedPuzzling\Web\Results\PuzzleBoxView;
 use SpeedPuzzling\Web\Services\OpenCollection;
 use SpeedPuzzling\Web\Services\ResolveCollectionRows;
 use SpeedPuzzling\Web\Value\CollectionDisplayMode;
@@ -65,7 +64,7 @@ final class CollectionListRowsController extends AbstractController
 
         return $this->render('collections/_rows_answer.html.twig', [
             ...$this->resolveCollectionRows->templateParameters($opened, $facts, $items, ResolveCollectionRows::eventCollectionOf($request), $display),
-            'asked_boxes' => array_values(array_filter($facts->fullBoxes, static fn (PuzzleBoxView $box): bool => in_array($box->boxId, $boxIds, true))),
+            'asked_boxes' => $facts->boxesOf($boxIds),
         ], new Response(headers: $neverKept));
     }
 

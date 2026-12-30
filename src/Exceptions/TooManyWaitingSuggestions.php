@@ -16,9 +16,13 @@ final class TooManyWaitingSuggestions extends ConflictHttpException
 {
     public const int MAX = 5;
 
-    public function __construct()
-    {
-        parent::__construct(sprintf('%d suggestions of this player wait for review on this puzzle already', self::MAX));
+    /**
+     * @param int $room How many more may wait - not enough for what was sent, so nothing of it was filed
+     */
+    public function __construct(
+        readonly public int $room = 0,
+    ) {
+        parent::__construct(sprintf('%d suggestions of this player wait for review on this puzzle already', self::MAX - $room));
     }
 
     /**
@@ -26,14 +30,7 @@ final class TooManyWaitingSuggestions extends ConflictHttpException
      */
     public static function hasRoomFor(Player $player, array $pending): bool
     {
-        if ($player->isAdmin || $player->isModerator()) {
-            return true;
-        }
-
-        return count(array_filter(
-            $pending,
-            static fn (PuzzleChangeRequest $request): bool => $request->isFromPlayer() && $request->reporter->id->equals($player->id),
-        )) < self::MAX;
+        return self::room($player, $pending) > 0;
     }
 
     /**
@@ -41,10 +38,27 @@ final class TooManyWaitingSuggestions extends ConflictHttpException
      *
      * @throws self
      */
-    public static function assertRoomFor(Player $player, array $pending): void
+    public static function assertRoomFor(Player $player, array $pending, int $suggestions = 1): void
     {
-        if (self::hasRoomFor($player, $pending) === false) {
-            throw new self();
+        $room = self::room($player, $pending);
+
+        if ($room < $suggestions) {
+            throw new self($room);
         }
+    }
+
+    /**
+     * @param list<PuzzleChangeRequest> $pending
+     */
+    private static function room(Player $player, array $pending): int
+    {
+        if ($player->isAdmin || $player->isModerator()) {
+            return self::MAX;
+        }
+
+        return max(0, self::MAX - count(array_filter(
+            $pending,
+            static fn (PuzzleChangeRequest $request): bool => $request->isFromPlayer() && $request->reporter->id->equals($player->id),
+        )));
     }
 }

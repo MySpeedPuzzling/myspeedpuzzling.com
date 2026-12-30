@@ -324,6 +324,41 @@ final class UnreadablePhotoFormScriptTest extends TestCase
         return array_map(static fn (string $key): mixed => $report[$key] ?? null, $keys);
     }
 
+    public function testAFieldTheBrowserEmptiedShowsAndSendsNoPhoto(): void
+    {
+        [
+            'field-emptied' => $emptied,
+            'field-emptied-after-a-save-that-died' => $afterSave,
+            'field-emptied-over-a-stored-picture' => $stored,
+            'field-emptied-over-a-kept-photo' => $kept,
+            'second-photo-read-faster' => $faster,
+        ] = $this->scenarios(['field-emptied', 'field-emptied-after-a-save-that-died', 'field-emptied-over-a-stored-picture', 'field-emptied-over-a-kept-photo', 'second-photo-read-faster']);
+
+        $empty = ['pictures' => [], 'cloud' => true, 'words' => 'FIRST WORDS', 'tools' => 0, 'keptNote' => false, 'status' => []];
+        $with = static fn (string $photo): array => ['pictures' => [$photo], 'cloud' => false, 'words' => $photo, 'tools' => 1, 'keptNote' => false, 'status' => ['DONE']];
+
+        self::assertSame([$empty, $with('first.jpg'), $empty, $with('second.jpg')], self::at($emptied, 'seen'));
+        self::assertSame([[], ['photo_stash[finishedPuzzlesPhoto]' => str_repeat('a', 32)]], [self::at($emptied, 'sent', 0, 'tokens'), self::at($emptied, 'sent', 1, 'tokens')]);
+        self::assertNull(self::at($emptied, 'sent', 0, 'files', 'finishedPuzzlesPhoto'));
+
+        self::assertSame($empty, self::at($afterSave, 'seen'));
+        self::assertNotSame([], self::at($afterSave, 'sent', 0, 'tokens'), 'The first save carried it');
+        self::assertSame([], self::at($afterSave, 'sent', 1, 'tokens'));
+        self::assertNull(self::at($afterSave, 'sent', 1, 'files', 'finishedPuzzlesPhoto'));
+
+        // The stored picture stays on the result, so it is there again
+        $picture = ['pictures' => ['stored.jpg']] + $empty;
+        self::assertSame($picture, self::at($stored, 'seen', 0));
+        self::assertSame(['first.jpg'], self::at($stored, 'seen', 1, 'pictures'));
+        self::assertSame($picture, self::at($stored, 'seen', 2));
+
+        self::assertSame(['kept.jpg'], self::at($kept, 'seen', 0, 'pictures'));
+        self::assertSame($empty, self::at($kept, 'seen', 1));
+        self::assertSame([], self::at($kept, 'sent', 0, 'tokens'));
+
+        self::assertSame([['small.jpg'], 'small.jpg'], [self::at($faster, 'seen', 'pictures'), self::at($faster, 'seen', 'words')]);
+    }
+
     /**
      * What a scenario observed at the end of a path of keys
      */

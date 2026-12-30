@@ -46,6 +46,14 @@ final class ProposePuzzleChangesFormData
     )]
     public null|UploadedFile $photo = null;
 
+    // A picture of the box beside the main one - a suggestion of its own (SubmitPuzzleChangeRequest::$proposedBoxPhoto)
+    #[Image(
+        maxSize: '20M',
+        mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+        mimeTypesMessage: 'Please upload a valid image (JPEG, PNG, or WebP, up to 20 MB).'
+    )]
+    public null|UploadedFile $boxPhoto = null;
+
     // The current picture turned, in degrees (PictureTurn) - a hidden field, '' or null = as it is
     public null|string $pictureTurn = null;
 

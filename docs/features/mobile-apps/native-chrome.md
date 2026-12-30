@@ -1673,6 +1673,9 @@ handling, not from this change (seen on the iOS simulator only; not investigated
 **The web had the same slide on a forward Turbo visit** - gone since 2026-12-24 (`html:where(:not([aria-busy]))` in
 `app.scss`). Its links to a place on the same page glide without asking for the page again
 (`jump_link_controller.js` `glide`, rendered on the web only: here such a tap stays the shell's).
+**In a form that visit costs what was typed** (2026-12-30: "Go there" at the end of a refused form, a window even closed): such a
+link has `jump-link#jump`, at the end of a form `jump-link#field`; a tap a script takes is no visit. `SamePageLinksInTheAppsTest`
+keeps the list of templates whose links may stay plain, with the reason.
 
 **2. A white screen slid in on a push (shells, new build).** Both shells push the new screen at once and keep it
 blank until the page renders: Hotwire iOS covers the new screen with an empty "screenshot" over the hidden web view,

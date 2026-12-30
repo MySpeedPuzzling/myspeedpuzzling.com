@@ -8,8 +8,8 @@
     of that page (players_card_controller.js). While it loads: puzzle/_card_waiting.html.twig, a change of a part's height
     goes into both.
 
-    Inputs (PuzzleCardController): card (PuzzleCard), viewer_is_member (bool); null for a guest: puzzle_statuses
-    (UserPuzzleStatuses), times (PuzzleCardTimes), box (PuzzleCardBox, null also where it would only
+    Inputs (PuzzleCardController): card (PuzzleCard), box_picture (null|string, the second one of the big pictures),
+    viewer_is_member (bool); null for a guest: puzzle_statuses (UserPuzzleStatuses), times (PuzzleCardTimes), box (PuzzleCardBox, null also where it would only
     repeat that nobody has solved it), ranking (PlayerRanking, only with a time of their own)
 #}
 {%- set puzzle_path = path('puzzle_detail', {puzzleId: card.puzzleId}) -%}
@@ -18,14 +18,18 @@
         {% if card.image is null %}
             <span class="puzzle-card-picture is-empty">{{ own_icon('puzzle') }}</span>
         {% else %}
-            {# A tap opens it as large as the screen, in the viewer of the results' photos; closing it leads back to the card #}
-            <span class="puzzle-card-picture" data-controller="photo-viewer" data-photo-viewer-platform-value="{{ is_ios() ? 'ios' : (is_android() ? 'android' : 'web') }}" data-photo-viewer-texts-value="{{ {close: 'forms.close'|trans}|json_encode }}">
-                <a href="{{ card.image|thumbnail('puzzle_large') }}" data-turbo="false" data-photo-viewer-target="item" data-action="photo-viewer#open" data-thumb="{{ card.image|puzzle_image('puzzle_small') }}" data-alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': card.manufacturerName ~ ' ' ~ card.name}) }}" aria-label="{{ 'puzzle_card.open_picture'|trans({'%name%': card.name}) }}">
+            {# A tap opens it as large as the screen, in the viewer of the results' photos; closing it leads back to the card.
+               With a picture of the box one swipes between the two there, the card itself stays as it is #}
+            <span class="puzzle-card-picture" data-controller="photo-viewer" data-photo-viewer-platform-value="{{ is_ios() ? 'ios' : (is_android() ? 'android' : 'web') }}" data-photo-viewer-texts-value="{{ (box_picture is null ? {close: 'forms.close'|trans} : {close: 'forms.close'|trans, previous: 'result_photos.viewer.previous'|trans, next: 'result_photos.viewer.next'|trans})|json_encode }}">
+                <a href="{{ card.image|thumbnail('puzzle_large') }}" data-turbo="false" data-photo-viewer-target="item" data-action="photo-viewer#open" data-thumb="{{ card.image|puzzle_image('puzzle_small') }}" data-alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': card.manufacturerName ~ ' ' ~ card.name}) }}"{% if box_picture is not null %} data-caption="{{ 'puzzle_detail.main_picture'|trans }}"{% endif %} aria-label="{{ (box_picture is null ? 'puzzle_card.open_picture' : 'puzzle_card.open_two_pictures')|trans({'%name%': card.name}) }}">
                     {#- The name stands beside it -#}
                     <img src="{{ card.image|puzzle_image('puzzle_small') }}" {{ puzzle_image_dimensions(card.imageRatio, 72, 66) }} alt="">
                     {#- -#}<span class="puzzle-card-picture-opens" aria-hidden="true"><i class="bi bi-arrows-angle-expand"></i></span>
                     {#- -#}
                 </a>
+                {%- if box_picture is not null -%}
+                    <a class="d-none" href="{{ box_picture|thumbnail('puzzle_large') }}" data-turbo="false" data-photo-viewer-target="item" data-thumb="{{ box_picture|puzzle_image('puzzle_small') }}" data-alt="{{ 'puzzle_detail.box_picture_alt'|trans({'%puzzle%': card.manufacturerName ~ ' ' ~ card.name}) }}" data-caption="{{ 'puzzle_detail.box_picture'|trans }}"></a>
+                {%- endif %}
             </span>
         {% endif %}
         <div class="players-card-who">

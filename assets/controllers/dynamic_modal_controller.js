@@ -749,10 +749,22 @@ export default class extends Controller {
         this.queued = null;
 
         if (this.isOpen()) {
+            const refusal = this.refusal();
+
             // On a phone on its side the whole window scrolls (_window.scss): new content starts at its top, like a new body does.
             // A refused form stays at its buttons, where it says how much is missing
-            if (this.frameTarget.querySelector('.form-end-wrong') === null) {
+            if (refusal !== null || this.frameTarget.querySelector('.form-end-wrong') === null) {
                 this.element.querySelector('.modal-content').scrollTop = 0;
+            }
+
+            // It was sent from the buttons far down, and what is wrong with the whole of it stands at the top: seen and heard
+            if (refusal !== null && this.transition === null) {
+                this.element.scrollTop = 0;
+                refusal.tabIndex = -1;
+                giveFocus(refusal);
+                this.claimHistory();
+
+                return;
             }
 
             // Shapes swapped for the content, or the content re-rendered (form with errors):
@@ -933,6 +945,16 @@ export default class extends Controller {
         if (turboHistory && typeof turboHistory.start === 'function') {
             turboHistory.start();
         }
+    }
+
+    /** What a sent form was refused for as a whole, if it was: the sentence of a form (form/fields.html.twig) or of what took its place */
+    refusal() {
+        if (isPageAsBefore()) {
+            return null;
+        }
+
+        return [...this.frameTarget.querySelectorAll('.modal-body :is(.alert-danger, [role="alert"])')]
+            .find((sentence) => sentence.closest('[hidden], .d-none') === null) ?? null;
     }
 
     focusDialog() {

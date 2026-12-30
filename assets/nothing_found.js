@@ -3,12 +3,8 @@
  * the sentences - for one filter, for two and so on, "%query%" for what was typed - the script only picks the right one.
  */
 export function sayNothingFound(element, { filters = 0, query = '' }) {
-    const title = element.querySelector('[data-nothing-found]');
-
-    if (title === null) {
-        return;
-    }
-
-    const sentences = JSON.parse(title.dataset.nothingFound);
-    title.textContent = sentences[Math.min(Math.max(filters, 1), sentences.length) - 1].replace('%query%', () => query);
+    element.querySelectorAll('[data-nothing-found]').forEach((words) => {
+        const sentences = JSON.parse(words.dataset.nothingFound);
+        words.textContent = sentences[Math.min(Math.max(filters, 1), sentences.length) - 1].replace('%query%', () => query);
+    });
 }

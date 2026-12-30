@@ -39,6 +39,7 @@ use SpeedPuzzling\Web\Repository\OnlineSlideRepository;
 use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\CompetitionSlugGenerator;
+use SpeedPuzzling\Web\Services\CompetitionToolkit\DisplayDesignForAnotherEvent;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\DisplayImages;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Organizations\OrganizationApprovalPolicy;
@@ -211,8 +212,8 @@ readonly final class DuplicateCompetitionHandler
         $this->copyLounges($source, $copy, $roundIdMap, $now);
         // Divisions first - a standing limited to one gets the copy's division (real events L2a)
         $divisionCopies = $this->copyDivisions($source, $copy, $roundIdMap, $now);
-        $this->copyStandings($source, $copy, $roundIdMap, $divisionCopies, $now);
-        $this->copyDisplays($source, $copy, $roundIdMap, $actor, $now);
+        $standingIdMap = $this->copyStandings($source, $copy, $roundIdMap, $divisionCopies, $now);
+        $this->copyDisplays($source, $copy, $roundIdMap, $divisionCopies, $standingIdMap, $actor, $now);
         $this->copyAdvancementSteps($source, $copy, $roundIdMap, $now);
 
         $this->organizationApprovalPolicy->approveIfUnderTrustedOrganization($copy, $actor, $now);
@@ -318,12 +319,18 @@ readonly final class DuplicateCompetitionHandler
      *
      * @param array<string, string> $roundIdMap source round id => its copy's id
      * @param array<string, CompetitionDivision> $divisionCopies source division id => its copy
+     * @return array<string, string> source standing id => its copy's id
      */
-    private function copyStandings(Competition $source, Competition $copy, array $roundIdMap, array $divisionCopies, DateTimeImmutable $now): void
+    private function copyStandings(Competition $source, Competition $copy, array $roundIdMap, array $divisionCopies, DateTimeImmutable $now): array
     {
+        $standingIdMap = [];
+
         foreach ($this->standingRepository->ofCompetition($source) as $standing) {
+            $standingCopyId = Uuid::uuid7();
+            $standingIdMap[$standing->id->toString()] = $standingCopyId->toString();
+
             $this->standingRepository->save(new CompetitionStanding(
-                id: Uuid::uuid7(),
+                id: $standingCopyId,
                 competition: $copy,
                 category: $standing->category,
                 name: $standing->name,
@@ -345,6 +352,8 @@ readonly final class DuplicateCompetitionHandler
                 dropTiming: $standing->dropTiming,
             ));
         }
+
+        return $standingIdMap;
     }
 
     /**
@@ -352,11 +361,14 @@ readonly final class DuplicateCompetitionHandler
      * design, language and round to follow - a pinned round and the followed rounds remapped onto the copied rounds (an id
      * that is not a round of the source any more is left out; no followed round left = every round, as the display
      * treats it). Pictures are copied to the copy's own prefix - the sanitizer accepts only the event's own uploads -
-     * and a picture missing from the storage is left out of the copy.
+     * and a picture missing from the storage is left out of the copy. A division or a standing an element shows becomes the
+     * copy's own; a standing the source has no more stays as it is (it shows nothing, never another one).
      *
      * @param array<string, string> $roundIdMap source round id => its copy's id
+     * @param array<string, CompetitionDivision> $divisionCopies source division id => its copy
+     * @param array<string, string> $standingIdMap source standing id => its copy's id
      */
-    private function copyDisplays(Competition $source, Competition $copy, array $roundIdMap, Player $actor, DateTimeImmutable $now): void
+    private function copyDisplays(Competition $source, Competition $copy, array $roundIdMap, array $divisionCopies, array $standingIdMap, Player $actor, DateTimeImmutable $now): void
     {
         $displays = $this->displayRepository->ofCompetition($source);
 
@@ -369,8 +381,8 @@ readonly final class DuplicateCompetitionHandler
         /** @var array<string, null|string> $copiedPictures source path => the copy's path (null = could not be copied) */
         $copiedPictures = [];
 
-        $copyPicture = function (mixed $path) use ($sourcePrefix, $copyPrefix, &$copiedPictures): null|string {
-            if (!is_string($path) || !str_starts_with($path, $sourcePrefix)) {
+        $copyPicture = function (string $path) use ($sourcePrefix, $copyPrefix, &$copiedPictures): null|string {
+            if (!str_starts_with($path, $sourcePrefix)) {
                 return null;
             }
 
@@ -411,7 +423,12 @@ readonly final class DuplicateCompetitionHandler
                 name: $display->name,
                 token: OnlineToken::generate(),
                 locale: $display->locale,
-                design: self::designWithPictures($display->design, $copyPicture),
+                design: DisplayDesignForAnotherEvent::of(
+                    $display->design,
+                    picture: $copyPicture,
+                    division: static fn (string $id): null|string => isset($divisionCopies[$id]) ? $divisionCopies[$id]->id->toString() : null,
+                    standing: static fn (string $id): string => $standingIdMap[$id] ?? $id,
+                ),
                 createdAt: $now,
                 createdBy: $actor,
                 updatedAt: $now,
@@ -423,57 +440,6 @@ readonly final class DuplicateCompetitionHandler
                 usesResults: $display->usesResults,
             ));
         }
-    }
-
-    /**
-     * The design with every picture (background, image elements, rotator images - DisplayDesignSanitizer::imagePaths())
-     * pointing at its copy; a picture without a copy is dropped the way the sanitizer drops a missing one.
-     *
-     * @param array<string, mixed> $design a normalised design
-     * @param callable(mixed): (null|string) $copyPicture
-     * @return array<string, mixed>
-     */
-    private static function designWithPictures(array $design, callable $copyPicture): array
-    {
-        if (is_array($design['canvas'] ?? null) && is_array($design['canvas']['background'] ?? null) && is_array($design['canvas']['background']['image'] ?? null)) {
-            $path = $copyPicture($design['canvas']['background']['image']['path'] ?? null);
-            $image = $design['canvas']['background']['image'];
-            $image['path'] = $path;
-            $design['canvas']['background']['image'] = $path !== null ? $image : null;
-        }
-
-        if (is_array($design['elements'] ?? null)) {
-            foreach ($design['elements'] as $index => $element) {
-                if (!is_array($element) || !is_array($element['props'] ?? null)) {
-                    continue;
-                }
-
-                $props = $element['props'];
-
-                if (($element['type'] ?? null) === 'image' && ($props['path'] ?? null) !== null) {
-                    $props['path'] = $copyPicture($props['path']);
-                }
-
-                if (($element['type'] ?? null) === 'rotator' && is_array($props['images'] ?? null)) {
-                    $images = [];
-
-                    foreach ($props['images'] as $image) {
-                        $path = is_array($image) ? $copyPicture($image['path'] ?? null) : null;
-
-                        if ($path !== null) {
-                            $images[] = ['path' => $path];
-                        }
-                    }
-
-                    $props['images'] = $images;
-                }
-
-                $element['props'] = $props;
-                $design['elements'][$index] = $element;
-            }
-        }
-
-        return $design;
     }
 
     /**

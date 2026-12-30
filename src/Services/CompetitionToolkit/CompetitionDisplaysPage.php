@@ -4,11 +4,17 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\CompetitionToolkit;
 
+use SpeedPuzzling\Web\Entity\CompetitionDisplay;
 use SpeedPuzzling\Web\FormData\AddCompetitionDisplayFormData;
 use SpeedPuzzling\Web\FormType\AddCompetitionDisplayFormType;
 use SpeedPuzzling\Web\Query\GetCompetitionDisplays;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetCompetitionRoundsForManagement;
+use SpeedPuzzling\Web\Query\GetDisplaysOfOtherEvents;
+use SpeedPuzzling\Web\Results\DisplaysOfOtherEvents;
+use SpeedPuzzling\Web\Security\AdminAccessVoter;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,6 +31,9 @@ readonly final class CompetitionDisplaysPage
         private GetCompetitionDisplays $getCompetitionDisplays,
         private GetCompetitionRoundsForManagement $getCompetitionRoundsForManagement,
         private GetCompetitionEvents $getCompetitionEvents,
+        private GetDisplaysOfOtherEvents $getDisplaysOfOtherEvents,
+        private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        private Security $security,
         private FormFactoryInterface $formFactory,
         private UrlGeneratorInterface $urlGenerator,
     ) {
@@ -43,6 +52,20 @@ readonly final class CompetitionDisplaysPage
     }
 
     /**
+     * "Use a display from another event" beside "New display" - at the event's limit neither is there.
+     */
+    public function displaysOfOtherEvents(string $competitionId, int $displays): DisplaysOfOtherEvents
+    {
+        $playerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
+
+        if ($playerId === null || $displays >= CompetitionDisplay::MAX_PER_COMPETITION) {
+            return new DisplaysOfOtherEvents([], []);
+        }
+
+        return $this->getDisplaysOfOtherEvents->forEvent($competitionId, $playerId, $this->security->isGranted(AdminAccessVoter::ADMIN_ACCESS));
+    }
+
+    /**
      * @param null|FormInterface<AddCompetitionDisplayFormData> $addForm
      * @return array<string, mixed> the variables of competition_toolkit/displays.html.twig
      */
@@ -50,10 +73,13 @@ readonly final class CompetitionDisplaysPage
     {
         $returnPath = $this->urlGenerator->generate('competition_displays', ['competitionId' => $competitionId]);
 
+        $displays = $this->getCompetitionDisplays->ofCompetition($competitionId);
+
         return [
             'competition' => $this->getCompetitionEvents->byId($competitionId),
             'rounds' => $this->getCompetitionRoundsForManagement->ofCompetition($competitionId),
-            'displays' => $this->getCompetitionDisplays->ofCompetition($competitionId),
+            'displays' => $displays,
+            'other_displays' => $this->displaysOfOtherEvents($competitionId, count($displays)),
             'add_display_form' => ($addForm ?? $this->addForm($request, $competitionId, $returnPath))->createView(),
             'displays_return' => $returnPath,
         ];

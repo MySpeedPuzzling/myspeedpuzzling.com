@@ -4,6 +4,7 @@
  * For every property of the whole sheet, not only for what some page shows: its lines have to come out in the same order from
  * the last file that has them. Then the same line wins on every element.
  * And can the words still be read in it, in every state (dark-words.js)? Does a box in a box leave its ground behind (box-grounds.js)?
+ * Are the colours of the levels seen (level-colours.js)?
  *
  *   node assets/build/check-dark.js <folder>
  */
@@ -11,6 +12,7 @@ const path = require('path');
 const postcss = require('postcss');
 const { compile } = require('./compile-sheet.js');
 const { groundsLeftBehind } = require('./box-grounds.js');
+const { levelsHardToSee } = require('./level-colours.js');
 const { wordsLostInTheDark, KNOWN } = require('./dark-words.js');
 const { familyOf, rulesOf, place } = require('./only-what-turns.js');
 
@@ -87,6 +89,15 @@ async function main() {
             ...boxes.left.map((selector) => `${selector}: without its shadow and its edge it needs "background: none" too, or a square stays in the dark.`),
             ...boxes.gone.map((selector) => `${selector} is found no longer: take it off the list KNOWN in assets/build/box-grounds.js.`),
         ].join('\n'));
+        process.exitCode = 1;
+    }
+
+    const levels = levelsHardToSee(lightCss, darkCss);
+
+    console.log(`${levels.checked} colours of levels, ${levels.wrong.length} faults in the dark.`);
+
+    if (levels.wrong.length > 0) {
+        console.log(levels.wrong.join('\n'));
         process.exitCode = 1;
     }
 }

@@ -278,6 +278,20 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** reason not recorded. We had suggested six and the rest in "Filters", because on a phone the row slides a
   long way. Until the reason is known, ask before you shorten another row of filters.
 
+### Remember my filters (`keepf`, 29 December, being built)
+
+- **What:** a switch at the end of the filters of a list of your own. Switched on, the list opens the way you left it, and a line under
+  the count says so.
+- **The problem:** whoever always looks at the same part of a list sets the same filters at every visit.
+- **Why this one:** Jan's pick. It is off until somebody wants it, so nobody finds puzzles missing without having asked for it, and it stands where the filters are.
+- **After a puzzle was added the list opens whole once** (ours): a new puzzle that is not there looks like one that was not saved.
+- **"12 of 214 puzzles"** (ours): a number alone would look like the whole list.
+- **On this device only, and not deleted when you sign out** (ours): another player on the same phone never gets them, and signing in
+  again should not cost the setting.
+- **Only on lists of your own, the marketplace and the puzzle database** (ours): on a board or an event a list that is not whole gives a wrong picture.
+- **Turned down:** a line above the list that offers the last filters at every visit (one more tap each time, and one more line above every
+  list); keeping them until the browser is closed, without a switch (nobody would know when they are there and when not).
+
 ### The search moves up while you type (`srch`, `srchok`, 27 December, live)
 
 - **What:** on a phone the field goes to the top of the screen, so the first results are seen above the keyboard.

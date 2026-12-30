@@ -172,13 +172,14 @@ SQL;
         $onTeam = CollectionAccess::sqlOnTeam('o.id', ':askerId');
         $public = IsOrganizationPubliclyVisible::SQL_CONDITION;
 
-        /** @var list<array{puzzle_id: string, organization_id: string, organization_name: string, lent_out: bool}> $rows */
+        /** @var list<array{puzzle_id: string, organization_id: string, organization_name: string, collection_ids: string, lent_out: bool}> $rows */
         $rows = $this->database->executeQuery(
             <<<SQL
-SELECT DISTINCT
+SELECT
     ci.puzzle_id,
     o.id AS organization_id,
     o.name AS organization_name,
+    json_agg(DISTINCT c.id) AS collection_ids,
     EXISTS (SELECT 1 FROM lent_puzzle lp WHERE lp.organization_id = o.id AND lp.puzzle_id = ci.puzzle_id) AS lent_out
 FROM collection_item ci
 JOIN collection c ON c.id = ci.collection_id
@@ -190,6 +191,7 @@ WHERE ci.puzzle_id = ANY(:puzzleIds)
     AND NOT EXISTS (SELECT 1 FROM collection_librarian WHERE collection_librarian.collection_id = c.id AND collection_librarian.player_id = :askerId)
     AND (c.visibility = 'public' OR {$sharedCustom})
     AND (p.hide_until IS NULL OR p.hide_until <= :now::timestamp)
+GROUP BY ci.puzzle_id, o.id
 ORDER BY ci.puzzle_id, o.name
 SQL,
             [
@@ -199,11 +201,17 @@ SQL,
             ],
         )->fetchAllAssociative();
 
-        return array_map(static fn (array $row): OrganizationBorrowCandidate => new OrganizationBorrowCandidate(
-            puzzleId: $row['puzzle_id'],
-            organizationId: $row['organization_id'],
-            organizationName: $row['organization_name'],
-            lentOut: $row['lent_out'],
-        ), $rows);
+        return array_map(static function (array $row): OrganizationBorrowCandidate {
+            /** @var list<string> $collectionIds */
+            $collectionIds = json_decode($row['collection_ids'], true, flags: JSON_THROW_ON_ERROR);
+
+            return new OrganizationBorrowCandidate(
+                puzzleId: $row['puzzle_id'],
+                organizationId: $row['organization_id'],
+                organizationName: $row['organization_name'],
+                lentOut: $row['lent_out'],
+                collectionIds: $collectionIds,
+            );
+        }, $rows);
     }
 }

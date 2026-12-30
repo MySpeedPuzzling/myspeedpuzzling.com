@@ -6,7 +6,8 @@
     the name of somebody without an account. Out already: the window says who has it - lending passes it on, borrowing it
     myself is not offered (it never takes a puzzle from somebody).
     Variables: form, puzzle, collection_id, organization_name, borrowers (list<LendBorrowCounterparty>), favorite_players,
-    holder (null|ClubLoanHolder), player_id, picked (null|string - what a refused form carried)
+    holder (null|ClubLoanHolder), player_id, picked (null|string - what a refused form carried, or who asked), ask
+    (null|BorrowRequestOverview - opened from the request this lends for)
 #}
 {% macro person(value, label, code, avatar, picked) %}
     <option value="{{ value }}"{{ picked is not null and picked|lower == value|lower ? ' selected' }} data-data="{{ {code: code, avatar: avatar ? avatar|thumbnail('puzzle_small') : null}|json_encode }}">{{ label }}</option>
@@ -48,7 +49,7 @@
 
         {% if may_lend %}
         {{ form_start(form, {
-            action: path('organization_collection_lend', {collectionId: collection_id, puzzleId: puzzle.puzzleId}),
+            action: path('organization_collection_lend', {collectionId: collection_id, puzzleId: puzzle.puzzleId}|merge(ask is not null ? {request: ask.requestId} : {})),
             attr: {'data-controller': 'organization-lend'}
         }) }}
         {{ form_errors(form) }}
@@ -71,7 +72,8 @@
                     data-multiscan-picker-no-results-label-value="{{ 'multiscan.field.person_no_results'|trans }}">
                 <option value="">{{ 'multiscan.field.person_placeholder'|trans }}</option>
                 {% if picked is not null and picked != '' and picked|lower not in offered %}
-                    <option value="{{ picked }}" selected>{{ picked }}</option>
+                    {% set is_asker = ask is not null and picked|lower == ('#' ~ ask.counterpartCode)|lower %}
+                    <option value="{{ picked }}" selected>{{ is_asker ? ask.counterpartDisplayName : picked }}</option>
                 {% endif %}
                 {% if recent is not empty %}
                     <optgroup label="{{ 'organization_collection.lend.lent_before'|trans }}">

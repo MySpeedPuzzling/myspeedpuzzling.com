@@ -31,6 +31,11 @@ readonly final class CompetitionDisplayRepository
         return $display ?? throw new CompetitionDisplayNotFound();
     }
 
+    public function find(string $displayId): null|CompetitionDisplay
+    {
+        return Uuid::isValid($displayId) ? $this->entityManager->find(CompetitionDisplay::class, $displayId) : null;
+    }
+
     public function countOf(Competition $competition): int
     {
         $count = $this->entityManager->createQueryBuilder()

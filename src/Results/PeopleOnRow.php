@@ -11,7 +11,7 @@ namespace SpeedPuzzling\Web\Results;
 final class PeopleOnRow
 {
     /**
-     * @param null|UserPuzzleStatuses $ownStatuses the owner's, only when the row is told to them: who has the puzzle, whose it is
+     * @param null|UserPuzzleStatuses $ownerStatuses the owner's, as this viewer may read them (GetUserPuzzleStatuses::ofOwnerFor()): who has the puzzle, whose it is
      * @param null|WishlistAvailability $wishlistAvailability of the owner's own wishes: who could lend it
      * @param null|ClubLoan $clubLoan who borrowed it from the club and the note, for whoever lends
      * @param null|WhoAddedPuzzle $whoAdded who put it on the list, for whoever may know
@@ -19,14 +19,14 @@ final class PeopleOnRow
      */
     public static function of(
         string $puzzleId,
-        null|UserPuzzleStatuses $ownStatuses,
+        null|UserPuzzleStatuses $ownerStatuses,
         null|WishlistAvailability $wishlistAvailability,
         null|ClubLoan $clubLoan,
         null|WhoAddedPuzzle $whoAdded,
     ): array {
         return [
-            $ownStatuses?->lentToNames[$puzzleId] ?? null,
-            $ownStatuses?->borrowedFromNames[$puzzleId] ?? null,
+            $ownerStatuses?->lentToNames[$puzzleId] ?? null,
+            $ownerStatuses?->borrowedFromNames[$puzzleId] ?? null,
             ...($wishlistAvailability?->namesOn($puzzleId) ?? []),
             $clubLoan?->borrowerName,
             $clubLoan?->note,

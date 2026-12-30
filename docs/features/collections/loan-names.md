@@ -15,6 +15,12 @@ For anybody else (a guest, a player, a member, a person a collection is shared w
 Whoever is not named leaves the row a borrower who deleted their account leaves ("Lent", "Borrowed"; in the API `player_id: null`,
 `name: ""`), whatever the reason. So a row never tells of a private profile or a block.
 
+## The search
+
+Whom a row names to a viewer, their search finds, on a collection, the solved and the unsolved puzzles: `data-people` of the row and `people`
+of the list's data, both `PeopleOnRow::of()` over the statuses of `ofOwnerFor()`. **Why:** a long list has only some of its rows in the
+page, so the browser's own search no longer finds them. A list whose loans name nobody to the viewer has neither, whatever the reason.
+
 ## The note of a loan
 
 It stands on the lending list and in its API answer. The player whose list it is reads every note, the other side of a loan the note of
@@ -30,5 +36,5 @@ that loan (`LoanNames::sqlNote()`), anybody else none (`notes: null`), also on a
 - The person is left out in the `ON` of the join that would bring them, so nothing of them reaches PHP. The owner's own statement is
   the same as without the rule, and there is no further one.
 
-Tests: `LoanNamesTest` (who looks x lending list private or public; the notes), `PrivateProfileCanaryTest`, `BlocklistCanaryTest`,
+Tests: `LoanNamesTest` (who looks x lending list private or public, on the rows and in the data; the notes), `PrivateProfileCanaryTest`, `BlocklistCanaryTest`,
 `LendBorrowEndpointTest`.

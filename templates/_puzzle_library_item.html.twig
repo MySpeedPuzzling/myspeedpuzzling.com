@@ -119,7 +119,9 @@
 {%- set has_wish_button = not isOwnProfile and viewer_puzzle_statuses|default(null) is not null %}
 
 {#- For the search of whoever reads them on the row (Results\PeopleOnRow) #}
-{%- set people_named = people_on_row(item.puzzleId, isOwnProfile ? puzzle_statuses : null, isOwnProfile ? wishlist_availability|default(null) : null, club_loan, added_by) %}
+{#- The loans' names of somebody else's puzzles are in `puzzle_statuses` only as far as this viewer may read them. On somebody else's
+    wishlist those are the viewer's own statuses, so nothing is told there #}
+{%- set people_named = people_on_row(item.puzzleId, isOwnProfile or page_context in ['collection', 'solved', 'unsolved'] ? puzzle_statuses : null, isOwnProfile ? wishlist_availability|default(null) : null, club_loan, added_by) %}
 
 <div class="col-12 col-lg-6{{ in_box|default(false) ? ' collection-in-box' }}"
      id="{{ container_id }}"
@@ -165,7 +167,7 @@
      {%- endif %}
      {%- endif %}
      {#- "Lent to …" and "Borrowed from …" stand on the owner's solved, unsolved and wished puzzles too: their search finds them there as well #}
-     {%- if page_context in ['solved', 'unsolved', 'wishlist'] and isOwnProfile %}
+     {%- if page_context in ['solved', 'unsolved', 'wishlist'] and (isOwnProfile or (page_context != 'wishlist' and puzzle_statuses.namesPeople)) %}
      data-people="{{ people_named|search_lines }}"
      {%- endif %}
      {%- if wishlist_availability|default(null) is not null %}

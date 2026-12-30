@@ -105,7 +105,7 @@ readonly final class CollectionListData
             }, $ids),
             // Of a collection: what its rows show to everybody who may see them, only of the rows that have one, by the row's place
             'comments' => self::lines($entries, static fn (CollectionListEntry $entry): array => [$entry->comment]),
-            // Only for somebody whose rows name people: the owner, whoever lends for the club, the chosen people
+            // Only for somebody whose rows name people: the owner, whoever lends for the club, the chosen people, whoever reads a name on a loan
             'people' => $facts->namesPeople ? self::lines($entries, static fn (CollectionListEntry $entry): array => $facts->peopleOf($entry->puzzleId, $whoAdded[$entry->addedItemId ?? ''] ?? null)) : null,
             // Only of the rows that are not called by their puzzle: by the row's place
             'rowKeys' => array_filter(array_column($entries, 'rowKey')) === [] ? null : array_filter(array_map(static fn (CollectionListEntry $entry): null|string => $entry->rowKey, $entries)),

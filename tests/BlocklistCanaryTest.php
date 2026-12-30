@@ -4685,10 +4685,13 @@ final class BlocklistCanaryTest extends WebTestCase
         $browser = self::createClient();
         $database = self::getContainer()->get(Connection::class);
         $lender = PlayerFixture::PLAYER_REGULAR;
-        $database->update('player', ['lend_borrow_list_visibility' => 'public'], ['id' => $lender]);
+        $database->update('player', ['lend_borrow_list_visibility' => 'public', 'unsolved_puzzles_visibility' => 'public'], ['id' => $lender]);
         $database->update('collection', ['visibility' => 'public'], ['id' => CollectionFixture::COLLECTION_PRIVATE]);
+        // One they have not solved, so it stands among their unsolved puzzles
+        $database->update('lent_puzzle', ['puzzle_id' => PuzzleFixture::PUZZLE_9000], ['owner_player_id' => self::BLOCKED, 'current_holder_player_id' => $lender]);
         $pages = [
             '/en/collection/' . CollectionFixture::COLLECTION_PRIVATE => ['Lent to ' . self::BLOCKED_NAME],
+            '/en/unsolved-puzzles/' . $lender => ['From ' . self::BLOCKED_NAME],
             '/en/lend-borrow-list/' . $lender => ['Lent to ' . self::BLOCKED_NAME, 'From ' . self::BLOCKED_NAME],
         ];
         $named = static function (string $viewer) use ($browser, $pages): void {
@@ -4700,6 +4703,11 @@ final class BlocklistCanaryTest extends WebTestCase
 
                 foreach ($labels as $label) {
                     self::assertStringContainsString($label, (string) $browser->getResponse()->getContent(), $viewer . ' reads no name on ' . $url);
+                }
+
+                if (CollectionListAnswers::areFetchedBy($url)) {
+                    $browser->request('GET', CollectionListAnswers::address($url) . '/data.json');
+                    self::assertStringContainsStringIgnoringCase(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), $viewer . ' finds no name on ' . $url);
                 }
             }
         };
@@ -4715,7 +4723,15 @@ final class BlocklistCanaryTest extends WebTestCase
             $content = (string) $browser->getResponse()->getContent();
             self::assertStringNotContainsString(self::BLOCKED_NAME, $content, $url);
             self::assertStringNotContainsString(self::BLOCKED, $content, $url);
-            self::assertContains('Lent', $page->filter('[data-puzzle-id="' . PuzzleFixture::PUZZLE_1500_02 . '"] .label-pill')->each(static fn (Crawler $label): string => $label->text()), $url);
+            [$puzzle, $label] = str_contains($url, 'unsolved') ? [PuzzleFixture::PUZZLE_9000, 'Borrowed'] : [PuzzleFixture::PUZZLE_1500_02, 'Lent'];
+            self::assertContains($label, $page->filter('[data-puzzle-id="' . $puzzle . '"] .label-pill')->each(static fn (Crawler $pill): string => $pill->text()), $url);
+
+            if (CollectionListAnswers::areFetchedBy($url)) {
+                $answers = CollectionListAnswers::everything($browser, $url, [$puzzle]);
+                self::assertStringContainsString($puzzle, $answers, $url);
+                self::assertStringNotContainsStringIgnoringCase(self::BLOCKED_NAME, $answers, "What {$url} fetches");
+                self::assertStringNotContainsString(self::BLOCKED, $answers, "What {$url} fetches");
+            }
         }
 
         $this->blockBetween(self::BLOCKED, self::BLOCKER);

@@ -576,6 +576,7 @@ html:root {
         justify-content: center;
         gap: .5rem;
         min-height: 3rem;
+        padding: .5rem;
         margin-top: 1rem;
         // The danger outline of `btn-outline-danger` (Jan's F15), the label a shade darker for contrast on white
         border: 1px solid $danger;
@@ -585,6 +586,10 @@ html:root {
         font-size: .9375rem;
         font-weight: $font-weight-medium;
         transition: background-color .15s ease-out;
+
+        > .bi {
+            flex: none;
+        }
 
         &:active {
             background: ground-tint($danger, 92%);

@@ -108,7 +108,7 @@
         </ul>
 
         <a class="native-menu-logout" href="{{ path('logout') }}" data-testid="native-you-sign-out">
-            <i class="bi bi-box-arrow-right" aria-hidden="true"></i>{{ 'my_profile.logout'|trans }}
+            {{ own_icon('out', 'line', 'bi') }}{{ 'my_profile.logout'|trans }}
         </a>
     </div>
 {% endblock %}

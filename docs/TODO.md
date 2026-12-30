@@ -1735,6 +1735,9 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Slim the ☰ further: move the puzzle items (Scanning, Brands, Improve puzzles, Puzzle artists, What next? for
       guests) to the Puzzles tab, Events / Leaderboards / Latest times to Community - after Jan's feedback round on
       the "You" page
+- [ ] The lines of the menu and of the Me page (`_side-menu.scss`, `.menu-lines`) at 320 px with the browser's largest letters: the
+      icon stands above the words there, the thin line between two rows still starts in the middle of the card. It should start
+      where the words start
 - [x] Profile tab's label → "Me" (F9, PR #599; needs new app builds) - re-tap on the You page opens the own profile
 
 ## Mobile apps - Jan's decisions 2026-12-04 (morning after the night's review round)

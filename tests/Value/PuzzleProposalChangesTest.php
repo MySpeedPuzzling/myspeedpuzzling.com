@@ -54,6 +54,7 @@ final class PuzzleProposalChangesTest extends TestCase
 
         yield 'the same other name' => [self::changes(names: [new PuzzleName('Jardín', 'es')]), [self::changes(names: [new PuzzleName('Jardín', 'es')])], [PuzzleProposalField::AlternativeNames]];
         yield 'the same name in another language' => [self::changes(names: [new PuzzleName('Jardín', 'es')]), [self::changes(names: [new PuzzleName('Jardín', 'pt')])], []];
+        yield 'the box picture is wrong' => [self::changes(boxWrong: true), [self::changes(boxWrong: true)], [PuzzleProposalField::BoxImageWrong]];
         // The names belong together: with one of them new, all of them are sent
         yield 'the same other name with a new main title' => [
             self::changes(name: 'The garden', names: [new PuzzleName('Jardín', 'es')], pieces: 1500),
@@ -91,6 +92,7 @@ final class PuzzleProposalChangesTest extends TestCase
         null|string $image = null,
         null|array $names = null,
         ProposedPicturePlace $place = ProposedPicturePlace::Main,
+        bool $boxWrong = false,
     ): PuzzleProposalChanges {
         return new PuzzleProposalChanges(
             proposedName: $name ?? 'Garden',
@@ -105,6 +107,7 @@ final class PuzzleProposalChangesTest extends TestCase
             originalIdentificationNumber: 'RB-1',
             proposedImage: $image,
             proposedImagePlace: $place,
+            saysBoxPictureWrong: $boxWrong,
             proposedAlternativeNames: $names !== null ? new PuzzleNames($names) : null,
             originalAlternativeNames: new PuzzleNames(),
             proposedNameLanguage: null,

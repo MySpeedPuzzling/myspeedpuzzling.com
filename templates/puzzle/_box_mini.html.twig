@@ -1,6 +1,9 @@
 {# The box as a small square: its photo, else its first four pictures (the outline piece for one without, as on the box's
-   page), a box for more than six. box: PuzzleBoxView #}
-{% if box.image is not null %}
+   page), a box for more than six. box: PuzzleBoxView or OfferedBox; whole (bool, optional): the photo as it is, not cut to
+   the square - an offer, whose buyer reads the words on the box #}
+{% if box.image is not null and (whole ?? false) %}
+    <span class="box-choice-picture is-whole" aria-hidden="true"><img src="{{ box.image|thumbnail('puzzle_small') }}" alt=""></span>
+{% elseif box.image is not null %}
     <span class="box-choice-picture" aria-hidden="true" style="background-image: url('{{ box.image|thumbnail('puzzle_small')|e('css') }}')"></span>
 {% elseif box.showsPictures %}
     <span class="box-choice-picture is-box" aria-hidden="true">

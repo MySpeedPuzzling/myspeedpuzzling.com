@@ -77,7 +77,7 @@ final class PrintCollectionController extends AbstractController
         }
 
         $response = $this->render('collections/print.html.twig', [
-            'selection' => $selection,
+            'title' => $selection->collectionName,
             'items' => $items,
             'total' => count($all),
             'back_url' => $selection->collectionId === null

@@ -27,7 +27,7 @@ paths:
 # Organization collections: a club's shelf, its loans and "Lending"
 
 Loaded automatically when you read or edit files of this area. A player's own collections, lending and borrow requests:
-`.claude/rules/features/marketplace.md`. Everything in here with its reasons: `docs/features/collections/organization-collections.md` (decisions O1-O28 + as built).
+`.claude/rules/features/marketplace.md`. Everything in here with its reasons: `docs/features/collections/organization-collections.md` (decisions O1-O29 + as built).
 
 - A My puzzles collection attached to an organization (`collection.organization_id`; holder = `collection.player`). **Never the holder's own**: `OwnedCollectionItem` holds `organization_id IS NULL` (SQL) / `in(type, ofOrganization)` (PHP).
 - **The team (creator + maintainers, not admins) manages through `CollectionAccess`** (`isTeam()` pages, `isTeamNow()` / `managesNow()` handlers, level Manage, free); `canView()` etc. take the organization as required arguments; outside the team a draft / non-public organization hides it and **nothing names the holder or who added** (`OrganizationCollectionCanaryTest`).
@@ -41,3 +41,4 @@ Loaded automatically when you read or edit files of this area. A player's own co
 - Deleting an attached collection or a non-empty organization is refused.
 - A team member may borrow from the club too (`parseAnybody()`, club loans only); never "My puzzles" / "Only me" on a club's collection (O20-O22).
 - **Librarians (O23)**: people the team gives ONE collection (`collection_librarian`) - pages ask `CollectionVoter::LOOK_AFTER` (team or its librarian) / `GOVERN` (team: visibility, librarians, hand-over, detach), handlers `levelNow()` / `isLibrarianNow()`; the club's loans only of their collections and with private borrowers masked (`GetOrganizationCollectionLoans::open(…, $librarianId)`, `isLoanOfLibrarian()`); a handler adding to a team calls `CollectionLibrarians::teamChanged()`; a new write route goes into `CollectionLibrariansTest::tryEverything()`.
+- On followers' wishlists (O29): `collection.shown_to_followers`, off, the team's switch on "Manage" (`ShowCollectionToFollowers`; detaching turns it off). `GetBorrowCandidates::fromFollowedOrganizations()` = `fromOrganizations()` + switch + follow, so it never names what may not be asked for. **Only the list's owner**: for a visitor no statement, no `data-organizations`, no fourth number in `data.json` (`OrganizationsOnWishlistTest`). The ask with `?return=` answers one sentence for whatever is no longer possible.

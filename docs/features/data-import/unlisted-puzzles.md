@@ -1,5 +1,8 @@
 # Unlisted puzzles (stage 7, the first slice)
 
+> Since 2026-12-30 a player also adds one by hand, without a spreadsheet: "Added by hand" below. On the pages the place is
+> called **the puzzle database** in every language (never "catalogue"); this document keeps "catalogue" for the `puzzle` table.
+
 A puzzle of a player's spreadsheet that is not in the catalogue is kept as the player's own **unlisted puzzle**, with
 its results and whether they own or wish for it. Only they see it, and nothing of it counts in any statistic, chart,
 streak, ranking, feed, XP or achievement **until it is paired with a catalogue puzzle** - then its results become
@@ -20,6 +23,8 @@ The add-result form is not touched: nothing here calls its messages or handlers,
 | `UndoUnlistedPairing` | Undo of a pairing - the same worker, the other way |
 | `RemoveUnlistedPuzzle`, `AnswerUnlistedSuggestion` | "Remove", "Not this one" |
 | `AddUnlistedPuzzleToCatalogueController` (+ `UnlistedCatalogueProposalFormType`) | "Add to the catalogue": dispatches the add form's `AddPuzzle` and then `PairUnlistedPuzzle`, both unchanged |
+| `OnlyAPuzzleController`, `NewOnlyAPuzzleController`, `OnlyAPuzzlePage`, `AddUnlistedPuzzle` | "Only a puzzle": one added by hand (below) |
+| `UnlistedPuzzlePictures` | THE way the private picture of one reaches its player |
 | `ViewerUnlistedPuzzles` (Twig global `viewer_unlisted`) | Whether the menu shows "Unlisted puzzles" - remembered in the session |
 | `SuggestUnlistedPuzzlePairings`, `myspeedpuzzling:pair-unlisted-puzzles` | The daily look at the grown catalogue |
 | `UnlistedPuzzleMatcher` | The import's own pairing rules, asked for unlisted puzzles |
@@ -58,7 +63,8 @@ result into a public one: not the daily look (it only suggests), not a later imp
 
 ```
 unlisted_puzzle     id, player_id, puzzle_key, name, brand_text, pieces_count, eans jsonb, brand_codes jsonb,
-                    picture_url (text only - never fetched), created_at, created_by_import_id,
+                    picture_url (text only - never fetched), picture_path + picture_thumbnail_path (the player's own
+                    private picture), created_at, created_by_import_id (null = added by hand),
                     paired_puzzle_id, paired_at, suggested_puzzle_id, suggested_at, refused_suggestion_puzzle_id,
                     match_checked_at                                        unique (player_id, puzzle_key)
 unlisted_result     id, unlisted_puzzle_id, player_id, seconds_to_solve (null = solved, no time),
@@ -121,15 +127,101 @@ it (a day, a month, a year, nothing). The row goes through the same batch and tu
 The screens (6b-2) say it: the review and the ready card have a line "Rows kept as unlisted puzzles: N - only you see
 them", they are not among "what will be added to your profile", and the done page links to the list.
 
+## Added by hand ("Only a puzzle")
+
+Jan's pick 2026-12-29 (lab `ponly` a): a puzzle without a time and without a collection. Free for everybody.
+
+- **The way in** is the first line behind the ⋯ beside "Add..." (`puzzle_add/_more_menu.html.twig`), above the other ways of
+  adding (stopwatch, scan several, a spreadsheet, an event) - each with the icon and name it has where it lives. The add
+  form itself, its handlers and scripts are untouched. "Unlisted puzzles" has the button "Add a puzzle".
+- **First the search** (`/{_locale}/only-a-puzzle`): the import's own search, a POST answered 422 - what is typed may be the
+  name of a private puzzle, so it never stands in an address; it goes on to the form in the session. A tap on a found
+  puzzle opens its page, which has everything (time, collection, wish list). Ten are shown, the rest folds away, so that "add
+  it as new" below them is near.
+- **Then "Who can see it?"** (`/{_locale}/only-a-puzzle/new`, `?who=me` for the rare one, anything else is Everybody).
+  **"Everybody" stands first and is chosen** (Jan, 30 December): "Only me" is a rare case, so nobody else pays for it with a
+  tap - only the button "Add a puzzle" on "Unlisted puzzles" opens it with "Only me". The line under the photo says who will see it. Two forms, only the chosen one is shown and sent;
+  `only_a_puzzle_controller.js` takes the typed name, brand and pieces and the photo along to the other one.
+  - **Only me** → `AddUnlistedPuzzle`: an `unlisted_puzzle` without an import, only the name is needed. No `AddPuzzle`, no
+    brand is made. `puzzle_key` is unique per player: the same puzzle again leads to the one that is there (and gives it
+    its picture when it had none). It takes the player's import lock like every other write here.
+  - **Everybody** → the add form's `AddPuzzle`, unchanged: public at once, a moderator checks it. Just before it, the
+    exact pairing rules look once more ("Is it one of these?") with the brand, pieces and barcode; sent again, it is added.
+  - No daily limit; a limiter (`only_a_puzzle`, 120 an hour) stops a script.
+- **"Offer a puzzle"** (the third line behind the same ⋯, for members): the same two pages with `?for=offer` and their own heading. A tap on a
+  found puzzle opens the form of its offer (`sellswap_add`, unchanged); one that is not there is added for Everybody first and
+  its offer comes right after, with a line that says the puzzle is in. Back leads to the search then, "Cancel" to the puzzle. Nothing asks who can see it, and `who=me` is not heard: a private puzzle cannot be offered.
+- **Its picture**: one, optional, stored like the photos of a player's copy (`CopyPhotoStorage`, `private/copies/<player>/`,
+  re-encoded without its metadata), shown through a presigned address (15 min) on pages answered `private, no-store`. The
+  files go with the puzzle ("Remove") and with the account. `GetStoredFileReferences` knows both columns: without it the daily
+  prune would delete every picture after a day.
+- **A puzzle that holds no result**: "Match" and "Add to the puzzle database" work all the same - a matched one leaves the list,
+  Undo brings it back. An import taken back never deletes a puzzle added by hand, or one that got a picture
+  (`UnlistedPuzzle::staysWithoutItsImport()`).
+- **"Add to the puzzle database" offers the picture as the photo of the box**, shown beside a tick that is never set for the player
+  ("Use my picture as this photo - Everybody will see it then."). Only the tick makes it public, as a file of its own. Photo or
+  tick, never both: picking one takes the other away (`photo_or_own_controller.js`); sent with both (no scripts), the form
+  asks which one. The photo field is the shared drop area, a refused form gets its photo back (`FormPhotoStash`).
+- **Matched**: the picture waits with the 30 days of the Undo, then `ForgetPicturesOfMatchedPuzzles` (daily, in
+  `myspeedpuzzling:prune-copy-photos`) deletes it, unless something unlisted keeps the puzzle on the list.
+- The data export holds neither the unlisted puzzles nor this picture, as it holds no photo of a copy (only their number).
+
+### In a collection
+
+A puzzle only its player sees can be put into one of their own collections by hand (`AddUnlistedPuzzle::$place`, asked for by the
+add form, below). It is **a mark, never a `collection_item`**:
+`unlisted_ownership` of the kind `in_collection`, `collection_id` (null = the main collection), no `import_row_id`.
+
+- **One private puzzle is in one collection.** Saved again for another one it moves; `UnlistedPuzzleAdded::$movedFrom` names the
+  one it left, so that the player is told and it does not seem to have vanished there.
+- **The box on the collection's page** (`UnlistedPuzzlesInCollection`, `unlisted_puzzles/_in_collection.html.twig`): "Unlisted
+  puzzles (4)", "Only you see them.", the latest two and "Show 2 more", which opens the rest right there (three are all shown; more than
+  fifty have a link to the whole list, which does not say which collection one is in). Only the owner's own page has it, and only its first part.
+  It is beside the list, never in it: not in the number, filters, ticks, `data.json`, rows, print, export or an API. No
+  statement for a player without unlisted puzzles (`ViewerUnlistedPuzzles`); a page with a box answers `private, no-store`.
+  `UnlistedInACollectionCanaryTest` asks as a guest, a stranger, a chosen person, a club's team and the owner.
+- **An imported "I own it" is in no box**: it names no collection of the site.
+- **A deleted collection takes the mark along, the puzzle stays on "Unlisted puzzles"** - the question before it says so where
+  the collection holds one.
+- **Matched**, it becomes an item of that collection with its comment; an Undo takes it out again unless the player moved it. A
+  collection of puzzles that are not at home (a wish list, To do ...) takes no wish away and finishes no waiting item
+  (`OwnedCollectionItem`). A collection that belongs to an organization by then gets nothing: the player's main one does.
+
+### On the add form
+
+"Add as a new puzzle" of "Puzzle to Collection" looks like putting one's own puzzle into one's own collection, while it goes into
+the public puzzle database. So one quiet line under its name asks **"Who can see this puzzle?"**, "Everybody" chosen, "Only me"
+beside it (`puzzle_add/_who_sees.html.twig`, `Services\AddFormWhoSees`, `who_sees_puzzle_controller.js`).
+
+- **Everybody pays nothing for the rare case** (Jan): no star, no refusal without an answer, and no field appears, disappears or
+  moves with the answer. The words of both answers share one place. The line under the photo says who will see it, in every mode.
+- **Only the exact value `puzzle_for=me` is "Only me".** No answer, another one or a page from before = Everybody, as always. An
+  existing puzzle has nothing to answer: the value sent along with it means nothing.
+- **"Only me" never becomes public by itself.** It leaves `PuzzleAddController` before `AddPuzzle`, saved or refused (422,
+  everything typed and the photo kept): with a result (Speed, Relax),
+  with the switch off, and when the same form was saved for everybody before (Back).
+- **What it needs:** a name and a brand (the picker asks for the brand first). At pieces and photo "optional" stands for the star
+  (`PuzzleAddFormType` option `only_for_me`). A brand from the list is kept as its name, none is ever made.
+- **With a result** a notice stands in the question's place, with both ways out. A refused save says it there and nowhere else; the
+  page opens at it (`AddFormWhoSeesState::$refused`, `autofocus`: without JavaScript too).
+- **Under the barcode** it says that the puzzle can be found with it later: the daily look suggests the puzzle of the database that
+  has the same barcode and pieces, its own page also offers one when the pieces are not known.
+- **Artists, other names and the name's language** have no place on an unlisted puzzle: `inert` and pale, what was typed stays and
+  is there again with "Everybody".
+- Saved, the player is told its name and where it is, and where it was when it moved. The form sent again with another name (Back) adds
+  a second puzzle, nothing is overwritten; the box then says once that the first one is still there, with a link: mostly it is the
+  one with the typing mistake. One they matched before is put nowhere: its own page opens.
+- Switch `ONLY_ME_IN_ADD_FORM` (`docs/features/feature_flags.md`). `AddFormWhoSeesTest`, `AddFormWhoSeesScriptTest`.
+
 ## The pages
 
-Owner only, all 6 locales, mobile first, no JavaScript of their own.
+Owner only, all 6 locales, mobile first, and everything works without JavaScript.
 
 - **`/{_locale}/unlisted-puzzles`** (`unlisted_puzzles`): the list, 50 a page, the suggested ones first, then by
   name - name, brand as written, pieces, results, owned / wished; two sentences on top say what an unlisted puzzle
   is and what can be done with it; **each row that is not matched yet has the two actions** "Match" (its page, at
   `#match`) and "Add to the catalogue" (the form, in the site's modal) - and the plain line "Only you see these. They do
-  not count in statistics, charts or rankings until you pair them with a catalogue puzzle." On the list: an unlisted
+  not count in statistics, charts or rankings until you match them with a puzzle from the database." On the list: an unlisted
   puzzle that is not paired, or a paired one something unlisted is still left on. **Two statements** whatever the
   size (tested with 1 and with 61 puzzles).
 - **`/{_locale}/unlisted-puzzles/{id}`** (`unlisted_puzzle`): what the file said, its results (time, day as the file
@@ -395,8 +487,8 @@ Cron (lily): `17 5 * * * … php bin/console myspeedpuzzling:pair-unlisted-puzzl
 
 ## Left for later
 
-- Pictures fetched from the file's links; editing an unlisted result by hand; adding an unlisted puzzle outside the
-  import; joining two spellings ("These are the same"); "Fine as it is"; the
+- Pictures fetched from the file's links; editing an unlisted result by hand; a time by hand on an unlisted puzzle;
+  changing the picture or the name of one added by hand; joining two spellings ("These are the same"); "Fine as it is"; the
   owner-only blocks on the profile and the collection pages, the banner line and the totals line.
 - An undated unlisted result can not be given a date on the unlisted page (editing is left for later): it stays
   unlisted when its puzzle is paired.
@@ -419,6 +511,8 @@ Cron (lily): `17 5 * * * … php bin/console myspeedpuzzling:pair-unlisted-puzzl
 - The cron row for `myspeedpuzzling:pair-unlisted-puzzles` on lily.
 
 ## The tests
+
+Added by hand: `tests/MessageHandler/DataImport/AddUnlistedPuzzleHandlerTest`, `tests/Controller/OnlyAPuzzle/OnlyAPuzzlePagesTest`.
 
 `tests/MessageHandler/DataImport/UnlistedPuzzlesTest` (adding: results with and without a time, a pair, a month-only
 day, owned, wish, both - the unlisted tables only; the same data again and equal rows; Undo; pairing: new results

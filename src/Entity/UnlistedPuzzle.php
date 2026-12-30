@@ -18,7 +18,8 @@ use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 
 /**
- * A puzzle of a player's spreadsheet that is not in the catalogue - **the player's own, nobody else's**
+ * A puzzle of a player's spreadsheet, or one they added by hand ("Only a puzzle", then `createdByImportId` is null), that is
+ * not in the catalogue - **the player's own, nobody else's**
  * (docs/features/data-import/unlisted-puzzles.md). Never a row of `puzzle`: no search, list, statistic, ranking, feed
  * or API reads this table, so nothing public can show it by accident. One per player and puzzle key - the same puzzle
  * from two sheets or two imports is one unlisted puzzle.
@@ -48,6 +49,15 @@ class UnlistedPuzzle
     /** A link to a picture the file had for it - kept as text, never fetched */
     #[Column(type: Types::TEXT, nullable: true)]
     public null|string $pictureUrl = null;
+
+    /** The player's own picture of it: a private object (CopyPhotoStorage), only ever shown to them (UnlistedPuzzlePictures) */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::TEXT, nullable: true)]
+    public null|string $picturePath = null;
+
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::TEXT, nullable: true)]
+    public null|string $pictureThumbnailPath = null;
 
     /** The catalogue puzzle the player said it is ("It is this catalogue puzzle") */
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
@@ -90,13 +100,13 @@ class UnlistedPuzzle
         #[Immutable]
         #[Column(length: 80)]
         public string $puzzleKey,
-        /** As the file writes it */
+        /** As the file writes it, or as the player typed it */
         #[Column(type: Types::TEXT)]
         public string $name,
         #[Immutable]
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $createdAt,
-        /** The import whose row first brought it - a plain id, the import may go */
+        /** The import whose row first brought it - a plain id, the import may go. Null: the player added it by hand */
         #[Immutable]
         #[Column(type: UuidType::NAME, nullable: true)]
         public null|UuidInterface $createdByImportId = null,
@@ -106,6 +116,33 @@ class UnlistedPuzzle
     public function isOwnedBy(string $playerId): bool
     {
         return $this->player->id->toString() === strtolower($playerId);
+    }
+
+    public function picturedAs(string $path, string $thumbnailPath): void
+    {
+        $this->picturePath = $path;
+        $this->pictureThumbnailPath = $thumbnailPath;
+    }
+
+    /**
+     * @return list<string> the files nothing names any more
+     */
+    public function pictureForgotten(): array
+    {
+        $files = array_values(array_filter([$this->picturePath, $this->pictureThumbnailPath]));
+        $this->picturePath = null;
+        $this->pictureThumbnailPath = null;
+
+        return $files;
+    }
+
+    /**
+     * What the player gave it themselves stays when the last row of an import is taken back: only a puzzle that nothing but
+     * a file spoke of goes with it.
+     */
+    public function staysWithoutItsImport(): bool
+    {
+        return $this->createdByImportId === null || $this->picturePath !== null;
     }
 
     /**

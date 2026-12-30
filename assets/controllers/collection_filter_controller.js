@@ -2,9 +2,10 @@ import { Controller } from '@hotwired/stimulus';
 import TomSelect from 'tom-select';
 import { ListFilterPills, sayWhyNothing, writeCount, writeCountOf } from '../list_filter_pills.js';
 import { FarRows } from '../far_rows.js';
+import { holdRow } from '../held_row.js';
 import { brandAndRest, choicesOf, inOrder, inRange, searchedIn, stays } from '../list_rows.js';
 import { chosenSort, markSort } from '../list_sort.js';
-import { RememberedFilters, isLeftHere, showRows } from '../remembered_filters.js';
+import { RememberedFilters, isLeftHere, saidLastTime, saysLastTime, showRows } from '../remembered_filters.js';
 import { ROWS_IN_A_STEP, RowsInSteps } from '../rows_in_steps.js';
 import { searchKeyMatcher } from '../search_fold.js';
 
@@ -56,8 +57,8 @@ export default class extends Controller {
         "ownerSolvedChip",   // Somebody else's collection page: "" all, "1" / "0" solved by the owner - items carry
                              // data-owner-solved, only for a viewer who may know them (CollectionOwnerSolves)
         "lentChip",          // Collection page, the owner's: "" all, "0" at home, "1" lent out - items carry data-lent
-        "availability",      // Wishlist availability checkboxes - value "offers" / "shipsToMe" / "favorites" keeps items whose
-                             // data-offers / data-ships-to-me / data-favorites is above 0 (docs/features/wishlist-availability.md)
+        "availability",      // Wishlist availability checkboxes - value "offers" / "shipsToMe" / "favorites" / "organizations" keeps items whose
+                             // data-offers / data-ships-to-me / data-favorites / data-organizations is above 0 (docs/features/wishlist-availability.md)
         "listingType",       // Listing type: "" any, "swap", "sell", "free" (sell-swap)
         "priceMin",          // Price min input (sell-swap)
         "priceMax",          // Price max input (sell-swap)
@@ -113,6 +114,7 @@ export default class extends Controller {
 
         this.initializeFilters();
         this.readAddress();
+        this.openBoxesAgain();
         this.apply();
 
         if (this.sortBy !== '') {
@@ -380,8 +382,14 @@ export default class extends Controller {
 
         if (lent !== null && members.some(({ data }) => data.lent !== undefined)) {
             const count = members.filter(({ data }) => data.lent === '1').length;
-            lent.hidden = count === 0;
-            lent.querySelector('[data-box-lent-count]').textContent = String(count);
+            const written = lent.querySelector('[data-box-lent-count]');
+            const write = () => {
+                lent.hidden = count === 0;
+                written.textContent = String(count);
+            };
+
+            // "1 lent" can make the card of an open box a line higher, above the row it was lent from
+            this.ready && box.isConnected && (lent.hidden ? 0 : Number(written.textContent)) !== count ? holdRow(this.element, write) : write();
         }
     }
 
@@ -416,13 +424,39 @@ export default class extends Controller {
         const open = box.classList.toggle('is-open');
 
         event.currentTarget.setAttribute('aria-expanded', open ? 'true' : 'false');
+        this.boxIsOpen(box.dataset.boxId, open);
         this.syncBoxes();
+        this.placeBehind(box);
+        this.sort();
+    }
 
-        // Its puzzles right after it, wherever they were added - in the DOM at once: the focus is on this button, and the
-        // rest of a sort waits for it to leave the list
+    // Its puzzles right after it, wherever they were added - in the DOM at once: the focus is on its button, and the rest of a
+    // sort waits for it to leave the list
+    placeBehind(box) {
         const items = new Map(this.itemTargets.map((item) => [item.dataset.puzzleId, item]));
         box.after(...this.puzzlesOf(box).map((id) => items.get(id)).filter((item) => item !== undefined));
-        this.sort();
+    }
+
+    // Which boxes stand open: the page that loads itself again after a loan opens them again (stay_in_place.js). Back closes them
+    get openBoxes() {
+        return new Set((this.element.dataset.openBoxes ?? '').split(' ').filter((id) => id !== ''));
+    }
+
+    boxIsOpen(id, open) {
+        const { openBoxes } = this;
+
+        open ? openBoxes.add(id) : openBoxes.delete(id);
+        this.element.dataset.openBoxes = [...openBoxes].join(' ');
+    }
+
+    openBoxesAgain() {
+        const { openBoxes } = this;
+
+        this.boxTargets.filter((box) => openBoxes.has(box.dataset.boxId)).forEach((box) => {
+            box.classList.add('is-open');
+            box.querySelector('.collection-box-toggle')?.setAttribute('aria-expanded', 'true');
+            this.placeBehind(box);
+        });
     }
 
     // ---- The address ----
@@ -551,12 +585,17 @@ export default class extends Controller {
             // After a redirect Turbo puts the page's own address back once the page is there
             this.onLoad = () => { if (this.isAsRemembered) this.putInAddress(this.ready ? this.said() : kept); };
             document.addEventListener('turbo:load', this.onLoad, { once: true });
+        } else {
+            this.isAsRemembered = this.remembered.isOn && saidLastTime();
         }
+
+        saysLastTime(this.isAsRemembered);
     }
 
     // The person changed something
     keepChosen() {
         this.isAsRemembered = false;
+        if (this.remembered !== null) saysLastTime(false);
         this.changedEarly = !this.ready;
 
         // Of a big list nobody knows yet, a kept brand is not in its field
@@ -718,7 +757,7 @@ export default class extends Controller {
     }
 
     initializeFilters() {
-        const { manufacturers, artists, pieces } = choicesOf(this.rows().map(({ data }) => data));
+        const { manufacturers, artists, pieces, difficulties } = choicesOf(this.rows().map(({ data }) => data));
 
         const total = this.rows().length;
 
@@ -727,7 +766,7 @@ export default class extends Controller {
             pieces: pieces.size > 1,
             brand: manufacturers.size > 1,
             artist: artists.size > 0 && Math.min(...[...artists.values()].map(({ count }) => count)) < total,
-            difficulty: new Set(this.rows().map(({ data }) => data.difficultyTier)).size > 1,
+            difficulty: difficulties.size > 1,
         };
         this.populateArtists(artists);
         this.populateManufacturers(manufacturers);
@@ -1008,8 +1047,16 @@ export default class extends Controller {
         if (this.hasRememberedNoteTarget) this.rememberedNoteTarget.hidden = !this.isAsRemembered || on.length === 0 || found === 0;
 
         if (this.pills !== null) {
-            this.offerWhatNarrows();
-            this.pills.show(on, { found });
+            const criteria = this.criteria();
+            const show = () => {
+                this.offerWhatNarrows();
+                this.pills.show(on, { found });
+            };
+
+            // The first puzzle that is lent brings a choice more to the filters above the list: the row stays, not the pixel.
+            // Whoever chooses a filter gets another list
+            this.shownFor === criteria ? holdRow(this.element, show) : show();
+            this.shownFor = criteria;
         }
 
         // A search that finds nothing: the sentence stands above a phone's keyboard, not under it

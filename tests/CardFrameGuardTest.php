@@ -40,6 +40,7 @@ final class CardFrameGuardTest extends TestCase
         'data_import/guide/_puzzle.html.twig' => [1, self::PICTURE],
         'membership/_free_trial_offer.html.twig' => [1, self::TRIAL],
         'membership/native_store.html.twig' => [1, self::TRIAL],
+        'unlisted_puzzles/_in_collection.html.twig' => [1, self::PICTURE],
     ];
 
     public function testAPlayersPageHasNoColouredCard(): void

@@ -53,6 +53,7 @@ readonly final class UnlistedPuzzlePage
         private DataImportSettingsRepository $settingsRepository,
         private GetPuzzleRecord $getPuzzleRecord,
         private RateLimiterFactoryInterface $dataImportAddLimiter,
+        private UnlistedPuzzlePictures $pictures,
     ) {
     }
 
@@ -92,7 +93,9 @@ readonly final class UnlistedPuzzlePage
         $suggested = null;
         $candidates = [];
         $manufacturerId = null;
-        $canPair = $working === null && $puzzle['unlistedLeft'] > 0;
+        // Something of it is still unlisted - or nothing ever hung on it (added by hand) and it is not matched yet
+        $holdsNothing = $puzzle['results'] === [] && $puzzle['marks'] === [];
+        $canPair = $working === null && ($puzzle['unlistedLeft'] > 0 || ($holdsNothing && $puzzle['pairedPuzzleId'] === null));
 
         // What is left of a paired puzzle goes to the same catalogue puzzle - no other is offered
         if ($canPair && $puzzle['pairedPuzzleId'] === null) {
@@ -120,6 +123,8 @@ readonly final class UnlistedPuzzlePage
 
         return [
             'puzzle' => $puzzle,
+            'picture' => $this->pictures->addressOf($puzzle['picturePath']),
+            'picture_thumbnail' => $this->pictures->addressOf($puzzle['pictureThumbnailPath']),
             'working' => $working,
             'paired' => $paired,
             'suggested' => $suggested,

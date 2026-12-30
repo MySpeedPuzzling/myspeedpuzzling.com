@@ -1200,8 +1200,18 @@ html:where(:not(.native-app)) body:where(:has(.filter-sheet:is(.showing, .show:n
         display: none;
     }
 
-    .filter-row {
+    // The numbers of Solo, Pairs and Teams follow the filters too
+    .filter-row,
+    .puzzle-category-types {
         visibility: hidden;
+    }
+
+    // The room of .filter-note, which comes together with the rows
+    &.opens-told .filter-place::after {
+        height: 1.4em;
+        margin-top: -.25rem;
+        font-size: .9375rem;
+        content: '';
     }
 }
 

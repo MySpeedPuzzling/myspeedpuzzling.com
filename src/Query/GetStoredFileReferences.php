@@ -25,6 +25,9 @@ use SpeedPuzzling\Web\Services\PuzzleOriginalImageArchive;
  * copies shown on a listing are `sell_swap_list_item_photo` rows. (No index on these path columns: the lookups are
  * clean-ups of a few paths, the tables are small next to the ones above.)
  *
+ * The private picture of a puzzle only its player sees (docs/features/data-import/unlisted-puzzles.md "Added by hand"):
+ * `unlisted_puzzle.picture_path` and `picture_thumbnail_path`, in the same directory as the photos of a copy (no index: few rows).
+ *
  * Photos uploaded to events (docs/features/galleries.md §4.2): `event_photo.path` (unique, so indexed).
  *
  * Photos sent with an unofficial result (docs/features/online-competitions/venue-parts.md §5):
@@ -76,6 +79,8 @@ UNION SELECT logo_path FROM oauth2_client_request WHERE logo_path IN (:paths)
 UNION SELECT reference_image FROM online_round WHERE reference_image IN (:paths)
 UNION SELECT path FROM copy_photo WHERE path IN (:paths)
 UNION SELECT thumbnail_path FROM copy_photo WHERE thumbnail_path IN (:paths)
+UNION SELECT picture_path FROM unlisted_puzzle WHERE picture_path IN (:paths)
+UNION SELECT picture_thumbnail_path FROM unlisted_puzzle WHERE picture_thumbnail_path IN (:paths)
 UNION SELECT path FROM sell_swap_list_item_photo WHERE path IN (:paths)
 UNION SELECT path FROM event_photo WHERE path IN (:paths)
 UNION SELECT photo_path FROM round_unofficial_result WHERE photo_path IN (:paths)

@@ -17,7 +17,7 @@ final class BackOnTheWebTest extends TestCase
     private const string SETUP = <<<'JS'
         import { installBackOnTheWeb } from './assets/back_in_place.js';
         const doc = Object.assign(new EventTarget(), { querySelector: () => null, documentElement: { style: {} } });
-        const body = (name) => ({ classList: { contains: (other) => other === name } });
+        const body = (name) => ({ classList: { contains: (other) => other === name }, querySelector: () => null });
         doc.body = body('');
         const win = { document: doc, location: { href: '/here' }, innerHeight: 800, scrollY: 0, scrollTo(x, y) { this.scrollY = y; } };
         // Turbo's History: start() gives the entry a new identifier
@@ -286,7 +286,7 @@ final class BackOnTheWebTest extends TestCase
             let home = null;
             let notice = null;
             doc.querySelectorAll = () => list;
-            doc.querySelector = (selector) => selector === '[data-back-at-top]' ? home : selector === 'main > [data-flash]' ? notice : { querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 400 }) }) };
+            doc.querySelector = (selector) => selector === '[data-back-at-top]' ? home : selector === 'main > [data-flash]' ? notice : selector.includes('collection-filter') ? null : { querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 400 }) }) };
             history.location = new URL(base + '/here');
             win.location.href = base + '/here?search=a';
             let pageEnd = Infinity;

@@ -2,7 +2,7 @@
 
 {#
     "Unlisted puzzles" (docs/features/data-import/unlisted-puzzles.md): the reader's own puzzles that are not in the
-    catalogue. Owner only - nothing of this page is ever shown to anybody else, and nothing here counts in statistics
+    catalogue - from their spreadsheets, or added by hand ("Only a puzzle"). Owner only - nothing of this page is ever shown to anybody else, and nothing here counts in statistics
     or rankings until a puzzle is paired with a catalogue puzzle.
 #}
 
@@ -12,10 +12,15 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-{{ include('_page_crumbs.html.twig', {levels: [{name: 'data_import.home.title'|trans, url: path('data_imports')}]}) }}
+{# Whoever adds one here is in the rare case already: "Only me" is chosen #}
+{% set add_url = path('only_a_puzzle', {who: constant('SpeedPuzzling\\Web\\Services\\Unlisted\\OnlyAPuzzlePage::ONLY_ME')}) %}
+{{ include('_page_crumbs.html.twig', {levels: summary.hasImports ? [{name: 'data_import.home.title'|trans, url: path('data_imports')}] : []}) }}
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="unlisted-puzzles-page" data-puzzles="{{ summary.puzzles }}" data-results="{{ summary.results }}">
-    <h1 class="page-title mb-2">{{ 'unlisted_puzzles.title'|trans }}</h1>
+    {{ include('_page_head.html.twig', {
+        title: 'unlisted_puzzles.title'|trans,
+        buttons: summary.puzzles > 0 ? [{label: 'only_a_puzzle.add_button'|trans, icon: ['plus', 'line'], url: add_url, attr: {'data-testid': 'unlisted-add-a-puzzle'}}] : [],
+    }, with_context = false) }}
     {# Two plain sentences: what an unlisted puzzle is, and what can be done with it #}
     <p class="text-muted mb-2" data-testid="unlisted-intro">{{ 'unlisted_puzzles.intro'|trans }} {{ 'unlisted_puzzles.intro_actions'|trans }}</p>
     {{ include('_status_line.html.twig', {icon: 'hidden', text: 'unlisted_puzzles.only_you'|trans ~ ' ' ~ 'unlisted_puzzles.we_tell_you'|trans, testid: 'unlisted-only-you'}, with_context = false) }}
@@ -25,7 +30,7 @@
             icon: 'puzzle',
             title: 'unlisted_puzzles.empty'|trans,
             text: 'unlisted_puzzles.empty_text'|trans,
-            button: {url: path('data_imports'), label: 'data_import.home.title'|trans, icon: 'import'},
+            button: {url: add_url, label: 'only_a_puzzle.add_button'|trans, icon: 'plus'},
             test_id: 'unlisted-empty',
         }, with_context = false) }}
     {% else %}
@@ -39,7 +44,7 @@
 
         <div class="d-flex flex-column gap-2 mb-3">
             {% for puzzle in puzzles %}
-                {{ include('unlisted_puzzles/_row.html.twig', {puzzle: puzzle}, with_context = false) }}
+                {{ include('unlisted_puzzles/_row.html.twig', {puzzle: puzzle, picture: pictures[puzzle.id] ?? null, just_saved: puzzle.id == just_saved}, with_context = false) }}
             {% endfor %}
         </div>
 

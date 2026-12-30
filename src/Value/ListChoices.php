@@ -38,6 +38,21 @@ readonly final class ListChoices
 
         foreach ($items as $item) {
             $puzzles++;
+
+            // A whole box counts once for each choice it has
+            if ($item instanceof SellSwapListItemOverview && $item->box !== null) {
+                $values = OfferRowValues::of($item, $insights);
+                $pieces += array_fill_keys($values->pieces, true);
+                $brands += array_fill_keys($values->brands, true);
+                $levels += array_fill_keys($values->difficulties, true);
+
+                foreach ($values->artists->ids() as $artistId) {
+                    $artists[$artistId] = ($artists[$artistId] ?? 0) + 1;
+                }
+
+                continue;
+            }
+
             $insight = $insights[$item->puzzleId] ?? null;
 
             $pieces[$item->piecesCount] = true;

@@ -1,0 +1,17 @@
+{#
+    The rows of "Solved puzzles", without what is around them: on the page, and in an answer the ones asked for
+    (Controller\SolvedPuzzles\SolvedListRowsController). What a row says comes from Services\ResolveSolvedRows, so both draw the same.
+
+    Input, beside its parameters: menus - puzzle_row_menus(), whoever includes this prints puzzle/_row_menus.html.twig after it
+#}
+{% for item in items %}
+    {{ include('_puzzle_library_item.html.twig', {
+        item: item,
+        page_context: 'solved',
+        collection: collection,
+        puzzle_statuses: puzzle_statuses,
+        logged_user: logged_user,
+        isOwnProfile: isOwnProfile,
+        menus: menus,
+    }) }}
+{% endfor %}

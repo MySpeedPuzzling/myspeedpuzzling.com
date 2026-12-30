@@ -13,7 +13,7 @@
     {{ include('_leave_together_stream.html.twig', {page_context: targets.page_context, puzzle_ids: removed_puzzle_ids}, with_context = false) }}
 
     <turbo-stream action="update" target="{{ targets.count_target }}">
-        <template>{{ 'collections.items_count'|trans({'%count%': remaining_count}) }}</template>
+        <template>{{ targets.count_words|trans({'%count%': remaining_count, '%formatted_count%': remaining_count|plain_number}) }}</template>
     </turbo-stream>
 
     {% if remaining_count == 0 %}

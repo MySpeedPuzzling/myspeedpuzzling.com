@@ -186,13 +186,13 @@ final class ListingRequestControllersTest extends WebTestCase
         self::assertEqualsCanonicalizing([$this->garden, $meadow, $harbour], $left);
 
         // The last answer: nothing on the page asks for one any more
-        self::assertStringContainsString('Answer for each puzzle', $page->text());
+        self::assertStringContainsString('Answer for each offer', $page->text());
         $this->browser->request('POST', '/en/sell-swap-requests/' . $requestId, [
             '_token' => 'csrf-token',
             'answers' => [$items[$harbour] => 'declined'],
         ], server: ['HTTP_ORIGIN' => self::SAME_ORIGIN]);
         $page = $this->browser->followRedirect();
-        self::assertStringNotContainsString('Answer for each puzzle', $page->text());
+        self::assertStringNotContainsString('Answer for each offer', $page->text());
         self::assertCount(1, $page->filter('.form-end button[name="chat"]'));
         self::assertStringNotContainsString('Send answers', $page->text());
     }

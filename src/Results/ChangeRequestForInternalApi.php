@@ -37,6 +37,8 @@ readonly final class ChangeRequestForInternalApi
         public null|string $proposedImage,
         // Which of the puzzle's pictures it is meant to be - null when it proposes none
         public null|ProposedPicturePlace $proposedImagePlace,
+        // The box picture is called wrong, no new one sent - not which file: that is for the server to compare
+        public bool $saysBoxPictureWrong,
         public null|string $originalArchivePath,
         // The artists as proposed, in order - null when the request proposes none
         public null|ChangeRequestArtists $proposedArtists,

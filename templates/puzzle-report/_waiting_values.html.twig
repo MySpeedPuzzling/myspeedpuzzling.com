@@ -20,7 +20,7 @@
     {% endif %}
     {% for own in suggestions is not null ? suggestions.own : [] %}
         {% if own.places[place] is defined %}
-            <div class="form-text waiting-value" id="own-waiting-{{ place }}-{{ own.changeRequestId }}" data-testid="own-waiting-value">
+            <div class="form-text waiting-value{{ own.saysBoxPictureWrong|default(false) ? ' suggest-box-said' }}" id="own-waiting-{{ place }}-{{ own.changeRequestId }}" data-testid="own-waiting-value">
                 <span class="flex-shrink-0">{{ own_icon('wait', 'line') }}</span>
                 <span class="min-w-0 text-break">
                     {{ 'puzzle_report.waiting.own_value'|trans({'%value%': own.places[place]}) }}

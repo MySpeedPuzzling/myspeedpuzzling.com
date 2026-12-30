@@ -12,7 +12,7 @@ readonly final class ProposedFieldValue
 {
     /**
      * @param list<string|PuzzleName> $added the value, or each code / name / artist that comes; empty for a photo and for
-     *                                       "the box has no barcode", which have no value of their own
+     *                                       what is only ticked, which have no value of their own
      * @param list<string|PuzzleName> $removed
      */
     public function __construct(
@@ -50,7 +50,7 @@ readonly final class ProposedFieldValue
                 BrandCodeList::fromStored($changes->proposedIdentificationNumber)->display(),
             ),
             PuzzleProposalField::Artists => new self($field, $changes->proposedArtists?->names() ?? []),
-            PuzzleProposalField::Image, PuzzleProposalField::BoxImage, PuzzleProposalField::EanAbsent => new self($field, []),
+            PuzzleProposalField::Image, PuzzleProposalField::BoxImage, PuzzleProposalField::BoxImageWrong, PuzzleProposalField::EanAbsent => new self($field, []),
         };
     }
 

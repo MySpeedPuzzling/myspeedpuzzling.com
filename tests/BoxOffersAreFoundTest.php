@@ -86,6 +86,15 @@ final class BoxOffersAreFoundTest extends KernelTestCase
         self::assertSame([1, 1], [$brands[$this->quokka] ?? 0, $brands[$this->numbat] ?? 0]);
     }
 
+    public function testOnlyAPuzzleOfferedInABoxHasItsName(): void
+    {
+        $this->seedListing(self::SELLER, $this->third);
+        $statuses = self::getContainer()->get(GetUserPuzzleStatuses::class)->byPlayerId(self::SELLER);
+
+        self::assertSame(['Bandicoot Days', 'Bandicoot Days', null], array_map(static fn (string $puzzle): null|string => $statuses->sellSwapBoxes[$puzzle] ?? null, [$this->first, $this->other, $this->third]));
+        self::assertArrayHasKey($this->third, $statuses->sellSwapItemIds);
+    }
+
     public function testOneAndTheSamePuzzlePassesTheFilters(): void
     {
         $this->seedDifficulty($this->first, 2);

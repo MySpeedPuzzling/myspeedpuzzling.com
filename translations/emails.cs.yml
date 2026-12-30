@@ -639,7 +639,7 @@ listing_request:
         both: "na prodej nebo výměnu"
         free: "zdarma"
     offers: "%buyer% nabízí výměnou:"
-    how_to_answer: "Odpověz u každého puzzle: ano, už ho nemáš, nebo tentokrát ne. Ano puzzle zarezervuje a otevře chat, kde se domluvíte na platbě a doručení."
+    how_to_answer: "Odpověz u každé nabídky: ano, už to nemáš, nebo tentokrát ne. Ano nabídku zarezervuje a otevře chat, kde se domluvíte na platbě a doručení."
     answer: "Odpovědět"
     no_addresses: "E-mailové adresy nikomu nesdílíme: odpovídáš přímo v MySpeedPuzzling."
     opt_out: "Tento e-mail dostáváš, protože máš puzzle na seznamu na prodej/výměnu. <a href=\"%settingsUrl%\">Nastavení e-mailů</a> · <a href=\"%unsubscribeUrl%\">Přestat posílat tyto e-maily</a>"

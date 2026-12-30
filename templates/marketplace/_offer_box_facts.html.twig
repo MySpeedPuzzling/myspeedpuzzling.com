@@ -1,0 +1,18 @@
+{#
+    What an offer of a whole box says under its name, in place of a puzzle's pieces and brand: how many puzzles, every number of
+    pieces once - a filter for 500 pieces finds a box with one of them - and every brand; then the names of a few puzzles
+    (docs/features/multi-box/README.md "What an offer of a box shows").
+
+    Variables: box (OfferedBox), names (bool, optional, default true)
+#}
+{%- set pieces %}{{ 'pieces_count'|trans({'%count%': box.pieces|join(', ')})|raw }}{% endset -%}
+{%- set facts = [
+    box.saidCount is not null ? 'puzzle_box.count'|trans({'%count%': box.saidCount}) : null,
+    box.pieces is empty ? null : (box.pieces|length == 1 and box.saidCount is not null ? 'puzzle_box.page.pieces_each'|trans({'%count%': box.pieces|first}) : pieces),
+]|merge(box.brands)|filter(fact => fact is not null) -%}
+{% if facts is not empty %}
+    <div class="offer-meta facts-line facts-line--auto">{% for fact in facts %}{% if loop.first %}<b>{{ fact }}</b>{% else %} <span>{{ fact }}</span>{% endif %}{% endfor %}</div>
+{% endif %}
+{% if (names ?? true) and box.showsPictures %}
+    <div class="offer-box-names" data-testid="listing-box-puzzles">{{ box.puzzleNames|join(', ') }}</div>
+{% endif %}

@@ -50,6 +50,7 @@
                         {{ include('messaging/_puzzle.html.twig', {
                             puzzle_id: item.puzzleId,
                             secret: item.isSecret,
+                            box: item.box,
                             link: false,
                             name: item.puzzleName ?? 'organization_collection.lend.secret_puzzle'|trans,
                             name_id: 'request-puzzle-' ~ item.itemId,
@@ -135,6 +136,9 @@
                             {{ include('puzzle/_row_compact.html.twig', {
                                 puzzle_id: offer.puzzleId,
                                 secret: offer.isSecret,
+                                picture: offer.box is null ? null : include('puzzle/_box_mini.html.twig', {box: offer.box, whole: true}, with_context = false),
+                                lead: offer.box is null ? null : include('puzzle/_box_lead.html.twig'),
+                                under_name: offer.box is null ? null : include('marketplace/_offer_box_facts.html.twig', {box: offer.box}, with_context = false),
                                 name: offer.puzzleName ?? 'organization_collection.lend.secret_puzzle'|trans,
                                 image: offer.image,
                                 brand: offer.manufacturerName,

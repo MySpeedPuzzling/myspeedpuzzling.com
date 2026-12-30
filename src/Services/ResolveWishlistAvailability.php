@@ -16,7 +16,8 @@ use SpeedPuzzling\Web\Services\BorrowRequest\BorrowPlanBuilder;
 /**
  * The wishlist page's availability (docs/features/wishlist-availability.md). Anybody looking at a wishlist gets the
  * marketplace offers - one statement. Its owner also gets who of their favorites could lend each puzzle, their own open
- * asks and the suggested plan - two more. A puzzle already in the owner's collection, or borrowed by them, is not
+ * asks, the suggested plan and the organizations they follow that have it (organization-collections.md O29) - three more, never
+ * run for anybody else: which organizations somebody follows is theirs to know. A puzzle already in the owner's collection, or borrowed by them, is not
  * offered for borrowing; neither is one they are already asking somebody for.
  */
 readonly final class ResolveWishlistAvailability
@@ -60,6 +61,14 @@ readonly final class ResolveWishlistAvailability
             }
         }
 
+        $organizations = [];
+
+        foreach ($this->getBorrowCandidates->fromFollowedOrganizations($listOwnerId, $puzzleIds) as $candidate) {
+            if (isset($notToBorrow[$candidate->puzzleId]) === false) {
+                $organizations[$candidate->puzzleId][] = $candidate;
+            }
+        }
+
         $asked = $this->getBorrowRequests->openOfAsker($listOwnerId, $puzzleIds);
 
         $askable = array_filter(
@@ -76,6 +85,7 @@ readonly final class ResolveWishlistAvailability
             asked: $asked,
             suggestedPuzzleIds: $plan->assignedPuzzleIds(),
             suggestedPeople: count($plan->puzzlesByOwner),
+            organizations: $organizations,
         );
     }
 }

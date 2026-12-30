@@ -155,11 +155,19 @@
      data-people="{{ [puzzle_statuses.lentToNames[item.puzzleId] ?? null, puzzle_statuses.borrowedFromNames[item.puzzleId] ?? null]|search_lines }}"
      {%- endif %}
      {%- endif %}
+     {#- "Lent to …" and "Borrowed from …" stand on the owner's solved puzzles too: their search finds them there as well #}
+     {%- if page_context == 'solved' and isOwnProfile %}
+     data-people="{{ [puzzle_statuses.lentToNames[item.puzzleId] ?? null, puzzle_statuses.borrowedFromNames[item.puzzleId] ?? null]|search_lines }}"
+     {%- endif %}
      {%- if wishlist_availability|default(null) is not null %}
      {%- set wishlist_offers = wishlist_availability.offersFor(item.puzzleId) %}
      data-offers="{{ wishlist_offers is not null ? wishlist_offers.offers : 0 }}"
      data-ships-to-me="{{ wishlist_offers is not null ? (wishlist_offers.shipsToViewer ?? 0) : 0 }}"
      data-favorites="{{ wishlist_availability.lendableOwnersCount(item.puzzleId) }}"
+     {%- if wishlist_availability.isOwnList %}
+
+     data-organizations="{{ wishlist_availability.lendableOrganizationsCount(item.puzzleId) }}"
+     {%- endif %}
      {%- endif %}
      {%- if page_context == 'sell-swap' %}
      data-listing-type="{{ item.listingType.value }}"

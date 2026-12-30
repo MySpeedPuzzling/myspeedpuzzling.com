@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\ConsoleCommands;
 
+use SpeedPuzzling\Web\Message\ForgetPicturesOfMatchedPuzzles;
 use SpeedPuzzling\Web\Message\PruneCopyPhotos;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -30,6 +31,8 @@ final class PruneCopyPhotosCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        // First what a row still names and nobody can bring back (docs/features/data-import/unlisted-puzzles.md "Added by hand")
+        $this->messageBus->dispatch(new ForgetPicturesOfMatchedPuzzles());
         $envelope = $this->messageBus->dispatch(new PruneCopyPhotos());
 
         /** @var HandledStamp $handledStamp */

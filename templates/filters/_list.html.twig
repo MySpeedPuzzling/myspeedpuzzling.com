@@ -31,6 +31,7 @@
     {key: 'offers', icon: 'offer', label: 'wishlist_availability.filter.offers', value: 'offers', puzzles: wishlist.puzzlesOnMarketplace},
     {key: 'ships', icon: 'ship', label: 'wishlist_availability.filter.ships_to_me', value: 'shipsToMe', puzzles: wishlist.viewerHasCountry ? wishlist.puzzlesShippedToViewer : 0},
     {key: 'favorites', icon: 'fav', label: 'wishlist_availability.filter.favorites', value: 'favorites', puzzles: wishlist.isOwnList ? listed_ids|filter(id => wishlist.lendableOwnersCount(id) > 0)|length : 0},
+    {key: 'organizations', icon: 'organization', label: 'wishlist_availability.filter.organizations', value: 'organizations', puzzles: wishlist.isOwnList ? listed_ids|filter(id => wishlist.lendableOrganizationsCount(id) > 0)|length : 0},
 ]|filter(switch => switch.puzzles > 0 and switch.puzzles < count) -%}
 {%- set can = rest_is_fetched|default(false) ? {pieces: true, brand: true, artist: true, difficulty: with_difficulty} : list_choices(items, insights, with_difficulty) -%}
 {%- set sheet_id = 'list-filters' -%}

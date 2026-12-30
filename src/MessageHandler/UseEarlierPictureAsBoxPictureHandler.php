@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Message\UseEarlierPictureAsBoxPicture;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzlePictureRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
+use SpeedPuzzling\Web\Services\OutdatedPuzzleRequests;
 use SpeedPuzzling\Web\Services\PuzzleModerationDecisionRecorder;
 use SpeedPuzzling\Web\Services\PuzzlePictures\EarlierPuzzlePictures;
 use SpeedPuzzling\Web\Services\PuzzleRecordUpdater;
@@ -39,6 +40,7 @@ readonly final class UseEarlierPictureAsBoxPictureHandler
         private PuzzleModerationDecisionRecorder $puzzleModerationDecisionRecorder,
         private ClockInterface $clock,
         private MessageBusInterface $messageBus,
+        private OutdatedPuzzleRequests $outdatedPuzzleRequests,
     ) {
     }
 
@@ -81,6 +83,9 @@ readonly final class UseEarlierPictureAsBoxPictureHandler
                 'boxPictureFrom' => $earlier->stored->path,
             ] + $change,
         );
+
+        // Somebody may have called the picture it replaced wrong
+        $this->outdatedPuzzleRequests->afterRecordChange($puzzle);
 
         // Karma (docs/features/karma.md): a direct edit of the moderator
         $this->messageBus->dispatch(RecalculateKarma::forPlayers($moderator));

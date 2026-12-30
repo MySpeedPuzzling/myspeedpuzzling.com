@@ -29,6 +29,7 @@ final readonly class SilentFormSubmissionGuard implements EventSubscriberInterfa
         'newsletter_subscribe' => 'the footer form targets modal-frame; a page answers only a native post without JavaScript',
         'collection_labels' => 'shelf labels: the selection bar posts the ticked ids with data-turbo="false" into a new tab, and the print page (no Turbo on it) re-posts them for its next page - a page to print, never a Turbo form',
         'collection_print' => 'the list on paper: the page posts its puzzles in their order with data-turbo="false" into a new tab - a page to print, never a Turbo form',
+        'solved_puzzles_print' => 'the solved puzzles on paper, the same way',
         'claim_announcement_modal' => 'a settled page asks for its announcement modal - a fetch() of announcement_modal_controller.js that puts the answer in the page, never a Turbo form',
         'admin_presence_change_request' => 'the presence heartbeat of a review page - a fetch() of moderation_presence_controller.js that puts the answer in the page, never a Turbo form',
         'admin_presence_merge_request' => 'the presence heartbeat of a review page - a fetch() of moderation_presence_controller.js that puts the answer in the page, never a Turbo form',

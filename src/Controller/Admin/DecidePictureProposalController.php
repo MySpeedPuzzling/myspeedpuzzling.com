@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\MergeDecisionSource;
 use SpeedPuzzling\Web\Value\ModerationBrandFilter;
 use SpeedPuzzling\Web\Value\PictureAnswer;
+use SpeedPuzzling\Web\Value\PuzzleProposalField;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
 use SpeedPuzzling\Web\Services\DecidedMeanwhile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -39,7 +40,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\Turbo\TurboBundle;
 
 /**
- * One of the four answers (PictureAnswer) to a card of the picture review (PuzzleChangeRequestPicturesController) - through
+ * One of the answers (PictureAnswer) to a card of the picture review (PuzzleChangeRequestPicturesController) - through
  * the existing messages, recorded as every other decision: the first three approve and apply the proposed picture only
  * (`selectedFields: image`, the rest of the puzzle as it is now, refused when the puzzle or its box picture changed since
  * the card was shown), "Keep as it is" rejects and tells the
@@ -96,6 +97,11 @@ final class DecidePictureProposalController extends AbstractController
         $isAdmin = $this->isGranted(AdminAccessVoter::ADMIN_ACCESS);
         $changeRequest = $this->getPuzzleChangeRequests->byId($id, includeSecret: $isAdmin) ?? throw new PuzzleChangeRequestNotFound();
 
+        // Each kind of card has its own answers - only "Keep as it is" is on both
+        if ($answer !== PictureAnswer::Keep && ($answer === PictureAnswer::BoxAway) !== $changeRequest->saysBoxPictureWrong) {
+            throw new BadRequestHttpException('This request has no such answer.');
+        }
+
         $error = $this->refusal($changeRequest, $answer, $player->playerId, $isAdmin);
         $decided = false;
 
@@ -106,8 +112,8 @@ final class DecidePictureProposalController extends AbstractController
                         changeRequestId: $changeRequest->id,
                         puzzleId: $changeRequest->puzzleId,
                         reviewerId: $player->playerId,
-                        // The proposed picture only - every other field stays as the puzzle has it now
-                        selectedFields: ['image'],
+                        // The picture only - every other field stays as the puzzle has it now
+                        selectedFields: [$answer === PictureAnswer::BoxAway ? PuzzleProposalField::BoxImageWrong->value : PuzzleProposalField::Image->value],
                         decisionSource: MergeDecisionSource::AdminUi,
                         // The card's puzzle - one saved since the grid was loaded refuses the approval
                         recordVersion: $request->request->getString('record_version') !== '' ? $request->request->getString('record_version') : null,
@@ -152,6 +158,7 @@ final class DecidePictureProposalController extends AbstractController
                 PictureAnswer::NewMainOldIsBox => 'admin.puzzle_change_request.approved_old_is_box',
                 PictureAnswer::NewIsBox => 'admin.puzzle_history.used_as_box_picture',
                 PictureAnswer::Keep => 'admin.puzzle_change_request.rejected',
+                PictureAnswer::BoxAway => 'admin.puzzle_change_request.box_picture_taken_away',
             })
             : $error;
 
@@ -187,7 +194,7 @@ final class DecidePictureProposalController extends AbstractController
         }
 
         // Anything but a picture is reviewed on the request's own page
-        if ($changeRequest->hasImageChange() === false) {
+        if ($changeRequest->hasImageChange() === false && $changeRequest->saysBoxPictureWrong === false) {
             return $this->translator->trans('admin.puzzle_change_request.no_picture_proposed');
         }
 

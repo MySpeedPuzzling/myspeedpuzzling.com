@@ -9,7 +9,7 @@ its **box**, because the box tells two editions apart: brand, number, pieces. Th
 | 2a | The four answers: moderators keep both pictures when a suggestion brings the other kind, "Put both pictures back" | built 2026-12-29 |
 | 2b | A merge keeps another main picture as the box picture | built 2026-12-29 |
 | 3a | Players send a picture of the box with "Suggest a change" | built 2026-12-29 |
-| 3b | "This picture is wrong" under the box picture of today | open |
+| 3b | "This picture is wrong" under the box picture of today | built 2026-12-29 |
 | 3c | The puzzle card's large picture swipes to the box | open |
 
 "Add a puzzle" asks for no picture of the box: its form stays as short as it is.
@@ -117,6 +117,25 @@ the two fields say what each is for.
 - **While the puzzle or its picture is hidden** there is no field and no hint that there could be one, and the server refuses
   the photo (`PuzzleIsStillSecret`), also from an admin (`BoxPictureToSuggest`, `PuzzleBoxPicture::assertPuzzleShown()`).
 
+**"This picture is wrong"** is a tick under the box picture of today (another puzzle, another box, or hard to read). It is a
+suggestion of its own too, without a photo: `puzzle_change_request.wrong_box_picture` holds the path of the picture meant.
+
+- **The form names the picture by its fingerprint** (`BoxPictureNow::fingerprint()`), the server compares it with the one the
+  puzzle has. Another one by now: nothing is sent, the form comes back with the new picture and no tick.
+- **No tick** without a box picture, under the picture of a box with several puzzles (it belongs to the box), and while the
+  puzzle is hidden. With a new photo chosen too only the photo is sent: it takes the place of the wrong one, and
+  the tick gives way to a sentence that says so.
+- **Not asked twice**: while the same suggestion of this player waits, its line (`suggest-box-said`) hides the tick. Taken back
+  in place, the line goes and the tick is there again.
+- **It closes by itself** (`AlreadyApplied`) once the puzzle's box picture is another one or gone, whoever changed it and
+  however (`OutdatedPuzzleRequests::isApplied()`); a merge that takes the picture along keeps it open.
+- **Two answers** on the card: "Keep as it is" (4) and **"Take the box picture away" (5)**, a key of its own, so that no key
+  changes its meaning. It goes to the history like every removed one, which puts it back with its uploader.
+- **Approved means taken away**, whoever approves: from the card, from the request's own page, and from the internal API only
+  with the field `boxImageWrong` (else 422). A picture that is not the one meant is never taken away.
+- The path in the request is only compared: no page, address or answer of an API names it. The removal's line in the history
+  holds the path as every removal does.
+
 **The moderator** reads the label "Player's suggestion" at the answer the player meant (1 or 3; never on a crop of the image
 pipeline). Order and keys stay, nothing is chosen on a card by itself. The request's own page starts with that answer.
 
@@ -131,23 +150,23 @@ pipeline). Order and keys stay, nothing is chosen on a card by itself. The reque
 
 **Who reads a suggested picture**, and what a picture of the box means there:
 
-| Place | A picture of the box |
-|---|---|
-| `PuzzleProposalChanges` | the field `boxImage`, never `image`; two photos never count as the same |
-| `GetPendingPuzzleProposals` | waits under its own field; "Box picture" in the moderators' summary; does not lock `image` for the pipeline |
-| `WaitingSuggestionWords` | "a picture of the box" |
-| `GetPuzzleChangeRequests`, picture queue and its count | a card like any other |
-| `OtherProposal` | shown beside the other ones, "as the box picture" when the places differ |
-| `PuzzleChangeRequestOverview` | "Box picture"; another main picture since then does not make it outdated |
-| `PuzzleChangeRequestOutcome` | the line "Box picture", or that it became the main one |
-| `GetPuzzleHistory` | "A picture of the box" |
-| `GetPuzzlesNeedingImprovement` | does not count as a new main picture: the need stays |
-| "Puzzles needing improvement", the row after sending | its badge changes for a main picture only |
-| `GetChangeRequestsForInternalApi` | `proposedImagePlace`, `decision.boxPicture` |
-| `GetAiExportRows` | the changed field is `boxImage`, so the crops' numbers stay clean |
-| Reject, take back | the file is deleted, as for any picture |
-| `GetStoredFileReferences`, `PuzzleChangeRequestRepository`, `PuzzleImageStorage` | the file is one of the request's, whichever picture it is |
-| `tools/puzzle-vision` | reads the pipeline's own requests only, they are always main pictures |
+| Place | A picture of the box | A box picture called wrong |
+|---|---|---|
+| `PuzzleProposalChanges` | the field `boxImage`, never `image`; two photos never count as the same | the field `boxImageWrong`; the same one said twice waits already |
+| `GetPendingPuzzleProposals` | waits under its own field; "Box picture" in the moderators' summary; does not lock `image` for the pipeline | the same: under the box field, no lock |
+| `WaitingSuggestionWords` | "a picture of the box" | "the picture of the box is wrong" |
+| `GetPuzzleChangeRequests`, picture queue and its count | a card like any other | a card with two answers |
+| `OtherProposal` | shown beside the other ones, "as the box picture" when the places differ | no picture, so not shown there |
+| `PuzzleChangeRequestOverview` | "Box picture"; another main picture since then does not make it outdated | "Box picture is wrong" |
+| `PuzzleChangeRequestOutcome` | the line "Box picture", or that it became the main one | the line "Box picture", what was asked and what happened |
+| `GetPuzzleHistory` | "A picture of the box" | "The box picture is wrong" |
+| `GetPuzzlesNeedingImprovement` | does not count as a new main picture: the need stays | the same |
+| "Puzzles needing improvement", the row after sending | its badge changes for a main picture only | the same |
+| `GetChangeRequestsForInternalApi` | `proposedImagePlace`, `decision.boxPicture` | `boxImageWrong` |
+| `GetAiExportRows` | the changed field is `boxImage`, so the crops' numbers stay clean | the changed field is `boxImageWrong` |
+| Reject, take back | the file is deleted, as for any picture | it has no file, the puzzle's one stays |
+| `GetStoredFileReferences`, `PuzzleChangeRequestRepository`, `PuzzleImageStorage` | the file is one of the request's, whichever picture it is | not a file of the request: the puzzle's row or the history names it |
+| `tools/puzzle-vision` | reads the pipeline's own requests only, they are always main pictures | never sees one |
 
 ### Merges
 

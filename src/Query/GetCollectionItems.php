@@ -208,14 +208,26 @@ SQL,
      */
     public function ownedCopies(string $playerId, string $puzzleId): int
     {
-        $result = $this->database
-            ->executeQuery(
-                'SELECT COALESCE(MAX(ci.copies), 0) FROM collection_item ci WHERE ci.player_id = :playerId AND ci.puzzle_id = :puzzleId AND ' . OwnedCollectionItem::condition('ci'),
-                ['playerId' => $playerId, 'puzzleId' => $puzzleId],
-            )
-            ->fetchOne();
+        return $this->ownedCopiesOf($playerId, [$puzzleId])[$puzzleId] ?? 0;
+    }
 
-        return is_numeric($result) ? (int) $result : 0;
+    /**
+     * The same for several puzzles at once, every one of a box
+     *
+     * @param array<string> $puzzleIds
+     * @return array<string, int> by puzzle, without those the player does not own
+     */
+    public function ownedCopiesOf(string $playerId, array $puzzleIds): array
+    {
+        /** @var array<string, int> $copies */
+        $copies = $this->database
+            ->executeQuery(
+                'SELECT ci.puzzle_id, MAX(ci.copies) FROM collection_item ci WHERE ci.player_id = :playerId AND ci.puzzle_id = ANY(:puzzleIds) AND ' . OwnedCollectionItem::condition('ci') . ' GROUP BY ci.puzzle_id',
+                ['playerId' => $playerId, 'puzzleIds' => '{' . implode(',', $puzzleIds) . '}'],
+            )
+            ->fetchAllKeyValue();
+
+        return $copies;
     }
 
     /**

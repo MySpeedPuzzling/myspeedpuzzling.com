@@ -598,6 +598,17 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   a deploy) and the form is what it was before. Multiscan, the box page and the moderators' pages do not ask it.
 - **Remove when:** it has been live a few weeks without trouble.
 
+## "Who can see this puzzle?" in the add form (`ONLY_ME_IN_ADD_FORM`)
+
+- **Feature:** a new puzzle in "Puzzle to Collection" can be kept for the player alone
+  (`docs/features/data-import/unlisted-puzzles.md` "On the add form").
+- **Flag:** env var `ONLY_ME_IN_ADD_FORM` → parameter `onlyMeInAddForm` (`config/services.php`, default `1` as an `env(...)`
+  parameter), read by `AddFormWhoSees`.
+- **Default:** **ON** everywhere - a **kill switch**, because this form must never break: set `ONLY_ME_IN_ADD_FORM=0` (Infisical,
+  then a deploy) and the form is what it was before. A page opened before that still asks for "Only me": it is refused once
+  and says so, never saved for everybody instead. Private puzzles that are there already stay in their collections.
+- **Remove when:** it has been live a few weeks without trouble.
+
 ## Back keeps what was typed into the add form (`ADD_FORM_KEEPS_TYPED`)
 
 - **Feature:** a filled add form that was left for another page is there again on Back (`assets/form_set_aside.js`,
@@ -811,6 +822,15 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **Status: admins** (29 December 2026). The two answers it asks (`collection_list_data`, `collection_list_rows` and the main collection's) are there for whoever may open the page, switch or not
 - **Kill switch:** `COLLECTION_WINDOW=nobody`; the next page has every row again
 - **Before `everybody`:** the whole list can be printed, and the search finds the owner's comments and the names of the people a puzzle is lent to (`docs/TODO.md` "Long lists")
+- **Remove when:** it has been open for everybody for a few weeks
+
+## A big list of solved puzzles with a part of its rows (`SOLVED_WINDOW`)
+
+- **Feature:** the same for the page "Solved puzzles" of the player themself, from 300 puzzles on (`docs/design-system/long-lists.md` "The solved puzzles the same way")
+- **Switch:** `SolvedWindow::rowsOf()` - `SOLVED_WINDOW` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`. A guest and a visitor have every row in the page whatever it says
+- **Why a switch of its own:** `COLLECTION_WINDOW` goes to everybody first; this page is looked at on production before it follows
+- **Status: admins** (30 December 2026). `solved_list_data` and `solved_list_rows` answer the owner alone, switch or not; `solved_puzzles_print` prints everybody's own list
+- **Kill switch:** `SOLVED_WINDOW=nobody`; the next page has every row again
 - **Remove when:** it has been open for everybody for a few weeks
 
 ## The streak widget among the members' benefits (`STREAK_WIDGET_PUBLIC`)

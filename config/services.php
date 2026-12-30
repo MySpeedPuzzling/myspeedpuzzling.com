@@ -215,6 +215,11 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(BOXES_IN_ADD_FORM)', '1');
     $parameters->set('boxesInAddForm', '%env(bool:BOXES_IN_ADD_FORM)%');
 
+    // "Who can see this puzzle?" of a new puzzle in the add form (docs/features/data-import/unlisted-puzzles.md "On the add
+    // form") - 0 = not asked, every new puzzle is for everybody as before
+    $parameters->set('env(ONLY_ME_IN_ADD_FORM)', '1');
+    $parameters->set('onlyMeInAddForm', '%env(bool:ONLY_ME_IN_ADD_FORM)%');
+
     // Kill switch of "Back to the add form finds what was typed" (assets/form_set_aside.js,
     // .claude/rules/features/add-form.md): 0 = Back shows a fresh form, as before
     $parameters->set('env(ADD_FORM_KEEPS_TYPED)', '1');
@@ -248,6 +253,10 @@ return static function (ContainerConfigurator $configurator): void {
     // everybody, any other word = nobody
     $parameters->set('env(COLLECTION_WINDOW)', 'admins');
     $parameters->set('collectionWindow', '%env(string:COLLECTION_WINDOW)%');
+
+    // The same for "Solved puzzles" (docs/features/feature_flags.md "SOLVED_WINDOW")
+    $parameters->set('env(SOLVED_WINDOW)', 'admins');
+    $parameters->set('solvedWindow', '%env(string:SOLVED_WINDOW)%');
 
     // The apps' menu that lies under the page (docs/features/feature_flags.md "SIDE_MENU_IOS, SIDE_MENU_ANDROID"), one switch per
     // phone: nobody | admins | everybody, any other word = nobody
@@ -316,6 +325,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$feedQa', '%feedQa%')
         ->bind('$darkMode', '%darkMode%')
         ->bind('$collectionWindowAudience', '%collectionWindow%')
+        ->bind('$solvedWindowAudience', '%solvedWindow%')
         ->bind('$sideMenuIos', '%sideMenuIos%')
         ->bind('$sideMenuAndroid', '%sideMenuAndroid%')
         ->bind('$phoneBarWeb', '%phoneBarWeb%')

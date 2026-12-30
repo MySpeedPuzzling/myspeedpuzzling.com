@@ -167,6 +167,10 @@
         {{ include('wishlist/_offers_notice.html.twig', {offers_text: 'wishlist_availability.banner.marketplace_list'}) }}
     {% endif %}
 
+    {% if own_collection_page and part == 1 and unlisted|default(null) is not null %}
+        {{ include('unlisted_puzzles/_in_collection.html.twig', {unlisted: unlisted}, with_context = false) }}
+    {% endif %}
+
     {% if total > 3 and part == 1 %}
         {{ include('collections/_filters.html.twig') }}
     {% endif %}
@@ -190,7 +194,7 @@
     {% set menus = puzzle_row_menus() %}
     <div id="collection-list-container">
     {% if items is empty %}
-        {{ include('collections/_empty_state.html.twig', {own_collection: own_collection_page, at_home: collection.countsAsOwned, all_done: own_collection_page and has_done_items|default(false) ? collection.type : null}) }}
+        {{ include('collections/_empty_state.html.twig', {own_collection: own_collection_page, at_home: collection.countsAsOwned, all_done: own_collection_page and has_done_items|default(false) ? collection.type : null, only_unlisted: own_collection_page and unlisted|default(null) is not null}) }}
     {% else %}
         {# Also for the order this browser keeps, when the page has only the first rows: they are not the first ones of another order #}
         {{ include('filters/_remembered_rows.html.twig', {remember: remember, order_key: fetches_rows ? sort_key : null}, with_context = false) }}

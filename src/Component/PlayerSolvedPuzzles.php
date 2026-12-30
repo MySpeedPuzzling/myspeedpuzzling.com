@@ -29,6 +29,7 @@ use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Value\PuzzleCardLines;
 use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
 use SpeedPuzzling\Web\Value\PuzzleSearchKeys;
+use SpeedPuzzling\Web\Value\RememberedResultFilters;
 use SpeedPuzzling\Web\Value\Puzzler;
 use SpeedPuzzling\Web\Value\SearchText;
 use SpeedPuzzling\Web\Value\ShowAll;
@@ -217,6 +218,19 @@ final class PlayerSolvedPuzzles
     #[LiveProp]
     public bool $ownFieldsOpen = false;
 
+    /**
+     * "Remember my filters" (docs/design-system/filters.md): what the owner's browser kept, handed over once by a page it loaded itself
+     * (remembered_results_controller.js) and emptied as soon as it is read. A visit inside the site has it in the page's request
+     */
+    #[LiveProp(writable: true)]
+    public string $toOpen = '';
+
+    /** The list ($pagedList) that opened with the filters from last time: the page says so while it is this one */
+    #[LiveProp]
+    public string $openedList = '';
+
+    private null|RememberedResultFilters $remembered = null;
+
     /** The owner's fields offered as filters, null until "My fields" is opened (or for anybody but the owner) */
     public null|OwnFieldFilterSetup $ownSetup = null;
 
@@ -337,19 +351,23 @@ final class PlayerSolvedPuzzles
             $this->limit = max(self::PAGE_SIZE, $kept->rows);
             $this->collection = $kept->collection;
             $this->own = $kept->ownFields;
+            $this->openedList = $kept->asLastTime ? $kept->list : '';
+        } else {
+            $this->remembered = $this->requestedKeptRows->rememberedResults();
         }
     }
 
     /**
-     * What Back asks for again, null while nothing more was shown and no private filter is on (assets/kept_rows.js)
+     * What Back asks for again, null while nothing more was shown, no private filter is on and no line about last time stands
+     * there (assets/kept_rows.js)
      */
     public function getKeptRows(): null|string
     {
-        if ($this->limit === self::PAGE_SIZE && $this->collection === null && $this->own === []) {
+        if ($this->limit === self::PAGE_SIZE && $this->collection === null && $this->own === [] && !$this->isAsLastTime()) {
             return null;
         }
 
-        return new KeptRows($this->pagedList, $this->limit, collection: $this->collection, ownFields: $this->own)->attribute('results');
+        return new KeptRows($this->pagedList, $this->limit, collection: $this->collection, ownFields: $this->own, asLastTime: $this->isAsLastTime())->attribute('results');
     }
 
     /**
@@ -537,6 +555,11 @@ final class PlayerSolvedPuzzles
         $this->allRanks = null;
         $this->filterPills = null;
 
+        // Fetch all puzzles (unfiltered)
+        $this->allSoloPuzzles = $this->getPlayerSolvedPuzzles->soloByPlayerId($playerId);
+        ['duo' => $this->allDuoPuzzles, 'team' => $this->allTeamPuzzles] = $this->getPlayerSolvedPuzzles->groupByPlayerId($playerId);
+        $opensAsLastTime = $this->takeWhatWasRemembered();
+
         // Comes from the URL (?team=) as well as from the filter select
         if ($this->team !== null && Uuid::isValid($this->team) === false) {
             $this->team = null;
@@ -571,10 +594,6 @@ final class PlayerSolvedPuzzles
 
         $this->loadOwnFields();
         $this->loadOwnCollections();
-
-        // Fetch all puzzles (unfiltered)
-        $this->allSoloPuzzles = $this->getPlayerSolvedPuzzles->soloByPlayerId($playerId);
-        ['duo' => $this->allDuoPuzzles, 'team' => $this->allTeamPuzzles] = $this->getPlayerSolvedPuzzles->groupByPlayerId($playerId);
 
         if (in_array($this->category, ['solo', 'duo', 'group'], true) === false) {
             $this->category = $this->firstKindWithResults();
@@ -655,6 +674,8 @@ final class PlayerSolvedPuzzles
         $this->teamResultsCount = $this->resultsCount($this->teamSolvedPuzzles);
 
         $this->keepTheShownRowsOfTheSameList();
+        // Changed and changed back is no longer the list from last time
+        $this->openedList = $opensAsLastTime || $this->openedList === $this->pagedList ? $this->pagedList : '';
         $this->sayWhenTheEditedResultIsLeftOut();
 
         // Ranks only for the rows on screen - a solo row shows its rank, pair/team rows none (_player_solvings)
@@ -671,6 +692,120 @@ final class PlayerSolvedPuzzles
 
         // Under "first tries only" / "unboxed only" the rows show those attempts, so they rank on that board
         $this->ranking = $this->getRanking->forPuzzles($playerId, $shownPuzzleIds, firstTries: $this->onlyFirstTries, unboxed: $this->onlyUnboxed);
+    }
+
+    /**
+     * The filters the owner's browser kept from last time, before anything is checked: populate() checks them like those of a tap
+     */
+    private function takeWhatWasRemembered(): bool
+    {
+        $kept = $this->remembered ?? ($this->toOpen === '' ? null : RememberedResultFilters::fromJson($this->toOpen));
+        $this->remembered = null;
+        $this->toOpen = '';
+        $remember = $this->getRemember();
+
+        if ($kept === null || $remember === null || $kept->isFromBefore($remember['seen'])) {
+            return false;
+        }
+
+        parse_str($kept->chosen, $said);
+        $text = static fn (string $name): string => is_string($said[$name] ?? null) ? $said[$name] : '';
+        $orNull = static fn (string $name): null|string => $text($name) === '' ? null : $text($name);
+
+        $this->category = $text('category');
+        $this->sortBy = $text('sort') === '' ? self::DEFAULT_SORT : $text('sort');
+        $this->onlyFirstTries = $text('first_try') === '1';
+        $this->onlyUnboxed = $text('unboxed') === '1';
+        $this->onlyRelax = $text('relax') === '1';
+        $this->placing = $orNull('placing');
+        $this->manufacturer = $text('brand');
+        $this->artist = $text('artist');
+        $this->piecesCountRange = $orNull('pieces');
+        $this->team = $orNull('team');
+        $this->dateFrom = $orNull('from');
+        $this->dateTo = $orNull('to');
+        $this->speedValue = is_numeric($text('speed')) ? (float) $text('speed') : null;
+        $this->speedComparison = $text('than');
+        $this->speedUnit = $text('unit');
+        $this->difficulty = array_values(array_filter(is_array($said['difficulty'] ?? null) ? $said['difficulty'] : [], is_string(...)));
+        $this->collection = $kept->collection;
+        $this->own = $kept->ownFields;
+
+        return $kept->again === false;
+    }
+
+    /**
+     * Whose list the browser may remember and what it has now, null = somebody else's. After a result was added the list opens whole
+     * once: its newest day of saving or their number went up. A history too short for filters remembers nothing
+     *
+     * @return null|array{player: string, list: string, seen: array{newest: string, rows: int}}
+     */
+    public function getRemember(): null|array
+    {
+        if ($this->playerId === null || $this->isOwner() === false) {
+            return null;
+        }
+
+        $results = [...$this->allSoloPuzzles, ...$this->allDuoPuzzles, ...$this->allTeamPuzzles];
+
+        if (count($results) < self::WORTH_FILTERING_FROM) {
+            return null;
+        }
+
+        $days = array_map(static fn (SolvedPuzzle $result): string => $result->trackedAt->format('Y-m-d\TH:i:s'), $results);
+
+        return ['player' => $this->playerId, 'list' => 'results', 'seen' => ['newest' => max($days), 'rows' => count($results)]];
+    }
+
+    /**
+     * What the owner's browser keeps when they change something: `chosen` as the page's address says it, without what was typed;
+     * `private` the filters that are never in it
+     *
+     * @return array{chosen: string, private: null|array{collection: null|string, own: array<string, string>}, opened: bool}
+     */
+    public function getRememberedState(): array
+    {
+        $chosen = array_filter([
+            'category' => $this->category === $this->firstKindWithResults() ? null : $this->category,
+            'first_try' => $this->onlyFirstTries ? '1' : null,
+            'unboxed' => $this->onlyUnboxed ? '1' : null,
+            'relax' => $this->onlyRelax ? '1' : null,
+            'sort' => $this->sortBy === self::DEFAULT_SORT ? null : $this->sortBy,
+            'placing' => $this->placing,
+            'brand' => $this->manufacturer,
+            'artist' => $this->artist,
+            'pieces' => $this->piecesCountRange,
+            'team' => $this->team,
+            'from' => $this->dateFrom,
+            'to' => $this->dateTo,
+            'speed' => $this->speedValue === null ? null : (string) $this->speedValue,
+            'than' => $this->speedValue !== null && $this->speedComparison === 'slower' ? 'slower' : null,
+            'unit' => $this->speedValue !== null && $this->speedUnit === 'min' ? 'min' : null,
+            'difficulty' => $this->difficulty,
+        ], static fn (null|string|array $value): bool => $value !== null && $value !== '' && $value !== []);
+
+        return [
+            'chosen' => http_build_query($chosen),
+            'private' => $this->collection === null && $this->own === [] ? null : ['collection' => $this->collection, 'own' => $this->own],
+            'opened' => $this->isAsLastTime(),
+        ];
+    }
+
+    public function isAsLastTime(): bool
+    {
+        return $this->openedList !== '' && $this->openedList === $this->pagedList;
+    }
+
+    /**
+     * How many results the open tab has without any filter
+     */
+    public function getAllResultsCount(): int
+    {
+        return count(match ($this->category) {
+            'duo' => $this->allDuoPuzzles,
+            'group' => $this->allTeamPuzzles,
+            default => $this->allSoloPuzzles,
+        });
     }
 
     /**

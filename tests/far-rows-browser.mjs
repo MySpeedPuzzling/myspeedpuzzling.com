@@ -27,18 +27,19 @@ const inThePage = async () => {
     const { FarRows } = await import('/assets/far_rows.js');
     const { putBack, takeOff } = await import('/assets/taken_off.js');
     const { leaveTogether } = await import('/assets/after_window.js');
+    const { holdRow, installHeldRow } = await import('/assets/held_row.js');
     const { installKeptRows } = await import('/assets/kept_rows.js');
     const { installStayInPlace } = await import('/assets/stay_in_place.js');
     const { RowsInSteps } = await import('/assets/rows_in_steps.js');
     const { session } = await import('@hotwired/turbo');
     const TOTAL = 1000;
     const idOf = (number) => `01a00000-0000-7000-8000-${String(number).padStart(12, '0')}`;
-    const numberOf = (card) => Number(card.dataset.puzzleId.slice(-12));
+    const numberOf = ({ dataset }) => Number((dataset.puzzleId ?? dataset.boxId).slice(-12));
     const nameOf = (number) => `puzzle ${String(TOTAL - number).padStart(4, '0')}`;
     // Rows are not equally high, and a guess of the ones that were never here is wrong
     const usual = (number) => 90 + number * 37 % 80;
     let heightOf = usual;
-    const row = (number) => `<div class="item" id="library-collection-${idOf(number)}" data-puzzle-id="${idOf(number)}" data-search="${nameOf(number)}" data-name="${nameOf(number)}" data-pieces-count="500" style="height:${heightOf(number)}px"><a href="#" class="puzzle-row-name">${number} ${nameOf(number)}</a></div>`;
+    const row = (number) => `<div class="item" id="library-collection-${idOf(number)}" data-puzzle-id="${idOf(number)}" data-collection-filter-target="item" data-search="${nameOf(number)}" data-name="${nameOf(number)}" data-pieces-count="500" style="height:${heightOf(number)}px"><a href="#" class="puzzle-row-name">${number} ${nameOf(number)}</a></div>`;
     const all = Array.from({ length: TOTAL }, (_, index) => index + 1);
     const pause = (time) => new Promise((resolve) => { setTimeout(resolve, time); });
     const frames = async (count) => { for (let i = 0; i < count; i++) await new Promise((resolve) => { requestAnimationFrame(resolve); }); };
@@ -46,19 +47,23 @@ const inThePage = async () => {
     // What the server has now: another device may have changed it. And how it answers
     let onServer = all;
     let server = {};
+    // Boxes by their number: { 5001: [700, 701, 702] }
+    let boxes = {};
+    const boxCard = (number) => `<div class="item" data-box-id="${idOf(number)}" data-collection-filter-target="box" data-box-puzzles='${JSON.stringify(boxes[number].map(idOf))}' data-name="box" data-search="box" style="height:150px"><button type="button" class="collection-box-toggle" aria-expanded="false">Show one by one</button></div>`;
 
     window.fetch = async (address) => {
         const url = new URL(address, location.href);
-        const ids = (url.searchParams.get('ids') ?? '').split(',').filter(Boolean);
+        const [ids, inBoxes] = ['ids', 'boxes'].map((name) => (url.searchParams.get(name) ?? '').split(',').filter(Boolean));
         await pause(server.wait ?? 40);
 
         return {
             ok: !server.fails, status: server.fails ? 500 : 200, redirected: false,
             json: async () => ({
                 v: 1, ids: onServer.map(idOf), names: onServer.map(nameOf), search: onServer.map((number) => `${nameOf(number)}\n`), pieces: onServer.map(() => 500), brands: [['Trefl', 'trefl']],
-                brand: onServer.map(() => 0), eans: onServer.map(() => ''), artists: [], by: onServer.map(() => 0), boxes: [],
+                brand: onServer.map(() => 0), eans: onServer.map(() => ''), artists: [], by: onServer.map(() => 0),
+                boxes: Object.entries(boxes).map(([number, puzzles]) => [idOf(number), 'box', 'box\n', puzzles.map((one) => onServer.indexOf(one))]),
             }),
-            text: async () => ids.map((id) => Number(id.slice(-12))).filter((number) => onServer.includes(number)).map(row).join(''),
+            text: async () => ids.map((id) => Number(id.slice(-12))).filter((number) => onServer.includes(number)).map(row).join('') + inBoxes.map((id) => boxCard(Number(id.slice(-12)))).join(''),
         };
     };
 
@@ -72,6 +77,8 @@ const inThePage = async () => {
         isSearched() { return this.word !== ''; },
         isAnythingChosen() { return this.word !== '' || this.sortBy !== '' || this.every !== 1; },
         criteria() { return `${this.word} ${this.sortBy} ${this.every}`; },
+        get openBoxes() { return new Set((element.dataset.openBoxes ?? '').split(' ').filter(Boolean)); },
+        boxIsOpen(id, open) { element.dataset.openBoxes = open ? id : ''; },
         asksForOrder() {}, standsInOrderOfPage() {}, showChosen() {}, writeLent() {},
         listIsKnown() { this.apply(); },
         apply() {
@@ -93,9 +100,13 @@ const inThePage = async () => {
     };
     // The page as it comes from the server
     let foot = 1200;
+    let filters = 200;
+    let head = '';
+    let openBoxes = '';
+    let isBig = true;
     const write = (count, around = null) => {
-        document.body.innerHTML = `<header style="height:300px">Head</header><p data-part="late" hidden style="height:140px;margin:0">Late</p>
-            <main><div data-part="filters" style="height:200px">Filters</div>
+        document.body.innerHTML = `${head}<header style="height:300px">Head</header><p data-part="late" hidden style="height:140px;margin:0">Late</p>
+            <main data-controller="collection-filter" data-open-boxes="${openBoxes}"${isBig ? ' data-collection-filter-data-url-value="/data.json"' : ''}><div data-part="filters" style="height:${filters}px">Filters</div>
             <div><div data-part="rows"${around === null ? '' : ' data-around-place'}>${(around ?? onServer.slice(0, count)).map(row).join('')}</div>
             <div data-part="waits" hidden>Waits</div><p data-part="outOfDate" hidden></p>
             <div data-part="end" data-step='{"message":"Show %count% more","locale":"en"}' data-count="%shown% of %total%" data-all-came="All" style="height:150px">
@@ -116,6 +127,7 @@ const inThePage = async () => {
     session.refresh = (address, { scroll }) => { session.navigator.currentVisit = { action: 'replace', refresh: { scroll }, restorationIdentifier: `visit-${Math.random()}` }; };
     installStayInPlace(session, window);
     installKeptRows(session, window);
+    installHeldRow();
     const drawAnew = () => {
         it.far.leave();
         const drawn = draw();
@@ -133,7 +145,10 @@ const inThePage = async () => {
         say('turbo:visit', { action: 'replace', url: location.href });
         await meanwhile();
         session.restorationIdentifier = visit.restorationIdentifier;
-        say('turbo:before-render', { newBody: document.body });
+        const newBody = document.createElement('body');
+        newBody.innerHTML = '<main data-controller="collection-filter"></main>';
+        say('turbo:before-render', { newBody });
+        openBoxes = newBody.firstChild.dataset.openBoxes ?? '';
         const drawn = drawAgain();
         await frames(2);
         say('turbo:load', {});
@@ -194,6 +209,7 @@ const inThePage = async () => {
     const more = (limit) => it.far.more({ preventDefault() {}, detail: 1, currentTarget: part('end') }, limit);
     const cards = () => [...part('rows').children].filter(({ dataset }) => dataset.emptyPlace === undefined);
     const atTop = () => cards().find((card) => card.getBoundingClientRect().bottom > 0);
+    const tap = (number) => cards().find((card) => numberOf(card) === number).dispatchEvent(new MouseEvent('click', { bubbles: true }));
     const topOf = (number) => cards().find((card) => numberOf(card) === number)?.getBoundingClientRect().top ?? null;
     const stands = (before, what, number, off = 2) => {
         const now = topOf(number);
@@ -710,6 +726,105 @@ const inThePage = async () => {
                 if (shown !== Math.min(limit ?? 50, TOTAL)) throw new Error(`${what}: ${shown} rows afterwards`);
             }
         },
+        // Lent or returned from the row in the middle of the screen: that one stays, whatever comes, goes or grows above it
+        async loanHoldsItsRow() {
+            for (const [what, number, top, change] of [
+                ['a choice more above a list that begins on the screen', 2, 480, () => { filters = 242; }],
+                ['a choice more above a list far down', 700, 400, () => { filters = 242; }],
+                ['a row above it is gone', 700, 400, () => { onServer = all.filter((one) => one !== 698); }],
+            ]) {
+                await open();
+                await more(Infinity);
+                if (number > 50) await toRow(number, top);
+                tap(number);
+                const before = topOf(number);
+                await loadAgain(change);
+                stands(before, what, number);
+                [onServer, filters] = [all, 200];
+            }
+        },
+        async loanKeepsTheBoxOpen() {
+            for (const [open700, number] of [[true, 701], [false, 5001]]) {
+                openBoxes = '';
+                await open();
+                boxes = { 5001: [700, 701, 702] };
+                await draw();
+                await more(Infinity);
+                await toRow(699, 100);
+                if (open700) {
+                    it.far.toggleBox({ currentTarget: cards().find((card) => numberOf(card) === 5001).querySelector('button') });
+                    await still();
+                }
+                tap(number);
+                const before = topOf(number);
+                await loadAgain(() => { filters = 242; });
+                stands(before, `The box ${open700 ? 'open' : 'closed'}`, number);
+                const box = cards().find((card) => numberOf(card) === 5001);
+                if (box.classList.contains('is-open') !== open700 || (box.querySelector('button').getAttribute('aria-expanded') === 'true') !== open700) throw new Error('the box did not stay as it was');
+                filters = 200;
+            }
+        },
+        // The rest of the box was lent or added: its puzzle is in the closed box now, and that is not to stand behind the head
+        async loanMakesABox() {
+            head = '<header class="sticky-top" style="position:fixed;top:0;height:80px;width:100%">Bar</header>';
+            for (const [top, expected] of [[300, 300], [10, 80]]) {
+                await open();
+                boxes = {};
+                await draw();
+                await more(Infinity);
+                await toRow(701, top);
+                tap(701);
+                await loadAgain(() => { boxes = { 5001: [700, 701, 702] }; });
+                stands(expected, `Its box, from ${top}`, 5001);
+            }
+        },
+        // A list with every row in the page
+        async loanInAShortList() {
+            const box = { 5001: [70, 71, 72] };
+            const drawShort = async () => {
+                write(150);
+                document.body.insertAdjacentHTML('beforeend', '<style>.collection-in-box { display: none }</style>');
+                Object.entries(boxes).forEach(([number, puzzles]) => {
+                    part('rows').children[puzzles[0] - 1].insertAdjacentHTML('beforebegin', boxCard(number));
+                    puzzles.forEach((one) => document.getElementById(`library-collection-${idOf(one)}`).classList.add('collection-in-box'));
+                });
+                await frames(1);
+            };
+            it.far.leave();
+            isBig = false;
+            head = '<header class="sticky-top" style="position:fixed;top:0;height:80px;width:100%">Bar</header>';
+            for (const [what, number, top, change, instead = number, expected = top] of [
+                ['a choice more, the list begins on the screen', 2, null, () => { filters = 242; }],
+                ['a choice more, far down', 71, 400, () => { filters = 242; }],
+                ['a choice less', 71, 400, () => { filters = 158; }],
+                ['the row is gone: the next one stays', 71, 400, () => { onServer = all.filter((one) => one !== 71); }, 72, null],
+                ['it is in a box now', 71, 400, () => { boxes = box; }, 5001],
+                ['it is in a box now, and stood behind the head', 71, 20, () => { boxes = box; }, 5001, 80],
+            ]) {
+                [onServer, boxes, filters] = [all, {}, 200];
+                await drawShort();
+                window.scrollTo(0, 0);
+                if (top !== null) window.scrollBy(0, topOf(number) - top);
+                await frames(2);
+                tap(number);
+                const before = expected ?? topOf(instead);
+                await loadAgain(change, drawShort);
+                stands(before, what, instead);
+            }
+        },
+        // One card is drawn anew in the page, and the filters above get a choice more: nothing is loaded
+        async choiceMoreHoldsTheRow() {
+            const grows = (height) => () => { part('filters').style.height = `${height}px`; };
+            for (const [what, place, number] of [['at the top', 0, 1], ['a little down', 100, 2], ['the list begins above', 1500, 12]]) {
+                await open();
+                window.scrollTo(0, place);
+                await frames(2);
+                tap(number);
+                await keeps(`A choice more, ${what}`, () => holdRow(it.element, grows(242)));
+                await still();
+                if (place > 0) await keeps(`A choice less, ${what}`, () => holdRow(it.element, grows(200)));
+            }
+        },
         // A shorter list has all its rows in the page and shows them in steps (rows_in_steps.js): 50 stand there until its script has run
         async loadedAgainWithAllRowsInThePage() {
             let steps;
@@ -763,6 +878,7 @@ const inThePage = async () => {
             heightOf = usual;
             onServer = all;
             server = {};
+            [boxes, filters, head, openBoxes, isBig, foot] = [{}, 200, '', '', true, 1200];
             await open();
             await scenarios[name]();
         } catch (error) {

@@ -1,0 +1,51 @@
+// "None of these, add it as new" as the last row of a page's own search ("Only a puzzle"): the card the pickers have at the end
+// of their list (.create--new in _tom-select.scss), as a link
+.add-as-new {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin-block: 1rem;
+    padding: 0.6rem 0.75rem;
+    border: 1px dashed rgba($primary-ink, 0.55);
+    border-radius: 0.5rem;
+    background: linear-gradient(rgba($primary, 0.07), rgba($primary, 0.07)), $raised;
+    color: $ink;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+        border-style: solid;
+        background: linear-gradient(rgba($primary, 0.14), rgba($primary, 0.14)), $raised;
+        color: $ink;
+    }
+}
+
+.add-as-new-icon {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: $primary-ground;
+    color: $white;
+}
+
+.add-as-new-words {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+
+    > span {
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: $primary-ink;
+    }
+
+    > strong {
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+}

@@ -210,7 +210,8 @@ puzzle whose picture is hidden now are never listed.** Each item: `id`, `puzzleI
 `sourceImageFingerprint`, `originalImageUrl` (the puzzle's picture when filed - an image change never deletes it),
 `proposedImageUrl` (the proposal's file while pending; once approved with the picture, the puzzle's new picture; null
 once rejected - a rejection deletes the proposal's file - or when it proposes no picture), `proposedImagePlace` (which
-picture it is meant to be: `main`, `box` = a player's picture of the box, null without one), `originalArchiveUrl` (below),
+picture it is meant to be: `main`, `box` = a player's picture of the box, null without one), `boxImageWrong` (true = a
+player says that the puzzle's box picture is wrong; it proposes nothing else), `originalArchiveUrl` (below),
 `proposedArtists` (`[{id, name}]` in order, `id` null for a new name; an artist renamed since by its name now, one
 deleted since by its name then with `id` null; null when the request proposes no artists), `createdAt` and `decision`: null while pending, else `{outcome: approved|rejected|outdated, decidedAt, decidedBy:
 {playerId, name} | null, source: admin_ui|internal_api|automatic, note, rejectionReason, image, boxPicture}` from the decision log
@@ -228,11 +229,12 @@ already answers `409` and nothing changes (no second decision, no second notific
 request take the same per-puzzle lock (`SerializedByLock`), so they never both pass. An unknown id is a `404`.
 
 Approve body: `selectedFields` (required) - the fields to apply, any of `name`, `nameLanguage`, `alternativeNames`,
-`manufacturer`, `piecesCount`, `ean`, `identificationNumber`, `image`, `boxImage`, `eanAbsent`, `artists` (the values of
+`manufacturer`, `piecesCount`, `ean`, `identificationNumber`, `image`, `boxImage`, `boxImageWrong`, `eanAbsent`, `artists` (the values of
 `PuzzleProposalField`), like ticking them in the admin review. **A picture goes where it was suggested for:** one of the box
 (`proposedImagePlace: box`) becomes the box picture with `image` too, never the main one (only a puzzle without a main
 picture gets it as that); `409` while the puzzle or its picture is hidden. `boxImage` without `image` for a proposed main
-picture is a `422`. `eanAbsent` on a puzzle that has an EAN by now is a
+picture is a `422`. A request with `boxImageWrong: true` is approved only with the field `boxImageWrong`, which takes the box
+picture away (`422` without it, and when the puzzle has another box picture by now). `eanAbsent` on a puzzle that has an EAN by now is a
 `422`. `artists` creates a proposed new name as an artist (credited to the proposer) and applies the list in order;
 an artist deleted since the proposal is created again by its name. A selected
 field the request does not change (its proposed value equals its original - a request stores the whole record as it

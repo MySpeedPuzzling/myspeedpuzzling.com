@@ -9400,10 +9400,7 @@ multiscan:
         scan_title: "Einen Stapel Schachteln scannen und dann wählen, was mit ihnen passiert"
     teaser:
         title: "Einen ganzen Stapel Puzzles auf einmal scannen"
-        text: "Multiscan lässt die Kamera laufen: Halte sie auf eine Schachtel nach der anderen und wende dann eine Aktion auf alle an."
-        point_scan: "Durchgehendes Scannen mit sofortiger Rückmeldung - kein Neuladen zwischen den Schachteln"
-        point_actions: "An Freunde verleihen, als zurückgegeben markieren, in deine Bibliothek oder auf die Wunschliste setzen - den ganzen Stapel auf einmal"
-        point_fix: "Unbekannter Barcode? Verknüpfe ihn mit dem richtigen Puzzle oder lege das Puzzle direkt an"
+        text: "Mitglieder scannen Schachtel um Schachtel und fügen dann den ganzen Stapel auf einmal hinzu, verleihen ihn oder markieren ihn als zurückgegeben."
     scanner:
         camera: "Kamera an / aus"
         type_placeholder: "EAN eintippen oder scannen und Enter drücken"

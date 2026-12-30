@@ -322,7 +322,7 @@ On both phones with an app 1.4.0:
   `_tom-select.scss` there too, with a look at both phones
 - [ ] After 28 February: a floating message gets its × and closes with a tap on the pages of online events, the Results desk and the participants
   sheet too: `is-as-before` in `base.html.twig`, `_floating-message.scss` and `toast_controller.js` goes, `online_event_page_or_desk()` with it,
-  and `is-long` in `_floating_message.html.twig`
+  and `is-long` in `_floating_message.html.twig`. From then on it also stands above the buttons of an open window there
 - [ ] After 28 February: a tap on a puzzle opens its card on those pages too: the condition in `PuzzleCardTwigExtension`, `links-as-before` in
   `players_card_controller.js` and their cases in `PuzzleCardTwigExtensionTest` and `SheetPullScriptTest` go
 - [ ] After 28 February: a long list where one thing is chosen opens with that line in sight on those pages too: the condition with

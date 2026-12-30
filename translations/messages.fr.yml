@@ -9472,10 +9472,7 @@ multiscan:
         scan_title: "Scannez une pile de boîtes, puis choisissez ce qu’il faut en faire"
     teaser:
         title: "Scannez une pile de puzzles en une fois"
-        text: "Multiscan garde la caméra active : visez les boîtes l'une après l'autre, puis appliquez une seule action à toutes."
-        point_scan: "Scan en continu avec retour immédiat - aucun rechargement de page entre les boîtes"
-        point_actions: "Prêter à un ami, marquer comme retourné, ajouter à votre bibliothèque ou à votre liste de souhaits - toute la pile d'un coup"
-        point_fix: "Code-barres inconnu ? Associez-le au bon puzzle ou ajoutez le puzzle sur-le-champ"
+        text: "Les membres scannent les boîtes l'une après l'autre, puis ajoutent, prêtent ou marquent comme retournée toute la pile d'un coup."
     scanner:
         camera: "Caméra on / off"
         type_placeholder: "Saisissez ou scannez un EAN et appuyez sur Entrée"

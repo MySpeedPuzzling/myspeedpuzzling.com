@@ -28,7 +28,7 @@ enum MembersOnlyPreview: string
     /** Days as small squares, some of them busier */
     case Heat = 'heat';
 
-    /** Three lent puzzles below each other: a picture, two lines, who has it */
+    /** Three puzzles below each other, lent or just scanned: a picture, two lines, who has it */
     case Loans = 'loans';
 
     /** Three offers side by side: a picture, two lines, a price */

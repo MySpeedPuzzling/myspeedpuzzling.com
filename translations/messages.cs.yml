@@ -9480,10 +9480,7 @@ multiscan:
         scan_title: "Naskenuj hromadu krabic a pak vyber, co se s nimi má stát"
     teaser:
         title: "Naskenuj hromadu puzzlí najednou"
-        text: "Multiscan nechá kameru běžet: namiř ji na jednu krabici za druhou a pak na všechny použij jednu akci."
-        point_scan: "Průběžné skenování s okamžitou odezvou - žádné načítání stránky mezi krabicemi"
-        point_actions: "Půjč kamarádovi, označ jako vrácené, přidej do knihovny nebo na seznam přání - celou hromadu naráz"
-        point_fix: "Neznámý čárový kód? Propoj ho se správným puzzle, nebo puzzle rovnou přidej"
+        text: "Členové skenují krabici za krabicí a pak celou hromadu naráz přidají, půjčí nebo označí jako vrácenou."
     scanner:
         camera: "Kamera zap / vyp"
         type_placeholder: "Napiš nebo naskenuj EAN a stiskni Enter"

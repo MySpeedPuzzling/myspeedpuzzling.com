@@ -34,6 +34,11 @@ final class NativeAppearanceScriptTest extends TestCase
                 $said('dark', 'light'),
                 $said('dark', ''),
             ],
+            // Once more well before the apps' 1.5 s, then the page counts as settled
+            'again' => [['after' => 700, 'said' => 1], ['after' => 5000, 'said' => 0]],
+            // The apps drop a word when the page rewrites its address at the same moment: said again at once
+            'rewritten' => ['same' => 0, 'other' => 1, 'nextPage' => 0, 'muchLater' => 0],
+            'last' => $said('dark', ''),
             'words' => [
                 '' => 'auto',
                 'msp_look=light' => 'light',

@@ -11,7 +11,7 @@
  *   MySpeedPuzzling profile" for one the viewer may not see - O9), the rounds (per solo round In/Out; per pair/team round
  *   In/Out and a pair/team picker - teams labelled `Corners · Table 2 · Kim Example, Pat Sample` (O1), "No pair yet",
  *   "+ New pair" - with "with Kim Example" under it), the registration of a managed event (status and the actions its
- *   state allows), their answers to the organiser's own registration questions (read only - registration_answers.js), Remove from
+ *   state allows), their answers to the organiser's own registration questions (corrected here - registration_answers.js), Remove from
  *   event / Restore.
  * - A person without a profile shows the link suggestions of the sheet (participant-linking.md §7.2, link_suggestions.js
  *   - the People views' answer, else read once per page when the editor first opens on such a person): per candidate
@@ -41,13 +41,15 @@ import {
     putInTeam,
     removePeople,
     restorePeople,
+    setAnswers,
     setField,
     setPlace,
 } from '../sheet_changes.js';
 import { parsePlace } from '../sheet_model.js';
 import { allowedActions, byRound, inRound, isGuest, paidAhead, paidBefore, performRegistrationAction, registrationStatus, waitlistPositions } from '../registration_actions.js';
 import { canMerge, candidateHtml, ensureSuggestions, onSuggested, suggestionAction, suggestionFor } from '../link_suggestions.js';
-import { answerHtml, answerOf, questionLabel, questionsOf } from '../registration_answers.js';
+import { NOT_KNOWN_YET_VALUE, answerValue, chosenIds, cleanAnswer, valueOfIds, valueText } from '../answer_values.js';
+import { QUESTION_COLUMN, answerHtml, answerOf, questionLabel, questionOfColumn, questionsOf } from '../registration_answers.js';
 import { askDecline, askNotThisPerson, formatDate, linkedViaText, notify, reasonFor, phonesOffered, requestedBy, searchPlayers, suggestionLabels, teamLabelText } from './people_view.js';
 
 const PHONE_QUERY = '(max-width: 767.98px)';
@@ -55,6 +57,8 @@ const TEXT_FIELDS = ['name', 'phone', 'externalId', 'note'];
 const NEW_TEAM = '__new';
 const SEARCH_DELAY_MS = 200;
 let editorCounter = 0;
+/** An answer that is typed, not chosen. */
+const isTyped = (question) => ['text', 'lines', 'number'].includes(question?.edit);
 
 export default function createPersonEditor(context) {
     return new PersonEditor(context);
@@ -134,6 +138,15 @@ export class PersonEditor {
 
         this.show(personId);
         this.readSuggestions();
+        const field = options.field ? this.body.querySelector(`[data-field="${options.field}"], [data-several="${options.field}"] input`) : null;
+
+        if (field) {
+            // Asked for one field: the answer that is not typed into its cell
+            field.focus({ preventScroll: true });
+            field.scrollIntoView({ block: 'center' });
+
+            return;
+        }
 
         // Desktop: straight into the name; a phone: the title (no keyboard popping up over half the screen)
         (this.phone ? this.dialog.querySelector(`#${this.id}-title`) : this.dialog.querySelector('[data-field="name"]'))?.focus({ preventScroll: true });
@@ -272,7 +285,7 @@ export class PersonEditor {
         // A typed value not saved yet goes before the panel closes (blur of a field in a closing dialog is not reliable)
         const focused = document.activeElement;
 
-        if (focused?.matches?.('[data-field]') && this.dialog.contains(focused) && TEXT_FIELDS.includes(focused.dataset.field)) {
+        if (focused?.matches?.('[data-field]') && this.dialog.contains(focused) && this.isText(focused.dataset.field)) {
             this.saveText(focused.dataset.field, focused.value);
         }
 
@@ -326,7 +339,7 @@ export class PersonEditor {
         // What is typed in the field with the focus is saved first
         const focused = document.activeElement;
 
-        if (focused?.matches?.('[data-field]') && TEXT_FIELDS.includes(focused.dataset.field)) {
+        if (focused?.matches?.('[data-field]') && this.isText(focused.dataset.field)) {
             this.saveText(focused.dataset.field, focused.value);
         }
 
@@ -341,19 +354,29 @@ export class PersonEditor {
 
     // ---------------------------------------------------------------- markup
 
+    fieldHtml(key, label, input, help = '') {
+        const id = this.id;
+
+        return `<div class="sheet-person-field">
+                <label class="form-label" for="${id}-${key}">${escapeHtml(label)}</label>
+                ${input}
+                ${help ? `<div class="form-text" id="${id}-${key}-help">${escapeHtml(help)}</div>` : ''}
+                ${this.fieldStateHtml(key)}
+            </div>`;
+    }
+
+    fieldStateHtml(key) {
+        return `<div class="sheet-person-error" id="${this.id}-${key}-error" data-error="${key}" hidden></div>
+                <div class="sheet-person-meanwhile" data-meanwhile="${key}"></div>
+                <div class="sheet-person-marker" data-marker="${key}"></div>`;
+    }
+
     bodyHtml() {
         const id = this.id;
         const countries = Object.entries(this.context.countries)
             .map(([code, label]) => `<option value="${escapeHtml(code)}">${escapeHtml(label)}</option>`)
             .join('');
-        const field = (key, label, input, help = '') => `<div class="sheet-person-field">
-                <label class="form-label" for="${id}-${key}">${escapeHtml(label)}</label>
-                ${input}
-                ${help ? `<div class="form-text" id="${id}-${key}-help">${escapeHtml(help)}</div>` : ''}
-                <div class="sheet-person-error" id="${id}-${key}-error" data-error="${key}" hidden></div>
-                <div class="sheet-person-meanwhile" data-meanwhile="${key}"></div>
-                <div class="sheet-person-marker" data-marker="${key}"></div>
-            </div>`;
+        const field = (...parts) => this.fieldHtml(...parts);
 
         return `<div class="sheet-person-section" data-section="status"></div>
             ${field('name', this.t('people_col_name'), `<input type="text" class="form-control" id="${id}-name" data-field="name" data-focus-key="name" autocomplete="off" spellcheck="false" enterkeyhint="done" maxlength="300">`)}
@@ -376,7 +399,7 @@ export class PersonEditor {
                 <div data-section="rounds"></div>
             </fieldset>
             <div class="sheet-person-section" data-section="registration"></div>
-            <div class="sheet-person-section" data-section="answers"></div>
+            <div data-answers></div>
             <div class="sheet-person-section sheet-person-danger" data-section="remove"></div>`;
     }
 
@@ -396,10 +419,11 @@ export class PersonEditor {
         title.textContent = person.name;
         this.syncNav();
         this.body.querySelector('[data-phone-field]').hidden = !phonesOffered(this.model.people({ includeRemoved: true }));
+        this.renderAnswers(person, initial);
 
-        for (const key of TEXT_FIELDS) {
+        for (const key of this.textFields()) {
             const input = this.body.querySelector(`[data-field="${key}"]`);
-            const value = person[key] ?? '';
+            const value = this.shown(key, this.valueOf(person, key));
 
             // What is being typed stays; an untouched field (focused or not) shows the new value - the organiser starts
             // from it, and a later edit is sent with it as `from`
@@ -408,13 +432,13 @@ export class PersonEditor {
                     input.value = value;
                 }
 
-                this.seen[key] = person[key] ?? null;
+                this.seen[key] = this.valueOf(person, key);
             }
 
             input.disabled = removed;
         }
 
-        for (const key of TEXT_FIELDS) {
+        for (const key of this.textFields()) {
             this.renderMeanwhile(key, person);
         }
 
@@ -426,7 +450,7 @@ export class PersonEditor {
 
         country.disabled = removed;
 
-        for (const key of [...TEXT_FIELDS, 'country', 'player']) {
+        for (const key of [...TEXT_FIELDS, 'country', 'player', ...this.corrected().map((question) => `${QUESTION_COLUMN}${question.id}`)]) {
             this.renderMarker(key, `person:${person.id}:${key}`);
         }
 
@@ -435,20 +459,190 @@ export class PersonEditor {
         this.body.querySelector('[data-player-search]').hidden = removed || (person.player !== null && person.player !== undefined);
         this.renderSection('rounds', this.roundsHtml(person));
         this.renderSection('registration', this.managed ? this.registrationHtml(person) : '');
-        this.renderSection('answers', this.answersHtml(person));
+        this.syncChoices(person, initial);
         this.renderSection('remove', this.removeHtml(person));
     }
 
-    /** What they were asked and say, whole: the table and the cards cut long ones. */
-    answersHtml(person) {
-        const say = (key, params) => this.say(key, params);
-        const lines = questionsOf(this.model.competition)
-            .map((question) => ({ question, answer: answerOf(person, question.id) }))
-            .filter(({ answer }) => answer !== null)
-            .map(({ question, answer }) => `<dt>${escapeHtml(questionLabel(question, say))}</dt><dd>${answerHtml(answer, say)}</dd>`);
+    /** The text fields shown: the person's own, and a typed answer to each question of the organiser that takes one. */
+    textFields() {
+        return [...TEXT_FIELDS, ...this.corrected().filter(isTyped).map((question) => `${QUESTION_COLUMN}${question.id}`)];
+    }
 
-        return lines.length === 0 ? '' : `<span class="form-label d-block" id="${this.id}-answers">${escapeHtml(this.say('answers_title'))}</span>
-            <dl class="sheet-person-answers" aria-labelledby="${this.id}-answers">${lines.join('')}</dl>`;
+    isText(key) {
+        return TEXT_FIELDS.includes(key) || isTyped(questionOfColumn(this.model.competition, key));
+    }
+
+    /** What a field of the person holds, as a change says it. */
+    valueOf(person, key) {
+        const question = questionOfColumn(this.model.competition, key);
+
+        return question !== null ? answerValue(answerOf(person, question.id)) : (person[key] ?? null);
+    }
+
+    /** ... and what its input shows of it: "Not known yet" is a tick of its own. */
+    shown(key, value) {
+        const question = questionOfColumn(this.model.competition, key);
+
+        return question !== null ? valueText(question, value) : (value ?? '');
+    }
+
+    /** The questions whose answers have a field here now. */
+    corrected() {
+        return questionsOf(this.model.competition).filter((question) => this.body.querySelector(`[data-answer="${question.id}"]`) !== null);
+    }
+
+    /**
+     * What they were asked and say, whole (the table and the cards cut long ones): a field each where the organiser may correct it.
+     * Built again only when the questions themselves change, so nothing typed is lost to somebody else's change.
+     */
+    renderAnswers(person, initial) {
+        const host = this.body.querySelector('[data-answers]');
+        const theirs = questionsOf(this.model.competition)
+            .map((question) => ({ question, answer: answerOf(person, question.id) }))
+            .filter(({ answer }) => answer !== null);
+        const built = JSON.stringify(theirs.map(({ question, answer }) => (question.edit === undefined ? [question, answer] : [question, this.choicesOf(question, answerValue(answer))])));
+
+        if (host.__built === built) {
+            this.stale.delete('answers');
+
+            return;
+        }
+
+        if (!initial && host.contains(document.activeElement) && document.activeElement.matches('select, input[type="text"], textarea')) {
+            this.stale.add('answers');
+
+            return;
+        }
+
+        const typed = new Map(this.corrected().filter(isTyped).map((question) => `${QUESTION_COLUMN}${question.id}`).filter((key) => this.dirty.has(key)).map((key) => [key, this.body.querySelector(`[data-field="${key}"]`).value]));
+        const focusKey = host.contains(document.activeElement) ? document.activeElement.dataset.focusKey : undefined;
+        host.innerHTML = this.answersHtml(theirs);
+        host.__built = built;
+        this.stale.delete('answers');
+
+        for (const [key, value] of typed) {
+            const input = this.body.querySelector(`[data-field="${key}"]`);
+
+            if (input !== null) {
+                input.value = value;
+            } else {
+                this.dirty.delete(key);
+            }
+        }
+
+        if (focusKey !== undefined) {
+            (host.querySelector(`[data-focus-key="${CSS.escape(focusKey)}"]`) ?? this.dialog.querySelector(`#${this.id}-title`))?.focus({ preventScroll: true });
+        }
+    }
+
+    answersHtml(theirs) {
+        const say = (key, params) => this.say(key, params);
+        const parts = [];
+        let read = [];
+        const endOfRead = () => {
+            if (read.length > 0) {
+                parts.push(`<dl class="sheet-person-answers">${read.join('')}</dl>`);
+                read = [];
+            }
+        };
+
+        for (const { question, answer } of theirs) {
+            if (question.edit === undefined) {
+                read.push(`<dt>${escapeHtml(questionLabel(question, say))}</dt><dd>${answerHtml(answer, say)}</dd>`);
+            } else {
+                endOfRead();
+                parts.push(this.answerFieldHtml(question, answerValue(answer)));
+            }
+        }
+
+        endOfRead();
+
+        return parts.length === 0 ? '' : `<div class="sheet-person-questions" role="group" aria-labelledby="${this.id}-answers">
+                <span class="sheet-person-questions-title" id="${this.id}-answers">${escapeHtml(this.say('answers_title'))}</span>
+                ${parts.join('')}
+            </div>`;
+    }
+
+    /** What can be chosen: an option put aside only while it is their answer. */
+    choicesOf(question, value) {
+        return (question.options ?? []).filter((option) => option.aside !== true || chosenIds(value).includes(option.id));
+    }
+
+    answerFieldHtml(question, value) {
+        const key = `${QUESTION_COLUMN}${question.id}`;
+        const id = `${this.id}-${key}`;
+        const notKnown = escapeHtml(this.say('answer_not_known_yet'));
+        const tick = question.notKnownYet === true
+            ? `<div class="form-check sheet-person-not-known"><input class="form-check-input" type="checkbox" id="${id}-open" data-not-known="${escapeHtml(question.id)}" data-focus-key="${key}-open"><label class="form-check-label" for="${id}-open">${notKnown}</label></div>`
+            : '';
+
+        if (question.edit === 'several') {
+            return `<fieldset class="sheet-person-field" data-answer="${escapeHtml(question.id)}" data-several="${key}">
+                    <legend class="form-label">${escapeHtml(question.label)}</legend>
+                    ${this.choicesOf(question, value).map((option) => `<div class="form-check"><input class="form-check-input" type="checkbox" id="${id}-${escapeHtml(option.id)}" value="${escapeHtml(option.id)}" data-focus-key="${key}-${escapeHtml(option.id)}"><label class="form-check-label" for="${id}-${escapeHtml(option.id)}">${escapeHtml(option.label)}</label></div>`).join('')}
+                    ${tick}
+                    ${this.fieldStateHtml(key)}
+                </fieldset>`;
+        }
+
+        const attributes = `id="${id}" data-field="${key}" data-focus-key="${key}"`;
+        const input = {
+            text: `<input type="text" class="form-control" ${attributes} autocomplete="off" enterkeyhint="done">`,
+            number: `<input type="text" class="form-control" ${attributes} inputmode="numeric" autocomplete="off" enterkeyhint="done">`,
+            lines: `<textarea class="form-control" rows="3" ${attributes}></textarea>`,
+            one: `<select class="form-select" ${attributes}><option value="">${escapeHtml(this.say('answer_not_answered'))}</option>${this.choicesOf(question, value).map((option) => `<option value="${escapeHtml(valueOfIds([option.id]))}">${escapeHtml(option.label)}</option>`).join('')}${question.notKnownYet === true ? `<option value="${NOT_KNOWN_YET_VALUE}">${notKnown}</option>` : ''}</select>`,
+        }[question.edit];
+
+        return `<div data-answer="${escapeHtml(question.id)}">${this.fieldHtml(key, question.label, input + (question.edit === 'one' ? '' : tick))}</div>`;
+    }
+
+    /** The answers that are chosen, not typed. `data-shown` = what the control shows: the `from` of its change (review M2). */
+    syncChoices(person, initial = false) {
+        for (const question of this.corrected()) {
+            const key = `${QUESTION_COLUMN}${question.id}`;
+            const value = this.valueOf(person, key);
+            const element = this.body.querySelector(`[data-answer="${question.id}"]`);
+            const select = element.querySelector('select');
+
+            if (select !== null && (initial || document.activeElement !== select)) {
+                select.value = value ?? '';
+                select.dataset.shown = value ?? '';
+            }
+
+            if (question.edit === 'several') {
+                element.querySelectorAll('input[value]:not([data-not-known])').forEach((box) => {
+                    box.checked = chosenIds(value).includes(box.value);
+                });
+                element.dataset.shown = value ?? '';
+            }
+
+            const open = element.querySelector('[data-not-known]');
+
+            if (open !== null) {
+                open.checked = value === NOT_KNOWN_YET_VALUE;
+                open.dataset.shown = value ?? '';
+            }
+
+            element.querySelectorAll('select, input[type="checkbox"]').forEach((control) => {
+                control.disabled = person.removedAt !== null;
+            });
+        }
+    }
+
+    /** An answer chosen or ticked: refused, the control shows again what is there. */
+    chooseAnswer(question, value, shown, control) {
+        const key = `${QUESTION_COLUMN}${question.id}`;
+        this.dirty.delete(key);
+        const error = this.perform(setAnswers(this.model, question.id, [{ personId: this.personId, value, from: shown === '' ? null : shown }], this.builderOptions()));
+        const person = this.model.person(this.personId);
+        // What it shows now is what the next change starts from, also while the focus stays in it
+        this.syncChoices(person, true);
+
+        if (error !== null) {
+            this.notify(error, control);
+        }
+
+        this.showError(key, null);
     }
 
     syncNav() {
@@ -501,12 +695,13 @@ export class PersonEditor {
      */
     renderMeanwhile(key, person) {
         const element = this.body.querySelector(`[data-meanwhile="${key}"]`);
-        const current = person[key] ?? null;
+        const current = this.valueOf(person, key);
+        const words = current === null ? this.t('value_empty') : (this.shown(key, current) || this.say('answer_not_known_yet'));
         let html = '';
 
         if (element !== null && this.dirty.has(key) && key in this.seen && this.seen[key] !== current) {
             html = `<div class="sheet-person-mark sheet-person-mark-conflict" role="alert">
-                    <span><i class="bi bi-people" aria-hidden="true"></i> ${escapeHtml(this.say('editor_changed_meanwhile', { value: current ?? this.t('value_empty') }))}</span>
+                    <span><i class="bi bi-people" aria-hidden="true"></i> ${escapeHtml(this.say('editor_changed_meanwhile', { value: words }))}</span>
                     <span class="sheet-person-mark-actions">
                         <button type="button" class="btn btn-sm btn-outline-secondary btn-hit" data-meanwhile-keep="${escapeHtml(key)}">${escapeHtml(this.t('problem_keep_mine'))}</button>
                         <button type="button" class="btn btn-sm btn-outline-secondary btn-hit" data-meanwhile-theirs="${escapeHtml(key)}">${escapeHtml(this.t('problem_use_theirs'))}</button>
@@ -950,10 +1145,22 @@ export class PersonEditor {
             return null;
         }
 
-        const current = person[key] ?? null;
+        const question = questionOfColumn(this.model.competition, key);
+        const current = this.valueOf(person, key);
         const seen = key in this.seen ? this.seen[key] : current;
-        const to = cleanFieldValue(key, value);
+        const read = question !== null ? cleanAnswer(question, `=${value}`, current) : { value: cleanFieldValue(key, value) };
         this.dirty.delete(key);
+
+        if ('reason' in read) {
+            const error = reasonFor(this.context, { reason: read.reason, change: { op: 'answer', participant: person.id, question: question.id } });
+            this.dirty.add(key);
+            this.showError(key, error);
+
+            return error;
+        }
+
+        // An empty field beside the tick "Not known yet" says nothing: the tick does
+        const to = question !== null && read.value === null && seen === NOT_KNOWN_YET_VALUE ? seen : read.value;
 
         if (to === seen) {
             // Nothing typed over what was shown: nothing is sent - whatever arrived meanwhile stays
@@ -973,13 +1180,13 @@ export class PersonEditor {
             return null;
         }
 
-        const action = seen === current
+        const action = question !== null ? setAnswers(this.model, question.id, [{ personId: person.id, value: to, from: seen }], this.builderOptions()) : seen === current
             ? setField(this.model, person.id, key, value, this.builderOptions())
             : buildAction(this.model, [[{ op: 'field', participant: person.id, field: key, from: seen, to }]], { label: { key: 'field', field: key }, ...this.builderOptions() });
         const error = this.perform(action);
 
         if (error !== null) {
-            if (TEXT_FIELDS.includes(key)) {
+            if (this.isText(key)) {
                 this.dirty.add(key);
                 this.showError(key, error);
             }
@@ -997,7 +1204,7 @@ export class PersonEditor {
     onInput(event) {
         const field = event.target.closest('[data-field]');
 
-        if (field && TEXT_FIELDS.includes(field.dataset.field)) {
+        if (field && this.isText(field.dataset.field)) {
             this.dirty.add(field.dataset.field);
             this.showError(field.dataset.field, null);
 
@@ -1018,8 +1225,10 @@ export class PersonEditor {
         }
 
         if (target.matches('[data-field]')) {
-            if (TEXT_FIELDS.includes(target.dataset.field)) {
+            if (this.isText(target.dataset.field)) {
                 this.saveText(target.dataset.field, target.value);
+            } else if (questionOfColumn(this.model.competition, target.dataset.field) !== null) {
+                this.chooseAnswer(questionOfColumn(this.model.competition, target.dataset.field), target.value === '' ? null : target.value, target.dataset.shown, target);
             } else if (target.dataset.field === 'country') {
                 const error = this.saveText('country', target.value === '' ? null : target.value);
 
@@ -1027,6 +1236,21 @@ export class PersonEditor {
                     target.value = person.country ?? '';
                     this.notify(error, target);
                 }
+            }
+
+            return;
+        }
+
+        const answer = target.closest('[data-answer]');
+
+        if (answer !== null) {
+            const question = questionOfColumn(this.model.competition, `${QUESTION_COLUMN}${answer.dataset.answer}`);
+
+            if (question !== null && target.matches('[data-not-known]')) {
+                this.chooseAnswer(question, target.checked ? NOT_KNOWN_YET_VALUE : null, target.dataset.shown, target);
+                this.sync();
+            } else if (question !== null) {
+                this.chooseAnswer(question, valueOfIds([...answer.querySelectorAll('input[value]:not([data-not-known]):checked')].map((box) => box.value)), answer.dataset.shown, target);
             }
 
             return;
@@ -1128,7 +1352,7 @@ export class PersonEditor {
         if (keepMine) {
             // My text goes over theirs: saved now, from what is there now
             const key = keepMine.dataset.meanwhileKeep;
-            this.seen[key] = person[key] ?? null;
+            this.seen[key] = this.valueOf(person, key);
             this.saveText(key, this.body.querySelector(`[data-field="${key}"]`).value);
             this.body.querySelector(`[data-field="${key}"]`)?.focus({ preventScroll: true });
 
@@ -1140,9 +1364,9 @@ export class PersonEditor {
         if (useTheirs) {
             const key = useTheirs.dataset.meanwhileTheirs;
             const input = this.body.querySelector(`[data-field="${key}"]`);
-            input.value = person[key] ?? '';
+            input.value = this.shown(key, this.valueOf(person, key));
             this.dirty.delete(key);
-            this.seen[key] = person[key] ?? null;
+            this.seen[key] = this.valueOf(person, key);
             this.showError(key, null);
             this.renderMeanwhile(key, person);
             input.focus({ preventScroll: true });
@@ -1293,11 +1517,12 @@ export class PersonEditor {
             return;
         }
 
-        if (target.matches?.('[data-field]') && TEXT_FIELDS.includes(target.dataset.field) && this.dirty.has(target.dataset.field)) {
+        if (target.matches?.('[data-field]') && this.isText(target.dataset.field) && this.dirty.has(target.dataset.field)) {
             // The first Esc puts the typed value back, the second one closes
             event.preventDefault();
             event.stopPropagation();
-            target.value = this.model.person(this.personId)?.[target.dataset.field] ?? '';
+            const shown = this.model.person(this.personId);
+            target.value = shown === null ? '' : this.shown(target.dataset.field, this.valueOf(shown, target.dataset.field));
             this.dirty.delete(target.dataset.field);
             this.showError(target.dataset.field, null);
 
@@ -1322,7 +1547,7 @@ export class PersonEditor {
         }
 
         if (field && !this.dirty.has(field.dataset.field)) {
-            this.seen[field.dataset.field] = person[field.dataset.field] ?? null;
+            this.seen[field.dataset.field] = this.valueOf(person, field.dataset.field);
         } else if (target.matches?.('[data-player-input]')) {
             this.seen.player = person.player?.id ?? null;
         }

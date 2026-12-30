@@ -70,7 +70,7 @@ final class RegistrationAnswersForOrganisersTest extends KernelTestCase
         $this->answer($from, Cup::PARTICIPANT_IVAN, '=1+1');
         $this->answer($from, Cup::PARTICIPANT_DAN, null);
 
-        self::assertSame([['id' => $from, 'label' => '=Where from?']], $this->questions());
+        self::assertSame([['id' => $from, 'label' => '=Where from?', 'edit' => 'text', 'max' => 150, 'notKnownYet' => true]], $this->questions());
         self::assertSame([$from => ['state' => 'answered', 'text' => '=1+1']], $this->answers(Cup::PARTICIPANT_IVAN));
         self::assertSame([$from => ['state' => 'not_known_yet']], $this->answers(Cup::PARTICIPANT_DAN));
         self::assertSame([$from => ['state' => 'not_answered']], $this->answers(Cup::PARTICIPANT_EVA));
@@ -205,11 +205,11 @@ final class RegistrationAnswersForOrganisersTest extends KernelTestCase
     }
 
     /**
-     * @return list<array{id: string, label: string, aside?: true}>
+     * @return list<array{id: string, label: string, aside?: true, edit?: string, max?: int, notKnownYet?: true}>
      */
     private function questions(): array
     {
-        /** @var array{competition: array{questions?: list<array{id: string, label: string, aside?: true}>}} $state */
+        /** @var array{competition: array{questions?: list<array{id: string, label: string, aside?: true, edit?: string, max?: int, notKnownYet?: true}>}} $state */
         $state = json_decode($this->state(), true, flags: JSON_THROW_ON_ERROR);
 
         return $state['competition']['questions'] ?? [];

@@ -6437,6 +6437,11 @@ registration_question:
         filter_any: "Jakákoli odpověď"
         aside: "%question% (už se neptáte)"
         title: "Odpovědi na vaše otázky"
+        action: "odpověď"
+        reason:
+            question_not_found: "Tato otázka už neexistuje."
+            question_not_asked: "Tohoto člověka se na tuto otázku neptáte."
+            question_changed: "Otázka se mezitím změnila. Zkontroluj prosím odpověď znovu."
     refusal:
         missing: "Odpověz prosím na tuto otázku."
         missing_or_not_known: "Odpověz prosím, nebo zaškrtni „Ještě nevím“."

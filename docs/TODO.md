@@ -3127,7 +3127,8 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 - [ ] The organiser's settings: a list of ready-made questions to start from, and "See the form as people see it"
 - [ ] The organiser's settings: choices, numbers, people, "Pair or team"
 - [x] The participants sheet and its export: a column per question, the filter with counts; an event without questions stays the same to the byte
-- [ ] The organiser corrects an answer in the sheet
+- [x] The organiser corrects an answer in the sheet
+- [ ] The organiser corrects the names of people, and a pair or team, in the sheet: today only read
 - [ ] The summary per question (how many of which size)
 - [ ] The sheet: "Not asked" as hidden words in the empty cell of a question that is not about the person
 - [ ] "Put together" for pairs and teams from the names people gave

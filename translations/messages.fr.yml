@@ -6428,6 +6428,11 @@ registration_question:
         filter_any: "Toutes les réponses"
         aside: "%question% (n'est plus posée)"
         title: "Réponses à vos questions"
+        action: "la réponse"
+        reason:
+            question_not_found: "Cette question n'existe plus."
+            question_not_asked: "Cette question n'est pas posée à cette personne."
+            question_changed: "La question a été modifiée entre-temps. Veuillez vérifier la réponse."
     refusal:
         missing: "Veuillez répondre à cette question."
         missing_or_not_known: "Répondez à cette question ou cochez « Je ne sais pas encore »."

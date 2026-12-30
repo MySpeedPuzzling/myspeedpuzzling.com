@@ -11,11 +11,13 @@ use SpeedPuzzling\Web\Entity\CompetitionDivision;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionRegistrationAnswer;
+use SpeedPuzzling\Web\Entity\CompetitionRegistrationQuestion;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\ParticipantImportPreviewStale;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
+use SpeedPuzzling\Web\Repository\CompetitionRegistrationQuestionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionTeamRepository;
 use SpeedPuzzling\Web\Repository\LeagueEntryLinkRepository;
@@ -51,6 +53,7 @@ readonly final class ParticipantImportApplier
         private ParticipantLinkRequestRepository $requestRepository,
         private LeagueEntryLinkRepository $leagueEntryLinkRepository,
         private RoundRegistrations $roundRegistrations,
+        private CompetitionRegistrationQuestionRepository $questionRepository,
     ) {
     }
 
@@ -153,6 +156,34 @@ readonly final class ParticipantImportApplier
     }
 
     /**
+     * The questions these operations answer, and the answers of the people they do it for read at once
+     *
+     * @return array<string, CompetitionRegistrationQuestion> by id
+     *
+     * @throws ParticipantImportPreviewStale
+     */
+    private function questionsAnswered(string $competitionId, ParticipantImportOperations $operations): array
+    {
+        $answering = array_filter($operations->participants, static fn (array $operation): bool => ($operation['ownAnswers'] ?? []) !== []);
+
+        if ($answering === []) {
+            return [];
+        }
+
+        $questions = $this->questionRepository->ofCompetition($competitionId);
+
+        foreach ($answering as $operation) {
+            if (array_diff_key($operation['ownAnswers'], $questions) !== []) {
+                throw new ParticipantImportPreviewStale();
+            }
+        }
+
+        $this->questionRepository->readAnswersOf(array_values(array_filter(array_column($answering, 'key'), static fn (string $key): bool => str_starts_with($key, 'new:') === false)));
+
+        return $questions;
+    }
+
+    /**
      * @throws ParticipantImportPreviewStale
      */
     private function write(
@@ -249,6 +280,7 @@ readonly final class ParticipantImportApplier
             }
         }
         $declinedRequests = $this->requestRepository->byIds($operations->declinedRequests);
+        $questions = $this->questionsAnswered($competitionId, $operations);
 
         // 2. The changes
 
@@ -311,6 +343,10 @@ readonly final class ParticipantImportApplier
 
             if (array_key_exists('phone', $operation) && $operation['phone'] !== $participant->phone) {
                 $participant->updatePhone($operation['phone']);
+            }
+
+            foreach ($operation['ownAnswers'] ?? [] as $questionId => $answer) {
+                $participant->answerOwnQuestion($questions[$questionId], $answer, $now);
             }
 
             if (($operation['disconnect'] ?? false) === true) {

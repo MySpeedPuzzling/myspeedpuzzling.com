@@ -25,4 +25,7 @@ enum SheetChangeOp: string
     // The division of an entry of a round that uses divisions (shared-puzzles-and-divisions.md §3.3): a solo entry's
     // own (by participant), a pair's/team's (by team); `from` / `to` = the division id, '' = none
     case Division = 'division';
+    // Somebody's answer to one of the organiser's own registration questions (registration.md "Own questions"); `from` / `to` =
+    // SheetAnswerValue
+    case Answer = 'answer';
 }

@@ -750,6 +750,42 @@ dialog.sheet-cell-menu {
     margin-bottom: .875rem;
 }
 
+.sheet-person-questions {
+    margin-bottom: .875rem;
+    padding-top: .75rem;
+    border-top: 1px solid $sheet-line;
+
+    // Fields as the person's own above: a legend reads as their labels
+    legend {
+        float: none;
+        width: auto;
+    }
+
+    .form-label {
+        overflow-wrap: anywhere;
+    }
+}
+
+.sheet-person-questions-title {
+    display: block;
+    margin-bottom: .625rem;
+    font-weight: $font-weight-bold;
+    color: $headings-color;
+}
+
+.sheet-person-not-known {
+    margin-top: .375rem;
+}
+
+.sheet-person-questions .form-check-label {
+    overflow-wrap: anywhere;
+
+    @media (pointer: coarse) {
+        display: block;
+        padding-block: .625rem;
+    }
+}
+
 .sheet-person-answers {
     margin-bottom: .875rem;
     font-size: $font-size-sm;

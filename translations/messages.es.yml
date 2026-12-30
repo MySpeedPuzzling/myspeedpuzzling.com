@@ -6358,6 +6358,11 @@ registration_question:
         filter_any: "Cualquier respuesta"
         aside: "%question% (ya no se pregunta)"
         title: "Respuestas a tus preguntas"
+        action: "la respuesta"
+        reason:
+            question_not_found: "Esta pregunta ya no existe."
+            question_not_asked: "A esta persona no se le hace esta pregunta."
+            question_changed: "La pregunta ha cambiado mientras tanto. Revisa de nuevo la respuesta."
     refusal:
         missing: "Responde a esta pregunta."
         missing_or_not_known: "Responde a esta pregunta o marca «Todavía no lo sé»."

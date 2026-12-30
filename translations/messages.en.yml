@@ -6918,6 +6918,11 @@ registration_question:
         filter_any: "Any answer"
         aside: "%question% (no longer asked)"
         title: "Answers to your questions"
+        action: "the answer"
+        reason:
+            question_not_found: "This question no longer exists."
+            question_not_asked: "This person is not asked this question."
+            question_changed: "The question was changed in the meantime. Please check the answer again."
     refusal:
         missing: "Please answer this question."
         missing_or_not_known: "Please answer this question, or tick “I don't know yet”."

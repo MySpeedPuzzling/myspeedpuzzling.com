@@ -6347,6 +6347,11 @@ registration_question:
         filter_any: "すべての回答"
         aside: "%question%（現在は質問していません）"
         title: "質問への回答"
+        action: "回答"
+        reason:
+            question_not_found: "この質問はもうありません。"
+            question_not_asked: "この人にはこの質問をしていません。"
+            question_changed: "その間に質問が変更されました。回答をもう一度確認してください。"
     refusal:
         missing: "この質問に回答してください。"
         missing_or_not_known: "質問に回答するか、「まだわかりません」にチェックを入れてください。"

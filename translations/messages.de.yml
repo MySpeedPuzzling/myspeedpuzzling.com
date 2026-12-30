@@ -6357,6 +6357,11 @@ registration_question:
         filter_any: "Alle Antworten"
         aside: "%question% (wird nicht mehr gefragt)"
         title: "Antworten auf deine Fragen"
+        action: "Antwort"
+        reason:
+            question_not_found: "Diese Frage gibt es nicht mehr."
+            question_not_asked: "Dieser Person wird diese Frage nicht gestellt."
+            question_changed: "Die Frage wurde inzwischen geändert. Bitte prüfe die Antwort noch einmal."
     refusal:
         missing: "Bitte beantworte diese Frage."
         missing_or_not_known: "Bitte beantworte die Frage oder wähle „Weiß ich noch nicht“."

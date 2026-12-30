@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\BorrowAskOfPuzzle;
 use SpeedPuzzling\Web\Results\BorrowRequestItemOverview;
 use SpeedPuzzling\Web\Results\BorrowRequestOverview;
 use SpeedPuzzling\Web\Results\ClubsBorrowAnswer;
+use SpeedPuzzling\Web\Services\BorrowRequest\ClubsAskSql;
 use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
@@ -36,6 +37,7 @@ readonly final class GetBorrowRequests
         private Connection $database,
         private HiddenPlayers $hiddenPlayers,
         private PrivateProfileAccess $privateProfileAccess,
+        private ClubsAskSql $clubsAskSql,
         private ClockInterface $clock,
         private SecretPuzzleAccess $secretPuzzleAccess,
     ) {
@@ -262,7 +264,7 @@ SQL;
         $itemsOf = [];
 
         foreach ($rows as $row) {
-            /** @var list<array{item_id: string, puzzle_id: string, puzzle_name: string, pieces_count: int, manufacturer_name: null|string, image: null|string, status: string, answered_at?: null|string, answered_by_viewer?: bool, answered_by_name?: null|string, answered_by_code?: null|string, lend_from?: null|string}> $items */
+            /** @var list<array{item_id: string, puzzle_id: string, puzzle_name: string, pieces_count: int, manufacturer_name: null|string, image: null|string, status: string, answered_at?: null|string, answered_by_viewer?: bool, answered_by_name?: null|string, answered_by_code?: null|string, lend_from?: null|string, is_out?: bool}> $items */
             $items = $row['items'] !== null ? json_decode($row['items'], true, flags: JSON_THROW_ON_ERROR) : [];
             $itemsOf[$row['request_id']] = $items;
         }
@@ -308,6 +310,7 @@ SQL;
                         playerCode: $item['answered_by_code'] ?? null,
                     ) : null,
                     lendFromCollectionId: isset($secret[$item['puzzle_id']]) ? null : ($item['lend_from'] ?? null),
+                    isLentOut: $item['is_out'] ?? false,
                 ), $items),
             );
         }, $rows);
@@ -316,30 +319,24 @@ SQL;
     /**
      * What the team of an organization reads of its own ask (organization-collections.md O25): who answered and when -
      * nobody is named who is private to the reader or has a block with them, as with "Added by" - and the collection a yes
-     * is lent from: the one it was asked from while it still holds the puzzle, else the organization's first that does.
+     * is lent from: the one it was asked from while it still holds the puzzle, else the organization's first that does. And whether the puzzle is out with somebody.
      */
     private function clubsColumns(string $viewerId): string
     {
         $viewer = EventCollectionSql::viewer($viewerId);
-        $isPrivate = $this->privateProfileAccess->sqlIsPrivate('answerer');
-        $isBlocked = EventCollectionSql::isBlocked($viewer, 'answerer.id');
-        $isMasked = "(answerer.id <> {$viewer} AND ({$isPrivate} OR {$isBlocked}))";
+        $isMasked = $this->clubsAskSql->isAnswererMasked($viewerId, 'answerer');
+        $answeredAt = ClubsAskSql::answeredAt('item');
+        $lendFrom = ClubsAskSql::lendFrom('item');
+        $isOut = ClubsAskSql::isOut('item');
 
         return <<<SQL
 ,
-            -- Lent without an answer before: recording the loan was the answer
-            'answered_at', CASE WHEN br.organization_id IS NOT NULL THEN COALESCE(item.answered_at, CASE WHEN item.answered_by_id IS NOT NULL THEN item.closed_at END) END,
+            'answered_at', CASE WHEN br.organization_id IS NOT NULL THEN {$answeredAt} END,
             'answered_by_viewer', COALESCE(answerer.id = {$viewer}, false),
             'answered_by_name', CASE WHEN NOT {$isMasked} THEN answerer.name END,
             'answered_by_code', CASE WHEN NOT {$isMasked} THEN answerer.code END,
-            'lend_from', CASE WHEN br.organization_id IS NOT NULL AND item.status = 'yes' THEN (
-                SELECT shelf.id
-                FROM collection shelf
-                JOIN collection_item ci ON ci.collection_id = shelf.id AND ci.puzzle_id = item.puzzle_id
-                WHERE shelf.organization_id = br.organization_id
-                ORDER BY shelf.id = item.collection_id DESC NULLS LAST, shelf.id
-                LIMIT 1
-            ) END
+            'lend_from', {$lendFrom},
+            'is_out', {$isOut}
 SQL;
     }
 }

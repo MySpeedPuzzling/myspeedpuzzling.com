@@ -473,7 +473,8 @@
       order: -1;
     }
 
-    > .rp-next {
+    > .rp-next,
+    .puzzle-misses {
       grid-column: 1 / -1;
       order: -1;
     }
@@ -961,6 +962,20 @@
     > i { justify-self: center; }
   }
 }
+
+// "The barcode is missing. Got the box? Scan it" belongs to the grid above it. Its boxes stand in no row of the page: after the
+// scan only the scanner's window is left in them, and no empty place
+.rp-misses,
+.rp-misses > div { display: contents; }
+
+.rp-misses .puzzle-misses {
+  margin-top: -1.25rem;
+
+  @media (min-width: 992px) { margin-top: -1.75rem; }
+}
+
+// The page after a relax or an unfinished one is no grid: the same room above the line there
+.rp-saved .puzzle-misses { margin-top: .75rem; }
 
 // "Add to my collection" has a little more room behind its wide icon, but not in a column with the others
 .rp-next > span .own-icon {

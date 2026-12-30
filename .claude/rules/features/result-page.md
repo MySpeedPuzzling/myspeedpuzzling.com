@@ -33,4 +33,6 @@ Design of record: `docs/features/result-page.md`.
 - Members-only: prediction, the list of tries (player or admin only), rating and skill. No lock on the first screen.
 - "Add your photo" (`result_photo_controller.js`) sends through the picture editor's route and never leaves the page; without the
   script it is a link to the edit form. Only for who may edit the result, up to `ResultPhoto::MAX_PHOTOS`, never an imported one.
+- The missing barcode's line (`RecapBarcodeHint`, `puzzle/_improvement_hint`) stands under "What next", here and after a relax: whoever
+  saved it, two days, unapproved puzzles too, one statement only then.
 - The add form and its handlers are never touched for this page.

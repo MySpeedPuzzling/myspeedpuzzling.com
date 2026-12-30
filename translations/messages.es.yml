@@ -157,7 +157,7 @@ sending:
 "facebook": "Facebook"
 "instagram": "Instagram"
 "search": "Buscar"
-"puzzle_waiting_for_approval": "Puzzle añadido recientemente, pendiente de revisión por un administrador. Puede tardar un poco, pero hacemos todo lo posible: gracias por tu paciencia."
+"puzzle_waiting_for_approval": "Un moderador revisará este puzzle nuevo. Puede tardar un poco."
 "puzzle_img_alt": "%puzzle% - imagen del puzzle"
 "back_to_top": "Volver arriba"
 "loading": "Cargando"
@@ -2668,6 +2668,7 @@ badges:
   "suggestions":
     "title": "¿Es este?"
     "brand_code_matches": "El código de marca coincide"
+    "picked_by_player": "Elegido por otra persona"
     "this_one": "Este"
     "chosen": "Elegido. El código de barras se añade al guardar."
     "not_found_short": "El EAN %ean% aún no está en nuestro catálogo."
@@ -4631,7 +4632,7 @@ badges:
   "propose_changes":
     "description": "¿Qué está mal o falta? Un moderador revisa cada sugerencia."
   "report_duplicate":
-    "description": "Reporta que este puzzle es un duplicado de otro puzzle. Un administrador revisará y fusionará los registros si se confirma."
+    "description": "Reporta que este puzzle es un duplicado de otro puzzle. Un moderador revisará y fusionará los registros si se confirma."
     "max_puzzles_info": "Puedes reportar hasta %max% puzzles como duplicados a la vez."
   "scan":
     "button": "Escanear el código de barras del otro puzzle"
@@ -14698,7 +14699,7 @@ puzzles_needing_improvement:
     scan:
         button: "Escanear código"
         added: "¡Gracias! El código de barras %code% ya está en este puzzle."
-        karma: "+1 karma"
+        karma: "+1 karma"
         proposed: "¡Gracias! El código de barras %code% queda sugerido: lo revisará un moderador."
         already_assigned: "Este código de barras ya pertenece a otro puzzle de la base de datos. Si es el mismo puzzle, avísanos de que está duplicado."
         invalid: "Eso no parece el código de barras de un puzzle. Inténtalo de nuevo."
@@ -20105,6 +20106,8 @@ native_app:
     # Push notifications (docs/features/mobile-apps/push-notifications.md)
     push:
         someone: "Un puzzlero"
+        suggestions_approved: "Se han aprobado %count% de tus sugerencias"
+        suggestions_decided: "Se han revisado %count% de tus sugerencias"
         followed_time: "%player% añadió un tiempo: %puzzle%"
         rate_transaction: "Valora tu transacción con %player% por %puzzle%"
         title:
@@ -25729,6 +25732,54 @@ line_up:
             substitute: "Suplente"
 
 # Organization collections (docs/features/collections/organization-collections.md)
+organization_lending:
+    title: "Préstamos"
+    all: "Todas las solicitudes"
+    waiting: "1 solicitud por responder|%count% solicitudes por responder"
+    to_answer: "Por responder"
+    to_hand_over: "Por entregar"
+    answered_lately: "Respondidas hace poco"
+    answer: "Responder"
+    answer_name: "Responder a %name%"
+    open_request: "Abrir la solicitud"
+    for: "Para %name%"
+    asked_by: "1 persona lo ha pedido|%count% personas lo han pedido"
+    older: "Mostrar 1 anterior|Mostrar %count% anteriores"
+    nothing: "No hay solicitudes ahora mismo"
+    nothing_text: "Cuando alguien pida un puzzle a tu organización, lo verás aquí."
+    requests: "Solicitudes"
+    every_collection: "Todas"
+    collections: "Colecciones"
+    nothing_out: "Ahora mismo no hay nada prestado"
+    nothing_out_text: "Cuando se preste un puzzle, lo verás aquí con la persona que lo tiene."
+    search: "Puzzle, marca o persona"
+    search_hint: "Prueba con una palabra del puzzle o del nombre de la persona."
+    order:
+        longest: "Prestado hace más tiempo"
+        latest: "Prestado hace menos tiempo"
+    since: "desde el %date%"
+    days: "1 día|%count% días"
+    came_back: "Devuelto"
+    open_puzzle: "Abrir el puzzle"
+    put_back: "El puzzle vuelve a estar prestado."
+    lent_again: "No se ha cambiado nada: %puzzle% está ahora prestado a %name%."
+    lent_again_unnamed: "No se ha cambiado nada: el puzzle está prestado de nuevo."
+    history:
+        title: "Historial"
+        former: "Alguien que ya no está"
+        no_end: "%date%, devolución sin registrar"
+        no_start: "hasta el %date%, inicio sin registrar"
+        nothing: "Todavía no se ha prestado nada"
+        nothing_text: "Cuando se preste un puzzle, lo encontrarás aquí: quién lo tuvo y cuánto tiempo."
+        never: "Nadie ha tenido este puzzle todavía."
+        times: "{0}Todavía no se ha prestado|Prestado una vez|Prestado %count% veces"
+        times_label: "%puzzle%: prestado una vez, ver quién lo tuvo|%puzzle%: prestado %count% veces, ver quién lo tuvo"
+        remove_name: "Quitar el nombre…"
+        remove_question: "¿Quitar el nombre «%name%» de todo el historial de tu organización? Los préstamos y sus fechas se quedan. No se puede deshacer."
+        remove_button: "Quitar"
+        return_first: "Registra primero la devolución"
+        name_removed: "El nombre ya no está en el historial."
+        still_has_puzzle: "%name% todavía tiene un puzzle. Registra primero la devolución y después quita el nombre."
 organization_collection:
     belongs_to: "Colección de %organization%"
     edit_link: "Pertenece a una organización…"
@@ -25821,6 +25872,7 @@ organization_collection:
         off_the_list: "Ya no están en esta colección, pero siguen prestados"
         off_the_list_hint: "Cuando vuelva un puzzle, regístralo aquí."
         secret_puzzle: "Puzzle secreto"
+        secret_why: "Secreto hasta que una competición lo revele"
         borrowed_flash: "%puzzle% lo tienes tú ahora, prestado por %organization%."
         returned_flash: "%puzzle% ha vuelto; lo tenía %name%."
         returned_button: "Devuelto"

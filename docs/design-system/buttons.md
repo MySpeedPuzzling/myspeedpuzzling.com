@@ -44,8 +44,8 @@ The rules: "The One Button Rule", "The Focus Rule". Why: [decisions](decisions/c
   `.btn-icon-until-sm` / `-until-xl`: a circle only below that width, where the word is hidden; `.btn-icon-md-until-xxl`: only between the
   two. Only the stopwatch and ⋯ go without a word, always with an `aria-label`.
 - **A small button to touch** (`.btn-hit` beside `.btn-sm` / `.btn-xs`): 44 px to hit (48 in the Android app) around what is drawn smaller.
-  `.btn-quiet` and `.link-button` have it already. A row of such buttons that can wrap has `.btn-hit-row` around it: its lines stand just
-  far enough apart (9 px, 13 px in the Android app) that no two hit areas overlap.
+  `.btn-quiet`, `.link-button` and "‹ Back to …" (`.btn-back`) have it already. A row of such buttons that can wrap has
+  `.btn-hit-row` around it: its lines stand just far enough apart (9 px, 13 px in the Android app) that no two hit areas overlap.
 - **Two parts in a button's words** (`.btn-facts` around two spans, "Continue to payment · €6.00 / month"): the style draws the dot between
   them, and none when they stand on two lines.
 

@@ -174,7 +174,7 @@ How it works:
   prefix + count/container ids + empty state for the streams); `Value\PuzzleListSelectionAction` = remove / sold /
   reserve / unreserve / return (which list has which, which asks first, which takes cards off).
 - Pages: `can_select` = owner with an active membership; `_puzzle_library_item.html.twig` takes `selectable` from the
-  page (collections keep their own default), the sell/swap card (`sell-swap/_item.html.twig` works it out itself, so
+  page (a card a stream puts there again: from `ResolveReplacedRow`), the sell/swap card (`sell-swap/_item.html.twig` works it out itself, so
   the reserve streams keep the checkbox) has the checkbox on the card's corner, outside the puzzle link, and the
   "Reserved" badge moves aside. The bar is `_puzzle_selection_bar.html.twig` with a list of actions - the collection
   bar is one use of it. Lend/borrow: one selection over both tabs; "Select all" and shift-ranges take only shown

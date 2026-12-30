@@ -68,7 +68,7 @@ final class BorrowRequestRevealTest extends WebTestCase
         // Last, so its place among the names tells nothing either
         self::assertSame(['Old Harbour', 'Secret puzzle'], $this->names($page));
         $secret = $page->filter('form .card')->eq(1);
-        self::assertSame('Secret puzzle', $secret->filter('.puzzle-row')->text(), 'Neither pieces nor brand');
+        self::assertSame('Secret puzzle Secret until a competition reveals it', $secret->filter('.puzzle-row')->text(), 'Neither pieces nor brand');
         self::assertCount(0, $secret->filter('img, a'));
         $answers = [];
 

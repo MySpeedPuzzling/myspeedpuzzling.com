@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
-use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
+use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
-use DateTimeImmutable;
+use SpeedPuzzling\Web\Entity\Notification;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\PuzzleChangeRequest;
@@ -17,19 +17,24 @@ use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Exceptions\TooManyWaitingSuggestions;
 use SpeedPuzzling\Web\Message\LinkEanToPuzzle;
+use SpeedPuzzling\Web\Message\RecalculateBadgesForPlayer;
+use SpeedPuzzling\Web\Message\RecalculateKarma;
 use SpeedPuzzling\Web\Query\FindPuzzlesByExactEan;
+use SpeedPuzzling\Web\Repository\NotificationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
+use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\Ean;
 use SpeedPuzzling\Web\Value\EanList;
-use SpeedPuzzling\Web\Message\RecalculateKarma;
+use SpeedPuzzling\Web\Value\NotificationType;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Linking policy (docs/features/multiscan/README.md §6):
- *  - puzzle has no code yet      → written immediately, plus an already-approved change request as the audit row
+ *  - puzzle has no code yet      → written immediately, plus an already-approved change request as the audit row; another
+ *                                  player's waiting suggestion of just this code is approved with it - they were right
  *  - puzzle has a different code → nothing written, a pending change request proposes the union for a moderator
  *  - puzzle already carries it   → no-op
  *  - another puzzle carries it   → refused (hidden puzzles included; the user gets a generic message) - unless the player
@@ -51,6 +56,7 @@ readonly final class LinkEanToPuzzleHandler
         private ClockInterface $clock,
         private SecretPuzzleAccess $secretPuzzleAccess,
         private MessageBusInterface $messageBus,
+        private NotificationRepository $notificationRepository,
     ) {
     }
 
@@ -114,17 +120,61 @@ readonly final class LinkEanToPuzzleHandler
             $storedEan = $puzzle->ean;
             $puzzle->updateProductIdentifiers($scanned, $puzzle->brandCodes());
 
-            $audit = $this->changeRequest($puzzle, $player, $now, $ean->normalized(), originalEan: $storedEan);
-            $audit->approve($player, $now);
-            $this->puzzleChangeRequestRepository->save($audit);
+            $proposers = $this->approveWaitingSuggestionsOf($puzzle, $scanned, $now);
+
+            // The player's own waiting suggestion is the audit row already
+            if (in_array($player, $proposers, true) === false) {
+                $audit = $this->changeRequest($puzzle, $player, $now, $ean->normalized(), originalEan: $storedEan);
+                $audit->approve($player, $now);
+                $this->puzzleChangeRequestRepository->save($audit);
+            }
+
+            foreach ($proposers as $proposer) {
+                // Librarian counts accepted proposals
+                $this->messageBus->dispatch(new RecalculateBadgesForPlayer($proposer->id->toString()));
+            }
 
             // Karma (docs/features/karma.md): the scan approves itself, and the puzzle now has an EAN for its adder
-            $this->messageBus->dispatch(RecalculateKarma::forPlayers($player, $puzzle->addedByUser));
+            $this->messageBus->dispatch(RecalculateKarma::forPlayers($player, $puzzle->addedByUser, ...$proposers));
 
             return;
         }
 
         $this->proposeEan($puzzle, $player, $now, $scanned, $message->proposeOnly);
+    }
+
+    /**
+     * The suggestions the written code fulfils completely. Each is approved in its own player's name, as a scan is: no
+     * moderator judged it (GetProposerTrackRecords counts only those). Suggestions asking for more keep waiting.
+     *
+     * @return list<Player> who suggested it
+     */
+    private function approveWaitingSuggestionsOf(Puzzle $puzzle, EanList $scanned, DateTimeImmutable $now): array
+    {
+        $proposers = [];
+
+        foreach ($this->puzzleChangeRequestRepository->findPendingForPuzzles([$puzzle]) as $request) {
+            if (
+                $request->isFromPlayer() === false
+                || $scanned->without($request->proposedChanges()->addedEans())->isEmpty() === false
+                || $request->nothingLeftToApply() === false
+            ) {
+                continue;
+            }
+
+            $request->approve($request->reporter, $now);
+            $proposers[] = $request->reporter;
+
+            $this->notificationRepository->save(new Notification(
+                id: Uuid::uuid7(),
+                player: $request->reporter,
+                type: NotificationType::PuzzleChangeRequestApproved,
+                notifiedAt: $now,
+                targetChangeRequest: $request,
+            ));
+        }
+
+        return $proposers;
     }
 
     private function proposeEan(Puzzle $puzzle, Player $player, DateTimeImmutable $now, EanList $scanned, bool $limited): void

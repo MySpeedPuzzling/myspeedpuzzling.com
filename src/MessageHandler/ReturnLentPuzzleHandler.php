@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Exceptions\LentPuzzleNotFound;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\ReturnLentPuzzle;
 use SpeedPuzzling\Web\Services\LoansReturning;
+use SpeedPuzzling\Web\Value\ClubLoanAsItWas;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -19,11 +20,12 @@ readonly final class ReturnLentPuzzleHandler
     }
 
     /**
+     * @return null|ClubLoanAsItWas what an organization's loan was, null = a player's own
      * @throws PlayerNotFound
      * @throws LentPuzzleNotFound
      */
-    public function __invoke(ReturnLentPuzzle $message): void
+    public function __invoke(ReturnLentPuzzle $message): null|ClubLoanAsItWas
     {
-        $this->loansReturning->return([$message->lentPuzzleId], $message->actingPlayerId);
+        return $this->loansReturning->return([$message->lentPuzzleId], $message->actingPlayerId)[0] ?? null;
     }
 }

@@ -88,11 +88,17 @@ export function showField(id, link) {
 
     const found = [named, ...problemsIn(root), ...root.querySelectorAll(FIELD)].map(seenPlaceOf).find(Boolean);
 
-    if (!found) {
-        return;
+    if (found) {
+        bringIntoSight(found);
     }
+}
 
-    const { field, place } = found;
+/** The same for a field a script has just found wrong itself (the add form without a brand). Its message stands there already */
+export function showThisField(field) {
+    bringIntoSight(seenPlaceOf(field) ?? { field, place: field.tomselect?.wrapper ?? field });
+}
+
+function bringIntoSight({ field, place }) {
     // A place much taller than its field (several fields in one): the field, with room for the name above it
     const isShort = !field || fitsAboveKeyboard(place, field);
 

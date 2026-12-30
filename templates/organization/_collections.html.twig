@@ -1,7 +1,8 @@
 {#
     The organization's collections (docs/features/collections/organization-collections.md): its shelf of puzzles to
     borrow. A row per collection the viewer may see - never who holds it (O13). Nothing without any.
-    Variables: collections (list<OrganizationCollectionLink>), is_team
+    Variables: collections (list<OrganizationCollectionLink>), is_team, slug, lending_waiting (null|int: the team's way to
+    "Lending", with how many requests wait)
 #}
 {% if collections is not empty %}
     <section class="ev-detail-section ev-org-collections" id="collections" aria-labelledby="org-collections-title" data-org-collections>
@@ -10,6 +11,7 @@
             id: 'org-collections-title',
             note: (is_team ? 'organization_collection.page.lead_team' : 'organization_collection.page.lead')|trans,
         }, with_context = false) }}
+        {% if lending_waiting is not null %}{{ include('organization_lending/_link.html.twig', {slug: slug, waiting: lending_waiting}, with_context = false) }}{% endif %}
         <ul class="list-unstyled d-flex flex-column gap-2 mb-0">
             {% for collection in collections %}
                 <li>

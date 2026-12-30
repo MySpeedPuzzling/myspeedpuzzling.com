@@ -40,14 +40,6 @@ readonly final class GetWhoAddedPuzzles
     }
 
     /**
-     * One item of the signed-in owner.
-     */
-    public function ofOwnItem(string $itemId, string $ownerId): null|WhoAddedPuzzle
-    {
-        return $this->where('ci.id = :id AND ci.player_id = ' . EventCollectionSql::viewer($ownerId), $itemId, $ownerId)[$itemId] ?? null;
-    }
-
-    /**
      * @return array<string, WhoAddedPuzzle>
      */
     private function where(string $condition, string $id, null|string $viewerId): array

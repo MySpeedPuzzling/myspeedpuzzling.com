@@ -62,6 +62,18 @@ once the limit is used up: the same first twenty pushes, without a hundred jobs 
 dies after the commit leaves the job to come again, and rows of it pushed already (`SentPushRepository::isAnyPushed()`) end it. Pushes collapse per thread: a conversation's messages replace each other on the lock screen (APNs
 `apns-collapse-id` + `thread-id`, FCM `tag`), followed-player times share one slot.
 
+**Decisions come together** (Jan, 2026-12-30: "for many to be just grouped notification"): a moderator goes through many
+suggestions in a row, each its own save, and every one buzzed the phone (30 days before: 57 times 10 or more within an hour for
+one player, 293 the most). For the types of `NotificationType::isCatalogueDecision()` (a change, a duplicate report or a box
+approved or declined) `PushOnNotificationCreated` pushes nothing itself: it queues `PushCatalogueDecisions`, delayed by 10
+minutes. When it comes and something was decided for the player since, it ends - the later one tells of both. The last one pushes
+for all unread ones since the player's previous push about decisions (24 hours at most): one = the text and the page of its bell
+row, several = "12 of your suggestions were approved" ("… were reviewed" once one was declined), opening the notifications. So a
+single decision comes 10 minutes later than before - nobody waits for it. The bell keeps a row for each. Turned down: a limiter
+that drops the rest (as for reactions) - the player would hear of the first one only.
+
+A decision on one's own suggestion creates no notification at all: the internal API files and approves in the reviewer's name.
+
 **Logging**: never a token. Logs carry the device id (our uuid), platform and the provider's reason. Failed deliveries
 are `info` (routine: uninstalled apps); a configuration error (403 from APNs, 401/403 from FCM, missing key) is
 `warning` - a person must look. A token is a long-lived address of one phone, so it is kept out of every route

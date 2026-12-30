@@ -157,7 +157,7 @@ sending:
 "facebook": "Facebook"
 "instagram": "Instagram"
 "search": "検索"
-"puzzle_waiting_for_approval": "最近追加されたパズルで、管理者の確認を待っています。少し時間がかかることがありますが、できる限り対応しています。ご辛抱をお願いします。"
+"puzzle_waiting_for_approval": "この新しいパズルはモデレーターが確認します。少し時間がかかることがあります。"
 "puzzle_img_alt": "%puzzle% - パズル画像"
 "back_to_top": "トップに戻る"
 "loading": "読み込み中"
@@ -2932,6 +2932,7 @@ badges:
   "suggestions":
     "title": "このパズルですか？"
     "brand_code_matches": "ブランドコードが一致"
+    "picked_by_player": "ほかの人が選びました"
     "this_one": "これ"
     "chosen": "選択しました。保存するとバーコードが追加されます。"
     "not_found_short": "EAN %ean% はまだカタログにありません。"
@@ -4620,7 +4621,7 @@ badges:
   "propose_changes":
     "description": "間違いや不足はありますか？すべての提案をモデレーターが確認します。"
   "report_duplicate":
-    "description": "このパズルが別のパズルの重複であることを報告してください。管理者が確認し、確認された場合はレコードを統合します。"
+    "description": "このパズルが別のパズルの重複であることを報告してください。モデレーターが確認し、確認された場合はレコードを統合します。"
     "max_puzzles_info": "一度に最大%max%件のパズルを重複として報告できます。"
   "scan":
     "button": "もう一方のパズルのバーコードをスキャン"
@@ -14689,7 +14690,7 @@ puzzles_needing_improvement:
     scan:
         button: "バーコードをスキャン"
         added: "ありがとうございます！バーコード %code% をこのパズルに追加しました。"
-        karma: "+1 カルマ"
+        karma: "+1 カルマ"
         proposed: "ありがとうございます！バーコード %code% を提案しました。モデレーターが確認します。"
         already_assigned: "このバーコードはデータベースの別のパズルに登録済みです。同じパズルなら重複として報告してください。"
         invalid: "パズルのバーコードではないようです。もう一度お試しください。"
@@ -20094,6 +20095,8 @@ native_app:
     # Push notifications (docs/features/mobile-apps/push-notifications.md)
     push:
         someone: "パズラー"
+        suggestions_approved: "あなたの提案%count%件が承認されました"
+        suggestions_decided: "あなたの提案%count%件が確認されました"
         followed_time: "%player%さんがタイムを追加しました: %puzzle%"
         rate_transaction: "%puzzle%の取引について%player%さんを評価してください"
         title:
@@ -25718,6 +25721,54 @@ line_up:
             substitute: "代理あり"
 
 # Organization collections (docs/features/collections/organization-collections.md)
+organization_lending:
+    title: "貸し出し"
+    all: "すべてのお願い"
+    waiting: "返事待ちが%count%件"
+    to_answer: "返事待ち"
+    to_hand_over: "受け渡し待ち"
+    answered_lately: "最近の返事"
+    answer: "返事する"
+    answer_name: "%name%さんに返事する"
+    open_request: "お願いを開く"
+    for: "%name%さんへ"
+    asked_by: "%count%人が希望しています"
+    older: "以前の%count%件を表示"
+    nothing: "今はお願いがありません"
+    nothing_text: "団体のパズルを貸してほしいというお願いが届くと、ここに表示されます。"
+    requests: "お願い"
+    every_collection: "すべて"
+    collections: "コレクション"
+    nothing_out: "今貸し出し中のパズルはありません"
+    nothing_out_text: "パズルを貸し出すと、誰が持っているかと一緒にここに表示されます。"
+    search: "パズル、ブランド、借りている人"
+    search_hint: "パズル名か人の名前の一部で試してください。"
+    order:
+        longest: "貸し出しが長い順"
+        latest: "貸し出しが新しい順"
+    since: "%date%から"
+    days: "%count%日"
+    came_back: "返却済み"
+    open_puzzle: "パズルを開く"
+    put_back: "パズルを貸し出し中に戻しました。"
+    lent_again: "変更はありません。%puzzle%は今%name%さんに貸し出し中です。"
+    lent_again_unnamed: "変更はありません。パズルはまた貸し出し中です。"
+    history:
+        title: "履歴"
+        former: "以前借りた人"
+        no_end: "%date%、返却の記録なし"
+        no_start: "%date%まで、開始の記録なし"
+        nothing: "まだ何も貸し出されていません"
+        nothing_text: "パズルを貸し出すと、誰がどのくらい借りていたかがここに表示されます。"
+        never: "このパズルを借りた人はまだいません。"
+        times: "{0}まだ貸出なし|%count%回貸出"
+        times_label: "%puzzle%：%count%回貸出、借りた人を表示"
+        remove_name: "名前を削除…"
+        remove_question: "団体の履歴全体から「%name%」の名前を削除しますか？貸出とその日付は残ります。この操作は取り消せません。"
+        remove_button: "削除"
+        return_first: "先に返却を記録してください"
+        name_removed: "名前は履歴から削除されました。"
+        still_has_puzzle: "%name%さんはまだパズルを借りています。先に返却を記録してから、名前を削除してください。"
 organization_collection:
     belongs_to: "%organization% のコレクション"
     edit_link: "団体に所属させる…"
@@ -25810,6 +25861,7 @@ organization_collection:
         off_the_list: "このコレクションにはもうありませんが、まだ貸出中です"
         off_the_list_hint: "パズルが戻ってきたら、ここで記録してください。"
         secret_puzzle: "非公開のパズル"
+        secret_why: "大会で公開されるまで非公開です"
         borrowed_flash: "%organization% から %puzzle% を借りました。"
         returned_flash: "%name% さんから %puzzle% が戻りました。"
         returned_button: "返却済み"

@@ -155,7 +155,7 @@ sending:
 "facebook": "Facebook"
 "instagram": "Instagram"
 "search": "Hledat"
-"puzzle_waiting_for_approval": "Nově přidané puzzle čeká na kontrolu administrátorem. Může to chvíli trvat, ale děláme, co můžeme - děkujeme za trpělivost."
+"puzzle_waiting_for_approval": "Toto nové puzzle zkontroluje moderátor. Může to chvíli trvat."
 "puzzle_img_alt": "%puzzle% - obrázek puzzlí"
 "back_to_top": "Zpět nahoru"
 "loading": "Načítám"
@@ -2716,6 +2716,7 @@ badges:
   "suggestions":
     "title": "Není to tohle?"
     "brand_code_matches": "Kód značky sedí"
+    "picked_by_player": "Vybráno jiným hráčem"
     "this_one": "Tohle"
     "chosen": "Vybráno. Čárový kód se přidá při uložení."
     "not_found_short": "EAN %ean% zatím v katalogu nemáme."
@@ -4710,7 +4711,7 @@ recap_progress:
   "propose_changes":
     "description": "Co je špatně nebo chybí? Každý návrh kontroluje moderátor."
   "report_duplicate":
-    "description": "Nahlas, že toto puzzle je duplikátem jiného puzzle. Administrátor to zkontroluje a sloučí záznamy, pokud se potvrdí."
+    "description": "Nahlas, že toto puzzle je duplikátem jiného puzzle. Moderátor to zkontroluje a sloučí záznamy, pokud se potvrdí."
     "max_puzzles_info": "Můžeš najednou nahlásit až %max% puzzlí jako duplikáty."
   "scan":
     "button": "Naskenovat čárový kód druhého puzzle"
@@ -14697,7 +14698,7 @@ puzzles_needing_improvement:
     scan:
         button: "Naskenovat kód"
         added: "Díky! Čárový kód %code% je teď u tohoto puzzle."
-        karma: "+1 karma"
+        karma: "+1 karma"
         proposed: "Díky! Čárový kód %code% je navržený - zkontroluje ho moderátor."
         already_assigned: "Tenhle čárový kód už má v databázi jiné puzzle. Pokud jde o stejné puzzle, nahlas ho jako duplikát."
         invalid: "Tohle nevypadá jako čárový kód puzzle - zkus to prosím znovu."
@@ -20101,6 +20102,8 @@ native_app:
     # Push notifications (docs/features/mobile-apps/push-notifications.md)
     push:
         someone: "Skládač"
+        suggestions_approved: "%count% tvůj návrh byl schválen|%count% tvoje návrhy byly schváleny|%count% tvých návrhů bylo schváleno"
+        suggestions_decided: "%count% tvůj návrh byl posouzen|%count% tvoje návrhy byly posouzeny|%count% tvých návrhů bylo posouzeno"
         followed_time: "%player% přidal/a čas: %puzzle%"
         rate_transaction: "Ohodnoť transakci s %player% za %puzzle%"
         title:
@@ -25726,6 +25729,54 @@ line_up:
             substitute: "Náhradník"
 
 # Organization collections (docs/features/collections/organization-collections.md)
+organization_lending:
+    title: "Půjčování"
+    all: "Všechny žádosti"
+    waiting: "1 žádost čeká na odpověď|%count% žádosti čekají na odpověď|%count% žádostí čeká na odpověď"
+    to_answer: "Čeká na odpověď"
+    to_hand_over: "K předání"
+    answered_lately: "Nedávno zodpovězené"
+    answer: "Odpovědět"
+    answer_name: "Odpovědět: %name%"
+    open_request: "Otevřít žádost"
+    for: "Půjčí si: %name%"
+    asked_by: "Žádá o něj 1 člověk|Žádají o něj %count% lidé|Žádá o něj %count% lidí"
+    older: "Zobrazit 1 starší|Zobrazit %count% starší|Zobrazit %count% starších"
+    nothing: "Teď tu nejsou žádné žádosti"
+    nothing_text: "Když někdo požádá vaši organizaci o půjčení puzzle, najdeš to tady."
+    requests: "Žádosti"
+    every_collection: "Vše"
+    collections: "Kolekce"
+    nothing_out: "Teď není nic půjčené"
+    nothing_out_text: "Až se nějaké puzzle půjčí, najdeš ho tady i s tím, kdo ho má."
+    search: "Puzzle, značka nebo kdo ho má"
+    search_hint: "Zkus jedno slovo z názvu puzzle nebo ze jména osoby."
+    order:
+        longest: "Nejdéle půjčené"
+        latest: "Naposledy půjčené"
+    since: "od %date%"
+    days: "1 den|%count% dny|%count% dní"
+    came_back: "Vráceno"
+    open_puzzle: "Otevřít puzzle"
+    put_back: "Puzzle je zase půjčené."
+    lent_again: "Nic se nezměnilo: %puzzle% má teď půjčené %name%."
+    lent_again_unnamed: "Nic se nezměnilo: puzzle je znovu půjčené."
+    history:
+        title: "Historie"
+        former: "Někdo, kdo tu už není"
+        no_end: "%date%, vrácení nezaznamenáno"
+        no_start: "do %date%, začátek nezaznamenán"
+        nothing: "Zatím se nic nepůjčilo"
+        nothing_text: "Jakmile se nějaké puzzle půjčí, najdeš ho tady: kdo ho měl a jak dlouho."
+        never: "Tohle puzzle ještě nikdo neměl."
+        times: "{0}Zatím nepůjčeno|Půjčeno jednou|Půjčeno %count%krát|Půjčeno %count%krát"
+        times_label: "%puzzle%: půjčeno jednou, ukázat, kdo ho měl|%puzzle%: půjčeno %count%krát, ukázat, kdo ho měl|%puzzle%: půjčeno %count%krát, ukázat, kdo ho měl"
+        remove_name: "Odstranit jméno…"
+        remove_question: "Odstranit jméno „%name%“ z celé historie tvé organizace? Zůstane jen to, že puzzle bylo půjčené a kdy. Tohle nejde vrátit zpět."
+        remove_button: "Odstranit"
+        return_first: "Nejdřív zaznamenej vrácení"
+        name_removed: "Jméno už v historii není."
+        still_has_puzzle: "%name% má ještě půjčené puzzle. Nejdřív zaznamenej jeho vrácení, potom jméno odstraň."
 organization_collection:
     belongs_to: "Kolekce: %organization%"
     edit_link: "Patří organizaci…"
@@ -25818,6 +25869,7 @@ organization_collection:
         off_the_list: "Už nejsou v téhle kolekci, ale pořád jsou půjčené"
         off_the_list_hint: "Až se puzzle vrátí, označ to tady."
         secret_puzzle: "Tajné puzzle"
+        secret_why: "Tajné, dokud ho soutěž neodhalí"
         borrowed_flash: "%puzzle% máš teď u sebe. Půjčuje: %organization%."
         returned_flash: "%puzzle% je zpátky, vrací %name%."
         returned_button: "Vráceno"

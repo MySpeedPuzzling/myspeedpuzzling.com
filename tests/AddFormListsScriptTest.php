@@ -756,7 +756,7 @@ final class AddFormListsScriptTest extends TestCase
      */
     public function testARefusedSaveKeepsTheListShutUntilATap(): void
     {
-        foreach ([['brand', ''], ['puzzle', self::RAVENSBURGER]] as [$missing, $brand]) {
+        foreach ([['brand', '', false], ['puzzle', self::RAVENSBURGER, false], ['brand', '', true], ['puzzle', self::RAVENSBURGER, true]] as [$missing, $brand, $unchecked]) {
             $facts = $this->scenario([
                 'name' => 'refused-' . $missing,
                 'page' => [
@@ -764,12 +764,17 @@ final class AddFormListsScriptTest extends TestCase
                     'embeddedBrands' => [['value' => self::RAVENSBURGER, 'text' => '<div class="brand">Ravensburger (20)</div>', 'name' => 'Ravensburger', 'eanPrefix' => '']],
                 ],
                 'saveRefused' => $missing,
+                'unchecked' => $unchecked,
             ]);
+            $case = $missing . ($unchecked ? ', the browser checks nothing' : '');
 
-            self::assertSame(['cursor' => true, 'open' => false, 'heard' => 'This field is required!', 'invalid' => 'true'], $facts['refused'], $missing);
-            self::assertSame('the field', $facts['scrolledTo'], $missing);
-            self::assertTrue($facts['openAfterTap'], $missing);
-            self::assertSame(['', null, 0], $facts['heardAfterChoice'], $missing);
+            self::assertSame(['cursor' => true, 'open' => false, 'heard' => 'This field is required!', 'invalid' => 'true'], $facts['refused'], $case);
+            $shown = ['toItsField' => true, 'glides' => false, 'block' => 'start', 'cursorBefore' => false];
+            self::assertSame($shown, $facts['first'], $case);
+            self::assertSame($shown, $facts['scrolled'], $case . ', saved again');
+            self::assertSame(1, $facts['sentences'], $case);
+            self::assertTrue($facts['openAfterTap'], $case);
+            self::assertSame(['', null, 0], $facts['heardAfterChoice'], $case);
         }
     }
 

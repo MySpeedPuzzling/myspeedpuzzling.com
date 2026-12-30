@@ -7,7 +7,7 @@
     myself is not offered (it never takes a puzzle from somebody).
     Variables: form, puzzle, collection_id, organization_name, borrowers (list<LendBorrowCounterparty>), favorite_players,
     holder (null|ClubLoanHolder), player_id, picked (null|string - what a refused form carried, or who asked), ask
-    (null|BorrowRequestOverview - opened from the request this lends for)
+    (null|BorrowRequestOverview - opened from the request this lends for), lent_out_row (null|string - opened from the row of this loan)
 #}
 {% macro person(value, label, code, avatar, picked) %}
     <option value="{{ value }}"{{ picked is not null and picked|lower == value|lower ? ' selected' }} data-data="{{ {code: code, avatar: avatar ? avatar|thumbnail('puzzle_small') : null}|json_encode }}">{{ label }}</option>
@@ -49,7 +49,7 @@
 
         {% if may_lend %}
         {{ form_start(form, {
-            action: path('organization_collection_lend', {collectionId: collection_id, puzzleId: puzzle.puzzleId}|merge(ask is not null ? {request: ask.requestId} : {})),
+            action: path('organization_collection_lend', {collectionId: collection_id, puzzleId: puzzle.puzzleId}|merge(ask is not null ? {request: ask.requestId} : {})|merge(lent_out_row is not null ? {lent_out_row: lent_out_row} : {})),
             attr: {'data-controller': 'organization-lend'}
         }) }}
         {{ form_errors(form) }}

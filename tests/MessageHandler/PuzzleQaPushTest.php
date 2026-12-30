@@ -135,6 +135,7 @@ final class PuzzleQaPushTest extends KernelTestCase
             self::limiter('push_qa_per_question'),
             self::limiter('push_qa_per_player'),
             $clock,
+            self::getContainer()->get(MessageBusInterface::class),
         );
     }
 

@@ -291,6 +291,8 @@
 // The admin overview of duplicate results (docs/features/duplicate-results.md, "Admin overview")
 @import "duplicate-results";
 
+// The loans of an organization over all its collections (docs/features/collections/organization-collections.md O27)
+@import "lent-out";
 // Select several puzzles on a collection page (docs/features/collections/bulk-actions.md)
 @import "collection-selection";
 
@@ -1536,8 +1538,11 @@ canvas {
     text-align: start;
 }
 
+// Low to look at, 44 px to touch: its places keep 8 px free under it, what stands there is never covered.
 // Its second line starts under the words, not under the arrow
 .btn-back {
+    @include button-hit-area;
+
     display: inline-flex;
     align-items: baseline;
     gap: .4375rem;

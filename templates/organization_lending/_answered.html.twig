@@ -1,0 +1,14 @@
+{# What came of an ask, a quiet row that opens the request. Variables: ask (OrganizationAsk) #}
+<li>
+    <a class="d-flex align-items-center justify-content-between gap-2 py-2 fs-sm text-reset text-decoration-none" href="{{ path('borrow_request_detail', {requestId: ask.requestId}) }}">
+        <span class="d-block" style="min-width: 0;">
+            <span class="d-flex flex-wrap align-items-center gap-1 gap-sm-2">
+                <span class="fw-medium text-heading text-break">{{ ask.puzzleName ?? 'organization_collection.lend.secret_puzzle'|trans }}</span>
+                {{ include('borrow_requests/_status_badge.html.twig', {status: ask.status, lender: true}, with_context = false) }}
+                <span class="text-muted text-break">{{ ask.askerDisplayName }}</span>
+            </span>
+            {% if ask.answer is not null %}<span class="d-flex">{{ include('borrow_requests/_answered_by.html.twig', {answer: ask.answer}, with_context = false) }}</span>{% endif %}
+        </span>
+        <i class="bi bi-chevron-right text-muted flex-shrink-0" aria-hidden="true"></i>
+    </a>
+</li>

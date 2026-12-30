@@ -1,0 +1,14 @@
+{# Everybody who had one puzzle of an organization, the latest first (organization-collections.md O28).
+   Variables: history (PastLoans) #}
+{% if history.loans is empty %}
+    <p class="text-muted mb-0">{{ 'organization_lending.history.never'|trans }}</p>
+{% else %}
+    <ul class="list-unstyled mb-0" data-testid="puzzle-history">
+        {% for loan in history.loans %}
+            <li class="facts-line py-2">
+                <span>{{ include('organization_lending/_history_who.html.twig', {loan: loan}, with_context = false) }}</span>
+                <span class="fs-sm text-muted">{{ include('organization_lending/_history_when.html.twig', {loan: loan}, with_context = false) }}</span>
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}

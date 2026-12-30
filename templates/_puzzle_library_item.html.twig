@@ -30,10 +30,10 @@
     - practice_times: map puzzle id => PlayerPuzzleTimes, the owner's own page of a Practice list only
     - puzzle_insights, insights_with_difficulty, my_best_times, viewer_statuses: ResolvePuzzleListInsights::forRows() - the
       difficulty tier (members), usual time and solves of every puzzle, the viewer's own best solo times and
-      statuses. Absent on turbo-stream re-renders: the card asks for its one puzzle (puzzle_row_insights())
+      statuses. A card put on the page again by a stream gets these and the rest from replaced_row()
     - team_lends / asks_club: the Organization of an organization's collection, for its team and librarians (lend, return) / for
       anybody else signed in (ask the club), with club_loans (puzzle id => ClubLoan, for whoever lends) / club_lent (puzzle ids
-      lent out) - the card's last row, organization_collection/_card_loan.html.twig
+      lent out) / club_times (puzzle id => how often it was lent, for whoever lends) - the card's last row, organization_collection/_card_loan.html.twig
     - in_box: its box is complete in this collection and shown as one card in front of it (collections/_box_card.html.twig)
     - menus: puzzle_row_menus() of a page with many rows - its lists behind ⋯ then keep only the numbers of their lines, and the page
       prints puzzle/_row_menus.html.twig after its rows
@@ -95,21 +95,19 @@
 {%- set is_own_list_page = isOwnProfile and list_type is not null and item.collectionItemId is defined %}
 
 {%- set own_item_parts = page_context == 'collection' and item.collectionItemId is defined %}
-{%- set added_by = own_item_parts and item.addedBySomeoneElse ? (who_added is defined ? (who_added[item.collectionItemId] ?? null) : (isOwnProfile ? who_added_own_puzzle(item.collectionItemId) : null)) : null %}
+{%- set added_by = own_item_parts and item.addedBySomeoneElse ? (who_added[item.collectionItemId] ?? null) : null %}
 {%- set removes_here = not isOwnProfile and own_item_parts and adds_here|default(false) and (removes_any|default(false) or (added_by is not null and added_by.isViewer)) %}
 {%- set collection_page_url = currentCollectionId is null or logged_user.profile is null ? null : (currentCollectionId == '__system_collection__' ? path('system_collection_detail', {playerId: logged_user.profile.playerId}) : path('collection_detail', {collectionId: currentCollectionId})) %}
 
 {#- Members select several puzzles on their own list pages (docs/features/collections/bulk-actions.md) - other lists than a collection pass `selectable` #}
 {%- set selectable = selectable ?? (page_context == 'collection' and isOwnProfile and logged_user.profile is not null and logged_user.profile.activeMembership) %}
 
-{#- The puzzle's facts and the viewer's own (ResolvePuzzleListInsights::forRows()): a page has them for all its puzzles, a card
-   put on the page again by a stream asks for its one #}
-{%- set row = puzzle_insights is defined ? null : puzzle_row_insights(item.puzzleId) %}
-{%- set insight = row is null ? (puzzle_insights[item.puzzleId] ?? null) : (row.byPuzzle[item.puzzleId] ?? null) %}
-{%- set with_difficulty = row is null ? insights_with_difficulty|default(false) : row.withDifficulty %}
-{%- set row_best_time = row is null ? (my_best_times[item.puzzleId] ?? null) : (row.myBestTimes[item.puzzleId] ?? null) %}
+{#- The puzzle's facts and the viewer's own (ResolvePuzzleListInsights::forRows()) #}
+{%- set insight = puzzle_insights[item.puzzleId] ?? null %}
+{%- set with_difficulty = insights_with_difficulty|default(false) %}
+{%- set row_best_time = my_best_times[item.puzzleId] ?? null %}
 {#- The tick or heart is always the viewer's, never the list owner's. Beside a visitor's own heart button only the tick #}
-{%- set mark_statuses = isOwnProfile ? puzzle_statuses : (row is null ? viewer_statuses : row.viewerStatuses) %}
+{%- set mark_statuses = isOwnProfile ? puzzle_statuses : viewer_statuses %}
 {%- set best_stands_below = show_my_times
     or (is_own_list_page and practice_times|default(null) is not null and (practice_times[item.puzzleId] ?? null) is not null)
     or (estimates|default(null) is not null and estimates.of(item.puzzleId).leadsWithOwnBest ?? false) %}
@@ -132,7 +130,7 @@
      {%- if item.searchNames is defined %}
      data-search="{{ item.searchNames ~ item.searchCodes ~ (item.manufacturerName is null ? '' : item.manufacturerName|search_fold ~ "\n") ~ (insight is not null ? insight.artists.searchLines : '') }}"
      {%- endif %}
-     {#- The artist filter's values (collection_filter_controller.js) - a secret puzzle's are masked; absent on streams #}
+     {#- The artist filter's values (collection_filter_controller.js) - a secret puzzle's are masked #}
      {%- if insight is not null %}
      data-artists="{{ insight.artists.idsAndNames|json_encode }}"
      {%- endif %}
@@ -434,7 +432,7 @@
             {%- endif %}
         </div>
         {%- if club_lends or club_asks %}
-            {{ include('organization_collection/_card_loan.html.twig', {puzzle_id: item.puzzleId, puzzle_name: item.puzzleName, collection_id: currentCollectionId, lends: club_lends, loan: club_loan, asks: club_asks, lent_out: club_asks and item.puzzleId in club_lent}, with_context = false) }}
+            {{ include('organization_collection/_card_loan.html.twig', {puzzle_id: item.puzzleId, puzzle_name: item.puzzleName, collection_id: currentCollectionId, lends: club_lends, loan: club_loan, asks: club_asks, lent_out: club_asks and item.puzzleId in club_lent, times: club_lends ? club_times[item.puzzleId] ?? 0 : 0, slug: club_lends ? team_lends.slug : null}, with_context = false) }}
         {%- endif %}
     </div>
 </div>

@@ -15,6 +15,8 @@ final class FrenchVousTest extends TestCase
 {
     private const string TU = '~(?<![\p{L}\d_%])(?:tu|toi|ton|ta|tes|te)(?![\p{L}\d_%])|(?<!\p{L})t[\'’](?=\p{L})~iu';
 
+    private const string VERB_ALONE = '~(?<![\p{L}])(?:réessaie|vérifie|recharge|ajoute|ouvre|connecte-toi|agrandis|élargis)(?![\p{L}])~iu';
+
     /**
      * Starts of keys that may still say "tu" => why
      */
@@ -58,6 +60,34 @@ final class FrenchVousTest extends TestCase
 
         self::assertSame([], $found, 'French says "vous"');
         self::assertSame([], array_diff(array_keys(self::LEFT_OUT), array_keys($leftOutUsed)), 'An exception nothing needs any more: take it out');
+    }
+
+    /**
+     * The apps' own texts. Here a verb alone is looked for too: the lines are few, and "Réessaie" was in most of them
+     */
+    public function testTheAppsSayVousToo(): void
+    {
+        $root = dirname(__DIR__);
+        $files = [
+            ...(glob($root . '/ios/*/fr.lproj/*.strings*') ?: []),
+            ...(glob($root . '/android/app/src/main/res/values-fr/*.xml') ?: []),
+        ];
+        self::assertGreaterThan(6, count($files));
+
+        $found = [];
+
+        foreach ($files as $file) {
+            foreach (explode("\n", (string) file_get_contents($file)) as $line) {
+                // The text only: iOS "key" = "text", Android <string name="key">text</string>
+                $text = preg_replace('~^\s*"[^"]*"\s*=\s*|<[^>]*>~', '', $line);
+
+                if (preg_match(self::TU, (string) $text) === 1 || preg_match(self::VERB_ALONE, (string) $text) === 1) {
+                    $found[] = basename(dirname($file)) . '/' . basename($file) . ': ' . trim($line);
+                }
+            }
+        }
+
+        self::assertSame([], $found, 'French says "vous"');
     }
 
     /**

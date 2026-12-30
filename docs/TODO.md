@@ -263,7 +263,7 @@ On both phones with an app 1.4.0:
 - [ ] After an import of old results the own profile's five are the latest saved, Results (and what others see) starts with the newest solved: two orders on purpose, look at it once with a player who imported a spreadsheet
 - [ ] Both apps: Results, a filter on, open a row, Back - same rows, same place, same filter; the row of tabs from Profile and between the tabs
 - [x] Phones, own list at 360 px: "Bestzeit … · #32 von 34 · Top 94,2 %" (German) and the best time of a relaxed solve take three lines, two would do: PPM should take room only from the first line of labels, applause and the ⋯ only from the last (`_result-row.scss`)
-- [ ] Links to a player's Results open in the browser, not in the apps (`NativeAppLinks::ROUTES`): the six addresses need a line in the Android manifest, so an app release
+- [x] Links to a player's Results open in the browser, not in the apps (`NativeAppLinks::ROUTES`): the six addresses need a line in the Android manifest, so an app release (app 1.5.0)
 - [ ] `RecentActivity::$showLimit` with "Show more" of its rows has no page any more: take it out
 - [ ] The line under the latest results of the profile ends by itself (search and filters after 10 January 2027, the average time after 15 January): then take out `results_have_just_moved()`, `average_time_has_just_moved()` and their words
 
@@ -654,7 +654,7 @@ On both phones with an app 1.4.0:
 - [x] "Hear the talk": wired to the lounge's voices (part F1, `venue-lounge-voices`: one key, `hearTheTalk()`)
 - [x] The window after Done: "Join the talk" / "Go to the lounge" row (part F, 2026-12-23)
 - [ ] "Join the talk" on real phones: iPhone (Safari + app: the tap unlocks the sound, the microphone prompt in the lounge), Android app
-- [ ] iOS `NSMicrophoneUsageDescription`: mention the microphone test and the lounge (today: studio + photo picker only) - next app release
+- [x] iOS `NSMicrophoneUsageDescription`: mention the microphone test and the lounge (today: studio + photo picker only) - next app release (done, seen 2026-12-30)
 - [ ] Real phones: the microphone test while the camera films (iOS may mute the camera track while the mic opens), the window's
   Back on Android and the back swipe in the iOS app, 390 px and desktop in light and dark mode
 - [ ] The board itself still shows the server's rows only - an offline Finished is in the window (context `result()`), not on the board
@@ -776,12 +776,6 @@ On both phones with an app 1.4.0:
 - [ ] Ticket preview on phones: four lines of facts per team - the ticket number could go, once Edit shows it
 - [ ] Puzzle plan, "Copies on the tables": a long puzzle name wraps under its letter (cell as flex, the letter `flex: none`)
 - [ ] Puzzle plan on phones: the line under "Pair" sits about 10 px higher than the one under the week
-
-## French "vous" in the apps (`.claude/rules/translations.md`, 2026-12-24)
-
-- [ ] With the next app release: 20 French lines of the apps still say "tu", the site and the other native texts say "vous".
-  iOS 10 (`MySpeedPuzzling/fr.lproj/Localizable.strings`: 3 `store_billing.error.*`; `MySpeedPuzzlingWidget/fr.lproj/Localizable.strings`:
-  7 `stats.*` / `following.*`), Android 10 (`values-fr/strings.xml`: 3 `store_billing_error_*`; `values-fr/widget_strings.xml`: 7)
 
 ## App icon with the Santa hat (`tools/store-assets/README.md`, 2026-12-16)
 
@@ -2427,7 +2421,7 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 - [ ] Maybe: cut the puzzles' pictures out of one photo of the box - only after a read-only trial on real photos
 - [ ] "More from this box?" comes only after a saved time or tracking - adding a new puzzle straight to a collection has no such page
 - [x] Walk the box strip in both app shells (2026-12-23): a puzzle opened by a deep link on Android has the puzzle list under it, so a tap that replaces the page and then Back never shows an empty tab
-- [ ] A shared link to a box page (`/en/box/{id}`) opens in the browser, not in the apps: add the route to `NativeAppLinks::ROUTES` + the Android manifest filter with the next app version
+- [x] A shared link to a box page (`/en/box/{id}`) opens in the browser, not in the apps: add the route to `NativeAppLinks::ROUTES` + the Android manifest filter with the next app version (app 1.5.0)
 - [ ] Known and accepted: a box split between a merge and its revert - the puzzle returns to the original box, a moderator edits it
 - [ ] Decide Wasgij (the image is not the puzzle, solution picture = spoiler) - open questions in the doc
 - [x] Duplicate checks (merge review, `duplicate_puzzle_signal`, approval queue) must not offer merging puzzles of one box

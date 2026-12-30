@@ -20042,7 +20042,7 @@ artists:
     puzzle_line_many: "アーティスト: %names%"
     picker:
         placeholder: "アーティスト名を入力"
-        create: "%name% を新しいアーティストとして追加"
+        create: "新しいアーティストとして追加"
         no_results: "その名前のアーティストはまだいません。追加するにはフルネームを入力してください"
         full: "アーティストは最大 %count% 人まで"
         remove: "削除"

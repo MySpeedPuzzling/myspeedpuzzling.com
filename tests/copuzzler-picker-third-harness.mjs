@@ -328,6 +328,31 @@ const scenarios = {
 
         return { words, onTheCard: card.includes('today'), order };
     },
+    // "Tom" typed: Tom stands above "Add as a guest", and Enter takes Tom. Nobody of the name: the guest
+    async guestLast() {
+        const list = (search) => [...search.dropdown_content.querySelectorAll('[data-selectable]')].map((row) => `${row.classList.contains('active') ? '*' : ''}${row.classList.contains('create') ? `+${row.querySelector('.create__name').textContent}` : row.querySelector('.pick-row__name').textContent}`);
+        const enter = (search) => {
+            const event = new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+            Object.defineProperty(event, 'keyCode', { value: 13 });
+            search.control_input.dispatchEvent(event);
+        };
+        const typed = async (text) => {
+            await mount('team');
+            await until(() => $('select').tomselect !== undefined && $(offered(TOM)) !== null);
+            const search = $('select').tomselect;
+            search.focus();
+            search.control_input.value = text;
+            search.control_input.dispatchEvent(new window.Event('input', { bubbles: true }));
+            await wait(20);
+            const rows = list(search);
+            enter(search);
+            await until(() => sent().length === 1);
+
+            return [rows, sent()];
+        };
+
+        return { known: await typed('Tom'), nobody: await typed('Aunt Zoe') };
+    },
     async several() {
         const search = await pairWithTomThenTyped('Aunt Zoe, Uncle Bob');
         search.createItem('Aunt Zoe, Uncle Bob');

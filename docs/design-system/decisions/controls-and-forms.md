@@ -807,6 +807,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   ran into the name, and the typed letters lay on pink.
 - **Why this one:** Jan's pick (c), built in two steps: first the rows, then the height of the list on phones.
 - **"Add as a new …" keeps its dashed card with the red plus** (Jan): the drawing had a quieter line, Jan likes the card.
+- **The artist's line is the same card, and artist and guest stand last too** (designer): on top it was the easy tap that made somebody twice, or a
+  guest of a player who has an account.
 - **No fact went:** each has its place now, and nothing is cut.
 - **Pieces, brand code and EAN are one running line** that breaks only between two of them (coordinator): a line each made every puzzle a row higher.
 - **On a phone a bit of the third row peeps out above the card** (designer): two whole rows looked like the whole list, and whoever has the third

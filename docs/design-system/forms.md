@@ -122,6 +122,8 @@ where the server builds it, `assets/pick_row.js` where a script does (`PickRowPa
   facts and never begins with a dot. No fact is cut off with "…".
 - Everything passed in is HTML: escape what a player typed. A word that is not part of the search ("pieces") goes into `<span class="no-highlight">`.
 - A row is at least 56 px high, with a thin line between two rows.
+- What can be added new is a dashed card with the red plus, always the last row (`renderCreateOption()`, `realMatchesFirst()`): "Add as a new brand", "... puzzle",
+  "... artist", "... collection", "Add as a guest". The first real match is marked, Enter takes it.
 - Chosen, the same HTML stands in the field; a brand's is put on one line there.
 - The markup is cached by browsers: a change raises `PuzzleChoicesBuilder::FORMAT_VERSION` and `AddFormBrandsController::FORMAT_VERSION`.
 

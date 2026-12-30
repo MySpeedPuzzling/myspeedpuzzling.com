@@ -97,6 +97,9 @@ final class LeagueWizardTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/league-wizard');
         self::assertResponseIsSuccessful();
         $this->assertNoInternalWords($crawler);
+        // "Who plays?" starts without an answer, so its heading has the star; "Where does it belong?" starts with one
+        self::assertCount(1, $crawler->filter('#league-wizard-category > .field-star'));
+        self::assertCount(0, $crawler->filter('#league-wizard-home > .field-star'));
         $basics = $this->values($crawler, 'form[data-league-wizard-basics]');
         $basics = $this->fill($basics, [
             'name' => 'Lakeside Puzzle League',

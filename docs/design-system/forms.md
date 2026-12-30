@@ -62,7 +62,7 @@ the star stands at what is visible (a round's puzzle in "An online evening": the
 | `form/_help.html.twig`, `form/_error.html.twig` | the sentence below; the field points at its id with `aria-describedby`. What a refused field says stands in `validators.*.yml` (`FormErrorWordsGuardTest`) |
 | `form/_choice.html.twig` | a switch (`kind: 'switch'`), a tick or a circle (`kind: 'circle'`: one answer of several, together in a `<fieldset>` named by its question, a `<legend>` as a rule), the control left, the whole line is the target. The apps get their own switch. Its knob slides, the middle of the first line of words is its middle |
 | `form/_fill_in.html.twig` | "* Please fill in": `show: 'mixed'` |
-| `form/_section.html.twig` | fields that belong together (`{% embed %}`; `title_id` for aria-labelledby): a thin line between groups on a phone and in a window, the white card on a computer |
+| `form/_section.html.twig` | fields that belong together (`{% embed %}`; `title_id` for aria-labelledby, `mark` = the `field_mark` of a question the heading itself asks, so it gets the star): a thin line between groups on a phone and in a window, the white card on a computer |
 | `form/_player_or_name.html.twig` | "a player code or a name" (lend, borrow, pass on, reserve, sell): the box, below it the player's favourites and the people of their conversations |
 | `form/_end.html.twig` | the end of the form |
 

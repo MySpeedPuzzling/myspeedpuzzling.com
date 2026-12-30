@@ -29,7 +29,7 @@
             {% block fields %}{{ form_row(form.name) }}{% endblock %}
         {% endembed %}
 
-        {% embed 'form/_section.html.twig' with {title: 'league_wizard.basics.category'|trans, title_id: 'league-wizard-category', note: form.category.vars.help is not empty ? form.category.vars.help|trans : null} %}
+        {% embed 'form/_section.html.twig' with {title: 'league_wizard.basics.category'|trans, title_id: 'league-wizard-category', mark: form.category.vars.disabled ? 'none' : form.category.vars.field_mark, note: form.category.vars.help is not empty ? form.category.vars.help|trans : null} %}
             {% block fields %}
                 {{ include('event_wizard/_choices.html.twig', {
                     field: form.category,

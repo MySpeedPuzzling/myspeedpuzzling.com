@@ -26,8 +26,9 @@ final class CompetitionRefereesPageTest extends WebTestCase
 
     // The page's statements before the activity column (counted on main @ 757fcf227) - the column costs none.
     // One more on a session's first page: what the viewer organizes, remembered for the menu (ViewerOrganizing); two for the
-    // event's head and tabs (event_head(), event_manage/_layout.html.twig)
-    private const int PAGE_STATEMENTS = 16;
+    // event's head and tabs (event_head(), event_manage/_layout.html.twig); one for the head's way to the league's table
+    // (event_leagues(), once a page and never for an online event: EventLeagueWaysTest)
+    private const int PAGE_STATEMENTS = 17;
 
     private const string PAGE = '/en/manage-event-referees/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP;
     private const string ORGANISER = PlayerFixture::PLAYER_WITH_STRIPE;

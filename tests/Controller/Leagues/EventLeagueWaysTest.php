@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Message\AddLeagueManager;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -25,6 +26,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final class EventLeagueWaysTest extends WebTestCase
 {
+    use QueryCountAssertions;
+
     private const string EVENT = '/en/manage-event/' . LeagueFixture::VENUE_A;
     private const string RESULTS = '/en/manage-event-results/' . LeagueFixture::VENUE_A;
     private const string SERIES = '/en/manage-series/' . LeagueFixture::SERIES_BROOKFIELD;
@@ -83,6 +86,22 @@ final class EventLeagueWaysTest extends WebTestCase
         self::assertSame([[self::LEAGUE_NAME, self::LEAGUE], ['The table now', self::LEAGUE . '#table-now']], self::rows($page));
         self::assertCount(1, self::headLink($page));
         self::assertCount(1, $this->open(self::LEAGUE)->filter('section#table-now'));
+    }
+
+    public function testTheLeaguesAreAskedForOnceAPageAndNeverForAnOnlineEvent(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::EDITOR);
+
+        // The Overview has them in its head and in its rows
+        foreach ([self::EVENT, self::RESULTS, self::EVENT . '/more'] as $address) {
+            self::assertSame(1, $this->timesLeaguesAreAskedFor($address), $address);
+        }
+
+        $this->makeOnline();
+
+        foreach ([self::EVENT, self::RESULTS, self::EVENT . '/more'] as $address) {
+            self::assertSame(0, $this->timesLeaguesAreAskedFor($address), $address);
+        }
     }
 
     public function testAnEventInTwoLeaguesNamesBoth(): void
@@ -147,9 +166,7 @@ final class EventLeagueWaysTest extends WebTestCase
 
     public function testAnOnlineEventShowsNothingNew(): void
     {
-        // A date of a series is online when its series is (EventIsOnline) - its own flag is a copy
-        $this->database->executeStatement('UPDATE competition SET is_online = true WHERE id = :id', ['id' => LeagueFixture::VENUE_A]);
-        $this->database->executeStatement('UPDATE competition_series SET is_online = true WHERE id = :id', ['id' => LeagueFixture::SERIES_BROOKFIELD]);
+        $this->makeOnline();
         TestingLogin::asPlayer($this->browser, self::EDITOR);
 
         foreach ([self::EVENT, self::RESULTS, self::EVENT . '/more', '/en/participants-sheet/' . LeagueFixture::VENUE_A] as $address) {
@@ -188,6 +205,22 @@ final class EventLeagueWaysTest extends WebTestCase
         $this->database->executeStatement('DELETE FROM online_round WHERE id = :id', ['id' => $online->id->toString()]);
         $this->database->executeStatement('UPDATE competition_participant SET deleted_at = ' . TestClock::SQL_NOW . ' WHERE competition_id = :id AND player_id IS NULL', ['id' => LeagueFixture::VENUE_A]);
         $this->assertNoClaimSlips();
+    }
+
+    /** A date of a series is online when its series is (EventIsOnline) - its own flag is a copy */
+    private function makeOnline(): void
+    {
+        $this->database->executeStatement('UPDATE competition SET is_online = true WHERE id = :id', ['id' => LeagueFixture::VENUE_A]);
+        $this->database->executeStatement('UPDATE competition_series SET is_online = true WHERE id = :id', ['id' => LeagueFixture::SERIES_BROOKFIELD]);
+    }
+
+    /** How often the page runs GetLeaguesOfEvent */
+    private function timesLeaguesAreAskedFor(string $address): int
+    {
+        $this->startCountingQueries($this->browser);
+        $this->open($address);
+
+        return count(array_filter($this->executedSql($this->browser), static fn (string $sql): bool => preg_match('/FROM league l\s+WHERE l\.id IN \(\s*SELECT lw\.league_id/', $sql) === 1));
     }
 
     private function assertNoClaimSlips(): void

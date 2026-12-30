@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
+use SpeedPuzzling\Web\Tests\BoxOfferSeeding;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\LentPuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -23,6 +24,7 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class ReplacedRowTest extends WebTestCase
 {
+    use BoxOfferSeeding;
     use QueryCountAssertions;
 
     private const string MEMBER = PlayerFixture::PLAYER_WITH_STRIPE;
@@ -172,6 +174,20 @@ final class ReplacedRowTest extends WebTestCase
             self::assertCount(1, $row->filter('.collection-select-check'), $state);
             self::assertCount(1, $row->filter('[data-difficulty-tier] .puzzle-solved-times'), $state);
         }
+    }
+
+    /**
+     * The filters and the order read every puzzle of a whole box, not only its first one
+     */
+    public function testOfAnOfferOfAWholeBox(): void
+    {
+        $browser = $this->browser(self::MEMBER);
+        $offer = $this->seedBoxOffer(self::MEMBER, [PuzzleFixture::PUZZLE_500_04, PuzzleFixture::PUZZLE_500_01]);
+
+        $browser->request('POST', "/en/sell-swap/{$offer}/unreserve", ['context' => 'list'], server: self::STREAM);
+
+        $row = $this->assertSameRow($browser, 'library-sell-swap-' . PuzzleFixture::PUZZLE_500_04, '/en/sell-swap-list/' . self::MEMBER);
+        self::assertMatchesRegularExpression('/data-difficulty-tier="0 [1-9]"/', $row, 'One puzzle nobody has solved, one with a difficulty.');
     }
 
     /**

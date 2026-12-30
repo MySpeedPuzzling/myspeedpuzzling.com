@@ -29,6 +29,9 @@ export const artistsOf = (data) => {
  */
 export const searchedIn = ({ search = '', comment = '', people = '' }) => `${search}\n${comment}\n${people}`;
 
+/** A whole box on a seller's list says every number of pieces, brand and difficulty of its puzzles, and one that fits is enough */
+const everyOf = (said, between = ' ') => (said ?? '').split(between);
+
 /** Inclusive bounds, null = no bound */
 export const inRange = (value, { min, max }) => (min === null || value >= min) && (max === null || value <= max);
 
@@ -39,7 +42,7 @@ const answers = (said, wanted) => !wanted || said === undefined || said === want
 
 /** Does the row stay? `chosen`: what the person chose, '' / an empty set / null bounds = not chosen */
 export const stays = (data, chosen) => {
-    if (chosen.manufacturer && data.manufacturer !== chosen.manufacturer) {
+    if (chosen.manufacturer && !everyOf(data.manufacturer, '\n').includes(chosen.manufacturer)) {
         return false;
     }
 
@@ -48,11 +51,11 @@ export const stays = (data, chosen) => {
     }
 
     // "0" = not rated yet, which has its own chip, as on the puzzle database
-    if (chosen.difficultyTiers.size > 0 && data.difficultyTier !== undefined && !chosen.difficultyTiers.has(data.difficultyTier)) {
+    if (chosen.difficultyTiers.size > 0 && data.difficultyTier !== undefined && !everyOf(data.difficultyTier).some((tier) => chosen.difficultyTiers.has(tier))) {
         return false;
     }
 
-    return inRange(parseInt(data.piecesCount, 10), chosen.pieces)
+    return everyOf(data.piecesCount).some((pieces) => inRange(parseInt(pieces, 10), chosen.pieces))
         // Solved is the viewer's own, "at home" the owner's
         && answers(data.solved, chosen.solved)
         && answers(data.ownerSolved, chosen.ownerSolved)
@@ -88,7 +91,8 @@ const KEYS = {
     brand: (data) => data.brand || null,
     ean: (data) => (data.ean ? data.ean.padStart(14, '0') : null),
     easiest: (data) => number(parseFloat(data.difficultyScore ?? '')),
-    hardest: (data) => number(parseFloat(data.difficultyScore ?? '')),
+    // Of a box its hardest puzzle
+    hardest: (data) => number(parseFloat(data.difficultyScoreHardest ?? data.difficultyScore ?? '')),
 };
 
 const DESCENDING = ['pieces_desc', 'hardest'];
@@ -199,18 +203,21 @@ export const linesOf = (ordered, together) => {
     return lines;
 };
 
-/** What the filters can offer: brands with their numbers, artists with name and number, the piece counts */
+/** What the filters can offer: brands with their numbers, artists with name and number, the piece counts, the difficulties */
 export const choicesOf = (rows) => {
     const manufacturers = new Map();
     const artists = new Map();
     const pieces = new Set();
+    const difficulties = new Set();
 
     rows.forEach((data) => {
         if (data.manufacturer) {
-            manufacturers.set(data.manufacturer, (manufacturers.get(data.manufacturer) ?? 0) + 1);
+            everyOf(data.manufacturer, '\n').forEach((brand) => manufacturers.set(brand, (manufacturers.get(brand) ?? 0) + 1));
         }
 
-        pieces.add(parseInt(data.piecesCount, 10));
+        everyOf(data.piecesCount).filter(Boolean).forEach((count) => pieces.add(parseInt(count, 10)));
+
+        everyOf(data.difficultyTier).forEach((tier) => difficulties.add(tier));
 
         artistsOf(data)?.forEach(({ id, name }) => {
             const artist = artists.get(id) ?? { name, count: 0 };
@@ -219,5 +226,5 @@ export const choicesOf = (rows) => {
         });
     });
 
-    return { manufacturers, artists, pieces };
+    return { manufacturers, artists, pieces, difficulties };
 };

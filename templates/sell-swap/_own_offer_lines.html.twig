@@ -4,6 +4,7 @@
 
     Inputs:
       - item_id, puzzle_id
+      - box (null|string): the name of the box, of an offer of a whole one
       - reserved (bool), reserved_for (null|string): a player's name
       - context: 'list' | 'marketplace' - what the answer changes on the page
       - edit_url, edit_label, edit_in_window (bool)
@@ -34,7 +35,7 @@
 </li>
 <li><hr class="dropdown-divider"></li>
 <li>
-    <form action="{{ path('sellswap_remove', {puzzleId: puzzle_id}) }}" method="post" data-turbo="true" data-turbo-confirm="{{ 'sell_swap_list.remove.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}">
+    <form action="{{ path('sellswap_remove', {puzzleId: puzzle_id}) }}" method="post" data-turbo="true" data-turbo-confirm="{{ include('sell-swap/_remove_question.html.twig', {box: box|default(null)}, with_context = false) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}">
         <input type="hidden" name="context" value="{{ context }}">
         <input type="hidden" name="item_id" value="{{ item_id }}">
         <button type="submit" class="dropdown-item action-list-danger">

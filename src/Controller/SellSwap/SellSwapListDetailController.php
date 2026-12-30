@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Services\ResolvePuzzleListInsights;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\HintType;
 use SpeedPuzzling\Web\Value\MissingSellSwapSettings;
+use SpeedPuzzling\Web\Value\OfferRowValues;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -87,7 +88,7 @@ final class SellSwapListDetailController extends AbstractController
             // "Requests (2 waiting)" - only on the owner's own list (docs/features/marketplace/12-listing-requests.md)
             'waiting_listing_requests' => $isOwnProfile ? $this->getListingRequests->waitingCountFor($loggedPlayerProfile->playerId) : 0,
             'puzzle_statuses' => $this->getUserPuzzleStatuses->byPlayerId($player->playerId),
-            ...$this->resolvePuzzleListInsights->forViewer($loggedPlayerProfile, array_column($items, 'puzzleId'))->templateParameters(),
+            ...$this->resolvePuzzleListInsights->forViewer($loggedPlayerProfile, array_merge(...array_map(OfferRowValues::puzzleIds(...), $items)))->templateParameters(),
         ]);
     }
 }

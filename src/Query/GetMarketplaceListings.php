@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Exceptions\SellSwapListItemNotFound;
 use SpeedPuzzling\Web\Results\MarketplaceEvent;
 use SpeedPuzzling\Web\Results\MarketplaceListingItem;
 use SpeedPuzzling\Web\Results\MarketplaceListingsCount;
+use SpeedPuzzling\Web\Results\OfferedBox;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Services\PuzzleTextSearch;
@@ -46,6 +47,7 @@ use SpeedPuzzling\Web\Value\WishedPuzzle;
  *     pieces_count: int,
  *     puzzle_image: string|null,
  *     puzzle_image_ratio: string|null,
+ *     box_name: string|null,
  *     manufacturer_name: string|null,
  *     listing_type: string,
  *     price: string|null,
@@ -77,6 +79,7 @@ readonly final class GetMarketplaceListings
     ssli.id AS item_id,
     p.id AS puzzle_id,
     p.name AS puzzle_name,
+    ssli.box_name,
     COALESCE(ssli.box_name, p.name) AS offer_name,
     p.pieces_count,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS puzzle_image,
@@ -139,6 +142,7 @@ JOIN player pl ON ssli.player_id = pl.id';
         private SecretPuzzlesOnLists $secretPuzzlesOnLists,
         private PrivateProfileAccess $privateProfileAccess,
         private GetMarketplaceEvents $getMarketplaceEvents,
+        private GetOfferedBoxes $getOfferedBoxes,
     ) {
     }
 
@@ -281,7 +285,9 @@ SQL;
             ->executeQuery($query, $params, $types)
             ->fetchAllAssociative();
 
-        return array_map(self::hydrate(...), $rows);
+        $boxes = $this->boxesOf($rows, $event);
+
+        return array_map(static fn (array $row): MarketplaceListingItem => self::hydrate($row, $boxes), $rows);
     }
 
     public function byItemId(string $itemId): MarketplaceListingItem
@@ -316,7 +322,7 @@ SQL;
             throw new SellSwapListItemNotFound();
         }
 
-        return self::hydrate($row);
+        return self::hydrate($row, $this->boxesOf([$row]));
     }
 
     /**
@@ -855,11 +861,24 @@ SQL;
     }
 
     /**
-     * @param array<string, mixed> $row
+     * @param array<array<string, mixed>> $rows
+     * @return array<string, OfferedBox>
      */
-    private static function hydrate(array $row): MarketplaceListingItem
+    private function boxesOf(array $rows, null|string $event = null): array
+    {
+        $ofBoxes = array_filter($rows, static fn (array $row): bool => $row['box_name'] !== null);
+
+        return $this->getOfferedBoxes->ofOffers(array_filter(array_column($ofBoxes, 'item_id'), is_string(...)), $event);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @param array<string, OfferedBox> $boxes
+     */
+    private static function hydrate(array $row, array $boxes): MarketplaceListingItem
     {
         /** @var ListingDatabaseRow $row */
+        $box = $boxes[$row['item_id']] ?? null;
         $currency = null;
         $customCurrency = null;
         $shippingCost = null;
@@ -879,11 +898,11 @@ SQL;
         return new MarketplaceListingItem(
             itemId: $row['item_id'],
             puzzleId: $row['puzzle_id'],
-            puzzleName: $row['puzzle_name'],
-            piecesCount: (int) $row['pieces_count'],
-            puzzleImage: $row['puzzle_image'],
-            puzzleImageRatio: $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,
-            manufacturerName: $row['manufacturer_name'],
+            puzzleName: $box->name ?? $row['puzzle_name'],
+            piecesCount: $box === null ? (int) $row['pieces_count'] : $box->pieces()[0] ?? 0,
+            puzzleImage: $box === null ? $row['puzzle_image'] : $box->picture(),
+            puzzleImageRatio: $box === null && $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,
+            manufacturerName: $box === null ? $row['manufacturer_name'] : ($box->brands()[0] ?? null),
             listingType: $row['listing_type'],
             price: $row['price'] !== null ? (float) $row['price'] : null,
             condition: $row['condition'],
@@ -908,6 +927,7 @@ SQL;
             photoCount: (int) ($row['photo_count'] ?? 0),
             bringingTo: self::eventLabel($row, 'bringing_to'),
             sellerGoesTo: self::eventLabel($row, 'seller_goes_to'),
+            box: $box,
         );
     }
 

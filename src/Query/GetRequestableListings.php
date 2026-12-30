@@ -30,6 +30,7 @@ readonly final class GetRequestableListings
         private Connection $database,
         private ClockInterface $clock,
         private SecretPuzzlesOnLists $secretPuzzlesOnLists,
+        private GetOfferedBoxes $getOfferedBoxes,
     ) {
     }
 
@@ -50,6 +51,7 @@ readonly final class GetRequestableListings
         $query = <<<SQL
 SELECT
     ssli.id AS listing_id,
+    ssli.box_name,
     seller.id AS seller_id,
     CASE WHEN seller_hidden.hidden THEN NULL ELSE seller.name END AS seller_name,
     seller.code AS seller_code,
@@ -88,7 +90,7 @@ WHERE ssli.id = ANY(:listingIds)
     )
 SQL;
 
-        /** @var list<array{listing_id: string, seller_id: string, seller_name: null|string, seller_code: string, seller_avatar: null|string, seller_country: null|string, sell_swap_list_settings: null|string, puzzle_id: string, puzzle_name: string, pieces_count: int, manufacturer_name: null|string, image: null|string, listing_type: string, price: null|float|string, condition: string, own: bool, reserved_for_somebody_else: bool, already_asked: bool}> $rows */
+        /** @var list<array{listing_id: string, box_name: null|string, seller_id: string, seller_name: null|string, seller_code: string, seller_avatar: null|string, seller_country: null|string, sell_swap_list_settings: null|string, puzzle_id: string, puzzle_name: string, pieces_count: int, manufacturer_name: null|string, image: null|string, listing_type: string, price: null|float|string, condition: string, own: bool, reserved_for_somebody_else: bool, already_asked: bool}> $rows */
         $rows = $this->database
             ->executeQuery($query, [
                 'buyerId' => $buyerId,
@@ -97,11 +99,13 @@ SQL;
             ])
             ->fetchAllAssociative();
 
+        $boxes = $this->getOfferedBoxes->ofOffers(array_column(array_filter($rows, static fn (array $row): bool => $row['box_name'] !== null), 'listing_id'));
         $byId = [];
 
         foreach ($rows as $row) {
             /** @var array{currency?: null|string, custom_currency?: null|string, shipping_cost?: null|string, shipping_countries?: null|list<string>} $settings */
             $settings = $row['sell_swap_list_settings'] !== null ? json_decode($row['sell_swap_list_settings'], true) : [];
+            $box = $boxes[$row['listing_id']] ?? null;
             $currency = $settings['custom_currency'] ?? $settings['currency'] ?? null;
 
             $byId[$row['listing_id']] = new RequestableListing(
@@ -112,10 +116,10 @@ SQL;
                 sellerAvatar: $row['seller_avatar'],
                 sellerCountry: $row['seller_country'],
                 puzzleId: $row['puzzle_id'],
-                puzzleName: $row['puzzle_name'],
-                piecesCount: $row['pieces_count'],
-                manufacturerName: $row['manufacturer_name'],
-                image: $row['image'],
+                puzzleName: $box === null ? $row['puzzle_name'] : $box->name,
+                piecesCount: $box === null ? $row['pieces_count'] : null,
+                manufacturerName: $box === null ? $row['manufacturer_name'] : null,
+                image: $box === null ? $row['image'] : null,
                 listingType: ListingType::from($row['listing_type']),
                 price: $row['price'] !== null ? (float) $row['price'] : null,
                 condition: PuzzleCondition::from($row['condition']),
@@ -125,6 +129,7 @@ SQL;
                 own: $row['own'],
                 reservedForSomebodyElse: $row['reserved_for_somebody_else'],
                 alreadyAsked: $row['already_asked'],
+                box: $box,
             );
         }
 

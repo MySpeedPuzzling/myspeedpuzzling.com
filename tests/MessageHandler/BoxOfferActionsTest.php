@@ -68,7 +68,7 @@ final class BoxOfferActionsTest extends KernelTestCase
         $atHome = $this->send(new MarkPuzzleAsSoldOrSwapped($offer, $this->seller, '#BXBUYR'));
 
         self::assertInstanceOf(SaleAtHome::class, $atHome);
-        self::assertSame(SaleAtHome::REMOVED, $atHome->outcome, 'Of the first puzzle');
+        self::assertSame(SaleAtHome::REMOVED_AND_COPY, $atHome->outcome, 'One answer for all of the box');
         self::assertSame(0, $this->rowsOf('sell_swap_list_item'));
         $sales = $this->database->fetchAllAssociative('SELECT id, puzzle_id, buyer_player_id, price, box_name, box_puzzles_count FROM sold_swapped_item WHERE seller_id = :seller', ['seller' => $this->seller]);
         self::assertCount(1, $sales);
@@ -82,6 +82,28 @@ final class BoxOfferActionsTest extends KernelTestCase
             $this->database->fetchAllNumeric('SELECT puzzle_id, sold_swapped_item_id FROM previously_owned_puzzle WHERE player_id = :seller', ['seller' => $this->seller]),
         );
         self::assertSame([[$this->second, 1]], $this->database->fetchAllNumeric('SELECT puzzle_id, copies FROM collection_item WHERE player_id = :seller', ['seller' => $this->seller]));
+    }
+
+    /**
+     * "Also remove its puzzles" switched off speaks for all of the box: no copy leaves, of a puzzle owned twice neither
+     */
+    public function testWithTheSwitchOffNothingOfTheBoxLeavesHome(): void
+    {
+        $offer = $this->seedBoxOffer($this->seller, [$this->first, $this->second, $this->third]);
+        $this->seedOwned($this->seller, $this->first);
+        $this->seedOwned($this->seller, $this->second);
+        $this->database->executeStatement('UPDATE collection_item SET copies = 2 WHERE player_id = :seller AND puzzle_id = :second', ['seller' => $this->seller, 'second' => $this->second]);
+
+        $atHome = $this->send(new MarkPuzzleAsSoldOrSwapped($offer, $this->seller, null, keepInCollection: true));
+
+        self::assertInstanceOf(SaleAtHome::class, $atHome);
+        self::assertSame(SaleAtHome::KEPT, $atHome->outcome);
+        self::assertSame(1, $this->rowsOf('sold_swapped_item', 'seller_id'));
+        self::assertSame(0, $this->rowsOf('previously_owned_puzzle'));
+        self::assertEquals(
+            [$this->first => 1, $this->second => 2],
+            $this->database->fetchAllKeyValue('SELECT puzzle_id, copies FROM collection_item WHERE player_id = :seller', ['seller' => $this->seller]),
+        );
     }
 
     /**

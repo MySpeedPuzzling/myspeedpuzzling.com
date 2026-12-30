@@ -6,6 +6,14 @@
 #}
 {% set reserved_for_viewer = item.reserved and logged_user.profile is not null and item.reservedForPlayerId is not null and item.reservedForPlayerId == logged_user.profile.playerId %}
 {% set price_reserved = item.reserved and not reserved_for_viewer %}
+{# A whole box leads to its own page, else to the first of its puzzles that is shown - never to one that is hidden #}
+{% set box = item.box %}
+{% set way_back = {return: sellSwapReturnUrl|default(null), return_title: sellSwapReturnTitle|default(null)} %}
+{% set offer_url = box is null
+    ? path('puzzle_detail', {puzzleId: item.puzzleId}|merge(way_back))
+    : (box.boxId is not null
+        ? path('puzzle_box', {boxId: box.boxId}|merge(way_back))
+        : (box.puzzles is not empty ? path('puzzle_detail', {puzzleId: (box.puzzles|first).puzzleId}|merge(way_back)) : null)) %}
 <div class="card offer-card offer-card--list{{ is_android() ? ' offer-card--android' }} h-100 position-relative">
     {% if selectable|default(false) %}
         {# On the card's top left corner, outside the puzzle link (docs/features/collections/bulk-actions.md) #}
@@ -21,13 +29,14 @@
     {% endif %}
 
     <div class="offer-head">
-        <a href="{{ path('puzzle_detail', {puzzleId: item.puzzleId, return: sellSwapReturnUrl|default(null), return_title: sellSwapReturnTitle|default(null)}) }}" class="offer-puzzle">
+        <{{ offer_url is null ? 'div' : 'a' }}{% if offer_url is not null %} href="{{ offer_url }}"{% endif %} class="offer-puzzle">
             {{ include('marketplace/_offer_picture.html.twig', {
+                box: box,
                 image: item.image,
                 ratio: item.imageRatio,
                 name: item.puzzleName,
                 reserved: price_reserved,
-                difficulty: with_difficulty ? {tier: insight.difficultyTier ?? null} : null,
+                difficulty: with_difficulty and box is null ? {tier: insight.difficultyTier ?? null} : null,
             }, with_context = false) }}
 
             <div class="offer-about">
@@ -45,11 +54,15 @@
                 {# With "Reserved" over it the price floats, so the pieces follow right under the name - and a float comes first #}
                 <div class="offer-top{{ price_reserved ? ' offer-top--reserved' }}">
                     {% if price_reserved %}{{ offer_price }}{% endif %}
-                    <h2 class="offer-name" title="{{ item.puzzleName }}">{{ item.puzzleName }}</h2>
+                    <h2 class="offer-name" title="{{ item.puzzleName }}">{% if box is not null %}{{ include('puzzle/_box_lead.html.twig') }}{% endif %}{{ item.puzzleName }}</h2>
                     {% if not price_reserved %}{{ offer_price }}{% endif %}
                 </div>
                 {{ include('puzzle/_name.html.twig', {name: item.puzzleName, alternative_names: item.puzzleAlternativeNames}, with_context = false) }}
+                {% if box is not null %}
+                {{ include('marketplace/_offer_box_facts.html.twig', {box: box}, with_context = false) }}
+                {% else %}
                 <div class="offer-meta facts-line facts-line--auto"><b>{{ 'pieces_count'|trans({'%count%': item.piecesCount})|raw }}</b>{% if item.manufacturerName %} <span>{{ item.manufacturerName }}</span>{% endif %}</div>
+                {% endif %}
                 {{ include('marketplace/_offer_facts.html.twig', {
                     condition: ('sell_swap_list.condition.' ~ item.condition.value)|trans,
                     swap_too: item.listingType.value == 'both',
@@ -58,7 +71,7 @@
                 }, with_context = false) }}
                 {% if reserved_for_viewer %}{{ include('marketplace/_reserved_for_you.html.twig', with_context = false) }}{% endif %}
             </div>
-        </a>
+        </{{ offer_url is null ? 'div' : 'a' }}>
 
         <div class="offer-line{{ not isOwnProfile and logged_user.profile is not null ? ' offer-line--message' }}">
         {% if insight is not null %}
@@ -78,10 +91,11 @@
                 <button class="puzzle-row-menu-button{{ is_android() ? ' puzzle-row-menu-button-android' }}" type="button" data-bs-toggle="dropdown" data-bs-strategy="fixed" aria-expanded="false" aria-label="{{ 'accessibility.actions_menu'|trans }}: {{ item.puzzleName }}">
                     {{ include('_more_icon.html.twig', with_context = false) }}
                 </button>
-                <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: item.puzzleName, row: item.puzzleName, pieces: item.piecesCount, brand: item.manufacturerName, picture: item.image}, with_context = false) }}>
+                <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', box is null ? {title: item.puzzleName, row: item.puzzleName, pieces: item.piecesCount, brand: item.manufacturerName, picture: item.image} : {title: box.name, row: box.name, note: box.saidCount is null ? null : 'puzzle_box.count'|trans({'%count%': box.saidCount}), picture: box.picture}, with_context = false) }}>
                     {{ include('sell-swap/_own_offer_lines.html.twig', {
                         item_id: item.sellSwapListItemId,
                         puzzle_id: item.puzzleId,
+                        box: box.name ?? null,
                         reserved: item.reserved,
                         reserved_for: item.reservedForPlayerName,
                         context: 'list',

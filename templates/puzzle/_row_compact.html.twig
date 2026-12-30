@@ -6,6 +6,7 @@
     Inputs:
       - puzzle_id, name; image (null|string), ratio (null|float), brand (null|string, for the picture's alt), names
         (null|PuzzleNames: the name in the viewer's language stands below). Without puzzle_id: a row without a picture and a link
+      - picture (markup, optional): instead of the puzzle's - a whole box, no puzzle_id with it
       - secret (bool, optional): the picture is kept secret for now - a tile instead of it. Pass no puzzle_id with it: nothing on
         the page may lead to the puzzle
       - link (bool, optional, default true): false where a tap must not lead away (over a message being written)
@@ -29,6 +30,8 @@
 <div class="puzzle-row puzzle-row-compact">
     {% if linked %}
         {{ include('puzzle/_row_picture.html.twig', {puzzle_id: puzzle_id, name: name, brand: brand|default(null), image: image|default(null), ratio: ratio|default(null), statuses: statuses|default(null), with_difficulty: with_difficulty ?? false, tier: tier|default(null), compact: not (picture_56 ?? false), small: picture_56 ?? false, position: position|default(999)}, with_context = false) }}
+    {% elseif picture|default('') is not empty %}
+        {{ picture }}
     {% elseif secret ?? false %}
         <span class="puzzle-row-picture puzzle-row-secret" aria-hidden="true">{{ own_icon('hidden', 'line', 'bi') }}</span>
     {% endif %}
@@ -37,7 +40,7 @@
             {% if linked and (link ?? true) -%}
                 <a class="puzzle-row-name"{% if name_id|default(null) %} id="{{ name_id }}"{% endif %} data-turbo-frame="{{ frame|default('_top') }}" href="{{ href|default(path('puzzle_detail', {puzzleId: puzzle_id})) }}"{{ opens_card|default('')|raw }} title="{{ name }}">{{ lead|default('') }}{{ name }}</a>
             {%- else -%}
-                <span class="puzzle-row-name"{% if name_id|default(null) %} id="{{ name_id }}"{% endif %} title="{{ name }}">{{ name }}</span>
+                <span class="puzzle-row-name"{% if name_id|default(null) %} id="{{ name_id }}"{% endif %} title="{{ name }}">{{ lead|default('') }}{{ name }}</span>
             {%- endif %}
             {% if names|default(null) is not null %}{{ include('puzzle/_name.html.twig', {name: name, alternative_names: names}, with_context = false) }}{% endif %}
         </div>

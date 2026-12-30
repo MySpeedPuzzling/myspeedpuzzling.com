@@ -705,6 +705,21 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Later, Jan:** long event names and comments made every card of a row tall, so each has one line; on a phone the cards run
   edge to edge with a grey gap.
 
+### An offer of a whole box (30 December, decided by the coordinator and the designer)
+
+- **What:** the same card as any offer. Before the name stands the sign for several, under it "4 puzzles", every number of pieces once,
+  the brands and up to six names in two lines. The picture is the photo of the box, else its first four puzzles, else the
+  sign. A Sell/Swap list says "7 offers" instead of "7 puzzles".
+- **The problem:** the price is for all of the box, and "Four Seasons, £40" can be read as the price of one puzzle.
+- **Why this one:** the sign is the one a box has in a collection and in the search. The photo is not cut: the words on the box, its name
+  and pieces, are what a buyer looks for. All numbers of pieces, because a filter for 500 pieces finds a box with one of them,
+  and the card has to say why. For a name like "Four Seasons" the puzzles' names are the only words that say what is in it.
+  The card counts only the puzzles it shows: "4 puzzles" over three names would tell that one is still secret.
+  "Offers" stood above the cards already, so a list has one word for one thing.
+- **The Sold window's switch** speaks for all of the box. "Turn it off if you still have the puzzles" would not be true if a copy of a puzzle
+  owned more often left all the same, and one text instead of two keeps the buyer's field on the first screen.
+- **Turned down:** the photo cut to a square; "and 6 more" after the names of a big box; a difficulty for the box.
+
 ### "Manage my offers" beside the title (`mphd`, 26 December, live)
 
 - **What:** on a phone it stands in the title's own line (`beside` of `_page_head.html.twig`), "Estimates for" beside the number

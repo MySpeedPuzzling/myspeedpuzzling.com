@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Twig;
 use SpeedPuzzling\Web\Value\DifficultyTier;
 use SpeedPuzzling\Web\Value\FilterPill;
 use SpeedPuzzling\Web\Value\ListChoices;
+use SpeedPuzzling\Web\Value\OfferRowValues;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
@@ -24,6 +25,7 @@ final class ListFilterTwigExtension extends AbstractExtension
     {
         return [
             new TwigFunction('list_choices', ListChoices::of(...)),
+            new TwigFunction('offer_row_values', OfferRowValues::of(...)),
             new TwigFunction('list_filter_opens', FilterPill::opens(...)),
             new TwigFunction('list_filter_choices', self::choices(...)),
             new TwigFunction('list_filter_switch', self::yesOrNo(...)),

@@ -1,7 +1,8 @@
 {#
     One puzzle in an Insights list: the shared row in its compact size (puzzle/_row_compact.html.twig, its inputs number, note,
-    bar, meta, facts, lead, under_name, under_facts, href and position pass through). Goes into a <ul class="puzzle-rows-compact">.
-    A puzzle the hydrate did not return (a secret one) is never listed. A tap opens the puzzle's card (docs/features/puzzle-card.md).
+    bar, meta, facts, lead, under_name, under_facts, href, result_id and position pass through). Goes into a <ul class="puzzle-rows-compact">.
+    A puzzle the hydrate did not return (a secret one) is never listed. A tap opens the puzzle's card, and where the line
+    is one result (`result_id`) beside the picture and the name the result's window (docs/features/puzzle-card.md).
 
     Variables: puzzle (InsightsPuzzle or InsightsPuzzleRef), and optional: situations (list<InsightsSituation>) - why it may
                have gone so, after the other facts; day_ordinal (int): which result of its day, for "n-th puzzle that day";
@@ -14,7 +15,7 @@
 <li>{{ include('puzzle/_row_compact.html.twig', {
     puzzle_id: puzzle.puzzleId, name: puzzle.name, image: puzzle.image, ratio: puzzle.imageRatio ?? null,
     brand: brand, names: puzzle.alternativeNames ?? null,
-    href: href|default(null), opens_card: puzzle_card(puzzle.puzzleId, puzzle.name, puzzle.piecesCount, brand, lines: lines), number: number, note: note|default(null), bar: bar|default(null),
+    href: href|default(null), opens_card: puzzle_card(puzzle.puzzleId, puzzle.name, puzzle.piecesCount, brand, lines: lines), result_id: result_id|default(null), number: number, note: note|default(null), bar: bar|default(null),
     meta: meta|default([]), facts: facts|default([])|merge(why), meta_testid: meta_testid|default(null),
     lead: lead|default(null), under_name: under_name|default(null), under_facts: under_facts|default(null), position: position|default(999),
 }, with_context = false) }}</li>

@@ -196,7 +196,7 @@ Things that happened to a player. They are stored, so the future Hub feed (and i
 ## The player card
 
 `players/_card.html.twig`, put together from partials the rating card can use too: `_card_head` (picture with the flag, name = link to
-the profile, level, tier), `_card_shortcuts` (Library, Statistics, Calendar, Achievements), `_card_actions` (favorite, compare, View
+the profile, level, tier), `_card_shortcuts` (Library, Results, Statistics, Achievements), `_card_actions` (favorite, compare, View
 profile), `_card_star`, `_card_close`. What the viewer may do is decided in one place, `Value\PlayerCardActions`.
 
 - **"N puzzles you've both solved"** opens the comparison of the two (`compare?kind=solo&with=p-…,p-…`, free for two people) and is the
@@ -237,10 +237,12 @@ profile), `_card_star`, `_card_close`. What the viewer may do is decided in one 
   goes to the profile), "My activity", favourites, supporters, the chosen people of a collection, a gallery and a private profile,
   who brings puzzles to an event, its community photos, its referees, giveaway winners and an organiser's personal links (the
   proven link again), the history of loans and of sales. The marketplace's name keeps leading to the seller's list, only the tap
-  is the card's. Lists between two people - loans, sales, a seller, a referee - name a private player to the other side all the
+  is the card's. The head of a chat, "Profile" under a person of a ranking over
+  time and "See their profile" on the two pages about a guest's results: there it is the only tap on that person.
+  Lists between two people - loans, sales, a seller, a referee, a chat, a guest's results - name a private player to the other side all the
   same: the name stays a link and opens no card (`*IsPrivate` of their queries).
   Plain links on purpose: a page about that player and the way back to it, words like "See profile" or "View owner", menus, the
-  site search (looking for a person = going to them), a league's names to confirm (picked, proven by nobody yet), messages, the
+  site search (looking for a person = going to them), a league's names to confirm (picked, proven by nobody yet), the
   compete pages and the stage, administration, e-mails.
 - **Apps, sheets**: a page the shells show as a sheet (`NativePathConfiguration::ALL_MODAL_ROUTES`, e.g. who applauded) has no
   card: `base.html.twig` leaves the controller out, a name closes the sheet and opens the profile.

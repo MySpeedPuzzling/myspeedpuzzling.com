@@ -23,6 +23,10 @@
                     {% if conversation.isAboutPuzzle %}
                         {{ include('messaging/_puzzle.html.twig', {
                             puzzle_id: conversation.puzzleId,
+                            card: true,
+                            card_lines: card_lines[conversation.puzzleId] ?? null,
+                            card_pieces: conversation.puzzlePiecesCount,
+                            card_brand: conversation.puzzleBrand,
                             secret: conversation.puzzleImageHidden or conversation.isPuzzleSecret,
                             asked: true,
                             box: conversation.box,

@@ -5,7 +5,8 @@
     results); the page's difficulty_data, puzzle_statuses.
 
     Once the round has results (detail-pages.md "Results on the event page") the row leads to them - what people tap a
-    finished round's puzzle for - and a small "Puzzle page" link keeps the puzzle one tap away.
+    finished round's puzzle for - and a small "Puzzle page" link keeps the puzzle one tap away. Before that it opens the puzzle's
+    card (docs/features/puzzle-card.md "Where it opens").
 
     Secret puzzles keep GetEditionRounds' rules: one hidden entirely never gets here; a hidden picture (imageHidden -
     the read model nulled the image) gets a neutral tile, "Picture revealed when the round starts", no link and no id, so
@@ -30,6 +31,7 @@
         ratio: puzzle.puzzleImageRatio,
         brand: puzzle.manufacturerName,
         href: results_url,
+        opens_card: puzzle.imageHidden or results_url is not null ? null : puzzle_card(puzzle.puzzleId, puzzle.puzzleName, puzzle.piecesCount, puzzle.manufacturerName, lines: puzzle_statuses.puzzleCardLines[puzzle.puzzleId] ?? null),
         statuses: puzzle_statuses,
         with_difficulty: logged_user.profile is not null and logged_user.profile.activeMembership,
         tier: difficulty_data[puzzle.puzzleId].difficultyTier ?? null,

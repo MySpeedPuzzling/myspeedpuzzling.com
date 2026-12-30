@@ -88,7 +88,7 @@
                             facts: ['insights.improvement.jumps.pace'|trans({'%before%': jump.paceBeforeSeconds|puzzlingTime, '%after%': jump.paceAfterSeconds|puzzlingTime})],
                         } %}
                         {% if jump.puzzle is not null %}
-                            {{ include('insights/_result_row.html.twig', row|merge({puzzle: jump.puzzle}), with_context = false) }}
+                            {{ include('insights/_result_row.html.twig', row|merge({puzzle: jump.puzzle, result_id: jump.timeId}), with_context = false) }}
                         {% else %}
                             <li>{{ include('puzzle/_row_compact.html.twig', row|merge({name: 'insights.improvement.jumps.secret'|trans}), with_context = false) }}</li>
                         {% endif %}

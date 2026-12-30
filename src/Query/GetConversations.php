@@ -224,6 +224,8 @@ SELECT
     ip.country AS other_player_country,
     p.id AS puzzle_id,
     p.name AS puzzle_name,
+    p.pieces_count AS puzzle_pieces_count,
+    pm.name AS puzzle_brand,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS puzzle_image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS puzzle_image_ratio,
     (p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp) AS puzzle_image_hidden,
@@ -234,6 +236,7 @@ SELECT
 FROM conversation c
 JOIN player ip ON c.initiator_id = ip.id
 LEFT JOIN puzzle p ON c.puzzle_id = p.id
+LEFT JOIN manufacturer pm ON pm.id = p.manufacturer_id
 LEFT JOIN sell_swap_list_item sli ON c.sell_swap_list_item_id = sli.id
 LEFT JOIN player seller ON sli.player_id = seller.id
 WHERE c.recipient_id = :playerId
@@ -271,6 +274,8 @@ SQL;
              *     other_player_country: null|string,
              *     puzzle_id: null|string,
              *     puzzle_name: null|string,
+             *     puzzle_pieces_count: null|int,
+             *     puzzle_brand: null|string,
              *     puzzle_image: null|string,
              *     puzzle_image_ratio: null|string,
              *     puzzle_image_hidden: bool,
@@ -298,6 +303,8 @@ SQL;
                 status: ConversationStatus::from($row['status']),
                 puzzleName: $isSecret ? null : $box->name ?? $row['puzzle_name'],
                 puzzleId: $isPuzzleShown ? $row['puzzle_id'] : null,
+                puzzlePiecesCount: $isPuzzleShown ? $row['puzzle_pieces_count'] : null,
+                puzzleBrand: $isPuzzleShown ? $row['puzzle_brand'] : null,
                 sellSwapListItemId: $row['sell_swap_list_item_id'],
                 puzzleImage: $isPuzzleShown ? $row['puzzle_image'] : null,
                 puzzleImageRatio: $isPuzzleShown && $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,
@@ -354,6 +361,8 @@ SELECT
     ) AS last_message_system_type,
     p.id AS puzzle_id,
     p.name AS puzzle_name,
+    p.pieces_count AS puzzle_pieces_count,
+    pm.name AS puzzle_brand,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS puzzle_image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS puzzle_image_ratio,
     (p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp) AS puzzle_image_hidden,
@@ -364,6 +373,7 @@ SELECT
 FROM conversation c
 JOIN player ip ON c.initiator_id = ip.id
 LEFT JOIN puzzle p ON c.puzzle_id = p.id
+LEFT JOIN manufacturer pm ON pm.id = p.manufacturer_id
 LEFT JOIN sell_swap_list_item sli ON c.sell_swap_list_item_id = sli.id
 LEFT JOIN player seller ON sli.player_id = seller.id
 WHERE c.recipient_id = :playerId
@@ -404,6 +414,8 @@ SQL;
              *     last_message_system_type: null|string,
              *     puzzle_id: null|string,
              *     puzzle_name: null|string,
+             *     puzzle_pieces_count: null|int,
+             *     puzzle_brand: null|string,
              *     puzzle_image: null|string,
              *     puzzle_image_ratio: null|string,
              *     puzzle_image_hidden: bool,
@@ -431,6 +443,8 @@ SQL;
                 status: ConversationStatus::from($row['status']),
                 puzzleName: $isSecret ? null : $box->name ?? $row['puzzle_name'],
                 puzzleId: $isPuzzleShown ? $row['puzzle_id'] : null,
+                puzzlePiecesCount: $isPuzzleShown ? $row['puzzle_pieces_count'] : null,
+                puzzleBrand: $isPuzzleShown ? $row['puzzle_brand'] : null,
                 sellSwapListItemId: $row['sell_swap_list_item_id'],
                 puzzleImage: $isPuzzleShown ? $row['puzzle_image'] : null,
                 puzzleImageRatio: $isPuzzleShown && $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,

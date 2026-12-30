@@ -7,6 +7,7 @@
     <h2 class="lg-yours-title" id="league-your-puzzle">{{ 'league_public.your_puzzle'|trans({'%count%': puzzles|length}) }}</h2>
     {# One white card with the shared compact row for each of the player's teams #}
     <div class="card card-body p-2 lpp-your-puzzle">
+        {% set card_lines = puzzle_card_lines(puzzles|filter(puzzle => not puzzle.imageHidden)|map(puzzle => puzzle.puzzleId)) %}
         <ul class="puzzle-rows-compact puzzle-rows-compact-whole">
             {% for puzzle in puzzles %}
                 {% set count %}{{ 'pieces_count'|trans({'%count%': puzzle.pieces})|raw }}{% endset %}
@@ -23,6 +24,7 @@
                         name: puzzle.puzzleName,
                         brand: puzzle.brand,
                         image: puzzle.imageHidden ? null : puzzle.image,
+                        opens_card: puzzle.imageHidden ? null : puzzle_card(puzzle.puzzleId, puzzle.puzzleName, puzzle.pieces, puzzle.brand, lines: card_lines[puzzle.puzzleId] ?? null),
                         meta: [count, puzzle.brand],
                         facts: [puzzle.weekName ?? 'league_public.week'|league_trans({'%number%': puzzle.weekPosition}), night, puzzle.place, puzzle.teamName ? team : null],
                         position: loop.index,

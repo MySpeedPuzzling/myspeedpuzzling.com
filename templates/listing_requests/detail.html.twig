@@ -123,6 +123,8 @@
 
             {% if request_overview.offers is not empty %}
                 <h2 class="part-title mb-2">{{ (is_seller ? 'listing_request.detail.offers_seller' : 'listing_request.detail.offers_buyer')|trans({'%name%': name}) }}</h2>
+                {% set card_lines = puzzle_card_lines(request_overview.offers|filter(offer => offer.box is null and not offer.isSecret)|map(offer => offer.puzzleId)) %}
+                {{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}
                 <ul class="puzzle-rows-compact puzzle-rows-compact-whole mb-3">
                     {% for offer in request_overview.offers %}
                         {% set count %}{% if offer.piecesCount is not null %}{{ 'pieces_count'|trans({'%count%': offer.piecesCount})|raw }}{% endif %}{% endset %}
@@ -142,6 +144,7 @@
                                 name: offer.puzzleName ?? 'organization_collection.lend.secret_puzzle'|trans,
                                 image: offer.image,
                                 brand: offer.manufacturerName,
+                                opens_card: offer.box is null and not offer.isSecret and offer.puzzleId is not null and offer.piecesCount is not null ? puzzle_card(offer.puzzleId, offer.puzzleName, offer.piecesCount, offer.manufacturerName, lines: card_lines[offer.puzzleId] ?? null) : null,
                                 meta: [count, offer.manufacturerName],
                                 under_facts: state,
                             }, with_context = false) }}

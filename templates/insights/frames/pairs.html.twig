@@ -192,6 +192,7 @@
                                 {{ include('insights/_result_row.html.twig', {
                                     puzzle: puzzle,
                                     href: puzzle_path_from_result(puzzle.puzzleId, list.type),
+                                    result_id: score.result.timeId,
                                     card_lines: card_lines[puzzle.puzzleId] ?? null,
                                     number: score.result.seconds|puzzlingTime,
                                     note: (percent < 1 ? 'insights.pairs.best.level' : (score.ratio < 1 ? 'insights.pairs.best.faster' : 'insights.pairs.best.slower'))|trans({'%percent%': percent}),

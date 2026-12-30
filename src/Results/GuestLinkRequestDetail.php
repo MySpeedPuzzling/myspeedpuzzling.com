@@ -18,6 +18,8 @@ readonly final class GuestLinkRequestDetail
         // Whoever asked - the other person of the question
         public string $askerId,
         public string $askerLabel,
+        // To whoever answers: named here all the same, but without a card
+        public bool $isAskerPrivate,
         public string $guestName,
         public bool $pending,
         public null|bool $accepted,

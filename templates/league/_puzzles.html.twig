@@ -5,8 +5,9 @@
     live swap re-renders it; the embed leaves it out. A picture kept back = a neutral tile and no link to the puzzle page
     (the event page's rule). Team names come from the view's teams only - a team the viewer may not see is not there.
     Nothing when the division shows no puzzle. Each card says when it was played ("Round 3 · 21 Mar") - the first night
-    of this division holding it that the view shows (LeagueSeasonPuzzle::$roundIds). Variables: league (LeagueView),
-    division_id (null|string), noun (solo|duo|team), season_word.
+    of this division holding it that the view shows (LeagueSeasonPuzzle::$roundIds). Its picture and name open the puzzle's card.
+    Variables: league (LeagueView), division_id (null|string), noun (solo|duo|team), season_word, card_lines (of the viewer's
+    times, by puzzle id), for_everybody (bool: the part guests share, puzzle_card()).
 #}
 {%- set entries = league.puzzles.of(division_id) -%}
 {%- if entries is not empty -%}
@@ -23,7 +24,9 @@
                 {%- set puzzle = league.puzzles.puzzles[entry.puzzleId] ?? null -%}
                 {% if puzzle %}
                     <li class="lg-puzzle" data-league-puzzle="{{ puzzle.puzzleId }}">
-                        <span class="lg-puzzle-image">
+                        {%- set opens_card = puzzle.imageHidden ? '' : puzzle_card(puzzle.puzzleId, puzzle.name, puzzle.piecesCount, puzzle.manufacturerName, lines: card_lines[puzzle.puzzleId] ?? null, forEverybody: for_everybody) -%}
+                        {%- set tag = puzzle.imageHidden ? 'span' : 'a' %}
+                        <{{ tag }} class="lg-puzzle-image"{% if not puzzle.imageHidden %} href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}"{{ opens_card|raw }} tabindex="-1" aria-hidden="true"{% endif %}>
                             {%- if puzzle.image and not puzzle.imageHidden -%}
                                 <img src="{{ puzzle.image|thumbnail('puzzle_medium') }}" alt="" loading="lazy">
                             {%- elseif puzzle.imageHidden -%}
@@ -31,12 +34,12 @@
                             {%- else -%}
                                 {{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}
                             {%- endif -%}
-                        </span>
+                        </{{ tag }}>
                         <span class="lg-puzzle-text">
                             {% if puzzle.imageHidden %}
                                 <span class="lg-puzzle-name" data-league-puzzle-name>{{ puzzle.name }}</span>
                             {% else %}
-                                <a class="name-link lg-puzzle-name" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" data-league-puzzle-name>{{ puzzle.name }}</a>
+                                <a class="name-link lg-puzzle-name" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}"{{ opens_card|raw }} data-league-puzzle-name>{{ puzzle.name }}</a>
                             {% endif %}
                             {# Pieces · brand, as every puzzle line of the site (_pieces_brand.html.twig) #}
                             <span class="lg-puzzle-meta">{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% if puzzle.manufacturerName %} · {{ puzzle.manufacturerName }}{% endif %}</span>

@@ -5,7 +5,8 @@ The brother of the player's card (`players-page/README.md`), built from its part
 (`puzzle-page.md`).
 
 **State:** the card is built, and a tap on a puzzle opens it in other people's libraries, in the lists of results (profile, Results,
-Recent activity), on Home and on the pages under "Where it opens". The other lists follow, each with pictures for Jan first.
+Recent activity), on Home and on the pages under "Where it opens". `PuzzleLinksOpenTheCardTest` holds every place that still opens the
+page, with its reason.
 
 ## The address
 
@@ -81,14 +82,30 @@ a phone and a popover beside the name from 576 px. It is the player's card's scr
   too, for what a stream or a component brings.
 - The same row again, ×, Escape, a tap outside or a pull closes it; the focus goes back to what was tapped.
 
+### One tap, one meaning
+
+**A line that is a result opens the result's window, a puzzle that is only mentioned opens its card, a person opens theirs.** On every
+page the same, so nobody has to learn a list.
+
+A line that is one result has both, and always the same split: **the picture and the name open the puzzle's card, the rest of the line with
+the time opens the result.** In the shared compact row that is `result_id` (`puzzle/_row_compact.html.twig`), in a row of its own
+`row-link` around it and `data-row-link-target` on the time (`result/_row.html.twig`).
+
+- A line that sums several results up (a rating, a shelf, "nearly a better place") is about the puzzle: the whole line opens the card.
+- Inside a window a link leads on as before: a card never opens over a window. So "Similar speed" in Compare's add window leads to
+  the profile.
+- HTML that several people get as it is (the guests' tables of a league, the site's line in a chat) says `forEverybody: true`: no word
+  about the box of the one it is drawn for. Their card waits with one line.
+
 ### Where it opens
 
 | Page | What opens the card | What stays as it was |
 |---|---|---|
 | Libraries of others, profile, Results, Recent activity | picture and name | the rest of the row: the result |
-| Insights, My activity, "What counts" on the profile | the whole row | a puzzle kept secret opens nothing |
+| My activity's times; Insights where a line is one result: faster and slower than expected, far off the median, the solves behind a skill, the biggest jumps, best as a pair or team | picture and name | the rest: the result |
+| Insights where it is not: close calls, repeating, what to re-solve, rating, shelf; "What counts" on the profile | the whole row | a puzzle kept secret opens nothing |
 | My activity, the most solved puzzle | its name | |
-| Statistics, best times | the row's one link, picture and name | |
+| Statistics, best times | picture and name | the rest: the result |
 | Statistics, most solved | the name | the small picture is no link |
 | Calendar | picture and name | the rest: the result |
 | A pair's or team's page, the results with a guest | picture and name; the ways to the page keep the tab Pair or Team | the rest: the result |
@@ -98,10 +115,20 @@ a phone and a popover beside the name from 576 px. It is the player's card's scr
 | XP and karma history | the name | |
 | Home's feed ("On Home" below) | picture and name, a busy player's covers | the rest: the result, the question; an offer stays an offer |
 | "Today in the community" | the whole row | |
+| An event's page: the puzzles of a round without results, "More puzzles of this event" | the whole row; there picture and name | a round with results leads to them and has the link "Puzzle page"; a picture still secret opens nothing |
+| A round's results | picture and name of the puzzle on top | a picture still secret opens nothing |
+| The puzzles people bring to an event | the whole row | who brings it, the offer, ⋯ |
+| The World Championship's puzzles | the whole row | |
+| A league: "Puzzles this season", "Your puzzle" | picture and name; the whole row | a picture still secret opens nothing |
+| Messages: the head of a chat, requests, the site's own line; what is offered in return for a listing | the whole row | a whole box, a secret puzzle; over a message being written it is no link |
 | Photos: a player's, a shared gallery, the photo wall | the name under the photo | the photo opens the photo |
 
-**The page, as before:** one's own library, the MSP Rating's card and every other window (a card never opens a card), "Your questions
-and tips" (a row there is about the question and leads to it).
+**The page, as before:** one's own library, lists and records, the MSP Rating's card and every other window (a card never opens a card),
+"Your questions and tips" (a row there is about the question and leads to it), notifications, the places where one looks for a puzzle
+(the database, a brand, search, the scanner, the marketplace, what to solve next), tools, embeds and a competitor's page (until March,
+`docs/TODO.md`). "Your official times" too: a time there may not be on the profile yet, and the list does not know the result's id.
+
+**A result opens its window** also from My data ("View result") and after an import ("See result").
 
 **The picture opens as large as the screen** (`photo_viewer_controller.js`). With a picture of the box
 ([puzzle-pictures.md](puzzle-pictures.md)) one swipes there between "Picture" and "Box", "1 / 2"; the card itself looks the same and only

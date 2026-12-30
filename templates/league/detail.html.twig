@@ -87,4 +87,6 @@
             <p class="small text-muted mb-0" style="min-height: 1lh" aria-live="polite" data-standing-live-target="status" data-standing-live-updated="{{ 'league_public.updated'|trans }}"></p>
         </div>
     {% endif %}
+    {% if head.ranking is null %}{{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}{% endif %}
+
 {% endblock %}

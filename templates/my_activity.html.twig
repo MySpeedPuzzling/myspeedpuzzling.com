@@ -223,15 +223,17 @@
                             {%- if result.personalBest %}<span class="result-fact result-fact-win fs-xs ms-1">{{ own_icon('best', 'line', 'bi') }}{{ 'my_activity.mark.personal_best'|trans }}</span>{% endif -%}
                         {% endset %}
                         {% set pills %}<div class="result-pills mt-1">{{ marks }}</div>{% endset %}
+                        {% set relax %}{{ include('_result_pill.html.twig', {kind: 'relax'}, with_context = false) }}{% endset %}
                         {% set unfinished %}{% if result.piecesPlaced is not null %}{{ include('_unfinished_result_badge.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, time_limit: result.timeLimitSeconds}) }}{% endif %}{% endset %}
                         <li data-testid="my-activity-result">
                             {{ include('puzzle/_row_compact.html.twig', {
                                 puzzle_id: result.puzzleId,
                                 href: puzzle_path_from_result(result.puzzleId, result.puzzlingType),
+                                result_id: result.timeId,
                                 name: result.puzzleName,
                                 image: result.puzzleImage,
                                 brand: result.brandName,
-                                number: result.secondsToSolve is not null ? result.secondsToSolve|puzzlingTime : (result.piecesPlaced is not null ? unfinished : null),
+                                number: result.secondsToSolve is not null ? result.secondsToSolve|puzzlingTime : (result.piecesPlaced is not null ? unfinished : relax),
                                 note: result.rank is not null ? 'my_activity.place'|trans({'%rank%': result.rank, '%total%': result.rankTotal}) : null,
                                 meta: ['my_activity.pieces'|trans({'%count%': result.piecesCount}), result.brandName, activity.xpVisible and result.xp > 0 ? '+' ~ result.xp ~ ' XP' : null],
                                 under_facts: marks|trim is not empty ? pills : null,

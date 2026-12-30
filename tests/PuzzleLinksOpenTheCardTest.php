@@ -80,6 +80,7 @@ final class PuzzleLinksOpenTheCardTest extends TestCase
             'lend-borrow/pass.html.twig',
             'my_data/_puzzle_row_form.html.twig',
             'my_data/_result_row_form.html.twig',
+            'puzzle-report/_joined_stream.html.twig',
             'puzzle-report/_propose_changes_form.html.twig',
             'puzzle-report/_report_duplicate_form.html.twig',
             'puzzle-report/_reported_same.html.twig',

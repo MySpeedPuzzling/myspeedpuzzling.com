@@ -1,6 +1,7 @@
 import { giveFocus } from './give_focus.js';
 
 const PROBLEM = '.is-invalid, .invalid-feedback, .mng-field-error, [data-wizard-step-problem]';
+const FOLDED = 'details:not([open])';
 const PLACE = '.mb-3, .field, fieldset, .wz-table-row, [data-round-row], .wz-q, .rr-setting';
 
 /**
@@ -22,15 +23,13 @@ export function focusWithListShut(tomSelect) {
  * organizer_landing_controller.js)
  */
 export function showFirstWrongField(root, { behavior = 'instant', notice = null, shut = false } = {}) {
-    const problem = problemsIn(root)[0];
+    const problem = topmostFirst(problemsIn(root))[0];
 
     if (!problem) {
         return false;
     }
 
-    for (let fold = problem.closest('details:not([open])'); fold; fold = fold.parentElement.closest('details:not([open])')) {
-        fold.open = true;
-    }
+    openFoldsOf(problem);
 
     const place = problem.closest(PLACE) ?? problem;
 
@@ -63,6 +62,30 @@ function problemsIn(root) {
         .filter(element => !element.matches('.form-end-wrong') && !element.closest('[hidden], [type="hidden"], template, .d-none') && (element.matches('.is-invalid') || element.textContent.trim() !== ''));
 }
 
+export const hasMistake = (root) => problemsIn(root).length > 0;
+
+/** As they are seen, not as they stand in the code. What is folded stands where its fold is */
+function topmostFirst(elements) {
+    return elements
+        .map((element) => {
+            let seen = element.closest(PLACE) ?? element;
+
+            for (let fold = element.closest(FOLDED); fold; fold = fold.parentElement.closest(FOLDED)) {
+                seen = fold;
+            }
+
+            return { element, top: seen.getBoundingClientRect().top };
+        })
+        .sort((one, other) => one.top - other.top)
+        .map(({ element }) => element);
+}
+
+function openFoldsOf(element) {
+    for (let fold = element?.closest(FOLDED); fold; fold = fold.parentElement.closest(FOLDED)) {
+        fold.open = true;
+    }
+}
+
 // From the top of the notice to the end of the field, under the page's header
 function fitsWith(notice, place) {
     const above = parseFloat(window.getComputedStyle(notice).scrollMarginTop) || 0;
@@ -82,15 +105,54 @@ export function showField(id, link) {
     const root = link.closest('.modal, dialog, form') ?? document;
     const named = [...root.querySelectorAll('[id]')].find(element => element.id === id) ?? document.getElementById(id);
 
-    for (let fold = named?.closest('details:not([open])'); fold; fold = fold.parentElement.closest('details:not([open])')) {
-        fold.open = true;
-    }
+    openFoldsOf(named);
 
-    const found = [named, ...problemsIn(root), ...root.querySelectorAll(FIELD)].map(seenPlaceOf).find(Boolean);
+    const found = [named, ...topmostFirst(problemsIn(root)), ...root.querySelectorAll(FIELD)].map(seenPlaceOf).find(Boolean);
 
     if (found) {
         bringIntoSight(found);
     }
+}
+
+/**
+ * A refused form came back (refused_form.js): the topmost mistake that can be seen, a fold it stands in opens. `about` = the
+ * sentences about the whole form. What is in sight already is not moved. `focus`: 'field' = into the field, 'place' = around it,
+ * so that no keyboard comes up over the other mistakes, null = only moved. The focus stays where the page itself has put it.
+ */
+export function showTopmostMistake(root, { about = [], focus = null } = {}) {
+    for (const mistake of topmostFirst([...problemsIn(root), ...about])) {
+        openFoldsOf(mistake);
+        const found = about.includes(mistake) ? (isSeen(mistake) ? { field: null, place: mistake } : null) : seenPlaceOf(mistake);
+
+        if (found) {
+            isInSight(found.place) || moveTo(found);
+            focus !== null && !hasFocus(root, found.place) && (focus === 'field' && found.field && takesFocus(found.field) || focusPlace(found.place));
+
+            return true;
+        }
+    }
+
+    return false;
+}
+
+// Given by the page (`autofocus`), by the window, or by the first of two looks
+function hasFocus(root, place) {
+    const focused = document.activeElement;
+
+    return place.contains(focused) || (root.contains(focused) && focused.matches('[autofocus]'));
+}
+
+function isInSight(place) {
+    // The buttons of a window stand over its end, a browser says nothing of that
+    if (place.closest('.modal, dialog')) {
+        return false;
+    }
+
+    const { top, bottom } = place.getBoundingClientRect();
+    const style = window.getComputedStyle(document.documentElement);
+    const bars = ['--header-height', '--compact-bar-height'].reduce((height, name) => height + (parseFloat(style.getPropertyValue(name)) || 0), 0);
+
+    return top >= bars && bottom <= window.innerHeight - 16;
 }
 
 /** The same for a field a script has just found wrong itself (the add form without a brand). Its message stands there already */
@@ -123,19 +185,34 @@ export function takeMistakeOff(place, root) {
     }
 }
 
+/** What a script has just refused stands here: a name that was not added, a photo that is too large. The focus is the caller's */
+export function moveIntoSight(place) {
+    scrollBelowHeader(place, '1rem', 'center');
+}
+
 function bringIntoSight({ field, place }) {
+    const isShort = moveTo({ field, place });
+
+    if (!field || !takesFocus(field)) {
+        // Locked ("Choose brand first"), or the device's own picker: no keyboard comes, what stands above it is seen too
+        isShort && scrollBelowHeader(place, '1rem', 'center');
+        focusPlace(place);
+    }
+}
+
+function moveTo({ field, place }) {
     // A place much taller than its field (several fields in one): the field, with room for the name above it
     const isShort = !field || fitsAboveKeyboard(place, field);
 
     scrollBelowHeader(isShort ? place : field, isShort ? '1rem' : '3.5rem');
 
-    if (!field || !takesFocus(field)) {
-        // Locked ("Choose brand first"), or the device's own picker: no keyboard comes, what stands above it is seen too
-        isShort && scrollBelowHeader(place, '1rem', 'center');
-        place.tabIndex = -1;
-        place.dataset.wrongPlace = '';
-        giveFocus(place);
-    }
+    return isShort;
+}
+
+function focusPlace(place) {
+    place.tabIndex = -1;
+    place.dataset.wrongPlace = '';
+    giveFocus(place);
 }
 
 /** What is seen of an element and where the field in it is: null when nothing of it is seen */

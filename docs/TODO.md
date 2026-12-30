@@ -186,6 +186,10 @@ On both phones with an app 1.4.0:
 ## A lock beside every name (`docs/features/list-of-times.md`, 2026-12-26)
 - [ ] After 28 February 2027: the rounds of online events still show guests and free players a lock beside every name (`lock_tier` in `round_results/_player_times.html.twig`); take it out as everywhere else
 
+## A refused form shows its topmost mistake (`docs/design-system/forms.md`, 2026-12-30)
+- [ ] After 28 February 2027: also on the pages of online events, the Results desk and the participants sheet: `PAGES_AS_BEFORE` in `assets/refused_form.js` goes, with its scenario in `tests/first-mistake-harness.mjs`
+- [ ] Forms the browser sends itself (`data-turbo="false"`) without the line at their end stay at the top of the page: a row of an import (`data_import/row.html.twig`), the imports of a league's ranking and teams. Give them `form/_end.html.twig`
+
 ## Back on the web (`.claude/rules/frontend.md` "Turbo Configuration", 2026-12-24)
 - [ ] After 28 February 2027: a form that leads to a place on a page opens it there on the pages of online events too: `isAsBefore` in `assets/anchor_after_form.js` and the cases `toOnline`, `fromOnline` in `AnchorAfterFormScriptTest` go
 - [ ] After 28 February 2027: Back to and from the pages of online events is still a full page load that starts at the top (`links-as-before`). `loadsInFull`, `address`, `loading` and the `turbo:before-render` listener in `assets/back_in_place.js` go, and `testBackFromAndToAPageOfAnOnlineEventLoadsThePageInFull` in `BackOnTheWebTest`

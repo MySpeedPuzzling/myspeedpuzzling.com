@@ -19,7 +19,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
  * Live Component for pass puzzle form UI.
- * Provides favorite player selection and form validation.
+ * Provides favorite player selection. Nothing is checked while somebody types, only when the form is sent.
  * Form submission is handled by PassPuzzleController which returns Turbo Streams.
  */
 #[AsLiveComponent]

@@ -30,7 +30,11 @@ final readonly class NativeAppLinks
     public const array ROUTES = [
         'puzzle_detail' => 'puzzles',
         'puzzle_result_detail' => 'puzzles',
+        // A box with several puzzles, beside its puzzles
+        'puzzle_box' => 'puzzles',
         'player_profile' => 'community',
+        // All results of a player: under the profile, in its tab
+        'player_results' => 'community',
         // A player's short link /@code: 302 to the profile (docs/features/profile-link.md)
         'profile_link' => 'community',
         // The e-mailed sign-in link: opened in the app it signs the app in (the GET only renders a self-submitting form)

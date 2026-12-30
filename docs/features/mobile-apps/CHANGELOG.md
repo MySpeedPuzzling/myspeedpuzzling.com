@@ -89,6 +89,12 @@ Opened on 2026-12-29 as 1.4.1, the day 1.4.0 came out; 1.5.0 since the phones' o
 - A dark page no longer turns white when its word on the look comes late or gets lost (a slow line, a page that changes its address
   right after loading): after 1.5 s without it the app looks into the page instead of taking it for a light one *(both)* -
   [dark-mode.md](dark-mode.md) "A page that says nothing is asked"
+- Links to a player's Results and to a box with several puzzles open in the app, in all six languages. Android needs this version (its
+  list of links is part of the app); on the iPhone every installed version does it once the website is out *(both)* -
+  [links-and-quick-actions.md](links-and-quick-actions.md)
+- A tap on the top bar or the clock while a card is open no longer scrolls the page behind it: the place in the list was lost *(iOS)* -
+  [native-chrome.md](native-chrome.md) "Back closes what is open"
+- French says "vous" in the last texts that still said "tu": the widgets and the messages of a purchase that failed *(both)*
 
 ## 1.4.0 - public 2026-12-29 in both stores: App Store build 1842, Google Play build 2158
 

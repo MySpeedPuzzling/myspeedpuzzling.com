@@ -311,6 +311,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   again should not cost the setting.
 - **On one's results Solo, Pairs or Teams is kept too**: the switch promises the list the way it was left.
 - **Collections and own fields never stand in the address** (ours): an address gets copied and sent, and they are nobody else's business.
+- **An event chosen in the marketplace is not kept** (ours): it is for one trip, and after it the marketplace would open nearly empty.
+- **The marketplace and the puzzle database say "12 puzzles", not "12 of 214"** (ours): the whole is not yours, so its number says nothing to you.
 - **Only on lists of your own, the marketplace and the puzzle database** (ours): on a board or an event a list that is not whole gives a wrong picture.
 - **Turned down:** a line above the list that offers the last filters at every visit (one more tap each time, and one more line above every
   list); keeping them until the browser is closed, without a switch (nobody would know when they are there and when not).
@@ -807,6 +809,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   ran into the name, and the typed letters lay on pink.
 - **Why this one:** Jan's pick (c), built in two steps: first the rows, then the height of the list on phones.
 - **"Add as a new …" keeps its dashed card with the red plus** (Jan): the drawing had a quieter line, Jan likes the card.
+- **The artist's line is the same card, and artist and guest stand last too** (designer): on top it was the easy tap that made somebody twice, or a
+  guest of a player who has an account.
 - **No fact went:** each has its place now, and nothing is cut.
 - **Pieces, brand code and EAN are one running line** that breaks only between two of them (coordinator): a line each made every puzzle a row higher.
 - **On a phone a bit of the third row peeps out above the card** (designer): two whole rows looked like the whole list, and whoever has the third
@@ -851,3 +855,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **One name for the place: "puzzle database"**, also on "Unlisted puzzles", which said "catalogue".
 - **Turned down:** "Only me" chosen at first (safer for a private picture, a tap more for nearly everybody), a line under the open puzzle list (seen only by whoever searches there), the library's ⋯ (nobody looks for it there), a fourth
   choice "Other" in the switch (narrower for everybody, for a few).
+
+## Two photo fields for a result (30 December 2026)
+
+- **What:** "Finished puzzle" and "The box" beside each other, two equal dashed tiles with their name in them; with photos the name
+  stands above them.
+- **Why this one:** Jan's pick. Everybody sees at once what to photograph, and the box helps the next person with this puzzle.
+- **Asked only where it is missing:** a field that is nearly always there and nearly never needed would make the form longer for all.
+- **The line under it says who sees the photo of the box:** everybody, once a moderator has checked it. "Show to others: Off: only
+  you …" stands in the same part and is about the result's photos; without the line somebody could show a photo they thought was private.
+- **Words on a photo have it for themselves:** the crop button and "Cover" hide while "Not uploaded" or "Tap to try again" stands there,
+  and the words stand on the lower edge: in the middle the × covered the first line of a longer text. German, Czech and Japanese got
+  shorter ones; smaller letters were turned down, they are 10 px already.
+- **"Drag and drop" only where there is a mouse:** the new puzzle's photo says on a phone's browser what the apps say.
+- **Turned down:** both photos staying on the result (thousands of results would show the same box); one field where every photo gets
+  a name afterwards (nobody sees beforehand that a photo of the box is welcome).

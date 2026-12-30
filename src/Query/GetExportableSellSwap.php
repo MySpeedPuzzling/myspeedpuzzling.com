@@ -39,7 +39,7 @@ SELECT
     ssli.published_on_marketplace,
     ssli.reserved,
     ssli.reserved_at,
-    COALESCE(reserved_for.name, '#' || UPPER(reserved_for.code)) AS reserved_for_name,
+    COALESCE(reserved_for.name, '#' || UPPER(reserved_for.code), ssli.reserved_for_name) AS reserved_for_name,
     {$puzzleColumns}
 FROM sell_swap_list_item ssli
 INNER JOIN puzzle p ON p.id = ssli.puzzle_id

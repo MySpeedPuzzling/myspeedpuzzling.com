@@ -35,7 +35,7 @@ class MspApplication : Application() {
         // The site recognises the app by this prefix (AppUserAgent.kt, src/Services/PlatformDetector.php)
         Hotwire.config.makeCustomWebView = { context -> MspWebView(context) }
         Hotwire.config.applicationUserAgentPrefix = AppUserAgent.prefix(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
-        Hotwire.config.webViewDebuggingEnabled = BuildConfig.DEBUG
+        Hotwire.config.webViewDebuggingEnabled = BuildConfig.DEBUG || BuildConfig.STORE_SHOTS
         Hotwire.config.logger.logLevel = if (BuildConfig.DEBUG) HotwireLogLevel.DEBUG else HotwireLogLevel.NONE
         // Hotwire tells the app of a dead WebView renderer only in its log: reported from there (RenderProcessWatch)
         Hotwire.config.logger = RenderProcessWatch(Hotwire.config.logger)

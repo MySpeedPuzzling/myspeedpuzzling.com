@@ -360,6 +360,7 @@ final class OwnIconMeaningsTest extends TestCase
             'words' => null,
             'allowed' => [
                 'templates/result_photos/_form_row.html.twig' => 'taking a photo in the photo field, a control: the glyph stays',
+                'templates/result_photos/_box_field.html.twig' => 'taking a photo in the photo field, a control: the glyph stays',
                 'templates/compete/' => self::ORGANISER,
                 'templates/online_rounds/' => self::ORGANISER,
             ],

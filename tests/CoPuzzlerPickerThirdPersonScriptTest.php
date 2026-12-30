@@ -58,6 +58,15 @@ final class CoPuzzlerPickerThirdPersonScriptTest extends TestCase
         self::assertSame(['nobody' => false, 'picked' => true, 'offered' => true], $this->facts(['searchLabel'])['searchLabel']);
     }
 
+    /** A guest never sees the result: whoever has an account stands above */
+    public function testAGuestIsTheLastRowBelowThePeopleOfThatName(): void
+    {
+        self::assertSame([
+            'known' => [['*Tom %new%', '+Tom'], ['#TOM']],
+            'nobody' => [['*+Aunt Zoe'], ['Aunt Zoe']],
+        ], $this->facts(['guestLast'])['guestLast']);
+    }
+
     /** "yesterday" stood at a team of today from noon on: the hours were counted, not the days */
     public function testTogetherTodayIsTodayAtEveryHour(): void
     {

@@ -391,7 +391,7 @@
                     person_id: page_context == 'lend-borrow-lent' ? item.currentHolderId : (page_context == 'lend-borrow-borrowed' ? item.ownerId : null),
                     offer_id: page_context == 'sell-swap' ? item.sellSwapListItemId : null,
                     reserved: page_context == 'sell-swap' and item.reserved,
-                    reserved_for: page_context == 'sell-swap' ? item.reservedForPlayerName ?? null : null,
+                    reserved_for: page_context == 'sell-swap' ? item.reservedForPlayerName ?? item.reservedForName ?? null : null,
                     context: dropdown_context,
                     tab: tab,
                     source_collection_id: source_collection_id,

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
+use SpeedPuzzling\Web\Entity\SellSwapListItem;
 use SpeedPuzzling\Web\Exceptions\SellSwapListItemNotFound;
 use SpeedPuzzling\Web\Message\MarkListingAsReserved;
+use SpeedPuzzling\Web\Message\RemoveListingReservation;
 use SpeedPuzzling\Web\Query\GetMessages;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
@@ -94,19 +96,32 @@ final class MarkListingAsReservedHandlerTest extends KernelTestCase
         self::assertNull($item->reservedForPlayerId);
     }
 
-    public function testMarkingItemAsReservedWithNonCodeInputIsIgnored(): void
+    public function testANameWrittenByHandIsKeptUntilTheReservationEndsOrAnotherOneTakesItsPlace(): void
     {
-        $this->messageBus->dispatch(
-            new MarkListingAsReserved(
+        $reserve = function (null|string $input): SellSwapListItem {
+            $this->messageBus->dispatch(new MarkListingAsReserved(
                 sellSwapListItemId: SellSwapListItemFixture::SELLSWAP_01,
                 playerId: PlayerFixture::PLAYER_WITH_STRIPE,
-                reservedForInput: 'some free text',
-            ),
-        );
+                reservedForInput: $input,
+            ));
 
-        $item = $this->sellSwapListItemRepository->get(SellSwapListItemFixture::SELLSWAP_01);
+            return $this->sellSwapListItemRepository->get(SellSwapListItemFixture::SELLSWAP_01);
+        };
+
+        $item = $reserve('  Neighbour from the club ');
         self::assertTrue($item->reserved);
         self::assertNull($item->reservedForPlayerId);
+        self::assertSame('Neighbour from the club', $item->reservedForName);
+
+        // A player, a code nobody has and nobody at all: the earlier name does not stay beside them
+        foreach (['#admin', '#nonexistent', '   ', null] as $input) {
+            $reserve('Neighbour from the club');
+            self::assertNull($reserve($input)->reservedForName);
+        }
+
+        $reserve('Neighbour from the club');
+        $this->messageBus->dispatch(new RemoveListingReservation(SellSwapListItemFixture::SELLSWAP_01, PlayerFixture::PLAYER_WITH_STRIPE));
+        self::assertNull($this->sellSwapListItemRepository->get(SellSwapListItemFixture::SELLSWAP_01)->reservedForName);
     }
 
     public function testSystemMessageCreatedInConversationAfterReservation(): void

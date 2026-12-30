@@ -149,6 +149,16 @@ export default function (test) {
         toasts.destroy();
     });
 
+    test('the person\'s panel opens over the table: a note about a cell goes, what was refused or can be undone stays', async () => {
+        const { toasts } = await setup();
+        toasts.show('Not saved', { kind: 'error', anchor: { row: 'kim', col: 'x' } });
+        toasts.show('Read only', { anchor: { row: 'kim', col: 'x' } });
+        toasts.show('Removed', { actions: [{ label: 'Undo', run: () => {} }] });
+        toasts.dismissNotesOfCells();
+        assert.deepEqual(toasts.shown().map((toast) => toast.text), ['Removed', 'Not saved']);
+        toasts.destroy();
+    });
+
     test('phones never point at a cell (a bottom toast)', async () => {
         const { toasts } = await setup({ phone: true });
         placeAt(document.getElementById('cell'), { top: 200, left: 300, width: 120, height: 32 });

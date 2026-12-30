@@ -447,6 +447,10 @@ changed, and from what.
   round?", "which team" and moves in one change, with one `from` to compare.
 - **Three-way check per change.** Current value == `from` → apply. Current value == `to` → already done (ok). Anything
   else → **conflict**: the group is not applied, and the response carries the current value.
+- **An answer to one of the organiser's own questions** (registration.md "Own questions") is `{op: "answer", participant, question, from, to}` with **one value**:
+  `null` = none, `"?"` = not known yet, else `"="` and the words, the digits, `yes` / `no`, or option ids with commas between them
+  (`SheetAnswerValue`). Its refusals: `question_not_found`, `question_not_asked` (nobody is asked, not this person, only read, or the answers are
+  deleted by now), `question_changed`, and `answer_…` in the words of the person's own page. A change set without such a change reads nothing of the answers.
 - **Rules are refusals per group**, with a text reason: the results guard (D11) on `out` and `remove`, the connect
   rule (a profile linked elsewhere in the event), a blank name, max lengths, a team of another round, a team of
   another event. Warnings (sizes, same names, probably the same person - the import's `ParticipantNameKey`) never
@@ -961,7 +965,7 @@ builders over several people a `Map` / function personId → value (`fromFor()`)
 `setField(personId, field, value)`, `setFields(field, [{personId, value, from?}])`, `linkProfile(personId, player|null)`
 (`player` = `{id, name, code, avatar, country, profileUrl, visible?}` - shown at once via the `_player` hint, stripped
 from the wire), `addPerson({name, country?,
-externalId?, id?})` (+ `personId`), `removePeople(ids)`, `restorePeople(ids)`, `setPlace(personId, roundId, to)`,
+externalId?, id?})` (+ `personId`), `setAnswers(questionId, [{personId, value, from?}])` (whoever is not asked is left out), `removePeople(ids)`, `restorePeople(ids)`, `setPlace(personId, roundId, to)`,
 `setInRound(ids, roundId, bool)`, `newTeamRow(roundId, {id?, name, members: [personId | {name, country}]})` (+ `teamId`;
 "type a pair into the new row" - one group: new people, the team, every member placed from wherever they are),
 `putInTeam(roundId, teamId, personId | {name, country})` (move / add, + `personId`), `clearMember(roundId, personId)`

@@ -581,10 +581,15 @@ short and longer text questions so far**; the other kinds are built for the peop
 - **The answers on it:** what is still open first, then what they answered. The page sends along what it showed (`had_own`), and only what differs is
   written. A question still open holds nothing back. After the last day the same as plain lines, always what is kept; nothing once they are deleted. The card
   counts what is open while it can be answered.
-- **The participants sheet** (`RegistrationAnswersForOrganisers`, `registration_answers.js`) has a read-only column per question on the People tab, those
+- **The participants sheet** (`RegistrationAnswersForOrganisers`, `registration_answers.js`) has a column per question on the People tab, those
   put aside switched off at first; a select that filters by "Answered", "Not known yet" and "Not answered yet" with counts, together with every
   other filter; and all of a person's answers in their panel. On a phone the cards say the answer the list is filtered by. A question that is not about
   somebody (none of its rounds) leaves the cell empty and counts them nowhere, as on their own page; nobody is waited for once the answers are deleted.
+  **The organiser corrects an answer there** (change `answer`, `SheetAnswerValue`, `answer_values.js`): typed or chosen in the cell, several lines and several
+  options in the person's panel, everywhere also by a paste. The rules of the person's own page, with two differences: the last day for changes does
+  not bind the organiser, and a question that has to be answered may be left empty. "Not known yet" can be set and taken away where the question offers it.
+  An option put aside stays with whoever chose it and cannot be chosen. What the person changed meanwhile is the sheet's usual conflict. Names of people and
+  "Pair or team" are only read. The change trail of 90 days keeps that an answer changed, never the answer (as for the phone number).
   Names of others are text: whose account they belong to is not in the page's data. **An event without questions has the state, the version and the
   export it always had** (`RegistrationAnswersForOrganisersTest`).
 - **The export** has a column `question: <the question>` for each, after all others, as text. `(not known yet)`, `(not answered yet)`, and an empty cell where

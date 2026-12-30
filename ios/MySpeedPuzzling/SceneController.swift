@@ -144,6 +144,9 @@ extension SceneController: UIWindowSceneDelegate {
         }
         // Launched by a tap on the home-screen widget (WidgetLink.swift)
         WidgetLink.open(connectionOptions.urlContexts, in: tabBarController)
+#if MSP_STORE_SHOTS
+        StoreShots.start(in: tabBarController)
+#endif
     }
 
     func sceneWillEnterForeground(_ scene: UIScene) {

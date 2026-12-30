@@ -28,7 +28,6 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Remember my filters (`docs/design-system/filters.md`, 2026-12-29)
 
-- [ ] Part 3: the marketplace and the puzzle database, only for whoever is signed in. The feature request is done when this is live
 - [ ] Both apps: the switch on, the app closed and opened again, the list has its filters from the first picture on
 
 ## A search that finds nothing, above the keyboard (`docs/design-system/nothing-here.md`, 2026-12-29)
@@ -3127,7 +3126,10 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 - [ ] The organiser's settings: a list of ready-made questions to start from, and "See the form as people see it"
 - [ ] The organiser's settings: choices, numbers, people, "Pair or team"
 - [x] The participants sheet and its export: a column per question, the filter with counts; an event without questions stays the same to the byte
-- [ ] The organiser corrects an answer in the sheet
+- [x] The organiser corrects an answer in the sheet
+- [ ] The organiser corrects the names of people, and a pair or team, in the sheet: today only read
+- [ ] When the organiser can offer options: before an answer that is an option put aside is changed, the sheet says that it cannot be chosen again - an undo back to it is refused
+- [ ] After 28 February 2027: the participants sheet of online events gets the table's new ways too (an open edit comes into view and stays the only one, its reason as wide as its words, a note about a cell goes when the panel opens): `asBefore` in `ParticipantsSheetCompetition`, `sheet_grid.js` and `participants_sheet_controller.js`, `.sheet-scroller-notes` in `_core.scss`
 - [ ] The summary per question (how many of which size)
 - [ ] The sheet: "Not asked" as hidden words in the empty cell of a question that is not about the person
 - [ ] "Put together" for pairs and teams from the names people gave

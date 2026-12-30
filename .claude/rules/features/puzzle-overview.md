@@ -61,6 +61,8 @@ Loaded when you touch the puzzle list's starting view. Design of record: `docs/f
   keys other than `period` - keep it so. The switch (`puzzle/_popular_switch.html.twig`, the shared
   `_seg_switch.html.twig`) is links + `popular_period_controller.js` (marks the choice, runs the action
   under `data-msp-quiet-render` - no spinner, no blip). `data-msp-quiet-render` hides `[data-loading]` on the web too.
+- **"Remember my filters"** (`RemembersFilters`, `docs/design-system/filters.md`): the window is kept like an order; its tap marks the quiet render `tapped`, or nobody
+  would write it down. The filters come with the page's request, so the component then loads at once instead of deferring.
 - **Look: direction A · Chart** (Jan 2026-12-07, doc "Visual direction A"): chart rows `puzzle/_popular_row.html.twig`
   for week, month and All time on the starting view (`_search_result_items` `starting_view: true` + `rank_offset`, from
   the component and both `puzzle_search_items` branches; search/filter results keep `_puzzle_item.html.twig`): the shared

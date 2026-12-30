@@ -13,6 +13,9 @@ use SpeedPuzzling\Web\Results\ParticipantsSheet\ParticipantsSheetQuestion;
 use SpeedPuzzling\Web\Results\RegistrationAnswersOfEvent;
 use SpeedPuzzling\Web\Results\RegistrationQuestionAsked;
 use SpeedPuzzling\Web\Value\RegistrationAvailability;
+use SpeedPuzzling\Web\Value\RegistrationQuestion;
+use SpeedPuzzling\Web\Value\RegistrationQuestionKind;
+use SpeedPuzzling\Web\Value\RegistrationQuestionOption;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -46,19 +49,58 @@ SQL,
             ['competitionId' => $competitionId],
         );
         $asked = $event !== false ? $this->getRegistrationQuestions->ofCompetition($competitionId) : [];
+        $choosesRounds = $event !== false && $event['registration_managed'] && $event['registration_by_round'];
+        // Somebody can still answer, so an answer can still be corrected
+        $waitsForAnswers = $event !== false && $event['registration_managed'] && $this->areAnswersKept($event);
+        $yes = $this->translator->trans('registration_question.yes');
+        $no = $this->translator->trans('registration_question.no');
 
         return new RegistrationAnswersOfEvent(
             questions: array_values(array_map(
-                fn (RegistrationQuestionAsked $one): ParticipantsSheetQuestion => new ParticipantsSheetQuestion($one->question->id, $this->labels->of($one), $one->question->isAside),
+                fn (RegistrationQuestionAsked $one): ParticipantsSheetQuestion => new ParticipantsSheetQuestion(
+                    $one->question->id,
+                    $this->labels->of($one),
+                    $one->question->isAside,
+                    $waitsForAnswers && $one->question->isAside === false ? self::edit($one->question->kind) : null,
+                    self::maxLength($one->question->kind),
+                    $one->question->kind === RegistrationQuestionKind::YesNo
+                        ? [new RegistrationQuestionOption('yes', $yes), new RegistrationQuestionOption('no', $no)]
+                        : $one->question->options,
+                    $one->question->offersNotKnownYet($choosesRounds),
+                    $waitsForAnswers && $one->question->isAside === false && in_array($one->question->kind, [RegistrationQuestionKind::People, RegistrationQuestionKind::PairOrTeam], true),
+                ),
                 $asked,
             )),
             asked: $asked,
             answers: $asked !== [] ? $this->getRegistrationQuestions->answersAt($competitionId, $participantId) : [],
-            choosesRounds: $event !== false && $event['registration_managed'] && $event['registration_by_round'],
-            waitsForAnswers: $event !== false && $event['registration_managed'] && $this->areAnswersKept($event),
-            yes: $this->translator->trans('registration_question.yes'),
-            no: $this->translator->trans('registration_question.no'),
+            choosesRounds: $choosesRounds,
+            waitsForAnswers: $waitsForAnswers,
+            yes: $yes,
+            no: $no,
         );
+    }
+
+    /** Whom somebody names is theirs to say, and the pairs and teams are made in the rounds */
+    private static function edit(RegistrationQuestionKind $kind): null|string
+    {
+        return match ($kind) {
+            RegistrationQuestionKind::ShortText => ParticipantsSheetQuestion::EDIT_TEXT,
+            RegistrationQuestionKind::LongText => ParticipantsSheetQuestion::EDIT_LINES,
+            RegistrationQuestionKind::Number => ParticipantsSheetQuestion::EDIT_NUMBER,
+            RegistrationQuestionKind::OneOfList, RegistrationQuestionKind::YesNo => ParticipantsSheetQuestion::EDIT_ONE,
+            RegistrationQuestionKind::SeveralOfList => ParticipantsSheetQuestion::EDIT_SEVERAL,
+            RegistrationQuestionKind::People, RegistrationQuestionKind::PairOrTeam => null,
+        };
+    }
+
+    private static function maxLength(RegistrationQuestionKind $kind): null|int
+    {
+        return match ($kind) {
+            RegistrationQuestionKind::ShortText => RegistrationQuestion::SHORT_TEXT_MAX_LENGTH,
+            RegistrationQuestionKind::LongText => RegistrationQuestion::LONG_TEXT_MAX_LENGTH,
+            RegistrationQuestionKind::Number => RegistrationQuestion::NUMBER_MAX_DIGITS,
+            default => null,
+        };
     }
 
     /**

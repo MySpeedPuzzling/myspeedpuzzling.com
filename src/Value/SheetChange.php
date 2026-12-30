@@ -41,6 +41,8 @@ readonly final class SheetChange
         // player → null: the organiser says the linked player is not this person - a refused pair (participant-linking.md
         // D11), not a plain unlink
         public bool $notThem = false,
+        // answer: one of the organiser's own registration questions
+        public null|string $questionId = null,
     ) {
     }
 
@@ -112,6 +114,14 @@ readonly final class SheetChange
     }
 
     /**
+     * `from` / `to` as SheetAnswerValue writes them
+     */
+    public static function answer(string $participantId, string $questionId, null|string $from, null|string $to): self
+    {
+        return new self(SheetChangeOp::Answer, participantId: $participantId, from: $from, to: $to, questionId: $questionId);
+    }
+
+    /**
      * The change in the wire format SheetChangesParser reads (ids canonical, values as parsed) - the change trail of a
      * change set's receipt (ParticipantSheetChangeReceipt::$changes); parsed again, it is this change.
      *
@@ -135,16 +145,27 @@ readonly final class SheetChange
             SheetChangeOp::Division => $this->teamId !== null
                 ? ['op' => $this->op->value, 'round' => $this->roundId, 'team' => $this->teamId, 'from' => $this->from, 'to' => $this->to]
                 : ['op' => $this->op->value, 'round' => $this->roundId, 'participant' => $this->participantId, 'from' => $this->from, 'to' => $this->to],
+            SheetChangeOp::Answer => ['op' => $this->op->value, 'participant' => $this->participantId, 'question' => $this->questionId, 'from' => $this->from, 'to' => $this->to],
         };
     }
 
     /**
-     * As a receipt keeps it for 90 days: that a phone number changed, never the number (registration.md "Phone number" - it
-     * goes at once when the registration is cancelled)
+     * As a receipt keeps it for 90 days: that a phone number or an answer changed, never the value (registration.md "Phone
+     * number", "Own questions" - it goes at once when the registration is cancelled)
      */
     public function forReceipt(): self
     {
-        return $this->field === SheetChangeField::Phone ? self::field((string) $this->participantId, $this->field, null, null) : $this;
+        return match (true) {
+            $this->isPersonal() === false => $this,
+            $this->field !== null => self::field((string) $this->participantId, $this->field, null, null),
+            default => self::answer((string) $this->participantId, (string) $this->questionId, null, null),
+        };
+    }
+
+    /** What the person gave at the registration: no receipt keeps it */
+    public function isPersonal(): bool
+    {
+        return $this->field === SheetChangeField::Phone || $this->op === SheetChangeOp::Answer;
     }
 
     public static function teamPlace(string $teamId): string

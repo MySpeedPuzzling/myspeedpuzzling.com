@@ -39,7 +39,8 @@ export default class extends Controller {
         this.markSelected();
 
         getComponent(root).then((component) => {
-            root.setAttribute(QUIET, '');
+            // By a tap: "Remember my filters" writes it down, unlike the apps' own refresh (remembered_list_controller.js)
+            root.setAttribute(QUIET, 'tapped');
             let cap = null;
             const done = (rendered) => {
                 clearTimeout(cap);

@@ -298,6 +298,99 @@ final class AddFormListsScriptTest extends TestCase
     }
 
     /**
+     * The list comes on its own, a moment after the refused page: the shown puzzle is never taken out and put back (an
+     * iPhone drops the tap of a finger that is down just then). The form hears of the puzzle once, with its pieces
+     */
+    public function testTheListLeavesTheChosenPuzzleAlone(): void
+    {
+        [$puzzles, $picked] = self::longList();
+        $page = ['brand' => self::RAVENSBURGER, 'puzzle' => $picked];
+        $list = ['puzzleResults' => $puzzles, 'puzzleDelayMs' => 300, 'waitForListsMs' => 600];
+
+        $picker = $this->watchedPicker([...$list, 'page' => [...$page, 'chosenPuzzle' => $puzzles[99]]]);
+
+        self::assertSame([0, true], [$picker['swaps'], $picker['sameElement']], 'the very same element, untouched');
+        self::assertSame(['input ' . $picked, 'change ' . $picked], $picker['heard'], 'never empty for a moment');
+        self::assertSame([[1000], 0], [$picker['pieces'], $picker['emptied']]);
+        self::assertSame(array_column($puzzles, 'value'), $picker['order'], 'the chosen puzzle at its place in the list');
+        self::assertSame([], $picker['list'], 'the list stays closed');
+
+        // Without the page's option its bare id stood there: the list's row gives it its name, the value stays
+        $standIn = $this->watchedPicker([...$list, 'page' => $page]);
+
+        self::assertGreaterThan(0, $standIn['swaps']);
+        self::assertSame([['input ' . $picked, 'change ' . $picked], [1000], 0], [$standIn['heard'], $standIn['pieces'], $standIn['emptied']]);
+        self::assertSame(array_column($puzzles, 'value'), $standIn['order']);
+    }
+
+    /**
+     * "Yes, it's right" about the time counts for one puzzle, time, day and group. None of them changes when the list comes:
+     * the answer stays, whether the refused page came with it or it was given while the list was on its way
+     */
+    #[DataProvider('provideTimeSaidRight')]
+    public function testTheListKeepsTheAnswerAboutTheTime(bool $before, int $asked): void
+    {
+        [$puzzles, $picked] = self::longList();
+        $facts = $this->scenario([
+            'name' => 'time-said-right',
+            'page' => ['brand' => self::RAVENSBURGER, 'puzzle' => $picked, 'chosenPuzzle' => $puzzles[99], 'timeCheck' => ['confirmed' => $before]],
+            'sayTimeRight' => !$before,
+            'puzzleResults' => $puzzles,
+            'puzzleDelayMs' => 300,
+            'waitForListsMs' => 900,
+        ]);
+
+        self::assertSame(120, $facts['puzzleOptions']);
+        self::assertSame(['confirmed' => 'key-of-this-time', 'judged' => true, 'asked' => $asked], $facts['time']);
+    }
+
+    /**
+     * @return iterable<string, array{bool, int}>
+     */
+    public static function provideTimeSaidRight(): iterable
+    {
+        yield 'the page came with it' => [true, 0];
+        yield 'said while the list was on its way' => [false, 1];
+    }
+
+    /**
+     * A list the player opened before it was here grows and stays open, with the cursor in it. The chosen puzzle stays the
+     * first row and the marked one, however far down its brand's list it stands: nothing else gets under the finger or Enter
+     */
+    public function testAnOpenListGrowsAroundTheChosenPuzzle(): void
+    {
+        [$puzzles, $picked] = self::longList();
+        $list = ['puzzleResults' => $puzzles, 'puzzleDelayMs' => 300, 'waitForListsMs' => 600];
+        $page = ['brand' => self::RAVENSBURGER, 'puzzle' => $picked];
+        $picker = $this->watchedPicker([...$list, 'page' => [...$page, 'chosenPuzzle' => $puzzles[99]]], 'open');
+
+        self::assertSame(['dropdown_open'], $picker['list'], 'opened once by the player, never closed');
+        self::assertSame([$picked, ...array_slice(array_column($puzzles, 'value'), 0, 49)], $picker['rows'], 'the others come under it');
+        self::assertSame([$picked, true], [$picker['marked'], $picker['cursorInPuzzle']]);
+        self::assertSame([0, true, [1000]], [$picker['swaps'], $picker['sameElement'], $picker['pieces']]);
+
+        // The bare id as well: it gets its name where it stands
+        $standIn = $this->watchedPicker([...$list, 'page' => $page], 'open');
+
+        self::assertSame([$picked, 50, $picked, [1000]], [$standIn['marked'], count((array) $standIn['rows']), ((array) $standIn['rows'])[0], $standIn['pieces']]);
+    }
+
+    /**
+     * A puzzle its brand's list does not have is emptied, as it always was
+     */
+    public function testAPuzzleTheListDoesNotHaveIsEmptied(): void
+    {
+        $facts = $this->scenario([
+            'name' => 'not-in-the-list',
+            'page' => ['brand' => self::RAVENSBURGER, 'puzzle' => self::PUZZLE],
+            'puzzleResults' => [self::puzzle(self::OTHER_PUZZLE, 'Harbor', 1000)],
+            'waitForListsMs' => 300,
+        ]);
+
+        self::assertSame(['', 1], [self::field($facts, 'sent', 'puzzle'), $facts['puzzleOptions']]);
+    }
+
+    /**
      * An option of another value than the field holds (a value the browser restored, a typed new puzzle) changes
      * nothing: the typed name is shown, sent and opens the new-puzzle fields as always
      */
@@ -1337,6 +1430,34 @@ final class AddFormListsScriptTest extends TestCase
         self::assertCount(count($steps), $seen);
 
         return $seen;
+    }
+
+    /**
+     * @param array<string, mixed> $scenario
+     * @return array<mixed>
+     */
+    private function watchedPicker(array $scenario, bool|string $watch = true): array
+    {
+        $picker = $this->scenario([...$scenario, 'name' => 'watched-picker', 'watchPicker' => $watch])['picker'];
+        self::assertIsArray($picker);
+
+        return $picker;
+    }
+
+    /**
+     * A big brand's list, longer than what Tom Select draws (50 rows), and a puzzle far down it
+     *
+     * @return array{list<array<string, mixed>>, string}
+     */
+    private static function longList(): array
+    {
+        $puzzles = [];
+
+        for ($i = 1; $i <= 120; $i++) {
+            $puzzles[] = self::puzzle(sprintf('018d0003-0000-0000-0000-%012d', $i), sprintf('Puzzle %03d', $i), 1000);
+        }
+
+        return [$puzzles, '018d0003-0000-0000-0000-000000000100'];
     }
 
     /**

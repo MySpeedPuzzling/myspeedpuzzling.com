@@ -23,7 +23,7 @@
            the component opens the first one with results #}
         {% set team_filter = app.request.query.get('team') %}
         {# The own list can open the way they left it (docs/design-system/filters.md "Remember my filters") #}
-        <div{% if is_own_profile %} data-controller="remembered-results"{% endif %}>
+        <div{% if is_own_profile %} data-controller="remembered-list"{% endif %}>
         <twig:PlayerSolvedPuzzles
             playerId="{{ player.playerId }}"
             team="{{ team_filter }}"

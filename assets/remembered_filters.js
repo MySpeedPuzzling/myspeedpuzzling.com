@@ -13,7 +13,7 @@ import { session } from '@hotwired/turbo';
 const PREFIX = 'msp-filters:';
 const VERSION = 1;
 const MOST = 50;
-// What was typed is no filter
+// What was typed is no filter; a list the server filters leaves it out itself
 const TYPED = 'q';
 
 const keyOf = (player, list) => `${PREFIX}${player}:${list}`;
@@ -79,7 +79,7 @@ export class RememberedFilters {
 
     /**
      * The person changed a filter or the order. A switch turned off meanwhile, in another tab too, stays off.
-     * more: what a list the server filters keeps besides (remembered_results.js): its path, and the private filters, null = none
+     * more: what a list the server filters keeps besides (remembered_lists.js): its path, and the private filters, null = none
      */
     changed(params, more = {}) {
         const entry = this.read();

@@ -60,6 +60,7 @@ translations-missing.json
 /tools/store-assets/.venv/
 /tools/store-assets/out/
 /tools/store-assets/captures/
+/tools/store-assets/capture/people.json
 /tools/store-assets/fonts/*.ttf
 /tools/store-assets/**/__pycache__/
 ###< tools/store-assets ###

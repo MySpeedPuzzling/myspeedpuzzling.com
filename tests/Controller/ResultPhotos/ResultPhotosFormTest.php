@@ -105,7 +105,7 @@ final class ResultPhotosFormTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/puzzle-add', server: ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.3.1; build/1300; Hotwire Native iOS; bridge-components: [photo-camera]']);
         self::assertSame('image/*', $crawler->filter('input[name="puzzle_add_form[finishedPuzzlesPhoto]"]')->attr('accept'));
-        self::assertCount(1, $crawler->filter('.result-photos-add .bi-camera'));
+        self::assertCount(1, $crawler->filter('[data-controller="result-photos"] .result-photos-add .bi-camera'));
         self::assertCount(0, $crawler->filter('[data-result-photos-target="cameraInput"]'));
     }
 

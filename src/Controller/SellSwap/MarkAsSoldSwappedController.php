@@ -100,6 +100,8 @@ final class MarkAsSoldSwappedController extends AbstractController
         }
 
         $formData = new MarkAsSoldSwappedFormData();
+        // Whom it was kept for by name is mostly who takes it
+        $formData->buyerInput = $sellSwapListItem->reservedForName;
         $form = $this->createForm(MarkAsSoldSwappedFormType::class, $formData);
         $form->handleRequest($request);
         $this->playerCodeField->refuseUnknownCode($form->get('buyerInput'));

@@ -3,19 +3,31 @@
 Generators for the App Store / Google Play visuals of the mobile apps
 ([docs/features/mobile-apps](../../docs/features/mobile-apps/README.md)): the app icon, the launch/splash screen, the
 Play feature graphic and the store screenshots. Everything is deterministic (Python + shapely draw SVG, `rsvg-convert`
-and headless Chrome rasterise). No AI, no network except `fetch-fonts.sh`. Texts come from the copy in
+and headless Chrome rasterise). No AI, no network except `setup.sh`. Texts come from the copy in
 [`docs/features/mobile-apps/store/captions.json`](../../docs/features/mobile-apps/store/captions.json); the storyboard
 next to it is the brief. Store art never shows prices, plans or "premium" (README D5).
 
-## Setup (once)
+## The store pictures on a new computer
+
+A clone holds everything needed except the screenshots: they show real players and this repository is public, so the
+new computer takes its own from the apps. Texts, backgrounds, fonts and the drawing are all here.
 
 ```sh
-python3 -m venv tools/store-assets/.venv
-tools/store-assets/.venv/bin/pip install -r tools/store-assets/requirements.txt
-tools/store-assets/fetch-fonts.sh       # M PLUS Rounded 1c for Japanese (OFL, pinned sha256, gitignored)
-# also needed: rsvg-convert + ImageMagick (brew install librsvg imagemagick), Google Chrome (or CHROME=/path)
-PY=tools/store-assets/.venv/bin/python
+tools/store-assets/setup.sh --capture       # Homebrew tools, the Python environment, fonts, a check for Xcode and Android
+#                                             1. the screenshots: "Take the screenshots" below, into captures/
+tools/store-assets/build.sh                 # 2. draws 60 App Store + 48 Google Play pictures + 6 banners into out/
+tools/store-assets/build.sh --install       # 3. draws and writes them into ios/fastlane and android/fastlane; look, commit
 ```
+
+Without screenshots, `setup.sh` alone is enough for the icons, the splash screen and the banners (`build.sh --banners`).
+The set committed on 27 Dec 2026 was drawn with Chrome 159 on macOS. Production goes on, so a set taken today shows today's
+numbers and pages: the look is the same, the pixels are not. Install all the pictures of a set from one computer.
+
+## Setup
+
+`setup.sh` does it all. By hand: a virtual environment with `requirements.txt` in `.venv`, `fetch-fonts.sh` (M PLUS Rounded 1c
+for Japanese, OFL, pinned sha256, gitignored), `brew install librsvg imagemagick`, Google Chrome (or `CHROME=/path`).
+The examples below use `PY=tools/store-assets/.venv/bin/python`.
 
 Fonts: Rubik from `assets/fonts/Rubik` (Latin incl. Czech), M PLUS Rounded 1c for Japanese (Rubik has no CJK glyphs).
 Japanese lines break by phrase (`word-break: auto-phrase`), headlines are balanced and shrink to fit two lines.
@@ -78,15 +90,14 @@ The ten App Store screenshots (Jan, 2026-12-14; why and what was rejected: story
 phone).
 
 ```sh
-$PY tools/store-assets/slides.py --captures <lab>/cap --out <lab>/out                  # 60 PNGs
-$PY tools/store-assets/slides.py --captures <lab>/cap --out <lab>/out --install ios/fastlane/screenshots
+$PY tools/store-assets/slides.py --captures tools/store-assets/captures/ios --out tools/store-assets/out/ios                  # 60 PNGs; --locales en --slides 3 for some
+$PY tools/store-assets/slides.py --captures tools/store-assets/captures/ios --out tools/store-assets/out/ios --install ios/fastlane/screenshots
 ```
 
-Captures (never committed): `<lab>/cap/<locale>/<name>.png`, 1320 x 2868 from the 6.9" simulator - `year` (a year's
-statistics), `board` (puzzle detail: chart + leaderboard), `cmp-d` and `cmp-f` (compare: head to head, charts),
-`progress` (Insights: pace chart), `lent`, `prediction`, `picker`, `10-community` (events), `activity` (recent activity on
-the **sandbox**: made-up people). `<lab>/cap/board.json` = the leaderboard tile's three rows (real names stay out of the
-repo). The script checks the titles' contrast (3:1), that every text fits and that Chrome left no blank strip.
+Its screens, `captures/ios/<locale>/<name>.png`: `year` (a year's statistics), `board` (puzzle detail: chart + leaderboard),
+`cmp-d` and `cmp-f` (compare: head to head, charts), `progress` (Insights: pace chart), `lent`, `prediction`, `picker`,
+`10-community` (events), `activity` (recent activity on the **sandbox**: made-up people), and `captures/ios/board.json` with
+`face0-2.png` (the leaderboard tile's three rows). The script checks the titles' contrast (3:1), that every text fits and that Chrome left no blank strip.
 
 ## Google Play pictures and banner - `play.py`
 
@@ -94,29 +105,64 @@ The eight pictures (1080 x 1920) and the banner (1024 x 500) in the look of the 
 storyboard.md "Google Play set". Texts in `captions.json`.
 
 ```sh
-$PY tools/store-assets/play.py --captures <lab>/cap-android --out <lab>/out-play             # 48 PNGs + 6 banners
-$PY tools/store-assets/play.py --captures <lab>/cap-android --out <lab>/out-play --install   # also into android/fastlane
-$PY tools/store-assets/play.py --out <lab>/out-play --install                                # only the banners
+$PY tools/store-assets/play.py --captures tools/store-assets/captures/android --out tools/store-assets/out/android             # 48 PNGs + 6 banners
+$PY tools/store-assets/play.py --captures tools/store-assets/captures/android --out tools/store-assets/out/android --install   # also into android/fastlane
+$PY tools/store-assets/play.py --out tools/store-assets/out/android --install   # only the banners
 ```
 
 It stops on a capture of another size, text over 20 % of the picture, white text under 3:1 and a blank strip.
 
-## Captures
+## Take the screenshots
 
-Never committed. Real screens from a **release build** on production, or on the sandbox for made-up people, as the hero accounts
-(storyboard "Rules for every picture"), in each locale. Never local dev: it adds the Symfony debug toolbar.
+`capture/capture.py` opens each page in the real app, scrolls it, hides what a store picture must not show ("New" badges, prices,
+admin buttons, a running event's bar) and takes the picture, in six languages, into `captures/` (gitignored: **never commit
+a screenshot**). `capture/pages.py` says which page and puzzle is behind each. The players stand in `capture/people.json`, which is not in the
+repository because it says who agreed: ask Jan for it. It needs a Mac with Xcode, and
+for Google Play the Android SDK ([development.md](../../docs/features/mobile-apps/development.md) "One-time setup").
 
-- **iOS** - the 6.9" simulator (1320 x 2868). Clean status bar:
-  `xcrun simctl status_bar booted override --time 9:41 --dataNetwork wifi --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100`.
-  Language: launch with `-AppleLanguages "(ja)"`. Shot: `xcrun simctl io booted screenshot <file>`.
-- **Android** - an emulator of 1080 x 2400 (the status bar is cut off by `play.py`), release variant (`-Pmsp.releaseBaseUrl=https://sandbox.myspeedpuzzling.com`
-  for the sandbox). Language: `adb shell cmd locale set-app-locales com.myspeedpuzzling.app --locales ja`.
-  Shot: `adb exec-out screencap -p > <file>`.
-  To open and scroll pages from a script: a local release build with `Hotwire.config.webViewDebuggingEnabled = true` (never committed), then the
-  DevTools port (`adb forward tcp:9333 localabstract:webview_devtools_remote_<pid>`). Every tab is a page there; the one on screen has
-  `"empty":false` in its description. `Turbo.visit()` opens a page, `data[id^=native-nav-badge-]` with value 0 clears the bell's number. On the
-  sandbox press its Enter button first. The events list overfills the emulator's WebView: use the page's own `Page.captureScreenshot` under the bar.
+```sh
+CAP="tools/store-assets/.venv/bin/python tools/store-assets/capture/capture.py"      # zsh: run it as ${=CAP}
 
-`captures/` and `out/` are gitignored; the chosen final store images are committed where the upload tooling reads them
+$CAP ios build                   # a release build with the screenshot hook, on its own simulator (msp-store-shots)
+$CAP ios open                    # sign in by hand as the hero account - once, the simulator remembers it
+$CAP ios open --app sandbox      # sign in on the sandbox, any account
+$CAP ios shoot                   # 60 screenshots + the leaderboard tile, half a minute each; stopped, it goes on where it was
+$CAP ios shoot --locales en --names year board       # some of them again
+
+emulator -avd msp_pixel &        # 1080 x 2400
+$CAP android build
+$CAP android open; $CAP android open --app sandbox   # sign in, the same; on the sandbox press Enter on its welcome page first
+$CAP android shoot               # 48 screenshots
+```
+
+Then **look at every screenshot** (storyboard.md "Rules for every picture": who is visible agreed) and run `build.sh`.
+
+What the repository cannot hold:
+
+- **The hero account's sign-in** (password, second factor) - ask Jan. It must be a member, with puzzles lent to "Grandma" and
+  "Puzzle club" (`LENT_TO`, translated by the script), a shelf with unsolved puzzles, and `BOARD_PUZZLE` solved.
+- **Who agreed to be shown** - kept outside the repository.
+
+The script stops, and says why, when the app shows another page (signed out) or the page lacks what the picture needs. Its errors
+do not reach the page's error beacon, so a try reports nothing to Sentry.
+
+Tried on 27 Dec 2026, iPhone: `year`, `10-community`, `activity` and the leaderboard tile on the real pages; `progress`, `cmp-d` and
+`lent` only with a sandbox account. **Not tried yet, they need the hero account: `board`'s chart, `cmp-f`, `prediction` and `picker`** (and
+`lent` with real loans). Android: `year`, `10-community` and `activity`, signed out. Look at these first. `prediction` needs Solo chosen on a puzzle page (the account remembers it).
+
+When a page of the site changed, its frame scrolls to the wrong place or stops: fix its script in `pages.py`. The events frame
+needs an event ahead (`EVENT`); the picker's puzzle comes from `PICKER_SEED`; the sandbox lists only its newest hundred results,
+so the script takes the first seven with a new player and a new puzzle.
+
+How the apps let a script in - **never in a store build**:
+
+- iOS: `ios/MySpeedPuzzling/StoreShots.swift`, compiled only with `MSP_STORE_SHOTS` in `SWIFT_ACTIVE_COMPILATION_CONDITIONS` on the command
+  line (`capture.py ios build` does it). It reads the tab, page and script from the launch environment.
+- Android: `-Pmsp.storeShots=true` opens the WebView's DevTools port. That build is signed with the debug key, so Play refuses it.
+- When done: `xcrun simctl delete msp-store-shots` (a few GB), and remove `tools/store-assets/out`.
+- Several emulators running: `--device emulator-5570` says which one; the script stops when another app is in front.
+- Both builds send no crash reports. The sandbox gets an app of its own (`com.myspeedpuzzling.sandboxshots`).
+
+`out/` is gitignored; the final store images are committed where the upload tooling reads them
 (`ios/fastlane/screenshots/<locale>/`, `android/fastlane/metadata/android/<locale>/images/` - install commands and
 upload: [docs/features/mobile-apps/store/updating-listings.md](../../docs/features/mobile-apps/store/updating-listings.md)).

@@ -14,7 +14,7 @@ import {
 import { addNoticeActions, createNotice } from '../notice.js';
 import { scrollBehavior } from '../reduced_motion.js';
 import { progressLine } from '../progress_line.js';
-import { showDropIcon } from '../photo_drop_area.js';
+import { showDropIcon, showDropWords } from '../photo_drop_area.js';
 import { onlySetAside } from '../form_set_aside.js';
 
 /**
@@ -618,7 +618,7 @@ export default class extends Controller {
 
         const message = area.querySelector('.file-drop-message');
         if (message && this.dropFileTextValue !== '') {
-            message.textContent = this.dropFileTextValue;
+            showDropWords(message, this.dropFileTextValue);
         }
 
         area.querySelector('.file-drop-edit-btn')?.remove();
@@ -1178,7 +1178,7 @@ export default class extends Controller {
 
             const message = area.querySelector('.file-drop-message');
             if (message && this.dropFileTextValue !== '') {
-                message.textContent = this.dropFileTextValue;
+                showDropWords(message, this.dropFileTextValue);
             }
 
             area.querySelector('.file-drop-edit-btn')?.remove();

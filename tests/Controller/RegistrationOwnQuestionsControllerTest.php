@@ -310,7 +310,7 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         // Refused: nothing is written, what was typed stays. One that nobody touched stays open and holds nothing back
         $crawler = $this->post(self::ANSWERS, $crawler->filter(self::ANSWERS_FORM), ['own' => [$size => ['asked' => '1', 'options' => ['forged']], $note => ['asked' => '1', 'text' => 'Two lines']], 'had_own' => [$size => ['text' => ''], $note => ['text' => '']]]);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextSame("[data-registration-mistakes=\"1\"] a[href=\"#own-$size\"]", 'Shirt size: Please choose again from the list.');
+        self::assertSelectorTextSame("[data-registration-mistakes=\"1\"] a[href=\"#own-$size\"]", 'Shirt size: Please choose from the list.');
         self::assertSelectorTextSame("#own-$note", 'Two lines');
         self::assertSame(0, $this->rows('competition_registration_answer'));
 

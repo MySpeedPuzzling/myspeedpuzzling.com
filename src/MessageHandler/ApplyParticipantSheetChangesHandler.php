@@ -27,7 +27,6 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePersonalLinks;
 use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportApplier;
 use SpeedPuzzling\Web\Services\ParticipantsSheet\SheetChangesPlanner;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
-use SpeedPuzzling\Web\Value\SheetChangeField;
 use SpeedPuzzling\Web\Value\SheetChangeGroup;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -148,7 +147,7 @@ readonly final class ApplyParticipantSheetChangesHandler
             id: Uuid::fromString($changesetId),
             competition: $competition,
             receivedAt: $this->clock->now(),
-            outcomes: self::withoutPhoneNumbers($applied, $message->groups)->outcomes(),
+            outcomes: self::withoutPersonalValues($applied, $message->groups)->outcomes(),
             versionBefore: $versionBefore,
             versionAfter: $versionAfter,
             actingPlayer: $actingPlayer,
@@ -163,7 +162,7 @@ readonly final class ApplyParticipantSheetChangesHandler
      *
      * @param list<SheetChangeGroup> $groups
      */
-    private static function withoutPhoneNumbers(AppliedParticipantSheetChanges $applied, array $groups): AppliedParticipantSheetChanges
+    private static function withoutPersonalValues(AppliedParticipantSheetChanges $applied, array $groups): AppliedParticipantSheetChanges
     {
         $changes = array_column($groups, 'changes', 'id');
 
@@ -173,7 +172,7 @@ readonly final class ApplyParticipantSheetChangesHandler
             versionBefore: $applied->versionBefore,
             versionAfter: $applied->versionAfter,
             groups: array_map(static fn (SheetGroupOutcome $group): SheetGroupOutcome => $group->withChanges(array_map(
-                static fn (SheetChangeOutcome $outcome): SheetChangeOutcome => ($changes[$group->id][$outcome->index] ?? null)?->field === SheetChangeField::Phone ? $outcome->withoutValue() : $outcome,
+                static fn (SheetChangeOutcome $outcome): SheetChangeOutcome => ($changes[$group->id][$outcome->index] ?? null)?->isPersonal() === true ? $outcome->withoutValue() : $outcome,
                 $group->changes,
             )), $applied->groups),
         );

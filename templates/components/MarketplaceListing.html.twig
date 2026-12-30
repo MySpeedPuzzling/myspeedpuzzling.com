@@ -4,6 +4,7 @@
     {% set chosen_event = this.chosenEvent %}
     {% set is_member = logged_user.profile is not null and logged_user.profile.activeMembership %}
     {% set result_count = this.resultCount %}
+    {% set remember = this.remember %}
     {# Nothing found has its own "Clear all" (_nothing_found.html.twig), so the one by the count goes: never two in view #}
     {% set mp_clear = result_count == 0 ? null : 'clearFilters' %}
 
@@ -191,7 +192,20 @@
             {% if not is_member %}
                 {{ include('filters/_part.html.twig', {key: 'difficulty', icon: 'difficulty', label: 'puzzle_intelligence.difficulty.filter_label'|trans, locked: true}, with_context = false) }}
             {% endif %}
+            {% if remember is not null %}
+                {{ include('filters/_remember.html.twig', {
+                    id: 'marketplace-remember',
+                    remember: remember,
+                    attributes: {'data-remembered-list-target': 'switch', 'data-action': 'change->remembered-list#remember'},
+                }, with_context = false) }}
+            {% endif %}
         {% endset %}
+        {% if remember is not null %}
+            <span hidden data-remembered-list-target="state" data-state="{{ this.rememberedState|json_encode }}"></span>
+            {% if this.asLastTime and mp_chosen is not empty and result_count > 0 %}
+                {{ include('filters/_opened_as_last_time.html.twig', with_context = false) }}
+            {% endif %}
+        {% endif %}
         {{ include('filters/_sheet.html.twig', {
             id: 'marketplace-filters',
             parts: mp_parts,
@@ -277,15 +291,19 @@
         </div>
     {% endif %}
 
+    {# Whoever picks an event or searches has the right rows at once #}
+    {{ include('filters/_remembered_rows.html.twig', {remember: this.event != '' or this.search != '' ? null : remember, shapes: include('marketplace/_offers_waiting.html.twig', with_context = false)}, with_context = false) }}
     {# Results grid #}
     {% if items is empty %}
         {% set mp_typed = this.search|trim %}
+        {% set mp_from_last_time = this.asLastTime ? 'filters.remembered.still_on'|trans({'%count%': this.activeFilters|length}) : null %}
         {% set mp_clear_filters = {attributes: {'data-clears-filters': '', 'data-action': 'live#action', 'data-live-action-param': 'clearFilters'}} %}
         <div class="ls-list">
             {% if mp_chosen|keys == ['wishlist'] and mp_typed == '' and this.puzzleName is null %}
                 {{ include('_nothing_here.html.twig', {
                     icon: 'offer',
                     title: 'marketplace.no_wishlist_results'|trans,
+                    text: mp_from_last_time,
                     button: mp_clear_filters|merge({label: 'puzzle_search.filters.clear_all'|trans}),
                     quiet: {label: 'marketplace.go_to_wishlist'|trans, url: path('wish_list_detail', {playerId: logged_user.profile.playerId})},
                     test_id: 'nothing-found',
@@ -296,6 +314,7 @@
                     fits: 'offers',
                     filters: this.activeFilters|length,
                     query: mp_typed,
+                    note: mp_from_last_time,
                     clear: mp_clear_filters,
                     clear_search: {
                         label: 'filters.clear_search'|trans,

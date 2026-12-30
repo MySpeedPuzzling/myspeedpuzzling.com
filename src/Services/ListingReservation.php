@@ -24,11 +24,12 @@ readonly final class ListingReservation
 
     /**
      * @param list<SellSwapListItem> $items
+     * @param null|string $reservedForName Somebody without an account, for the seller's eyes: the conversations hear only "reserved"
      */
-    public function reserve(array $items, null|UuidInterface $reservedForPlayerId): void
+    public function reserve(array $items, null|UuidInterface $reservedForPlayerId, null|string $reservedForName = null): void
     {
         foreach ($items as $item) {
-            $item->markAsReserved($this->clock->now(), $reservedForPlayerId);
+            $item->markAsReserved($this->clock->now(), $reservedForPlayerId, $reservedForName);
         }
 
         $this->systemMessageSender->sendAboutListings(

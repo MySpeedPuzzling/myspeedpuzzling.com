@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { pickRow } from '../pick_row.js';
+import { realMatchesFirst, renderCreateOption } from '../tom_select_create_option.js';
 import { chooseTranslation } from '../translation_choice.js';
 
 /**
@@ -37,6 +38,11 @@ export default class extends Controller {
             }
 
             this.tomSelect = new TomSelect(this.selectTarget, this.options());
+
+            // "Add as a new artist" last, like a new brand: on top it was the easy tap that makes an artist twice
+            if (this.createValue) {
+                realMatchesFirst(this.tomSelect);
+            }
         }).catch(() => {
             // The plain <select> stays - it still posts the artists the form was rendered with
         });
@@ -173,8 +179,9 @@ export default class extends Controller {
                 })}</div>`,
                 // A chosen known artist keeps its count (Vroni: is it an artist we have, or a name just typed?)
                 item: (artist) => `<div>${escapeHtml(artist.text)}${!artist.isNew && artist.count !== undefined && artist.count !== null ? `<span class="text-muted ms-1">(${Number(artist.count) || 0})</span>` : ''}</div>`,
-                option_create: (data) => `<div class="create">${escapeHtml(texts.create || 'Add').replace('%name%', `<strong>${escapeHtml(data.input)}</strong>`)}</div>`,
-                no_results: () => `<div class="no-results">${escapeHtml(texts.noResults || '')}</div>`,
+                option_create: (data) => renderCreateOption(texts.create || 'Add', this.clean(data.input), escapeHtml),
+                // Not under "Add as a new artist": the card says it already
+                no_results: (data) => (this.tomSelect?.canCreate(data.input) ? null : `<div class="no-results">${escapeHtml(texts.noResults || '')}</div>`),
                 not_loading: () => (this.tomSelect && this.tomSelect.isFull() ? `<div class="no-results">${escapeHtml(texts.full || '')}</div>` : null),
             },
         };

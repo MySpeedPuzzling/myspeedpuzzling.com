@@ -6358,13 +6358,21 @@ registration_question:
         filter_any: "Cualquier respuesta"
         aside: "%question% (ya no se pregunta)"
         title: "Respuestas a tus preguntas"
+        theirs: "Solo esa persona puede cambiar a quién ha nombrado."
+        kept: "Estas respuestas ya no se pueden cambiar."
+        after_name: "Añade primero a la persona y luego escribe su respuesta."
+        action: "la respuesta"
+        reason:
+            question_not_found: "Esta pregunta ya no existe."
+            question_not_asked: "A esta persona no se le hace esta pregunta."
+            question_changed: "La pregunta ha cambiado mientras tanto. Revisa de nuevo la respuesta."
     refusal:
         missing: "Responde a esta pregunta."
         missing_or_not_known: "Responde a esta pregunta o marca «Todavía no lo sé»."
         text_invalid: "Algunos caracteres de la respuesta no se pueden guardar. Escríbela de nuevo."
         text_too_long: "La respuesta es demasiado larga. Acórtala."
         number_invalid: "Escribe un número entero."
-        choose_again: "Elige de nuevo en la lista."
+        choose_again: "Elige de la lista."
         too_many_people: "Son más personas de las que se pueden nombrar aquí."
         person_name_too_long: "Uno de los nombres es demasiado largo."
 
@@ -20053,7 +20061,7 @@ artists:
     puzzle_line_many: "Artistas: %names%"
     picker:
         placeholder: "Escribe el nombre del artista"
-        create: "Añadir %name% como nuevo artista"
+        create: "Añadir como nuevo artista"
         no_results: "Todavía no hay ningún artista con ese nombre: escribe el nombre completo para añadirlo"
         full: "Como máximo %count% artistas"
         remove: "Quitar"
@@ -22951,6 +22959,21 @@ result_photos:
         not_saved: "Tu resultado está guardado, pero no se pudo subir una foto; añádela de nuevo editando el resultado.|Tu resultado está guardado, pero no se pudieron subir %count% fotos; añádelas de nuevo editando el resultado."
         save_failed: "Tu resultado está guardado, pero no se pudieron guardar sus otras fotos; añádelas de nuevo editando el resultado."
         switch_failed: "Tu resultado está guardado, pero no se pudo cambiar «Mostrar a los demás»; vuelve a intentarlo editando el resultado."
+    box:
+        both: "Fotos"
+        finished: "Puzzle terminado"
+        finished_for: "Para tu resultado"
+        title: "La caja"
+        for: "Para la base de datos de puzzles"
+        checked: "Todos verán la foto de la caja cuando un moderador la haya revisado."
+        help_touch: "Hasta %max% fotos del puzzle terminado. Toca una para hacerla la portada."
+        help_pointer: "Hasta %max% fotos del puzzle terminado. Arrástralas para ordenarlas: la primera es la portada."
+        not_uploaded: "La foto de la caja no se ha subido. Tu resultado se guardará sin ella, o elige la foto de nuevo."
+        one_is_enough: "Basta con una foto de la caja; las demás se han dejado fuera."
+        not_needed: "Este puzzle no necesita una foto de la caja, así que la tuya no se envía."
+        with_hidden: "Mientras este resultado esté oculto, la foto de la caja no se envía. Puedes añadirla más tarde editando el resultado."
+        flash:
+            not_sent: "Tu resultado está guardado, pero no se pudo enviar la foto de la caja; añádela de nuevo editando el resultado."
     public:
         label: "Mostrar a los demás"
         help: "Activado: todos los que pueden ver este resultado ven sus fotos. Desactivado: solo tú y los demás de este resultado."

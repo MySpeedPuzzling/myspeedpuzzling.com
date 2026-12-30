@@ -21,6 +21,7 @@
 
 import { foldSearchText } from '../search_fold.js';
 import { tableLabels, tableText } from '../table_labels.js';
+import { answerFromValue, answerValue, cleanAnswer } from './answer_values.js';
 
 export const OUT = 'out';
 export const IN = 'in';
@@ -119,6 +120,8 @@ export class Working {
         this.rounds = new Map(source.rounds);
         // Pending link requests by id (participant-linking.md §7.1) - a decision changes their `status`
         this.requests = new Map(source.requests ?? []);
+        // The organiser's own registration questions (registration.md "Own questions") - the same whatever is changed here
+        this.questions = source.questions ?? [];
         this.order = source.order.slice();
         this.journal = null;
         this.journalOrders = null;
@@ -513,6 +516,21 @@ export class Working {
                 return;
             }
 
+            case 'answer': {
+                const person = this.person(change.participant);
+                const question = this.questions.find((candidate) => candidate.id === change.question);
+
+                if (person === null || question === undefined) {
+                    return;
+                }
+
+                const kept = answerValue(person.answers?.[question.id] ?? null);
+                const cleaned = cleanAnswer(question, change.to ?? null, kept);
+                this.write('people', person.id, { ...person, answers: { ...person.answers, [question.id]: answerFromValue(question, 'value' in cleaned ? cleaned.value : (change.to ?? null)) } });
+
+                return;
+            }
+
             default:
                 // An op this client does not know changes nothing locally - the server's answer and the next state do
         }
@@ -811,7 +829,7 @@ export class SheetModel {
             requests.set(request.id, { ...request, status: 'pending' });
         }
 
-        this.base = { people, places, teams, rounds, requests, order };
+        this.base = { people, places, teams, rounds, requests, order, questions: this.competition.questions ?? [] };
     }
 
     /** Recomputes what views read: base + the pending groups in order. */
@@ -1420,6 +1438,10 @@ export class SheetModel {
         this.emit(delta);
 
         return delta;
+    }
+
+    get questions() {
+        return this.current.questions;
     }
 
     /**

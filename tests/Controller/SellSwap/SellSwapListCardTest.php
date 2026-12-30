@@ -113,6 +113,54 @@ final class SellSwapListCardTest extends WebTestCase
         self::assertCount(1, $card->filter('[data-testid="listing-own-menu"] a[href="' . self::OFFER . '/reserve?context=list"]'));
     }
 
+    /**
+     * Somebody without an account: written down for the seller, who alone reads it - "Reserved" is all anybody else is told
+     */
+    public function testANameTheSellerWroteIsForTheirEyesOnly(): void
+    {
+        $name = 'Zdenka <b>from</b> the library';
+        $puzzle = '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01;
+        $window = ['HTTP_TURBO_FRAME' => 'modal-frame'];
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $form = $browser->request('GET', self::OFFER . '/reserve?context=list', server: $window)->selectButton('Confirm Reservation')->form();
+        $browser->submit($form, ['mark_as_reserved_form[reservedForInput]' => str_repeat('a', 256)], $window);
+        self::assertResponseStatusCodeSame(422);
+
+        $browser->submit($form, ['mark_as_reserved_form[reservedForInput]' => $name], $window + ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
+        self::assertResponseIsSuccessful();
+
+        // From the marketplace: the card that comes back in its place has it at once
+        $form = $browser->request('GET', self::OFFER . '/reserve?context=marketplace', server: $window)->selectButton('Confirm Reservation')->form();
+        $browser->submit($form, ['mark_as_reserved_form[reservedForInput]' => $name], $window + ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
+        self::assertMatchesRegularExpression('/target="marketplace-listing-.*listing-reserved-for.*Zdenka/s', (string) $browser->getResponse()->getContent());
+
+        $ofTheList = $this->card($browser->request('GET', self::LIST), PuzzleFixture::PUZZLE_500_01);
+        $ofTheMarketplace = $browser->request('GET', '/en/marketplace')->filter('[data-testid="listing-reserved-for"]')->reduce(static fn (Crawler $said): bool => trim($said->text()) === $name);
+        self::assertCount(1, $ofTheMarketplace);
+
+        foreach ([$ofTheList->filter('[data-testid="listing-reserved-for"]'), $ofTheMarketplace] as $said) {
+            self::assertSame($name, trim($said->text()));
+            // Nobody to write to
+            self::assertSame('div', $said->nodeName());
+        }
+
+        self::assertStringContainsString($name, $ofTheList->filter('form[action="' . self::OFFER . '/unreserve"]')->text());
+        self::assertStringContainsString($name, $browser->request('GET', $puzzle)->filter('form[action="' . self::OFFER . '/unreserve"]')->first()->text());
+        self::assertSame($name, $browser->request('GET', self::OFFER . '/mark-sold', server: $window)->filter('[name="mark_as_sold_swapped_form[buyerInput]"]')->attr('value'));
+
+        foreach ([null, PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN] as $visitor) {
+            $visitor === null ? $browser->restart() : TestingLogin::asPlayer($browser, $visitor);
+
+            foreach ([self::LIST, '/en/marketplace', $puzzle] as $page) {
+                $browser->request('GET', $page);
+                self::assertResponseIsSuccessful();
+                self::assertStringNotContainsString('Zdenka', (string) $browser->getResponse()->getContent(), $page);
+            }
+        }
+    }
+
     private function assertTheSale(Crawler $card): void
     {
         self::assertSame('£25', $this->text($card, 'listing-price'));

@@ -6918,13 +6918,21 @@ registration_question:
         filter_any: "Any answer"
         aside: "%question% (no longer asked)"
         title: "Answers to your questions"
+        theirs: "Only the person can change whom they named."
+        kept: "These answers can't be changed any more."
+        after_name: "Add the person first, then write their answer."
+        action: "the answer"
+        reason:
+            question_not_found: "This question no longer exists."
+            question_not_asked: "This person is not asked this question."
+            question_changed: "The question was changed in the meantime. Please check the answer again."
     refusal:
         missing: "Please answer this question."
         missing_or_not_known: "Please answer this question, or tick “I don't know yet”."
         text_invalid: "Some characters in the answer cannot be saved. Please write it again."
         text_too_long: "The answer is too long. Please make it shorter."
         number_invalid: "Please write a whole number."
-        choose_again: "Please choose again from the list."
+        choose_again: "Please choose from the list."
         too_many_people: "That is more people than you can name here."
         person_name_too_long: "One of the names is too long."
 
@@ -20305,7 +20313,7 @@ artists:
     puzzle_line_many: "Artists: %names%"
     picker:
         placeholder: "Type an artist's name"
-        create: "Add %name% as a new artist"
+        create: "Add as a new artist"
         no_results: "No artist of that name yet - type the whole name to add it"
         full: "At most %count% artists"
         remove: "Remove"
@@ -23203,6 +23211,21 @@ result_photos:
         not_saved: "Your result is saved, but a photo could not be uploaded - add it again by editing the result.|Your result is saved, but %count% photos could not be uploaded - add them again by editing the result."
         save_failed: "Your result is saved, but its other photos could not be saved - add them again by editing the result."
         switch_failed: "Your result is saved, but “Show to others” could not be changed - try again by editing the result."
+    box:
+        both: "Photos"
+        finished: "Finished puzzle"
+        finished_for: "For your result"
+        title: "The box"
+        for: "For the puzzle database"
+        checked: "Everybody sees the photo of the box once a moderator has checked it."
+        help_touch: "Up to %max% photos of the finished puzzle. Tap one to make it the cover."
+        help_pointer: "Up to %max% photos of the finished puzzle. Drag them into order - the first one is the cover."
+        not_uploaded: "The photo of the box was not uploaded. Your result is saved without it, or pick the photo again."
+        one_is_enough: "One photo of the box is enough, the others were left out."
+        not_needed: "This puzzle needs no photo of its box, so yours is not sent."
+        with_hidden: "While this result is hidden, the photo of the box is not sent. You can add it later by editing the result."
+        flash:
+            not_sent: "Your result is saved, but the photo of the box could not be sent - add it again by editing the result."
     public:
         label: "Show to others"
         help: "On: everyone who can see this result sees its photos. Off: only you and the others in this result."

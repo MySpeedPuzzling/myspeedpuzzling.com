@@ -6428,13 +6428,21 @@ registration_question:
         filter_any: "Toutes les réponses"
         aside: "%question% (n'est plus posée)"
         title: "Réponses à vos questions"
+        theirs: "Seule cette personne peut changer les noms qu'elle a donnés."
+        kept: "Ces réponses ne peuvent plus être modifiées."
+        after_name: "Ajoutez d'abord la personne, puis écrivez sa réponse."
+        action: "la réponse"
+        reason:
+            question_not_found: "Cette question n'existe plus."
+            question_not_asked: "Cette question n'est pas posée à cette personne."
+            question_changed: "La question a été modifiée entre-temps. Veuillez vérifier la réponse."
     refusal:
         missing: "Veuillez répondre à cette question."
         missing_or_not_known: "Répondez à cette question ou cochez « Je ne sais pas encore »."
         text_invalid: "Certains caractères de la réponse ne peuvent pas être enregistrés. Veuillez la réécrire."
         text_too_long: "La réponse est trop longue. Veuillez la raccourcir."
         number_invalid: "Veuillez écrire un nombre entier."
-        choose_again: "Veuillez choisir à nouveau dans la liste."
+        choose_again: "Veuillez choisir dans la liste."
         too_many_people: "Vous ne pouvez pas nommer autant de personnes ici."
         person_name_too_long: "L'un des noms est trop long."
 
@@ -20046,7 +20054,7 @@ artists:
     puzzle_line_many: "Artistes : %names%"
     picker:
         placeholder: "Saisissez le nom de l'artiste"
-        create: "Ajouter %name% comme nouvel artiste"
+        create: "Ajouter comme nouvel artiste"
         no_results: "Aucun artiste de ce nom pour l'instant - saisissez le nom complet pour l'ajouter"
         full: "%count% artistes au maximum"
         remove: "Retirer"
@@ -22944,6 +22952,21 @@ result_photos:
         not_saved: "Votre résultat est enregistré, mais une photo n'a pas pu être envoyée - ajoutez-la à nouveau en modifiant le résultat.|Votre résultat est enregistré, mais %count% photos n'ont pas pu être envoyées - ajoutez-les à nouveau en modifiant le résultat."
         save_failed: "Votre résultat est enregistré, mais ses autres photos n'ont pas pu être enregistrées - ajoutez-les à nouveau en modifiant le résultat."
         switch_failed: "Votre résultat est enregistré, mais « Montrer aux autres » n'a pas pu être modifié - réessayez en modifiant le résultat."
+    box:
+        both: "Photos"
+        finished: "Puzzle terminé"
+        finished_for: "Pour votre résultat"
+        title: "La boîte"
+        for: "Pour la base de données"
+        checked: "Tout le monde verra la photo de la boîte dès qu'un modérateur l'aura vérifiée."
+        help_touch: "Jusqu'à %max% photos du puzzle terminé. Touchez-en une pour en faire la couverture."
+        help_pointer: "Jusqu'à %max% photos du puzzle terminé. Faites-les glisser pour les ordonner : la première est la couverture."
+        not_uploaded: "La photo de la boîte n'a pas été envoyée. Votre résultat sera enregistré sans elle, ou choisissez-la de nouveau."
+        one_is_enough: "Une photo de la boîte suffit, les autres ont été laissées de côté."
+        not_needed: "Ce puzzle n'a pas besoin d'une photo de la boîte, la vôtre n'est donc pas envoyée."
+        with_hidden: "Tant que ce résultat est masqué, la photo de la boîte n'est pas envoyée. Vous pourrez l'ajouter plus tard en modifiant le résultat."
+        flash:
+            not_sent: "Votre résultat est enregistré, mais la photo de la boîte n'a pas pu être envoyée - ajoutez-la à nouveau en modifiant le résultat."
     public:
         label: "Montrer aux autres"
         help: "Activé : tous ceux qui peuvent voir ce résultat voient ses photos. Désactivé : seulement vous et les autres de ce résultat."

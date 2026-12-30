@@ -65,7 +65,11 @@ $people-panel-width: 24rem;
     overflow-wrap: anywhere;
 }
 
-// "Not answered yet" is quieter than what people wrote
+// What people wrote is as dark where it opens the panel or is only read, "Not answered yet" is quieter
+.sheet-grid td.sheet-col-question {
+    color: $ink;
+}
+
 .sheet-answer-open {
     color: $text-soft;
 }
@@ -748,6 +752,49 @@ dialog.sheet-cell-menu {
 
 .sheet-person-field {
     margin-bottom: .875rem;
+}
+
+.sheet-person-questions {
+    margin-bottom: .875rem;
+    padding-top: .75rem;
+    border-top: 1px solid $sheet-line;
+
+    // Fields as the person's own above: a legend reads as their labels
+    legend {
+        float: none;
+        width: auto;
+    }
+
+    .form-label {
+        overflow-wrap: anywhere;
+    }
+}
+
+.sheet-person-questions-title {
+    display: block;
+    margin-bottom: .625rem;
+    font-weight: $font-weight-bold;
+    color: $headings-color;
+}
+
+.sheet-person-not-known {
+    margin-top: .375rem;
+}
+
+.sheet-person-questions .form-check-label {
+    overflow-wrap: anywhere;
+
+    @media (pointer: coarse) {
+        display: block;
+        padding-block: .75rem;
+    }
+}
+
+// Beside the first line of its words, also with the room for a finger around them
+.sheet-person-questions .form-check-input {
+    @media (pointer: coarse) {
+        margin-top: .875rem;
+    }
 }
 
 .sheet-person-answers {

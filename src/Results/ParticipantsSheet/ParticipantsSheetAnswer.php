@@ -15,14 +15,24 @@ readonly final class ParticipantsSheetAnswer implements \JsonSerializable
         public RegistrationAnswerState $state,
         // As it is read; empty unless answered
         public string $text = '',
+        // As a change of it says it (SheetAnswerValue)
+        public null|string $value = null,
     ) {
     }
 
     /**
-     * @return array{state: string, text?: string}
+     * @return array{state: string, text?: string, value?: string} value only where the text does not say it (an option, yes / no)
      */
     public function jsonSerialize(): array
     {
-        return ['state' => $this->state->value, ...($this->state === RegistrationAnswerState::Answered ? ['text' => $this->text] : [])];
+        if ($this->state !== RegistrationAnswerState::Answered) {
+            return ['state' => $this->state->value];
+        }
+
+        return [
+            'state' => $this->state->value,
+            'text' => $this->text,
+            ...($this->value !== null && $this->value !== '=' . $this->text ? ['value' => $this->value] : []),
+        ];
     }
 }

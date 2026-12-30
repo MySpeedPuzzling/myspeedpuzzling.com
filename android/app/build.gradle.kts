@@ -43,6 +43,10 @@ val darkLook = ((findProperty("msp.darkLook") as String?) ?: "true").toBoolean()
 val releaseSentryDsn = "https://9401c4f153ed034a0484350b24fcd6c5@o4506172941991936.ingest.us.sentry.io/4512572737912832"
 val sentryDsnOverride = findProperty("msp.sentryDsn") as String?
 val sentryTestHooks = ((findProperty("msp.sentryTestHooks") as String?) ?: "false").toBoolean()
+// Store screenshots (tools/store-assets/README.md "Take the screenshots"): -Pmsp.storeShots=true lets a script drive
+// the pages of a release build through the WebView's DevTools port. Signed with the debug key and its crash reports off,
+// so it can never be uploaded. -Pmsp.applicationId=<id> installs the sandbox's app next to production's
+val storeShots = ((findProperty("msp.storeShots") as String?) ?: "false").toBoolean()
 // The R8 mapping goes to Sentry only from a build with a token (the signed release job: repo secret SENTRY_AUTH_TOKEN).
 // GitHub passes an unset secret as an empty string: blank = no token - local and PR builds upload nothing
 val sentryAuthToken: String? = System.getenv("SENTRY_AUTH_TOKEN")?.takeIf { it.isNotBlank() }
@@ -81,7 +85,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.myspeedpuzzling.app"
+        applicationId = (findProperty("msp.applicationId") as String?)?.takeIf { storeShots } ?: "com.myspeedpuzzling.app"
         minSdk = 28
         targetSdk = 36
         // CI passes -Pmsp.versionCode=<run number>; every Play upload needs a higher one
@@ -94,6 +98,7 @@ android {
         buildConfigField("boolean", "SIDE_MENU", "$sideMenu")
         buildConfigField("boolean", "DARK_LOOK", "$darkLook")
         buildConfigField("boolean", "SENTRY_TEST_HOOKS", "$sentryTestHooks")
+        buildConfigField("boolean", "STORE_SHOTS", "$storeShots")
     }
 
     signingConfigs {
@@ -137,11 +142,13 @@ android {
             // ships symbols (needs an NDK: CI has one)
             ndk { debugSymbolLevel = "SYMBOL_TABLE" }
             buildConfigField("String", "BASE_URL", "\"$releaseBaseUrl\"")
-            buildConfigField("String", "SENTRY_DSN", "\"${sentryDsnOverride ?: releaseSentryDsn}\"")
+            buildConfigField("String", "SENTRY_DSN", "\"${sentryDsnOverride ?: if (storeShots) "" else releaseSentryDsn}\"")
             buildConfigField("String", "LINK_HOST", "\"$releaseLinkHost\"")
             buildConfigField("String", "IMAGES_URL", "\"$releaseImagesUrl\"")
             manifestPlaceholders["linkHost"] = releaseLinkHost
-            if (signingValue("storeFile", "MSP_UPLOAD_KEYSTORE_PATH") != null) {
+            if (storeShots) {
+                signingConfig = signingConfigs.getByName("debug")
+            } else if (signingValue("storeFile", "MSP_UPLOAD_KEYSTORE_PATH") != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }

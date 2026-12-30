@@ -78,7 +78,7 @@ final class EditTimePuzzleChangeTest extends WebTestCase
         // `name` is what the picker's renderer trusts as server-built HTML; the transitional `search` key is gone
         self::assertSame('Puzzle 2', $ownPuzzle['option']['name']);
         self::assertArrayNotHasKey('search', $ownPuzzle['option']);
-        self::assertStringContainsString('<span class="h6">Puzzle 2</span>', $ownPuzzle['option']['text']);
+        self::assertStringContainsString('<span class="pick-row__name">Puzzle 2</span>', $ownPuzzle['option']['text']);
 
         $browser->request('GET', '/en/puzzle-by-brand-autocomplete/?brand=' . ManufacturerFixture::MANUFACTURER_RAVENSBURGER);
         /** @var array{results: list<array{value: string}>} $listed */

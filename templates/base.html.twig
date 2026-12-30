@@ -577,6 +577,8 @@
         {# The icons many scripts put into what they build (assets/own_icon.js) #}
         <template data-own-icon="plus">{{ own_icon('plus', 'line', 'bi') }}</template>
         <template data-own-icon="several">{{ own_icon('several', 'line', 'bi') }}</template>
+        {# What stands in a picker's row without a logo (Value/PickRow.php) #}
+        <svg class="d-none" aria-hidden="true">{{ pick_row_signs() }}</svg>
 
         {# What stands in a player's card until it is there (players_card_controller.js) #}
         <template id="player-card-waiting">{{ include('players/_card_waiting.html.twig', with_context = false) }}</template>

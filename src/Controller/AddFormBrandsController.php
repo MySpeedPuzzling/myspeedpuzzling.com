@@ -31,7 +31,7 @@ final class AddFormBrandsController extends AbstractController
     /**
      * Bump when the option format changes (BrandChoicesBuilder) - a kept answer must not be reused then
      */
-    public const string FORMAT_VERSION = '2';
+    public const string FORMAT_VERSION = '3';
 
     public function __construct(
         readonly private BrandChoicesBuilder $brandChoicesBuilder,

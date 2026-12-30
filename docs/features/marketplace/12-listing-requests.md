@@ -38,7 +38,8 @@ id given explicitly (never a security token), one statement:
 Limits: ≤ 10 sellers and ≤ 30 listings per send (`AskForListings`), ≤ 10 offered puzzles per seller, note ≤ 500
 (`ListingRequest::NOTE_MAX_LENGTH`), rate limiter `listing_request` 10 sends/hour, idempotent per send id
 (`listing_request_send_seller_unique`), one open ask per buyer and listing (`custom_listing_request_item_one_open`,
-the race backstop). A buyer whose messaging is paused cannot ask (`MessagingMuted`).
+the race backstop). A buyer whose messaging is paused cannot ask (`MessagingMuted`). Refused as a whole (the limits, paused), the
+sheet stays open with the notes, the offers and what was left out, and says why at its top (`docs/design-system/windows.md`).
 
 ## Data
 

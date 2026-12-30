@@ -1,0 +1,8 @@
+{#
+    Why a sent form was not sent on, although every field of it is right (too many in the last hour): the first thing in the form
+    that stays open with what was typed (docs/design-system/windows.md). Read out, and brought into sight by assets/refused_form.js.
+    Needs: words; inside (false on a page without a card round the form).
+#}
+<div class="mb-3" role="alert" data-testid="form-refused">
+    {{ include('_notice.html.twig', {kind: 'problem', inside: inside ?? true, text: words}, with_context = false) }}
+</div>

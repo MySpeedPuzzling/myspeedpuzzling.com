@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\FormType\FeatureRequestFormType;
 use SpeedPuzzling\Web\Message\CreateFeatureRequest;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
@@ -75,11 +76,11 @@ final class CreateFeatureRequestController extends AbstractController
             } catch (HandlerFailedException $e) {
                 $previous = $e->getPrevious();
                 if ($previous instanceof FeatureRequestLimitReached) {
-                    $this->addFlash('warning', $this->translator->trans('feature_requests.limit_reached'));
-                    return $this->redirectToRoute('feature_requests');
+                    // The words stay for next month: the page comes back as they were typed, with 422
+                    $form->addError(new FormError($this->translator->trans('feature_requests.limit_reached')));
+                } else {
+                    throw $e;
                 }
-
-                throw $e;
             }
         }
 

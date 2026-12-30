@@ -1,0 +1,7 @@
+{#
+    The same into a form that stays on the screen as it is: chosen things, notes and folds a script changed are not drawn anew.
+    Answer with 422, so nothing takes it for sent. Needs: target (id of an empty element, the first of the form), words.
+#}
+<turbo-stream action="update" target="{{ target }}">
+    <template>{{ include('form/_refused.html.twig', {words: words}, with_context = false) }}</template>
+</turbo-stream>

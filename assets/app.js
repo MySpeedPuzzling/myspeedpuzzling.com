@@ -68,7 +68,7 @@ import { keepEntryOverReload } from './entry_over_reload.js';
 import { installErrorPage } from './error_page.js';
 import { installHeldRow } from './held_row.js';
 import { installKeptRows } from './kept_rows.js';
-import { installRememberedResults } from './remembered_results.js';
+import { installRememberedLists } from './remembered_lists.js';
 import { installStayInPlace } from './stay_in_place.js';
 import { installTrackedParts } from './tracked_parts.js';
 import { keepScrollRestorationManualInApps } from './native_scroll_restoration.js';
@@ -149,7 +149,7 @@ installFormSetAside(Turbo.session, app);
 
 // A list opened with "Show more" comes back as long as it was, in the apps too: that tap drops their kept copy (kept_rows.js)
 installKeptRows(Turbo.session);
-installRememberedResults(Turbo.session);
+installRememberedLists(Turbo.session);
 
 // A page loaded again after a change in a window over it stays in its place (stay_in_place.js)
 installStayInPlace(Turbo.session);

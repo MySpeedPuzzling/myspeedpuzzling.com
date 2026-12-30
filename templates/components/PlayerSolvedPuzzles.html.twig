@@ -281,14 +281,14 @@
                 {{ include('filters/_remember.html.twig', {
                     id: 'results-remember',
                     remember: remember,
-                    attributes: {'data-remembered-results-target': 'switch', 'data-action': 'change->remembered-results#remember'},
+                    attributes: {'data-remembered-list-target': 'switch', 'data-action': 'change->remembered-list#remember'},
                 }, with_context = false) }}
             {% endif %}
         {% endset %}
         {% if remember is not null %}
-            <span hidden data-remembered-results-target="state" data-state="{{ this.rememberedState|json_encode }}"></span>
+            <span hidden data-remembered-list-target="state" data-state="{{ this.rememberedState|json_encode }}"></span>
             {% if this.asLastTime and chosen is not empty and results_count > 0 %}
-                <p class="filter-note" role="status" data-testid="remembered-note"><i class="bi bi-sliders" aria-hidden="true"></i><span>{{ 'filters.remembered.opened'|trans }}</span></p>
+                {{ include('filters/_opened_as_last_time.html.twig', with_context = false) }}
             {% endif %}
         {% endif %}
         {{ include('filters/_sheet.html.twig', {

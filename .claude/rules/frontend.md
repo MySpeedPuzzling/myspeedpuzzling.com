@@ -138,7 +138,7 @@ address to nobody. Two independent halves:
   (`filters/_search`). In the address, so Back brings them again; a members' filter is dropped in the component for everybody
   else. No spinner in the row. More than yes/no filters: every field once in `filters/_sheet` (`_part` each; phones and apps a
   sheet, a computer a panel under the pill), the order beside the count = `filters/_sort`. Lists of one's own: "Remember my filters"
-  (`remembered_filters.js`, results: `remembered_results.js`; `filters/_remember`; never on somebody else's or a club's list). Pages not moved yet keep theirs.
+  (`remembered_filters.js`; what the server filters, also marketplace and puzzle database: `remembered_lists.js`, a new filter goes into its `LISTS`; `filters/_remember`; never on somebody else's or a club's list). Pages not moved yet keep theirs.
 - **The end of a list that goes on = `_show_more.html.twig`** (DESIGN.md "The Show More Rule"): hand it how the list grows (a Live
   action, a frame, a link, a script's `data-*`), what is shown and the total if the page knows it; "Show all" needs a
   `showAllRows` action or an address and is offered up to `ShowAll::UP_TO`. `show_more_controller.js` moves the focus and speaks

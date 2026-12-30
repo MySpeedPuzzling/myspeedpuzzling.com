@@ -311,6 +311,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   again should not cost the setting.
 - **On one's results Solo, Pairs or Teams is kept too**: the switch promises the list the way it was left.
 - **Collections and own fields never stand in the address** (ours): an address gets copied and sent, and they are nobody else's business.
+- **An event chosen in the marketplace is not kept** (ours): it is for one trip, and after it the marketplace would open nearly empty.
+- **The marketplace and the puzzle database say "12 puzzles", not "12 of 214"** (ours): the whole is not yours, so its number says nothing to you.
 - **Only on lists of your own, the marketplace and the puzzle database** (ours): on a board or an event a list that is not whole gives a wrong picture.
 - **Turned down:** a line above the list that offers the last filters at every visit (one more tap each time, and one more line above every
   list); keeping them until the browser is closed, without a switch (nobody would know when they are there and when not).

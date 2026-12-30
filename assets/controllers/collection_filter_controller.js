@@ -718,7 +718,7 @@ export default class extends Controller {
     }
 
     initializeFilters() {
-        const { manufacturers, artists, pieces } = choicesOf(this.rows().map(({ data }) => data));
+        const { manufacturers, artists, pieces, difficulties } = choicesOf(this.rows().map(({ data }) => data));
 
         const total = this.rows().length;
 
@@ -727,7 +727,7 @@ export default class extends Controller {
             pieces: pieces.size > 1,
             brand: manufacturers.size > 1,
             artist: artists.size > 0 && Math.min(...[...artists.values()].map(({ count }) => count)) < total,
-            difficulty: new Set(this.rows().map(({ data }) => data.difficultyTier)).size > 1,
+            difficulty: difficulties.size > 1,
         };
         this.populateArtists(artists);
         this.populateManufacturers(manufacturers);

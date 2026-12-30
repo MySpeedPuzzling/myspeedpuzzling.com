@@ -9,6 +9,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Results\OfferedBox;
 use SpeedPuzzling\Web\Results\PuzzleMarketplaceOffer;
 use SpeedPuzzling\Web\Results\PuzzleOffers;
 use SpeedPuzzling\Web\Results\SellSwapListItemOverview;
@@ -28,6 +29,7 @@ readonly final class GetSellSwapListItems
         private ClockInterface $clock,
         private SecretPuzzlesOnLists $secretPuzzlesOnLists,
         private HiddenPlayers $hiddenPlayers,
+        private GetOfferedBoxes $getOfferedBoxes,
     ) {
     }
 
@@ -73,55 +75,9 @@ SQL;
             ->executeQuery($query, ['now' => $this->clock->now()->format('Y-m-d H:i:s'), 'playerId' => $playerId])
             ->fetchAllAssociative();
 
-        return array_map(static function (array $row): SellSwapListItemOverview {
-            /** @var array{
-             *     sell_swap_list_item_id: string,
-             *     listing_type: string,
-             *     price: string|null,
-             *     condition: string,
-             *     comment: string|null,
-             *     added_at: string,
-             *     reserved: bool,
-             *     reserved_for_player_id: string|null,
-             *     reserved_for_player_name: string|null,
-             *     published_on_marketplace: bool,
-             *     puzzle_id: string,
-             *     puzzle_name: string,
-             *     puzzle_alternative_names: string,
-             *     box_name: null|string,
-             *     search_names: null|string,
-             *     search_codes: null|string,
-             *     pieces_count: int,
-             *     image: string|null,
-             *     image_ratio: string|null,
-             *     manufacturer_name: string|null,
-             *     photo_paths: string,
-             * } $row
-             */
+        $boxes = $this->boxesOf($data);
 
-            return new SellSwapListItemOverview(
-                sellSwapListItemId: $row['sell_swap_list_item_id'],
-                puzzleId: $row['puzzle_id'],
-                puzzleName: $row['puzzle_name'],
-                puzzleAlternativeNames: PuzzleNames::fromJson($row['puzzle_alternative_names']),
-                searchNames: self::withBoxName($row['search_names'], $row['box_name']),
-                searchCodes: $row['search_codes'],
-                piecesCount: $row['pieces_count'],
-                manufacturerName: $row['manufacturer_name'],
-                image: $row['image'],
-                imageRatio: $row['image_ratio'] !== null ? (float) $row['image_ratio'] : null,
-                listingType: ListingType::from($row['listing_type']),
-                price: $row['price'] !== null ? (float) $row['price'] : null,
-                condition: PuzzleCondition::from($row['condition']),
-                comment: $row['comment'],
-                addedAt: new DateTimeImmutable($row['added_at']),
-                reserved: (bool) $row['reserved'],
-                reservedForPlayerId: $row['reserved_for_player_id'],
-                reservedForPlayerName: $row['reserved_for_player_name'],
-                publishedOnMarketplace: (bool) $row['published_on_marketplace'],
-                photoPaths: self::photoPaths($row['photo_paths']),
-            );
-        }, $data);
+        return array_map(static fn (array $row): SellSwapListItemOverview => self::overview($row, $boxes), $data);
     }
 
     public function byItemId(string $itemId): SellSwapListItemOverview
@@ -165,53 +121,7 @@ SQL;
             throw new \SpeedPuzzling\Web\Exceptions\SellSwapListItemNotFound();
         }
 
-        /** @var array{
-         *     sell_swap_list_item_id: string,
-         *     listing_type: string,
-         *     price: string|null,
-         *     condition: string,
-         *     comment: string|null,
-         *     added_at: string,
-         *     reserved: bool,
-         *     reserved_for_player_id: string|null,
-         *     reserved_for_player_name: string|null,
-         *     published_on_marketplace: bool,
-         *     puzzle_id: string,
-         *     puzzle_name: string,
-         *     puzzle_alternative_names: string,
-         *     box_name: null|string,
-         *     search_names: null|string,
-         *     search_codes: null|string,
-         *     pieces_count: int,
-         *     image: string|null,
-         *     image_ratio: string|null,
-         *     manufacturer_name: string|null,
-         *     photo_paths: string,
-         * } $row
-         */
-
-        return new SellSwapListItemOverview(
-            sellSwapListItemId: $row['sell_swap_list_item_id'],
-            puzzleId: $row['puzzle_id'],
-            puzzleName: $row['puzzle_name'],
-            puzzleAlternativeNames: PuzzleNames::fromJson($row['puzzle_alternative_names']),
-            searchNames: self::withBoxName($row['search_names'], $row['box_name']),
-            searchCodes: $row['search_codes'],
-            piecesCount: $row['pieces_count'],
-            manufacturerName: $row['manufacturer_name'],
-            image: $row['image'],
-            imageRatio: $row['image_ratio'] !== null ? (float) $row['image_ratio'] : null,
-            listingType: ListingType::from($row['listing_type']),
-            price: $row['price'] !== null ? (float) $row['price'] : null,
-            condition: PuzzleCondition::from($row['condition']),
-            comment: $row['comment'],
-            addedAt: new DateTimeImmutable($row['added_at']),
-            reserved: (bool) $row['reserved'],
-            reservedForPlayerId: $row['reserved_for_player_id'],
-            reservedForPlayerName: $row['reserved_for_player_name'],
-            publishedOnMarketplace: (bool) $row['published_on_marketplace'],
-            photoPaths: self::photoPaths($row['photo_paths']),
-        );
+        return self::overview($row, $this->boxesOf([$row]));
     }
 
     public function countByPlayerId(string $playerId): int
@@ -426,6 +336,75 @@ SQL;
         return $this->database
             ->executeQuery("SELECT 1 FROM sell_swap_list_item ssli WHERE ssli.id = :itemId{$shown}", ['itemId' => $itemId])
             ->fetchOne() === false;
+    }
+
+    /**
+     * @param array<array<string, mixed>> $rows
+     * @return array<string, OfferedBox>
+     */
+    private function boxesOf(array $rows): array
+    {
+        $ofBoxes = array_filter($rows, static fn (array $row): bool => $row['box_name'] !== null);
+
+        return $this->getOfferedBoxes->ofOffers(array_filter(array_column($ofBoxes, 'sell_swap_list_item_id'), is_string(...)));
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @param array<string, OfferedBox> $boxes
+     */
+    private static function overview(array $row, array $boxes): SellSwapListItemOverview
+    {
+        /** @var array{
+         *     sell_swap_list_item_id: string,
+         *     listing_type: string,
+         *     price: string|null,
+         *     condition: string,
+         *     comment: string|null,
+         *     added_at: string,
+         *     reserved: bool,
+         *     reserved_for_player_id: string|null,
+         *     reserved_for_player_name: string|null,
+         *     published_on_marketplace: bool,
+         *     puzzle_id: string,
+         *     puzzle_name: string,
+         *     puzzle_alternative_names: string,
+         *     box_name: null|string,
+         *     search_names: null|string,
+         *     search_codes: null|string,
+         *     pieces_count: int,
+         *     image: string|null,
+         *     image_ratio: string|null,
+         *     manufacturer_name: string|null,
+         *     photo_paths: string,
+         * } $row
+         */
+
+        $box = $boxes[$row['sell_swap_list_item_id']] ?? null;
+
+        return new SellSwapListItemOverview(
+            sellSwapListItemId: $row['sell_swap_list_item_id'],
+            puzzleId: $row['puzzle_id'],
+            puzzleName: $box->name ?? $row['puzzle_name'],
+            puzzleAlternativeNames: $box === null ? PuzzleNames::fromJson($row['puzzle_alternative_names']) : new PuzzleNames(),
+            searchNames: self::withBoxName($row['search_names'], $row['box_name']),
+            searchCodes: $row['search_codes'],
+            piecesCount: $box === null ? $row['pieces_count'] : $box->pieces()[0] ?? 0,
+            manufacturerName: $box === null ? $row['manufacturer_name'] : ($box->brands()[0] ?? null),
+            image: $box === null ? $row['image'] : $box->picture(),
+            imageRatio: $box === null && $row['image_ratio'] !== null ? (float) $row['image_ratio'] : null,
+            listingType: ListingType::from($row['listing_type']),
+            price: $row['price'] !== null ? (float) $row['price'] : null,
+            condition: PuzzleCondition::from($row['condition']),
+            comment: $row['comment'],
+            addedAt: new DateTimeImmutable($row['added_at']),
+            reserved: (bool) $row['reserved'],
+            reservedForPlayerId: $row['reserved_for_player_id'],
+            reservedForPlayerName: $row['reserved_for_player_name'],
+            publishedOnMarketplace: (bool) $row['published_on_marketplace'],
+            photoPaths: self::photoPaths($row['photo_paths']),
+            box: $box,
+        );
     }
 
     /**

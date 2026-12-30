@@ -1,0 +1,148 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Query;
+
+use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Results\OfferedBox;
+use SpeedPuzzling\Web\Results\PuzzleInBox;
+use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
+
+/**
+ * What offers of a whole box show (docs/features/multi-box/README.md "What an offer of a box shows"). Asked only by a page that
+ * has such an offer, so a page without one costs no statement more. Who may see the offer at all is SecretPuzzlesOnLists'
+ * question, asked before.
+ */
+readonly final class GetOfferedBoxes
+{
+    public function __construct(
+        private Connection $database,
+        private ClockInterface $clock,
+    ) {
+    }
+
+    /**
+     * @param array<null|string> $offerIds
+     * @param null|string $event a competition whose rounds may keep the picture of a puzzle back (the marketplace at an event)
+     * @return array<string, OfferedBox> by offer - without those that are no offer of a box
+     */
+    public function ofOffers(array $offerIds, null|string $event = null): array
+    {
+        $offerIds = array_values(array_filter($offerIds, static fn (null|string $id): bool => $id !== null && Uuid::isValid($id)));
+
+        if ($offerIds === []) {
+            return [];
+        }
+
+        $hidden = static fn (string $puzzle): string => "COALESCE(GREATEST({$puzzle}.hide_until, {$puzzle}.hide_image_until) > :now::timestamp, false)";
+        [$keptAtEvent, $kept] = $event === null
+            ? ['', 'false']
+            : [RoundPuzzleReveal::sqlCompetitionKeepsPictureJoin('puzzle', ':event', 'event_picture'), 'event_picture.kept IS TRUE'];
+
+        /**
+         * @var list<array{
+         *     offer_id: string,
+         *     box_name: string,
+         *     box_id: null|string,
+         *     box_image: null|string,
+         *     box_shows: int,
+         *     box_hides_one: bool,
+         *     puzzle_id: string,
+         *     puzzle_name: string,
+         *     puzzle_image: null|string,
+         *     pieces_count: int,
+         *     brand_name: null|string,
+         *     is_hidden: bool,
+         *     picture_kept: bool,
+         *     still_in_box: bool,
+         * }> $rows
+         */
+        $rows = $this->database
+            ->executeQuery(<<<SQL
+SELECT
+    offer.id AS offer_id,
+    offer.box_name,
+    offer.puzzle_box_id AS box_id,
+    puzzle_box.image AS box_image,
+    in_catalogue.shown AS box_shows,
+    in_catalogue.hides_one AS box_hides_one,
+    puzzle.id AS puzzle_id,
+    puzzle.name AS puzzle_name,
+    puzzle.image AS puzzle_image,
+    puzzle.pieces_count,
+    manufacturer.name AS brand_name,
+    {$hidden('puzzle')} AS is_hidden,
+    {$kept} AS picture_kept,
+    EXISTS (SELECT 1 FROM puzzle_box_item place WHERE place.puzzle_box_id = offer.puzzle_box_id AND place.puzzle_id = puzzle.id) AS still_in_box
+FROM sell_swap_list_item offer
+LEFT JOIN puzzle_box ON puzzle_box.id = offer.puzzle_box_id
+CROSS JOIN LATERAL (
+    SELECT
+        count(*) FILTER (WHERE held.approved = true AND NOT {$hidden('held')}) AS shown,
+        COALESCE(bool_or({$hidden('held')}), false) AS hides_one
+    FROM puzzle_box_item place
+    INNER JOIN puzzle held ON held.id = place.puzzle_id
+    WHERE place.puzzle_box_id = offer.puzzle_box_id
+) in_catalogue
+CROSS JOIN LATERAL (
+    SELECT offer.puzzle_id, 0 AS position
+    UNION ALL
+    SELECT other_puzzle.puzzle_id, other_puzzle.position
+    FROM sell_swap_list_item_box_puzzle other_puzzle
+    WHERE other_puzzle.listing_id = offer.id
+) inside
+INNER JOIN puzzle ON puzzle.id = inside.puzzle_id
+LEFT JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
+{$keptAtEvent}
+WHERE offer.id = ANY(:offerIds) AND offer.box_name IS NOT NULL
+ORDER BY offer.id, inside.position, puzzle.id
+SQL, [
+                'offerIds' => '{' . implode(',', $offerIds) . '}',
+                'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+                ...($event === null ? [] : ['event' => $event]),
+            ])
+            ->fetchAllAssociative();
+
+        $ofOffer = [];
+
+        foreach ($rows as $row) {
+            $ofOffer[$row['offer_id']][] = $row;
+        }
+
+        return array_map(static function (array $rows): OfferedBox {
+            $puzzles = [];
+            // The photo shows every puzzle inside, so it needs all of them, and none of them hidden
+            $showsPhoto = $rows[0]['box_hides_one'] === false;
+
+            foreach ($rows as $row) {
+                $showsPhoto = $showsPhoto && $row['still_in_box'] && $row['is_hidden'] === false && $row['picture_kept'] === false;
+
+                if ($row['is_hidden']) {
+                    continue;
+                }
+
+                $puzzles[] = new PuzzleInBox(
+                    puzzleId: $row['puzzle_id'],
+                    puzzleName: $row['puzzle_name'],
+                    puzzleImage: $row['picture_kept'] ? null : $row['puzzle_image'],
+                    piecesCount: $row['pieces_count'],
+                    label: null,
+                    wholeAsOne: false,
+                    number: count($puzzles) + 1,
+                    brandName: $row['brand_name'],
+                );
+            }
+
+            return new OfferedBox(
+                name: $rows[0]['box_name'],
+                puzzles: $puzzles,
+                image: $showsPhoto ? $rows[0]['box_image'] : null,
+                // GetPuzzleBoxes shows no box with fewer than two
+                boxId: $rows[0]['box_shows'] > 1 ? $rows[0]['box_id'] : null,
+            );
+        }, $ofOffer);
+    }
+}

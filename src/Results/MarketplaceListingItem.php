@@ -10,6 +10,10 @@ namespace SpeedPuzzling\Web\Results;
  * `bringingTo` - the nearest marketplace event it is marked for while its seller still goes (everyone sees it);
  * `sellerGoesTo` - the nearest marketplace event both the seller and the viewer go to, not marked for it (only that
  * viewer gets it - "Ask to bring it").
+ *
+ * An offer of a whole box has `box`, and its name, picture, brand and pieces here are the box's, never those of a hidden
+ * puzzle. `puzzleId` is the first puzzle of the offer, which can be the hidden one: for the seller's actions, no page prints it
+ * for anybody else.
  */
 readonly final class MarketplaceListingItem
 {
@@ -48,6 +52,7 @@ readonly final class MarketplaceListingItem
         public bool $onViewerWishlist = false,
         // How many photos the seller shows on the listing (docs/features/collections/home-collection/README.md "On a listing")
         public int $photoCount = 0,
+        public null|OfferedBox $box = null,
     ) {
     }
 }

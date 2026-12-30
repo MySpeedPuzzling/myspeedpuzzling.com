@@ -1590,7 +1590,7 @@ for_organizers:
         title: "And there's more"
         series:
             title: "Recurring series"
-            description: "Run weekly, monthly or yearly events - at one venue or somewhere new each time? Group the editions under a series. Each keeps its own location, participants and results."
+            description: "Run weekly or monthly events - at one venue or somewhere new each time? Group the editions under a series. Each keeps its own location, participants and results. A yearly championship is a new event every year - your organization keeps them together."
         co_maintainers:
             title: "Co-maintainers"
             description: "Share management access with your team. Multiple organizers can edit the same event simultaneously."
@@ -6215,7 +6215,7 @@ competition:
         event_type_offline: "Offline event"
         event_type_online: "Online event"
         is_recurring: "This is a recurring event series"
-        is_recurring_help: "Check this if the event comes back regularly - every week, every month or every year, also when it moves to a new venue. Each date has its own location, rounds, participants and results."
+        is_recurring_help: "Check this if the event comes back regularly - every week or every month, also when it moves to a new venue. Each date has its own location, rounds, participants and results. A yearly championship is a new event every year."
         logo: "Logo"
         logo_current: "Current logo"
         logo_keep_help: "Leave empty to keep the current logo."

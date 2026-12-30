@@ -91,7 +91,7 @@ drafts.
 | P20 | Breadcrumbs gain the organization: series "Events › {organization}", edition "Events › {organization} › {series}", event "Events › {organization}" - only while the organization is publicly visible (its team sees it while it is a draft). | The organization is the main thing. |
 | P21 | Moving an edition refreshes its place: a location or country equal to the old series' (copied when the edition was added) takes the new series'; values the organiser changed stay. | Editions copy the place of their series at creation. |
 | P22 | A round's move keeps its wall-clock time zone (`saveDisplayedTimezone()` first) and refuses while its stopwatch runs. | A round without a saved zone would otherwise jump to the new event's country. |
-| P23 | Moving a one-time event into a series (the "annual championship as separate events" pattern): not part of the first change, **shipped 2026-12-15** - see "Moving a one-time event into a series". | Organisers created their series' dates as events of their own and had to type them again. |
+| P23 | Moving a one-time event into a series (a date of a weekly or monthly format that was created as an event of its own): not part of the first change, **shipped 2026-12-15** - see "Moving a one-time event into a series". | Organisers created their series' dates as events of their own and had to type them again. |
 
 ## Data model
 
@@ -631,9 +631,10 @@ organizations ship (`docs/TODO.md`).
 3. **A duplicate series**: a club with a series and a second "<name> <year>" series.
 4. **Events of one organiser not grouped**: clubs and national associations whose championships, regionals and online
    events are separate one-time events; a brand running its own events.
-5. **An annual championship entered as separate one-time events**: a world-level federation's and a national
-   association's yearly championships - needs organization → championship series → yearly edition, i.e. moving the
-   one-time events into a series (P23).
+5. **A yearly championship as one one-time event per year**: a world-level federation's and a national association's
+   yearly championships. **That is right as it is, nothing to clean up**: the organization keeps the years together, a
+   series is for a format that repeats every week or month
+   ([why](../../design-system/decisions/icons-colours-words.md#one-time-event-organization-series-league-30-december)).
 
 ## Later (tracked in `docs/TODO.md`)
 

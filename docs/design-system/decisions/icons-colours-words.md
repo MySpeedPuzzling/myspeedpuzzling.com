@@ -240,6 +240,25 @@ something:
 - **Why this one:** ours: most pages did it already and a few mixed both; the e-mails mixed both too, and the site and
   its mails are one voice. **Turned down:** formal for organisers, formal in e-mails.
 
+### One-time event, organization, series, league (30 December)
+
+- **What:** five words, one meaning each, on every page, in every help and e-mail:
+  - **One-time event:** one competition or meet-up on one date or one weekend. A yearly championship is one one-time event
+    **per year**.
+  - **Organization:** who runs it - an association, a club, a shop. It keeps the years of a championship together, and
+    everything else they run.
+  - **Series:** the same format again and again, every week or month. The series is the format, an edition is one date of
+    it; so a series' name has no year and no single date in it.
+  - **League:** the same players or teams come back, and their results add up to a final standing.
+  - **Round:** one start inside an event, with its own puzzle and ranking.
+- **The problem:** two of our own texts told organisers to make a series for something yearly, and an organization keeps
+  its events together too. So the same championship could be entered in two ways.
+- **Why this one:** Jan's model. Ours, for the words: each year of a championship has its own name, place, registration and
+  rounds, and people look for "the championship of that year", so it is an event; what stays the same is who runs it.
+- **Turned down:** a series per championship with one edition a year (a level more to open, nearly empty for years, and the
+  organization already does it).
+- **Stays:** moving a one-time event into a series, for a date of a weekly or monthly format that was created on its own.
+
 ### Adding what you solved (`wrd` addtime, 26 December, live)
 
 - **What:** his pick: "Add a time" everywhere, "Add another time" after a saved one, "Done! Add a time" on the own stopwatch.

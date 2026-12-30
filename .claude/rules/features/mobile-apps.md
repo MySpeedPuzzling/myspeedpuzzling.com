@@ -217,9 +217,9 @@ progress: `STATUS.md` there.
   never a modal; older shells keep the profile + full `/more`). The tab is labelled **"Me"** since F9 (Já, Ich, Yo,
   Moi, マイページ - shell labels = `native_app.titles.*`, `NativeTitlesTest`); a re-tap on a tab's first screen
   scrolls up, Me and Add too ("Tab re-tap"); Me from another tab = its menu ("Me always opens the
-  menu", `native_unsaved_work.js`); iOS "Back after a deploy". Its shortcuts and lines (docs/design-system/phone-bar.md "Me") come
+  menu", `native_unsaved_work.js`); iOS "Back after a deploy". Its items (`phone-bar.md` "Me") come
   from `_account_menu_items.html.twig`, the web dropdown's own list (`_account_menu_macros.html.twig` `item()`, modes
-  dropdown / tiles / chips / `me-…` = an item's place on Me - **the dropdown's bytes must not change**: keep its control-flow lines and call columns;
+  dropdown / tiles / chips / `me-…` - **the dropdown's bytes must not change**: keep its control-flow lines and call columns;
   `NativeAccountMenuParityTest`; the sheet's Moderation + Admin = shield menu's `_admin_menu_items.html.twig`,
   `NativeAdminMenuParityTest`), the player's picture as the Me tab icon (auth-state `avatar`/`initials`);
   older shells keep `native_top_bar_variant` ("Top bar"). Unread **count badges** for shells

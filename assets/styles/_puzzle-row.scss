@@ -625,8 +625,42 @@ $puzzle-rows-compact-narrow: 312px;
 
 }
 
+// Two plain rows beside each other, from $puzzle-rows-two up to the white cards. Both are as high as the higher one, so their lines
+// meet; the columns are Bootstrap's `col-lg-6`, a last odd row keeps its half
+@mixin two-plain-puzzle-rows {
+    @media (min-width: $puzzle-rows-two) and (max-width: 991.98px) {
+        > .col-lg-6 {
+            flex: 0 0 auto;
+            width: 50%;
+
+            // The names of a line start on one height, the room of the shorter one is under it: no card holds it together here
+            > .puzzle-row {
+                height: 100%;
+                align-items: start;
+                align-content: start;
+
+                // A flat or narrow picture in the middle of its square; the words may be higher than that
+                &:has(> .puzzle-row-picture) {
+                    grid-template-rows: var(--puzzle-row-picture) auto;
+                }
+
+                > .puzzle-row-picture {
+                    grid-row: 1;
+                    align-self: center;
+                }
+
+                > .puzzle-row-picture + .puzzle-row-body {
+                    grid-row: 1 / span 2;
+                }
+            }
+        }
+
+        @content;
+    }
+}
+
 // The results of a search, a brand, a piece count, an artist, an event's puzzles (_puzzle_item.html.twig): plain rows
-// with a line below lg, two columns of white cards from lg
+// with a line below lg - two columns of them on a tablet held upright -, two columns of white cards from lg
 .puzzle-rows {
     --#{$prefix}gutter-x: .5rem;
     --#{$prefix}gutter-y: 0;
@@ -655,6 +689,10 @@ $puzzle-rows-compact-narrow: 312px;
         > .collection-box {
             padding-block: .75rem;
         }
+    }
+
+    @include two-plain-puzzle-rows {
+        --#{$prefix}gutter-x: 1.25rem;
     }
 
     @include media-breakpoint-up(lg) {

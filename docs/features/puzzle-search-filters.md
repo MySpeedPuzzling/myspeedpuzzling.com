@@ -86,8 +86,8 @@ On phones (below 576 px) the rows and their lines run from one side of the scree
 narrowed computer window gets 18 px, because half of its scrollbar lies over each side. That is the rule for every list
 (DESIGN.md "The Edge to Edge Rule", mixin `list-edge-to-edge` in `assets/styles/_mixins.scss`).
 
-- **`_puzzle_item.html.twig`** (the list around it is `.row.puzzle-rows`): below `lg` a plain row with a line under it,
-  from `lg` two columns of white cards, two side by side equally tall (`.puzzle-rows`, the library too). The picture and the name link the puzzle; in the apps the whole row does. The
+- **`_puzzle_item.html.twig`** (the list around it is `.row.puzzle-rows`): below `lg` a plain row with a line under it - from
+  744 px (`$puzzle-rows-two`) two of them beside each other -, from `lg` two columns of white cards, two side by side equally tall (`.puzzle-rows`, the library too). The picture and the name link the puzzle; in the apps the whole row does. The
   picture's link holds the discs (the apps lift a row's links above the stretched name link - the picture alone would cover them). Under the
   name the second name and "Matched: …", behind the brand the code the search found it by, under it the box whose name was found
   ([multi-box](multi-box/README.md) "part 6"), under the facts "Used at N

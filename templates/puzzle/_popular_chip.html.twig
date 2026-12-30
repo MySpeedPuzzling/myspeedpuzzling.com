@@ -1,16 +1,17 @@
-{# The one "why" chip of a popular row (docs/features/puzzle-overview/popular-puzzles.md "Why chip"): the event or series
-   most of its puzzlers came through (its shortcut when it has one, else its name - autoescaped, the full name in `title`,
-   linked to its page when it has a slug), else New this week / Trending / New #}
+{# The one "why" label of a popular row (docs/features/puzzle-overview/popular-puzzles.md "Why chip"): the event or series
+   most of its puzzlers came through (its shortcut when it has one, else its name - the full name in `title`, linked to its
+   page when it has a slug), else New this week / Trending / New: facts, so all of them in a grey line (docs/design-system/labels.md) #}
 {%- if chip is not null -%}
     {%- if chip.kind.value == 'event' and chip.event is not null -%}
         {%- set event = chip.event -%}
-        {%- set event_label = event.shortcut is not empty ? event.shortcut : event.name -%}
-        {%- if event.slug is not null -%}
-            <a class="popular-chip popular-chip-event" data-turbo-frame="_top" href="{{ event.kind.value == 'series' ? path('competition_series_detail', {slug: event.slug}) : path('event_detail', {slug: event.slug}) }}" title="{{ event.name }}">{{ own_icon('event', 'line', 'bi') }}{{ event_label }}</a>
-        {%- else -%}
-            <span class="popular-chip popular-chip-event" title="{{ event.name }}">{{ own_icon('event', 'line', 'bi') }}{{ event_label }}</span>
-        {%- endif -%}
+        {%- set attributes = {'data-popular-chip': 'event', title: event.name} -%}
+        {{- include('_label.html.twig', {
+            kind: 'event',
+            label: event.shortcut is not empty ? event.shortcut : event.name,
+            url: event.slug is null ? null : path(event.kind.value == 'series' ? 'competition_series_detail' : 'event_detail', {slug: event.slug}),
+            attributes: event.slug is null ? attributes : attributes|merge({'data-turbo-frame': '_top'}),
+        }, with_context = false) -}}
     {%- else -%}
-        <span class="popular-chip popular-chip-{{ chip.kind.value|replace({'_': '-'}) }}">{{ ('popular_puzzles.chip.' ~ chip.kind.value)|trans }}</span>
+        {{- include('_label.html.twig', {label: ('popular_puzzles.chip.' ~ chip.kind.value)|trans, attributes: {'data-popular-chip': chip.kind.value|replace({'_': '-'})}}, with_context = false) -}}
     {%- endif -%}
 {%- endif -%}

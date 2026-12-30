@@ -80,7 +80,7 @@ final class PuzzlesPopularViewTest extends WebTestCase
         self::assertCount(0, $rows->filter('.puzzle-row-disc'), 'A guest has no tick and no heart');
 
         // The event chip: the event's name, linked to its page
-        $chip = $crawler->filter('#puzzle-list-item-' . $week['puzzles'][0] . ' .popular-chip-event');
+        $chip = $crawler->filter('#puzzle-list-item-' . $week['puzzles'][0] . ' [data-popular-chip="event"]');
         self::assertSame($week['eventName'], trim($chip->text()));
         self::assertStringStartsWith('/en/events/popular-', (string) $chip->attr('href'));
 
@@ -141,8 +141,8 @@ final class PuzzlesPopularViewTest extends WebTestCase
 
         $rows = new Crawler($this->items('/en/puzzle-search-items?period=week&offset=10')['html']);
 
-        self::assertSame('Trending', trim($rows->filter('#puzzle-list-item-' . $trending . ' .popular-chip-trending')->text()));
-        self::assertSame('New this week', trim($rows->filter('#puzzle-list-item-' . $fresh . ' .popular-chip-new-this-week')->text()));
+        self::assertSame('Trending', trim($rows->filter('#puzzle-list-item-' . $trending . ' [data-popular-chip="trending"]')->text()));
+        self::assertSame('New this week', trim($rows->filter('#puzzle-list-item-' . $fresh . ' [data-popular-chip="new-this-week"]')->text()));
         self::assertNotContains($trending, $week['puzzles']);
     }
 
@@ -154,7 +154,7 @@ final class PuzzlesPopularViewTest extends WebTestCase
         $week = self::seedPopularWeek();
         self::getContainer()->get(Connection::class)->executeStatement("UPDATE competition SET shortcut = 'PWO' WHERE id = :id", ['id' => $week['eventId']]);
 
-        $chip = $this->browser->request('GET', '/en/puzzle')->filter('#puzzle-list-item-' . $week['puzzles'][0] . ' .popular-chip-event');
+        $chip = $this->browser->request('GET', '/en/puzzle')->filter('#puzzle-list-item-' . $week['puzzles'][0] . ' [data-popular-chip="event"]');
         self::assertSame('PWO', trim($chip->text()));
         self::assertSame($week['eventName'], $chip->attr('title'));
     }

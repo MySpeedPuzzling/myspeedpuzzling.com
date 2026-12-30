@@ -260,7 +260,7 @@
                                     {{ form_label(row.time) }}
                                     {{ form_widget(row.time, {attr: {class: 'form-control date-picker' ~ (refused_time ? ' is-invalid'), autocomplete: 'off', 'data-datepicker-options': {noCalendar: true, enableTime: true, time_24hr: true, dateFormat: 'H:i'}|json_encode, 'data-start-time-hint-target': 'field'}}) }}
                                 </div>
-                                {{ start_time_hint.alert(row.time.vars.value, start_zone_label, 'wz-cell-all', true) }}
+                                {{ start_time_hint.alert(row.time.vars.value, start_zone_label, 'wz-cell-all') }}
                                 {% if not row.vars.valid %}<div class="wz-cell-all" data-event-wizard-starts-error>{{ form_errors(row) }}</div>{% endif %}
                             </div>
                         {% endfor %}
@@ -359,7 +359,7 @@
                                         attr: {class: 'mng-input-short'},
                                         row_attr: {class: 'field mb-0 wz-cell-all', 'data-organizer-form-target': 'part', 'data-show-field': 'category', 'data-show-values': 'team', hidden: row.category.vars.value != 'team'},
                                     }) }}
-                                    {{ start_time_hint.alert(row.start.vars.value, row_label, 'wz-cell-all', true) }}
+                                    {{ start_time_hint.alert(row.start.vars.value, row_label, 'wz-cell-all') }}
                                 </div>
                                 {{ form_errors(row) }}
                             </div>

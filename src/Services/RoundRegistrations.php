@@ -59,6 +59,7 @@ readonly final class RoundRegistrations
         private CompetitionTeamRepository $teamRepository,
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
+        private TeammateLeftNotifications $teammateLeft,
     ) {
     }
 
@@ -232,6 +233,8 @@ readonly final class RoundRegistrations
             $registrations->takePaymentsBack(self::paymentsOf($ahead));
         }
 
+        $entries = [];
+
         foreach (array_keys($ahead) as $roundId) {
             $entry = $this->participantRoundRepository->findOfParticipantInRound($participant->id->toString(), $roundId);
 
@@ -242,8 +245,14 @@ readonly final class RoundRegistrations
             $registrations->find($roundId)?->giveBack();
 
             if ($entry !== null) {
-                $this->deleteEntry($entry);
+                $entries[] = $entry;
             }
+        }
+
+        $this->teammateLeft->leaves($participant, $entries);
+
+        foreach ($entries as $entry) {
+            $this->deleteEntry($entry);
         }
 
         return true;

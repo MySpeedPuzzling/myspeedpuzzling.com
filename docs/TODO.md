@@ -3147,7 +3147,9 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 - [ ] A named player gets a line in the bell with "This is not me"
 - [ ] One e-mail to people registered before a question was added, sent by the organiser
 - [x] "Your registration" is linked at every event that manages registration
-- [ ] After 28 February 2027: also at online events that ask no questions of their own - `RegistrationPageIsLinked` goes, with its three uses and the "online" cases of `testWhereTheCardYourEventsAndTheMailLeadToThePage`
+- [ ] After 28 February 2027: also at online events that ask no questions of their own - `RegistrationPageIsLinked` goes, with its four uses (one is the bell's line about somebody who left a pair or team) and the "online" cases of `testWhereTheCardYourEventsAndTheMailLeadToThePage`
+- [x] Somebody leaves a pair or team: the others read it in the bell, and the personal link shows the pair or team
+- [ ] "Kim named you as a teammate" in the bell, once people can name their pair or team in the registration
 - [ ] "Your registration" with an account could change the phone number too; now it is below the rounds, and nowhere at an event without them
 - [ ] A round moved to another event leaves its questions behind: they stay with the old event, and one that was only about this round asks nobody any more. Taking them along would need the answers to move too
 

@@ -52,8 +52,9 @@ final readonly class PushComposer
         // "<Kate> found your answer helpful" too - a thank-you is no reason to buzz a phone (phase-5-puzzle-qa.md)
         // A suggestion closed because the puzzle has it already too - nobody judged it (puzzle-approvals.md "Outdated requests")
         // ... and one about a box that has it, or that is gone (multi-box/README.md "part 8")
+        // Somebody who left the reader's pair or team: a line in the bell is enough (registration.md)
         // A recording to check too: a secret of the hosts stays off a lock screen (venue-parts.md §7)
-        if ($type === null || $type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::AdvanceRecordingSent || $type === NotificationType::AdvanceSolveAsked || $type === NotificationType::PuzzleAnswerHelpful || $type === NotificationType::PuzzleChangeRequestAlreadyApplied || $type === NotificationType::PuzzleBoxChangeClosed) {
+        if ($type === null || $type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::AdvanceRecordingSent || $type === NotificationType::AdvanceSolveAsked || $type === NotificationType::PuzzleAnswerHelpful || $type === NotificationType::PuzzleChangeRequestAlreadyApplied || $type === NotificationType::PuzzleBoxChangeClosed || $type === NotificationType::TeammateLeft) {
             return null;
         }
 
@@ -337,6 +338,8 @@ final readonly class PushComposer
                 $this->trans('online_advance.notification.asked', ['%round%' => $this->roundNames->shown($n->roundName ?? '', $n->roundGeneratedName), '%competition%' => $n->roundCompetitionName ?? '']),
                 $n->roundId !== null ? $this->path('online_advance_runs', ['roundId' => $n->roundId]) : $notifications,
             ],
+            // Never composed, see forNotification()
+            NotificationType::TeammateLeft => ['', $notifications],
             NotificationType::EventCommunityPhotosAdded => [
                 $this->trans('event_photos.notification.added', ['%event%' => $n->participantLinkCompetitionName ?? '']),
                 $n->participantLinkCompetitionId !== null

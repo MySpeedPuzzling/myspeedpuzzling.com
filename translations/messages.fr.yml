@@ -6543,6 +6543,13 @@ registration_answers:
     closed_meanwhile: "Le dernier jour pour les modifications est passé. Rien n'a été modifié."
 
 round_registration:
+    # The bell, when somebody gives their place in the pair or team back
+    teammate_left:
+        who: "%name%"
+        pair: "%name% n'est plus dans votre duo : %round%, %event%"
+        team: "%name% n'est plus dans votre équipe : %round%, %event%"
+        event: "%name% n'est plus dans votre duo ou votre équipe pour plusieurs manches : %event%"
+        somebody: "Quelqu'un"
     category:
         duo: "Duos - chaque partenaire s'inscrit"
         team: "Équipes - chaque membre s'inscrit"

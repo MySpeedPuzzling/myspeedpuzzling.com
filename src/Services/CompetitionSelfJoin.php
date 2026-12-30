@@ -41,6 +41,7 @@ readonly final class CompetitionSelfJoin
         private GuestRegistrationAddress $guestRegistrationAddress,
         private GetRoundsUnderAnotherName $getRoundsUnderAnotherName,
         private RoundsGoingAlong $roundsGoingAlong,
+        private TeammateLeftNotifications $teammateLeft,
     ) {
     }
 
@@ -171,6 +172,7 @@ readonly final class CompetitionSelfJoin
             if ($inUse === false && $participant->source === ParticipantSource::SelfJoined && $this->officialResultsGuard->participantHasOfficialData($participantId) === false) {
                 // They said yes to it before (`release_paid` of the claim flows), or it went on with the other row
                 $this->roundRegistrations->endPayments($participant);
+                $this->teammateLeft->leavesTheEvent($participant);
                 $participant->softDelete($this->clock->now());
                 $this->participantLinks->participantRemoved($participant, $this->clock->now());
                 $this->guestRegistrationAddress->forget($participant);

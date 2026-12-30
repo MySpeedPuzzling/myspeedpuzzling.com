@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Services;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
-use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Query\GetWishListItems;
 use SpeedPuzzling\Web\Value\UndoOffer;
@@ -26,7 +25,6 @@ readonly final class WishlistChangeResponder
         private GetUserPuzzleStatuses $getUserPuzzleStatuses,
         private GetWishListItems $getWishListItems,
         private GetCollectionItems $getCollectionItems,
-        private GetUnsolvedPuzzles $getUnsolvedPuzzles,
         private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         private Environment $twig,
     ) {
@@ -71,7 +69,6 @@ readonly final class WishlistChangeResponder
                     $playerId,
                     in_array($collectionId, ['', Collection::SYSTEM_ID], true) ? null : $collectionId,
                 ),
-                'unsolved-detail' => $this->getUnsolvedPuzzles->byPuzzleIdAndPlayerId($puzzleId, $playerId),
                 'solved-detail' => $this->getPlayerSolvedPuzzles->byPuzzleIdAndPlayerId($puzzleId, $playerId),
                 default => null,
             },

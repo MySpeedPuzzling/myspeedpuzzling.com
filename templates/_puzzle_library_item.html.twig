@@ -47,8 +47,10 @@
 {%- set source_collection_id = source_collection_id|default(null) %}
 {%- set currentCollectionId = currentCollectionId|default(null) %}
 
-{#- Container ID follows pattern: library-{context}-{puzzleId} #}
-{%- set container_id = 'library-' ~ page_context ~ '-' ~ item.puzzleId %}
+{#- Container ID follows pattern: library-{context}-{puzzleId}. "Unsolved" can have two rows of a puzzle, a borrowed one is named by its
+    loan (UnsolvedPuzzleItem::rowKey()) #}
+{%- set row_key = item.rowKey is defined ? item.rowKey : item.puzzleId %}
+{%- set container_id = 'library-' ~ page_context ~ '-' ~ row_key %}
 
 {#- Determine puzzle statuses from centralized UserPuzzleStatuses #}
 {%- set isLent = item.puzzleId in puzzle_statuses.lent %}
@@ -115,7 +117,7 @@
 
 <div class="col-12 col-lg-6{{ in_box|default(false) ? ' collection-in-box' }}"
      id="{{ container_id }}"
-     data-puzzle-id="{{ item.puzzleId }}"
+     data-puzzle-id="{{ item.puzzleId }}"{% if row_key != item.puzzleId %} data-row-key="{{ row_key }}"{% endif %}
      data-collection-filter-target="item"
      data-pieces-count="{{ item.piecesCount }}"
      {%- if with_difficulty %}

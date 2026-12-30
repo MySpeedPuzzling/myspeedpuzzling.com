@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
-use SpeedPuzzling\Web\Query\GetBorrowedPuzzles;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
-use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Results\CollectionOverview;
 use SpeedPuzzling\Web\Services\Insights\ResolveListEstimates;
 use SpeedPuzzling\Web\Services\ResolvePuzzleListInsights;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\UnsolvedRows;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -25,8 +24,7 @@ final class UnsolvedPuzzlesDetailController extends AbstractController
 {
     public function __construct(
         readonly private GetPlayerProfile $getPlayerProfile,
-        readonly private GetUnsolvedPuzzles $getUnsolvedPuzzles,
-        readonly private GetBorrowedPuzzles $getBorrowedPuzzles,
+        readonly private UnsolvedRows $unsolvedRows,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private TranslatorInterface $translator,
         readonly private GetUserPuzzleStatuses $getUserPuzzleStatuses,
@@ -70,11 +68,7 @@ final class UnsolvedPuzzlesDetailController extends AbstractController
             ]);
         }
 
-        $collectionItems = $this->getUnsolvedPuzzles->byPlayerId($player->playerId);
-        $borrowedItems = $this->getBorrowedPuzzles->unsolvedByHolderId($player->playerId);
-
-        // Merge arrays with borrowed items first
-        $items = array_merge($borrowedItems, $collectionItems);
+        $items = $this->unsolvedRows->all($player->playerId);
 
         $collectionOverview = new CollectionOverview(
             playerId: $playerId,

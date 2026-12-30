@@ -5,7 +5,7 @@
     - action: 'remove' | 'replace' | 'take_off' | 'put_back' (required) - the last two: it left at one tap and may come back
       with Undo, the page keeps the very card (docs/features/undo.md)
     - page_context: The page context (collection, wishlist, sell-swap, unsolved, lend-borrow-lent, lend-borrow-borrowed)
-    - puzzle_id: Required for all but 'replace'
+    - puzzle_id: Required for all but 'replace' (of a borrowed row of 'unsolved' the id of its loan)
     - container: id around the list, for 'take_off' and 'put_back'; empty_state: what 'take_off' leaves there of a list with
       nothing in it, null = there are more
 
@@ -32,7 +32,7 @@
 <turbo-stream action="put_back" target="library-{{ page_context }}-{{ puzzle_id }}" within="{{ container }}"></turbo-stream>
 
 {% elseif action == 'replace' %}
-<turbo-stream action="replace" target="library-{{ page_context }}-{{ item.puzzleId }}">
+<turbo-stream action="replace" target="library-{{ page_context }}-{{ item.rowKey is defined ? item.rowKey : item.puzzleId }}">
     <template>
         {{ include('_puzzle_library_item.html.twig', {
             item: item,

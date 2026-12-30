@@ -15,7 +15,6 @@ use SpeedPuzzling\Web\Query\GetBorrowedPuzzles;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetLentPuzzles;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
-use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Repository\LentPuzzleRepository;
 use SpeedPuzzling\Web\Services\LendBorrowParticipantParser;
@@ -43,7 +42,6 @@ final class PassPuzzleController extends AbstractController
         readonly private GetLentPuzzles $getLentPuzzles,
         readonly private GetBorrowedPuzzles $getBorrowedPuzzles,
         readonly private GetCollectionItems $getCollectionItems,
-        readonly private GetUnsolvedPuzzles $getUnsolvedPuzzles,
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
     ) {
     }
@@ -167,6 +165,8 @@ final class PassPuzzleController extends AbstractController
 
                 $templateParams = [
                     'puzzle_id' => $puzzleId,
+                    // Not here by it any more: its row leaves "Unsolved puzzles"
+                    'lent_puzzle_id' => $lentPuzzleId,
                     'puzzle_statuses' => $puzzleStatuses,
                     'action' => 'passed',
                     'message' => $this->translator->trans('lend_borrow.flash.passed'),
@@ -188,20 +188,6 @@ final class PassPuzzleController extends AbstractController
 
                     $templateParams['item'] = $collectionItem;
                     $templateParams['collection_id'] = $collectionId;
-                } elseif ($context === 'unsolved-detail') {
-                    // For unsolved-detail: owner stays (replace), borrower leaves (remove)
-                    $templateParams['is_owner'] = $isOwner;
-
-                    if ($isOwner && !$wasPassedToOwner) {
-                        // Owner passed to someone else - fetch unsolved item for card replacement
-                        $unsolvedItem = $this->getUnsolvedPuzzles->byPuzzleIdAndPlayerId($puzzleId, $loggedPlayer->playerId);
-                        if ($unsolvedItem !== null) {
-                            $templateParams['item'] = $unsolvedItem;
-                        }
-                    } else {
-                        // Borrower passed or owner passed to self (return) - card will be removed, update count
-                        $templateParams['remaining_count'] = $this->getUnsolvedPuzzles->countByPlayerId($loggedPlayer->playerId);
-                    }
                 } elseif ($context === 'solved-detail') {
                     // For solved-detail: puzzles always stay (based on solving time, not ownership)
                     // Just update the card with new badges

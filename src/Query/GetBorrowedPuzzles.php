@@ -133,17 +133,20 @@ SQL;
     }
 
     /**
+     * @param null|string $puzzleId Only the loans of this puzzle
      * @return array<UnsolvedPuzzleItem>
      */
-    public function unsolvedByHolderId(string $holderId): array
+    public function unsolvedByHolderId(string $holderId, null|string $puzzleId = null): array
     {
         // An unfinished result is not a solve (CountsAsSolve)
         $countsAsSolve = CountsAsSolve::condition('pst');
         $shown = $this->secretPuzzlesOnLists->sqlOnListOf($holderId, 'lp.puzzle_id');
 
+        $only = $puzzleId === null ? '' : ' AND lp.puzzle_id = :puzzleId';
         $codes = PuzzleSecrecy::sqlCodes('p', 'search_codes');
         $query = <<<SQL
 SELECT
+    lp.id as lent_puzzle_id,
     p.id as puzzle_id,
     p.name as puzzle_name,
     p.alternative_names as puzzle_alternative_names,
@@ -164,22 +167,23 @@ JOIN puzzle p ON lp.puzzle_id = p.id
 LEFT JOIN manufacturer m ON p.manufacturer_id = m.id
 LEFT JOIN player owner ON lp.owner_player_id = owner.id
 WHERE lp.current_holder_player_id = :holderId
-AND (lp.owner_player_id IS NULL OR lp.owner_player_id != :holderId){$shown}
+AND (lp.owner_player_id IS NULL OR lp.owner_player_id != :holderId){$shown}{$only}
 AND NOT EXISTS (
     SELECT 1 FROM puzzle_solving_time pst
     WHERE pst.player_id = :holderId
       AND pst.puzzle_id = p.id
       AND {$countsAsSolve}
 )
-ORDER BY lp.lent_at DESC
+ORDER BY lp.lent_at DESC, lp.id DESC
 SQL;
 
         $data = $this->database
-            ->executeQuery($query, ['holderId' => $holderId, 'now' => $this->clock->now()->format('Y-m-d H:i:s')])
+            ->executeQuery($query, ['holderId' => $holderId, 'now' => $this->clock->now()->format('Y-m-d H:i:s'), ...($puzzleId === null ? [] : ['puzzleId' => $puzzleId])])
             ->fetchAllAssociative();
 
         return array_map(static function (array $row): UnsolvedPuzzleItem {
             /** @var array{
+             *     lent_puzzle_id: string,
              *     puzzle_id: string,
              *     puzzle_name: string,
              *     puzzle_alternative_names: string,
@@ -211,6 +215,7 @@ SQL;
                 isBorrowed: true,
                 borrowedFromPlayerId: $row['owner_id'],
                 borrowedFromPlayerName: PlayerDisplayName::orNull($row['owner_name'], $row['owner_code']) ?? $row['owner_text_name'],
+                lentPuzzleId: $row['lent_puzzle_id'],
             );
         }, $data);
     }

@@ -315,17 +315,21 @@ class CompetitionParticipant
         }
     }
 
-    /** An empty answer takes the one they gave back: no answer is no row */
-    public function answerOwnQuestion(CompetitionRegistrationQuestion $question, RegistrationOwnAnswer $answer, DateTimeImmutable $at): void
+    /**
+     * An empty answer takes the one they gave back: no answer is no row
+     *
+     * @param array<string, Player> $players by id, whoever of the people in it was picked from the suggestions
+     */
+    public function answerOwnQuestion(CompetitionRegistrationQuestion $question, RegistrationOwnAnswer $answer, DateTimeImmutable $at, array $players = []): void
     {
         $given = $this->findOwnAnswerTo($question);
 
         // Changed in place: Doctrine inserts before it deletes, and a question has one answer of a person
         match (true) {
             $given !== null && $answer->isEmpty() => $this->ownRegistrationAnswers->removeElement($given),
-            $given !== null => $given->change($answer, $at),
+            $given !== null => $given->change($answer, $at, $players),
             $answer->isEmpty() => null,
-            default => $this->ownRegistrationAnswers->add(new CompetitionRegistrationAnswer(Uuid::uuid7(), $question, $this, $answer, $at)),
+            default => $this->ownRegistrationAnswers->add(new CompetitionRegistrationAnswer(Uuid::uuid7(), $question, $this, $answer, $at, $players)),
         };
     }
 

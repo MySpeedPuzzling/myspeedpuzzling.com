@@ -191,6 +191,7 @@ final class GuestRegistrationLinkController extends AbstractController
                 choosesRounds: true,
             ) : null,
             'contact_url' => $own !== null ? $this->organisersContactUrl->of($competition) : null,
+            'known_contact_url' => $own !== null ? $this->organisersContactUrl->known($competition) : null,
             'answers' => $registration !== null && $own !== null ? OwnRegistrationAnswers::of(
                 $competition,
                 $registration,

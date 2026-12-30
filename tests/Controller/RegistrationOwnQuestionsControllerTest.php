@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\RegistrationQuestionDraft as Draft;
 use SpeedPuzzling\Web\Value\RegistrationQuestionKind as Kind;
@@ -250,11 +251,12 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
 
         $crawler = $this->browser->request('GET', self::JOIN);
+        self::assertResponseIsSuccessful();
         self::assertCount(5, $crawler->filter('[data-registration-question]'));
         self::assertSelectorExists('[data-registration-question="one_of_list"] legend.required');
         self::assertSame(['Shirt size', 'Which days?', 'Dinner?', 'Who comes along?', 'How many chairs?'], $crawler->filter('[data-own-questions-privacy] li')->each(static fn (Crawler $question): string => $question->text()));
         self::assertStringContainsString('The people you name are shown to the organisers.', $crawler->filter('[data-own-questions-privacy]')->text());
-        self::assertCount(5, $crawler->filter("[name=\"own[$people][people][]\"]"));
+        self::assertSame(['1', '2', '3', '4', '5'], $crawler->filter("#own-$people [data-named-puzzlers-target=\"line\"]")->each(static fn (Crawler $line): string => (string) preg_replace('/^.*\[(\d+)]$/', '$1', (string) $line->attr('name'))));
 
         // Everything to correct at once, each with whose it is and a link to it
         $typed = [$size => ['asked' => '1'], $days => ['asked' => '1', 'options' => [$friday, $saturday]], $dinner => ['asked' => '1', 'text' => 'yes'], $people => ['asked' => '1', 'people' => ['Kim <b>', '', 'Sam Sample']], $age => ['asked' => '1', 'text' => 'two']];
@@ -458,6 +460,7 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         self::assertSelectorExists('[data-testid="own-questions"]');
         self::assertSelectorExists("#own-{$pair}[hidden][data-rounds=\"" . self::PAIRS . '"]');
         self::assertSelectorTextContains("#own-$pair legend", 'Your pair in “Pairs”');
+        self::assertSelectorTextSame("#own-$pair .named-puzzlers-left", '', 'A pair is one other person');
 
         $form = '.rr-page form';
         $crawler = $this->post(self::CHOOSE, $crawler->filter($form), ['rounds' => [self::ROUND, self::PAIRS], 'own' => [$everybody => ['asked' => '1', 'text' => ''], $pair => ['asked' => '1', 'text' => 'Edge <Pieces>', 'people' => ['Kim']]]]);
@@ -466,7 +469,7 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         self::assertCount(2, $crawler->filter('input[name="rounds[]"][checked]'));
         self::assertSelectorNotExists("#own-{$pair}[hidden]");
         self::assertInputValueSame("own[$pair][text]", 'Edge <Pieces>');
-        self::assertInputValueSame("own[$pair][people][]", 'Kim');
+        self::assertInputValueSame("own[$pair][people][1]", 'Kim');
 
         // Without the round nobody is asked about it, whatever a form still sends
         $this->post(self::CHOOSE, $crawler->filter($form), ['rounds' => [self::ROUND], 'own' => [$everybody => ['asked' => '1', 'text' => 'Brno'], $pair => ['asked' => '1', 'text' => 'Left behind']]]);
@@ -483,7 +486,7 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', self::ANSWERS);
         self::assertCount(2, $crawler->filter('[data-own-answers="answered"] [data-registration-question]'));
-        self::assertInputValueSame("own[$pair][people][]", 'Kim');
+        self::assertInputValueSame("own[$pair][people][1]", 'Kim');
         $this->browser->request('GET', self::EVENT_PAGE);
         self::assertSelectorExists('[data-my-registration="0"]');
     }
@@ -568,13 +571,111 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
     }
 
     /**
+     * Put together by the organisers: who is in it, what is still free, and the name - nothing is open any more
+     */
+    public function testSomebodyInATeamSeesItAndChangesItsName(): void
+    {
+        $this->settings(byRound: true);
+        $this->database()->executeStatement("UPDATE competition_round SET category = 'team', team_size = 3 WHERE id = ?", [self::PAIRS]);
+        $question = $this->ask(Kind::PairOrTeam, new Draft(asksTeamName: true, asksPeople: true, roundIds: [self::PAIRS]));
+
+        foreach ([PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_REGULAR] as $player) {
+            self::getContainer()->get(MessageBusInterface::class)->dispatch(new ChooseRegistrationRounds(self::EVENT, $player, [self::PAIRS]));
+        }
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $this->browser->request('GET', self::ANSWERS);
+        self::assertSelectorExists("[data-own-answers=\"open\"] #own-$question [data-controller=\"named-puzzlers\"]");
+        self::assertSelectorTextSame("#own-$question [data-name-seen-later]", 'Once the organisers put you together, everybody can see the name.');
+        self::assertSelectorTextSame("#own-$question .named-puzzlers-left", 'You can name 2 more.');
+        $team = Uuid::uuid7()->toString();
+        $this->database()->insert('competition_team', ['id' => $team, 'round_id' => self::PAIRS, 'name' => 'Edge <Pieces>']);
+        $this->database()->executeStatement('UPDATE competition_participant_round SET team_id = ? WHERE round_id = ?', [$team, self::PAIRS]);
+
+        $crawler = $this->browser->request('GET', self::ANSWERS);
+        self::assertSelectorNotExists('[data-own-answers="open"], [data-controller="named-puzzlers"]');
+        self::assertSame([PlayerFixture::PLAYER_REGULAR_NAME, 'Teammate 2: not known yet'], $crawler->filter("#own-$question .own-question-mates li")->each(static fn (Crawler $line): string => $line->text()));
+        self::assertSelectorTextContains("#own-$question", 'To add somebody, write to the organisers.');
+        self::assertSelectorTextNotContains("#own-$question", 'optional');
+        $this->browser->submit($crawler->filter(self::ANSWERS_FORM)->form(), ["own[$question][text]" => 'Corner & Club']);
+        self::assertResponseRedirects(self::ANSWERS, 303);
+        self::assertSame('Corner & Club', $this->text('SELECT name FROM competition_team WHERE id = ?', $team));
+
+        // Renamed by the other one meanwhile: said once, the second save is on purpose
+        $crawler = $this->browser->request('GET', self::ANSWERS);
+        $this->database()->executeStatement("UPDATE competition_team SET name = 'Theirs <b>' WHERE id = ?", [$team]);
+        $crawler = $this->browser->submit($crawler->filter(self::ANSWERS_FORM)->form(), ["own[$question][text]" => 'Mine']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains("#own-$question-error", 'Somebody else changed the name to “Theirs <b>” in the meantime. Save again to use yours.');
+        self::assertSelectorTextContains("[data-registration-mistakes=\"1\"] a[href=\"#own-$question\"]", 'to “Theirs <b>” in');
+        self::assertInputValueSame("own[$question][text]", 'Mine');
+        $this->browser->submit($crawler->filter(self::ANSWERS_FORM)->form());
+        self::assertResponseRedirects(self::ANSWERS, 303);
+        self::assertSame('Mine', $this->text('SELECT name FROM competition_team WHERE id = ?', $team));
+
+        // Emptied meanwhile: there is no name to say
+        $crawler = $this->browser->request('GET', self::ANSWERS);
+        $this->database()->executeStatement("UPDATE competition_team SET name = '' WHERE id = ?", [$team]);
+        $this->browser->submit($crawler->filter(self::ANSWERS_FORM)->form(), ["own[$question][text]" => 'Again']);
+        self::assertSelectorTextContains("#own-$question-error", 'Somebody else changed this name in the meantime. Save again to use yours.');
+        $this->database()->executeStatement("UPDATE competition_team SET name = 'Mine' WHERE id = ?", [$team]);
+
+        // Next to a result the name is only there to read
+        $this->database()->executeStatement('UPDATE competition_team SET result_seconds = 3600 WHERE id = ?', [$team]);
+        $this->browser->request('GET', self::ANSWERS);
+        self::assertSelectorNotExists("[name=\"own[$question][text]\"]");
+        self::assertSelectorTextContains("#own-$question [data-team-name]", 'Mine');
+        self::assertSelectorTextContains("#own-$question [data-team-name-closed]", 'The organisers can still correct it.');
+    }
+
+    /**
+     * Naming somebody never tells anything about them: not that they blocked the person, not that they are private. The words stay,
+     * the page after it is the same one.
+     */
+    public function testWhoeverIsNamedTheAnswerIsTheSame(): void
+    {
+        $this->settings();
+        $people = $this->ask(Kind::People, new Draft('Who with?', maxPeople: 1));
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->browser->submit($this->browser->request('GET', self::JOIN)->filter(self::CONFIRM)->form());
+        $block = fn (string $by, string $whom): int|string => $this->database()->executeStatement("INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (?, ?, ?, " . TestClock::SQL_NOW . ", 'self')", [Uuid::uuid7()->toString(), $by, $whom]);
+        $block(PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE);
+        $block(PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $pages = [];
+
+        foreach (
+            [
+            'they may be found' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR_NAME, true],
+            'they blocked the person' => [PlayerFixture::PLAYER_ADMIN, 'Admin User', false],
+            'the person blocked them' => [PlayerFixture::PLAYER_WITH_FAVORITES, 'Michael Johnson', false],
+            'private, by a name nobody is shown' => [PlayerFixture::PLAYER_PRIVATE, 'Jane Smith', false],
+            'private, by their code' => [PlayerFixture::PLAYER_PRIVATE, '#PLAYER2', true],
+            'nobody' => [Uuid::uuid7()->toString(), 'Nobody', false],
+            'no id at all' => ["' OR true --", 'Forged', false],
+            ] as $case => [$playerId, $name, $isKept]
+        ) {
+            $form = $this->browser->request('GET', self::ANSWERS)->filter(self::ANSWERS_FORM);
+            $this->post(self::ANSWERS, $form, ['own' => [$people => ['asked' => '1', 'people' => [3 => $name], 'players' => [3 => $playerId]]], 'had_own' => [$people => ['text' => '']]]);
+            self::assertResponseRedirects(self::ANSWERS, 303, $case);
+            self::assertSame($name, $this->text('SELECT named.name FROM competition_registration_named_puzzler named INNER JOIN competition_registration_answer answer ON answer.id = named.answer_id WHERE answer.question_id = ?', $people), $case);
+            self::assertSame($isKept ? 1 : 0, $this->database()->fetchOne('SELECT COUNT(player_id) FROM competition_registration_named_puzzler'), $case);
+
+            $page = $this->browser->request('GET', self::ANSWERS)->filter(self::ANSWERS_FORM)->html();
+            self::assertStringNotContainsString($playerId, $page, $case);
+            $pages[$case] = str_replace([htmlspecialchars($name), $name], 'NAME', (string) preg_replace('/name="_token" value="[^"]*"/', '', $page));
+        }
+
+        self::assertCount(1, array_unique($pages));
+    }
+
+    /**
      * @param list<string> $marks the values that are on
      * @param list<string> $names
      */
     private function assertTyped(Crawler $page, array $marks, array $names, string $people): void
     {
         self::assertSame($marks, $page->filter('[data-registration-question] [checked]')->each(static fn (Crawler $mark): string => (string) $mark->attr('value')));
-        self::assertSame($names, array_values(array_filter($page->filter("[name=\"own[$people][people][]\"]")->each(static fn (Crawler $name): string => (string) $name->attr('value')))));
+        self::assertSame($names, array_values(array_filter($page->filter("#own-$people .own-question-person")->each(static fn (Crawler $name): string => (string) $name->attr('value')))));
     }
 
     private function idsThatStandTwice(Crawler $page): int

@@ -10,6 +10,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AddRegistrationQuestion;
 use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Message\JoinCompetition;
+use SpeedPuzzling\Web\Message\PutRegistrationQuestionAside;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -79,7 +80,7 @@ final class RegistrationQuestionsOrganiserTest extends WebTestCase
         $crawler = $this->browser->click($crawler->filter('[data-add-own-question]')->link());
         $crawler = $this->browser->click($crawler->filter('[data-question-own]')->link());
         self::assertResponseIsSuccessful();
-        self::assertCount(6, $crawler->filter('[name="' . self::FIELD . '[kind]"]'));
+        self::assertCount(7, $crawler->filter('[name="' . self::FIELD . '[kind]"]'));
         self::assertSelectorNotExists('[name="' . self::FIELD . '[onlyChosenRounds]"]', 'nobody chooses rounds here');
         $form = $crawler->filter(self::FORM)->form([self::FIELD . '[label]' => ' Name of your team  or partner ', self::FIELD . '[help]' => 'More at https://example.com/teams', self::FIELD . '[isRequired]' => '1']);
         $form->remove(self::FIELD . '[mayStayOpen]');
@@ -171,6 +172,7 @@ final class RegistrationQuestionsOrganiserTest extends WebTestCase
     public function testARefusedQuestionKeepsWhatWasTyped(): void
     {
         $this->settings(byRound: true);
+        $this->addRound('Second round');
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
         $crawler = $this->browser->request('GET', self::ADD);
         self::assertCount(2, $crawler->filter('[name="' . self::FIELD . '[onlyChosenRounds]"]'));
@@ -183,7 +185,7 @@ final class RegistrationQuestionsOrganiserTest extends WebTestCase
             'a round of another event' => [['roundIds' => [CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION]], '#question-rounds .invalid-feedback'],
             'no words' => [['label' => '  ', 'roundIds' => [self::ROUND]], '#question-words .is-invalid'],
             'too many words' => [['label' => str_repeat('x', 121), 'roundIds' => [self::ROUND]], '#question-words .is-invalid'],
-            'a kind the page does not offer' => [['kind' => 'people', 'roundIds' => [self::ROUND]], '[data-organizer-refused]'],
+            'a kind the page does not offer' => [['kind' => 'pair_or_team', 'roundIds' => [self::ROUND]], '[data-organizer-refused]'],
             'a list of nothing' => [['kind' => 'one_of_list', 'roundIds' => [self::ROUND]], '#question-options .invalid-feedback'],
             'a number nobody can reach' => [['kind' => 'number', 'maxNumber' => '0', 'roundIds' => [self::ROUND]], '.own-question-limit .invalid-feedback'],
             ] as $case => [$change, $error]
@@ -214,6 +216,44 @@ final class RegistrationQuestionsOrganiserTest extends WebTestCase
         self::assertResponseRedirects(self::LIST, 303);
         self::assertSame(['long_text', false], array_values((array) $this->database()->fetchAssociative('SELECT kind, only_chosen_rounds FROM competition_registration_question WHERE label = ?', ['Who would you like to sit with?'])));
         self::assertSame(0, $this->database()->fetchOne('SELECT COUNT(*) FROM competition_registration_question_round'));
+    }
+
+    /** With one round everybody is in it, so nobody is asked who is asked - until there is a second one, or a question that is about that round */
+    public function testWhoIsAskedIsAQuestionOnlyWithSomethingToChoose(): void
+    {
+        $this->settings(byRound: true);
+        $who = '[name="' . self::FIELD . '[onlyChosenRounds]"]';
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $before = $this->browser->request('GET', self::ADD);
+        self::assertSelectorNotExists('#question-rounds');
+        $this->browser->submit($before->filter(self::FORM)->form(), [self::FIELD . '[label]' => 'With one round']);
+        self::assertResponseRedirects(self::LIST, 303);
+
+        // A second round: chosen from now on, and a page from before it still means everybody
+        $second = $this->addRound('Second round');
+        $this->browser->submit($before->filter(self::FORM)->form(), [self::FIELD . '[label]' => 'From an old page']);
+        self::assertResponseRedirects(self::LIST, 303);
+
+        foreach (['With one round', 'From an old page'] as $label) {
+            self::assertFalse($this->database()->fetchOne('SELECT only_chosen_rounds FROM competition_registration_question WHERE label = ?', [$label]));
+            $crawler = $this->browser->request('GET', self::SETTINGS . '/questions/' . $this->question($label));
+            self::assertSelectorExists($who . '[value="0"][checked]');
+        }
+
+        $token = $crawler->filter('[name="' . self::FIELD . '[_token]"]')->attr('value');
+        $this->browser->request('POST', self::SETTINGS . '/questions/' . $this->question('From an old page'), [self::FIELD => ['label' => 'From an old page', 'onlyChosenRounds' => '1', 'roundIds' => [self::ROUND], '_token' => $token]]);
+        self::assertResponseRedirects(self::LIST, 303);
+
+        // One round again: what was chosen stays, and is there to be changed
+        $this->database()->executeStatement('DELETE FROM competition_round WHERE id = ?', [$second]);
+        $page = self::SETTINGS . '/questions/' . $this->question('From an old page');
+        $crawler = $this->browser->request('GET', $page);
+        self::assertSelectorExists($who . '[value="1"][checked]');
+        $this->browser->submit($crawler->filter(self::FORM)->form());
+        self::assertResponseRedirects(self::LIST, 303);
+        self::assertSame(self::ROUND, $this->database()->fetchOne('SELECT round_id FROM competition_registration_question_round'));
+        $this->browser->request('GET', self::SETTINGS . '/questions/' . $this->question('With one round'));
+        self::assertSelectorNotExists('#question-rounds');
     }
 
     /**
@@ -258,7 +298,8 @@ final class RegistrationQuestionsOrganiserTest extends WebTestCase
         self::assertSelectorNotExists('[data-option-renamed] [checked]');
         self::assertSelectorNotExists('[data-option-chosen]', 'nobody chose the new name');
         self::assertSelectorExists('#' . $crawler->filter('.own-options input[name$="[0][label]"]')->attr('aria-describedby'));
-        self::assertSelectorTextContains('#question-options .invalid-feedback', 'People chose an option that you renamed.');
+        self::assertSelectorTextContains('[data-organizer-refused]', 'People chose an option that you renamed.');
+        self::assertSame(['Please choose one.'], $crawler->filter('#question-options .is-invalid, #question-options .invalid-feedback')->each(static fn (Crawler $wrong): string => $wrong->text()), 'Said under its two marks, nowhere else');
         self::assertSelectorExists('#question-words .is-invalid[name="' . self::FIELD . '[label]"]');
 
         $crawler = $this->browser->request('POST', $page, [self::FIELD => $renamed]);
@@ -286,6 +327,87 @@ final class RegistrationQuestionsOrganiserTest extends WebTestCase
         self::assertSame(['one_of_list', 'shirt_size', null], array_values((array) $this->database()->fetchAssociative('SELECT kind, preset, label FROM competition_registration_question')));
         $this->browser->request('GET', str_replace('/en/join-event/', '/de/event-beitreten/', self::JOIN));
         self::assertSelectorTextContains('[data-registration-confirm]', 'T-Shirt-Größe');
+    }
+
+    /**
+     * A question for every round of pairs or teams, never a second one for the same round; where there is none, one line of text
+     */
+    public function testPairOrTeam(): void
+    {
+        $this->settings(byRound: true);
+        $page = self::SETTINGS . '/questions/pair-or-team';
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $ideas = fn (): array => $this->browser->request('GET', self::SETTINGS . '/questions/new')->filter('[data-question-pair-or-team], [data-question-idea]')->each(static fn (Crawler $idea): string => $idea->text());
+        self::assertSame('Name of your team or partner', $ideas()[0], 'Everybody plays alone');
+        $this->browser->request('GET', $page);
+        self::assertResponseStatusCodeSame(404);
+
+        foreach (['Pairs' => 'duo', 'Teams' => 'team'] as $name => $category) {
+            $this->addRound($name, $category);
+        }
+
+        self::assertSame('Pair or team', $ideas()[0]);
+        self::assertNotContains('Name of your team or partner', $ideas());
+
+        $crawler = $this->browser->request('GET', $page);
+        self::assertSame(['Pairs', 'Teams'], $crawler->filter('[name$="[roundIds][]"]')->each(static fn (Crawler $tick): string => $tick->closest('.field-choice')?->filter('label')->text() ?? ''));
+        self::assertSelectorTextContains('#question-words', 'Everybody can name 1 other puzzler.');
+        self::assertSelectorTextContains('#question-words', 'Everybody can name 3 other puzzlers.');
+
+        // Nothing asked, in no round: both are said, and nothing is saved
+        $form = $crawler->filter(self::FORM)->form();
+        $this->browser->request('POST', $page, ['pair_or_team_question_form' => ['_token' => $crawler->filter('[name="pair_or_team_question_form[_token]"]')->attr('value')]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#question-words', 'Please choose at least one of the two.');
+        self::assertSelectorTextContains('#question-words', 'Please choose at least one round.');
+
+        $this->browser->submit($form);
+        self::assertResponseRedirects(self::LIST, 303);
+        $crawler = $this->browser->followRedirect();
+        self::assertSame(['Your pair in “Pairs”', 'Your team in “Teams”'], $crawler->filter('[data-own-question] .mng-row-title')->each(static fn (Crawler $title): string => $title->text()));
+        self::assertSelectorNotExists('[data-question-pair-or-team]');
+        $this->browser->request('GET', $page);
+        self::assertResponseStatusCodeSame(404, 'Every round is asked');
+
+        // What it asks can be changed, its round stays
+        $crawler = $this->browser->click($crawler->filter('[data-own-question] a')->last()->link());
+        self::assertSelectorTextContains('[data-question-round]', 'Teams');
+        $form = $crawler->filter(self::FORM)->form();
+        $this->browser->submit($form, ['pair_or_team_question_form[asksTeamName]' => false]);
+        self::assertResponseRedirects(self::LIST, 303);
+        self::assertSame([['asks_people' => true, 'asks_team_name' => true], ['asks_people' => true, 'asks_team_name' => false]], $this->database()->fetchAllAssociative('SELECT asks_people, asks_team_name FROM competition_registration_question ORDER BY position'));
+        self::assertSame(2, $this->database()->fetchOne('SELECT COUNT(*) FROM competition_registration_question_round'));
+
+        // The other page has no place for it
+        $question = $this->listed($this->browser->request('GET', self::SETTINGS))[0];
+        $this->browser->request('GET', self::SETTINGS . '/questions/' . $question);
+        self::assertResponseStatusCodeSame(404);
+
+        // No longer asked: it is asked again from the list, never made a second time
+        $this->bus()->dispatch(new PutRegistrationQuestionAside(self::EVENT, $question));
+        $this->browser->request('GET', $page);
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testNamesOfOtherPuzzlers(): void
+    {
+        $this->settings();
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $form = $this->browser->request('GET', self::ADD)->filter(self::FORM)->form();
+        self::assertSame(['They only write names, nobody is registered by it.'], $this->browser->getCrawler()->filter('#question-words .field-choice .form-text')->each(static fn (Crawler $help): string => $help->text()));
+        $names = [self::FIELD . '[label]' => 'Who comes with you?', self::FIELD . '[kind]' => 'people'];
+        $this->browser->submit($form, [...$names, self::FIELD . '[maxPeople]' => '11']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.own-question-people', 'Please write a number from 1 to 10.');
+        $this->browser->submit($form, [...$names, self::FIELD . '[maxPeople]' => '4']);
+        self::assertResponseRedirects(self::LIST, 303);
+
+        $question = $this->question('Who comes with you?');
+        $crawler = $this->browser->request('GET', self::SETTINGS . '/questions/' . $question);
+        self::assertInputValueSame(self::FIELD . '[maxPeople]', '4');
+        $this->browser->submit($crawler->filter(self::FORM)->form());
+        self::assertResponseRedirects(self::LIST, 303);
+        self::assertSame(4, $this->database()->fetchOne('SELECT max_people FROM competition_registration_question WHERE id = ?', [$question]));
     }
 
     public function testTheOrderAndWhatIsNoLongerAsked(): void
@@ -397,6 +519,14 @@ final class RegistrationQuestionsOrganiserTest extends WebTestCase
     private function options(Crawler $page): array
     {
         return $page->filter('.own-options input[name$="[label]"]')->each(static fn (Crawler $line): string => (string) $line->attr('value'));
+    }
+
+    private function addRound(string $name, string $category = 'solo'): string
+    {
+        $id = Uuid::uuid7()->toString();
+        $this->database()->executeStatement("INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, category, team_size) SELECT ?, competition_id, ?, 60, starts_at + INTERVAL '1 day', ?, ? FROM competition_round WHERE id = ?", [$id, $name, $category, $category === 'team' ? 4 : null, self::ROUND]);
+
+        return $id;
     }
 
     private function question(string $label): string

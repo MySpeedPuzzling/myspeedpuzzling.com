@@ -61,6 +61,7 @@ final class RegistrationAnswersCoverageTest extends TestCase
         'src/Controller/ManageCompetitionRegistrationController.php' => 'the organisers\' settings: how many people said what, nobody by name',
         'src/Controller/RegistrationQuestions/PreviewRegistrationQuestionsController.php' => 'the form without any answer',
         'src/Controller/RegistrationQuestions/EditRegistrationQuestionController.php' => 'the same, for one question',
+        'src/Controller/RegistrationQuestions/EditPairOrTeamQuestionController.php' => 'the organisers\' page: how many people answered, nobody by name',
         'src/Services/RegistrationAnswersForOrganisers.php' => 'for the organisers\' sheet and its export',
         'src/Results/RegistrationAnswersOfEvent.php' => 'the same, by person',
         'src/Results/RegistrationQuestionCounts.php' => 'the organisers\' settings: how many people said what, nobody by name',

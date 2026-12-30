@@ -628,7 +628,75 @@ html.native-keyboard-up .rr-bar-ground::before {
     }
 }
 
+.own-question-mates {
+    margin: 0 0 .5rem;
+    padding: 0;
+    list-style: none;
+
+    > li {
+        padding: .125rem 0;
+        overflow-wrap: anywhere;
+    }
+}
+
 .own-question-person + .own-question-person {
+    margin-top: .5rem;
+}
+
+// Naming others with suggestions (_named_puzzlers.html.twig): the lines are what is sent, and all there is without JavaScript
+.named-puzzlers-lines {
+    @media (scripting: enabled) {
+        display: none;
+    }
+}
+
+.named-puzzlers-picker {
+    @media (scripting: none) {
+        display: none;
+    }
+
+    .copuzzler-chips:has(.named-puzzlers-chip) {
+        margin-bottom: .5rem;
+    }
+
+    .copuzzler-option--ghost {
+        color: $ink;
+    }
+}
+
+.named-puzzlers-left {
+    &:empty {
+        margin: 0;
+    }
+
+    @media (scripting: none) {
+        display: none;
+    }
+}
+
+.named-puzzlers-chip {
+    padding-right: .1rem;
+
+    .copuzzler-chip__remove {
+        flex: 0 0 auto;
+        width: 44px;
+        height: 44px;
+        margin: -.25rem 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: $text-soft;
+    }
+}
+
+.named-puzzlers-head {
+    margin: .625rem 0 .375rem;
+    font-size: .875rem;
+    font-weight: 500;
+    color: $text-soft;
+}
+
+.named-puzzlers-written {
     margin-top: .5rem;
 }
 
@@ -638,7 +706,8 @@ html.native-keyboard-up .rr-bar-ground::before {
 
 // The organiser writes a question: only what the chosen kind asks for (without a choice of kinds it is all the page has)
 .own-question-by-kind:not(:has([value='one_of_list']:checked, [value='several_of_list']:checked)) .own-options-part,
-.own-question-by-kind:not(:has([value='number']:checked)) .own-question-limit {
+.own-question-by-kind:not(:has([value='number']:checked)) .own-question-limit,
+.own-question-by-kind:not(:has([value='people']:checked)) .own-question-people {
     display: none;
 }
 

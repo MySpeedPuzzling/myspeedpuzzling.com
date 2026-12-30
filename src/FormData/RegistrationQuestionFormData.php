@@ -19,10 +19,11 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
  */
 final class RegistrationQuestionFormData
 {
-    /** What the page can write so far, in the order it offers them */
+    /** What the page writes, in the order it offers them - a pair or team has a page of its own (PairOrTeamQuestionFormData) */
     public const array KINDS = [
         RegistrationQuestionKind::OneOfList, RegistrationQuestionKind::SeveralOfList, RegistrationQuestionKind::YesNo,
         RegistrationQuestionKind::ShortText, RegistrationQuestionKind::LongText, RegistrationQuestionKind::Number,
+        RegistrationQuestionKind::People,
     ];
 
     /** Lines of a list nobody wrote yet */
@@ -44,6 +45,9 @@ final class RegistrationQuestionFormData
     public array $options = [];
 
     public null|int $maxNumber = null;
+
+    /** How many others can be named */
+    public null|int $maxPeople = 1;
 
     public bool $onlyChosenRounds = false;
 
@@ -91,6 +95,7 @@ final class RegistrationQuestionFormData
         $data->preset = $question->label === null ? $question->preset : null;
         $data->options = array_map(static fn (RegistrationQuestionOption $option): RegistrationQuestionOptionFormData => RegistrationQuestionOptionFormData::of($option->id, $option->label), $question->offeredOptions());
         $data->maxNumber = $question->maxNumber;
+        $data->maxPeople = $question->kind === RegistrationQuestionKind::People ? $question->maxPeople : 1;
         $data->help = $question->help;
         $data->kind = $question->kind;
         $data->onlyChosenRounds = $question->onlyChosenRounds;
@@ -126,6 +131,8 @@ final class RegistrationQuestionFormData
             roundIds: $this->onlyChosenRounds ? array_values($this->roundIds) : [],
             mayStayOpen: $this->mayStayOpen,
             maxNumber: $this->maxNumber,
+            // Left empty is no number either
+            maxPeople: $this->maxPeople ?? 0,
         );
     }
 }

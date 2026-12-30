@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
 use SpeedPuzzling\Web\Value\RegistrationQuestionKind;
 use SpeedPuzzling\Web\Value\RegistrationQuestionRefusal;
@@ -56,15 +57,24 @@ readonly final class RegistrationQuestionForm
     public static function ofAnswers(PersonsRegistrationQuestions $questions, array $asked, bool $choosesRounds, null|RegistrationOwnAnswers $typed = null, null|RegistrationOwnAnswers $shown = null, array $errors = []): self
     {
         return new self(array_values(array_map(
-            static fn (RegistrationQuestionAsked $one): RegistrationQuestionField => new RegistrationQuestionField(
-                $one,
-                ($typed ?? $questions->answers)->to($one->question->id),
-                isNeeded: $one->question->hasToBeAnswered($choosesRounds),
-                error: $errors[RegistrationQuestionRefusal::fieldOf($one->question->id)] ?? null,
-                shown: ($shown ?? $questions->answers)->to($one->question->id),
-                kept: $questions->answers->to($one->question->id),
-                offersNotKnownYet: $one->question->offersNotKnownYet($choosesRounds),
-            ),
+            static function (RegistrationQuestionAsked $one) use ($questions, $choosesRounds, $typed, $shown, $errors): RegistrationQuestionField {
+                $kept = $questions->answers->to($one->question->id);
+                $team = $questions->teamOf($one);
+                // Of a team only the name can change, and only as long as it is open: else the page has nothing to send
+                $asIs = $team !== null ? new RegistrationOwnAnswer($team->isNameOpen && $one->question->asksTeamName ? $team->nameToChange : '') : $kept;
+
+                return new RegistrationQuestionField(
+                    $one,
+                    $typed?->to($one->question->id) ?? $asIs,
+                    isNeeded: $team === null && $one->question->hasToBeAnswered($choosesRounds),
+                    error: $errors[RegistrationQuestionRefusal::fieldOf($one->question->id)] ?? null,
+                    // Somebody else in the team may have changed its name since: a second save is about the name as it is now
+                    shown: $team !== null ? $asIs : $shown?->to($one->question->id) ?? $asIs,
+                    kept: $kept,
+                    offersNotKnownYet: $team === null && $one->question->offersNotKnownYet($choosesRounds),
+                    team: $team,
+                );
+            },
             $asked,
         )));
     }
@@ -85,6 +95,17 @@ readonly final class RegistrationQuestionForm
     public function asksForPeople(): bool
     {
         return array_any($this->fields, static fn (RegistrationQuestionField $field): bool => $field->asked->question->kind === RegistrationQuestionKind::People || $field->asked->question->asksPeople);
+    }
+
+    /**
+     * @return array<string, array<string, string>> field => what the words of its mistake need
+     */
+    public function errorParameters(): array
+    {
+        return array_combine(
+            array_map(static fn (RegistrationQuestionField $field): string => $field->id(), $this->fields),
+            array_map(static fn (RegistrationQuestionField $field): array => $field->errorParameters(), $this->fields),
+        );
     }
 
     /**

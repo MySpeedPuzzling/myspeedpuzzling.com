@@ -31,6 +31,8 @@ final class MarkAsReservedControllerTest extends WebTestCase
         $browser->request('GET', '/en/sell-swap/' . SellSwapListItemFixture::SELLSWAP_01 . '/reserve');
 
         $this->assertResponseIsSuccessful();
+        // The help no longer says that it may stay empty
+        $this->assertSelectorTextSame('.field label .field-optional', 'optional');
     }
 
     public function testOwnerCanAccessModalViaTurboFrame(): void

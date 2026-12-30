@@ -42,7 +42,7 @@ can leave anything empty". A field that starts with an answer has no mark. **Add
 | `field_mark: FieldMark::Optional` | the other way round |
 | `field_mark: FieldMark::Changes` | both are in the label, a script picks one with the label's class `required` |
 | `field_mark: FieldMark::None` | it starts with an answer |
-| `field_marks: true` (of the form) | marks always: the page has more fields, written by hand, or the fields beside the needed one are ticks |
+| `field_marks: true` (of the form) | marks always: the page has more fields, written by hand, or the fields beside the needed one are ticks, or its only field may stay empty |
 | `help_stays: true` | the help says how to write the value, so it stays beside an error |
 
 `{{ form_row(form.password, {password_toggle: true}) }}` adds the eye that shows a password.

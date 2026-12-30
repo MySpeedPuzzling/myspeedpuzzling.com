@@ -3140,26 +3140,36 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 
 ## Own questions in the registration (`docs/features/competitions-management/registration.md` "Own questions")
 
-Built: tables, rules, messages, the forms with "I don't know yet", "Your registration", the organiser's pages for every kind but the two with names of others, and the privacy policy.
+Built: tables, rules, messages, the forms with "I don't know yet", "Your registration", the organiser's pages for every kind, and the privacy policy.
+
+"Put them together", in this order:
+
+- [ ] Whoever is in a pair or team with a free place adds somebody to it on "Your registration" ("Add"); it waits for the organisers, who say yes. Until then the page says "To add somebody, write to the organisers."
+- [ ] "Put together" for pairs and teams from the names people gave
+- [ ] In the sheet and in the counts somebody the organisers put in a pair or team already is not "Not answered yet", and a name the organisers change there is the one in the question's column too
+- [ ] In the sheet's column whom somebody wants to puzzle with is empty once they are in the pair or team of that round; on "Your registration" it may stay
+- [ ] The dashed frame of "Use “Sar” as written" is hardly visible: the grey of the field's frame
+
+The rest:
 
 - [x] The forms ask: with an account, at the choice of rounds, without an account; a refused form keeps every answer, also after the session ended
 - [x] "Your registration": the person sees where they stand and changes their answers, with and without an account
 - [x] The organiser's settings: add, change, order, put aside, delete a short or longer text question; the last day for changes
 - [x] The organiser's settings: a list of ready-made questions to start from, and "See the form as people see it"
 - [x] The organiser's settings: a list to choose from, yes or no, numbers with a highest one; ready-made questions with their kinds
-- [ ] The organiser's settings: names of people, "Pair or team" ("Name of your team or partner" in the ready-made ones becomes it)
+- [x] The organiser's settings: names of people, "Pair or team" ("Name of your team or partner" stays where no round is for pairs or teams)
 - [x] The participants sheet and its export: a column per question, the filter with counts; an event without questions stays the same to the byte
 - [x] The organiser corrects an answer in the sheet
 - [ ] The organiser corrects the names of people, and a pair or team, in the sheet: today only read
 - [x] The sheet calls an option put aside "no longer offered" in its lists; an undo back to it is refused
 - [ ] After 28 February 2027: the participants sheet of online events gets the table's new ways too (an open edit comes into view and stays the only one, its reason as wide as its words, a note about a cell goes when the panel opens): `asBefore` in `ParticipantsSheetCompetition`, `sheet_grid.js` and `participants_sheet_controller.js`, `.sheet-scroller-notes` in `_core.scss`
-- [ ] The question before an option is renamed: "Please choose one." in red right under its two marks, no red frame around the name and no red line at the end of the list; "Show me" at the top of the page lands at the marks
-- [ ] The counts: an option no longer offered that only somebody on the waitlist chose stands with a 0 among those who have a place; it belongs to the waitlist's line alone
-- [ ] The counts: the number of "28 answers" bold like the others. "Answers already given stay." under the highest number only when there are answers
-- [ ] The sheet's panel: a question no longer asked stands after those still asked
+- [x] The question before an option is renamed: "Please choose one." in red right under its two marks, no red frame around the name and no red line at the end of the list; "Show me" at the top of the page lands at the marks
+- [x] The counts: an option no longer offered that only somebody on the waitlist chose stands with a 0 among those who have a place; it belongs to the waitlist's line alone
+- [x] The counts: the number of "28 answers" bold like the others. "Answers already given stay." under the highest number only when there are answers
+- [x] The sheet's panel: a question no longer asked stands after those still asked
 - [x] The counts under each question in the settings (how many of which size, how many are missing)
 - [ ] The sheet: "Not asked" as hidden words in the empty cell of a question that is not about the person
-- [ ] "Put together" for pairs and teams from the names people gave
+- [x] Whoever is in a pair or team sees it on "Your registration" and changes its name
 - [ ] A named player gets a line in the bell with "This is not me"
 - [ ] One e-mail to people registered before a question was added, sent by the organiser
 - [x] "Your registration" is linked at every event that manages registration
@@ -3194,8 +3204,10 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 
 ## Official round results (`docs/features/competitions-management/official-results.md`)
 
-- [ ] Your official times: add several solo times at once (step 2), pairs and teams after a count (step 3), the card on a league's
-  public page across its events (step 4)
+- [ ] Your official times: pairs and teams in the ticks too, after a count (step 3), the card on a league's public page across its
+  events (step 4)
+- [ ] "Add to my profile" on a round whose day is not known fills in the first day of its week as the day of the solve
+  (`OfficialEntryTimePrefill`): the form could leave the day empty and ask
 - [ ] After 28 February 2027: "Your official times" (card, list, landing, the line at the top of a round's page) at online events too: the
   online checks of `OwnOfficialTimes` and `online_event` of the two round results controllers go
 - [ ] After 28 February 2027: "Hidden for now" in the place of "Add to my profile" on the rounds of online events too: `is_online` in

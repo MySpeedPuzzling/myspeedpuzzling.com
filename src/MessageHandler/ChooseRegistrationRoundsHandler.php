@@ -117,7 +117,7 @@ readonly final class ChooseRegistrationRoundsHandler
             $isFirstChoice,
             $heldRoundIds,
         );
-        $own = $this->ownQuestions->read($competition, $asked, $message->answers->ownAnswers);
+        $own = $this->ownQuestions->read($competition, $asked, $message->answers->ownAnswers, $message->playerId);
 
         RegistrationAnswersMissing::check($isFirstChoice ? $competition->registrationQuestions() : new RegistrationQuestions(), $message->answers, $own->refusals);
 

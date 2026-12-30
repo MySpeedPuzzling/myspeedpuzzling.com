@@ -10,10 +10,12 @@ export default class extends Controller {
         cancel: { type: String, default: 'Cancel' },
         apply: { type: String, default: 'Apply' },
         edit: { type: String, default: 'Edit' },
+        close: { type: String, default: 'Close' },
     };
 
     CropperClass = null;
     cropper = null;
+    boxObserver = null;
     originalFile = null;
     currentFileInput = null;
     modalElement = null;
@@ -114,12 +116,12 @@ export default class extends Controller {
         }
 
         const modalHtml = `
-            <div class="modal fade" id="imageEditorModal" tabindex="-1" aria-hidden="true">
+            <div class="modal fade image-editor-window" id="imageEditorModal" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-lg modal-dialog-centered">
                     <div class="modal-content">
                         <div class="modal-header border-0">
                             <h5 class="modal-title">${this.titleValue}</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="${this.closeValue}"></button>
                         </div>
                         <div class="modal-body p-0">
                             <div class="image-editor-frame">
@@ -130,14 +132,14 @@ export default class extends Controller {
                         </div>
                         <div class="modal-footer border-0 justify-content-between">
                             <div class="btn-group">
-                                <button type="button" class="btn btn-outline-secondary js-rotate-left" title="${this.rotateLeftValue}">
-                                    <i class="bi bi-arrow-counterclockwise"></i>
+                                <button type="button" class="btn btn-outline-secondary js-rotate-left" title="${this.rotateLeftValue}" aria-label="${this.rotateLeftValue}">
+                                    <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
                                 </button>
-                                <button type="button" class="btn btn-outline-secondary js-rotate-right" title="${this.rotateRightValue}">
-                                    <i class="bi bi-arrow-clockwise"></i>
+                                <button type="button" class="btn btn-outline-secondary js-rotate-right" title="${this.rotateRightValue}" aria-label="${this.rotateRightValue}">
+                                    <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
                                 </button>
                             </div>
-                            <div>
+                            <div class="image-editor-answers">
                                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
                                     ${this.cancelValue}
                                 </button>
@@ -194,7 +196,8 @@ export default class extends Controller {
             viewMode: 0,
             dragMode: 'crop',
             autoCropArea: 1,
-            responsive: true,
+            // Its own way measures while the phone turns, before the window has its new size
+            responsive: false,
             restore: false,
             guides: true,
             center: true,
@@ -203,11 +206,23 @@ export default class extends Controller {
             cropBoxResizable: true,
             toggleDragModeOnDblclick: false,
             minContainerWidth: 200,
-            minContainerHeight: 200,
+            // On a low phone and with large letters the picture gives way to the buttons (_image-editor.scss)
+            minContainerHeight: 120,
         });
+
+        this.boxObserver = new ResizeObserver(() => {
+            // Not built yet: it measures its box then
+            if (this.cropper?.ready) {
+                this.cropper.resize();
+            }
+        });
+        this.boxObserver.observe(this.imageElement.parentElement);
     }
 
     destroyCropper() {
+        this.boxObserver?.disconnect();
+        this.boxObserver = null;
+
         if (this.cropper) {
             this.cropper.destroy();
             this.cropper = null;

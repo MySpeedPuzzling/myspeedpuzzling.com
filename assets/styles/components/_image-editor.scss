@@ -37,6 +37,104 @@
     max-height: 100%;
 }
 
+// The title and the buttons stay in view, the picture gives way where the window does not fit. Where even the lowest picture leaves
+// no room the window scrolls: the buttons stay, but on a phone on its side they come after the picture (_window.scss). The picture
+// follows the size of its container (image_editor_controller.js)
+@mixin picture-gives-way {
+    .modal-content {
+        max-height: 100%;
+        overflow-y: auto;
+    }
+
+    .modal-body {
+        display: flex;
+        flex: 0 1 calc(380px + 1.5rem);
+        min-height: calc(120px + 1.5rem);
+        overflow: hidden;
+
+        @include media-breakpoint-up(md) {
+            flex-basis: calc(480px + 1.5rem);
+        }
+    }
+
+    .image-editor-frame {
+        display: flex;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .image-editor-container {
+        min-width: 0;
+        height: auto;
+    }
+
+    .modal-footer {
+        position: sticky;
+        z-index: $zindex-sticky;
+        bottom: 0;
+        background: $modal-content-bg;
+
+        @media #{$window-low-screen} {
+            position: static;
+        }
+    }
+}
+
+.image-editor-window {
+    // An upright phone too low for the whole window (about 660px, and an iPhone's strip at the bottom).
+    // A higher one keeps the window as it is
+    @media (max-width: 575.98px) and (max-height: 739.98px) and (orientation: portrait) {
+        .modal-dialog.modal-dialog-centered {
+            height: 100%;
+        }
+
+        @include picture-gives-way;
+    }
+
+    @include any-large-letters {
+        @include picture-gives-way;
+
+        .modal-dialog.modal-dialog-centered {
+            height: calc(100% - 2 * var(--#{$prefix}modal-margin));
+
+            // Over the bottom edge of a phone (_window.scss). In a browser the strip above the window grew with the letters
+            @media (max-width: 575.98px) {
+                height: 100%;
+                padding-top: min(3.5rem, 56px);
+
+                @media (max-height: 599.98px) {
+                    padding-top: 12px;
+                }
+            }
+        }
+
+        // On the narrowest phones a title of two lines would take the picture's room
+        .modal-title {
+            @media (max-width: 359.98px) {
+                font-size: min(1.25rem, 1.625rem / var(--letters, 1));
+            }
+        }
+
+        // The two turn buttons do not grow, so that "Cancel" has room beside them. "Apply" goes under both over the whole width
+        .btn-group .btn {
+            padding-inline: 17px;
+
+            .bi {
+                font-size: calc(1.25em / var(--letters, 1));
+            }
+        }
+
+        .image-editor-answers {
+            display: contents;
+
+            > .btn {
+                flex: 1 1 auto;
+                margin: calc(var(--#{$prefix}modal-footer-gap) * .5);
+            }
+        }
+    }
+}
+
 // The current picture in "Suggest a change": a square, so the picture fits it whichever way it is turned
 .picture-turn-stage {
     width: 140px;

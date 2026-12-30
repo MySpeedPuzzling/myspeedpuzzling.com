@@ -30,6 +30,12 @@ final class ImageEditorScriptTest extends TestCase
         );
         self::assertSame(['taken' => ['next:next.jpg'], 'errors' => []], $facts['cancelledMeanwhile']);
         self::assertSame(
+            ['boxes' => ['image-editor-container'], 'beforeItIsBuilt' => 0, 'after' => 1, 'watchedWhenClosed' => 0, 'taken' => ['row:row.jpg'], 'errors' => []],
+            $facts['boxGrows'],
+            'A turned phone: the picture fits its box again',
+        );
+        self::assertSame(['names' => ['Zu', 'Links', 'Rechts'], 'taken' => [], 'errors' => []], $facts['names'], 'The buttons without a word are named in the page\'s language');
+        self::assertSame(
             ['croppers' => [1, 1], 'cropped' => [1, 1], 'names' => ['field-0.jpg', 'field-1.jpg'], 'taken' => [], 'errors' => []],
             $facts['twoFields'],
             'Two fields of a page share the window: only the one that opened it is cropped',

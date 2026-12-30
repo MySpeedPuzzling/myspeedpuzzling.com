@@ -98,7 +98,7 @@ readonly final class JoinCompetitionHandler
         }
 
         $asked = $competition->registrationManaged ? $this->ownQuestions->askedOf($competition) : [];
-        $own = $this->ownQuestions->read($competition, $asked, $message->answers->ownAnswers);
+        $own = $this->ownQuestions->read($competition, $asked, $message->answers->ownAnswers, $message->playerId);
 
         if ($competition->registrationManaged) {
             RegistrationAnswersMissing::check($competition->registrationQuestions(), $message->answers, $own->refusals);

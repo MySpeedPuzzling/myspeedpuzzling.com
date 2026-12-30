@@ -24,10 +24,14 @@ final class ChooseRegistrationQuestionController extends AbstractRegistrationQue
         $event = $this->event($competitionId);
         $questions = $getRegistrationQuestions->ofCompetition($event->id);
         $asked = array_filter($questions, static fn (RegistrationQuestionAsked $one): bool => $one->question->isAside === false);
+        // Where people choose a pairs or teams round, that round is asked instead of the whole event in one line of text
+        $pairsAndTeams = $event->registrationByRound ? $getRegistrationQuestions->pairAndTeamRounds($event->id) : [];
+        $usual = array_filter(RegistrationQuestionIdea::cases(), static fn (RegistrationQuestionIdea $idea): bool => $idea->isUsual() && ($idea !== RegistrationQuestionIdea::TeamOrPartner || $pairsAndTeams === []));
 
         return $this->render('registration_questions/choose.html.twig', [
             'competition' => $event,
-            'usual' => array_values(array_filter(RegistrationQuestionIdea::cases(), static fn (RegistrationQuestionIdea $idea): bool => $idea->isUsual())),
+            'usual' => array_values($usual),
+            'asks_pairs_and_teams' => $pairsAndTeams !== [] && $getRegistrationQuestions->pairAndTeamRoundsNotAsked($event->id) !== [],
             'more' => array_values(array_filter(RegistrationQuestionIdea::cases(), static fn (RegistrationQuestionIdea $idea): bool => $idea->isUsual() === false)),
             'too_many' => match (true) {
                 count($asked) >= RegistrationQuestion::MAX_IN_USE => $this->translator->trans('registration_question.problem.too_many_questions', ['%limit%' => RegistrationQuestion::MAX_IN_USE]),

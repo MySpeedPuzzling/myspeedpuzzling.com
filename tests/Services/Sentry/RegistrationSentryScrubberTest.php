@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Message\ChangeRegistrationAnswers;
 use SpeedPuzzling\Web\Results\PersonsRegistrationQuestions;
 use SpeedPuzzling\Web\Results\RegistrationQuestionAsked;
 use SpeedPuzzling\Web\Results\RegistrationQuestionField;
+use SpeedPuzzling\Web\Value\RegistrationNamedPerson;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
 use SpeedPuzzling\Web\Message\ApplyParticipantSheetChanges;
@@ -114,7 +115,7 @@ final class RegistrationSentryScrubberTest extends WebTestCase
     public function testTheMessagesAreSerialisedWithoutThem(): void
     {
         $serializer = new GenericObjectSerializer();
-        $own = new RegistrationOwnAnswers([self::EVENT => new RegistrationOwnAnswer(self::TYPED, people: [self::TYPED])]);
+        $own = new RegistrationOwnAnswers([self::EVENT => new RegistrationOwnAnswer(self::TYPED, people: RegistrationNamedPerson::typed(self::TYPED))]);
         $participant = new CompetitionParticipant(Uuid::uuid7(), 'Kim', null, self::createStub(Competition::class));
         $answered = new CompetitionRegistrationAnswer(Uuid::uuid7(), self::createStub(CompetitionRegistrationQuestion::class), $participant, $own->to(self::EVENT), new \DateTimeImmutable('2026-10-14 12:00:00'));
         $participant->ownRegistrationAnswers->add($answered);

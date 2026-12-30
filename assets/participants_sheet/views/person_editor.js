@@ -499,7 +499,9 @@ export class PersonEditor {
         const host = this.body.querySelector('[data-answers]');
         const theirs = questionsOf(this.model.competition)
             .map((question) => ({ question, answer: answerOf(person, question.id) }))
-            .filter(({ answer }) => answer !== null);
+            .filter(({ answer }) => answer !== null)
+            // What is asked first, then what was asked once
+            .sort((one, other) => Number(one.question.aside === true) - Number(other.question.aside === true));
         const built = JSON.stringify(theirs.map(({ question, answer }) => (question.edit === undefined ? [question, answer] : [question, this.choicesOf(question, answerValue(answer))])));
 
         if (host.__built === built) {

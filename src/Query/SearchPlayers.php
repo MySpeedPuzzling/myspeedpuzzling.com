@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\PlayerIdentification;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 readonly final class SearchPlayers
 {
@@ -42,6 +44,32 @@ readonly final class SearchPlayers
         $total = (int) ($rows[0]['total_count'] ?? 0);
 
         return [array_map(self::identification(...), $rows), $total];
+    }
+
+    /**
+     * Whom of these the viewer may name, by the words the search shows them with - for a choice that comes back from the page: a
+     * private player is their code. Never across a block, whoever made it: the search still offers somebody who blocked the viewer,
+     * as every page shows them, because leaving them out would tell. So does saying that they were left out here.
+     *
+     * @param list<string> $playerIds
+     *
+     * @return array<string, string> id => name
+     */
+    public function namesToPick(string $viewerId, array $playerIds): array
+    {
+        if ($playerIds === []) {
+            return [];
+        }
+
+        $isPrivate = $this->privateProfileAccess->sqlIsPrivate('player');
+        /** @var list<array{id: string, name: null|string, code: string}> $rows */
+        $rows = $this->database->fetchAllAssociative(
+            "SELECT id, CASE WHEN {$isPrivate} THEN NULL ELSE name END AS name, code FROM player WHERE id IN (:playerIds) AND id <> :viewerId AND NOT EXISTS (SELECT 1 FROM user_block WHERE user_block.blocker_id = player.id AND user_block.blocked_id = :viewerId)" . $this->hiddenPlayers->sqlExclude('player.id'),
+            ['playerIds' => $playerIds, 'viewerId' => $viewerId],
+            ['playerIds' => ArrayParameterType::STRING],
+        );
+
+        return array_map(static fn (array $row): string => PlayerDisplayName::of($row['name'], $row['code']), array_column($rows, null, 'id'));
     }
 
     /**

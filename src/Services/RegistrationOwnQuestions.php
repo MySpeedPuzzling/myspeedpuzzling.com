@@ -8,14 +8,22 @@ use DateTimeImmutable;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRegistrationQuestion;
+use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\RegistrationAnswersClosed;
 use SpeedPuzzling\Web\Exceptions\RegistrationAnswersMissing;
+use SpeedPuzzling\Web\Query\GetPersonsTeams;
 use SpeedPuzzling\Web\Query\GetRoundRegistrations;
+use SpeedPuzzling\Web\Query\SearchPlayers;
+use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRegistrationQuestionRepository;
+use SpeedPuzzling\Web\Repository\CompetitionTeamRepository;
+use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Value\RegistrationNamedPerson;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswersRead;
 use SpeedPuzzling\Web\Value\RegistrationQuestion;
+use SpeedPuzzling\Web\Value\RegistrationQuestionKind;
 use SpeedPuzzling\Web\Value\RegistrationQuestionRefusal;
 
 /**
@@ -27,6 +35,11 @@ readonly final class RegistrationOwnQuestions
     public function __construct(
         private CompetitionRegistrationQuestionRepository $questionRepository,
         private GetRoundRegistrations $getRoundRegistrations,
+        private SearchPlayers $searchPlayers,
+        private PlayerRepository $playerRepository,
+        private GetPersonsTeams $getPersonsTeams,
+        private CompetitionTeamRepository $teamRepository,
+        private CompetitionParticipantRoundRepository $participantRoundRepository,
     ) {
     }
 
@@ -63,9 +76,11 @@ readonly final class RegistrationOwnQuestions
      * Everything that is wrong at once; nothing is written
      *
      * @param array<string, CompetitionRegistrationQuestion> $asked askedOf()
+     * @param null|string $askerId whose account it is - only they pick others from the suggestions
      */
-    public function read(Competition $competition, array $asked, RegistrationOwnAnswers $sent): RegistrationOwnAnswersRead
+    public function read(Competition $competition, array $asked, RegistrationOwnAnswers $sent, null|string $askerId = null): RegistrationOwnAnswersRead
     {
+        $offered = $this->offered($sent, $askerId);
         $answers = [];
         $refusals = [];
 
@@ -80,7 +95,7 @@ readonly final class RegistrationOwnQuestions
             if ($answer instanceof RegistrationQuestionRefusal) {
                 $refusals[$id] = $answer;
             } elseif ($answer !== null) {
-                $answers[$id] = $answer;
+                $answers[$id] = self::withAccounts($answer, $offered);
             }
         }
 
@@ -96,7 +111,7 @@ readonly final class RegistrationOwnQuestions
     {
         foreach ($asked as $id => $question) {
             if ($answers->to($id)->isEmpty() === false) {
-                $participant->answerOwnQuestion($question, $answers->to($id), $now);
+                $participant->answerOwnQuestion($question, $answers->to($id), $now, $this->playersIn($answers->to($id)));
             }
         }
     }
@@ -131,7 +146,7 @@ readonly final class RegistrationOwnQuestions
      * @throws RegistrationAnswersClosed
      * @throws RegistrationAnswersMissing
      */
-    public function change(CompetitionParticipant $participant, RegistrationOwnAnswers $sent, RegistrationOwnAnswers $shown, DateTimeImmutable $now): void
+    public function change(CompetitionParticipant $participant, RegistrationOwnAnswers $sent, RegistrationOwnAnswers $shown, DateTimeImmutable $now, null|string $askerId = null): void
     {
         $competition = $participant->competition;
 
@@ -147,8 +162,11 @@ readonly final class RegistrationOwnQuestions
         $roundIds = $choosesRounds
             ? array_keys($this->getRoundRegistrations->ofParticipant($competition->id->toString(), $participant->id->toString())->rounds)
             : [];
+        $offered = $this->offered($sent, $askerId);
         $changed = [];
+        $renamed = [];
         $refusals = [];
+        $teams = null;
 
         foreach ($this->questionRepository->ofCompetition($competition->id->toString()) as $id => $entity) {
             $question = $entity->question();
@@ -162,8 +180,37 @@ readonly final class RegistrationOwnQuestions
                 continue;
             }
 
+            // Names come only from a page opened before the organisers put the team together: they stay what the person wrote
+            if ($question->kind === RegistrationQuestionKind::PairOrTeam && $sent->to($id)->people === []) {
+                $teams ??= $this->getPersonsTeams->ofParticipant($competition->id->toString(), $participant->id->toString());
+                $team = $teams[$question->roundIds[0]] ?? null;
+
+                // In a pair or team already: whom they named stays as it was, only its name is theirs to change
+                if ($team !== null) {
+                    $name = $question->asksTeamName ? $question->readTeamName($sent->to($id)->text) : $team->nameToChange;
+
+                    if ($name instanceof RegistrationQuestionRefusal) {
+                        $refusals[$id] = $name;
+                    } elseif ($name !== $team->nameToChange && $sent->to($id)->text !== $shown->to($id)->text) {
+                        if ($team->isNameOpen === false) {
+                            $refusals[$id] = RegistrationQuestionRefusal::TeamNameClosed;
+                        } elseif ($shown->to($id)->text !== $team->nameToChange) {
+                            $refusals[$id] = $team->nameToChange !== '' ? RegistrationQuestionRefusal::TeamNameChanged : RegistrationQuestionRefusal::TeamNameEmptied;
+                        }
+
+                        $renamed[$id] = [$entity, $team->id, $name];
+                    }
+
+                    continue;
+                }
+            }
+
             $current = $participant->ownAnswerTo($entity);
             $answer = $question->read($sent->to($id), $current);
+
+            if ($answer instanceof RegistrationOwnAnswer) {
+                $answer = self::withAccounts($answer, $offered, $current);
+            }
 
             if ($answer instanceof RegistrationQuestionRefusal) {
                 $refusals[$id] = $answer;
@@ -183,8 +230,72 @@ readonly final class RegistrationOwnQuestions
         }
 
         foreach ($changed as [$entity, $answer]) {
-            $participant->answerOwnQuestion($entity, $answer, $now);
+            $participant->answerOwnQuestion($entity, $answer, $now, $this->playersIn($answer));
         }
+
+        foreach ($renamed as [$entity, $teamId, $name]) {
+            $this->renameTeam($entity, $teamId, $name, $now);
+        }
+    }
+
+    /**
+     * The name everybody sees, and in the answers of all who are in it: the organiser reads one name, not what each of them wrote once.
+     * Nobody is told of it.
+     */
+    private function renameTeam(CompetitionRegistrationQuestion $question, string $teamId, string $name, DateTimeImmutable $now): void
+    {
+        $team = $this->teamRepository->get($teamId);
+        $team->rename($name);
+
+        foreach ($this->participantRoundRepository->findByTeam($team) as $entry) {
+            $answer = $entry->participant->ownAnswerTo($question);
+
+            if ($answer->text !== '') {
+                $entry->participant->answerOwnQuestion($question, $answer->withText($name), $now);
+            }
+        }
+    }
+
+    /**
+     * One statement when somebody was picked, whoever it was: neither the answer nor its time says anything about them
+     *
+     * @return array<string, string> player id => the words the suggestions show them with
+     */
+    private function offered(RegistrationOwnAnswers $sent, null|string $askerId): array
+    {
+        return $askerId === null ? [] : $this->searchPlayers->namesToPick($askerId, $sent->playerIds());
+    }
+
+    /**
+     * The words always stay as they were sent. The account stays with them only when it is one the person was offered by these words; a
+     * name left as it was keeps the one it has.
+     *
+     * @param array<string, string> $offered offered()
+     */
+    private static function withAccounts(RegistrationOwnAnswer $answer, array $offered, RegistrationOwnAnswer $before = new RegistrationOwnAnswer()): RegistrationOwnAnswer
+    {
+        return $answer->withPeople(static fn (RegistrationNamedPerson $person): RegistrationNamedPerson => new RegistrationNamedPerson(
+            $person->name,
+            $person->playerId !== null && ($offered[$person->playerId] ?? null) === $person->name
+                ? $person->playerId
+                : array_find($before->people, static fn (RegistrationNamedPerson $named): bool => $named->name === $person->name)?->playerId,
+        ));
+    }
+
+    /**
+     * @return array<string, Player> by id
+     */
+    private function playersIn(RegistrationOwnAnswer $answer): array
+    {
+        $players = [];
+
+        foreach ($answer->people as $person) {
+            if ($person->playerId !== null) {
+                $players[$person->playerId] = $this->playerRepository->get($person->playerId);
+            }
+        }
+
+        return $players;
     }
 
     /**
@@ -195,6 +306,6 @@ readonly final class RegistrationOwnQuestions
     {
         $read = $question->read($shown, $current);
 
-        return $read instanceof RegistrationOwnAnswer ? $read : $shown;
+        return $read instanceof RegistrationOwnAnswer ? self::withAccounts($read, [], $current) : $shown;
     }
 }

@@ -44,6 +44,7 @@ final class BigMarksTest extends KernelTestCase
         'LeagueWizardScoringFormType',
         'OnlineEveningFormType',
         'OnlineRoundSettingsFormType',
+        'PairOrTeamQuestionFormType',
         'ParticipantClaimPolicyFormType',
         'ParticipantNamesFormType',
         'PastEventFormType',

@@ -1,0 +1,14 @@
+{# The facts of an OwnOfficialTime under its name: the puzzle, then the round, its day and the people. Variables: time, reference #}
+{% set round = time.round %}
+{% set round_words = round_name(round.name, round.generatedName) %}
+{% set results_route = reference.roundResultsRouteName %}
+<div class="puzzle-row-meta facts-line facts-line--auto">
+    <span class="puzzle-row-pieces">{{ 'pieces_count'|trans({'%count%': time.piecesCount})|raw }}</span>
+    {% if time.manufacturerName is not null %}<span>{{ time.manufacturerName }}</span>{% endif %}
+</div>
+<div class="puzzle-row-meta facts-line facts-line--auto">
+    <span>{% if results_route is not null and round.slug is not null %}<a class="position-relative z-2" href="{{ path(results_route, reference.routeParameters|merge({roundSlug: round.slug})) }}">{{ round_words }}</a>{% else %}{{ round_words }}{% endif %}</span>
+    <span>{{ round.dayKnown ? round.localStartsAt|events_date('yMMMEd') : week_of(round.startsAt, round.timezone) }}</span>
+    {% if time.teamName is not null %}<span>{{ time.teamName }}</span>{% endif %}
+    {% if time.partners is not empty %}<span>{{ 'round_results.official.own.with'|trans({'%names%': time.partners|map(person => person.playerName)|join(', ')}) }}</span>{% endif %}
+</div>

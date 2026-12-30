@@ -140,6 +140,13 @@ final class RegistrationAnswersForOrganisersTest extends KernelTestCase
         self::assertSame([$everybody], array_keys($this->answers(Cup::PARTICIPANT_DAN)));
         self::assertSame([], $this->answers(Cup::PARTICIPANT_IVAN), 'The questions come with the first round');
         self::assertSame(['question: Where from?' => '(not answered yet)', 'question: Which table?' => null], $this->exportedAnswers(Cup::PARTICIPANT_DAN));
+
+        // "Your pair" would speak to the person: the organiser reads what they want
+        $pair = $this->ask(Kind::PairOrTeam, new Draft(asksTeamName: true, asksPeople: true, roundIds: [Cup::ROUND_PAIRS]));
+        $label = fn (): mixed => array_column($this->questions(), 'label', 'id')[$pair];
+        self::assertSame('“Pairs”: wants to puzzle with', $label());
+        $this->database->executeStatement('UPDATE competition_registration_question SET asks_people = false WHERE id = ?', [$pair]);
+        self::assertSame('“Pairs”: pair or team', $label());
     }
 
     /** 60 days after the event the answers are deleted: then a missing one says nothing any more */
@@ -169,7 +176,7 @@ final class RegistrationAnswersForOrganisersTest extends KernelTestCase
 
         $this->answer($size, Cup::PARTICIPANT_IVAN, null, $chosen($options[1]));
         $this->answer($size, Cup::PARTICIPANT_DAN, null);
-        $this->answer($size, Cup::PARTICIPANT_ANNA, null, $chosen($options[1]));
+        $this->answer($size, Cup::PARTICIPANT_ANNA, null, $chosen($options[2]));
         $this->answer($size, Cup::PARTICIPANT_EVA, null, $chosen($options[0]));
         $this->answer($boxes, Cup::PARTICIPANT_IVAN, '7');
         $this->answer($boxes, Cup::PARTICIPANT_DAN, '2');
@@ -182,7 +189,7 @@ final class RegistrationAnswersForOrganisersTest extends KernelTestCase
         $going = $numbers[$size]->going;
         self::assertSame([$people - 2, 1, 1, $people - 4], [$going->people, $going->answered, $going->notKnownYet, $going->notAnswered]);
         self::assertSame([$options[0] => 0, $options[1] => 1], $going->byOption, 'S that nobody wants is a line too, L that is no longer offered only with somebody');
-        self::assertSame([1, [$options[0] => 0, $options[1] => 1]], [$numbers[$size]->waiting->people, $numbers[$size]->waiting->byOption]);
+        self::assertSame([1, [$options[0] => 0, $options[1] => 0, $options[2] => 1]], [$numbers[$size]->waiting->people, $numbers[$size]->waiting->byOption]);
         self::assertSame([2, 9, 1], [$numbers[$boxes]->going->answered, $numbers[$boxes]->going->sum, $numbers[$boxes]->going->aboveTheLimit]);
         self::assertSame([['yes' => 0, 'no' => 1], $people - 3], [$numbers[$dinner]->going->byOption, $numbers[$dinner]->going->notAnswered], 'No answer is not "No"');
 

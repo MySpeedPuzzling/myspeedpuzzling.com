@@ -68,7 +68,7 @@
                 {{ include('_registration_phone.html.twig', {needed: questions.needsPhone, value: answers.phone, error: missing.phone is defined ? missing.phone|trans : null}, with_context: false) }}
             {% endif %}
             {% if own_questions %}
-                {{ include('_registration_questions.html.twig', {form: own_questions, in_rounds: true, explains_star: true}, with_context: false) }}
+                {{ include('_registration_questions.html.twig', {form: own_questions, in_rounds: true, explains_star: true, suggests: true}, with_context: false) }}
             {% endif %}
             {% if registration.isOpen and ((questions and questions.saysSomething) or own_questions) %}
                 {{ include('_registration_privacy.html.twig', {questions: questions ?? competition.registrationQuestions, guest: false, own_questions: own_questions, ticked: answers.privacyTicked, error: missing.privacy is defined ? missing.privacy|trans : null, names: competition.participantNames}, with_context: false) }}

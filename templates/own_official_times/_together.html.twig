@@ -1,0 +1,40 @@
+{#
+    The official times that raise no question, each with a tick, and the button that saves them together - or, right after
+    that, the same rows with "On your profile" and the answer in the button's place. Only for page.html.twig, with its variables.
+#}
+{% set at_once = constant('SpeedPuzzling\\Web\\Services\\RoundResults\\OfficialTimesSavedTogether::AT_ONCE') %}
+{% set ticked = min(with_tick, at_once) %}
+{% set labels = range(0, at_once)|map(count => 'round_results.official.own.add_count'|trans({'%count%': count})) %}
+{% set is_long = together|length > 5 %}
+{% if has_answer %}{{ include('own_official_times/_saved.html.twig', {times: times, results_url: results_url}, with_context = false) }}{% endif %}
+{% if with_tick > 0 %}
+    <form method="post" action="{{ path('add_own_official_times', {competitionId: times.event.id}) }}" data-turbo-frame="own-official-times" data-own-official-times-together {{ stimulus_controller('own-times-together', {labels: labels, atOnce: at_once, event: times.event.id}) }} data-action="turbo:submit-start->own-times-together#sent turbo:submit-end->own-times-together#answered">
+        <input type="hidden" name="_token" value="{{ csrf_token('own_official_times_' ~ times.event.id) }}">
+        <p class="mb-3">{{ 'round_results.official.own.together'|trans }}{% if with_tick > at_once %} {{ 'round_results.official.own.at_once'|trans({'%count%': at_once}) }}{% endif %}</p>
+        {{ include('own_official_times/_save_button.html.twig', {labels: labels, count: ticked}, with_context = false) }}
+        {% if with_tick > 2 %}
+            {{ include('form/_choice.html.twig', {
+                id: 'own-official-times-all-first-tries',
+                name: 'all_first_tries',
+                pill: 'first_try',
+                words: 'round_results.official.own.all_first_tries'|trans,
+                input_attributes: {'data-own-times-together-target': 'allFirstTries', 'data-action': 'own-times-together#allFirstTriesTicked', autocomplete: 'off'},
+                class: 'mt-2 mb-2',
+            }, with_context = false) }}
+        {% endif %}
+{% endif %}
+<ul class="result-rows result-rows-small list-unstyled {{ is_long and with_tick > 0 ? 'mb-3' : 'mb-4' }}" data-own-official-times-ticks>
+    {% set tick_position = 0 %}
+    {% for time in together %}
+        {% if time.canBeSavedTogether %}
+            {% set tick_position = tick_position + 1 %}
+            {{ include('own_official_times/_row_with_tick.html.twig', {time: time, reference: reference, competition_id: times.event.id, position: loop.index, checked: tick_position <= at_once}, with_context = false) }}
+        {% else %}
+            {{ include('own_official_times/_row.html.twig', {time: time, reference: reference, competition_id: times.event.id, position: loop.index}, with_context = false) }}
+        {% endif %}
+    {% endfor %}
+</ul>
+{% if with_tick > 0 %}
+        {% if is_long %}<div class="mb-4">{{ include('own_official_times/_save_button.html.twig', {labels: labels, count: ticked}, with_context = false) }}</div>{% endif %}
+    </form>
+{% endif %}

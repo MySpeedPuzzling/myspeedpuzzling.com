@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Value;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Value\RegistrationAnswers;
+use SpeedPuzzling\Web\Value\RegistrationNamedPerson;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
 use SpeedPuzzling\Web\Value\RegistrationQuestion;
@@ -40,7 +41,7 @@ final class RegistrationQuestionTest extends TestCase
     {
         $text = static fn (string $text): RegistrationOwnAnswer => new RegistrationOwnAnswer($text);
         $options = static fn (string ...$ids): RegistrationOwnAnswer => new RegistrationOwnAnswer(optionIds: array_values($ids));
-        $people = static fn (string ...$names): RegistrationOwnAnswer => new RegistrationOwnAnswer(people: array_values($names));
+        $people = static fn (string ...$names): RegistrationOwnAnswer => new RegistrationOwnAnswer(people: RegistrationNamedPerson::typed(...$names));
 
         yield 'one line' => [Kind::ShortText, $text("  Edge \n  Pieces "), $text('Edge Pieces')];
         yield 'only spaces are no answer' => [Kind::ShortText, $text(" \t\u{3000} "), $text('')];
@@ -71,8 +72,8 @@ final class RegistrationQuestionTest extends TestCase
         yield 'names' => [Kind::People, $people(' Kim  Reed ', 'Sam'), $people('Kim Reed', 'Sam')];
         yield 'one name too many' => [Kind::People, $people('A', 'B', 'C'), Refusal::TooManyPeople];
         yield 'a name nobody has' => [Kind::People, $people(str_repeat('a', 101)), Refusal::PersonNameTooLong];
-        yield 'a team' => [Kind::PairOrTeam, new RegistrationOwnAnswer('Edge Pieces', people: ['Kim']), new RegistrationOwnAnswer('Edge Pieces', people: ['Kim'])];
-        yield 'a part the kind does not ask' => [Kind::YesNo, new RegistrationOwnAnswer('yes', ['m'], ['Kim']), $text('yes')];
+        yield 'a team' => [Kind::PairOrTeam, new RegistrationOwnAnswer('Edge Pieces', people: RegistrationNamedPerson::typed('Kim')), new RegistrationOwnAnswer('Edge Pieces', people: RegistrationNamedPerson::typed('Kim'))];
+        yield 'a part the kind does not ask' => [Kind::YesNo, new RegistrationOwnAnswer('yes', ['m'], RegistrationNamedPerson::typed('Kim')), $text('yes')];
     }
 
     public function testAnOptionPutAsideStaysWithWhoChoseItBefore(): void
@@ -231,7 +232,7 @@ final class RegistrationQuestionTest extends TestCase
 
     public function testWhatIsKeptIsReadBackAndRubbishIsNoAnswer(): void
     {
-        $answers = new RegistrationOwnAnswers([self::ID => new RegistrationOwnAnswer('Edge Pieces', ['m'], ['Kim']), 'open' => new RegistrationOwnAnswer()]);
+        $answers = new RegistrationOwnAnswers([self::ID => new RegistrationOwnAnswer('Edge Pieces', ['m'], RegistrationNamedPerson::typed('Kim')), 'open' => new RegistrationOwnAnswer()]);
         self::assertEquals(new RegistrationOwnAnswers([self::ID => $answers->to(self::ID)]), RegistrationOwnAnswers::fromStored($answers->toStored()));
         self::assertNull(new RegistrationOwnAnswers(['open' => new RegistrationOwnAnswer()])->toStored(), 'No answer is nothing to keep');
         self::assertEquals(new RegistrationOwnAnswers([self::ID => new RegistrationOwnAnswer()]), RegistrationOwnAnswers::fromStored([self::ID => ['text' => 5, 'options' => [1], 'people' => null], 'x' => 'y', 7 => []]));

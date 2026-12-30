@@ -80,9 +80,9 @@ readonly final class RegistrationQuestion
      */
     public static function partnersIn(array $rounds): int
     {
-        $partners = array_map(static fn (RegistrationQuestionRound $round): int => ($round->expectedTeamSize ?? self::MAX_PEOPLE + 1) - 1, $rounds);
+        $partners = array_map(static fn (RegistrationQuestionRound $round): int => $round->partners(), $rounds);
 
-        return $partners === [] ? 0 : min(max($partners), self::MAX_PEOPLE);
+        return $partners === [] ? 0 : max($partners);
     }
 
     /**
@@ -258,25 +258,33 @@ readonly final class RegistrationQuestion
     /**
      * Whoever was named, the answer is the same: nothing here looks at who the names belong to
      *
-     * @param list<string> $sent
+     * @param list<RegistrationNamedPerson> $sent
      */
     private function readPeople(array $sent): RegistrationOwnAnswer|RegistrationQuestionRefusal
     {
         $people = [];
 
-        foreach ($sent as $name) {
-            $read = self::readText($name, self::PERSON_NAME_MAX_LENGTH, multiline: false);
+        foreach ($sent as $person) {
+            $read = self::readText($person->name, self::PERSON_NAME_MAX_LENGTH, multiline: false);
 
             if ($read instanceof RegistrationQuestionRefusal) {
                 return $read === RegistrationQuestionRefusal::TextTooLong ? RegistrationQuestionRefusal::PersonNameTooLong : $read;
             }
 
             if ($read->text !== '') {
-                $people[] = $read->text;
+                $people[] = new RegistrationNamedPerson($read->text, $person->playerId);
             }
         }
 
         return count($people) > $this->maxPeople ? RegistrationQuestionRefusal::TooManyPeople : new RegistrationOwnAnswer(people: $people);
+    }
+
+    /** A name for the pair or team somebody is in already */
+    public function readTeamName(string $sent): string|RegistrationQuestionRefusal
+    {
+        $read = self::readText($sent, self::TEAM_NAME_MAX_LENGTH, multiline: false);
+
+        return $read instanceof RegistrationQuestionRefusal ? $read : $read->text;
     }
 
     private function readPairOrTeam(RegistrationOwnAnswer $sent): RegistrationOwnAnswer|RegistrationQuestionRefusal

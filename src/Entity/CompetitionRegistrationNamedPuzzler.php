@@ -27,7 +27,7 @@ class CompetitionRegistrationNamedPuzzler
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[ManyToOne]
     #[JoinColumn(nullable: true, onDelete: 'CASCADE')]
-    public null|Player $player = null;
+    public null|Player $player;
 
     public function __construct(
         #[Id]
@@ -45,11 +45,8 @@ class CompetitionRegistrationNamedPuzzler
         #[Immutable]
         #[Column]
         public string $name,
+        null|Player $player = null,
     ) {
-    }
-
-    public function link(null|Player $player): void
-    {
         $this->player = $player;
     }
 }

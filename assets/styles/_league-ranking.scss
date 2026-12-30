@@ -129,6 +129,7 @@ $rk-shadow: 0 0 0 1px rgba(33, 37, 41, .07), 0 2px 6px -2px rgba(33, 37, 41, .08
     overflow-wrap: anywhere;
 }
 
+// No page has it any more ("You" is _label.html.twig). It goes when the embeds are changed, until then their sheet stays the same
 .rk-you {
     margin-left: .25rem;
     padding: .0625rem .4375rem;

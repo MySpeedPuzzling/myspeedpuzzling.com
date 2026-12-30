@@ -1029,7 +1029,7 @@ Shown 2026-12-12 evening to 2026-12-15. Production steps (prediction-history.md 
 
 - [x] Device re-check 2026-12-12 (iOS 27.2 simulator + Android 36 emulator, local dev at e7b46cd06): iOS composers, edit, answer, ask and tip clear the accessory bar (18-39 pt, no spacer left); the done line after answering + Back (both); the bell's Q&A row opens from its text (both); Android keeps the keyboard up after Post with the composer in view
 - [x] iOS: keep the keyboard up after posting a comment - `keep()` counted the iOS pan twice (`visualViewport.offsetTop` on top of boxes already measured from the panned top); fixed 2026-12-19, web only (keyboard.md "After Post")
-- [ ] Next app build (Android): the bell's badge no longer cut by the screen's edge (`ToolbarBadge` toolbar offset) - check on a device
+- [x] Next app build (Android): the bell's badge no longer cut by the screen's edge (`ToolbarBadge` toolbar offset; #787, #811, walked on the emulator, in the apps since then)
 - [x] iOS: the result detail's web modal scrolled its ✕ off the top while typing - every web modal is sized to what is left above the keyboard (keyboard.md "Sheets above the keyboard", 2026-12-15)
 - [ ] iOS 26: in the New gallery sheet the keyboard bar's ↑ no longer goes from the description to the title (it did before the sheets were sized to the keyboard; keyboard.md "What it costs")
 - [ ] iOS, pickers (keyboard.md "Seen on the add form", 2026-12-25), not checked yet: iOS 27.2, a real iPhone, the Android app itself, the add form's event and collection pickers

@@ -54,6 +54,7 @@ class Shell {
             this.overlay = reply;
         } else if (event === 'change') {
             this.held = data.held;
+            this.covered = data.covered;
             this.reply = reply;
         } else if (event === 'asked') {
             this.waiting = false;
@@ -462,6 +463,23 @@ const scenarios = {
         assert.equal(shell.held, true, 'stopped');
         visit();
         assert.equal(shell.held, false, 'the player chose to leave');
+    },
+    async 'the iPhone hears what lies over the page, not of typed words; Android hears nothing new'() {
+        window.nativePlatform = 'ios';
+        const shell = await page(FORM + WINDOWS + MODAL);
+        assert.equal(shell.covered, false);
+        $('#form').setAttribute('data-native-leave-guard-held-value', 'true');
+        await settle();
+        assert.deepEqual([shell.held, shell.covered], [true, false], 'typed words');
+        await open();
+        assert.deepEqual([shell.held, shell.covered], [true, true], 'a window over them');
+        shell.back();
+        await settle(20);
+        assert.deepEqual([shell.held, shell.covered], [true, false], 'closed');
+        window.nativePlatform = 'android';
+        await open();
+        assert.deepEqual([shell.held, shell.covered], [true, undefined]);
+        delete window.nativePlatform;
     },
     async 'a question already open when the page connects, taken out as it closes'() {
         const shell = await page(`<dialog open></dialog>${WINDOWS}`);

@@ -174,13 +174,17 @@ final class CollectionFilterScriptTest extends TestCase
     {
         ['boxStaysOpen' => $facts] = $this->scenarios(['boxStaysOpen']);
 
-        self::assertSame('false', $facts['closed']['said']);
-        self::assertNotContains('p2', $facts['closed']['seen']);
-        self::assertSame(['true', 'b1'], [$facts['opened']['said'], $facts['opened']['kept']]);
-        self::assertSame($facts['opened'], $facts['again'], 'Same rows in the same order, also in the DOM.');
-        self::assertSame([$facts['closed']['seen'], 'false', ''], [$facts['closedAgain']['seen'], $facts['closedAgain']['said'], $facts['closedAgain']['kept']]);
-        // The box somebody opened is not on this list any more
-        self::assertSame([$facts['closed']['seen'], 'false'], [$facts['gone']['seen'], $facts['gone']['said']]);
+        $closed = ['seen' => ['p1', 'happy days', 'p3', 'p5'], 'dom' => ['p1', 'p2', 'p3', 'p4', 'p5'], 'said' => 'false', 'kept' => ''];
+        $opened = ['seen' => ['p1', 'happy days', 'p4', 'p2', 'p3', 'p5'], 'dom' => ['p1', 'p4', 'p2', 'p3', 'p5'], 'said' => 'true', 'kept' => 'b1'];
+        self::assertSame([
+            'closed' => $closed,
+            'opened' => $opened,
+            // Same rows in the same order, also in the DOM
+            'again' => $opened,
+            'closedAgain' => array_replace($closed, ['dom' => $opened['dom']]),
+            // The box somebody opened is not on this list any more
+            'gone' => array_replace($closed, ['kept' => 'another-box']),
+        ], $facts);
     }
 
     /**

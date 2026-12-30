@@ -163,8 +163,8 @@ stands still, Back picture by picture).
 - **In a library's list the row somebody acted on stays at its height, not the pixel** (`held_row.js`): lent or returned, one puzzle or
   a whole box. When the row is gone, the next one that was on the screen holds the place; when it is inside a closed box, the box's
   card does, never behind the head of the page. A box opened with "Show one by one" stays open (`data-open-boxes` on the list), also a
-  filtered one; on Back boxes are closed as before. **Why:** the filters above the list get a line more with the first puzzle that is
-  lent, and a box that closed itself hid the row one had just used.
+  filtered one; on Back boxes are closed as before. **Why:** what stands above the row can grow ("4 lent" on the card of its box,
+  one more filter), and a box that closed itself hid the row one had just used.
 - **When the list's filters leave the edited result out**, the message says so instead of "Edited information has been saved."
   (`EditedResultInList`). A new list of own results with filters calls it, as `PlayerSolvedPuzzles` and `MyDataController` do
   (`EditedResultInListTest`).

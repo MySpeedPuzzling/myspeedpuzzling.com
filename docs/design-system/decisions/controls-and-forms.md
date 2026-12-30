@@ -387,6 +387,9 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **From 576 px on a page too (29 December, live):** a small tablet held upright and a phone on its side had the phone's
   long bars, one below the other. They get the computer's row; three buttons fit in it in German. A window keeps 768 px, its width
   is not the screen's.
+- **The last ends made by hand (30 December):** a pick holds for the thing on every page. A question without fields ("Is this you?",
+  "Accept", another app that asks for access) takes the two answers of [buttons.md](../buttons.md) and not a form's end: the answers stand
+  where the text begins, right under the question, and the no is an answer, not a way out.
 
 ### "Is it one of these?" while a new event is typed (30 December, the designer's drawing)
 

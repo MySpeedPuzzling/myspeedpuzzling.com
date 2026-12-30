@@ -29,18 +29,15 @@
 
             <p class="fs-sm text-muted">{{ 'partner_finder.request.reply_page.explain'|trans({'%name%': sender_name}) }}</p>
 
-            <form method="post" action="{{ path('partner_request_reply', {requestId: partner_request.id.toString}) }}" class="d-inline-block me-2 mb-2" data-testid="partner-request-reply-form">
+            <form method="post" action="{{ path('partner_request_reply', {requestId: partner_request.id.toString}) }}" class="two-answers mb-2" data-testid="partner-request-reply-form">
                 <input type="hidden" name="_token" value="{{ csrf_token('partner_request') }}">
                 <button type="submit" class="btn btn-primary">
                     {{ own_icon('chat', 'line', 'bi me-1') }}{{ 'partner_finder.request.reply_page.button'|trans({'%name%': sender_name}) }}
                 </button>
+                {% if finder_url is not null %}
+                    <a href="{{ finder_url }}" class="btn btn-outline-secondary">{{ 'partner_finder.notification.see_listings'|trans }}</a>
+                {% endif %}
             </form>
-
-            {% if finder_url is not null %}
-                <a href="{{ finder_url }}" class="btn btn-outline-secondary mb-2">
-                    {{ 'partner_finder.notification.see_listings'|trans }}
-                </a>
-            {% endif %}
         </div>
     </div>
 {% endblock %}

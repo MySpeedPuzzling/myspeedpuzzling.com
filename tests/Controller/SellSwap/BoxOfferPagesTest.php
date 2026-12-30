@@ -245,10 +245,10 @@ final class BoxOfferPagesTest extends WebTestCase
             foreach (['marketplace' => ['/en/marketplace?search=wombat', '.offer-card'], 'list' => ['/en/sell-swap-list/' . self::SELLER, '[id^="library-sell-swap-"]']] as $page => [$url, $rows]) {
                 $crawler = $this->browser->request('GET', $url);
                 self::assertResponseIsSuccessful();
-                // All of the page, its filters too
+                // All of the page, its filters too (its pieces, not the same four digits in a random id)
                 $page = "{$who}, {$page}";
                 $content = (string) $this->browser->getResponse()->getContent();
-                $pages['said of the hidden one'] .= preg_match('/Numbat Lighthouse|Potoroo|numbat\.jpg|\b7753\b/', $content) === 1 ? "{$page}; " : '';
+                $pages['said of the hidden one'] .= preg_match('/Numbat Lighthouse|Potoroo|numbat\.jpg|\b7753\b(?!-(?:[0-9a-f]{4}-){0,2}[0-9a-f]{12})/', $content) === 1 ? "{$page}; " : '';
                 // The seller's actions go by the first puzzle's id
                 $pages['said of the hidden one'] .= $hidden !== null && $viewer !== self::SELLER && str_contains($content, $hidden) ? "{$page}, its id; " : '';
                 $cards = $crawler->filter($rows)->reduce(static fn (Crawler $card): bool => str_contains($card->text(), 'Bandicoot Days'));

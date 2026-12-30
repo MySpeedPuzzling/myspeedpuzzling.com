@@ -1,0 +1,52 @@
+{#
+    One of the player's official times (OwnOfficialTime): the row of a short list of results (.result-rows-small, as
+    "Hidden for now"), what they can do with it under it.
+    Variables: time, reference (CompetitionReference), competition_id, position
+#}
+{% set round = time.round %}
+{% set round_words = round_name(round.name, round.generatedName) %}
+{% set results_route = reference.roundResultsRouteName %}
+<li data-own-official-time="{{ time.entryRef }}" data-state="{{ time.state.value }}">
+    <div class="puzzle-row puzzle-row-small">
+        {{ include('puzzle/_row_picture.html.twig', {puzzle_id: time.puzzleId, name: time.puzzleName, brand: time.manufacturerName, image: time.puzzleImage, ratio: time.puzzleImageRatio, statuses: null, with_difficulty: false, small: true, position: position}, with_context = false) }}
+        <div class="puzzle-row-body">
+            <a class="puzzle-row-name" data-turbo-frame="_top" href="{{ path('puzzle_detail', {puzzleId: time.puzzleId}) }}" title="{{ time.puzzleName }}">{{ time.puzzleName }}</a>
+            <div class="puzzle-row-meta facts-line facts-line--auto">
+                <span class="puzzle-row-pieces">{{ 'pieces_count'|trans({'%count%': time.piecesCount})|raw }}</span>
+                {% if time.manufacturerName is not null %}<span>{{ time.manufacturerName }}</span>{% endif %}
+            </div>
+            <span class="puzzle-row-time">{{ include('own_official_times/_result.html.twig', {time: time}, with_context = false) }}</span>
+            <div class="puzzle-row-meta facts-line facts-line--auto">
+                <span>{% if results_route is not null and round.slug is not null %}<a class="position-relative z-2" href="{{ path(results_route, reference.routeParameters|merge({roundSlug: round.slug})) }}">{{ round_words }}</a>{% else %}{{ round_words }}{% endif %}</span>
+                <span>{{ round.dayKnown ? round.localStartsAt|events_date('yMMMEd') : week_of(round.startsAt, round.timezone) }}</span>
+                {% if time.teamName is not null %}<span>{{ time.teamName }}</span>{% endif %}
+                {% if time.partners is not empty %}<span>{{ 'round_results.official.own.with'|trans({'%names%': time.partners|map(person => person.playerName)|join(', ')}) }}</span>{% endif %}
+            </div>
+            {% if time.maybeTheSame is not null %}
+                <div class="puzzle-row-meta" data-maybe-the-same>
+                    {{- time.maybeTheSame.seconds is not null
+                        ? 'round_results.official.own.maybe_same'|trans({'%time%': time.maybeTheSame.seconds|puzzlingTime})
+                        : 'round_results.official.own.maybe_same_untimed'|trans -}}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="result-rows-buttons{{ is_android() ? ' result-rows-buttons-android' }}">
+        {% if time.state.value == 'offer' %}
+            {% if time.maybeTheSame is not null %}
+                <a class="btn btn-sm d-inline-flex align-items-center btn-outline-primary" href="{{ path('event_wizard_link_results', {competitionId: competition_id, from: 'event'}) }}" data-link-the-same><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'round_results.official.own.link'|trans }}</a>
+            {% endif %}
+            {{ include('own_official_times/_add_button.html.twig', {time: time, competition_id: competition_id, second: time.maybeTheSame is not null}, with_context = false) }}
+        {% elseif time.state.value == 'link_to_round' %}
+            {# A time of theirs linked to the event that no round holds yet: linked, never added twice #}
+            <form method="post" action="{{ path('choose_solving_time_round', {timeId: time.linkableTimeId}) }}" data-official-link-to-round>
+                <input type="hidden" name="round_id" value="{{ round.id }}">
+                <input type="hidden" name="back" value="{{ app.request.requestUri }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('choose_solving_time_round_' ~ time.linkableTimeId) }}">
+                <button type="submit" class="btn btn-sm btn-outline-primary text-wrap"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'shared_round.link_to_round'|trans({'%round%': round_words}) }}</button>
+            </form>
+        {% elseif time.state.value == 'waiting' %}
+            {{ include('round_results/_waiting_result.html.twig', {puzzle_name: null}, with_context = false) }}
+        {% endif %}
+    </div>
+</li>

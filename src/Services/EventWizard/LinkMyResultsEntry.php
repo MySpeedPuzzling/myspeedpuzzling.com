@@ -79,7 +79,7 @@ readonly final class LinkMyResultsEntry
      * @param list<EditionRoundDetail> $rounds
      * @return array{0: null|DateTimeImmutable, 1: null|DateTimeImmutable}
      */
-    private static function days(CompetitionEvent $event, array $rounds): array
+    public static function days(CompetitionEvent $event, array $rounds): array
     {
         if ($event->dateFrom !== null) {
             return [$event->dateFrom, $event->dateTo ?? $event->dateFrom];

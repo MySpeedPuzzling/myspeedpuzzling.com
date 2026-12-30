@@ -1,0 +1,8 @@
+{#
+    "Add to my profile" of an OwnOfficialTime: the add form, filled in - the button of the round page's row
+    (round_results/_official_row.html.twig). Variables: time, competition_id, second (bool, optional): the white one, beside
+    a button that comes first; mark (optional): the attribute tests and scripts find it by
+#}
+<a class="btn btn-sm d-inline-flex align-items-center btn-outline-{{ second ?? false ? 'secondary' : 'primary' }}" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: time.puzzleId, competition: competition_id, official_entry: time.entryRef}|merge(time.roundPuzzleId is not null ? {round_puzzle: time.roundPuzzleId} : {})) }}" {{ mark ?? 'data-official-add-to-profile' }}>
+    {{- own_icon('plus', 'line', 'bi me-1') }}{{ 'round_results.official.add_to_profile'|trans -}}
+</a>

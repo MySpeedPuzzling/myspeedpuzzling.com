@@ -8,7 +8,7 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
 
 /**
  * One result of the viewer on a round's puzzle, as "Add to my profile" of the published official results needs it
- * (GetPublishedRoundResults::viewerTimesInRound()).
+ * (OfficialEntryProfileStates::timesInRounds()).
  */
 readonly final class ViewerTimeInRound
 {

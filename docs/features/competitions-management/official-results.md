@@ -331,6 +331,35 @@ A round whose results are published leads its public page (`event_round_results`
   duplicates, secret puzzles and privacy run as for any other. Since rounds of one category may share a puzzle (S2,
   `shared-puzzles-and-divisions.md`), the save names the entry's round (S3) - the time goes into this round, never
   into another round on the same puzzle.
+- **The own offer first**: on a round's page, above the puzzles, whoever has an own result to add reads "Your official time:
+  <puzzle>", the time and the button of their row (`round_results/_own_offer.html.twig`,
+  `PublishedRoundResults::viewersOffers()`; one card, a row per puzzle of a `pick` round). Why: each puzzle there has "Add my time",
+  and on a round of ten puzzles those stood first - a connected player tapped the wrong one and typed a time the page already
+  knew. Only an entry linked to them, only while there is an offer, no statement of its own. Everybody else's page and an
+  online event's is byte for byte what it was (docs/TODO.md: online after February 2027).
+- **Your official times, all in one place** (`own_official_times`, `/en/your-official-times/{event}`, 2026-12-30): every
+  published result of the event the organiser linked to the signed-in player and that is not on their profile yet, those to add
+  first, then those to link, the waiting ones last, each by round, with today's "Add to my profile". Why: whoever is connected late (a claim slip handed out weeks after the first
+  round) never got the bell of the earlier rounds and had to find each round's page.
+  - `OwnOfficialTimes` is the one place: the card on the event and edition pages, the list and the landing ask it, so the
+    number on the card is the number of rows whose first button is "Add". What a row offers is `OfficialEntryProfileStates`,
+    the rule of the round page and of the pre-filled form.
+  - Only **linked** entries. One that merely carries the player's name stays on the round's page: there they see the whole
+    table and can judge.
+  - A row whose puzzle has a result of theirs from the event's days, alone or with as many, linked to no event **may be the
+    same solve** (people type it themselves, by their own stopwatch and so a few seconds off - the seconds decide nothing, of several the nearest is named):
+    "Link it" (the Link my results page) stands first, "Add" is the white second button, and the card does not count it -
+    "Link my results" does (`GetLinkableSolvingTimes::likelyOnPuzzles()` / `countLikelyFromEvent()`, one SQL condition).
+  - Not listed, without a word that they exist: a round of several puzzles with one total time, a puzzle whose name or
+    picture is secret, an unfinished result without a time limit, a result with somebody missing or a substitute.
+  - No place is shown: a place needs every entry of the round, and reading them all for a handful of rows cost ten times the
+    time (`OfficialEntrantsView::ofViewer()` reads the viewer's only). The row links to the round's results.
+  - **After connecting** (`PageAfterConnecting`: the claim slip, "This is me", the join page after its marketplace step) the
+    player lands on the list when it has something to add, else where that way always led.
+  - Signed in only, the player is the session's; 404 for an event that is not public (a draft's own team too: nobody's time
+    goes there) and an online one; `private, no-store`, `noindex`. The card costs a guest, somebody not connected and an
+    event without published results no statement; a connected player up to four (own entries of the solo rounds, of the
+    pair/team rounds, their times in those rounds, their results on those puzzles). `OwnOfficialTimesTest`.
 - **Event and edition pages**: `CompetitionEvent::$hasPublishedOfficialResults` (an EXISTS in `GetCompetitionEvents::byId()`,
   the statement every competition page runs anyway) turns on the official counts in `CountCompetitionResults::forCompetition()`
   / `perRound()` - folded into their existing statements, so even an event with official results pays no extra

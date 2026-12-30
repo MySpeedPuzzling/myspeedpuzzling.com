@@ -16,7 +16,7 @@
     each row's division and rank within it; filtered to one division the big number is the division rank, the overall
     one a fact of the row.
 #}
-{% set official = page.officialResults %}
+{{ include('round_results/_own_offer.html.twig') }}{% set official = page.officialResults %}
 {% for puzzle in round.puzzles %}
     {{ include('round_results/_puzzle_card.html.twig') }}
 {% endfor %}

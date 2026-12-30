@@ -218,6 +218,8 @@ On both phones with an app 1.4.0:
 - [ ] After 28 February 2027: the rounds of online events still show guests and free players a lock beside every name (`lock_tier` in `round_results/_player_times.html.twig`); take it out as everywhere else
 
 ## A refused form shows its topmost mistake (`docs/design-system/forms.md`, 2026-12-30)
+- [ ] A refused field keeps its red edge and the sentence under it while it is being filled in again, until the form is sent once more. The cards
+  with an icon in the wizards lose the red as soon as one is chosen: decide it once for every field, in the shared field
 - [ ] After 28 February 2027: also on the pages of online events, the Results desk and the participants sheet: `PAGES_AS_BEFORE` in `assets/refused_form.js` goes, with its scenario in `tests/first-mistake-harness.mjs`
 
 ## Back on the web (`.claude/rules/frontend.md` "Turbo Configuration", 2026-12-24)
@@ -317,6 +319,8 @@ On both phones with an app 1.4.0:
 - [ ] After 28 February: the pages of online events, the displays, the projector stopwatch and results entry get the one link colour. Then `links_as_before` in
   `base.html.twig`, `links-as-before` on two `<body>`s and in `_links.scss`, and its test in `LinkColourGuardTest` go; once nobody else asks
   them, `OnlineEventPages`, its Twig function and its test too
+- [ ] After 28 February: the line of a scrolled window stands .5rem below its title on those pages, the Results desk and the participants
+  sheet too: the rule with `--window-title-room: 0px` in `_window.scss` goes
 - [ ] After 28 February: no grey 0 on the letter of the phone's header on those pages either: `#messages-number` under `links-as-before`
   in `app.scss` goes
 - [ ] After 28 February: the pages of online events get the ring in the button too: `body.links-as-before` in `assets/sending.js`, `inMiddle` in

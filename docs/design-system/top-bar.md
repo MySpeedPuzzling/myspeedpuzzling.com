@@ -6,6 +6,10 @@ the lines and the exceptions. Why: [decisions](decisions/controls-and-forms.md#t
 **Where:** the website from 992 px. Phones, narrow tablets and the apps keep the header around it, byte for byte
 (`is_web()`; `DeskBarTest::testTheAppsKeepTheirHeader`).
 
+**The phone's strip on top** (Feedback, Membership, the languages) fits with larger letters as it is, measured with the browser's own
+setting up to twice the size, 320 to 390 px, all six languages: where there is no room its words take a second line. A `font-size` written on
+`<html>` shows it too wide, but nobody has that: the rem of a media query follows the setting alone.
+
 | Part | File |
 |---|---|
 | The words and More | `templates/desk_bar/_words.html.twig` |

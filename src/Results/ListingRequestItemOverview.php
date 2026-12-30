@@ -10,15 +10,15 @@ use SpeedPuzzling\Web\Value\PuzzleCondition;
 
 /**
  * One listing of a listing request as asked (type, price, currency and condition copied then) and how the listing is now
- * (null when it left the list).
+ * (null when it left the list). Without id, name, pieces, brand and picture while the puzzle is kept secret from the buyer.
  */
 final readonly class ListingRequestItemOverview
 {
     public function __construct(
         public string $itemId,
-        public string $puzzleId,
-        public string $puzzleName,
-        public int $piecesCount,
+        public null|string $puzzleId,
+        public null|string $puzzleName,
+        public null|int $piecesCount,
         public null|string $manufacturerName,
         public null|string $image,
         public ListingRequestItemStatus $status,
@@ -33,6 +33,11 @@ final readonly class ListingRequestItemOverview
         public bool $reservedForBuyer,
         public bool $reservedForSomebodyElse,
     ) {
+    }
+
+    public function isSecret(): bool
+    {
+        return $this->puzzleId === null;
     }
 
     public function hasPrice(): bool

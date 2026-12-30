@@ -39,7 +39,8 @@ $desk-field: $fill;
         .navbar-toolbar > .navbar-tool:not(.desk-shared),
         .navbar-tool-text,
         .desk-shared .ci-bell,
-        .desk-shared .ci-mail {
+        .desk-shared .ci-mail,
+        #unread-badge-container .own-icon {
             display: none !important;
         }
 

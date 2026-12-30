@@ -10,6 +10,6 @@
 
     <p class="mb-2">{{ ('onboarding.guide.' ~ key ~ '.text')|trans|raw }}</p>
     {% block actions %}{% endblock %}
-    <p class="guide-step-where"><i class="bi bi-geo-alt me-1"></i>{{ ('onboarding.guide.' ~ key ~ '.where')|trans|raw }}</p>
+    <p class="guide-step-where">{{ own_icon('pin', 'line', 'bi me-1') }}{{ ('onboarding.guide.' ~ key ~ '.where')|trans|raw }}</p>
     {% block more %}{% endblock %}
 </section>

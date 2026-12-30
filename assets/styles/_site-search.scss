@@ -1,6 +1,9 @@
 // The site search (docs/features/site-search.md): the panel shared by the web overlay, the search page and the web
 // part of the apps' native search screen (templates/site_search/_panel.html.twig), and the web overlay around it.
 
+// The typed text in a name, "Your copy", "Show all": in dark the colour of links (dark.scss)
+$search-accent: $primary !default;
+
 .ss {
     --ss-ink: #{$ink};
     --ss-text: #{$body-color};
@@ -9,7 +12,7 @@
     --ss-line: #{$line};
     --ss-soft: #{$fill};
     --ss-hover: #{$fill};
-    --ss-accent: #{$primary};
+    --ss-accent: #{$search-accent}; // words and icons, never a ground under white
     --ss-accent-soft: #{$primary-tint};
     --ss-ground: #{$page}; // of the bars that stay while the results scroll
     color: var(--ss-text);
@@ -101,7 +104,7 @@
     font-size: 1.2rem;
 
     &.active {
-        background: var(--ss-accent);
+        background: $primary;
         color: $white;
     }
 }

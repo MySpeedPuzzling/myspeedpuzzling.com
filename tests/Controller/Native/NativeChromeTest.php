@@ -460,6 +460,8 @@ final class NativeChromeTest extends WebTestCase
         $html = self::getContainer()->get(Environment::class)->render('messaging/_unread_badge_stream.html.twig', ['count' => 3]);
 
         self::assertStringContainsString('target="unread-badge-container"', $html, 'the web header as before');
+        self::assertSame(1, substr_count($html, 'ci-mail'), 'the letter, for the page of an online event');
+        self::assertSame(1, substr_count($html, 'navbar-tool-icon own-icon'), 'our own sign, for every other page');
         self::assertStringContainsString('<turbo-stream action="replace" target="native-nav-badge-messages">', $html);
         self::assertStringContainsString('<data hidden id="native-nav-badge-messages" value="3" data-native-nav-buttons-target="badge" data-for="messages"></data>', $html);
     }

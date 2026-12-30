@@ -6,7 +6,7 @@
 #}
 {% if link_my_results|default(null) is not null %}
     <div class="card flex-row flex-wrap align-items-center gap-2 px-3 py-2 mb-3" data-link-my-results>
-        <i class="ci-link text-primary" aria-hidden="true"></i>
+        <i class="bi bi-link-45deg text-primary" aria-hidden="true"></i>
         <span class="flex-grow-1 small" style="min-width: 12rem;">
             <span class="fw-semibold">{{ 'event_wizard_backfill.event_page.title'|trans }}</span>
             <span class="text-muted">{{ 'event_wizard_backfill.event_page.count'|trans({'%count%': link_my_results}) }}</span>

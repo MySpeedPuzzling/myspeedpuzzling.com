@@ -79,6 +79,23 @@ final class LeaguePuzzlesPagesTest extends WebTestCase
         self::assertStringNotContainsString('data-league-puzzles', (string) $this->browser->getResponse()->getContent());
     }
 
+    /** The site's facts of a puzzle in a list, the same for everybody - none beside a picture that is kept back */
+    public function testAPuzzleSaysItsUsualTimeAndHowOftenItWasSolved(): void
+    {
+        $this->database->executeStatement('INSERT INTO puzzle_statistics (puzzle_id, solved_times_count, fastest_time_solo, median_time_solo) VALUES (:id, 1240, 3600, 5400)', ['id' => PuzzleFixture::PUZZLE_6000]);
+        $facts = fn (): Crawler => $this->browser->request('GET', self::PAGE)->filter(sprintf('[data-league-puzzle="%s"] .puzzle-row-facts', PuzzleFixture::PUZZLE_6000));
+
+        $shown = $facts();
+        self::assertCount(1, $shown->filter('.puzzle-row-fact-usual'));
+        self::assertSame('1240×', $shown->filter('.puzzle-solved-times > span[aria-hidden]')->text());
+
+        $this->database->executeStatement('UPDATE puzzle SET hide_image_until = :until WHERE id = :id', ['until' => '2099-01-01 00:00:00', 'id' => PuzzleFixture::PUZZLE_6000]);
+        $this->changed();
+        $kept = $facts();
+        self::assertCount(1, $kept);
+        self::assertCount(0, $kept->filter('.puzzle-row-fact'));
+    }
+
     public function testTopTimesTieFinishedOnlyOneRowPerTeamAndTheSwitch(): void
     {
         // Quick Corners equal Corner Crew's 3420 (the place is shared); Blue Border's week 5 night (3590 on the same

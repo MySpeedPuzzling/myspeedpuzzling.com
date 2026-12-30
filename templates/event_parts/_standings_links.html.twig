@@ -27,6 +27,6 @@
         {%- if own_competitor_url|default(null) is not null %}
         <a class="btn btn-sm btn-outline-primary" href="{{ own_competitor_url }}" rel="nofollow" data-own-competitor-page-link><i class="bi bi-person-badge me-1" aria-hidden="true"></i>{{ 'competitor_page.own_link'|trans }}</a>
         {%- endif %}
-        <a class="btn btn-sm btn-outline-primary" href="{{ competitors_url }}" rel="nofollow" data-event-competitors-link><i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'event_rounds.competitors_link'|trans }}</a>
+        <a class="btn btn-sm btn-outline-primary" href="{{ competitors_url }}" rel="nofollow" data-event-competitors-link>{{ own_icon('participants', 'line', 'bi me-1') }}{{ 'event_rounds.competitors_link'|trans }}</a>
     {% endif %}
 </div>

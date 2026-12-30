@@ -448,7 +448,9 @@ Loft: the day changes from week to week").
 ## Puzzles per division (2026-12)
 
 Each division's tab shows "Puzzles this season" - the puzzles its teams work on - with the 3 fastest teams per puzzle
-(the organiser's hand-made "top 3 by puzzle" tab, built in). Nothing in an event says which puzzle is whose when one
+(the organiser's hand-made "top 3 by puzzle" tab, built in). A card has the facts of every puzzle list (`puzzle/_row_facts`:
+the usual solo time, how often solved), read with the structure and the same for everybody - guests share the part, so it has no
+own time, tick or heart; none beside a picture that is kept back. Nothing in an event says which puzzle is whose when one
 night is shared by several divisions (a "pick 1 of 10" rotation), so the league decides it:
 
 - **Resolver** `Services\Leagues\LeagueDivisionPuzzles::resolve()` (pure, static, `LeagueDivisionPuzzlesTest`), per

@@ -150,6 +150,9 @@ that would otherwise be forgotten. Newest section on top.
   or be gone at once
 - [ ] At 200 % letters on 320 px a merge request's page scrolls sideways: the first line of "Always verify"
       (`templates/admin/_moderation_traps.html.twig`) does not wrap.
+- [ ] At 200 % letters the arrow of a long word ("Achievements", German "Bibliothek") stands past the end of its line in the player's
+      card (`players/_card_shortcuts.html.twig`, `card-button-line` in `assets/styles/players/_card.scss`): 320 px German, 390 px
+      English. No word is cut.
 - [ ] Letters twice as large on a phone: a window's buttons over the whole width, one under the other, as with normal letters. Every
       window with a form's end in its foot (`form/_end.html.twig`).
 
@@ -322,7 +325,7 @@ On both phones with an app 1.4.0:
   `_tom-select.scss` there too, with a look at both phones
 - [ ] After 28 February: a floating message gets its × and closes with a tap on the pages of online events, the Results desk and the participants
   sheet too: `is-as-before` in `base.html.twig`, `_floating-message.scss` and `toast_controller.js` goes, `online_event_page_or_desk()` with it,
-  and `is-long` in `_floating_message.html.twig`
+  and `is-long` in `_floating_message.html.twig`. From then on it also stands above the buttons of an open window there
 - [ ] After 28 February: a tap on a puzzle opens its card on those pages too: the condition in `PuzzleCardTwigExtension`, `links-as-before` in
   `players_card_controller.js` and their cases in `PuzzleCardTwigExtensionTest` and `SheetPullScriptTest` go
 - [ ] After 28 February: a long list where one thing is chosen opens with that line in sight on those pages too: the condition with
@@ -1730,6 +1733,9 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Slim the ☰ further: move the puzzle items (Scanning, Brands, Improve puzzles, Puzzle artists, What next? for
       guests) to the Puzzles tab, Events / Leaderboards / Latest times to Community - after Jan's feedback round on
       the "You" page
+- [ ] The lines of the menu and of the Me page (`_side-menu.scss`, `.menu-lines`) at 320 px with the browser's largest letters: the
+      icon stands above the words there, the thin line between two rows still starts in the middle of the card. It should start
+      where the words start
 - [x] Profile tab's label → "Me" (F9, PR #599; needs new app builds) - re-tap on the You page opens the own profile
 
 ## Mobile apps - Jan's decisions 2026-12-04 (morning after the night's review round)
@@ -3155,6 +3161,7 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 
 - [ ] Whoever is in a pair or team with a free place adds somebody to it on "Your registration" ("Add"); it waits for the organisers, who say yes. Until then the page says "To add somebody, write to the organisers."
 - [ ] "Put together" for pairs and teams from the names people gave
+- [ ] The captain registers the whole pair or team: a setting per round, "Everybody registers for themselves" (today's way, stays the first choice) or "One person registers the whole pair or team". Needs a plan of its own: places counted by team, people not known yet, one payment for the team, check-in, a teammate who registered alone as well, a teammate who takes their place by a link, the waitlist, guests, results
 - [ ] In the sheet and in the counts somebody the organisers put in a pair or team already is not "Not answered yet", and a name the organisers change there is the one in the question's column too
 - [ ] In the sheet's column whom somebody wants to puzzle with is empty once they are in the pair or team of that round; on "Your registration" it may stay
 - [ ] The dashed frame of "Use “Sar” as written" is hardly visible: the grey of the field's frame
@@ -4574,6 +4581,12 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 ## Lines from the site in a conversation (`templates/messaging/_system_message_bubble.html.twig`, 2026-12-25)
 
 - [ ] "Rate transaction" is missing on a "sold" line that arrives live, until the page is loaded again: `MercureNotifier::notifySystemMessage()` does not know the sale (`rating_info`). The same for older messages loaded on scrolling (`ConversationOlderMessagesController`).
+
+## What a tap opens (`docs/features/puzzle-card.md` "One tap, one meaning", 2026-12-30)
+- [ ] March 2027: a competitor's page (behind the QR code) opens the puzzle's page, not its card (`competitor_page/_puzzle.html.twig`).
+  Online rounds use it, and its script changes the puzzle during a round. Then it leaves the list in `PuzzleLinksOpenTheCardTest`.
+- [ ] "Your official times": a time that is on the profile leads to the puzzle's page. `OwnOfficialTime` needs the result's id first, then
+  the row takes the split of Results.
 
 ## Words not sent yet (`assets/kept_words.js`, `docs/features/feedback-screenshots.md` "Words not sent yet", 2026-12-28)
 - [x] Keep the words here as well, in one change, each per thing it is about (`kept-words` on the field):

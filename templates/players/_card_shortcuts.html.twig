@@ -6,8 +6,8 @@
 #}
 <nav class="players-card-shortcuts" aria-label="{{ 'player_header.pages'|trans }}">
     <a href="{{ path('puzzle_library', {playerId: player.playerId}) }}" data-turbo-frame="_top"><span class="players-card-shortcut-icon">{{ own_icon('list', 'off') }}</span>{{ 'player_header.tabs.library'|trans }}</a>
+    <a href="{{ path('player_results', {playerId: player.playerId}) }}" data-turbo-frame="_top"><span class="players-card-shortcut-icon">{{ own_icon('solved', 'off') }}</span>{{ 'player_header.tabs.results'|trans }}</a>
     <a href="{{ path('player_statistics', {playerId: player.playerId}) }}" rel="nofollow" data-turbo-frame="_top"><span class="players-card-shortcut-icon">{{ own_icon('stats', 'off') }}</span>{{ 'player_header.tabs.statistics'|trans }}</a>
-    <a href="{{ path('activity_calendar', {playerId: player.playerId}) }}" data-turbo-frame="_top"><span class="players-card-shortcut-icon">{{ own_icon('cal', 'off') }}</span>{{ 'player_header.tabs.calendar'|trans }}</a>
     {% if shows_achievements %}
         <a href="{{ path('player_achievements', {playerId: player.playerId}) }}" data-turbo-frame="_top"><span class="players-card-shortcut-icon">{{ own_icon('medal', 'off') }}</span>{{ 'player_header.tabs.achievements'|trans }}</a>
     {% endif %}

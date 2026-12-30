@@ -636,6 +636,17 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** one column of tiles on Me on a narrow phone (hyphens instead, as in the apps' menu); room for another bar by
   letting this one step aside.
 
+### The Me page: shortcuts and a list (`me`, 22 December, on the website and in both apps)
+
+- **What:** the player's card with three numbers, four shortcuts, then every other page as a line in its group. The details are in
+  [phone-bar.md](../phone-bar.md#me).
+- **Why:** Jan picked it out of three drawings. The puzzle library is the first shortcut, his wish. His other wish was no "top 500" in the
+  numbers but something about one's own activity: "This month" stands there.
+- **Ours:** thin lines between the numbers instead of the drawing's three grey boxes, because the rule for numbers came a day later (`glance`).
+  Without a rating this year stands there, in January last year, so a player never sees a lock or two zeros. The numbers count as on Statistics,
+  so one word has one number. "Events you organise" is in Account, as in the computer's Me.
+- **Before:** two columns of grey tiles, all alike, and two chips.
+
 ### One dim for the whole screen (27 December, live)
 
 - **What:** in the apps every window dims the page in the same dark blue, once, and in the iPhone app the strips behind the glass

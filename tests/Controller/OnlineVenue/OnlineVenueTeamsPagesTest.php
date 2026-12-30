@@ -685,13 +685,13 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         $list = $this->browser->request('GET', self::ATTENDANCE . '?part=list');
         $why = static fn (Crawler $row): array => $row->filter('[data-venue-solved-ahead]')->each(static fn (Crawler $line): string => trim($line->text()));
         self::assertSame([
-            'Arthur Anonymous' => ['Nora Notoken solved this round in advance. Whoever joins counts as having solved it too.'],
-            'Gus Harbour' => ['Ivo Quarry solved this round in advance alone. Together with Gus Harbour, that solve does not count.'],
+            'Arthur Anonymous' => ['Nora Notoken solved this round offline. Whoever joins counts as having solved it too.'],
+            'Gus Harbour' => ['Ivo Quarry solved this round offline alone. Together with Gus Harbour, that solve does not count.'],
         ], array_combine(
             $list->filter('[data-venue-confirm] > p:first-child')->each(static fn (Crawler $name): string => trim($name->text())),
             $list->filter('[data-venue-confirm]')->each($why),
         ));
-        self::assertSame(['Nora Notoken solved this round in advance. Whoever joins counts as having solved it too.'], $why($list->filter('[data-venue-waiting]')));
+        self::assertSame(['Nora Notoken solved this round offline. Whoever joins counts as having solved it too.'], $why($list->filter('[data-venue-waiting]')));
 
         // Given up by the hosts: nothing to read
         $this->database->executeStatement("UPDATE online_advance_run SET status = 'dropped'");

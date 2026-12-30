@@ -17,6 +17,7 @@ and its body is the message text, like any messenger (no "says:").
 | `marketplace` | lending (`Puzzle*`), `RateYourTransaction`, borrow and listing requests | on |
 | `together` | partner finder, guest links, pair/team renamed, group time edited | on |
 | `events` | official results, event result claims, participant linking, spreadsheet imports, unlisted puzzles found, "Your time-lapse is ready" (`OnlineTimelapseReady`) | on |
+| `waitlist` | "You have a spot at …" (`SpotGiven`, registration.md "A spot from the waitlist") - Android: in the channel of `events` | on |
 | `catalogue` | change/merge request decided, change of a box decided, "Same box" answered, moderator role / invitation | on |
 | `followed` | "a puzzler you follow added a time" (`SubscribedPlayerAddedTime`, 99.7 % of all notifications; opens the list of times) and "added your shared result" for a partner who follows them (`TimeAddedWithYou`, the same words and switch; opens the bell) | **off** |
 

@@ -262,6 +262,10 @@ final class RankingPagesTest extends WebTestCase
         self::assertSame(['counted', 'counted', 'not_among_best', 'older_than_period'], self::sorted($lines->filter('[data-ranking-line]')->each(static fn (Crawler $line): string => (string) $line->attr('data-ranking-line'))));
         self::assertStringContainsString('Place 1 of 3', $lines->text());
 
+        // Who has a profile opens their card, signed in or not; a private person has none here
+        $cards = array_merge(...$crawler->filter('[data-ranking-not-ranked] turbo-frame')->each(fn (Crawler $opened): array => $this->get((string) $opened->attr('src'))->filter('.rk-profile a')->extract(['data-player-card'])));
+        self::assertSame(['/en/puzzler-card/' . PlayerFixture::PLAYER_REGULAR], $cards);
+
         $json = json_decode($this->get('/api/leagues/' . $ranking)->text('') ?: (string) $this->browser->getResponse()->getContent(), true);
         self::assertIsArray($json);
         $this->get('/embed/league/' . $ranking);

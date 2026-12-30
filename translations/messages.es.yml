@@ -67,6 +67,14 @@
   "next": "¿Y ahora qué?"
   "referrals": "Referidos"
 
+# The page "Me" (native/you.html.twig): the numbers on the player's card, a group of its list
+"me_page":
+  "solved": "Resueltos"
+  "this_month": "Este mes"
+  "this_year": "Este año"
+  "last_year": "Año pasado"
+  "data": "Tus datos"
+
 "footer":
   "created_with_love": "Creado con amor por los puzzles y el código por %simona% y %jan%"
   "tagline": "MySpeedPuzzling es la mayor plataforma de speed puzzling del mundo y el mayor tracker de tiempos de puzzle."
@@ -1223,6 +1231,8 @@ sending:
     "known_box": "Los dos están en la caja %name%, como puzzles distintos."
     "yes": "Sí, el mismo puzzle dos veces"
     "no": "No, son puzzles distintos"
+    "this_puzzle": "Este puzzle"
+    "picked": "El puzzle elegido"
   "offer":
     "already_in_box": "Ya ofreces %puzzle% en la caja %box%. Un puzzle solo puede estar en una oferta."
     "puzzle_reserved": "Tienes %puzzle% reservado para alguien. Elimina primero esa reserva y después ofrece la caja entera."
@@ -6614,6 +6624,9 @@ registration_answers:
 
 round_registration:
     # The bell, when somebody gives their place in the pair or team back
+    spot_given:
+        event: "Tienes plaza en %event%. Estabas en la lista de espera."
+        round: "Tienes plaza: %round%, %event%. Estabas en la lista de espera."
     teammate_left:
         who: "%name%"
         pair: "%name% ya no está en tu pareja: %round%, %event%"
@@ -9401,10 +9414,7 @@ multiscan:
         scan_title: "Escanea una pila de cajas y luego elige qué hacer con ellas"
     teaser:
         title: "Escanea un montón de puzzles de una vez"
-        text: "Multiscan mantiene la cámara encendida: apunta a una caja tras otra y luego aplica una sola acción a todas."
-        point_scan: "Escaneo continuo con respuesta inmediata - sin recargar la página entre cajas"
-        point_actions: "Presta a un amigo, marca como devuelto, añade a tu biblioteca o a tu lista de deseos - todo el montón a la vez"
-        point_fix: "¿Código de barras desconocido? Vincúlalo al puzzle correcto o añade el puzzle en el momento"
+        text: "Los miembros escanean una caja tras otra y luego añaden, prestan o marcan como devuelto todo el montón de una vez."
     scanner:
         camera: "Cámara sí / no"
         type_placeholder: "Escribe o escanea un EAN y pulsa Enter"
@@ -12566,11 +12576,11 @@ compete:
         talking_camera_denied: "La cámara está bloqueada. Permítela para este sitio en los ajustes del navegador y vuelve a intentarlo."
         talking_camera_none: "No hay ninguna cámara en este dispositivo."
         talking_camera_failed: "La cámara no se ha iniciado. Vuelve a intentarlo."
-        camera_solved_ahead: "Has hecho %round% por adelantado. Tu cámara permanece apagada en la sala hasta que termine esa ronda."
+        camera_solved_ahead: "Has hecho %round% offline. Tu cámara permanece apagada en la sala hasta que termine esa ronda."
         camera_as_it_was: "Tu cámara sigue encendida en el salón como estaba: muestra tu puzzle terminado. Apágala cuando quieras."
-        camera_again: "La ronda que hiciste por adelantado ha terminado. Ya puedes volver a encender tu cámara."
+        camera_again: "La ronda que hiciste offline ha terminado. Ya puedes volver a encender tu cámara."
         refused_camera_stopped: "Un anfitrión apagó tu cámara: hoy sigue apagada en el salón."
-        refused_solved_ahead: "Haces una ronda por adelantado, así que tu cámara permanece apagada en la sala hasta que termine esa ronda."
+        refused_solved_ahead: "Haces una ronda offline, así que tu cámara permanece apagada en la sala hasta que termine esa ronda."
         refused_hands_only: "Los anfitriones dan paso de uno en uno: primero levanta la mano."
         refused_not_camera_device: "Tu cámara está en tu otro dispositivo: enciéndela o apágala allí."
         cameras_title: "Cámaras"
@@ -13041,7 +13051,7 @@ compete:
         strip_show: "Mostrar"
         strip_empty: "Aún no hay otras cámaras."
         strip_after_round: "Esta ronda es sin imagen de la caja: las cámaras de los demás se ven cuando termine."
-        hosts_only: "Has hecho %round% por adelantado. Hasta que termine esa ronda, solo los organizadores ven tu cámara."
+        hosts_only: "Has hecho %round% offline. Hasta que termine esa ronda, solo los organizadores ven tu cámara."
         second_offer: "Usar como segunda pantalla"
         second_offer_hint: "En este dispositivo, el reloj de la ronda y el anfitrión; «Terminado» se queda en el móvil que hace de cámara."
         second_title: "Segunda pantalla"
@@ -13409,7 +13419,7 @@ online_rounds:
             present: "Aquí: %count% de %of%"
             finished: "Terminados: %count% de %of%"
             offline: "Sin conexión: %count%"
-            ahead: "Por adelantado: %count%"
+            ahead: "Hecho offline: %count%"
             still_going: "Siguen: %count%"
         row:
             late: "Llegó tarde"
@@ -13429,8 +13439,8 @@ online_rounds:
             other_device: "Otro dispositivo"
             ready: "Listo"
             solving: "Montando"
-            solved_ahead: "Hecho por adelantado"
-            solving_ahead: "Aún lo hace por adelantado"
+            solved_ahead: "Hecho offline"
+            solving_ahead: "Aún lo hace offline"
             done: "Terminaron o indicaron sus piezas: %count%"
             finished_extra: "Terminado en tiempo extra"
             stopped_at_limit: "Paró en el límite"
@@ -13913,7 +13923,7 @@ online_rounds:
                 still_solving: "Todavía está resolviendo: invítela después de su Terminado."
                 taken_out: "Un anfitrión la retiró de la sala: no se puede invitar."
                 not_entered: "No está inscrito en esta ronda: no se puede invitar."
-                solved_ahead: "Hace una ronda por adelantado: no puede estar en el estudio hasta que termine esa ronda."
+                solved_ahead: "Hace una ronda offline: no puede estar en el estudio hasta que termine esa ronda."
                 participant_not_found: "Ya no participa en el evento."
                 video_unavailable: "El vídeo en directo está desactivado en esta ronda."
                 invite_not_found: "Esta invitación ya no existe."
@@ -14172,7 +14182,7 @@ event_duplicate:
         door: "La puerta que elegiste para esta competición."
         lounge_closed: "La sala sigue cerrada, porque ya estaba cerrada antes del inicio."
         lounge: "Los interruptores de la sala: cómo funciona el chat y quién puede abrir el micrófono."
-        again: "Del cronometraje en línea: los enlaces personales, el enlace de inscripción, las personas que pueden hacer la ronda por adelantado, la emisión de YouTube, el enlace y los puestos de la retransmisión, la imagen de referencia, los sorteos y los mensajes."
+        again: "Del cronometraje en línea: los enlaces personales, el enlace de inscripción, las personas que pueden hacer la ronda offline, la emisión de YouTube, el enlace y los puestos de la retransmisión, la imagen de referencia, los sorteos y los mensajes."
         lounge_again: "La sala volverá a estar abierta: se cerró después del inicio. Si no la quieres, ciérrala otra vez antes del inicio."
     flash_formats: "Después elige de nuevo cómo se resuelve."
     flash_marks: "También hay que volver a poner las etiquetas de los puzzles y los puzzles sin caja."
@@ -20641,6 +20651,7 @@ native_app:
             faster: "Alguien fue más rápido que tú"
             comments: "Comentarios"
             questions: "Preguntas"
+            waitlist: "¡Tienes plaza!"
         categories:
             messages:
                 label: "Mensajes"
@@ -20672,6 +20683,9 @@ native_app:
             questions:
                 label: "Preguntas sobre puzzles"
                 help: "Preguntas sobre puzzles que has completado y respuestas a las tuyas"
+            waitlist:
+                label: "Una plaza de la lista de espera"
+                help: "Cuando la organización te da una plaza"
         settings:
             save: "Guardar"
             saved: "Tus ajustes de notificaciones push se han guardado."
@@ -26197,8 +26211,8 @@ online_venue:
             stays: "Se queda con %mates%"
             account_asks: "%name%: la cuenta para la que es esta plaza ha dicho que sí, pero otra persona ha entrado con este nombre."
             account_asks_decide: "Decidir en la hoja de participantes"
-            solved_ahead: "%name% ya hizo esta ronda por adelantado. A quien se una también le contará como hecha."
-            solved_ahead_alone: "%name% ya hizo esta ronda por adelantado, sin compañía. Junto con %with%, eso no cuenta."
+            solved_ahead: "%name% ya hizo esta ronda offline. A quien se una también le contará como hecha."
+            solved_ahead_alone: "%name% ya hizo esta ronda offline, sin compañía. Junto con %with%, eso no cuenta."
             without_partner: "Sin pareja ni equipo"
             without_partner_help: "Están aquí, inscritas en estas rondas o aún buscando a alguien, y todavía no juegan con nadie. Forma las parejas y los equipos en la hoja de participantes."
         together:
@@ -27456,7 +27470,7 @@ online_stage:
             still_solving: "Todavía está resolviendo. Invítela después de su Terminado."
             closed: "La sala está cerrada."
             taken_out: "Esa persona fue retirada de la sala."
-            solved_ahead: "Su cámara sigue apagada hasta que termine la ronda que resolvió por adelantado."
+            solved_ahead: "Su cámara sigue apagada hasta que termine la ronda que hizo offline."
             camera_not_ready: "Su cámara no está preparada en ningún teléfono que esté aquí - nadie podría verla ni oírla."
             draft_team_only: "Este evento es un borrador: solo su equipo puede subir al escenario. Publíquelo primero o invite a alguien de su equipo."
             stage_full: "El escenario está lleno - primero dé las gracias a alguien."

@@ -10,6 +10,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\GuestLinkRequestNotFound;
 use SpeedPuzzling\Web\Results\GuestLinkRequestDetail;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Value\GuestLinkAskedBy;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
@@ -19,6 +20,7 @@ readonly final class GetGuestLinkRequests
         private Connection $database,
         private HiddenPlayers $hiddenPlayers,
         private GetGuestClaims $getGuestClaims,
+        private PrivateProfileAccess $privateProfileAccess,
     ) {
     }
 
@@ -37,12 +39,13 @@ readonly final class GetGuestLinkRequests
 
         // A player blocked after they asked: the question is gone with everything else of theirs
         $askerNotHidden = $this->hiddenPlayers->sqlExclude('asker.id');
+        $askerIsPrivate = $this->privateProfileAccess->sqlIsPrivate('asker');
 
-        /** @var array{id: string, asked_by: string, requester_id: string, target_id: string, asker_id: string, asker_name: null|string, asker_code: string, guest_key: string, guest_name: string, requested_at: string, resolved_at: null|string, accepted: null|bool}|false $row */
+        /** @var array{id: string, asked_by: string, requester_id: string, target_id: string, asker_id: string, asker_name: null|string, asker_code: string, asker_is_private: bool, guest_key: string, guest_name: string, requested_at: string, resolved_at: null|string, accepted: null|bool}|false $row */
         $row = $this->database->fetchAssociative(
             <<<SQL
 SELECT request.id, request.asked_by, request.requester_id, request.target_id,
-       asker.id AS asker_id, asker.name AS asker_name, asker.code AS asker_code,
+       asker.id AS asker_id, asker.name AS asker_name, asker.code AS asker_code, {$askerIsPrivate} AS asker_is_private,
        request.guest_key, request.guest_name, request.requested_at, request.resolved_at, request.accepted
 FROM guest_link_request request
 INNER JOIN player asker ON asker.id = CASE WHEN request.asked_by = 'guest' THEN request.target_id ELSE request.requester_id END
@@ -65,6 +68,7 @@ SQL,
             askedBy: $askedBy,
             askerId: $row['asker_id'],
             askerLabel: PlayerDisplayName::of($row['asker_name'], $row['asker_code']),
+            isAskerPrivate: $row['asker_is_private'],
             guestName: $row['guest_name'],
             pending: $pending,
             accepted: $row['accepted'],

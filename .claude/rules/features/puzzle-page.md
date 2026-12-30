@@ -94,7 +94,9 @@ card. A tap opens it in other people's libraries, the lists of results, on Home 
 - **A new list that opens it**: `puzzle_card(…)` on the picture and the name with the VIEWER's lines, never the owner's, and
   `puzzle/_card_waiting_template.html.twig` once on the page, also when the rows come later (frame, stream). The lines: what the page
   has loaded, else a column (`PuzzleCardLines::sqlListed()`) where its statements are counted, else `puzzle_card_lines(ids)` once per list.
-  The list goes into `PuzzleCardOnListsTest`. A new kind of row goes into `ROW` / `ROW_NAME` of the script. In a window: the page. Never write `data-opens-puzzle-card` by hand (`data-puzzle-card` is
+  Is a line one result: picture and name = the card, the rest = the result's window (`result_id` of the compact row; the doc's "One tap, one
+  meaning"). `PuzzleLinksOpenTheCardTest` goes through all templates: a link to a puzzle's page opens the card or is listed there with its
+  reason. The list goes into `PuzzleCardOnListsTest` or `PuzzleCardWhereAPuzzleIsMentionedTest`. A new kind of row goes into `ROW` / `ROW_NAME` of the script. In a window: the page. Never write `data-opens-puzzle-card` by hand (`data-puzzle-card` is
   something else, on the pages of online competitions).
 - **The two switches have their own class** `.puzzle-card-switches-<id>`, drawn anew by `_status_toggles_stream` from the statuses
   alone. Never `.puzzle-toggles-<id>` in the card: that stream puts the page's four switches there.

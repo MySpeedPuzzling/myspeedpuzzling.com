@@ -67,6 +67,9 @@
 {%- set noun = league.category.value -%}
 {%- set solo = noun == 'solo' -%}
 {%- set viewer_id = calm ? viewer_player_id|default(null) : null -%}
+{#- The viewer's own times decide the shape of the waiting card; the guests' tables are shared, so they know nobody's -#}
+{%- set for_everybody = viewer_player_id|default(null) is null -%}
+{%- set card_lines = with_puzzles|default(false) and not for_everybody ? puzzle_card_lines(league.puzzles.puzzles|filter(puzzle => not puzzle.imageHidden)|map(puzzle => puzzle.puzzleId)) : [] -%}
 {%- set division_names = {} -%}
 {%- for division in league.divisions %}{% set division_names = division_names|merge({(division.id): division.name}) %}{% endfor -%}
 {#- The marks of a week played in a division (divisions from the event): its short name, else its name -#}
@@ -461,7 +464,7 @@
             {% endif %}
 
             {% if with_puzzles|default(false) and not panel.overall %}
-                {{ include('league/_puzzles.html.twig', {league: league, division_id: table.divisionId, noun: noun, season_word: season_word}, with_context = false) }}
+                {{ include('league/_puzzles.html.twig', {league: league, division_id: table.divisionId, noun: noun, season_word: season_word, card_lines: card_lines, for_everybody: for_everybody}, with_context = false) }}
             {% endif %}
 
             {# J16: the sides of this division - their scores, then each side's own top 3 (once a week counts) #}

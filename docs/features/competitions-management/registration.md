@@ -693,6 +693,22 @@ markup, fee and instructions autoescaped / `nl2br`), payment instructions are la
 registration is said as an addition ("Your other rounds did not change"), never as everything they have
 (`RoundChoicePlan::$keepsOthers`). Texts: `competition_registration.*` in `emails.*.yml`.
 
+### A spot from the waitlist: the bell and the phone (2026-12-30)
+
+Beside the "A spot opened up" e-mail somebody with an account gets a line in the bell and a push: "You have a spot at …. You were
+on the waitlist." (`NotificationType::SpotGiven`, `SpotGivenNotifications`). Where people choose their rounds, a single round is
+named, several are one line without them. It leads to the event page, like the e-mail.
+
+- Told wherever the e-mail is sent, and when the organiser marks somebody on the waitlist as paid with "give a spot" (that e-mail
+  speaks of the payment). Not told: a host who lets somebody in at an online event's door - they are there already.
+- Nothing for a draft (its page answers 404), nothing once the event is over, and nothing for an organiser who gives a spot to
+  themselves. No push when the spot is gone again before it is sent.
+- Given, taken back and given again is one line, on top once more (`Notification::happenedAgain()`).
+- **Its own switch** on Notification settings, "A spot from the waitlist" (`PushCategory::Waitlist`, on): a spot is easily lost when
+  nobody reads the e-mail, so switching the other event news off does not silence it. On Android it arrives in the channel
+  "Events and results" (`PushCategory::androidChannel()`): the apps in use have no channel for it.
+- Tests: `SpotGivenNotificationsTest`.
+
 ## Edge cases
 
 - Management **on**: rows already going hold a spot (reserved), possibly above the capacity - the counter shows it.

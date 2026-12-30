@@ -27,7 +27,8 @@ Turbo, design work, lists, forms and everything else of the frontend: `frontend.
   a form (Undo) never waits. It stays until its Undo is answered. It measures what bar lies
   at the bottom (any `fixed` / `sticky` element lower than 40 % of the screen) and stands above it, so a new bar needs
   nothing. **What opens after it lies over it** and stops its clock (`LAYERS` in `toast_controller.js`: a new kind of menu, sheet or
-  window goes in there); a message that comes while something is open stands above it, an open `<dialog>` takes it in (outside it is inert). `body:has(.rpe)` keeps it at the top.
+  window goes in there); a message that comes while something is open stands above it and over its buttons (`FEET`: `.modal-footer`, `.form-end`, `.filter-sheet-foot`;
+  the stream closes the window first, then says it), an open `<dialog>` takes it in (outside it is inert). `body:has(.rpe)` keeps it at the top.
 
 ## Windows (`assets/styles/_window.scss`, DESIGN.md "The Window Rule")
 - A Bootstrap window may open over the shared one: closing it (button, Escape, a tap outside) leaves the lower one open with

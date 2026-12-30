@@ -7,8 +7,7 @@ namespace SpeedPuzzling\Web\Value;
 /**
  * What a push is about - one switch per category on the app's Push notifications page, one Android notification channel
  * each (docs/features/mobile-apps/push-notifications.md). The shells know the same names: a new case needs a channel in
- * the Android app (PushNotifications.kt, pinned by AndroidPushChannelsTest) - an unknown one falls back to the default
- * channel.
+ * the Android app (PushNotifications.kt, pinned by AndroidPushChannelsTest) or one it borrows - androidChannel().
  */
 enum PushCategory: string
 {
@@ -16,6 +15,9 @@ enum PushCategory: string
     case Marketplace = 'marketplace';
     case Together = 'together';
     case Events = 'events';
+    // A spot from the waitlist: its own switch, so that nobody misses it for having switched the other event news off
+    // (docs/features/competitions-management/registration.md "A spot from the waitlist")
+    case Waitlist = 'waitlist';
     case Catalogue = 'catalogue';
     // "A puzzler you follow added a time" - 99.7 % of all notifications, so off until the player turns it on
     case Followed = 'followed';
@@ -59,9 +61,18 @@ enum PushCategory: string
     {
         return match ($this) {
             self::Messages, self::Marketplace, self::Together, self::Followed => 'community',
-            self::Events, self::Reactions, self::Faster, self::Comments, self::Questions => 'home',
+            self::Events, self::Waitlist, self::Reactions, self::Faster, self::Comments, self::Questions => 'home',
             self::Catalogue => 'puzzles',
         };
+    }
+
+    /**
+     * The channel of the Android app it arrives in. A kind the apps in use have no channel for borrows a known one: an
+     * unknown channel falls into the app's default, `messages` - loud, and silenced only together with chat.
+     */
+    public function androidChannel(): string
+    {
+        return $this === self::Waitlist ? self::Events->value : $this->value;
     }
 
     /**
@@ -123,6 +134,8 @@ enum PushCategory: string
             NotificationType::AdvanceSolveAsked,
             NotificationType::TeammateLeft,
             NotificationType::EventCommunityPhotosAdded => self::Events,
+
+            NotificationType::SpotGiven => self::Waitlist,
 
             NotificationType::PuzzleChangeRequestApproved,
             NotificationType::PuzzleChangeRequestPictureIsBox,

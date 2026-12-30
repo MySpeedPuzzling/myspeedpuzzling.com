@@ -1,7 +1,7 @@
 // Runs the real floating message (assets/controllers/toast_controller.js, assets/floating_message.js) with the real
 // Stimulus in jsdom for tests/FloatingMessageTest.php: how long a message stays, what holds it, which one shows when
 // several come, and that Back never says it again. The clock is moved by hand. jsdom has no layout: where the message stands
-// is seen in a browser only. The kinds' markup (base.html.twig's <template>) on stdin, the container's own
+// is seen in a browser only, but for the buttons of an open window, which get their place here by hand. The kinds' markup (base.html.twig's <template>) on stdin, the container's own
 // actions (base.html.twig) as the argument, facts on stdout.
 
 import { readFileSync } from 'node:fs';
@@ -304,6 +304,59 @@ dialog.removeAttribute('open');
 await pass(250);
 facts.question.push(place(), isUnder());
 await stays();
+
+// Above the buttons of an open window: how far it goes up on a phone 844 px high, 60 px high itself, at rest 18 px from the end
+const boxOf = Element.prototype.getBoundingClientRect;
+const at = (top, bottom, left = 0, right = 390) => ({ top, bottom, left, right, width: right - left, height: bottom - top });
+const places = new Map([[container, at(826, 826, 12, 378)]]);
+Element.prototype.getBoundingClientRect = function () { return places.get(this) ?? boxOf.call(this); };
+Object.defineProperties(HTMLElement.prototype, { offsetHeight: { get: () => 60, configurable: true }, offsetWidth: { get: () => 366, configurable: true } });
+window.innerHeight = 844;
+const lift = () => document.querySelector('.floating-message').style.getPropertyValue('--floating-message-lift') || 'at rest';
+const overWindow = async (html, feet, { seen = 844, before = () => {}, after = null } = {}) => {
+    window.visualViewport = { scale: 1, height: seen, offsetTop: 0 };
+    const opened = open(html);
+    const itMatches = opened.matches.bind(opened);
+    opened.matches = (selector) => selector !== ':modal' && itMatches(selector);
+    opened.querySelectorAll('.modal-footer, .form-end, .filter-sheet-foot').forEach((foot, i) => places.set(foot, feet[i]));
+    before();
+    await tell('Not sent');
+    const lifts = [lift()];
+    if (after !== null) {
+        await after(opened);
+        await pass(250);
+        lifts.push(lift());
+    }
+    opened.remove();
+    await stays();
+    window.visualViewport = undefined;
+    return lifts.join(', then ');
+};
+const sheet1 = '<div class="modal show"><div class="modal-footer"><div class="form-end"></div></div></div>';
+const twoButtons = [at(724, 844), at(736, 832)];
+facts.overFeet = {
+    foot: await overWindow(sheet1, twoButtons),
+    endOfTheForm: await overWindow('<div class="modal show"><div class="modal-body"><div class="form-end"></div></div></div>', [at(736, 832)]),
+    filters: await overWindow('<div class="filter-sheet show"><div class="filter-sheet-foot"></div></div>', [at(770, 844)]),
+    dialog: await overWindow('<dialog open><div class="modal-footer"></div></dialog>', [at(770, 844)]),
+    // The keyboard takes 336 px, the buttons stand above it
+    keyboard: await overWindow(sheet1, [at(388, 508), at(400, 496)], { seen: 508 }),
+    // The keyboard comes after the message
+    keyboardLater: await overWindow(sheet1, twoButtons, { after: () => {
+        window.visualViewport.height = 508;
+        [...places.keys()].filter((foot) => foot.isConnected && foot !== container).forEach((foot) => places.set(foot, at(388, 508)));
+    } }),
+    // A window in the middle of a computer's screen ends above it, one beside it is not in the way
+    higherUp: await overWindow(sheet1, [at(500, 620), at(512, 608)]),
+    beside: await overWindow(sheet1, [at(724, 844, 400, 800), at(736, 832, 400, 800)]),
+    // The end of a form on the page itself, and of a window that is closed
+    page: await overWindow('<div><div class="form-end"></div></div>', [at(736, 832)]),
+    closed: await overWindow('<div class="modal"><div class="modal-footer"></div></div>', [at(724, 844)]),
+    noRoom: await overWindow(sheet1, [at(40, 844), at(52, 832)]),
+    onlineEvent: await overWindow(sheet1, twoButtons, { before: () => container.classList.add('is-as-before') }),
+};
+container.classList.remove('is-as-before');
+Element.prototype.getBoundingClientRect = boxOf;
 
 await tell('Saved');
 window.dispatchEvent(new window.Event('pagehide'));

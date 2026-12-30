@@ -1,8 +1,8 @@
 {#
-    One line of the apps' menu under the page (native/side_menu.html.twig) and of its page "Moderation": icon, words, how
+    One line of the apps' menu under the page (native/side_menu.html.twig), of its page "Moderation" and of the Me page (native/you.html.twig): icon, words, how
     many wait, the arrow. In a <ul class="menu-lines"> (_side-menu.scss).
     Line: href, icon (own_icon name or a `bi-…` glyph), label; optional look (of the icon; 'line' where Bootstrap's stand
-    beside ours, they have no filling), value (how it is set now, words or markup: beside the label, under it where it does not fit), number (null or 0: none), outside (bool: it leaves the app), new (bool), attributes
+    beside ours, they have no filling), value (how it is set now, words or markup: beside the label, under it where it does not fit), number (null or 0: none), outside (bool: it leaves the app), attributes
     ({name: value}; '' = only the name).
 -#}
 <li><a class="menu-line" href="{{ href }}"{% for name, value in attributes|default({}) %} {{ name }}{% if value is not same as('') %}="{{ value }}"{% endif %}{% endfor %}>

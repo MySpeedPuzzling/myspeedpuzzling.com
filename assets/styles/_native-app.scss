@@ -390,12 +390,6 @@ html:root {
         list-style: none;
     }
 
-    // The "You" page: the tiles right under the player card - its "Your account" heading is for screen readers only
-    // (Jan's F15). After the rule above: the same specificity, so the order decides
-    .native-menu-tiles-after-me {
-        margin-top: .875rem;
-    }
-
     .native-menu-tile {
         display: flex;
         align-items: center;
@@ -441,12 +435,6 @@ html:root {
             word-break: auto-phrase;
         }
 
-        // "Trial" under the word, never beside it
-        .native-menu-tile-pill {
-            display: block;
-            margin-top: .125rem;
-        }
-
         // The admin menu's queue count at the tile's end, as next to the web shield menu's links
         // (_admin_menu_macros.html.twig) - a badge, not a label: no line clamp, never shrinks
         > .native-menu-tile-badge {
@@ -478,12 +466,6 @@ html:root {
         margin: 0;
         padding: 0;
         list-style: none;
-    }
-
-    // The dropdown's pages to read right under the "Your account" tiles (the "You" page has no "Learn" heading): the
-    // tiles' own gap above them. After `.native-menu-chips` - its `margin: 0` won before (Jan's F15)
-    .native-menu-chips-after-tiles {
-        margin-top: $native-menu-gap;
     }
 
     .native-menu-chip {
@@ -594,6 +576,7 @@ html:root {
         justify-content: center;
         gap: .5rem;
         min-height: 3rem;
+        padding: .5rem;
         margin-top: 1rem;
         // The danger outline of `btn-outline-danger` (Jan's F15), the label a shade darker for contrast on white
         border: 1px solid $danger;
@@ -603,6 +586,10 @@ html:root {
         font-size: .9375rem;
         font-weight: $font-weight-medium;
         transition: background-color .15s ease-out;
+
+        > .bi {
+            flex: none;
+        }
 
         &:active {
             background: ground-tint($danger, 92%);

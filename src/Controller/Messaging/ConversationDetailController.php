@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Services\AskToBringMessage;
 use SpeedPuzzling\Web\Services\MercureTopicCollector;
 use SpeedPuzzling\Web\Services\MessageRecipients;
 use SpeedPuzzling\Web\Services\Messaging\OffersInChats;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ChatOffer;
 use SpeedPuzzling\Web\Value\ConversationStatus;
@@ -40,6 +41,7 @@ final class ConversationDetailController extends AbstractController
         readonly private MessageRecipients $messageRecipients,
         readonly private AskToBringMessage $askToBringMessage,
         readonly private OffersInChats $offersInChats,
+        readonly private PrivateProfileAccess $privateProfileAccess,
     ) {
     }
 
@@ -184,6 +186,8 @@ final class ConversationDetailController extends AbstractController
             'has_older_messages' => $messagesPage->hasOlderMessages,
             'oldest_message_id' => $messagesPage->oldestMessageId(),
             'other_player' => $this->messageRecipients->ofConversation($conversation, $otherPlayer, $loggedPlayer->playerId),
+            // Named here all the same, but their card would say "not available"
+            'other_player_is_private' => $otherPlayer->isPrivate && $this->privateProfileAccess->isRevealed($otherPlayer->id->toString()) === false,
             'is_recipient' => $isRecipient,
             'puzzle_context' => $puzzleContext,
             'is_seller' => $isSeller,

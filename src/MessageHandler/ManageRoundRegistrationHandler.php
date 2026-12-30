@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Results\RoundRegistrant;
 use SpeedPuzzling\Web\Services\CompetitionRegistrationMailer;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePersonalLinks;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
+use SpeedPuzzling\Web\Services\SpotGivenNotifications;
 use SpeedPuzzling\Web\Value\RegistrationEmail;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 use SpeedPuzzling\Web\Value\RoundRegistrationAction;
@@ -42,6 +43,7 @@ readonly final class ManageRoundRegistrationHandler
         private GetRoundRegistrations $getRoundRegistrations,
         private RoundRegistrations $roundRegistrations,
         private CompetitionRegistrationMailer $registrationMailer,
+        private SpotGivenNotifications $spotGiven,
         private OnlinePersonalLinks $onlinePersonalLinks,
         private EntityManagerInterface $entityManager,
         private MessageBusInterface $messageBus,
@@ -193,5 +195,6 @@ readonly final class ManageRoundRegistrationHandler
 
         $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($participant->competition->id->toString(), boardToo: true), [new DispatchAfterCurrentBusStamp()]);
         $this->registrationMailer->sendRoundsOf($participant, RegistrationEmail::Promoted, $given, $owes);
+        $this->spotGiven->tell($participant, $given);
     }
 }

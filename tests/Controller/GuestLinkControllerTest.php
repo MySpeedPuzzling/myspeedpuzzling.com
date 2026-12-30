@@ -49,6 +49,7 @@ final class GuestLinkControllerTest extends WebTestCase
         $crawler = $browser->click($crawler->filter('a[href*="/pairs-and-teams/guest-link/"]')->link());
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('h1', 'Is this you?');
+        self::assertCount(1, $crawler->filter('a[data-player-card$="/' . PlayerFixture::PLAYER_WITH_STRIPE . '"]'));
         self::assertCount(2, $crawler->filter('[data-testid="guest-link-results"] tbody tr'));
         self::assertSame(0, $this->number("SELECT COUNT(*) FROM puzzling_team_member WHERE player_id = '" . PlayerFixture::PLAYER_WITH_FAVORITES . "'"));
 

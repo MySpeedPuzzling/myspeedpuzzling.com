@@ -68,6 +68,14 @@ top_bar:
     next: "What to solve next"
     referrals: "Referrals"
 
+# The page "Me" (native/you.html.twig): the numbers on the player's card, a group of its list
+me_page:
+    solved: "Solved"
+    this_month: "This month"
+    this_year: "This year"
+    last_year: "Last year"
+    data: "Your data"
+
 footer:
     created_with_love: "Created with love for puzzles and code by %simona% and %jan%"
     tagline: "MySpeedPuzzling is the world's largest speed puzzling platform and jigsaw puzzle time tracker."
@@ -2008,6 +2016,8 @@ puzzle_box:
         known_box: "Both are in the box %name%, as different puzzles."
         yes: "Yes, the same puzzle twice"
         no: "No, different puzzles"
+        this_puzzle: "This puzzle"
+        picked: "The one you picked"
     offer:
         already_in_box: "You already offer %puzzle% in the box %box%. A puzzle can be in one offer only."
         puzzle_reserved: "You have reserved %puzzle% for somebody. Remove that reservation first, then offer the whole box."
@@ -7175,6 +7185,9 @@ registration_answers:
 
 round_registration:
     # The bell, when somebody gives their place in the pair or team back
+    spot_given:
+        event: "You have a spot at %event%. You were on the waitlist."
+        round: "You have a spot in %round% at %event%. You were on the waitlist."
     teammate_left:
         who: "%name%"
         pair: "%name% is no longer in your pair for %round% at %event%"
@@ -9910,10 +9923,7 @@ multiscan:
         scan_title: "Scan a pile of boxes, then choose what happens to them"
     teaser:
         title: "Scan a pile of puzzles in one go"
-        text: "Multiscan keeps the camera running: point it at box after box, then apply one action to all of them."
-        point_scan: "Continuous scanning with instant feedback - no page reloads between boxes"
-        point_actions: "Lend to a friend, mark returned, add to your library or wishlist - the whole pile at once"
-        point_fix: "Unknown barcode? Link it to the right puzzle or add the puzzle on the spot"
+        text: "Members point the camera at box after box, then add, lend or return the whole pile at once."
     scanner:
         camera: "Camera on / off"
         type_placeholder: "Type or scan an EAN and press Enter"
@@ -12811,11 +12821,11 @@ compete:
         talking_camera_denied: "The camera is blocked. Allow it for this site in your browser's settings, then try again."
         talking_camera_none: "No camera found on this device."
         talking_camera_failed: "The camera didn't start. Try again."
-        camera_solved_ahead: "You have solved %round% in advance. Your camera stays off in the lounge until that round is over."
+        camera_solved_ahead: "You have solved %round% offline. Your camera stays off in the lounge until that round is over."
         camera_as_it_was: "Your camera stays on in the lounge as it was - it shows your finished puzzle. Turn it off any time."
-        camera_again: "The round you solved in advance is over. Your camera can be turned on again."
+        camera_again: "The round you solved offline is over. Your camera can be turned on again."
         refused_camera_stopped: "A host turned your camera off - it stays off in the lounge today."
-        refused_solved_ahead: "You solve a round in advance, so your camera stays off in the lounge until that round is over."
+        refused_solved_ahead: "You solve a round offline, so your camera stays off in the lounge until that round is over."
         refused_hands_only: "The hosts let people in one by one - raise your hand first."
         refused_not_camera_device: "Your camera is on your other device - turn it on or off there."
         cameras_title: "Cameras"
@@ -13286,7 +13296,7 @@ compete:
         strip_show: "Show"
         strip_empty: "No other cameras yet."
         strip_after_round: "This round is without the box picture, so you see each other once it is over."
-        hosts_only: "You have solved %round% in advance. Only the hosts see your camera until that round is over."
+        hosts_only: "You have solved %round% offline. Only the hosts see your camera until that round is over."
         second_offer: "Use as a second screen"
         second_offer_hint: "The round's clock and the host on this device - Finished stays on the phone with the camera."
         second_title: "Second screen"
@@ -13654,7 +13664,7 @@ online_rounds:
             present: "Here: %count% of %of%"
             finished: "Finished: %count% of %of%"
             offline: "Offline: %count%"
-            ahead: "In advance: %count%"
+            ahead: "Solved offline: %count%"
             still_going: "Still going: %count%"
         row:
             late: "Came late"
@@ -13674,8 +13684,8 @@ online_rounds:
             other_device: "Other device"
             ready: "Ready"
             solving: "Puzzling"
-            solved_ahead: "Solved in advance"
-            solving_ahead: "Still solving in advance"
+            solved_ahead: "Solved offline"
+            solving_ahead: "Still solving offline"
             done: "Finished or sent their pieces: %count%"
             finished_extra: "Finished in extra time"
             stopped_at_limit: "Stopped at the limit"
@@ -14158,7 +14168,7 @@ online_rounds:
                 still_solving: "Still solving - invite them after their Done."
                 taken_out: "Taken out of the venue by a host - cannot be invited."
                 not_entered: "Not entered in this round - cannot be invited."
-                solved_ahead: "Solves a round in advance - cannot be in the studio until that round is over."
+                solved_ahead: "Solves a round offline - cannot be in the studio until that round is over."
                 participant_not_found: "No longer a participant of the event."
                 video_unavailable: "Live video is off for this round."
                 invite_not_found: "This invitation no longer exists."
@@ -14418,7 +14428,7 @@ event_duplicate:
         door: "The door you chose for this competition in the online venue."
         lounge_closed: "The lounge stays closed, as you closed it before the start."
         lounge: "The lounge's switches: how its chat works and who may open a microphone."
-        again: "From online timing: the personal links, the join link, the people you let solve in advance, the YouTube stream, the link and the seats of the Broadcast, the reference image, the giveaways and the messages."
+        again: "From online timing: the personal links, the join link, the people you let solve offline, the YouTube stream, the link and the seats of the Broadcast, the reference image, the giveaways and the messages."
         lounge_again: "The lounge will be open again: it was closed only after the start. If you don't want one, close it again before the start."
     flash_formats: "Then choose again how it is solved."
     flash_marks: "Puzzle labels and puzzles unboxed on their own have to be set again too."
@@ -20894,6 +20904,7 @@ native_app:
             faster: "Someone was faster than you"
             comments: "Comments"
             questions: "Questions"
+            waitlist: "You have a spot!"
         categories:
             messages:
                 label: "Messages"
@@ -20925,6 +20936,9 @@ native_app:
             questions:
                 label: "Questions about puzzles"
                 help: "Questions about puzzles you solved and answers to yours"
+            waitlist:
+                label: "A spot from the waitlist"
+                help: "When the organiser gives you a spot"
         settings:
             save: "Save"
             saved: "Your push notification settings are saved."
@@ -26458,8 +26472,8 @@ online_venue:
             stays: "Stays with %mates%"
             account_asks: "%name%'s account says this spot is theirs, but somebody else came under this name."
             account_asks_decide: "Decide in the participants sheet"
-            solved_ahead: "%name% solved this round in advance. Whoever joins counts as having solved it too."
-            solved_ahead_alone: "%name% solved this round in advance alone. Together with %with%, that solve does not count."
+            solved_ahead: "%name% solved this round offline. Whoever joins counts as having solved it too."
+            solved_ahead_alone: "%name% solved this round offline alone. Together with %with%, that solve does not count."
             without_partner: "Without a partner"
             without_partner_help: "They are here, entered in these rounds or still looking for somebody, and play with nobody yet. Put pairs and teams together on the participants sheet."
         together:
@@ -27717,7 +27731,7 @@ online_stage:
             still_solving: "They are still solving. Ask them after their Done."
             closed: "The lounge is closed."
             taken_out: "They were taken out of the lounge."
-            solved_ahead: "Their camera stays off until the round they solved in advance has ended."
+            solved_ahead: "Their camera stays off until the round they solved offline has ended."
             camera_not_ready: "Their camera isn't set up on a phone that is here - nobody could see or hear them."
             draft_team_only: "This event is a draft: only its team is on the stage. Publish it first, or ask somebody of your team."
             stage_full: "The stage is full - thank somebody first."

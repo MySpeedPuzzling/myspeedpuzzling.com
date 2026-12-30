@@ -146,7 +146,7 @@ final class OnlineEntryMediaReadersTest extends TestCase
         'Query/GetOnlineAdvanceRounds.php' => self::OWN,
         'Query/GetOnlinePeople.php' => 'directory(): `advance` and `filmingUntilMs` stay on the server (LoungeAccess, LoungeVenue). What others are sent changes only with a camera that is on in the lounge (AdvanceRunInLoungeTest).',
         'Query/OnlineAdvanceSolvers.php' => 'The SQL of the two above.',
-        'Query/GetOnlineLiveParticipants.php' => 'The hosts\' control room says "Solved in advance" instead of "Offline" (`ahead`, behind ONLINE_ROUNDS_MANAGE); its pictures and results leave the run out (AdvanceRunSecrecyTest: the only difference there).',
+        'Query/GetOnlineLiveParticipants.php' => 'The hosts\' control room says "Solved offline" instead of "Offline" (`ahead`, behind ONLINE_ROUNDS_MANAGE); its pictures and results leave the run out (AdvanceRunSecrecyTest: the only difference there).',
         'Query/GetOnlineTimelapseVideos.php' => self::OFFICIAL,
         'Query/GetVenueSolvedAhead.php' => self::HOSTS . ' Why a pair waits for their word at the check-in; whoever typed the names reads nothing of it (OnlineVenueTeamsPagesTest).',
         'Query/GetParticipantOnlineMedia.php' => self::OFFICIAL,

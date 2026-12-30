@@ -52,22 +52,6 @@
             />
         </div>
     {% else %}
-        <div class="card multiscan-teaser">
-            <div class="card-body">
-                <div class="multiscan-teaser-viewfinder rounded-3 d-flex align-items-center justify-content-center mb-3">
-                    {{ own_icon('lock', 'line', 'bi fs-1 text-muted') }}
-                </div>
-                <h2 class="part-title mb-2">{{ 'multiscan.teaser.title'|trans }}</h2>
-                <p class="mb-2">{{ 'multiscan.teaser.text'|trans }}</p>
-                <ul class="small text-muted mb-3">
-                    <li>{{ 'multiscan.teaser.point_scan'|trans }}</li>
-                    <li>{{ 'multiscan.teaser.point_actions'|trans }}</li>
-                    <li>{{ 'multiscan.teaser.point_fix'|trans }}</li>
-                </ul>
-                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                    {{ own_icon('lock', 'line', 'bi me-1') }}{{ 'membership.members_exclusive_short'|trans }}
-                </button>
-            </div>
-        </div>
+        {{ include('members_only/_glass.html.twig', {feature: 'multiscan', size: 'tall', testid: 'multiscan-locked'}, with_context = false) }}
     {% endif %}
 {% endblock %}

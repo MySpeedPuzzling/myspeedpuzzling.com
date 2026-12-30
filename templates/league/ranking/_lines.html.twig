@@ -1,7 +1,7 @@
 {#
     Where a person's points come from: every line with one sentence why, the ones that do not count stay in grey with the
     reason. Variables: lines (list<RankingLineView>), rules (RankingResolvedRules), profile_id (null for a private player and for
-    somebody without an account), organiser (the ranking's people page: how each line got here).
+    somebody without an account; else the link opens their card), organiser (the ranking's people page: how each line got here).
 #}
 <ul class="rk-lines list-unstyled" data-ranking-lines>
     {% for line in lines %}
@@ -40,4 +40,4 @@
         </li>
     {% endfor %}
 </ul>
-{% if profile_id|default %}<p class="rk-profile"><a class="text-decoration-none" href="{{ path('player_profile', {playerId: profile_id}) }}">{{ 'league_ranking.profile'|trans }}</a></p>{% endif %}
+{% if profile_id|default %}<p class="rk-profile"><a class="text-decoration-none" href="{{ path('player_profile', {playerId: profile_id}) }}"{{ player_card(profile_id, hidden: false) }}>{{ 'league_ranking.profile'|trans }}</a></p>{% endif %}

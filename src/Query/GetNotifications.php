@@ -2081,7 +2081,7 @@ SELECT * FROM (
     INNER JOIN competition ON competition.id = competition_round.competition_id
     LEFT JOIN competition_series ON competition_series.id = competition.series_id
     WHERE notification.target_competition_round_id IS NOT NULL
-        AND notification.type <> 'TeammateLeft'
+        AND notification.type NOT IN ('TeammateLeft', 'SpotGiven')
 
     UNION ALL
 
@@ -3226,7 +3226,7 @@ SELECT * FROM (
         NULL::boolean AS conversation_is_marketplace,
         NULL::varchar AS conversation_puzzle_name,
         NULL::varchar AS conversation_puzzle_image,
-        -- TeammateLeft: the round, when it is a single one - and whether it was a pair or a team
+        -- TeammateLeft, SpotGiven: the round, when it is a single one - and whether it is of pairs or teams
         left_round.id AS round_id,
         left_round.name AS round_name,
         left_round.generated_name AS round_generated_name,
@@ -3309,7 +3309,7 @@ SELECT * FROM (
     INNER JOIN competition ON competition.id = competition_participant.competition_id
     LEFT JOIN competition_series ON competition_series.id = competition.series_id
     LEFT JOIN player actor ON actor.id = notification.actor_player_id AND notification.type = 'CompetitionJoinInvited'
-    LEFT JOIN competition_round left_round ON left_round.id = notification.target_competition_round_id AND notification.type = 'TeammateLeft'
+    LEFT JOIN competition_round left_round ON left_round.id = notification.target_competition_round_id AND notification.type IN ('TeammateLeft', 'SpotGiven')
     WHERE notification.target_participant_link_request_id IS NOT NULL
         OR notification.target_competition_participant_id IS NOT NULL
 

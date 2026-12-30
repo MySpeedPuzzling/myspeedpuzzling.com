@@ -28,8 +28,8 @@ const KINDS = [PLAYER, PUZZLE, STANDING];
 const OPENS = KINDS.map(({ attribute }) => `[${attribute}]`).join(', ');
 // One puzzle's row: its picture and its name open the same card, which stands beside the name
 // - the nearest one: a card of Home's feed may hold the rows of an opened group and a busy player's covers (no name: beside the cover)
-const ROW = '.puzzle-row, .result-row, .times-row, .cmp-puzzle, .hf-compact, .hf-thumb, .hf-card, .community-today-solve';
-const ROW_NAME = '.puzzle-row-name, .ps-puzzle-name, .times-puzzle-name, .cmp-puzzle__name, .hf-compact-puzzle, .hf-puzzle-name, .hf-card .name-link, .community-today-puzzle';
+const ROW = '.puzzle-row, .result-row, .times-row, .cmp-puzzle, .hf-compact, .hf-thumb, .hf-card, .community-today-solve, .round-puzzle, .lg-puzzle, .pstats-best';
+const ROW_NAME = '.puzzle-row-name, .ps-puzzle-name, .times-puzzle-name, .cmp-puzzle__name, .hf-compact-puzzle, .hf-puzzle-name, .hf-card .name-link, .community-today-puzzle, .lg-puzzle-name, .pstats-best__name';
 // From this many letters on the name on the card is a size smaller (templates/puzzle/_card.html.twig)
 const LONG_NAME = 33;
 // The big picture (photo_viewer_controller.js) lies over the card: a tap or a key there is its own

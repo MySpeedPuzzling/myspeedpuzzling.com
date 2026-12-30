@@ -93,7 +93,8 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
   has no button until something is ticked. A moderator who adds nothing goes on to the card. A card with a
   secret puzzle is not mentioned, a puzzle hidden until later (its picture alone too) is left out, and its own page says
   nothing. The add form and the scanner's tray do not look at waiting cards: their questions also save something else.
-- **Report a duplicate**: only when both share a barcode, "Is it the same picture?" is asked with both pictures. "No" opens
+- **Report a duplicate**: only when both share a barcode, "Is it the same picture?" is asked with both puzzles beside each other
+  (`puzzle/_two_puzzles`). "No" opens
   "Same box" with the other one ticked. The server asks, no script.
 - **Moderators**: key menu → Boxes (list, card, next card after an answer; Not sure, presence and the queue number like the
   other queues). "The same puzzle twice" opens the merge review. The box editor (`/admin/puzzle-boxes/box/{id}`) saves, splits

@@ -9,7 +9,8 @@
 {{ include('_page_head.html.twig', {title: 'pairs_and_teams.guest_claims.preview_title'|trans({'%guest%': preview.guestName})}, with_context = false) }}
 <p class="page-intro">
     {{ 'pairs_and_teams.guest_claims.preview_lead'|trans({'%player%': preview.partnerLabel, '%guest%': preview.guestName, '%count%': preview.results|length}) }}
-    <a href="{{ path('player_profile', {playerId: preview.partnerId}) }}">{{ 'pairs_and_teams.guest_link.see_profile'|trans }}</a>
+    {# Somebody hidden or private to the player has no such page (GetGuestClaims::preview()) #}
+    <a href="{{ path('player_profile', {playerId: preview.partnerId}) }}"{{ player_card(preview.partnerId, hidden: false) }}>{{ 'pairs_and_teams.guest_link.see_profile'|trans }}</a>
 </p>
 
 {# One notice: what will happen, or - once asked - that the other one has not answered yet #}

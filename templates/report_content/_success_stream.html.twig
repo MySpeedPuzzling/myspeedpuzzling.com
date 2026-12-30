@@ -1,4 +1,5 @@
-{{ include('_toast_stream.html.twig', {message: 'content_report.sent'|trans}) }}
-
-{# Clear the shared modal frame — dynamic_modal_controller's MutationObserver closes the modal #}
+{# Clear the shared modal frame — dynamic_modal_controller's MutationObserver closes the modal. First, or the message would stand
+   above the buttons of a window that goes (toast_controller.js) #}
 {{ include('_modal_close_stream.html.twig') }}
+
+{{ include('_toast_stream.html.twig', {message: 'content_report.sent'|trans}) }}

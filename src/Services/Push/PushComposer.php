@@ -350,6 +350,13 @@ final readonly class PushComposer
                 $this->trans('online_advance.notification.asked', ['%round%' => $this->roundNames->shown($n->roundName ?? '', $n->roundGeneratedName), '%competition%' => $n->roundCompetitionName ?? '']),
                 $n->roundId !== null ? $this->path('online_advance_runs', ['roundId' => $n->roundId]) : $notifications,
             ],
+            NotificationType::SpotGiven => [
+                $this->trans('round_registration.spot_given.' . ($n->roundName === null ? 'event' : 'round'), [
+                    '%event%' => $n->participantLinkCompetitionName ?? '',
+                    '%round%' => $n->roundName === null ? '' : $this->roundNames->shown($n->roundName, $n->roundGeneratedName),
+                ]),
+                $this->eventPath($n->participantLinkCompetitionSlug, $n->participantLinkSeriesSlug),
+            ],
             // Never composed, see forNotification()
             NotificationType::TeammateLeft => ['', $notifications],
             NotificationType::EventCommunityPhotosAdded => [

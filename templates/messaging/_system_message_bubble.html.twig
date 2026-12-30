@@ -59,8 +59,8 @@
                             {%- if message.puzzle.box is not null -%}
                                 {{ include('puzzle/_box_lead.html.twig') }}{{ message.puzzle.name }}
                             {%- else -%}
-                                {#- The whole card opens the puzzle, the buttons stand over it -#}
-                                <a class="stretched-link text-reset text-decoration-none" data-turbo-frame="_top" href="{{ path('puzzle_detail', {puzzleId: message.puzzle.puzzleId}) }}">{{ message.puzzle.name }}</a>
+                                {#- The whole card opens the puzzle's card, the buttons stand over it. Sent to both people as it is, so nothing of one of them -#}
+                                <a class="stretched-link text-reset text-decoration-none" data-turbo-frame="_top" href="{{ path('puzzle_detail', {puzzleId: message.puzzle.puzzleId}) }}"{{ message.puzzle.piecesCount is not null ? puzzle_card(message.puzzle.puzzleId, message.puzzle.name, message.puzzle.piecesCount, message.puzzle.brand, forEverybody: true) }}>{{ message.puzzle.name }}</a>
                             {%- endif -%}
                             {%- if message.puzzle.price is not null %} · <span class="text-nowrap">{{ message.puzzle.price|price_in(message.puzzle.currency) }}</span>
                             {%- elseif message.puzzle.piecesCount is not null %} · <span class="text-nowrap">{{ 'pieces_count'|trans({'%count%': message.puzzle.piecesCount})|raw }}</span>{% endif -%}

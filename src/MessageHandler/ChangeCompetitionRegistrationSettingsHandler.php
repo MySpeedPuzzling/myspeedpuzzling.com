@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Services\CompetitionRegistrationMailer;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
+use SpeedPuzzling\Web\Services\SpotGivenNotifications;
 use SpeedPuzzling\Web\Value\RegistrationEmail;
 use SpeedPuzzling\Web\Value\RegistrationQuestions;
 use SpeedPuzzling\Web\Value\TimezoneIdentifier;
@@ -36,6 +37,7 @@ readonly final class ChangeCompetitionRegistrationSettingsHandler
         private CompetitionRepository $competitionRepository,
         private CompetitionParticipantRepository $participantRepository,
         private CompetitionRegistrationMailer $registrationMailer,
+        private SpotGivenNotifications $spotGiven,
         private CompetitionRoundRepository $roundRepository,
         private RoundRegistrations $roundRegistrations,
         private ClockInterface $clock,
@@ -97,6 +99,7 @@ readonly final class ChangeCompetitionRegistrationSettingsHandler
                 // People who chose rounds waited for those, and get none by this: no "a spot opened up" for them
                 if ($participant->isDeleted() === false && $wasByRound === false) {
                     $this->registrationMailer->send($participant, RegistrationEmail::Promoted);
+                    $this->spotGiven->tell($participant);
                 }
             }
         }

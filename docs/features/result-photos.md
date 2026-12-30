@@ -154,7 +154,8 @@ JavaScript (or with the switch off) the form is the single photo field it was.
   once can make a phone's web view kill the page and the typed form with it) - the later tiles show "Preparing" and
   Save waits for them. A photo picked here can be **cropped / turned** (a crop button in the tile's corner, the page's
   `image_editor_controller.js` through its `image-editor:edit` event - file in, edited file out, uploaded instead; the
-  cropped photo keeps what its original's EXIF said) - where the single photo field had it: the add and edit pages, not
+  cropped photo keeps what its original's EXIF said; one opened window gives one photo, only to the field that opened it:
+  `ImageEditorScriptTest`) - where the single photo field had it: the add and edit pages, not
   the edit modal (no modal on a modal), and not for photos already stored or kept from a refused submit (no file in the
   browser). The tile body is a `div role="button"` (Enter/Space work), not a `<button>`: Firefox starts no drag on a
   button.

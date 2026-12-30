@@ -1,7 +1,9 @@
-// Runs the real Stimulus controller of "Photo of the box" beside "Use my picture as this photo"
-// (assets/controllers/photo_or_own_controller.js, real @hotwired/stimulus) in jsdom for tests/PhotoOrOwnScriptTest.php:
-// what is seen is what is sent, and a photo put aside by the tick comes back without it. The scenarios' names come on
-// stdin as a JSON list; one object of observed facts per scenario is printed.
+// Runs two real Stimulus controllers (real @hotwired/stimulus) in jsdom for tests/PhotoOrOwnScriptTest.php: what is seen is
+// what is sent.
+// - photo_or_own_controller.js, "Photo of the box" beside "Use my picture as this photo": a photo put aside by the tick comes
+//   back without it.
+// - only_a_puzzle_controller.js, "Who can see it?": what was typed and the photo go along to the other answer's form.
+// The scenarios' names come on stdin as a JSON list; one object of observed facts per scenario is printed.
 //
 // By hand: echo '["chosen"]' | node tests/photo-or-own-harness.mjs
 
@@ -37,12 +39,14 @@ globalThis.DataTransfer = class {
 };
 
 const { Application } = await import(stimulusUrl);
+const { default: OnlyAPuzzleController } = await import('../assets/controllers/only_a_puzzle_controller.js');
 const { default: PhotoOrOwnController } = await import('../assets/controllers/photo_or_own_controller.js');
 
 const application = new Application(window.document.documentElement);
 application.handleError = (error) => { throw error; };
 await application.start();
 application.register('photo-or-own', PhotoOrOwnController);
+application.register('only-a-puzzle', OnlyAPuzzleController);
 
 // The two fields as unlisted_puzzles/_add_to_catalogue_form.html.twig renders them
 async function mount(kept) {
@@ -79,7 +83,80 @@ const choose = (name) => {
     input().dispatchEvent(new Event('change', { bubbles: true }));
 };
 
+// The two forms as only_a_puzzle/new.html.twig renders them; `kept`: the public one came back with its photo
+async function mountForms({ kept = false, checked = 'everybody' } = {}) {
+    const form = (who, prefix, hint, required, token) => `
+        <div data-only-a-puzzle-target="form" data-who="${who}"${who === 'me' ? ' hidden' : ''}><form id="${who}">
+            <input name="${prefix}[name]" data-carry="name">
+            ${who === 'everybody' ? '<input name="catalogue[ean]">' : ''}
+            <div class="file-drop-area">
+                <span class="file-drop-hint" id="${prefix}_hint">${hint}</span>
+                <input type="file" id="${prefix}_photo" name="${prefix}[photo]" class="file-drop-input" aria-describedby="${prefix}_hint"${required ? ' required' : ''}>
+                ${token ? '<input type="hidden" name="photo_stash[photo]" value="the-token" data-kept-photo-target="token">' : ''}
+            </div>
+        </form></div>`;
+    document.body.innerHTML = `
+        <div data-controller="only-a-puzzle">
+            <fieldset data-action="change->only-a-puzzle#choose">
+                ${['everybody', 'me'].map((who) => `<input type="radio" name="who" value="${who}"${who === checked ? ' checked' : ''}>`).join('')}
+            </fieldset>
+            ${form('everybody', 'catalogue', 'Everybody sees it', !kept, kept)}${form('me', 'own_puzzle', 'Only you see it', false, false)}
+        </div>`;
+    await new Promise((resolve) => setImmediate(resolve));
+}
+
+const answer = (who) => document.querySelector(`[name="who"][value="${who}"]`).click();
+const forms = () => Object.fromEntries(['everybody', 'me'].map((who) => {
+    const form = document.getElementById(who);
+    const photo = form.querySelector('[type="file"]');
+
+    return [who, {
+        shown: !form.parentElement.hidden,
+        name: form.querySelector('[data-carry]').value,
+        ean: form.querySelector('[name="catalogue[ean]"]')?.value ?? null,
+        photo: photo.name,
+        id: photo.id,
+        required: photo.required,
+        hint: document.getElementById(photo.getAttribute('aria-describedby')).textContent,
+        mark: photo.dataset.mark ?? null,
+        token: form.querySelector('[data-kept-photo-target="token"]')?.value ?? null,
+    }];
+}));
+
 const scenarios = {
+    // Typed and chosen for everybody, then only for me, then back
+    async who() {
+        await mountForms();
+        const start = forms();
+        document.querySelector('#everybody [data-carry]').value = 'Zq Orchard';
+        // Only the form for everybody has it: it waits there
+        document.querySelector('[name="catalogue[ean]"]').value = '4005556999972';
+        // The field with the file in it, whichever form it stands in
+        document.querySelector('#everybody [type="file"]').dataset.mark = 'the file';
+        answer('me');
+        const me = forms();
+        answer('everybody');
+
+        return { start, me, back: forms() };
+    },
+
+    // A photo kept from a refused form goes along as its token
+    async whoKept() {
+        await mountForms({ kept: true });
+        answer('me');
+        const me = forms();
+        answer('everybody');
+
+        return { me, back: forms() };
+    },
+
+    // The browser brought the circle back, the page did not
+    async whoReloaded() {
+        await mountForms({ checked: 'me' });
+
+        return forms();
+    },
+
     // A photo chosen, the tick set and taken off again, another photo over the tick
     async chosen() {
         await mount(false);

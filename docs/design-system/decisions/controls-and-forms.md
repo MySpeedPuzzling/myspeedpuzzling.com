@@ -783,13 +783,13 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   event. "Only a puzzle" searches first, then asks "Who can see it?": Everybody or Only me.
 - **The problem:** every way in wanted a time or a collection. A custom-made puzzle had no place at all, because every new puzzle was public.
 - **Why this one:** Jan's pick (a). The add form keeps its three choices, which nearly everybody needs, and the list has room for what comes next.
-- **"Everybody" stands first, "Only me" last, everywhere** (Jan's order for `pnewc`, one order on the whole site). Here "Only me" is the chosen one:
-  a wrong tap must never show a private picture to anybody.
+- **"Everybody" stands first and is chosen, "Only me" is one tap away** (Jan, 30 December): a puzzle only for oneself is rare, and nobody else should
+  pay for it with a tap. What guards a private picture is the line under the photo, which says who will see it.
 - **The search comes first** (ours): most puzzles are there already, and their page has time, collection and wish list.
 - **"Only me" asks for a name, nothing else** (ours): a custom-made puzzle has no brand, and nobody has to count its pieces.
-- **A chosen photo does not go along to "Everybody"** (ours): it was picked for the player alone.
+- **A chosen photo goes along to the other answer**, like everything typed: the line under it changes with it.
 - **On a phone the ⋯ stands in the title's own line**, not in a row of its own as other pages' buttons: alone there it only pushed the form down.
 - **"Use my picture as this photo" is never ticked for the player**, and photo and tick take each other away: what is seen is what is sent.
 - **One name for the place: "puzzle database"**, also on "Unlisted puzzles", which said "catalogue".
-- **Turned down:** a line under the open puzzle list (seen only by whoever searches there), the library's ⋯ (nobody looks for it there), a fourth
+- **Turned down:** "Only me" chosen at first (safer for a private picture, a tap more for nearly everybody), a line under the open puzzle list (seen only by whoever searches there), the library's ⋯ (nobody looks for it there), a fourth
   choice "Other" in the switch (narrower for everybody, for a few).

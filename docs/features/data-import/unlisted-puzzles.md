@@ -137,9 +137,10 @@ Jan's pick 2026-12-29 (lab `ponly` a): a puzzle without a time and without a col
 - **First the search** (`/{_locale}/only-a-puzzle`): the import's own search, a POST answered 422 - what is typed may be the
   name of a private puzzle, so it never stands in an address; it goes on to the form in the session. A tap on a found
   puzzle opens its page, which has everything (time, collection, wish list).
-- **Then "Who can see it?"** (`/{_locale}/only-a-puzzle/new`). "Everybody" stands first and **"Only me" is chosen**: a wrong
-  tap never shows a private picture to anybody. Two forms, only the chosen one is shown and sent; `only_a_puzzle_controller.js`
-  takes the typed name, brand and pieces along to the other one, **never the photo**.
+- **Then "Who can see it?"** (`/{_locale}/only-a-puzzle/new`, `?who=me` for the rare one, anything else is Everybody).
+  **"Everybody" stands first and is chosen** (Jan, 30 December): "Only me" is a rare case, so nobody else pays for it with a
+  tap - only the button "Add a puzzle" on "Unlisted puzzles" opens it with "Only me". The line under the photo says who will see it. Two forms, only the chosen one is shown and sent;
+  `only_a_puzzle_controller.js` takes the typed name, brand and pieces and the photo along to the other one.
   - **Only me** → `AddUnlistedPuzzle`: an `unlisted_puzzle` without an import, only the name is needed. No `AddPuzzle`, no
     brand is made. `puzzle_key` is unique per player: the same puzzle again leads to the one that is there (and gives it
     its picture when it had none). It takes the player's import lock like every other write here.

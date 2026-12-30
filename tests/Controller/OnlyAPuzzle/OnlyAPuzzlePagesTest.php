@@ -7,8 +7,8 @@ namespace SpeedPuzzling\Web\Tests\Controller\OnlyAPuzzle;
 use Doctrine\DBAL\Connection;
 use League\Flysystem\Filesystem;
 use Ramsey\Uuid\Uuid;
-use SpeedPuzzling\Web\Controller\OnlyAPuzzle\NewOnlyAPuzzleController;
 use SpeedPuzzling\Web\Services\CopyPhotos\CopyPhotoUrls;
+use SpeedPuzzling\Web\Services\Unlisted\OnlyAPuzzlePage;
 use SpeedPuzzling\Web\Tests\ExifPhotos;
 use SpeedPuzzling\Web\Tests\MessageHandler\DataImport\UnlistedScenario;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -28,7 +28,7 @@ final class OnlyAPuzzlePagesTest extends WebTestCase
 
     private const string SEARCH = '/en/only-a-puzzle';
     private const string NEW = '/en/only-a-puzzle/new';
-    private const string FOR_EVERYBODY = self::NEW . '?who=' . NewOnlyAPuzzleController::EVERYBODY;
+    private const string ONLY_ME = self::NEW . '?who=' . OnlyAPuzzlePage::ONLY_ME;
 
     private KernelBrowser $browser;
     private Connection $database;
@@ -90,6 +90,14 @@ final class OnlyAPuzzlePagesTest extends WebTestCase
         $this->browser->request('POST', self::SEARCH, ['_token' => 'wrong', 'search' => 'Lighthouse']);
         self::assertResponseStatusCodeSame(403);
 
+        // From "Unlisted puzzles" the search leads to the form with "Only me"
+        $button = $this->browser->request('GET', '/en/unlisted-puzzles')->filter('[data-testid="unlisted-empty"] a');
+        self::assertSame(self::SEARCH . '?who=me', $button->attr('href'));
+        $form = $this->browser->request('GET', self::SEARCH . '?who=me')->filter('[data-testid="only-a-puzzle-page"] form');
+        self::assertSame(self::SEARCH . '?who=me', $form->attr('action'));
+        $crawler = $this->browser->request('POST', self::SEARCH . '?who=me', ['_token' => $token, 'search' => 'Zq Nowhere At All Xylo']);
+        self::assertSame(self::ONLY_ME, $crawler->filter('[data-testid="only-a-puzzle-new"]')->attr('href'));
+
         // A new start does not remember the last one
         $this->browser->request('GET', self::SEARCH);
         self::assertSame('', (string) $this->browser->request('GET', self::NEW)->filter('input[name="own_puzzle[name]"]')->attr('value'));
@@ -101,23 +109,27 @@ final class OnlyAPuzzlePagesTest extends WebTestCase
         $other = $this->seedPairingPlayer('alone-other')->id->toString();
         TestingLogin::asPlayer($this->browser, $owner);
 
-        $crawler = $this->browser->request('GET', self::NEW);
+        $crawler = $this->browser->request('GET', self::ONLY_ME);
         self::assertResponseIsSuccessful();
         self::assertPrivate($this->browser);
-        // Everybody first, Only me second - and chosen: a wrong tap never shows a private picture to anybody
-        self::assertSame(['everybody', 'me'], $crawler->filter('input[name="who"]')->each(static fn (Crawler $choice): string => (string) $choice->attr('value')));
         self::assertSame('me', $crawler->filter('input[name="who"][checked]')->attr('value'));
         self::assertNull($crawler->filter('[data-who="me"]')->attr('hidden'));
         self::assertNotNull($crawler->filter('[data-who="everybody"]')->attr('hidden'));
         $fields = $this->fieldsOf($crawler, 'only-a-puzzle-own-form');
 
+        // A photo too large for the server arrives without any field: it is still this form that comes back
+        $crawler = $this->browser->request('POST', self::ONLY_ME, server: ['CONTENT_LENGTH' => '200000000']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('me', $crawler->filter('input[name="who"][checked]')->attr('value'));
+        self::assertNotNull($crawler->filter('[data-who="everybody"]')->attr('hidden'));
+
         // No name: refused, and nothing is lost
-        $crawler = $this->browser->request('POST', self::NEW, [...$fields, 'own_puzzle' => ['name' => ' ', 'brand' => 'Zq Made By Me']]);
+        $crawler = $this->browser->request('POST', self::ONLY_ME, [...$fields, 'own_puzzle' => ['name' => ' ', 'brand' => 'Zq Made By Me']]);
         self::assertResponseStatusCodeSame(422);
         self::assertSame('Zq Made By Me', $crawler->filter('input[name="own_puzzle[brand]"]')->attr('value'));
         self::assertCount(1, $crawler->filter('input[name="own_puzzle[name]"].is-invalid'));
 
-        $this->browser->request('POST', self::NEW, [...$fields, 'own_puzzle' => ['name' => 'Zq Alone Wedding']], ['own_puzzle' => ['photo' => self::photo()]]);
+        $this->browser->request('POST', self::ONLY_ME, [...$fields, 'own_puzzle' => ['name' => 'Zq Alone Wedding']], ['own_puzzle' => ['photo' => self::photo()]]);
         self::assertResponseRedirects('/en/unlisted-puzzles');
         $id = $fields['new_puzzle_id'];
 
@@ -140,8 +152,8 @@ final class OnlyAPuzzlePagesTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-testid="unlisted-puzzle-picture"]'));
 
         // The same puzzle once more: the one that is there
-        $fields = $this->fieldsOf($this->browser->request('GET', self::NEW), 'only-a-puzzle-own-form');
-        $this->browser->request('POST', self::NEW, [...$fields, 'own_puzzle' => ['name' => 'zq alone wedding']]);
+        $fields = $this->fieldsOf($this->browser->request('GET', self::ONLY_ME), 'only-a-puzzle-own-form');
+        $this->browser->request('POST', self::ONLY_ME, [...$fields, 'own_puzzle' => ['name' => 'zq alone wedding']]);
         self::assertResponseRedirects('/en/unlisted-puzzles/' . $id);
 
         // Its address: only its player gets one, whoever asks - and only in their own directory. Good for 15 minutes, as a copy's photos
@@ -180,6 +192,38 @@ final class OnlyAPuzzlePagesTest extends WebTestCase
     }
 
     /**
+     * The usual way to "Only me", because "Everybody" is chosen first: the photo was picked, even sent and refused, for everybody.
+     * The answer at the last save decides, and no copy of it stays where others could get it
+     */
+    public function testAPhotoPickedForEverybodyIsPrivateOnceItIsSavedForMe(): void
+    {
+        $player = $this->seedPairingPlayer('alone-changed')->id->toString();
+        TestingLogin::asPlayer($this->browser, $player);
+        $before = $this->storedFiles();
+
+        $fields = [...$this->fieldsOf($this->browser->request('GET', self::NEW), 'only-a-puzzle-everybodys-form'), 'catalogue' => ['name' => '', 'brand' => 'Zqchanged', 'piecesCount' => '500', 'ean' => '']];
+        $crawler = $this->browser->request('POST', self::NEW, $fields, ['catalogue' => ['photo' => self::photo()]]);
+        self::assertResponseStatusCodeSame(422);
+        $token = (string) $crawler->filter('[data-testid="only-a-puzzle-everybodys-form"] input[name="photo_stash[photo]"]')->attr('value');
+        self::assertNotSame('', $token);
+
+        // "Only me" now: the page's script takes the kept photo along as its token
+        $mine = $this->fieldsOf($crawler, 'only-a-puzzle-own-form');
+        $this->browser->request('POST', self::ONLY_ME, [...$mine, 'photo_stash' => ['photo' => $token], 'own_puzzle' => ['name' => 'Zq Changed Mind', 'brand' => 'Zqchanged', 'piecesCount' => '500']]);
+        self::assertResponseRedirects('/en/unlisted-puzzles');
+
+        $picture = $this->database->fetchOne('SELECT picture_path FROM unlisted_puzzle WHERE id = :id', ['id' => $mine['new_puzzle_id']]);
+        self::assertIsString($picture);
+        $private = CopyPhotoLimits::directoryOf($player);
+        self::assertNotSame('', $private);
+        self::assertStringStartsWith($private, $picture);
+        $left = array_diff($this->storedFiles(), $before);
+        self::assertContains($picture, $left);
+        self::assertSame([], array_values(array_filter($left, static fn (string $file): bool => str_starts_with($file, $private) === false)), 'Nothing outside the private directory: no public photo, no smaller size of one, nothing kept of the refused form');
+        self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*) FROM puzzle WHERE added_by_user_id = :player', ['player' => $player]));
+    }
+
+    /**
      * The private picture is offered as the photo of the box - it becomes public only by its player's own tick
      */
     public function testThePrivatePictureIsOfferedForTheDatabaseAndNeverPublicByItself(): void
@@ -189,8 +233,8 @@ final class OnlyAPuzzlePagesTest extends WebTestCase
         $ids = [];
 
         foreach (['Zq Offer Orchid' => self::photo(), 'Zq Offer Plain' => null] as $name => $photo) {
-            $fields = $this->fieldsOf($this->browser->request('GET', self::NEW), 'only-a-puzzle-own-form');
-            $this->browser->request('POST', self::NEW, [...$fields, 'own_puzzle' => ['name' => $name, 'piecesCount' => '500', 'brand' => 'Zqoffer']], $photo === null ? [] : ['own_puzzle' => ['photo' => $photo]]);
+            $fields = $this->fieldsOf($this->browser->request('GET', self::ONLY_ME), 'only-a-puzzle-own-form');
+            $this->browser->request('POST', self::ONLY_ME, [...$fields, 'own_puzzle' => ['name' => $name, 'piecesCount' => '500', 'brand' => 'Zqoffer']], $photo === null ? [] : ['own_puzzle' => ['photo' => $photo]]);
             $ids[$name] = $fields['new_puzzle_id'];
         }
 
@@ -238,19 +282,29 @@ final class OnlyAPuzzlePagesTest extends WebTestCase
         $player = $this->seedPairingPlayer('alone-everybody')->id->toString();
         TestingLogin::asPlayer($this->browser, $player);
 
-        $crawler = $this->browser->request('GET', self::FOR_EVERYBODY);
-        self::assertSame('everybody', $crawler->filter('input[name="who"][checked]')->attr('value'));
+        // Everybody stands first and is chosen, also for an answer nobody knows: Only me is the rare one
+        foreach ([self::NEW, self::NEW . '?who=somebody'] as $address) {
+            $crawler = $this->browser->request('GET', $address);
+            self::assertSame(['everybody', 'me'], $crawler->filter('input[name="who"]')->each(static fn (Crawler $choice): string => (string) $choice->attr('value')));
+            self::assertSame('everybody', $crawler->filter('input[name="who"][checked]')->attr('value'), $address);
+            self::assertNull($crawler->filter('[data-who="everybody"]')->attr('hidden'));
+            self::assertNotNull($crawler->filter('[data-who="me"]')->attr('hidden'));
+        }
+
+        self::assertSame(self::ONLY_ME, $crawler->filter('[data-testid="only-a-puzzle-own-form"]')->attr('action'));
+        self::assertSame('Everybody will see this photo.', $crawler->filter('[data-who="everybody"] .file-drop-hint')->text());
+        self::assertSame('Only you will see it.', $crawler->filter('[data-who="me"] .file-drop-hint')->text());
         self::assertCount(0, $crawler->filter('input[name="catalogue[brandCode]"]'));
         $fields = [...$this->fieldsOf($crawler, 'only-a-puzzle-everybodys-form'), 'catalogue' => ['name' => 'Zq Crowd Orchard', 'brand' => 'Zqcrowd', 'piecesCount' => '1000', 'ean' => '']];
         $id = $fields['new_puzzle_id'];
 
         // Never without a photo of the box
-        $this->browser->request('POST', self::FOR_EVERYBODY, $fields);
+        $this->browser->request('POST', self::NEW, $fields);
         self::assertResponseStatusCodeSame(422);
         self::assertFalse($this->puzzle($id));
 
         // It is there already: shown once. The photo is kept, so the second try needs no new one
-        $crawler = $this->browser->request('POST', self::FOR_EVERYBODY, $fields, ['catalogue' => ['photo' => self::photo()]]);
+        $crawler = $this->browser->request('POST', self::NEW, $fields, ['catalogue' => ['photo' => self::photo()]]);
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString($known, $crawler->filter('[data-testid="only-a-puzzle-already-there"]')->html());
         self::assertStringContainsString('None of them? Press “Add to the puzzle database” again.', $crawler->filter('[data-testid="only-a-puzzle-already-there"]')->text());
@@ -262,18 +316,18 @@ final class OnlyAPuzzlePagesTest extends WebTestCase
         self::assertNotSame('', $token);
         self::assertSame($known, $crawler->filter('[data-testid="only-a-puzzle-everybodys-form"] input[name="looked_at"]')->attr('value'));
         $again = [...$fields, 'looked_at' => $known, 'photo_stash' => ['photo' => $token]];
-        $this->browser->request('POST', self::FOR_EVERYBODY, $again);
+        $this->browser->request('POST', self::NEW, $again);
         self::assertResponseRedirects('/en/puzzle/' . $id);
         self::assertSame(['name' => 'Zq Crowd Orchard', 'pieces_count' => 1000, 'approved' => false, 'player_id' => $player], $this->puzzle($id));
         self::assertStringContainsString('Everybody sees your new puzzle now. A moderator will check it.', $this->browser->followRedirect()->filter('[data-flash="info"]')->text());
 
         // Sent twice: one puzzle. No result, no collection, nothing unlisted
-        $this->browser->request('POST', self::FOR_EVERYBODY, $again, ['catalogue' => ['photo' => self::photo()]]);
+        $this->browser->request('POST', self::NEW, $again, ['catalogue' => ['photo' => self::photo()]]);
         self::assertSame(1, $this->database->fetchOne('SELECT COUNT(*) FROM puzzle WHERE added_by_user_id = :player', ['player' => $player]));
         self::assertSame(0, $this->database->fetchOne('SELECT (SELECT COUNT(*) FROM puzzle_solving_time WHERE player_id = :player) + (SELECT COUNT(*) FROM collection_item WHERE player_id = :player) + (SELECT COUNT(*) FROM unlisted_puzzle WHERE player_id = :player)', ['player' => $player]));
 
         // Somebody else's puzzle id is user input: refused, and the form gets a fresh one
-        $crawler = $this->browser->request('POST', self::FOR_EVERYBODY, [...$fields, 'new_puzzle_id' => $known, 'catalogue' => ['name' => 'Zq Crowd Meadow', 'brand' => 'Zqcrowd', 'piecesCount' => '500', 'ean' => '']], ['catalogue' => ['photo' => self::photo()]]);
+        $crawler = $this->browser->request('POST', self::NEW, [...$fields, 'new_puzzle_id' => $known, 'catalogue' => ['name' => 'Zq Crowd Meadow', 'brand' => 'Zqcrowd', 'piecesCount' => '500', 'ean' => '']], ['catalogue' => ['photo' => self::photo()]]);
         self::assertResponseStatusCodeSame(422);
         self::assertNotSame($known, $this->fieldsOf($crawler, 'only-a-puzzle-everybodys-form')['new_puzzle_id']);
     }
@@ -282,12 +336,12 @@ final class OnlyAPuzzlePagesTest extends WebTestCase
     {
         $owner = $this->seedPairingPlayer('alone-locales')->id->toString();
         TestingLogin::asPlayer($this->browser, $owner);
-        $fields = $this->fieldsOf($this->browser->request('GET', self::NEW), 'only-a-puzzle-own-form');
-        $this->browser->request('POST', self::NEW, [...$fields, 'own_puzzle' => ['name' => 'Zq Alone Locale']]);
+        $fields = $this->fieldsOf($this->browser->request('GET', self::ONLY_ME), 'only-a-puzzle-own-form');
+        $this->browser->request('POST', self::ONLY_ME, [...$fields, 'own_puzzle' => ['name' => 'Zq Alone Locale']]);
         self::assertResponseRedirects('/en/unlisted-puzzles');
 
         foreach (['en', 'cs', 'de', 'es', 'fr', 'ja'] as $locale) {
-            foreach (['/only-a-puzzle', '/only-a-puzzle/new', '/only-a-puzzle/new?who=everybody', '/unlisted-puzzles', '/unlisted-puzzles/' . $fields['new_puzzle_id']] as $path) {
+            foreach (['/only-a-puzzle', '/only-a-puzzle/new', '/only-a-puzzle/new?who=me', '/unlisted-puzzles', '/unlisted-puzzles/' . $fields['new_puzzle_id']] as $path) {
                 $this->browser->request('GET', '/' . $locale . $path);
                 self::assertResponseIsSuccessful($locale . $path);
                 $page = (string) $this->browser->getResponse()->getContent();
@@ -323,6 +377,22 @@ final class OnlyAPuzzlePagesTest extends WebTestCase
     private function puzzle(string $id): false|array
     {
         return $this->database->fetchAssociative('SELECT name, pieces_count, approved, added_by_user_id AS player_id FROM puzzle WHERE id = :id', ['id' => $id]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function storedFiles(): array
+    {
+        $files = [];
+
+        foreach (self::getContainer()->get(Filesystem::class)->listContents('', true) as $item) {
+            if ($item->isFile()) {
+                $files[] = $item->path();
+            }
+        }
+
+        return $files;
     }
 
     private static function photo(): UploadedFile

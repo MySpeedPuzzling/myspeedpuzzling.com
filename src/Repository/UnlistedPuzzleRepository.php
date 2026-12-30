@@ -184,8 +184,7 @@ readonly final class UnlistedPuzzleRepository
     }
 
     /**
-     * Whether nothing hangs on the unlisted puzzle any more - what the row being handled is about to remove counts
-     * as gone.
+     * Whether a result or a mark of it still waits on the list - what a match moved does not count.
      */
     public function holdsSomethingUnlisted(UnlistedPuzzle $puzzle): bool
     {
@@ -217,6 +216,10 @@ readonly final class UnlistedPuzzleRepository
         return $puzzles;
     }
 
+    /**
+     * Whether nothing hangs on the unlisted puzzle any more - what the row being handled is about to remove counts
+     * as gone.
+     */
     public function holdsNothing(UnlistedPuzzle $puzzle): bool
     {
         $unitOfWork = $this->entityManager->getUnitOfWork();

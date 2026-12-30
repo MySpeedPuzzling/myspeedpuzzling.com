@@ -41,19 +41,17 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * "Only a puzzle", a new one (docs/features/data-import/unlisted-puzzles.md "Added by hand"): who can see it?
  *
- * - **Only me** (chosen first): the player's own unlisted puzzle with its private picture - AddUnlistedPuzzle. Then their
- *   list "Unlisted puzzles", the new one first.
- * - **Everybody**: the add-result form's own message, `AddPuzzle`, unchanged - a puzzle of the database, public at once and
- *   checked by a moderator. Then the puzzle's page.
+ * - **Everybody** (chosen first, what nearly everybody wants): the add-result form's own message, `AddPuzzle`, unchanged - a
+ *   puzzle of the database, public at once and checked by a moderator. Then the puzzle's page.
+ * - **Only me** (`?who=me`): the player's own unlisted puzzle with its private picture - AddUnlistedPuzzle. Then their list
+ *   "Unlisted puzzles", the new one first.
  *
  * Two forms on one page, each with its own fields and rules; only the chosen one is shown and sent. Which one it is stands in
- * the address (`?who=everybody`), so a request too large to arrive with its fields still knows. The id of the new puzzle
+ * the address (only `me` is Only me), so a request too large to arrive with its fields still knows. The id of the new puzzle
  * travels with the form: sent again, it makes nothing twice.
  */
 final class NewOnlyAPuzzleController extends AbstractController
 {
-    public const string EVERYBODY = 'everybody';
-
     public function __construct(
         readonly private OnlyAPuzzlePage $page,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -75,7 +73,7 @@ final class NewOnlyAPuzzleController extends AbstractController
     #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
     public function __invoke(Request $request): Response
     {
-        $forEverybody = $request->query->getString('who') === self::EVERYBODY;
+        $forEverybody = $this->page->isOnlyForMe() === false;
         $submittedId = $request->request->getString('new_puzzle_id');
         $newPuzzleId = Uuid::isValid($submittedId) ? Uuid::fromString($submittedId) : Uuid::uuid7();
         $typed = $this->page->typed();

@@ -25,6 +25,8 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 readonly final class OnlyAPuzzlePage
 {
     public const string CSRF_TOKEN_ID = 'only_a_puzzle';
+    /** `?who=me`, the rare answer to "Who can see it?": anything else in the address is Everybody */
+    public const string ONLY_ME = 'me';
     /** The puzzle just kept for the player alone: the list shows it first and says so, once */
     public const string SAVED_FLASH = 'only_a_puzzle.saved';
     private const string TYPED_KEY = 'only_a_puzzle.typed';
@@ -42,6 +44,11 @@ readonly final class OnlyAPuzzlePage
     public function signedInId(): string
     {
         return $this->retrieveLoggedUserProfile->getProfile()->playerId ?? throw new AccessDeniedException();
+    }
+
+    public function isOnlyForMe(): bool
+    {
+        return $this->requestStack->getCurrentRequest()?->query->getString('who') === self::ONLY_ME;
     }
 
     /**

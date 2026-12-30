@@ -54,6 +54,8 @@ final class OnlyAPuzzleController extends AbstractController
         $response = $this->render('only_a_puzzle/search.html.twig', [
             'typed' => $typed,
             'searched' => $searched,
+            // From "Unlisted puzzles": the form opens with "Only me"
+            'who' => $this->page->isOnlyForMe() ? OnlyAPuzzlePage::ONLY_ME : null,
             'too_short' => $searched && GetImportPuzzleScreen::isSearchable($typed) === false,
             'found' => $searched ? $this->page->search($typed) : [],
         ], new Response(status: $searched ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));

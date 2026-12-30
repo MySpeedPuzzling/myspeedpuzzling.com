@@ -17,7 +17,7 @@
     {{ include('_page_head.html.twig', {title: 'only_a_puzzle.title'|trans}, with_context = false) }}
     <p class="text-muted">{{ 'only_a_puzzle.intro'|trans }}</p>
 
-    <form action="{{ path('only_a_puzzle') }}" method="post" role="search" class="mb-3">
+    <form action="{{ path('only_a_puzzle', {who: who}) }}" method="post" role="search" class="mb-3">
         <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Services\\Unlisted\\OnlyAPuzzlePage::CSRF_TOKEN_ID')) }}">
         <label for="only-a-puzzle-search" class="visually-hidden">{{ 'only_a_puzzle.search_label'|trans }}</label>
         <div class="d-flex gap-2">
@@ -51,7 +51,7 @@
         {% else %}
             <p class="text-muted" role="status" data-testid="only-a-puzzle-nothing">{{ 'only_a_puzzle.nothing_found'|trans }}</p>
         {% endif %}
-        <a href="{{ path('only_a_puzzle_new') }}" class="add-as-new" rel="nofollow" data-testid="only-a-puzzle-new">
+        <a href="{{ path('only_a_puzzle_new', {who: who}) }}" class="add-as-new" rel="nofollow" data-testid="only-a-puzzle-new">
             <span class="add-as-new-icon">{{ own_icon('plus') }}</span>
             <span class="add-as-new-words"><span>{{ (found is empty ? 'only_a_puzzle.add_as_new' : 'only_a_puzzle.none_of_these')|trans }}</span><strong>{{ typed }}</strong></span>
         </a>

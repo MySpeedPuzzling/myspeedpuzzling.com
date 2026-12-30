@@ -2373,6 +2373,11 @@ live page stay C (`NEVER_KEPT_ROUTES`, `NativeSnapshotPolicyTest`). The "You" pa
   answers with the page's URL and puts it into the history when the answer comes - after a tap started the next visit
   that would be the previous page's URL over the next page (iOS WebKit has no Navigation API to tell). The refresh itself
   reads Turbo's own location, never `window.location`.
+- **The component is found by its id.** The library makes it from the template's file and line, so one component on two
+  lines of an `{% if %}` has two ids. The puzzle database had that (deferred with a filter in the address): opened without
+  a filter, filtered, Back - and the list was swapped for an empty placeholder, its place lost (iPhone, 30 December 2026).
+  Now one tag with its own id, `puzzle-search` (`PuzzlesPopularViewTest`, `NativePageRefreshScriptTest`). A copy with
+  another id, as from before a deploy, gets the fresh component, which loads itself.
 - **States inside a Live Component**: the library keeps only the client changes it saw after its own connect - on a
   restored copy it takes the open / shown / expanded states as server HTML and a re-render closes them. So for every
   component of a restored copy, the open states (`show`, `active`, `collapsed`, `is-expanded`, `is-visible`, `open`

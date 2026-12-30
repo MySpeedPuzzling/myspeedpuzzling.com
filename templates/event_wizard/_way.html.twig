@@ -1,0 +1,17 @@
+{#
+    One way on, as a card: the whole card is a link, nothing is chosen first ("What do you want to add?"). The icon stands beside the
+    title, the sentence and the example start at the card's edge. A screen reader hears the title as the link's name and the
+    rest as its description.
+    `id`, `url`, `icon` (_icon_named.html.twig), `title`, `text`, `example` (optional), `attr` (optional, raw)
+#}
+<a href="{{ url }}" class="wz-way-card" id="{{ id }}" aria-labelledby="{{ id }}-title" aria-describedby="{{ id }}-text"{% if attr|default %} {{ attr|raw }}{% endif %}>
+    <span class="wz-way-card-head">
+        <span class="wz-way-card-icon" aria-hidden="true">{{ include('_icon_named.html.twig', {name: icon}, with_context = false) }}</span>
+        <span class="wz-way-card-title" id="{{ id }}-title">{{ title }}</span>
+        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+    </span>
+    <span id="{{ id }}-text">
+        <span class="wz-way-card-text">{{ text }}</span>
+        {% if example|default(null) is not null %}<span class="wz-way-card-text">{{ 'event_wizard.entry.example'|trans }} <span class="wz-way-card-example">{{ example }}</span></span>{% endif %}
+    </span>
+</a>

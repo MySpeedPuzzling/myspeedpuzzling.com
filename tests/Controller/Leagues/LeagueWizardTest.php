@@ -81,9 +81,8 @@ final class LeagueWizardTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
         $crawler = $this->browser->request('GET', '/en/new-event');
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('#event-wizard-kind-league'));
-        self::assertStringContainsString('The same players or teams take part on several dates', $crawler->filter('label[for="event-wizard-kind-league"]')->text());
-        self::assertCount(0, $crawler->filter('input[name="kind"][checked]'));
+        self::assertSame('/en/league-wizard', $crawler->filter('#event-wizard-kind-league')->attr('href'));
+        self::assertStringContainsString('results add up to one winner', $crawler->filter('#event-wizard-kind-league')->text());
 
         $this->browser->request('GET', '/en/new-event?kind=league&organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND);
         self::assertResponseRedirects('/en/league-wizard?organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND);

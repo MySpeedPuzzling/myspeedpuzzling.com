@@ -32,14 +32,14 @@ final class EventWizardBackfillTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, self::PLAYER);
     }
 
-    public function testTheEntryOffersAnEventThatAlreadyHappened(): void
+    public function testTheEntryOffersAnEventYouTookPartInFirst(): void
     {
         $crawler = $this->browser->request('GET', '/en/new-event');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'What do you want to add?');
-        self::assertSame('past', $crawler->filter('[data-event-wizard-past-choice] input')->attr('value'));
-        // Nothing is answered for anybody
-        self::assertCount(0, $crawler->filter('input[name="kind"][checked]'));
+        // Alone in its group, before everything one organises
+        self::assertSame(['/en/new-event/past'], $crawler->filter('[data-event-wizard-kinds="there"] a')->extract(['href']));
+        self::assertSame('event-wizard-kind-past', $crawler->filter('.wz-way-card')->first()->attr('id'));
 
         $this->browser->request('GET', '/en/new-event?kind=past');
         self::assertResponseRedirects('/en/new-event/past');

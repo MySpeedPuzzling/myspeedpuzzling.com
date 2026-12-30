@@ -4473,7 +4473,8 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] Existing OAuth2 clients need `competitions:write` granted (admin) before they can ask for it
 
 ## Event and league wizards (`docs/features/competitions-management/creation-wizard.md`, 2026-12-17)
-- [ ] "An event that already happened" takes a day in the future without a word - ask back as Basics does for a past day.
+- [ ] The organiser guide's picture of "What do you want to add?" (`organizer-guide/img/wizard-start.jpg`) shows the page before 2026-12-30 (circles, Continue): take a new one, with its three numbers.
+- [ ] "An event you took part in" takes a day in the future without a word - ask back as Basics does for a past day.
 - [ ] Country in the events' "Where" card: a line of its own, as in the league wizard (three lines at 1280 now).
 - [ ] "All set" of a league kept as a draft says "Publish it when it is ready" without a button for it; the events' page has "Review and publish".
 - [ ] Review on a phone: "Edit" falls under the name and leaves an empty line in the card's head.

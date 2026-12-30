@@ -12,11 +12,14 @@ use SpeedPuzzling\Web\Results\PublishedRoundEntry;
 use SpeedPuzzling\Web\Results\PublishedRoundResults;
 use SpeedPuzzling\Web\Results\RoundDivision;
 use SpeedPuzzling\Web\Results\RoundPuzzleSlot;
+use SpeedPuzzling\Web\Results\ViewerTimeInRound;
 use SpeedPuzzling\Web\Services\ChallengeRanking;
+use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantNameKey;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\OfficialEntryProfileState;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
+use SpeedPuzzling\Web\Value\SolvingTime;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -50,7 +53,7 @@ use Doctrine\DBAL\Connection;
  *
  * One statement for the entries (OfficialEntrantsView; it also tells whether the viewer is linked to any entry of the
  * round, and their name), one more for the viewer's own times in the round - only when a row could offer "Add to my
- * profile" (with a viewer's time no round holds yet on the round's puzzle: "This is my time - link it" instead). A pick round's puzzles ride on the rounds statement the page runs anyway (GetEditionRounds).
+ * profile" (with a viewer's time no round holds yet on the round's puzzle: "This is my time - link it" instead; with their own result waiting to be shown: "Hidden for now"). A pick round's puzzles ride on the rounds statement the page runs anyway (GetEditionRounds).
  * Two more only when an entry kept going into the extra time without finishing (GetKeptGoingSolvedSeconds - its pace).
  */
 readonly final class GetPublishedRoundResults
@@ -62,6 +65,7 @@ readonly final class GetPublishedRoundResults
         private Connection $database,
         private OfficialEntrantsView $officialEntrantsView,
         private GetKeptGoingSolvedSeconds $getKeptGoingSolvedSeconds,
+        private HiddenPlayers $hiddenPlayers,
     ) {
     }
 
@@ -344,11 +348,9 @@ SQL,
         }
 
         $times = $this->viewerTimesInRound($roundId, $viewerPlayerId);
-        $linkedTimes = array_values(array_filter($times, static fn (array $time): bool => $time['linked']));
+        $shownInRound = array_values(array_filter($times, static fn (ViewerTimeInRound $time): bool => $time->inRound && $time->waiting === false));
 
-        if ($linkedTimes === [] && $times !== []) {
-            // Only a time whose result is this row's (its seconds, or the pieces placed of an unfinished one) - never
-            // another round's solve; any other row keeps "Add to my profile"
+        if ($shownInRound === []) {
             $linkable = [];
 
             $entries = array_map(static function (PublishedRoundEntry $entry) use ($candidates, $times, &$linkable): PublishedRoundEntry {
@@ -356,32 +358,27 @@ SQL,
                     return $entry;
                 }
 
+                // Only a time whose result is this row's (its seconds, or the pieces placed of an unfinished one) - never
+                // another round's solve; any other row keeps "Add to my profile"
                 foreach ($times as $time) {
-                    if (
-                        ($time['seconds'] !== null && $entry->result->seconds === $time['seconds'])
-                        || ($time['seconds'] === null && $time['pieces_placed'] !== null && $entry->result->seconds === null && $entry->result->piecesPlaced === $time['pieces_placed'])
-                    ) {
-                        $linkable[$entry->ref->toString()] = $time['time_id'];
+                    if ($time->waiting === false && $time->hasResultOf($entry->result)) {
+                        $linkable[$entry->ref->toString()] = $time->timeId;
 
                         return $entry->withProfileState(OfficialEntryProfileState::LinkToRound);
                     }
                 }
 
-                return $entry->withProfileState(OfficialEntryProfileState::Offer);
+                return $entry->withProfileState(self::offerUnlessWaiting($times, $entry, $entry->result->seconds, $entry->result->piecesPlaced));
             }, $entries);
 
             return [$entries, $linkable];
         }
 
-        $viewerTimes = array_column($linkedTimes, 'seconds');
+        $viewerTimes = array_map(static fn (ViewerTimeInRound $time): null|int => $time->seconds, $shownInRound);
 
         return [array_map(static function (PublishedRoundEntry $entry) use ($candidates, $viewerTimes): PublishedRoundEntry {
             if (in_array($entry, $candidates, true) === false) {
                 return $entry;
-            }
-
-            if ($viewerTimes === []) {
-                return $entry->withProfileState(OfficialEntryProfileState::Offer);
             }
 
             // The viewer's own entry is the one on their profile; of the entries nobody is linked to, the one whose
@@ -392,6 +389,26 @@ SQL,
 
             return $entry;
         }, $entries), []];
+    }
+
+    /**
+     * What a row offers a viewer with no shown result of the round: "Add to my profile", unless their own result of it
+     * waits to be shown ("Don't show this result yet", docs/features/hidden-results.md) - adding it again would save the
+     * same solve twice. Saved for this very round it is the viewer's own entry's, whatever it says (as a shown result of
+     * the round is), and nobody else's row is offered any more; one no round holds is only the row's with its result.
+     *
+     * @param list<ViewerTimeInRound> $times on the row's puzzle
+     */
+    private static function offerUnlessWaiting(array $times, PublishedRoundEntry $entry, null|int $seconds, null|int $piecesPlaced): null|OfficialEntryProfileState
+    {
+        $waiting = array_filter($times, static fn (ViewerTimeInRound $time): bool => $time->waiting);
+        $ofRound = array_filter($waiting, static fn (ViewerTimeInRound $time): bool => $time->inRound);
+
+        if (($ofRound !== [] && $entry->isViewers) || array_any($waiting, static fn (ViewerTimeInRound $time): bool => $time->has($seconds, $piecesPlaced))) {
+            return OfficialEntryProfileState::Waiting;
+        }
+
+        return $ofRound === [] ? OfficialEntryProfileState::Offer : null;
     }
 
     /**
@@ -418,10 +435,11 @@ SQL,
             return $entries;
         }
 
-        // Times in the round only - a pick round offers no link of an unlinked time (one puzzle at a time is added)
+        // Times in the round and waiting ones only - a pick round offers no link of an unlinked time (one puzzle at a time
+        // is added)
         $viewerTimes = array_values(array_filter(
             $this->viewerTimesInRound($round->id, $viewerPlayerId),
-            static fn (array $time): bool => $time['linked'],
+            static fn (ViewerTimeInRound $time): bool => $time->inRound || $time->waiting,
         ));
 
         return array_map(static function (PublishedRoundEntry $entry) use ($offers, $viewerTimes, $toSolve, $roundHasTimeLimit): PublishedRoundEntry {
@@ -436,16 +454,17 @@ SQL,
                     return $chip;
                 }
 
-                $onPuzzle = array_column(array_filter(
+                $onPuzzle = array_values(array_filter(
                     $viewerTimes,
-                    static fn (array $viewerTime): bool => $viewerTime['puzzle_id'] === $chip->profilePuzzleId(),
-                ), 'seconds');
+                    static fn (ViewerTimeInRound $viewerTime): bool => $viewerTime->puzzleId === $chip->profilePuzzleId(),
+                ));
+                $shown = array_filter($onPuzzle, static fn (ViewerTimeInRound $viewerTime): bool => $viewerTime->waiting === false);
 
-                if ($onPuzzle === []) {
-                    return $chip->withProfileState(OfficialEntryProfileState::Offer);
+                if ($shown === []) {
+                    return $chip->withProfileState(self::offerUnlessWaiting($onPuzzle, $entry, $time['seconds'], $time['piecesPlaced']));
                 }
 
-                if ($entry->isViewers || in_array($time['seconds'], $onPuzzle, true)) {
+                if ($entry->isViewers || array_any($shown, static fn (ViewerTimeInRound $viewerTime): bool => $viewerTime->seconds === $time['seconds'])) {
                     return $chip->withProfileState(OfficialEntryProfileState::OnProfile);
                 }
 
@@ -484,21 +503,38 @@ SQL,
      * several rounds share whose round the rule could not tell - shared-puzzles-and-divisions.md §2.4 row 15), latest
      * first. A time without seconds (unfinished) counts as one too, so seconds may be null.
      *
-     * @return list<array{time_id: string, puzzle_id: string, seconds: null|int, pieces_placed: null|int, linked: bool}>
+     * With them (`waiting`) the ones that wait to be shown ("Don't show this result yet") on a puzzle of the round: saved
+     * for this round, or for no round with this event or none, by as many people as the round's category says. The
+     * viewer's own and a partner's with them in it, as their "Hidden for now" block lists them (GetHiddenResults: a
+     * tracker they block is left out). Only the viewer themselves ever reads anything of it. None at an online event: its
+     * pages stay as they are until the events of February 2027 are over (docs/TODO.md).
+     *
+     * @return list<ViewerTimeInRound>
      */
     private function viewerTimesInRound(string $roundId, string $viewerPlayerId): array
     {
-        /** @var list<array{id: string, puzzle_id: string, seconds_to_solve: null|int|string, pieces_placed: null|int|string, linked: bool}> $rows */
+        $notHidden = $this->hiddenPlayers->sqlExclude('waiting.player_id');
+        $isOnline = EventIsOnline::sql('viewer_event', 'viewer_series');
+
+        /** @var list<array{id: string, puzzle_id: string, seconds_to_solve: null|int|string, pieces_placed: null|int|string, in_round: bool, waiting: bool, waiting_time: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
-SELECT pst.id, pst.puzzle_id, pst.seconds_to_solve, pst.pieces_placed, pst.competition_round_id IS NOT NULL AS linked
+WITH viewer_round AS (
+    SELECT competition_round.id, competition_round.competition_id, competition_round.category, {$isOnline} AS is_online
+    FROM competition_round
+    INNER JOIN competition viewer_event ON viewer_event.id = competition_round.competition_id
+    LEFT JOIN competition_series viewer_series ON viewer_series.id = viewer_event.series_id
+    WHERE competition_round.id = :roundId
+)
+SELECT pst.id, pst.puzzle_id, pst.seconds_to_solve, pst.pieces_placed, pst.competition_round_id IS NOT NULL AS in_round,
+    false AS waiting, NULL::text AS waiting_time, pst.tracked_at AS saved_at
 FROM puzzle_solving_time pst
 WHERE (
         pst.competition_round_id = :roundId
         OR (
             pst.competition_round_id IS NULL
-            AND pst.competition_id = (SELECT viewer_round.competition_id FROM competition_round viewer_round WHERE viewer_round.id = :roundId)
-            AND pst.puzzling_type = (SELECT viewer_round.category FROM competition_round viewer_round WHERE viewer_round.id = :roundId)
+            AND pst.competition_id = (SELECT competition_id FROM viewer_round)
+            AND pst.puzzling_type = (SELECT category FROM viewer_round)
             AND pst.puzzle_id IN (SELECT viewer_round_puzzle.puzzle_id FROM competition_round_puzzle viewer_round_puzzle WHERE viewer_round_puzzle.round_id = :roundId)
         )
     )
@@ -506,18 +542,35 @@ WHERE (
         pst.player_id = :viewerId
         OR (pst.team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:viewerId AS UUID)))
     )
-ORDER BY pst.tracked_at DESC, pst.id DESC
+UNION ALL
+SELECT waiting.id, waiting.puzzle_id, NULL, (waiting.payload ->> 'pieces_placed')::int, waiting.payload ->> 'round_id' IS NOT NULL,
+    true, waiting.payload ->> 'time', waiting.created_at
+FROM hidden_result waiting
+INNER JOIN viewer_round ON viewer_round.is_online = false
+WHERE (waiting.player_id = :viewerId OR waiting.member_player_ids @> jsonb_build_array(CAST(:viewerId AS text)))
+    {$notHidden}
+    AND waiting.puzzle_id IN (SELECT viewer_round_puzzle.puzzle_id FROM competition_round_puzzle viewer_round_puzzle WHERE viewer_round_puzzle.round_id = :roundId)
+    AND CASE
+        WHEN waiting.payload ->> 'round_id' IS NOT NULL THEN lower(waiting.payload ->> 'round_id') = viewer_round.id::text
+        ELSE lower(COALESCE(waiting.payload ->> 'competition_id', viewer_round.competition_id::text)) = viewer_round.competition_id::text
+            AND viewer_round.category = CASE CASE WHEN jsonb_typeof(waiting.payload -> 'group_players') = 'array' THEN jsonb_array_length(waiting.payload -> 'group_players') ELSE 0 END WHEN 0 THEN 'solo' WHEN 1 THEN 'duo' ELSE 'team' END
+    END
+ORDER BY saved_at DESC, id DESC
 SQL,
-            ['roundId' => $roundId, 'viewerId' => $viewerPlayerId],
+            ['roundId' => strtolower($roundId), 'viewerId' => strtolower($viewerPlayerId)],
         );
 
-        return array_map(static fn (array $row): array => [
-            'time_id' => strtolower($row['id']),
-            'puzzle_id' => strtolower($row['puzzle_id']),
-            'seconds' => $row['seconds_to_solve'] !== null ? (int) $row['seconds_to_solve'] : null,
-            'pieces_placed' => $row['pieces_placed'] !== null ? (int) $row['pieces_placed'] : null,
-            'linked' => $row['linked'],
-        ], $rows);
+        return array_map(static fn (array $row): ViewerTimeInRound => new ViewerTimeInRound(
+            timeId: strtolower($row['id']),
+            puzzleId: strtolower($row['puzzle_id']),
+            // A waiting unfinished result's time is the total they needed afterwards - its result is the pieces placed
+            seconds: $row['waiting']
+                ? ($row['pieces_placed'] === null ? SolvingTime::fromUserInput($row['waiting_time'])->seconds : null)
+                : ($row['seconds_to_solve'] !== null ? (int) $row['seconds_to_solve'] : null),
+            piecesPlaced: $row['pieces_placed'] !== null ? (int) $row['pieces_placed'] : null,
+            inRound: $row['in_round'],
+            waiting: $row['waiting'],
+        ), $rows);
     }
 
     /**

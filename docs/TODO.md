@@ -3163,6 +3163,8 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 
 ## Official round results (`docs/features/competitions-management/official-results.md`)
 
+- [ ] After 28 February 2027: "Hidden for now" in the place of "Add to my profile" on the rounds of online events too: `is_online` in
+  `GetPublishedRoundResults::viewerTimesInRound()` goes, with its case in `HiddenResultOnOfficialResultsTest`
 - [ ] Unfinished (pieces placed) and did-not-start results onto players' profiles - after phase 1b of
       `unfinished-results-plan.md` (today only finished results are offered as "Add to my profile").
 - [ ] Rounds with several puzzles: one total result per entry today - a result per puzzle when organisers ask.

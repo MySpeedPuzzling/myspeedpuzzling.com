@@ -297,7 +297,12 @@ A round whose results are published leads its public page (`event_round_results`
   of the round is nobody's. Offered for a **finished** result, in a round with **exactly one puzzle** that the viewer
   sees revealed (not left out by the reveal rules, picture not hidden), until they have a time in the round
   (`competition_round_id` = the round, tracker or in the group). Then the own entry - or the unlinked entry with the
-  viewer's time - says "On your profile". Derived on every read, nothing stored. Organisers also get the round's tool
+  viewer's time - says "On your profile". Derived on every read, nothing stored. The viewer's own
+  result saved with "Don't show this result yet" (`hidden_result`, their own or a partner's with them in it) takes the
+  offer's place as well: "Hidden for now", leading to their waiting results (`OfficialEntryProfileState::Waiting`) - one
+  saved for the round whatever its time, one of no round only with the row's result. Read in the statement of the
+  viewer's own times, told to them alone (`HiddenResultOnOfficialResultsTest`). Not at an online event before March 2027
+  (docs/TODO.md). Organisers also get the round's tool
   links on a round page with published results (`official_results/_organiser_round_links.html.twig`) - never on an
   untouched round page, which runs exactly main's statements for every viewer (no permission check; pinned by
   `OfficialRoundResultsPageTest`).

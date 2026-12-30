@@ -63,6 +63,15 @@ final class PageLookTests: XCTestCase {
         XCTAssertEqual(screen.pageLook.look, .dark)
     }
 
+    func testAnAnswerOfThePageThatCameAfterCountsNotForThisOne() {
+        screen.pageLook.ask()
+        lies(at: Environment.baseURL.appendingPathComponent("en/hub"))
+        answer?("none")
+        screen.pageLook.pageToAsk = { nil }
+        answer?("none")
+        XCTAssertEqual(screen.pageLook.look, .dark)
+    }
+
     func testOnlyAPageOfOursIsAsked() {
         lies(at: URL(string: "https://elsewhere.example/en/compare")!)
         screen.pageLook.ask()

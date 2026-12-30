@@ -89,7 +89,9 @@ final class PageLook {
         guard !heard, let page = pageToAsk(), let url = page.url, LinkMenu.isOwnSite(url, baseURL: Environment.baseURL) else { return }
         let mine = generation
         page.ask { [weak self] answer in
-            guard let self, self.generation == mine, !self.heard, let said = Look.answered(answer) else { return }
+            // The web view goes from screen to screen: by now it may show, and speak for, another page
+            guard let self, self.generation == mine, !self.heard, self.pageToAsk()?.url?.path == url.path,
+                  let said = Look.answered(answer) else { return }
             self.become(said)
         }
     }
